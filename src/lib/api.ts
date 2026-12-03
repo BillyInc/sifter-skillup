@@ -28,6 +28,7 @@ import type {
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption } from '../types/learningAnalytics';
 import { resolveRequestTimeout } from './requestTimeout';
 import { ApiError } from './errors';
+import { parseRetryAfter } from './rateLimit';
 
 // Re-export types for call sites that import { UserProfile, Badge, FeedItem } from './api'
 export type { UserProfile, Badge, FeedItem } from '../types/api';
@@ -165,6 +166,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         error ?? detail ?? detailMessage ?? message ??
         (responseText.trim() ? responseText.trim().slice(0, 240) : `Request failed (${res.status})`),
         res.status,
+        res.status === 429 ? parseRetryAfter(res.headers?.get?.('Retry-After')) : undefined,
       );
     }
 

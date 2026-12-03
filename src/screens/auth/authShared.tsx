@@ -346,6 +346,8 @@ export function ErrorNote({ message }: { message?: string }) {
   if (!message) return null;
   return (
     <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
       style={[styles.errorBox, { backgroundColor: colors.accentRole.danger + "14" }]}
     >
       <Text

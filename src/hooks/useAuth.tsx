@@ -13,6 +13,7 @@ import { API, API_BASE } from '../lib/api';
 import { getOrCreateDeviceId, onLoginSync } from '../lib/offlineStorage';
 import { flushQueue, setCareerCacheIdentity } from '../lib/careerCache';
 import { logger } from '../lib/logger';
+import { RateLimitedError, resolveRetryDelaySeconds } from '../lib/rateLimit';
 import { setPendingPostAuthRedirect } from '../lib/postAuthRedirect';
 import { resolvePostAuthHref } from '../lib/resumeNavigation';
 import { OfflineQueue } from '../lib/offlineQueue';
@@ -173,6 +174,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // was already waiting on getMe() when one of those happened must not save
   // its (now stale) profile or publish its user afterwards.
   const sessionEpoch = useRef(0);
+  // Guest-creation throttle state: single in-flight attempt, server cooldown,
+  // and consecutive 429 count (drives backoff when Retry-After is missing).
+  const guestInFlight = useRef<Promise<void> | null>(null);
+  const guestBlockedUntil = useRef(0);
+  const guestRateLimitHits = useRef(0);
 
   useEffect(() => {
     void _tryLoadSavedSession();
@@ -313,36 +319,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * be the normal case, because it silently downgrades every logged-in feature.
    */
   async function authGuest() {
-    try {
-      const data = await API.authGuest();
-      await _handleAuthResponse(data);
-      return;
-    } catch (e) {
-      logger.warn('Guest session could not be created on the server; opening offline guest', {
-        error: e instanceof Error ? e.message : String(e),
+    // One attempt at a time: a double tap or a remount must not fan out into
+    // parallel POSTs (the endpoint is IP rate-limited).
+    if (guestInFlight.current) return guestInFlight.current;
+    // Still inside a server-imposed cooldown: do not hit the endpoint again.
+    const waitMs = guestBlockedUntil.current - Date.now();
+    if (waitMs > 0) throw new RateLimitedError(Math.ceil(waitMs / 1000));
+
+    const attempt = (async () => {
+      try {
+        const data = await API.authGuest();
+        guestRateLimitHits.current = 0;
+        await _handleAuthResponse(data);
+        return;
+      } catch (e) {
+        if ((e as { status?: number } | null)?.status === 429) {
+          guestRateLimitHits.current += 1;
+          const seconds = resolveRetryDelaySeconds(
+            (e as { retryAfterSeconds?: number }).retryAfterSeconds,
+            guestRateLimitHits.current,
+          );
+          guestBlockedUntil.current = Date.now() + seconds * 1000;
+          logger.warn('Guest session creation rate limited', { retryAfterSeconds: seconds });
+          // Not an offline condition: an offline guest has no token, so it
+          // would hide the throttle and leave every authed call failing.
+          throw new RateLimitedError(seconds);
+        }
+        logger.warn('Guest session could not be created on the server; opening offline guest', {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+      const guestProfile = _normalise({
+        id: `guest_${Date.now()}`,
+        username: 'Guest',
+        auth_provider: 'guest',
+        email: '',
+        onboarding_completed: true,
       });
+      // The previous account's session (an expired token, or a "continue later"
+      // profile) must not become the guest's: its profile would own the guest's
+      // queued writes (later sent with that account's token) and its cached
+      // data would stay on screen. Reconcile as a guest (clears the unscoped
+      // data, keeps that account's unsent writes), drop the old token and
+      // profile, and save no profile for the guest: with no owner, writes are
+      // refused instead of being queued where nothing could ever send them.
+      sessionEpoch.current++;
+      await clearLocalUserState();
+      await reconcileDeviceOwner(guestProfile.id, { guest: true });
+      await API.clearToken();
+      await clearSessionProfile();
+      await completeSignIn(guestProfile);
+      setUser(guestProfile);
+    })();
+    guestInFlight.current = attempt;
+    try {
+      await attempt;
+    } finally {
+      guestInFlight.current = null;
     }
-    const guestProfile = _normalise({
-      id: `guest_${Date.now()}`,
-      username: 'Guest',
-      auth_provider: 'guest',
-      email: '',
-      onboarding_completed: true,
-    });
-    // The previous account's session (an expired token, or a "continue later"
-    // profile) must not become the guest's: its profile would own the guest's
-    // queued writes (later sent with that account's token) and its cached
-    // data would stay on screen. Reconcile as a guest (clears the unscoped
-    // data, keeps that account's unsent writes), drop the old token and
-    // profile, and save no profile for the guest: with no owner, writes are
-    // refused instead of being queued where nothing could ever send them.
-    sessionEpoch.current++;
-    await clearLocalUserState();
-    await reconcileDeviceOwner(guestProfile.id, { guest: true });
-    await API.clearToken();
-    await clearSessionProfile();
-    await completeSignIn(guestProfile);
-    setUser(guestProfile);
   }
 
   async function signInEmail(email: string, password: string) {

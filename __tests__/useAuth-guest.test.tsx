@@ -95,6 +95,9 @@ jest.mock('../src/lib/config', () => ({ PRIVY_ENABLED: false }));
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { AuthProvider, useAuth } = require('../src/hooks/useAuth');
 
+const { ApiError } = require('../src/lib/errors');
+const { RateLimitedError } = require('../src/lib/rateLimit');
+
 let signInGuest: () => Promise<void>;
 let currentUser: { id: string; auth_provider: string } | null;
 
@@ -167,5 +170,96 @@ describe('authGuest', () => {
     // ...and the guest has no owner, so its writes are refused rather than
     // queued under (and later sent as) the previous account.
     expect(mockSaveProfile).not.toHaveBeenCalled();
+  });
+
+  describe('429 handling', () => {
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }));
+    afterEach(() => jest.useRealTimers());
+
+    const boot = async () => {
+      renderAuth();
+      await waitFor(() => expect(mockGetMe).toHaveBeenCalled());
+    };
+    const attempt = async () => {
+      let err: unknown;
+      await act(async () => {
+        try {
+          await signInGuest();
+        } catch (e) {
+          err = e;
+        }
+      });
+      return err;
+    };
+
+    it('surfaces a RateLimitedError honouring Retry-After and does not fall back offline', async () => {
+      mockAuthGuest.mockRejectedValue(new ApiError('Too many requests', 429, 45));
+      await boot();
+      const err = await attempt();
+      expect(err).toBeInstanceOf(RateLimitedError);
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(45);
+      expect(currentUser).toBeNull();
+      expect(mockSaveToken).not.toHaveBeenCalled();
+    });
+
+    it('does not call the endpoint again during the cooldown, then allows a retry', async () => {
+      mockAuthGuest.mockRejectedValueOnce(new ApiError('Too many requests', 429, 30));
+      await boot();
+      await attempt();
+      expect(mockAuthGuest).toHaveBeenCalledTimes(1);
+
+      const early = await attempt();
+      expect(early).toBeInstanceOf(RateLimitedError);
+      expect(mockAuthGuest).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      mockAuthGuest.mockResolvedValueOnce({
+        token: 'jwt',
+        user: { id: 'srv-guest-2', username: 'Guest_x', auth_provider: 'guest' },
+      });
+      expect(await attempt()).toBeUndefined();
+      expect(mockAuthGuest).toHaveBeenCalledTimes(2);
+      expect(currentUser?.id).toBe('srv-guest-2');
+    });
+
+    it('floors and caps the server hint, and backs off when it is missing', async () => {
+      mockAuthGuest.mockRejectedValue(new ApiError('Too many requests', 429, 99999));
+      await boot();
+      let err = await attempt();
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(120);
+
+      act(() => {
+        jest.advanceTimersByTime(120_000);
+      });
+      mockAuthGuest.mockRejectedValue(new ApiError('Too many requests', 429));
+      err = await attempt();
+      // second consecutive 429 without a header: default 15s doubled once
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(30);
+    });
+
+    it('keeps a single request in flight for concurrent calls', async () => {
+      let resolve!: (v: unknown) => void;
+      mockAuthGuest.mockReturnValue(new Promise((r) => (resolve = r)));
+      await boot();
+      await act(async () => {
+        const a = signInGuest();
+        const b = signInGuest();
+        resolve({
+          token: 'jwt',
+          user: { id: 'srv-guest-3', username: 'Guest_y', auth_provider: 'guest' },
+        });
+        await Promise.all([a, b]);
+      });
+      expect(mockAuthGuest).toHaveBeenCalledTimes(1);
+    });
+
+    it('still falls back to an offline guest for non-429 errors', async () => {
+      mockAuthGuest.mockRejectedValue(new ApiError('Server error', 500));
+      await boot();
+      expect(await attempt()).toBeUndefined();
+      expect(currentUser?.id).toMatch(/^guest_/);
+    });
   });
 });
