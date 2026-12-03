@@ -19,6 +19,7 @@ import { supabase } from '../lib/supabase';
 import { offlineWrite, type EnqueueResult } from '../lib/offlineQueue';
 
 import { API_BASE } from '../lib/config';
+import { watchWriteRefusal } from '../lib/writeRefusals';
 
 /**
  * offlineWrite resolves `{ queued: false }` (it does not throw) when nothing
@@ -26,7 +27,10 @@ import { API_BASE } from '../lib/config';
  * as success: roll back any optimistic change, then throw so the screen can
  * show its own error.
  */
-function assertQueued(result: EnqueueResult, message: string): void {
+function assertQueued(
+  result: EnqueueResult,
+  message: string,
+): asserts result is Extract<EnqueueResult, { queued: true }> {
   if (!result.queued) throw new Error(message);
 }
 
@@ -436,8 +440,27 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const followUser = useCallback(async (userId: string, isPrivate: boolean) => {
     // Private accounts get a follow REQUEST — public accounts get instant follow
     const action = isPrivate ? 'follow-request' : 'follow';
+    // Optimistic "following" only for an instant follow; a request is pending.
+    const before = isPrivate
+      ? []
+      : feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const);
+    const setFollowing = (flags: ReadonlyArray<readonly [string, boolean | undefined]>) => {
+      const byId = new Map(flags);
+      setFeed(s => ({
+        ...s,
+        posts: s.posts.map(p => byId.has(p.id) ? { ...p, author: { ...p.author, isFollowing: byId.get(p.id) } } : p),
+      }));
+    };
+    if (before.length) setFollowing(before.map(([id]) => [id, true] as const));
     const result = await offlineWrite(`/api/users/${action}`, 'POST', { targetId: userId }, 'normal');
-    assertQueued(result, 'Could not follow this user. Please sign in again and retry.');
+    if (!result.queued) {
+      if (before.length) setFollowing(before);
+      assertQueued(result, 'Could not follow this user. Please sign in again and retry.');
+      return;
+    }
+    // The server may refuse later (drain time): undo the optimistic follow.
+    // The toast itself is shown once, app-wide, by <RefusalToasts />.
+    if (before.length) watchWriteRefusal(result.id, () => setFollowing(before));
   }, []);
 
   const markNotificationsRead = useCallback(async () => {
@@ -523,9 +546,18 @@ export interface DMMessage {
   isRead:    boolean;
 }
 
+export interface FailedDM {
+  queueId:     string;
+  recipientId: string;
+  content:     string;
+}
+
 export function useDMs(currentUserId: string) {
   const [threads, setThreads] = useState<DMThread[]>([]);
   const [loading, setLoading] = useState(false);
+  // Messages the server refused after they were queued. A composer should show
+  // these as "not sent" (and may restore the text), never as delivered.
+  const [failedMessages, setFailedMessages] = useState<FailedDM[]>([]);
 
   const loadThreads = useCallback(async () => {
     setLoading(true);
@@ -547,7 +579,16 @@ export function useDMs(currentUserId: string) {
     // A message that was not stored was not sent: tell the caller so it keeps
     // the text in the composer instead of showing it as delivered.
     assertQueued(result, 'Your message could not be saved. Please sign in again and retry.');
+    // Refused by the server later (403/404): mark it failed. The toast is
+    // shown app-wide by <RefusalToasts />; the reason is never revealed.
+    watchWriteRefusal(result.id, () =>
+      setFailedMessages(prev => [...prev, { queueId: result.id, recipientId, content }]),
+    );
   }, [currentUserId]);
+
+  const dismissFailedMessage = useCallback((queueId: string) => {
+    setFailedMessages(prev => prev.filter(m => m.queueId !== queueId));
+  }, []);
 
   // Realtime for DMs
   useEffect(() => {
@@ -567,5 +608,5 @@ export function useDMs(currentUserId: string) {
     };
   }, [currentUserId, loadThreads]);
 
-  return { threads, loading, loadThreads, sendMessage };
+  return { threads, loading, loadThreads, sendMessage, failedMessages, dismissFailedMessage };
 }

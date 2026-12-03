@@ -18,6 +18,8 @@ import { useCompassFonts } from '../src/theme/fonts';
 import { queryClient } from '../src/lib/queryClient';
 import { PRIVY_ENABLED } from '../src/lib/config';
 import { AppPrivyProvider } from '../src/lib/privy';
+import { ToastProvider } from '../src/components/careerIntelligence/Toast';
+import { RefusalToasts } from '../src/components/RefusalToasts';
 import { RouteIntegrityGuard } from '../src/components/RouteIntegrityGuard';
 import LegalAcceptanceGate from '../src/components/LegalAcceptanceGate';
 
@@ -36,6 +38,8 @@ export default function RootLayout() {
                 <SharedElementProvider>
                   <QueryClientProvider client={queryClient}>
                     <AuthProvider>
+                      <ToastProvider>
+                      <RefusalToasts />
                       <LegalAcceptanceGate />
                       <RouteIntegrityGuard />
                       <OfflineBanner />
@@ -46,6 +50,7 @@ export default function RootLayout() {
                         <Stack.Screen name="(tabs)" />
                         <Stack.Screen name="merchandise/index" />
                       </Stack>
+                      </ToastProvider>
                     </AuthProvider>
                   </QueryClientProvider>
                 </SharedElementProvider>

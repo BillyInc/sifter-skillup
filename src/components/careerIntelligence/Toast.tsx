@@ -99,6 +99,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <Animated.View
         pointerEvents="box-none"
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
         style={[
           styles.toastWrapper,
           { opacity, transform: [{ translateY }] },

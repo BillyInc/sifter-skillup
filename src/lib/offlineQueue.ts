@@ -18,6 +18,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { getSavedSessionProfile } from './sessionProfile';
 import { tokenSubject } from './tokenSubject';
+import { publishWriteRefusal } from './writeRefusals';
 
 const QUEUE_KEY = 'sifter_offline_queue';
 const AUTH_HOLD_KEY = 'sifter_offline_queue_auth_hold';
@@ -728,10 +729,13 @@ export class OfflineQueueManager {
             // is removed and never re-sent. offlineWrite has already returned
             // {queued:true} by now and there is no dropped-item callback in
             // this queue, so a drain-time refusal is not reported to the
-            // original caller; callers that need to show a refusal must
-            // re-read server state (for example the follow/DM status).
+            // original caller; the refusal is published to writeRefusals so
+            // the owning hook can roll back and the app can show a toast.
             this._remove(item);
             await this._saveQueue(epoch);
+            if ((res.status === 403 || res.status === 404) && isNeverRetryRefusalEndpoint(item.endpoint)) {
+              publishWriteRefusal({ id: item.id, endpoint: item.endpoint, status: res.status });
+            }
           } else {
             item.attempts++;
             if (item.attempts >= item.maxAttempts) this._remove(item);
