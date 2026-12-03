@@ -18,7 +18,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { getSavedSessionProfile } from './sessionProfile';
 import { tokenSubject } from './tokenSubject';
-import { publishWriteRefusal } from './writeRefusals';
+import { publishWriteRefusal, publishWriteSettled, releaseAllWriteWatchers } from './writeRefusals';
 
 const QUEUE_KEY = 'sifter_offline_queue';
 const AUTH_HOLD_KEY = 'sifter_offline_queue_auth_hold';
@@ -731,9 +731,13 @@ export class OfflineQueueManager {
             // this queue, so a drain-time refusal is not reported to the
             // original caller; the refusal is published to writeRefusals so
             // the owning hook can roll back and the app can show a toast.
-            this._remove(item);
+            const refused = (res.status === 403 || res.status === 404) && isNeverRetryRefusalEndpoint(item.endpoint);
+            this._remove(item, !refused);
             await this._saveQueue(epoch);
-            if ((res.status === 403 || res.status === 404) && isNeverRetryRefusalEndpoint(item.endpoint)) {
+            // clear() (sign-out) may have run during the save: that account's
+            // refusal must not reach the next one, and clear() already released
+            // the watchers.
+            if (refused && epoch === this.epoch) {
               publishWriteRefusal({ id: item.id, endpoint: item.endpoint, status: res.status });
             }
           } else {
@@ -872,9 +876,14 @@ export class OfflineQueueManager {
     return this.saveChain;
   }
 
-  private _remove(item: QueueItem) {
+  /**
+   * `settle: false` is for a refusal, which publishes to the item's watchers
+   * itself (after the queue is saved) instead of just releasing them.
+   */
+  private _remove(item: QueueItem, settle = true) {
     this.removedIds.add(item.id);
     this.queue = this.queue.filter(i => i.id !== item.id);
+    if (settle) publishWriteSettled(item.id);
   }
 
   private async _readStored(): Promise<QueueItem[]> {
@@ -951,6 +960,7 @@ export class OfflineQueueManager {
   /** Forget every queued write (sign-out / account deletion). */
   async clear() {
     this.epoch++;
+    releaseAllWriteWatchers();
     this.queue = [];
     this.persistedIds = new Set();
     this.removedIds = new Set();

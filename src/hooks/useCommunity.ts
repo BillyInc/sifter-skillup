@@ -172,8 +172,32 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // Latest committed state, read when an optimistic change needs rolling back.
   const feedRef = useRef(feed);
   feedRef.current = feed;
+  // Bumped whenever the server replaces/extends the feed, so a late rollback
+  // never overwrites a value that came from the server after the optimistic one.
+  const feedGen = useRef(0);
+  // Release per-write refusal watchers when the hook unmounts or the user changes.
+  const releasers = useRef(new Set<() => void>());
+  // Follows queued but not yet settled, per target; see followUser.
+  const followPending = useRef(new Map<string, {
+    pending: number;
+    refused: boolean;
+    accepted: boolean;
+    gen: number;
+    base: ReadonlyArray<readonly [string, boolean | undefined]>;
+  }>());
   const notificationsRef = useRef({ notifications, unreadCount });
   notificationsRef.current = { notifications, unreadCount };
+  const ownerRef = useRef(currentUserId);
+  ownerRef.current = currentUserId;
+  useEffect(() => {
+    const rel = releasers.current;
+    const pend = followPending.current;
+    return () => {
+      for (const r of Array.from(rel)) r();
+      rel.clear();
+      pend.clear();
+    };
+  }, [currentUserId]);
 
   // ── Load initial feed ───────────────────────────────────────────────────────
 
@@ -197,6 +221,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       const data = await res.json();
       const newPosts: Post[] = (data.posts ?? []).filter((p: Post) => !blockedIds.has(p.author.id) && !mutedIds.has(p.author.id));
 
+      feedGen.current++;
       setFeed(s => ({
         posts:      refresh ? newPosts : [...s.posts, ...newPosts],
         cursor:     data.next_cursor ?? null,
@@ -440,28 +465,62 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const followUser = useCallback(async (userId: string, isPrivate: boolean) => {
     // Private accounts get a follow REQUEST — public accounts get instant follow
     const action = isPrivate ? 'follow-request' : 'follow';
+    const owner = currentUserId;
     // Optimistic "following" only for an instant follow; a request is pending.
-    const before = isPrivate
-      ? []
-      : feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const);
-    const setFollowing = (flags: ReadonlyArray<readonly [string, boolean | undefined]>) => {
+    // The pre-write value is captured once per target, by the FIRST pending
+    // follow: a second call would otherwise snapshot the optimistic state and
+    // "roll back" to following.
+    let entry = isPrivate ? undefined : followPending.current.get(userId);
+    if (!isPrivate && !entry) {
+      entry = {
+        pending: 0, refused: false, accepted: false, gen: feedGen.current,
+        base: feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const),
+      };
+      followPending.current.set(userId, entry);
+    }
+    const setFollowing = (flags: ReadonlyArray<readonly [string, boolean | undefined]>, onlyIfOptimistic: boolean) => {
       const byId = new Map(flags);
       setFeed(s => ({
         ...s,
-        posts: s.posts.map(p => byId.has(p.id) ? { ...p, author: { ...p.author, isFollowing: byId.get(p.id) } } : p),
+        posts: s.posts.map(p =>
+          byId.has(p.id) && (!onlyIfOptimistic || p.author.isFollowing === true)
+            ? { ...p, author: { ...p.author, isFollowing: byId.get(p.id) } }
+            : p),
       }));
     };
-    if (before.length) setFollowing(before.map(([id]) => [id, true] as const));
+    // One write for this target finished. Roll back only when none is left
+    // pending and none was accepted, and only if the server has not updated the
+    // feed since (a server-driven value wins).
+    const finish = (outcome: 'refused' | 'accepted') => {
+      if (!entry || followPending.current.get(userId) !== entry) return;
+      if (outcome === 'refused') entry.refused = true; else entry.accepted = true;
+      entry.pending--;
+      if (entry.pending > 0) return;
+      followPending.current.delete(userId);
+      if (entry.refused && !entry.accepted && entry.gen === feedGen.current) setFollowing(entry.base, true);
+    };
+    if (entry) {
+      entry.pending++;
+      setFollowing(entry.base.map(([id]) => [id, true] as const), false);
+    }
     const result = await offlineWrite(`/api/users/${action}`, 'POST', { targetId: userId }, 'normal');
     if (!result.queued) {
-      if (before.length) setFollowing(before);
+      finish('refused');
       assertQueued(result, 'Could not follow this user. Please sign in again and retry.');
       return;
     }
+    if (!entry) return;
     // The server may refuse later (drain time): undo the optimistic follow.
     // The toast itself is shown once, app-wide, by <RefusalToasts />.
-    if (before.length) watchWriteRefusal(result.id, () => setFollowing(before));
-  }, []);
+    // `release` may not be assigned yet if the refusal already happened.
+    let release: (() => void) | undefined;
+    const done = (outcome: 'refused' | 'accepted') => {
+      if (release) releasers.current.delete(release);
+      if (owner === ownerRef.current) finish(outcome);
+    };
+    release = watchWriteRefusal(result.id, () => done('refused'), () => done('accepted'));
+    releasers.current.add(release);
+  }, [currentUserId]);
 
   const markNotificationsRead = useCallback(async () => {
     const before = notificationsRef.current;
@@ -552,12 +611,29 @@ export interface FailedDM {
   content:     string;
 }
 
+const NO_FAILED_DMS: FailedDM[] = [];
+
 export function useDMs(currentUserId: string) {
   const [threads, setThreads] = useState<DMThread[]>([]);
   const [loading, setLoading] = useState(false);
   // Messages the server refused after they were queued. A composer should show
   // these as "not sent" (and may restore the text), never as delivered.
-  const [failedMessages, setFailedMessages] = useState<FailedDM[]>([]);
+  // Tagged with the account it belongs to so another account never sees it.
+  const [failed, setFailed] = useState<{ owner: string; items: FailedDM[] }>({ owner: currentUserId, items: [] });
+  const failedMessages = failed.owner === currentUserId ? failed.items : NO_FAILED_DMS;
+  const ownerRef = useRef(currentUserId);
+  ownerRef.current = currentUserId;
+  const releasers = useRef(new Set<() => void>());
+  // Owner changed or hook unmounted: forget the old account's unsent text and
+  // stop listening for its refusals.
+  useEffect(() => {
+    const rel = releasers.current;
+    return () => {
+      for (const r of Array.from(rel)) r();
+      rel.clear();
+      setFailed({ owner: ownerRef.current, items: [] });
+    };
+  }, [currentUserId]);
 
   const loadThreads = useCallback(async () => {
     setLoading(true);
@@ -581,13 +657,22 @@ export function useDMs(currentUserId: string) {
     assertQueued(result, 'Your message could not be saved. Please sign in again and retry.');
     // Refused by the server later (403/404): mark it failed. The toast is
     // shown app-wide by <RefusalToasts />; the reason is never revealed.
-    watchWriteRefusal(result.id, () =>
-      setFailedMessages(prev => [...prev, { queueId: result.id, recipientId, content }]),
-    );
+    const owner = currentUserId;
+    let release: (() => void) | undefined;
+    const done = (refused: boolean) => {
+      if (release) releasers.current.delete(release);
+      if (!refused || owner !== ownerRef.current) return;
+      setFailed(prev => ({
+        owner,
+        items: [...(prev.owner === owner ? prev.items : []), { queueId: result.id, recipientId, content }],
+      }));
+    };
+    release = watchWriteRefusal(result.id, () => done(true), () => done(false));
+    releasers.current.add(release);
   }, [currentUserId]);
 
   const dismissFailedMessage = useCallback((queueId: string) => {
-    setFailedMessages(prev => prev.filter(m => m.queueId !== queueId));
+    setFailed(prev => ({ ...prev, items: prev.items.filter(m => m.queueId !== queueId) }));
   }, []);
 
   // Realtime for DMs
