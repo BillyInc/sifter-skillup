@@ -6,14 +6,60 @@
  * whose name does not change, and a failed submit moves focus to the first
  * field with an error.
  */
-import { useState, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 export type FieldErrors = Record<string, string | undefined>;
 
-/** Move focus to the first field (in DOM order) that has an error. `redirect` maps an error id to the element that should receive focus instead. */
-export function focusFirstError(errors: FieldErrors, order: string[], redirect: Record<string, string> = {}) {
+/**
+ * Move focus to the first field (in DOM order) that has an error. `redirect` maps an error id to the element that should receive focus instead.
+ * Returns the field that was targeted and whether focus actually moved (it does not when that field already had focus).
+ */
+export function focusFirstError(errors: FieldErrors, order: string[], redirect: Record<string, string> = {}): { field?: string; moved: boolean } {
   const first = order.find((id) => errors[id]);
-  if (first && typeof document !== "undefined") document.getElementById(redirect[first] ?? first)?.focus();
+  if (!first || typeof document === "undefined") return { field: first, moved: false };
+  const target = document.getElementById(redirect[first] ?? first);
+  const before = document.activeElement;
+  target?.focus();
+  return { field: first, moved: !!target && document.activeElement !== before };
+}
+
+/**
+ * The text for the form's live region after a failed submit. A field error is
+ * already read as the description of the field that receives focus, so when
+ * focus moved only the count of other problems is announced (nothing at all
+ * for a single error). When the first invalid field already had focus nothing
+ * else is read, so its error text is announced here.
+ */
+export function failureAnnouncement(errors: FieldErrors, order: string[], moved: boolean): string {
+  const messages = order.map((id) => errors[id]).filter((text): text is string => !!text);
+  if (!messages.length) return "";
+  const noun = messages.length === 1 ? "field needs" : "fields need";
+  if (moved) return messages.length > 1 ? `${messages.length} ${noun} attention.` : "";
+  return messages.length === 1 ? messages[0] : `${messages.length} ${noun} attention: ${messages[0]}`;
+}
+
+/** Focus the first invalid field and announce the failure in the form's live region. */
+export function reportFailure(errors: FieldErrors, order: string[], announce: (text: string) => void, redirect: Record<string, string> = {}) {
+  const { moved } = focusFirstError(errors, order, redirect);
+  announce(failureAnnouncement(errors, order, moved));
+}
+
+export type Announcement = { text: string; count: number };
+
+/** State for <FormAnnouncer>. Every call is a new announcement, even with identical text. */
+export function useFormAnnouncer(): [Announcement, (text: string) => void] {
+  const [announcement, setAnnouncement] = useState<Announcement>({ text: "", count: 0 });
+  const announce = useCallback((text: string) => setAnnouncement((current) => ({ text, count: current.count + 1 })), []);
+  return [announcement, announce];
+}
+
+/**
+ * One always-mounted polite live region for failed-submit announcements. The
+ * message lives in a keyed child so a repeated identical message is a new node
+ * and is announced again.
+ */
+export function FormAnnouncer({ announcement }: { announcement: Announcement }) {
+  return <div className="sr-only form-announcer" role="status" aria-live="polite" aria-atomic="true">{announcement.text ? <span key={announcement.count}>{announcement.text}</span> : null}</div>;
 }
 
 type WebFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
@@ -63,12 +109,21 @@ export function WebPasswordField({ id, label, optional, hint, error, ...input }:
 /**
  * Form-level (server) error. role="alert" is the single announcement; focus is
  * not moved, so the error is not read twice and the user keeps their place.
- * Per-field errors are not alerts: they are announced as the description of the
- * field that receives focus.
+ * The alert sits above the form, so it is scrolled into view (nearest edge, no
+ * focus change) whenever it appears or its text changes. Per-field errors are
+ * not alerts: they are announced as the description of the field that receives
+ * focus, plus the form's live region.
  */
 export function AuthAlert({ message }: { message?: string }) {
+  const ref = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!message || !element || typeof element.scrollIntoView !== "function") return;
+    const reduced = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }, [message]);
   if (!message) return null;
-  return <p className="error" role="alert">{message}</p>;
+  return <p ref={ref} className="error" role="alert">{message}</p>;
 }
 
 /** Visually hidden polite status text, so loading and disabled states are announced. */

@@ -18,7 +18,7 @@ import Avatar from "../../src/components/account/Avatar";
 import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
-import { AuthAlert, AuthLink, BusyStatus, WebField, WebPasswordField, focusFirstError, type FieldErrors } from "./authForm";
+import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
 import "./styles.css";
 
@@ -298,7 +298,8 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
   const { signInEmail } = useAuth();
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const fail = (next: FieldErrors) => { setErrors(next); focusFirstError(next, ["login-email", "login-password"]); };
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ["login-email", "login-password"], announce); };
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
@@ -321,6 +322,7 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
       <WebPasswordField id="login-password" label="Password" autoComplete="current-password" required value={password} error={errors["login-password"]} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, "login-password": undefined })); }} />
       <AuthLink href="/forgot-password" className="forgot-link" onNavigate={onForgot}>Forgot password?</AuthLink>
       <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Logging in…" : "Log in"}</button>
+      <FormAnnouncer announcement={announcement} />
       <BusyStatus message={busy ? "Logging in…" : ""} />
     </form>
     <p className="switch">Need an account? <AuthLink href="/signup" onNavigate={onSignup}>Create one</AuthLink></p>
@@ -334,7 +336,8 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
   const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); };
   const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
-  const fail = (next: FieldErrors) => { setErrors(next); focusFirstError(next, ORDER, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" }); };
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" }); };
   const today = new Date().toISOString().slice(0, 10);
   function fieldErrors(): FieldErrors {
     const next: FieldErrors = {};
@@ -394,6 +397,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
       </fieldset>
       {sent && <WebField id="signup-code" label="Email verification code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={form.code} hint="Enter the code sent to your email." error={errors["signup-code"]} onChange={update("code", "signup-code")} />}
       <div className="action-row"><button type="button" className="secondary" onClick={sendCode} aria-disabled={busy || undefined}>{sent ? "Send again" : "Send email code"}</button>{sent && <button className="primary" aria-disabled={busy || !requiredAccepted || undefined} aria-busy={busy || undefined}>{busy ? "Creating…" : "Create account"}</button>}</div>
+      <FormAnnouncer announcement={announcement} />
       <BusyStatus message={busy ? (sent ? "Creating your account…" : "Sending the verification code…") : ""} />
     </form>
     <p className="switch">Already have an account? <AuthLink href="/login" onNavigate={onLogin}>Log in</AuthLink></p>
@@ -410,7 +414,8 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
-  const fail = (next: FieldErrors) => { setErrors(next); focusFirstError(next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"]); };
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"], announce); };
   const clear = (id: string) => setErrors((current) => ({ ...current, [id]: undefined }));
 
   async function sendCode(event?: FormEvent) {
@@ -454,6 +459,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
         <WebPasswordField id="forgot-confirm-password" label="Confirm new password" autoComplete="new-password" minLength={6} required value={confirmPassword} error={errors["forgot-confirm-password"]} onChange={(e) => { setConfirmPassword(e.target.value); clear("forgot-confirm-password"); }} />
       </>}
       <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? (sent ? "Saving…" : "Sending…") : sent ? "Set new password" : "Send reset code"}</button>
+      <FormAnnouncer announcement={announcement} />
       <BusyStatus message={busy ? (sent ? "Saving…" : "Sending…") : ""} />
     </form>
     {sent && <button type="button" className="link-button recovery-resend" onClick={() => void sendCode()} aria-disabled={busy || undefined}>Send another code</button>}

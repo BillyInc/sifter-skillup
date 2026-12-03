@@ -8,9 +8,15 @@ type InertSnapshot = { element: Element; hadInert: boolean; ariaHidden: string |
 /**
  * While the dialog is open the page behind it cannot be scrolled, focused or
  * read: every other child of <body> is made inert (and aria-hidden for
- * assistive technology without `inert` support). Everything is restored on
- * close. Must be declared BEFORE useEscapeToClose so its cleanup runs first and
- * focus can return to the opener, which is inert until then.
+ * assistive technology without `inert` support), including anything added to
+ * <body> later (a late toast or portal). Only what this hook changed is
+ * restored on close.
+ *
+ * The opener is captured BEFORE anything becomes inert, because engines that
+ * blur synchronously when the focused element turns inert (WebKit, Firefox)
+ * would otherwise leave document.activeElement on <body>. Focus returns to it
+ * from this hook's own cleanup, after inert is removed. Must be declared BEFORE
+ * useEscapeToClose so this cleanup runs first.
  */
 function useModalPageLock(hostRef: { current: Element | null }) {
   useEffect(() => {
@@ -18,18 +24,25 @@ function useModalPageLock(hostRef: { current: Element | null }) {
     const host = hostRef.current;
     const body = document.body;
     const html = document.documentElement;
+    const opener = document.activeElement as HTMLElement | null;
     const previousBodyOverflow = body.style.overflow;
     const previousHtmlOverflow = html.style.overflow;
     body.style.overflow = "hidden";
     html.style.overflow = "hidden";
-    const snapshots: InertSnapshot[] = [];
-    Array.from(body.children).forEach((element) => {
-      if (element === host || element.contains(host)) return;
-      snapshots.push({ element, hadInert: element.hasAttribute("inert"), ariaHidden: element.getAttribute("aria-hidden") });
+    const snapshots = new Map<Element, InertSnapshot>();
+    const lock = (element: Element) => {
+      if (element === host || element.contains(host) || snapshots.has(element)) return;
+      snapshots.set(element, { element, hadInert: element.hasAttribute("inert"), ariaHidden: element.getAttribute("aria-hidden") });
       element.setAttribute("inert", "");
       element.setAttribute("aria-hidden", "true");
+    };
+    Array.from(body.children).forEach(lock);
+    const observer = typeof MutationObserver === "undefined" ? null : new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => { if (node.nodeType === 1) lock(node as Element); }));
     });
+    observer?.observe(body, { childList: true });
     return () => {
+      observer?.disconnect();
       body.style.overflow = previousBodyOverflow;
       html.style.overflow = previousHtmlOverflow;
       snapshots.forEach(({ element, hadInert, ariaHidden }) => {
@@ -37,6 +50,7 @@ function useModalPageLock(hostRef: { current: Element | null }) {
         if (ariaHidden === null) element.removeAttribute("aria-hidden");
         else element.setAttribute("aria-hidden", ariaHidden);
       });
+      if (opener && opener !== body && opener.isConnected) opener.focus?.();
     };
   }, [hostRef]);
 }

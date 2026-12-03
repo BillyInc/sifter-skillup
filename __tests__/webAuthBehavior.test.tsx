@@ -157,6 +157,8 @@ describe("web sign-in behaviour", () => {
     expect(mockSignUpEmail).not.toHaveBeenCalled();
     expect(document.activeElement).toBe($("#signup-privacy"));
     expect($("#signup-privacy").getAttribute("aria-describedby")).toBe("signup-terms-error");
+    // Terms are accepted, so that button must not point at the consent error.
+    expect($("#signup-terms").hasAttribute("aria-describedby")).toBe(false);
   });
 });
 
@@ -223,13 +225,288 @@ describe("sign up document flow focus", () => {
     $("#signup-terms").focus();
     click($("#signup-terms"));
     expect($("#legal-title").textContent).toBe("Terms & Conditions");
+    const termsDialog = $(".legal-modal");
+    acceptButton().focus(); // a real click focuses the button it presses
     click(acceptButton());
     expect($("#legal-title").textContent).toBe("Privacy Policy");
+    // A fresh dialog (keyed by document), not the Terms dialog re-labelled.
+    expect($(".legal-modal")).not.toBe(termsDialog);
     // Focus is inside the new dialog (Close), not dropped on <body>.
     expect(document.activeElement).toBe($(".legal-modal .text-button"));
     click(acceptButton());
     expect($(".legal-modal")).toBeNull();
     expect(document.activeElement).toBe($("#signup-terms"));
     expect(host.hasAttribute("inert")).toBe(false);
+  });
+});
+
+const fillValidSignup = () => {
+  setValue($("#signup-first-name"), "Ada");
+  setValue($("#signup-last-name"), "Obi");
+  setValue($("#signup-dob"), "2008-04-02");
+  setValue($("#signup-email"), "ada@example.com");
+  setValue($("#signup-password"), "secret123");
+  setValue($("#signup-confirm-password"), "secret123");
+};
+const sendCodeButton = () => $("form[aria-label='Create your account'] .action-row button.secondary");
+const createButton = () => $("form[aria-label='Create your account'] button.primary");
+const submitForm = (selector: string) => act(() => { (document.querySelector(selector) as HTMLFormElement).requestSubmit(); });
+const flush = () => act(async () => { await Promise.resolve(); });
+
+describe("sign up consent documents", () => {
+  it("accepting Terms does not re-open Privacy when Privacy is already accepted", () => {
+    renderAuth("signup");
+    click($("#signup-privacy"));
+    expect($("#legal-title").textContent).toBe("Privacy Policy");
+    click(acceptButton());
+    expect($(".legal-modal")).toBeNull();
+    click($("#signup-terms"));
+    expect($("#legal-title").textContent).toBe("Terms & Conditions");
+    click(acceptButton());
+    expect($(".legal-modal")).toBeNull();
+    expect($("#signup-terms").textContent).toBe("Terms accepted");
+    expect($("#signup-privacy").textContent).toBe("Privacy accepted");
+  });
+
+  it("each document button is described by the consent error only while that document is unaccepted", async () => {
+    renderAuth("signup");
+    fillValidSignup();
+    await act(async () => { sendCodeButton().click(); });
+    setValue($("#signup-code"), "123456");
+    await act(async () => { createButton().click(); });
+    const error = $("#signup-terms-error");
+    expect(error.textContent).toMatch(/accept both documents/i);
+    expect($("#signup-terms").getAttribute("aria-describedby")).toBe("signup-terms-error");
+    expect($("#signup-privacy").getAttribute("aria-describedby")).toBe("signup-terms-error");
+    // Accept Privacy only: the error clears, and so does every description.
+    click($("#signup-privacy"));
+    click(acceptButton());
+    expect($("#signup-terms-error")).toBeNull();
+    expect($("#signup-terms").hasAttribute("aria-describedby")).toBe(false);
+    expect($("#signup-privacy").hasAttribute("aria-describedby")).toBe(false);
+    // Fail again with Terms missing: only the Terms button points at the error.
+    await act(async () => { createButton().click(); });
+    expect($("#signup-terms-error")).not.toBeNull();
+    expect($("#signup-terms").getAttribute("aria-describedby")).toBe("signup-terms-error");
+    expect($("#signup-privacy").hasAttribute("aria-describedby")).toBe(false);
+    expect(document.activeElement).toBe($("#signup-terms"));
+  });
+
+  it("clears the consent error as soon as Privacy is accepted", async () => {
+    renderAuth("signup");
+    fillValidSignup();
+    await act(async () => { sendCodeButton().click(); });
+    setValue($("#signup-code"), "123456");
+    await act(async () => { createButton().click(); });
+    expect($("#signup-terms-error")).not.toBeNull();
+    click($("#signup-privacy"));
+    click(acceptButton());
+    expect($("#signup-terms-error")).toBeNull();
+    expect($("fieldset.legal-box").hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
+describe("web auth form announcements", () => {
+  const scrollIntoView = jest.fn();
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    (Element.prototype as unknown as { scrollIntoView: unknown }).scrollIntoView = scrollIntoView;
+    (window as unknown as { matchMedia: unknown }).matchMedia = (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
+  });
+  afterEach(() => {
+    delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia;
+  });
+  const live = () => $(".form-announcer");
+
+  it("scrolls a server error into view without moving focus", async () => {
+    mockRequest.mockRejectedValue(new Error("Email service unavailable"));
+    renderAuth("signup");
+    fillValidSignup();
+    $("#signup-password").focus();
+    await act(async () => { sendCodeButton().click(); });
+    const alert = $("[role='alert']");
+    expect(alert.textContent).toBe("Email service unavailable");
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView.mock.contexts[0]).toBe(alert);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });
+    expect(document.activeElement).toBe($("#signup-password"));
+    expect(document.querySelectorAll("[role='alert']").length).toBe(1);
+  });
+
+  it("scrolls again when the same server error comes back on a second submit", async () => {
+    mockRequest.mockRejectedValue(new Error("Email service unavailable"));
+    renderAuth("signup");
+    fillValidSignup();
+    await act(async () => { sendCodeButton().click(); });
+    await act(async () => { sendCodeButton().click(); });
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses instant scrolling when the user prefers reduced motion", async () => {
+    (window as unknown as { matchMedia: unknown }).matchMedia = (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} });
+    mockSignInEmail.mockRejectedValue(new Error("Invalid login credentials"));
+    renderAuth("login");
+    setValue($("#login-email"), "ada@example.com");
+    setValue($("#login-password"), "secret123");
+    await act(async () => { submitForm("form[aria-label='Log in']"); });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "auto" });
+  });
+
+  it("does not scroll when there is no form-level error", () => {
+    renderAuth("login");
+    click($("form[aria-label='Log in'] button.primary"));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("the live region is always mounted, polite and empty until a submit fails", () => {
+    renderAuth("login");
+    expect(live().getAttribute("role")).toBe("status");
+    expect(live().getAttribute("aria-live")).toBe("polite");
+    expect(live().textContent).toBe("");
+  });
+
+  it("announces the error of a field that already has focus, and again on a repeated failure", async () => {
+    renderAuth("login");
+    setValue($("#login-email"), "not-an-email");
+    $("#login-email").focus();
+    await act(async () => { submitForm("form[aria-label='Log in']"); });
+    expect(document.activeElement).toBe($("#login-email"));
+    expect(live().textContent).toMatch(/enter a valid email address/i);
+    const first = live().firstElementChild;
+    await act(async () => { submitForm("form[aria-label='Log in']"); });
+    expect(live().textContent).toMatch(/enter a valid email address/i);
+    // A new node, so the identical message is announced again.
+    expect(live().firstElementChild).not.toBe(first);
+    expect(live().firstElementChild).not.toBeNull();
+  });
+
+  it("announces an empty password when the password field already has focus", async () => {
+    renderAuth("login");
+    setValue($("#login-email"), "ada@example.com");
+    $("#login-password").focus();
+    await act(async () => { submitForm("form[aria-label='Log in']"); });
+    expect(document.activeElement).toBe($("#login-password"));
+    expect(live().textContent).toBe("Enter your password.");
+    expect($("#login-password").getAttribute("aria-describedby")).toBe("login-password-error");
+  });
+
+  it("does not read a single error twice when focus moves to the field", async () => {
+    renderAuth("login");
+    await act(async () => { submitForm("form[aria-label='Log in']"); });
+    expect(document.activeElement).toBe($("#login-email"));
+    expect($("#login-email").getAttribute("aria-describedby")).toBe("login-email-error");
+    expect(live().textContent).toBe("");
+  });
+
+  it("summarises several problems with a count", async () => {
+    renderAuth("signup");
+    await act(async () => { sendCodeButton().click(); });
+    expect(document.activeElement).toBe($("#signup-first-name"));
+    expect(live().textContent).toBe("5 fields need attention.");
+    // With the first invalid field already focused the first message is read too.
+    await act(async () => { sendCodeButton().click(); });
+    expect(live().textContent).toBe("5 fields need attention: Enter your first name.");
+  });
+
+  it("the reset form announces a focused field error too", async () => {
+    renderAuth("forgot");
+    $("#forgot-email").focus();
+    await act(async () => { submitForm("form[aria-label='Reset your password']"); });
+    expect(live().textContent).toBe("Enter your email address.");
+  });
+});
+
+describe("LegalDialog page lock", () => {
+  const added: Element[] = [];
+  const addSibling = (attrs: Record<string, string> = {}) => {
+    const element = document.createElement("div");
+    Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, value));
+    document.body.appendChild(element);
+    added.push(element);
+    return element;
+  };
+  afterEach(() => { added.splice(0).forEach((element) => element.remove()); jest.restoreAllMocks(); });
+  function Harness() {
+    const [open, setOpen] = React.useState(false);
+    return <>
+      <button id="opener" onClick={() => setOpen(true)}>open</button>
+      {open && <LegalDialog kind="terms" version="v1" onClose={() => setOpen(false)} onAccept={() => setOpen(false)} />}
+    </>;
+  }
+  const openDialog = () => { act(() => root.render(<Harness />)); $("#opener").focus(); click($("#opener")); };
+
+  it("restores only what it changed: pre-existing inert, aria-hidden true and aria-hidden false survive", () => {
+    const inertAlready = addSibling({ inert: "" });
+    const hiddenTrue = addSibling({ "aria-hidden": "true" });
+    const hiddenFalse = addSibling({ "aria-hidden": "false" });
+    const plain = addSibling();
+    openDialog();
+    [inertAlready, hiddenTrue, hiddenFalse, plain].forEach((element) => {
+      expect(element.hasAttribute("inert")).toBe(true);
+      expect(element.getAttribute("aria-hidden")).toBe("true");
+    });
+    key("Escape");
+    expect(inertAlready.hasAttribute("inert")).toBe(true);
+    expect(inertAlready.hasAttribute("aria-hidden")).toBe(false);
+    expect(hiddenTrue.hasAttribute("inert")).toBe(false);
+    expect(hiddenTrue.getAttribute("aria-hidden")).toBe("true");
+    expect(hiddenFalse.hasAttribute("inert")).toBe(false);
+    expect(hiddenFalse.getAttribute("aria-hidden")).toBe("false");
+    expect(plain.hasAttribute("inert")).toBe(false);
+    expect(plain.hasAttribute("aria-hidden")).toBe(false);
+    expect(host.hasAttribute("inert")).toBe(false);
+  });
+
+  it("makes content added to <body> while open inert too, and restores only that content", async () => {
+    openDialog();
+    const late = addSibling({ "aria-hidden": "false" });
+    const lateInert = addSibling({ inert: "" });
+    await flush();
+    expect(late.hasAttribute("inert")).toBe(true);
+    expect(late.getAttribute("aria-hidden")).toBe("true");
+    expect(lateInert.hasAttribute("inert")).toBe(true);
+    expect($(".modal-backdrop").closest("[inert]")).toBeNull();
+    key("Escape");
+    expect(late.hasAttribute("inert")).toBe(false);
+    expect(late.getAttribute("aria-hidden")).toBe("false");
+    expect(lateInert.hasAttribute("inert")).toBe(true);
+    expect(lateInert.hasAttribute("aria-hidden")).toBe(false);
+    // After close the observer is gone: later content is left alone.
+    const after = addSibling();
+    await flush();
+    expect(after.hasAttribute("inert")).toBe(false);
+    expect(after.hasAttribute("aria-hidden")).toBe(false);
+  });
+
+  it("unmounting while open leaves no inert, scroll lock, portal or observer behind", async () => {
+    const sibling = addSibling();
+    openDialog();
+    expect(document.body.style.overflow).toBe("hidden");
+    act(() => root.unmount());
+    expect(document.body.style.overflow).toBe("");
+    expect(document.documentElement.style.overflow).toBe("");
+    expect(document.querySelector(".modal-backdrop")).toBeNull();
+    expect(document.querySelector(".legal-modal")).toBeNull();
+    expect(document.querySelector("[inert]")).toBeNull();
+    expect(document.querySelector("[aria-hidden]")).toBeNull();
+    const after = addSibling();
+    await flush();
+    expect(after.hasAttribute("inert")).toBe(false);
+    expect(sibling.hasAttribute("inert")).toBe(false);
+    root = createRoot(host);
+  });
+
+  it("returns focus to the opener even when the engine blurs synchronously as the opener becomes inert", () => {
+    const original = Element.prototype.setAttribute;
+    jest.spyOn(Element.prototype, "setAttribute").mockImplementation(function (this: Element, name: string, value: string) {
+      original.call(this, name, value);
+      // WebKit and Firefox drop focus at once when the focused element turns inert.
+      if (name === "inert" && document.activeElement && this.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    });
+    openDialog();
+    expect($(".legal-modal").contains(document.activeElement)).toBe(true);
+    key("Escape");
+    expect(document.activeElement).toBe($("#opener"));
   });
 });

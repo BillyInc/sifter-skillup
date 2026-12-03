@@ -27,7 +27,10 @@ describe("web sign-in accessibility wiring", () => {
     expect(form).toMatch(/className="error" role="alert">/);
     expect(form).not.toMatch(/role="alert" tabIndex/);
     expect(form).toContain('role="status" aria-live="polite"');
-    expect(app).toContain("focusFirstError(next,");
+    expect(app).toContain("reportFailure(next,");
+    expect((app.match(/<FormAnnouncer announcement=\{announcement\} \/>/g) ?? []).length).toBe(3);
+    expect(form).toMatch(/role="status" aria-live="polite" aria-atomic="true"/);
+    expect(form).toContain("scrollIntoView");
     expect((app.match(/<form [^>]*noValidate/g) ?? []).length).toBe(3);
     expect(app).toContain("aria-busy={busy || undefined}");
   });
