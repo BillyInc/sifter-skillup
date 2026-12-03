@@ -75,6 +75,21 @@ describe("useEscapeToClose", () => {
     unmount();
   });
 
+  it("treats the focused container itself as the start, so Shift+Tab wraps to the last stop", () => {
+    const first = { focus: jest.fn() };
+    const last = { focus: jest.fn() };
+    const container = { querySelectorAll: () => [first, last] };
+    const { doc, press } = installFakeDocument({ focus: jest.fn() });
+    const { unmount } = renderHook(() => useEscapeToClose(true, jest.fn(), () => container));
+    doc.activeElement = container;
+    const backward = press("Tab", { shiftKey: true });
+    expect(backward.preventDefault).toHaveBeenCalled();
+    expect(last.focus).toHaveBeenCalledTimes(1);
+    const forward = press("Tab");
+    expect(forward.preventDefault).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it("is a no-op without a DOM (native)", () => {
     const onClose = jest.fn();
     expect(() => renderHook(() => useEscapeToClose(true, onClose))).not.toThrow();

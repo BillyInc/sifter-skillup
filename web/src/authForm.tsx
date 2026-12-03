@@ -6,14 +6,14 @@
  * whose name does not change, and a failed submit moves focus to the first
  * field with an error.
  */
-import { useEffect, useRef, useState, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
+import { useState, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 export type FieldErrors = Record<string, string | undefined>;
 
-/** Move focus to the first field (in DOM order) that has an error. */
-export function focusFirstError(errors: FieldErrors, order: string[]) {
+/** Move focus to the first field (in DOM order) that has an error. `redirect` maps an error id to the element that should receive focus instead. */
+export function focusFirstError(errors: FieldErrors, order: string[], redirect: Record<string, string> = {}) {
   const first = order.find((id) => errors[id]);
-  if (first && typeof document !== "undefined") document.getElementById(first)?.focus();
+  if (first && typeof document !== "undefined") document.getElementById(redirect[first] ?? first)?.focus();
 }
 
 type WebFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
@@ -33,7 +33,7 @@ export function WebField({ id, label, optional, hint, error, ...input }: WebFiel
       <label htmlFor={id}>{label}{optional ? <span className="field-optional"> (optional)</span> : null}</label>
       <input id={id} aria-required={input.required || undefined} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
       {hint ? <small id={hintId} className="field-hint">{hint}</small> : null}
-      {error ? <small id={errorId} className="field-error" role="alert">{error}</small> : null}
+      {error ? <small id={errorId} className="field-error">{error}</small> : null}
     </div>
   );
 }
@@ -55,17 +55,20 @@ export function WebPasswordField({ id, label, optional, hint, error, ...input }:
         <button type="button" role="switch" aria-checked={shown} className="password-toggle" aria-label={`Show ${label.toLowerCase()}`} onMouseDown={(event) => event.preventDefault()} onClick={() => setShown((current) => !current)}>Show</button>
       </span>
       {hint ? <small id={hintId} className="field-hint">{hint}</small> : null}
-      {error ? <small id={errorId} className="field-error" role="alert">{error}</small> : null}
+      {error ? <small id={errorId} className="field-error">{error}</small> : null}
     </div>
   );
 }
 
-/** Form-level error: announced on arrival and given focus so keyboard and screen-reader users land on it. */
+/**
+ * Form-level (server) error. role="alert" is the single announcement; focus is
+ * not moved, so the error is not read twice and the user keeps their place.
+ * Per-field errors are not alerts: they are announced as the description of the
+ * field that receives focus.
+ */
 export function AuthAlert({ message }: { message?: string }) {
-  const ref = useRef<HTMLParagraphElement | null>(null);
-  useEffect(() => { if (message) ref.current?.focus(); }, [message]);
   if (!message) return null;
-  return <p ref={ref} className="error" role="alert" tabIndex={-1}>{message}</p>;
+  return <p className="error" role="alert">{message}</p>;
 }
 
 /** Visually hidden polite status text, so loading and disabled states are announced. */

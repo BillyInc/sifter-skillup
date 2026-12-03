@@ -12,7 +12,9 @@ describe("web sign-in accessibility wiring", () => {
     expect(form).toMatch(/<label htmlFor=\{id\}>/);
     expect(form).toContain("aria-invalid={error ? true : undefined}");
     expect(form).toContain("aria-describedby={describedBy}");
-    expect(form).toMatch(/className="field-error" role="alert"/);
+    // Field errors are descriptions of the focused field, not assertive alerts.
+    expect(form).toMatch(/className="field-error">/);
+    expect(form).not.toMatch(/className="field-error" role="alert"/);
   });
 
   it("exposes show password as a switch with a constant name", () => {
@@ -22,7 +24,8 @@ describe("web sign-in accessibility wiring", () => {
   });
 
   it("announces form errors and busy state, and focuses the first error on a failed submit", () => {
-    expect(form).toMatch(/role="alert" tabIndex=\{-1\}/);
+    expect(form).toMatch(/className="error" role="alert">/);
+    expect(form).not.toMatch(/role="alert" tabIndex/);
     expect(form).toContain('role="status" aria-live="polite"');
     expect(app).toContain("focusFirstError(next,");
     expect((app.match(/<form [^>]*noValidate/g) ?? []).length).toBe(3);
@@ -39,7 +42,7 @@ describe("web sign-in accessibility wiring", () => {
 
   it("moves focus to the new heading on mode change and handles Escape in the legal dialog", () => {
     expect(app).toMatch(/querySelector<HTMLElement>\("h2"\)\?\.focus\(\)/);
-    expect(app).toContain("useEscapeToClose(true, onClose, () => dialogRef.current)");
+    expect(read("web/src/LegalDialog.tsx")).toContain("useEscapeToClose(true, onClose, () => dialogRef.current)");
   });
 
   it("keeps 320px layouts inside the viewport with 44px targets and reduced motion", () => {

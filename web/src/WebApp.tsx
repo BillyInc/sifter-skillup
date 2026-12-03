@@ -3,7 +3,6 @@ import { ThemeProvider } from "../../src/theme";
 import { API, request } from "../../src/lib/api";
 import { careerData } from "../../src/lib/careerData";
 import { friendlyLoginError, isValidEmail } from "../../src/lib/authMessages";
-import { TERMS_SECTIONS, privacySections } from "../../src/lib/legalContent";
 import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
@@ -20,7 +19,7 @@ import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
 import { AuthAlert, AuthLink, BusyStatus, WebField, WebPasswordField, focusFirstError, type FieldErrors } from "./authForm";
-import { useEscapeToClose } from "../../src/hooks/useEscapeToClose";
+import { LegalDialog } from "./LegalDialog";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -228,10 +227,10 @@ function WebRouterApp() {
 
 const AUTH_TITLES: Record<AuthMode, string> = { welcome: "Welcome", login: "Log in", signup: "Create your account", forgot: "Reset your password" };
 
-function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
+export function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   const [mode, setMode] = useState(initialMode);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const firstRender = useRef(true);
+  const previousMode = useRef(initialMode);
   useEffect(() => {
     const onPopState = () => setMode(routeMode());
     window.addEventListener("popstate", onPopState);
@@ -240,10 +239,17 @@ function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   // Switching between welcome / log in / sign up / reset replaces the card's
   // contents, which drops focus to <body>. Name the new page in the title and
   // move focus to its heading (not on first load, which must not steal focus).
+  // The title is restored when the auth screens unmount.
   useEffect(() => {
+    const previousTitle = document.title;
     document.title = `${AUTH_TITLES[mode]} | Sifter LevelUp`;
-    if (firstRender.current) { firstRender.current = false; return; }
-    cardRef.current?.querySelector<HTMLElement>("h2")?.focus();
+    // Compare with the previous mode instead of a first-render flag so a
+    // StrictMode double effect on first load does not steal focus.
+    if (previousMode.current !== mode) {
+      previousMode.current = mode;
+      cardRef.current?.querySelector<HTMLElement>("h2")?.focus();
+    }
+    return () => { document.title = previousTitle; };
   }, [mode]);
   const change = (next: AuthMode) => {
     setMode(next);
@@ -328,7 +334,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
   const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); };
   const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
-  const fail = (next: FieldErrors) => { setErrors(next); focusFirstError(next, ORDER); };
+  const fail = (next: FieldErrors) => { setErrors(next); focusFirstError(next, ORDER, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" }); };
   const today = new Date().toISOString().slice(0, 10);
   function fieldErrors(): FieldErrors {
     const next: FieldErrors = {};
@@ -382,8 +388,8 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
       <fieldset className={`legal-box${requiredAccepted ? " is-accepted" : ""}`} aria-describedby={errors["signup-terms"] ? "signup-terms-error" : undefined}>
         <legend className="legal-heading">Review before creating your account</legend>
         <div className="consent-status" role="status"><span className={`consent-check ${requiredAccepted ? "is-accepted" : ""}`} aria-hidden="true">{requiredAccepted ? "✓" : ""}</span><span>{requiredAccepted ? "Terms & Conditions and Privacy Policy accepted" : "Both documents must be read and explicitly accepted"}</span></div>
-        <div className="legal-actions"><button type="button" id="signup-terms" className="secondary" onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" id="signup-privacy" className="secondary" onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
-        {errors["signup-terms"] ? <small id="signup-terms-error" className="field-error" role="alert">{errors["signup-terms"]}</small> : null}
+        <div className="legal-actions"><button type="button" id="signup-terms" className="secondary" aria-describedby={errors["signup-terms"] && !termsAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" id="signup-privacy" className="secondary" aria-describedby={errors["signup-terms"] && !privacyAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
+        {errors["signup-terms"] ? <small id="signup-terms-error" className="field-error">{errors["signup-terms"]}</small> : null}
         {requiredAccepted && <><p className="analytics-explanation" id="signup-analytics-explanation">Optional analytics helps us see which screens are useful and where people get stuck. It records anonymous product-usage events, not your password, email content, private report content, or school records. You can leave it off and change this choice later in Settings.</p><label className="check-row"><input type="checkbox" aria-describedby="signup-analytics-explanation" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Share anonymous usage analytics (optional)</label></>}
       </fieldset>
       {sent && <WebField id="signup-code" label="Email verification code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={form.code} hint="Enter the code sent to your email." error={errors["signup-code"]} onChange={update("code", "signup-code")} />}
@@ -391,27 +397,8 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
       <BusyStatus message={busy ? (sent ? "Creating your account…" : "Sending the verification code…") : ""} />
     </form>
     <p className="switch">Already have an account? <AuthLink href="/login" onNavigate={onLogin}>Log in</AuthLink></p>
-    {document && <LegalDialog kind={document} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); setDocument("privacy"); } else { setPrivacyAccepted(true); setDocument(null); } }} />}
+    {document && <LegalDialog key={document} kind={document} version={document === "terms" ? TERMS_VERSION : PRIVACY_VERSION} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); setDocument(privacyAccepted ? null : "privacy"); } else { setPrivacyAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); setDocument(null); } }} />}
   </>;
-}
-
-function LegalDialog({ kind, onClose, onAccept }: { kind: "terms" | "privacy"; onClose: () => void; onAccept: () => void }) {
-  const [atEnd, setAtEnd] = useState(false);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const dialogRef = useRef<HTMLElement | null>(null);
-  const sections = kind === "terms" ? TERMS_SECTIONS : privacySections("Sifter LevelUp", "");
-  // Escape closes, Tab stays inside, and focus returns to the opening button.
-  useEscapeToClose(true, onClose, () => dialogRef.current);
-  useEffect(() => { dialogRef.current?.focus(); }, []);
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (element) {
-      element.scrollTop = 0;
-      setAtEnd(element.scrollHeight <= element.clientHeight + 8);
-    }
-  }, [kind, sections.length]);
-  const name = kind === "terms" ? "Terms & Conditions" : "Privacy Policy";
-  return <div className="modal-backdrop" role="presentation"><section ref={dialogRef} tabIndex={-1} className="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-title"><div className="modal-head"><h3 id="legal-title">{name}</h3><button type="button" className="text-button" onClick={onClose}>Close</button></div><div ref={scrollRef} className="legal-scroll" tabIndex={0} role="region" aria-labelledby="legal-title" onScroll={(event) => { const element = event.currentTarget; setAtEnd(element.scrollTop + element.clientHeight >= element.scrollHeight - 8); }}>{sections.map(([title, body]) => <section key={title}><h4>{title}</h4><p>{body}</p></section>)}<p>Document version: {kind === "terms" ? TERMS_VERSION : PRIVACY_VERSION}</p><p>Reaching the end only enables the acceptance button; it does not accept the document for you.</p></div><button type="button" className="primary" disabled={!atEnd} onClick={onAccept}>{atEnd ? `I have read and accept the ${name}` : "Scroll to read the document"}</button></section></div>;
 }
 
 function ForgotPassword({ onBack }: { onBack: () => void }) {
