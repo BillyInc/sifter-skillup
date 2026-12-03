@@ -1,6 +1,6 @@
 /** The real ToastProvider (the other tests mock it). */
 import React from "react";
-import { Text } from "react-native";
+import { Animated, Text } from "react-native";
 import { render, act, screen, fireEvent } from "@testing-library/react-native";
 import { ToastProvider, showToast } from "../src/components/careerIntelligence/Toast";
 
@@ -74,5 +74,30 @@ describe("ToastProvider", () => {
     expect(screen.getByText("two")).toBeTruthy();
     await flush(1000);
     expect(screen.getByText("two")).toBeTruthy();
+  });
+
+  it("recovers when a fade-out is interrupted, so later toasts still show", async () => {
+    mount();
+    act(() => showToast("one", "info", 5000));
+    expect(screen.getByText("one")).toBeTruthy();
+    const spy = jest.spyOn(Animated, "parallel").mockImplementationOnce((() => ({
+      start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: false }),
+      stop: () => undefined,
+      reset: () => undefined,
+    })) as any);
+    fireEvent.press(screen.getByLabelText("Dismiss notification"));
+    spy.mockRestore();
+    expect(screen.queryByText("one")).toBeNull();
+    act(() => showToast("two", "info", 1000));
+    expect(screen.getByText("two")).toBeTruthy();
+  });
+
+  it("an unmounted provider does not clear a newer provider's registration", async () => {
+    const a = mount();
+    const b = render(<ToastProvider><Text>b</Text></ToastProvider>);
+    a.unmount();
+    act(() => showToast("still works", "info", 1000));
+    expect(screen.getByText("still works")).toBeTruthy();
+    b.unmount();
   });
 });

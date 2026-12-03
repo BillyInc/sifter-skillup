@@ -122,14 +122,21 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const hide = useCallback(() => {
     if (!currentRef.current || hidingRef.current) return;
     hidingRef.current = true;
+    const hiding = currentRef.current;
     if (timerRef.current) clearTimeout(timerRef.current);
     Animated.parallel([
       Animated.timing(opacity, { toValue: 0, duration: dur(), useNativeDriver: true }),
       Animated.timing(translateY, { toValue: -12, duration: dur(), useNativeDriver: true }),
     ]).start(({ finished }) => {
-      // An interrupted fade-out (something else took over the values) must not
-      // unmount a toast that is now showing.
-      if (!finished || !mountedRef.current) return;
+      if (!mountedRef.current) return;
+      if (!finished) {
+        // Interrupted fade-out. If another toast took over, leave it showing.
+        // If nothing did, this toast is still marked "hiding" and would block
+        // every later toast: finish hiding it here.
+        if (currentRef.current !== hiding || !hidingRef.current) return;
+        opacity.setValue(0);
+        translateY.setValue(-12);
+      }
       const next = queueRef.current.shift();
       if (next) {
         display(next);
@@ -169,7 +176,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     _showToast = show;
     return () => {
       mountedRef.current = false;
-      _showToast = null;
+      // A newer provider may already have registered itself: only clear our own.
+      if (_showToast === show) _showToast = null;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [show]);

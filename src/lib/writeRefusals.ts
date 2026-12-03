@@ -30,9 +30,20 @@ export const REFUSAL_MESSAGES: Record<RefusalKind, string> = {
 
 type Listener = (refusal: WriteRefusal) => void;
 
+/**
+ * How a queued write left the queue without a refusal:
+ *  - accepted: the server took it (2xx, or a settled 409);
+ *  - dropped: the queue gave up or lost it, the server did NOT apply it (401
+ *    expiry, give-up after maxAttempts, network-failure cap, eviction, storage
+ *    failure, other permanent 4xx, account drop). Owners treat it like a
+ *    refusal for rollback, but no toast is shown;
+ *  - released: sign-out. Nothing is applied or rolled back for the old account.
+ */
+export type SettleOutcome = 'accepted' | 'dropped' | 'released';
+
 interface Watcher {
   onRefused: (r: WriteRefusal) => void;
-  onSettled?: () => void;
+  onSettled?: (outcome: SettleOutcome) => void;
   at: number;
 }
 
@@ -79,6 +90,12 @@ function dropWatcher(id: string, w: Watcher): boolean {
   return true;
 }
 
+/** A watcher removed by the cap / TTL must still be told, or its owner waits forever. */
+function evictWatcher(id: string, w: Watcher): void {
+  if (!dropWatcher(id, w)) return;
+  try { w.onSettled?.('dropped'); } catch { /* ignore */ }
+}
+
 function settleWatchers(id: string): Watcher[] {
   const set = watchers.get(id);
   if (!set) return [];
@@ -102,12 +119,13 @@ export function publishWriteRefusal(refusal: WriteRefusal): void {
 }
 
 /**
- * The queue item left the queue without being refused (sent, conflict-settled,
- * given up, evicted). Releases its watchers; each `onSettled` runs once.
+ * The queue item left the queue without being refused: sent (`accepted`, the
+ * default) or lost without the server applying it (`dropped`). Releases its
+ * watchers; each `onSettled` runs once.
  */
-export function publishWriteSettled(id: string): void {
+export function publishWriteSettled(id: string, outcome: SettleOutcome = 'accepted'): void {
   for (const w of settleWatchers(id)) {
-    try { w.onSettled?.(); } catch { /* ignore */ }
+    try { w.onSettled?.(outcome); } catch { /* ignore */ }
   }
 }
 
@@ -117,7 +135,7 @@ export function releaseAllWriteWatchers(): void {
   watchers.clear();
   watcherCount = 0;
   for (const w of all) {
-    try { w.onSettled?.(); } catch { /* ignore */ }
+    try { w.onSettled?.('released'); } catch { /* ignore */ }
   }
 }
 
@@ -129,7 +147,7 @@ export function releaseAllWriteWatchers(): void {
 export function watchWriteRefusal(
   id: string,
   onRefused: (r: WriteRefusal) => void,
-  onSettled?: () => void,
+  onSettled?: (outcome: SettleOutcome) => void,
 ): () => void {
   if (recent.has(id)) {
     onRefused({ id, endpoint: '', status: 0 });
@@ -140,7 +158,7 @@ export function watchWriteRefusal(
   // Make room: expire stale watchers first, then evict the oldest over the cap.
   for (const [wid, set] of watchers) {
     for (const old of Array.from(set)) {
-      if (now - old.at > WATCHER_TTL_MS) dropWatcher(wid, old);
+      if (now - old.at > WATCHER_TTL_MS) evictWatcher(wid, old);
     }
   }
   while (watcherCount >= MAX_WATCHERS) {
@@ -149,7 +167,7 @@ export function watchWriteRefusal(
     const [wid, set] = first;
     const old = set.values().next().value;
     if (!old) { watchers.delete(wid); continue; }
-    dropWatcher(wid, old);
+    evictWatcher(wid, old);
   }
   let set = watchers.get(id);
   if (!set) { set = new Set(); watchers.set(id, set); }

@@ -172,8 +172,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // Latest committed state, read when an optimistic change needs rolling back.
   const feedRef = useRef(feed);
   feedRef.current = feed;
-  // Bumped whenever the server replaces/extends the feed, so a late rollback
-  // never overwrites a value that came from the server after the optimistic one.
+  // Bumped whenever the server REPLACES the feed (refresh, not load-more), so a
+  // late rollback never overwrites a value that came from the server after the
+  // optimistic one. Load-more leaves earlier posts untouched.
   const feedGen = useRef(0);
   // Release per-write refusal watchers when the hook unmounts or the user changes.
   const releasers = useRef(new Set<() => void>());
@@ -221,7 +222,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       const data = await res.json();
       const newPosts: Post[] = (data.posts ?? []).filter((p: Post) => !blockedIds.has(p.author.id) && !mutedIds.has(p.author.id));
 
-      feedGen.current++;
+      // Only a refresh replaces the feed. Load-more appends: the older posts
+      // keep their optimistic flags, so a late rollback must still apply.
+      if (refresh) feedGen.current++;
       setFeed(s => ({
         posts:      refresh ? newPosts : [...s.posts, ...newPosts],
         cursor:     data.next_cursor ?? null,
@@ -514,12 +517,22 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     // The toast itself is shown once, app-wide, by <RefusalToasts />.
     // `release` may not be assigned yet if the refusal already happened.
     let release: (() => void) | undefined;
+    let ended = false;
     const done = (outcome: 'refused' | 'accepted') => {
+      ended = true;
       if (release) releasers.current.delete(release);
       if (owner === ownerRef.current) finish(outcome);
     };
-    release = watchWriteRefusal(result.id, () => done('refused'), () => done('accepted'));
-    releasers.current.add(release);
+    // A write the queue dropped without the server applying it (401 expiry,
+    // give-up, eviction, ...) is rolled back like a refusal, without a toast.
+    // Sign-out ('released') is not rolled back.
+    release = watchWriteRefusal(
+      result.id,
+      () => done('refused'),
+      o => done(o === 'dropped' ? 'refused' : 'accepted'),
+    );
+    // Already refused: nothing left to release.
+    if (!ended) releasers.current.add(release);
   }, [currentUserId]);
 
   const markNotificationsRead = useCallback(async () => {
@@ -659,7 +672,9 @@ export function useDMs(currentUserId: string) {
     // shown app-wide by <RefusalToasts />; the reason is never revealed.
     const owner = currentUserId;
     let release: (() => void) | undefined;
+    let ended = false;
     const done = (refused: boolean) => {
+      ended = true;
       if (release) releasers.current.delete(release);
       if (!refused || owner !== ownerRef.current) return;
       setFailed(prev => ({
@@ -667,8 +682,9 @@ export function useDMs(currentUserId: string) {
         items: [...(prev.owner === owner ? prev.items : []), { queueId: result.id, recipientId, content }],
       }));
     };
-    release = watchWriteRefusal(result.id, () => done(true), () => done(false));
-    releasers.current.add(release);
+    // A dropped write was never delivered, so it is "not sent" too.
+    release = watchWriteRefusal(result.id, () => done(true), o => done(o === 'dropped'));
+    if (!ended) releasers.current.add(release);
   }, [currentUserId]);
 
   const dismissFailedMessage = useCallback((queueId: string) => {

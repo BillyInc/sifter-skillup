@@ -10,7 +10,7 @@ import { render, renderHook, act, waitFor } from "@testing-library/react-native"
 
 import { OfflineQueue } from "../src/lib/offlineQueue";
 import { useCommunity, useDMs } from "../src/hooks/useCommunity";
-import { RefusalToasts, REFUSAL_TOAST_COALESCE_MS } from "../src/components/RefusalToasts";
+import { RefusalToasts, REFUSAL_TOAST_COALESCE_MS, REFUSAL_TOAST_DURATION_MS } from "../src/components/RefusalToasts";
 import {
   REFUSAL_MESSAGES,
   _resetWriteRefusals,
@@ -137,13 +137,47 @@ describe("writeRefusals", () => {
   });
 });
 
+describe("watchers removed without a settle are told they were dropped", () => {
+  it("the cap evicts the oldest watcher with onSettled('dropped')", () => {
+    const evicted = jest.fn();
+    watchWriteRefusal("first", jest.fn(), evicted);
+    for (let i = 0; i < MAX_WATCHERS; i++) watchWriteRefusal(`w${i}`, jest.fn());
+    expect(evicted).toHaveBeenCalledTimes(1);
+    expect(evicted).toHaveBeenCalledWith("dropped");
+    expect(writeWatcherCount()).toBe(MAX_WATCHERS);
+  });
+
+  it("a watcher past its TTL is told 'dropped' when a new one is added", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(1_000_000);
+    const old = jest.fn();
+    watchWriteRefusal("old", jest.fn(), old);
+    now.mockReturnValue(1_000_000 + 8 * 24 * 60 * 60 * 1000);
+    watchWriteRefusal("new", jest.fn());
+    expect(old).toHaveBeenCalledWith("dropped");
+    expect(writeWatcherCount()).toBe(1);
+    now.mockRestore();
+  });
+
+  it("publishWriteSettled passes the outcome, defaulting to accepted", () => {
+    const a = jest.fn();
+    const b = jest.fn();
+    watchWriteRefusal("a", jest.fn(), a);
+    watchWriteRefusal("b", jest.fn(), b);
+    publishWriteSettled("a");
+    publishWriteSettled("b", "dropped");
+    expect(a).toHaveBeenCalledWith("accepted");
+    expect(b).toHaveBeenCalledWith("dropped");
+  });
+});
+
 describe("RefusalToasts", () => {
   it("shows the neutral toast for a refused DM and a refused follow", () => {
     render(<RefusalToasts />);
     publishWriteRefusal({ id: "1", endpoint: "/api/dms/send", status: 403 });
     publishWriteRefusal({ id: "2", endpoint: "/api/users/follow", status: 404 });
-    expect(showToastMock).toHaveBeenNthCalledWith(1, REFUSAL_MESSAGES.dm, "warning");
-    expect(showToastMock).toHaveBeenNthCalledWith(2, REFUSAL_MESSAGES.follow, "warning");
+    expect(showToastMock).toHaveBeenNthCalledWith(1, REFUSAL_MESSAGES.dm, "warning", REFUSAL_TOAST_DURATION_MS);
+    expect(showToastMock).toHaveBeenNthCalledWith(2, REFUSAL_MESSAGES.follow, "warning", REFUSAL_TOAST_DURATION_MS);
   });
 
   it("coalesces a burst of same-kind refusals into one toast, then shows again later", () => {
@@ -178,7 +212,7 @@ describe("queue drain publishes refusals", () => {
     await act(async () => { await OfflineQueue.sync(); });
     expect(OfflineQueue.pendingCount).toBe(0);
     expect(showToastMock).toHaveBeenCalledTimes(1);
-    expect(showToastMock).toHaveBeenCalledWith(REFUSAL_MESSAGES.dm, "warning");
+    expect(showToastMock).toHaveBeenCalledWith(REFUSAL_MESSAGES.dm, "warning", REFUSAL_TOAST_DURATION_MS);
     await waitFor(() => expect(result.current.failedMessages).toHaveLength(1));
     expect(result.current.failedMessages[0]).toMatchObject({ recipientId: "them", content: "hello" });
     act(() => result.current.dismissFailedMessage(result.current.failedMessages[0].queueId));
@@ -274,7 +308,7 @@ describe("account switch and sign-out", () => {
     const q = OfflineQueue as any;
     const orig = q._saveQueue.bind(q);
     let cleared: Promise<void> | undefined;
-    const spy = jest.spyOn(q, "_saveQueue").mockImplementation((epoch: number) => {
+    const spy = jest.spyOn(q, "_saveQueue").mockImplementation((epoch?: any) => {
       cleared ??= OfflineQueue.clear();
       return orig(epoch);
     });
@@ -311,7 +345,7 @@ describe("followUser optimistic state", () => {
     expect(isFollowing(result, "p2")).toBe(false);
     await act(async () => { await OfflineQueue.sync(); });
     await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
-    expect(showToastMock).toHaveBeenCalledWith(REFUSAL_MESSAGES.follow, "warning");
+    expect(showToastMock).toHaveBeenCalledWith(REFUSAL_MESSAGES.follow, "warning", REFUSAL_TOAST_DURATION_MS);
   });
 
   it("keeps following when the server accepts", async () => {
@@ -379,5 +413,99 @@ describe("followUser optimistic state", () => {
     const { result } = await loaded();
     await act(async () => { await result.current.followUser("other", true); });
     expect(isFollowing(result, "p1")).toBe(false);
+  });
+
+  describe("rollback when the queue drops the write instead of the server accepting it", () => {
+    const nf = () => require("@react-native-community/netinfo").default.fetch as jest.Mock;
+
+    it("rolls back a follow refused after the feed was paged (load-more)", async () => {
+      let feedCalls = 0;
+      fetchMock.mockImplementation(async (url: string) => {
+        if (String(url).includes("/api/community/feed")) {
+          // First page, then every later call is the next page (load-more).
+          return ++feedCalls > 1
+            ? { ok: true, json: async () => ({ posts: [post("p3", "fourth")], has_more: false }) }
+            : { ok: true, json: async () => ({ posts: [post("p1", "other"), post("p2", "third")], has_more: true, next_cursor: "c1" }) };
+        }
+        return { ok: false, status: 403, headers: { get: () => null } };
+      });
+      render(<RefusalToasts />);
+      const { result } = await loaded();
+      nf().mockResolvedValueOnce({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      expect(isFollowing(result, "p1")).toBe(true);
+      await act(async () => { result.current.loadMore(); });
+      await waitFor(() => expect(result.current.feed.posts.length).toBe(3));
+      expect(isFollowing(result, "p1")).toBe(true);
+      await act(async () => { await OfflineQueue.sync(); });
+      await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
+      expect(showToastMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([500, 401])("a follow given up after %i is rolled back with no toast", async (status) => {
+      render(<RefusalToasts />);
+      const { result } = await loaded();
+      nf().mockResolvedValueOnce({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      expect(isFollowing(result, "p1")).toBe(true);
+      const q = (OfflineQueue as any).queue;
+      q[0].attempts = q[0].maxAttempts - 1;
+      writeStatus = status;
+      await act(async () => { await OfflineQueue.sync(); });
+      expect(OfflineQueue.pendingCount).toBe(0);
+      await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
+      expect(showToastMock).not.toHaveBeenCalled();
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it.each([500, 401])("first follow refused, second dropped after %i: ends not following", async (status) => {
+      render(<RefusalToasts />);
+      const { result } = await loaded();
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => {
+        await result.current.followUser("other", false);
+        await result.current.followUser("other", false);
+      });
+      expect(isFollowing(result, "p1")).toBe(true);
+      const q = (OfflineQueue as any).queue;
+      expect(q).toHaveLength(2);
+      q[1].attempts = q[1].maxAttempts - 1;
+      nf().mockResolvedValue({ isConnected: true, isInternetReachable: true });
+      let n = 0;
+      fetchMock.mockImplementation(async () => ({
+        ok: false,
+        status: ++n === 1 ? 403 : status,
+        headers: { get: () => null },
+      }));
+      await act(async () => { await OfflineQueue.sync(); });
+      expect(OfflineQueue.pendingCount).toBe(0);
+      await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
+      // Only the 403 refusal toasts; the dropped write is silent.
+      expect(showToastMock).toHaveBeenCalledTimes(1);
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it("a follow dropped with its account (dropOwner) is rolled back and released", async () => {
+      const { result } = await loaded();
+      nf().mockResolvedValueOnce({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      expect(writeWatcherCount()).toBe(1);
+      await act(async () => { await OfflineQueue.dropOwner("me"); });
+      await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it("a DM dropped after give-up is marked not sent, without a toast", async () => {
+      render(<RefusalToasts />);
+      const { result } = renderHook(() => useDMs("me"));
+      nf().mockResolvedValueOnce({ isConnected: false });
+      await act(async () => { await result.current.sendMessage("them", "hello"); });
+      const q = (OfflineQueue as any).queue;
+      q[0].attempts = q[0].maxAttempts - 1;
+      writeStatus = 500;
+      await act(async () => { await OfflineQueue.sync(); });
+      await waitFor(() => expect(result.current.failedMessages).toHaveLength(1));
+      expect(showToastMock).not.toHaveBeenCalled();
+    });
   });
 });
