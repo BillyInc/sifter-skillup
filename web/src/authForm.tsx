@@ -6,6 +6,7 @@
  * whose name does not change, and a failed submit moves focus to the first
  * field with an error.
  */
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type InputHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 export type FieldErrors = Record<string, string | undefined>;
@@ -24,29 +25,41 @@ export function focusFirstError(errors: FieldErrors, order: string[], redirect: 
 }
 
 /**
- * The text for the form's live region after a failed submit. A field error is
- * already read as the description of the field that receives focus, so when
- * focus moved only the count of other problems is announced (nothing at all
- * for a single error). When the first invalid field already had focus nothing
- * else is read, so its error text is announced here.
+ * The text for the form's live region after a failed submit: always the first
+ * error's text, prefixed with a count when several fields need attention.
+ *
+ * The first invalid field also receives focus and carries its error as its
+ * description, so a screen reader may read the same text twice. That is
+ * deliberate: it is safer than relying on the focus move and the description
+ * being announced, which varies between screen readers and browsers (some read
+ * only the field name on focus). A repeated sentence is an annoyance; silence
+ * leaves the user not knowing what is wrong.
  */
-export function failureAnnouncement(errors: FieldErrors, order: string[], moved: boolean): string {
+export function failureAnnouncement(errors: FieldErrors, order: string[]): string {
   const messages = order.map((id) => errors[id]).filter((text): text is string => !!text);
   if (!messages.length) return "";
-  const noun = messages.length === 1 ? "field needs" : "fields need";
-  if (moved) return messages.length > 1 ? `${messages.length} ${noun} attention.` : "";
-  return messages.length === 1 ? messages[0] : `${messages.length} ${noun} attention: ${messages[0]}`;
+  if (messages.length === 1) return messages[0];
+  return `${messages.length} fields need attention: ${messages[0]}`;
 }
 
-/** Focus the first invalid field and announce the failure in the form's live region. */
-export function reportFailure(errors: FieldErrors, order: string[], announce: (text: string) => void, redirect: Record<string, string> = {}) {
-  const { moved } = focusFirstError(errors, order, redirect);
-  announce(failureAnnouncement(errors, order, moved));
+/**
+ * Show the errors, focus the first invalid field and announce the failure.
+ * `commit` sets the error state; it is flushed to the DOM before focus moves,
+ * so when the field receives focus it already has aria-invalid and its
+ * aria-describedby error text, and a screen reader reads them with the field.
+ */
+export function reportFailure(commit: () => void, errors: FieldErrors, order: string[], announce: (text: string) => void, redirect: Record<string, string> = {}) {
+  flushSync(commit);
+  focusFirstError(errors, order, redirect);
+  announce(failureAnnouncement(errors, order));
 }
 
 export type Announcement = { text: string; count: number };
 
-/** State for <FormAnnouncer>. Every call is a new announcement, even with identical text. */
+/**
+ * State for <FormAnnouncer>. Every call is a new announcement, even with identical text.
+ * announce("") clears the region, so a stale message is not left for virtual-cursor reading.
+ */
 export function useFormAnnouncer(): [Announcement, (text: string) => void] {
   const [announcement, setAnnouncement] = useState<Announcement>({ text: "", count: 0 });
   const announce = useCallback((text: string) => setAnnouncement((current) => ({ text, count: current.count + 1 })), []);
@@ -54,12 +67,12 @@ export function useFormAnnouncer(): [Announcement, (text: string) => void] {
 }
 
 /**
- * One always-mounted polite live region for failed-submit announcements. The
+ * One always-mounted live region (role="status" is polite and atomic) for failed-submit announcements. The
  * message lives in a keyed child so a repeated identical message is a new node
  * and is announced again.
  */
 export function FormAnnouncer({ announcement }: { announcement: Announcement }) {
-  return <div className="sr-only form-announcer" role="status" aria-live="polite" aria-atomic="true">{announcement.text ? <span key={announcement.count}>{announcement.text}</span> : null}</div>;
+  return <div className="sr-only form-announcer" role="status">{announcement.text ? <span key={announcement.count}>{announcement.text}</span> : null}</div>;
 }
 
 type WebFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
@@ -128,7 +141,7 @@ export function AuthAlert({ message }: { message?: string }) {
 
 /** Visually hidden polite status text, so loading and disabled states are announced. */
 export function BusyStatus({ message }: { message: string }) {
-  return <p className="sr-only" role="status" aria-live="polite">{message}</p>;
+  return <p className="sr-only" role="status">{message}</p>;
 }
 
 /** A real link for navigation between auth modes; modified clicks keep their browser behaviour. */

@@ -359,10 +359,12 @@ describe("web auth form announcements", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("the live region is always mounted, polite and empty until a submit fails", () => {
+  it("the live region is always mounted, a single role=status, and empty until a submit fails", () => {
     renderAuth("login");
     expect(live().getAttribute("role")).toBe("status");
-    expect(live().getAttribute("aria-live")).toBe("polite");
+    // role=status already implies polite and atomic; the explicit attributes are redundant.
+    expect(live().hasAttribute("aria-live")).toBe(false);
+    expect(live().hasAttribute("aria-atomic")).toBe(false);
     expect(live().textContent).toBe("");
   });
 
@@ -391,20 +393,19 @@ describe("web auth form announcements", () => {
     expect($("#login-password").getAttribute("aria-describedby")).toBe("login-password-error");
   });
 
-  it("does not read a single error twice when focus moves to the field", async () => {
+  it("still announces a single error when focus moves to the field (a double read is safer than silence)", async () => {
     renderAuth("login");
     await act(async () => { submitForm("form[aria-label='Log in']"); });
     expect(document.activeElement).toBe($("#login-email"));
     expect($("#login-email").getAttribute("aria-describedby")).toBe("login-email-error");
-    expect(live().textContent).toBe("");
+    expect(live().textContent).toBe("Enter your email address.");
   });
 
-  it("summarises several problems with a count", async () => {
+  it("summarises several problems with a count and the first message", async () => {
     renderAuth("signup");
     await act(async () => { sendCodeButton().click(); });
     expect(document.activeElement).toBe($("#signup-first-name"));
-    expect(live().textContent).toBe("5 fields need attention.");
-    // With the first invalid field already focused the first message is read too.
+    expect(live().textContent).toBe("5 fields need attention: Enter your first name.");
     await act(async () => { sendCodeButton().click(); });
     expect(live().textContent).toBe("5 fields need attention: Enter your first name.");
   });
@@ -414,6 +415,92 @@ describe("web auth form announcements", () => {
     $("#forgot-email").focus();
     await act(async () => { submitForm("form[aria-label='Reset your password']"); });
     expect(live().textContent).toBe("Enter your email address.");
+  });
+
+  describe("the DOM at the moment the field receives focus", () => {
+    // Record what a screen reader would see when focus lands: aria-invalid, aria-describedby and the text it points at.
+    type Seen = { id: string; invalid: string | null; describedBy: string | null; described: string };
+    const seen: Seen[] = [];
+    const record = (event: Event) => {
+      const el = event.target as HTMLElement;
+      const describedBy = el.getAttribute("aria-describedby");
+      const described = (describedBy ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+      seen.push({ id: el.id, invalid: el.getAttribute("aria-invalid"), describedBy, described });
+    };
+    beforeEach(() => { seen.length = 0; document.addEventListener("focusin", record); });
+    afterEach(() => document.removeEventListener("focusin", record));
+
+    it("login with an empty email", async () => {
+      renderAuth("login");
+      await act(async () => { submitForm("form[aria-label='Log in']"); });
+      expect(seen).toEqual([{ id: "login-email", invalid: "true", describedBy: "login-email-error", described: "Enter your email address." }]);
+    });
+
+    it("login with an empty password", async () => {
+      renderAuth("login");
+      setValue($("#login-email"), "ada@example.com");
+      seen.length = 0;
+      await act(async () => { submitForm("form[aria-label='Log in']"); });
+      expect(seen).toEqual([{ id: "login-password", invalid: "true", describedBy: "login-password-error", described: "Enter your password." }]);
+    });
+
+    it("reset password with an empty email", async () => {
+      renderAuth("forgot");
+      await act(async () => { submitForm("form[aria-label='Reset your password']"); });
+      expect(seen).toEqual([{ id: "forgot-email", invalid: "true", describedBy: "forgot-email-error", described: "Enter your email address." }]);
+    });
+
+    it("sign up with an empty first name", async () => {
+      renderAuth("signup");
+      await act(async () => { sendCodeButton().click(); });
+      expect(seen.length).toBe(1);
+      expect(seen[0]).toEqual({ id: "signup-first-name", invalid: "true", describedBy: "signup-first-name-error", described: "Enter your first name." });
+    });
+  });
+
+  describe("stale live-region text", () => {
+    it("is cleared when the user edits the field it was about", async () => {
+      renderAuth("login");
+      setValue($("#login-email"), "ada@example.com");
+      await act(async () => { submitForm("form[aria-label='Log in']"); });
+      expect(live().textContent).toBe("Enter your password.");
+      setValue($("#login-password"), "x");
+      expect(live().textContent).toBe("");
+    });
+
+    it("is cleared on submit start, so it does not linger beside a server error", async () => {
+      const { API } = require("../src/lib/api");
+      API.requestPasswordResetCode.mockReset().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Mail service down"));
+      renderAuth("forgot");
+      setValue($("#forgot-email"), "ada@example.com");
+      await act(async () => { submitForm("form[aria-label='Reset your password']"); });
+      expect($("#forgot-code")).not.toBeNull();
+      await act(async () => { submitForm("form[aria-label='Reset your password']"); });
+      expect(live().textContent).not.toBe("");
+      // The resend has no edit in between: only the start of the submit can clear the message.
+      await act(async () => { (document.querySelector(".recovery-resend") as HTMLElement).click(); });
+      expect($("[role='alert']").textContent).toBe("Mail service down");
+      expect(live().textContent).toBe("");
+    });
+
+    it("is cleared when a legal document is accepted", async () => {
+      renderAuth("signup");
+      fillValidSignup();
+      await act(async () => { sendCodeButton().click(); });
+      setValue($("#signup-code"), "123456");
+      await act(async () => { submitForm("form[aria-label='Create your account']"); });
+      expect(live().textContent).toBe("Read and explicitly accept both documents before creating your account.");
+      click($("#signup-terms"));
+      click(acceptButton());
+      expect(live().textContent).toBe("");
+      // Privacy is still unaccepted: close its dialog, fail again, then accept it.
+      key("Escape");
+      await act(async () => { submitForm("form[aria-label='Create your account']"); });
+      expect(live().textContent).not.toBe("");
+      click($("#signup-privacy"));
+      click(acceptButton());
+      expect(live().textContent).toBe("");
+    });
   });
 });
 

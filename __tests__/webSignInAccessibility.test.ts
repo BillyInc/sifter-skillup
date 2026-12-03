@@ -26,10 +26,11 @@ describe("web sign-in accessibility wiring", () => {
   it("announces form errors and busy state, and focuses the first error on a failed submit", () => {
     expect(form).toMatch(/className="error" role="alert">/);
     expect(form).not.toMatch(/role="alert" tabIndex/);
-    expect(form).toContain('role="status" aria-live="polite"');
-    expect(app).toContain("reportFailure(next,");
+    expect(form).toContain('<div className="sr-only form-announcer" role="status">');
+    expect(form).not.toMatch(/role="status" aria-live/);
+    expect(form).toContain("flushSync(commit)");
+    expect(app).toContain("reportFailure(() => setErrors(next), next,");
     expect((app.match(/<FormAnnouncer announcement=\{announcement\} \/>/g) ?? []).length).toBe(3);
-    expect(form).toMatch(/role="status" aria-live="polite" aria-atomic="true"/);
     expect(form).toContain("scrollIntoView");
     expect((app.match(/<form [^>]*noValidate/g) ?? []).length).toBe(3);
     expect(app).toContain("aria-busy={busy || undefined}");

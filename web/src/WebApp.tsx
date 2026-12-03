@@ -299,11 +299,11 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [announcement, announce] = useFormAnnouncer();
-  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ["login-email", "login-password"], announce); };
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["login-email", "login-password"], announce);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setErrors({});
+    setErrors({}); announce("");
     const normalizedEmail = email.trim();
     if (!normalizedEmail) return fail({ "login-email": "Enter your email address." });
     if (!isValidEmail(normalizedEmail)) return fail({ "login-email": "Enter a valid email address, such as name@example.com." });
@@ -318,8 +318,8 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
     <div className="auth-header"><h2 tabIndex={-1}>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
     <AuthAlert message={errors.form} />
     <form onSubmit={submit} className="form" noValidate aria-label="Log in">
-      <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); }} />
-      <WebPasswordField id="login-password" label="Password" autoComplete="current-password" required value={password} error={errors["login-password"]} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, "login-password": undefined })); }} />
+      <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); announce(""); }} />
+      <WebPasswordField id="login-password" label="Password" autoComplete="current-password" required value={password} error={errors["login-password"]} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, "login-password": undefined })); announce(""); }} />
       <AuthLink href="/forgot-password" className="forgot-link" onNavigate={onForgot}>Forgot password?</AuthLink>
       <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Logging in…" : "Log in"}</button>
       <FormAnnouncer announcement={announcement} />
@@ -334,10 +334,10 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
   const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
   const [sent, setSent] = useState(false); const [errors, setErrors] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
-  const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); };
+  const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
   const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
   const [announcement, announce] = useFormAnnouncer();
-  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" }); };
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" });
   const today = new Date().toISOString().slice(0, 10);
   function fieldErrors(): FieldErrors {
     const next: FieldErrors = {};
@@ -352,7 +352,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
   }
   async function sendCode() {
     if (busy) return;
-    setErrors({});
+    setErrors({}); announce("");
     const next = fieldErrors();
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
@@ -363,7 +363,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setErrors({});
+    setErrors({}); announce("");
     const next = fieldErrors();
     if (sent && !form.code.trim()) next["signup-code"] = "Enter the verification code sent to your email.";
     if (!termsAccepted || !privacyAccepted) next["signup-terms"] = "Read and explicitly accept both documents before creating your account.";
@@ -401,7 +401,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
       <BusyStatus message={busy ? (sent ? "Creating your account…" : "Sending the verification code…") : ""} />
     </form>
     <p className="switch">Already have an account? <AuthLink href="/login" onNavigate={onLogin}>Log in</AuthLink></p>
-    {document && <LegalDialog key={document} kind={document} version={document === "terms" ? TERMS_VERSION : PRIVACY_VERSION} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); setDocument(privacyAccepted ? null : "privacy"); } else { setPrivacyAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); setDocument(null); } }} />}
+    {document && <LegalDialog key={document} kind={document} version={document === "terms" ? TERMS_VERSION : PRIVACY_VERSION} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(privacyAccepted ? null : "privacy"); } else { setPrivacyAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(null); } }} />}
   </>;
 }
 
@@ -415,17 +415,17 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const [announcement, announce] = useFormAnnouncer();
-  const fail = (next: FieldErrors) => { setErrors(next); reportFailure(next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"], announce); };
-  const clear = (id: string) => setErrors((current) => ({ ...current, [id]: undefined }));
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"], announce);
+  const clear = (id: string) => { setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
 
   async function sendCode(event?: FormEvent) {
     event?.preventDefault();
     if (busy) return;
-    setErrors({}); setMessage("");
+    setErrors({}); setMessage(""); announce("");
     const normalized = email.trim();
     if (!isValidEmail(normalized)) return fail({ "forgot-email": normalized ? "Enter a valid email address, such as name@example.com." : "Enter your email address." });
     setBusy(true);
-    try { await API.requestPasswordResetCode(normalized); setSent(true); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
+    try { await API.requestPasswordResetCode(normalized); setSent(true); announce(""); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
     catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not request a reset code." }); }
     finally { setBusy(false); }
   }
@@ -433,7 +433,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   async function reset(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    setErrors({});
+    setErrors({}); announce("");
     const next: FieldErrors = {};
     if (!isValidEmail(email.trim())) next["forgot-email"] = "Enter a valid email address, such as name@example.com.";
     if (!code.trim()) next["forgot-code"] = "Enter the reset code.";
@@ -441,7 +441,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
     else if (password !== confirmPassword) next["forgot-confirm-password"] = "Passwords do not match.";
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
-    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
+    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); announce(""); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
     catch (e) { const text = e instanceof Error ? e.message : ""; setErrors({ form: /invalid reset code/i.test(text) ? "That reset code is not correct. Check it and try again." : text || "Could not reset your password." }); }
     finally { setBusy(false); }
   }
