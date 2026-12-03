@@ -13,23 +13,43 @@ export const RETRY_AFTER_MAX_SECONDS = 120;
 /** Used when a 429 carries no usable Retry-After header. */
 export const RETRY_AFTER_DEFAULT_SECONDS = 15;
 
+// RFC 9110 HTTP-date: IMF-fixdate, plus the two obsolete forms recipients must accept.
+const HTTP_DATE_PATTERNS = [
+  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/,
+  /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2} \d{2}:\d{2}:\d{2} GMT$/,
+  /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/,
+];
+
+function parseHttpDate(raw: string): number | undefined {
+  if (!HTTP_DATE_PATTERNS.some((re) => re.test(raw))) return undefined;
+  // asctime has no zone and is GMT by definition; Date.parse would read it as local.
+  const at = Date.parse(/GMT$/.test(raw) ? raw : `${raw} GMT`);
+  return Number.isNaN(at) ? undefined : at;
+}
+
 /**
- * Parse a Retry-After header: delta-seconds or an HTTP-date.
+ * Parse a Retry-After header: integer delta-seconds or an HTTP-date.
+ * Anything else ("abc 5", "Retry 12", "-5", "1.5") is rejected.
+ *
+ * `serverDate` is the response's own Date header; when valid it replaces the
+ * local clock as the reference for an HTTP-date, so client clock skew does not
+ * stretch or shrink the wait.
+ *
  * Returns whole seconds (>= 0), or undefined when absent/unparseable.
  */
 export function parseRetryAfter(
   value: string | null | undefined,
   now: number = Date.now(),
+  serverDate?: string | null,
 ): number | undefined {
   if (value == null) return undefined;
   const raw = String(value).trim();
   if (!raw) return undefined;
   if (/^\d+$/.test(raw)) return Math.min(Number(raw), Number.MAX_SAFE_INTEGER);
-  // Date.parse accepts junk like "-5"; an HTTP-date always contains letters.
-  if (!/[a-z]/i.test(raw)) return undefined;
-  const at = Date.parse(raw);
-  if (Number.isNaN(at)) return undefined;
-  return Math.max(0, Math.ceil((at - now) / 1000));
+  const at = parseHttpDate(raw);
+  if (at === undefined) return undefined;
+  const reference = serverDate ? (parseHttpDate(serverDate.trim()) ?? now) : now;
+  return Math.max(0, Math.ceil((at - reference) / 1000));
 }
 
 /**
@@ -53,7 +73,9 @@ export class RateLimitedError extends Error {
   constructor(retryAfterSeconds: number, message?: string) {
     super(
       message ??
-        `Too many guest sessions are being started right now. Please try again in ${retryAfterSeconds} seconds.`,
+        `Too many guest sessions are being started right now. Please try again in ${retryAfterSeconds} ${
+          retryAfterSeconds === 1 ? 'second' : 'seconds'
+        }.`,
     );
     this.name = 'RateLimitedError';
     this.retryAfterSeconds = retryAfterSeconds;

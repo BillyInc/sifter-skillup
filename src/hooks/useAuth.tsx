@@ -13,7 +13,7 @@ import { API, API_BASE } from '../lib/api';
 import { getOrCreateDeviceId, onLoginSync } from '../lib/offlineStorage';
 import { flushQueue, setCareerCacheIdentity } from '../lib/careerCache';
 import { logger } from '../lib/logger';
-import { RateLimitedError, resolveRetryDelaySeconds } from '../lib/rateLimit';
+import { RateLimitedError, RETRY_AFTER_MAX_SECONDS, resolveRetryDelaySeconds } from '../lib/rateLimit';
 import { setPendingPostAuthRedirect } from '../lib/postAuthRedirect';
 import { resolvePostAuthHref } from '../lib/resumeNavigation';
 import { OfflineQueue } from '../lib/offlineQueue';
@@ -164,6 +164,9 @@ function StarknetBridgeStateSync({
 
   return null;
 }
+
+/** A guest 429 streak is forgotten this long after its cooldown expired. */
+const GUEST_HITS_DECAY_MS = 10 * 60 * 1000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -323,8 +326,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // parallel POSTs (the endpoint is IP rate-limited).
     if (guestInFlight.current) return guestInFlight.current;
     // Still inside a server-imposed cooldown: do not hit the endpoint again.
-    const waitMs = guestBlockedUntil.current - Date.now();
-    if (waitMs > 0) throw new RateLimitedError(Math.ceil(waitMs / 1000));
+    const now = Date.now();
+    const waitMs = guestBlockedUntil.current - now;
+    // The cooldown is never longer than the cap, so a larger remainder means
+    // the clock moved backwards since it was set. Clamp instead of blocking.
+    const maxWaitMs = RETRY_AFTER_MAX_SECONDS * 1000;
+    if (waitMs > maxWaitMs) guestBlockedUntil.current = now + maxWaitMs;
+    if (waitMs > 0) throw new RateLimitedError(Math.ceil(Math.min(waitMs, maxWaitMs) / 1000));
+    // Backoff only counts a run of recent 429s: once the cooldown expired long
+    // ago, the next attempt starts from the base delay again.
+    if (guestBlockedUntil.current && now - guestBlockedUntil.current > GUEST_HITS_DECAY_MS) {
+      guestRateLimitHits.current = 0;
+    }
 
     const attempt = (async () => {
       try {
@@ -345,6 +358,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // would hide the throttle and leave every authed call failing.
           throw new RateLimitedError(seconds);
         }
+        // An un-throttled failure ends the run of consecutive 429s.
+        guestRateLimitHits.current = 0;
         logger.warn('Guest session could not be created on the server; opening offline guest', {
           error: e instanceof Error ? e.message : String(e),
         });

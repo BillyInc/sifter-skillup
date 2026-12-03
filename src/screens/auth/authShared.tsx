@@ -341,13 +341,12 @@ export function LegalFooter({
 }
 
 // ─── Inline banners ──────────────────────────────────────────
-export function ErrorNote({ message }: { message?: string }) {
+export function ErrorNote({ message, alert }: { message?: string; alert?: boolean }) {
   const { colors } = useTheme();
   if (!message) return null;
   return (
     <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
+      accessibilityRole={alert ? "alert" : undefined}
       style={[styles.errorBox, { backgroundColor: colors.accentRole.danger + "14" }]}
     >
       <Text

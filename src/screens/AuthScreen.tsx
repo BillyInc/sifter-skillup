@@ -70,6 +70,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const [guestLoading, setGuestLoading] = useState(false);
   // Seconds left before guest creation may be retried after a 429; null = not throttled.
   const [guestCooldown, setGuestCooldown] = useState<number | null>(null);
+  // Polite live-region text, set once when the cooldown ends (not per second).
+  const [guestAnnouncement, setGuestAnnouncement] = useState("");
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showSignupGuard, setShowSignupGuard] = useState(false);
@@ -143,7 +145,12 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 
   useEffect(() => {
     if (guestCooldown === null) return;
-    if (guestCooldown <= 0) return;
+    if (guestCooldown <= 0) {
+      // The wait is over: the "wait a moment" text is now stale.
+      setError("");
+      setGuestAnnouncement("You can try again now.");
+      return;
+    }
     const id = setTimeout(() => setGuestCooldown((s) => (s === null ? null : s - 1)), 1000);
     return () => clearTimeout(id);
   }, [guestCooldown]);
@@ -151,7 +158,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const handleGuest = async () => {
     if (guestLoading || (guestCooldown !== null && guestCooldown > 0)) return;
     setError("");
-    setGuestCooldown(null);
+    setGuestAnnouncement("");
+    // The button stays mounted (and keeps focus) while the retry is in flight.
     // Guest entry is not a login submission. Clear any credentials the user
     // may have typed before navigating so the browser does not interpret the
     // guest action as a successful credential submission or offer to save it.
@@ -167,6 +175,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
           "Too many people are starting guest sessions right now. Wait a moment, then try again. You can also sign in with email.",
         );
       } else {
+        setGuestCooldown(null);
         setError(friendlyLoginError(e, "Could not continue as guest."));
       }
     } finally {
@@ -387,27 +396,31 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   </Text>
                 </View>
                 <SifterButton
-                  label="Continue as Guest"
+                  label={
+                    guestCooldown === null
+                      ? "Continue as Guest"
+                      : guestCooldown > 0
+                        ? `Try again in ${guestCooldown}s`
+                        : "Try again"
+                  }
                   onPress={handleGuest}
                   loading={guestLoading}
+                  disabled={guestCooldown !== null && guestCooldown > 0}
                   variant="ghost"
                   size="lg"
                   fullWidth
                 />
               </View>
 
-              <ErrorNote message={error} />
-              {guestCooldown !== null ? (
-                <SifterButton
-                  label={guestCooldown > 0 ? `Try again in ${guestCooldown}s` : "Try again"}
-                  onPress={handleGuest}
-                  disabled={guestCooldown > 0}
-                  loading={guestLoading}
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                />
-              ) : null}
+              <ErrorNote message={error} alert={guestCooldown !== null} />
+              <Text
+                accessibilityLiveRegion="polite"
+                accessibilityRole="text"
+                style={styles.srOnly}
+                testID="guest-announcement"
+              >
+                {guestAnnouncement}
+              </Text>
             </Animated.View>
 
             <LegalFooter
@@ -640,6 +653,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 }
 
 const styles = StyleSheet.create({
+  // Visually hidden but still exposed to assistive technology.
+  srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   screen: { flex: 1 },
   splitContainer: { flex: 1 },
   splitWide: { flexDirection: "row" },

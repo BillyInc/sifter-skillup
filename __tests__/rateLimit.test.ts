@@ -4,6 +4,7 @@ import {
   RETRY_AFTER_MAX_SECONDS,
   RETRY_AFTER_MIN_SECONDS,
   RETRY_AFTER_DEFAULT_SECONDS,
+  RateLimitedError,
 } from '../src/lib/rateLimit';
 
 describe('parseRetryAfter', () => {
@@ -23,6 +24,26 @@ describe('parseRetryAfter', () => {
     expect(parseRetryAfter('soon')).toBeUndefined();
     expect(parseRetryAfter('-5')).toBeUndefined();
   });
+  it('rejects strings that merely contain a letter or a number', () => {
+    for (const junk of ['abc 5', 'Retry 12', '5 seconds', '1.5', '12abc', 'Mon 5', 'Thu, 03 Dec 2026']) {
+      expect(parseRetryAfter(junk)).toBeUndefined();
+    }
+  });
+  it('accepts the obsolete RFC 850 and asctime HTTP-date forms', () => {
+    const now = Date.parse('2026-12-03T10:00:00Z');
+    expect(parseRetryAfter('Thursday, 03-Dec-26 10:00:45 GMT', now)).toBe(45);
+    expect(parseRetryAfter('Thu Dec  3 10:00:45 2026', now)).toBe(45);
+  });
+  it('prefers the response Date header over the local clock for skew', () => {
+    const skewedLocalNow = Date.parse('2026-12-03T09:00:00Z'); // an hour behind
+    expect(
+      parseRetryAfter('Thu, 03 Dec 2026 10:01:00 GMT', skewedLocalNow, 'Thu, 03 Dec 2026 10:00:30 GMT'),
+    ).toBe(30);
+    // An unusable Date header falls back to the local clock.
+    expect(parseRetryAfter('Thu, 03 Dec 2026 10:01:00 GMT', Date.parse('2026-12-03T10:00:00Z'), 'junk')).toBe(60);
+    // Delta-seconds ignore the Date header.
+    expect(parseRetryAfter('20', 0, 'Thu, 03 Dec 2026 10:00:30 GMT')).toBe(20);
+  });
 });
 
 describe('resolveRetryDelaySeconds', () => {
@@ -40,5 +61,12 @@ describe('resolveRetryDelaySeconds', () => {
     expect(resolveRetryDelaySeconds(undefined, 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
     expect(resolveRetryDelaySeconds(undefined, 2)).toBe(RETRY_AFTER_DEFAULT_SECONDS * 2);
     expect(resolveRetryDelaySeconds(undefined, 10)).toBe(RETRY_AFTER_MAX_SECONDS);
+  });
+});
+
+describe('RateLimitedError', () => {
+  it('pluralises seconds in its default message', () => {
+    expect(new RateLimitedError(1).message).toContain('in 1 second.');
+    expect(new RateLimitedError(30).message).toContain('in 30 seconds.');
   });
 });

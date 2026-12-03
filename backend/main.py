@@ -110,6 +110,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Lets cross-origin web builds read the 429 backoff hint.
+    expose_headers=["Retry-After"],
 )
 app.add_middleware(DeviceSessionMiddleware)
 

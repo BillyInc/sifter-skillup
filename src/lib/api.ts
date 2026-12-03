@@ -166,7 +166,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         error ?? detail ?? detailMessage ?? message ??
         (responseText.trim() ? responseText.trim().slice(0, 240) : `Request failed (${res.status})`),
         res.status,
-        res.status === 429 ? parseRetryAfter(res.headers?.get?.('Retry-After')) : undefined,
+        res.status === 429
+          ? parseRetryAfter(
+              res.headers?.get?.('Retry-After'),
+              Date.now(),
+              res.headers?.get?.('Date'),
+            )
+          : undefined,
       );
     }
 

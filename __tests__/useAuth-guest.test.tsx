@@ -63,8 +63,9 @@ jest.mock('../src/lib/logoutState', () => ({
   hasExplicitLogout: jest.fn().mockResolvedValue(false),
 }));
 
+const mockClearLocalUserState = jest.fn().mockResolvedValue(undefined);
 jest.mock('../src/lib/localUserState', () => ({
-  clearLocalUserState: jest.fn().mockResolvedValue(undefined),
+  clearLocalUserState: (...a: unknown[]) => mockClearLocalUserState(...a),
   clearAllDeviceUserData: jest.fn().mockResolvedValue(undefined),
   reconcileDeviceOwner: (...a: unknown[]) => mockReconcile(...a),
 }));
@@ -200,6 +201,13 @@ describe('authGuest', () => {
       expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(45);
       expect(currentUser).toBeNull();
       expect(mockSaveToken).not.toHaveBeenCalled();
+      // A throttle is not a sign-out: nothing about the existing device/session
+      // state may be reconciled, cleared or replaced.
+      expect(mockReconcile).not.toHaveBeenCalled();
+      expect(mockClearLocalUserState).not.toHaveBeenCalled();
+      expect(mockClearToken).not.toHaveBeenCalled();
+      expect(mockClearProfile).not.toHaveBeenCalled();
+      expect(mockSaveProfile).not.toHaveBeenCalled();
     });
 
     it('does not call the endpoint again during the cooldown, then allows a retry', async () => {
@@ -260,6 +268,59 @@ describe('authGuest', () => {
       await boot();
       expect(await attempt()).toBeUndefined();
       expect(currentUser?.id).toMatch(/^guest_/);
+    });
+
+    it('clamps a cooldown that is far in the future (clock moved backwards)', async () => {
+      mockAuthGuest.mockRejectedValue(new ApiError('Too many requests', 429, 120));
+      await boot();
+      await attempt();
+      // The wall clock jumps back 5 hours: the stored deadline is now ~5h away.
+      const real = Date.now();
+      const spy = jest.spyOn(Date, 'now').mockReturnValue(real - 5 * 3600 * 1000);
+      const err = await attempt();
+      expect(err).toBeInstanceOf(RateLimitedError);
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBeLessThanOrEqual(120);
+      // Time resumes from the (rewound) clock: the clamped deadline passes after 120s.
+      spy.mockReturnValue(real - 5 * 3600 * 1000 + 121_000);
+      mockAuthGuest.mockResolvedValueOnce({
+        token: 'jwt',
+        user: { id: 'srv-guest-4', username: 'Guest_z', auth_provider: 'guest' },
+      });
+      expect(await attempt()).toBeUndefined();
+      spy.mockRestore();
+    });
+
+    it('decays the consecutive-429 counter once the cooldown expired long ago', async () => {
+      mockAuthGuest.mockRejectedValue(new ApiError('Too many requests', 429));
+      await boot();
+      let err = await attempt();
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(15);
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      err = await attempt();
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(30);
+
+      // 30 min later the streak is forgotten: back to the base delay, not 60s.
+      act(() => {
+        jest.advanceTimersByTime(30 * 60 * 1000);
+      });
+      err = await attempt();
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(15);
+    });
+
+    it('resets the counter after an un-throttled failure', async () => {
+      mockAuthGuest.mockRejectedValueOnce(new ApiError('Too many requests', 429));
+      await boot();
+      await attempt();
+      act(() => {
+        jest.advanceTimersByTime(15_000);
+      });
+      mockAuthGuest.mockRejectedValueOnce(new ApiError('Server error', 500));
+      expect(await attempt()).toBeUndefined(); // offline guest
+      mockAuthGuest.mockRejectedValueOnce(new ApiError('Too many requests', 429));
+      const err = await attempt();
+      expect((err as InstanceType<typeof RateLimitedError>).retryAfterSeconds).toBe(15);
     });
   });
 });
