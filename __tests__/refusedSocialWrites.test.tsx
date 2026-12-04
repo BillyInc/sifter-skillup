@@ -22,6 +22,8 @@ import {
   publishWriteSettled,
   subscribeWriteRefusals,
   MAX_WATCHERS,
+  TERMINAL_TTL_MS,
+  releaseAllWriteWatchers,
 } from "../src/lib/writeRefusals";
 import { showToast } from "../src/components/careerIntelligence/Toast";
 
@@ -138,23 +140,23 @@ describe("writeRefusals", () => {
 });
 
 describe("watchers removed without a settle are told they were dropped", () => {
-  it("the cap evicts the oldest watcher with onSettled('dropped')", () => {
+  it("the cap evicts the oldest watcher with onSettled('released'), not a failure", () => {
     const evicted = jest.fn();
     watchWriteRefusal("first", jest.fn(), evicted);
     for (let i = 0; i < MAX_WATCHERS; i++) watchWriteRefusal(`w${i}`, jest.fn());
     expect(evicted).toHaveBeenCalledTimes(1);
-    expect(evicted).toHaveBeenCalledWith("dropped");
+    expect(evicted).toHaveBeenCalledWith("released");
     expect(writeWatcherCount()).toBe(MAX_WATCHERS);
   });
 
-  it("a watcher past its TTL is told 'dropped' when a new one is added", () => {
+  it("a watcher past its TTL is told 'released' when a new one is added", () => {
     const now = jest.spyOn(Date, "now");
     now.mockReturnValue(1_000_000);
     const old = jest.fn();
     watchWriteRefusal("old", jest.fn(), old);
     now.mockReturnValue(1_000_000 + 8 * 24 * 60 * 60 * 1000);
     watchWriteRefusal("new", jest.fn());
-    expect(old).toHaveBeenCalledWith("dropped");
+    expect(old).toHaveBeenCalledWith("released");
     expect(writeWatcherCount()).toBe(1);
     now.mockRestore();
   });
@@ -506,6 +508,183 @@ describe("followUser optimistic state", () => {
       await act(async () => { await OfflineQueue.sync(); });
       await waitFor(() => expect(result.current.failedMessages).toHaveLength(1));
       expect(showToastMock).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("follow-up fixes to refused-write handling", () => {
+  const nf = () => require("@react-native-community/netinfo").default.fetch as jest.Mock;
+  const isFollowing = (r: any, id: string) => r.current.feed.posts.find((p: any) => p.id === id).author.isFollowing;
+  const refusedFeed = () =>
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes("/api/community/feed")
+        ? { ok: true, json: async () => ({ posts: [post("p1", "other"), post("p2", "third")], has_more: false }) }
+        : { ok: false, status: 403, headers: { get: () => null } });
+  async function loadedCommunity() {
+    const hook = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(hook.result.current.feed.posts.length).toBe(2));
+    return hook;
+  }
+  /** Hold the queue's persistence so offlineWrite stays pending until released. */
+  function holdPersistence() {
+    let release!: () => void;
+    const gate = new Promise<void>(r => { release = r; });
+    // setItem is already a jest mock: swap its implementation, then put it back.
+    const mock = AsyncStorage.setItem as unknown as jest.Mock;
+    const prev = mock.getMockImplementation()!;
+    mock.mockImplementation(async (k: string, v: string) => {
+      await gate;
+      return prev(k, v);
+    });
+    return { release, restore: () => { mock.mockImplementation(prev); } };
+  }
+
+  describe("1. a refresh between two follows does not suppress the later rollback", () => {
+    it("follow, refresh, follow, both refused: ends not following", async () => {
+      refusedFeed();
+      render(<RefusalToasts />);
+      const { result } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      await act(async () => { await result.current.refresh(); });
+      // The refreshed feed is server-driven: not following.
+      expect(isFollowing(result, "p1")).toBe(false);
+      await act(async () => { await result.current.followUser("other", false); });
+      expect(isFollowing(result, "p1")).toBe(true);
+      nf().mockResolvedValue({ isConnected: true, isInternetReachable: true });
+      await act(async () => { await OfflineQueue.sync(); });
+      await waitFor(() => expect(isFollowing(result, "p1")).toBe(false));
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it("follow, refresh, follow: an earlier accepted follow still keeps it following", async () => {
+      refusedFeed();
+      const { result } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      await act(async () => { await result.current.refresh(); });
+      await act(async () => { await result.current.followUser("other", false); });
+      nf().mockResolvedValue({ isConnected: true, isInternetReachable: true });
+      let n = 0;
+      fetchMock.mockImplementation(async (url: string) =>
+        String(url).includes("/api/community/feed")
+          ? { ok: true, json: async () => ({ posts: [post("p1", "other"), post("p2", "third")], has_more: false }) }
+          : ++n === 1 ? { ok: true, status: 200, json: async () => ({}) } : { ok: false, status: 403, headers: { get: () => null } });
+      await act(async () => { await OfflineQueue.sync(); });
+      expect(isFollowing(result, "p1")).toBe(true);
+    });
+
+    it("a refresh after the last follow still lets the server's value win", async () => {
+      refusedFeed();
+      const { result } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      await act(async () => { await result.current.followUser("other", false); });
+      fetchMock.mockImplementation(async (url: string) =>
+        String(url).includes("/api/community/feed")
+          ? { ok: true, json: async () => ({ posts: [post("p1", "other", true), post("p2", "third")], has_more: false }) }
+          : { ok: false, status: 403, headers: { get: () => null } });
+      await act(async () => { await result.current.refresh(); });
+      nf().mockResolvedValue({ isConnected: true, isInternetReachable: true });
+      await act(async () => { await OfflineQueue.sync(); });
+      expect(isFollowing(result, "p1")).toBe(true);
+    });
+  });
+
+  describe("2. unmount while offlineWrite awaits persistence", () => {
+    it("followUser registers no watcher after unmount", async () => {
+      const { result, unmount } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      const hold = holdPersistence();
+      let p!: Promise<void>;
+      act(() => { p = result.current.followUser("other", false); });
+      unmount();
+      hold.release();
+      await act(async () => { await p; });
+      hold.restore();
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it("sendMessage keeps no watcher (or message text) after unmount", async () => {
+      const { result, unmount } = renderHook(() => useDMs("me"));
+      nf().mockResolvedValue({ isConnected: false });
+      const hold = holdPersistence();
+      let p!: Promise<void>;
+      act(() => { p = result.current.sendMessage("them", "secret text"); });
+      unmount();
+      hold.release();
+      await act(async () => { await p; });
+      hold.restore();
+      expect(writeWatcherCount()).toBe(0);
+    });
+  });
+
+  describe("3. eviction is not reported as a failure", () => {
+    it("a queued DM whose watcher is evicted by the cap is not marked failed", async () => {
+      const { result } = renderHook(() => useDMs("me"));
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => { await result.current.sendMessage("them", "hello"); });
+      act(() => { for (let i = 0; i < MAX_WATCHERS; i++) watchWriteRefusal(`w${i}`, jest.fn()); });
+      expect(result.current.failedMessages).toHaveLength(0);
+      expect(OfflineQueue.pendingCount).toBe(1);
+    });
+
+    it("a queued follow whose watcher is evicted by the cap stays following", async () => {
+      refusedFeed();
+      const { result } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      await act(async () => { await result.current.followUser("other", false); });
+      act(() => { for (let i = 0; i < MAX_WATCHERS; i++) watchWriteRefusal(`w${i}`, jest.fn()); });
+      expect(isFollowing(result, "p1")).toBe(true);
+    });
+  });
+
+  describe("4. an outcome published before the watcher registers is not lost", () => {
+    it("a 'dropped' outcome is delivered to a watcher registered afterwards", () => {
+      publishWriteSettled("early", "dropped");
+      const settled = jest.fn();
+      watchWriteRefusal("early", jest.fn(), settled);
+      expect(settled).toHaveBeenCalledWith("dropped");
+      expect(writeWatcherCount()).toBe(0);
+    });
+
+    it("an 'accepted' outcome is delivered too, and a retained outcome expires", () => {
+      const now = jest.spyOn(Date, "now");
+      now.mockReturnValue(5_000_000);
+      publishWriteSettled("a", "accepted");
+      publishWriteSettled("b", "accepted");
+      const first = jest.fn();
+      watchWriteRefusal("a", jest.fn(), first);
+      expect(first).toHaveBeenCalledWith("accepted");
+      now.mockReturnValue(5_000_000 + TERMINAL_TTL_MS + 1);
+      const late = jest.fn();
+      watchWriteRefusal("b", jest.fn(), late);
+      expect(late).not.toHaveBeenCalled();
+      expect(writeWatcherCount()).toBe(1);
+      now.mockRestore();
+    });
+
+    it("retained outcomes are cleared on sign-out", () => {
+      publishWriteSettled("x", "dropped");
+      releaseAllWriteWatchers();
+      const settled = jest.fn();
+      watchWriteRefusal("x", jest.fn(), settled);
+      expect(settled).not.toHaveBeenCalled();
+    });
+
+    it("a follow that is its own capacity victim is rolled back and leaks no watcher", async () => {
+      refusedFeed();
+      const { result } = await loadedCommunity();
+      nf().mockResolvedValue({ isConnected: false });
+      await (OfflineQueue as any)._ensureLoaded();
+      // A full queue whose items are all newer than the next write.
+      (OfflineQueue as any).queue = Array.from({ length: 2000 }, (_, i) => ({
+        id: `seed${i}`, endpoint: "/api/posts/bookmark", method: "POST", body: {}, priority: "normal",
+        createdAt: "2099-01-01T00:00:00.000Z", attempts: 0, ownerId: "me", maxAttempts: 5,
+      }));
+      await act(async () => { await result.current.followUser("other", false); });
+      expect(isFollowing(result, "p1")).toBe(false);
+      expect(writeWatcherCount()).toBe(0);
     });
   });
 });
