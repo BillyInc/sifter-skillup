@@ -18,6 +18,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { getSavedSessionProfile } from './sessionProfile';
 import { tokenSubject } from './tokenSubject';
+import { publishWriteRefusal, publishWriteSettled, releaseAllWriteWatchers } from './writeRefusals';
 
 const QUEUE_KEY = 'sifter_offline_queue';
 const AUTH_HOLD_KEY = 'sifter_offline_queue_auth_hold';
@@ -377,7 +378,7 @@ export class OfflineQueueManager {
         items.reduce((a, b) => (Date.parse(b.createdAt) < Date.parse(a.createdAt) ? b : a));
       const normalItems = this.queue.filter(i => i.priority === 'normal');
       const victim = oldest(normalItems.length > 0 ? normalItems : this.queue);
-      this._remove(victim);
+      this._remove(victim, 'dropped');
     }
 
     const saved = await this._saveQueue(epoch);
@@ -389,7 +390,7 @@ export class OfflineQueueManager {
       // back out of memory so a caller that retries does not send it twice.
       // If a drain already sent it, it is gone from the queue and was queued.
       if (this.queue.some(i => i.id === entry.id)) {
-        this._remove(entry);
+        this._remove(entry, 'dropped');
         return { queued: false, reason: 'storage_failed' };
       }
     }
@@ -626,7 +627,7 @@ export class OfflineQueueManager {
         try {
           payload = JSON.stringify(item.body);
         } catch {
-          this._remove(item);
+          this._remove(item, 'dropped');
           await this._saveQueue(epoch);
           continue;
         }
@@ -654,7 +655,7 @@ export class OfflineQueueManager {
           if (epoch !== this.epoch) break;
 
           if (res.ok) {
-            this._remove(item);
+            this._remove(item, 'accepted');
             drained++;
             consecutive401 = 0;
             await this._saveQueue(epoch);
@@ -663,7 +664,7 @@ export class OfflineQueueManager {
             // idempotency key, so it can also be a real conflict. Retry once
             // and treat a second 409 as settled so it cannot block the queue.
             if (item.conflictRetried) {
-              this._remove(item);
+              this._remove(item, 'accepted');
               drained++;
             } else {
               item.conflictRetried = true;
@@ -679,7 +680,7 @@ export class OfflineQueueManager {
             item.authHeldSince ??= new Date().toISOString();
             const heldFor = Date.now() - Date.parse(item.authHeldSince);
             if (item.attempts >= item.maxAttempts || heldFor > AUTH_HOLD_MAX_AGE_MS) {
-              this._remove(item);
+              this._remove(item, 'dropped');
             } else {
               item.authFailedFor = fp;
             }
@@ -701,7 +702,7 @@ export class OfflineQueueManager {
             const age = Date.now() - Date.parse(item.createdAt);
             const horizon = FORBIDDEN_MAX_AGE_MS[item.priority] ?? FORBIDDEN_MAX_AGE_MS.normal;
             if (!(age <= horizon)) {
-              this._remove(item);
+              this._remove(item, 'dropped');
             } else {
               // Floor at the base delay: Retry-After: 0 (or a past date) must
               // still space out the retries of a consent-pending write.
@@ -715,7 +716,7 @@ export class OfflineQueueManager {
           ) {
             item.attempts++;
             if (item.attempts >= item.maxAttempts) {
-              this._remove(item); // give up
+              this._remove(item, 'dropped'); // give up
             } else {
               this._backOff(item, res);
             }
@@ -728,13 +729,20 @@ export class OfflineQueueManager {
             // is removed and never re-sent. offlineWrite has already returned
             // {queued:true} by now and there is no dropped-item callback in
             // this queue, so a drain-time refusal is not reported to the
-            // original caller; callers that need to show a refusal must
-            // re-read server state (for example the follow/DM status).
-            this._remove(item);
+            // original caller; the refusal is published to writeRefusals so
+            // the owning hook can roll back and the app can show a toast.
+            const refused = (res.status === 403 || res.status === 404) && isNeverRetryRefusalEndpoint(item.endpoint);
+            this._remove(item, refused ? 'refused' : 'dropped');
             await this._saveQueue(epoch);
+            // clear() (sign-out) may have run during the save: that account's
+            // refusal must not reach the next one, and clear() already released
+            // the watchers.
+            if (refused && epoch === this.epoch) {
+              publishWriteRefusal({ id: item.id, endpoint: item.endpoint, status: res.status });
+            }
           } else {
             item.attempts++;
-            if (item.attempts >= item.maxAttempts) this._remove(item);
+            if (item.attempts >= item.maxAttempts) this._remove(item, 'dropped');
             else this._backOff(item, res);
             await this._saveQueue(epoch);
             break;
@@ -747,7 +755,7 @@ export class OfflineQueueManager {
           if (epoch !== this.epoch) break;
           item.networkFailures = (item.networkFailures ?? 0) + 1;
           if (item.networkFailures >= NETWORK_FAILURE_CAP) {
-            this._remove(item);
+            this._remove(item, 'dropped');
           } else {
             item.nextAttemptAt = new Date(
               Date.now() + retryDelayMs(item.networkFailures),
@@ -812,7 +820,7 @@ export class OfflineQueueManager {
     const keep: QueueItem[] = [];
     for (const i of this.queue) {
       if (String(i.ownerId) === String(currentOwner) || !(Date.parse(i.createdAt) < cutoff)) keep.push(i);
-      else this.removedIds.add(i.id);
+      else { this.removedIds.add(i.id); publishWriteSettled(i.id, 'dropped'); }
     }
     this.queue = keep;
   }
@@ -824,7 +832,7 @@ export class OfflineQueueManager {
     const keep: QueueItem[] = [];
     for (const i of this.queue) {
       if (String(i.ownerId) !== String(ownerId)) keep.push(i);
-      else this.removedIds.add(i.id);
+      else { this.removedIds.add(i.id); publishWriteSettled(i.id, 'dropped'); }
     }
     this.queue = keep;
     this.authHold.delete(String(ownerId));
@@ -846,7 +854,7 @@ export class OfflineQueueManager {
     let dropped = false;
     for (const i of this.queue) {
       if (String(i.ownerId) === String(ownerId)) keep.push(i);
-      else { this.removedIds.add(i.id); dropped = true; }
+      else { this.removedIds.add(i.id); publishWriteSettled(i.id, 'dropped'); dropped = true; }
     }
     this.queue = keep;
     let holdChanged = false;
@@ -868,9 +876,16 @@ export class OfflineQueueManager {
     return this.saveChain;
   }
 
-  private _remove(item: QueueItem) {
+  /**
+   * How the item left the queue. `accepted`: the server took it. `dropped`: it
+   * was given up or lost and the server did not apply it; watchers roll back
+   * (no toast). `refused`: a 403/404 refusal, which publishes to the item's
+   * watchers itself (after the queue is saved) instead of settling them here.
+   */
+  private _remove(item: QueueItem, outcome: 'accepted' | 'dropped' | 'refused' = 'accepted') {
     this.removedIds.add(item.id);
     this.queue = this.queue.filter(i => i.id !== item.id);
+    if (outcome !== 'refused') publishWriteSettled(item.id, outcome);
   }
 
   private async _readStored(): Promise<QueueItem[]> {
@@ -947,6 +962,7 @@ export class OfflineQueueManager {
   /** Forget every queued write (sign-out / account deletion). */
   async clear() {
     this.epoch++;
+    releaseAllWriteWatchers();
     this.queue = [];
     this.persistedIds = new Set();
     this.removedIds = new Set();
