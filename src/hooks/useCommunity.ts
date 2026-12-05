@@ -178,6 +178,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const feedGen = useRef(0);
   // Release per-write refusal watchers when the hook unmounts or the user changes.
   const releasers = useRef(new Set<() => void>());
+  // Bumped when the hook unmounts or the user changes, so an operation that is
+  // still awaiting offlineWrite does not register a watcher afterwards.
+  const lifeRef = useRef(0);
   // Follows queued but not yet settled, per target; see followUser.
   const followPending = useRef(new Map<string, {
     pending: number;
@@ -194,6 +197,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     const rel = releasers.current;
     const pend = followPending.current;
     return () => {
+      lifeRef.current++;
       for (const r of Array.from(rel)) r();
       rel.clear();
       pend.clear();
@@ -205,7 +209,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const loadFeed = useCallback(async (refresh = false) => {
     setFeed(s => ({ ...s, loading: !refresh, refreshing: refresh }));
     try {
-      const cursor = refresh ? null : feed.cursor;
+      const cursor = refresh ? null : feedRef.current.cursor;
       const params: Record<string, string> = {
         mode:   feedMode,
         userId: currentUserId,
@@ -469,6 +473,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     // Private accounts get a follow REQUEST — public accounts get instant follow
     const action = isPrivate ? 'follow-request' : 'follow';
     const owner = currentUserId;
+    const life = lifeRef.current;
     // Optimistic "following" only for an instant follow; a request is pending.
     // The pre-write value is captured once per target, by the FIRST pending
     // follow: a second call would otherwise snapshot the optimistic state and
@@ -480,6 +485,14 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         base: feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const),
       };
       followPending.current.set(userId, entry);
+    } else if (entry && entry.gen !== feedGen.current) {
+      // A refresh replaced the feed since this target's earlier follow. This
+      // write is issued against the new feed: its rollback target and its
+      // "server has not updated the feed since" check must be the new ones,
+      // not the pre-refresh values (which would suppress its rollback). An
+      // earlier accepted outcome still counts: the server did take a follow.
+      entry.gen = feedGen.current;
+      entry.base = feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const);
     }
     const setFollowing = (flags: ReadonlyArray<readonly [string, boolean | undefined]>, onlyIfOptimistic: boolean) => {
       const byId = new Map(flags);
@@ -494,9 +507,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     // One write for this target finished. Roll back only when none is left
     // pending and none was accepted, and only if the server has not updated the
     // feed since (a server-driven value wins).
-    const finish = (outcome: 'refused' | 'accepted') => {
+    const finish = (outcome: 'refused' | 'accepted' | 'released') => {
       if (!entry || followPending.current.get(userId) !== entry) return;
-      if (outcome === 'refused') entry.refused = true; else entry.accepted = true;
+      if (outcome === 'refused') entry.refused = true; else if (outcome === 'accepted') entry.accepted = true;
       entry.pending--;
       if (entry.pending > 0) return;
       followPending.current.delete(userId);
@@ -513,6 +526,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       return;
     }
     if (!entry) return;
+    // The hook unmounted (or the user changed) while the write was persisted:
+    // nothing may be registered now, or it would outlive the cleanup.
+    if (life !== lifeRef.current) return;
     // The server may refuse later (drain time): undo the optimistic follow.
     // The toast itself is shown once, app-wide, by <RefusalToasts />.
     // `release` may not be assigned yet if the refusal already happened.
@@ -529,7 +545,14 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     release = watchWriteRefusal(
       result.id,
       () => done('refused'),
-      o => done(o === 'dropped' ? 'refused' : 'accepted'),
+      o => {
+        // Released (sign-out, watcher evicted): no verdict, change nothing.
+        if (o === 'released') {
+          ended = true;
+          if (release) releasers.current.delete(release);
+          if (owner === ownerRef.current) finish('released');
+        } else done(o === 'dropped' ? 'refused' : 'accepted');
+      },
     );
     // Already refused: nothing left to release.
     if (!ended) releasers.current.add(release);
@@ -637,11 +660,14 @@ export function useDMs(currentUserId: string) {
   const ownerRef = useRef(currentUserId);
   ownerRef.current = currentUserId;
   const releasers = useRef(new Set<() => void>());
+  // See useCommunity: invalidates sends still awaiting offlineWrite.
+  const lifeRef = useRef(0);
   // Owner changed or hook unmounted: forget the old account's unsent text and
   // stop listening for its refusals.
   useEffect(() => {
     const rel = releasers.current;
     return () => {
+      lifeRef.current++;
       for (const r of Array.from(rel)) r();
       rel.clear();
       setFailed({ owner: ownerRef.current, items: [] });
@@ -660,6 +686,7 @@ export function useDMs(currentUserId: string) {
   }, []);
 
   const sendMessage = useCallback(async (recipientId: string, content: string) => {
+    const life = lifeRef.current;
     const result = await offlineWrite('/api/dms/send', 'POST', {
       senderId: currentUserId,
       recipientId,
@@ -668,6 +695,9 @@ export function useDMs(currentUserId: string) {
     // A message that was not stored was not sent: tell the caller so it keeps
     // the text in the composer instead of showing it as delivered.
     assertQueued(result, 'Your message could not be saved. Please sign in again and retry.');
+    // Unmounted (or user changed) while persisting: do not retain the content
+    // or a watcher past the cleanup.
+    if (life !== lifeRef.current) return;
     // Refused by the server later (403/404): mark it failed. The toast is
     // shown app-wide by <RefusalToasts />; the reason is never revealed.
     const owner = currentUserId;
@@ -683,6 +713,8 @@ export function useDMs(currentUserId: string) {
       }));
     };
     // A dropped write was never delivered, so it is "not sent" too.
+    // Only a write the queue lost is "not sent"; released (sign-out, watcher
+    // evicted while still queued) says nothing, so the message is left alone.
     release = watchWriteRefusal(result.id, () => done(true), o => done(o === 'dropped'));
     if (!ended) releasers.current.add(release);
   }, [currentUserId]);

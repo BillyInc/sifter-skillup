@@ -33,11 +33,13 @@ type Listener = (refusal: WriteRefusal) => void;
 /**
  * How a queued write left the queue without a refusal:
  *  - accepted: the server took it (2xx, or a settled 409);
- *  - dropped: the queue gave up or lost it, the server did NOT apply it (401
+ *  - dropped: the queue gave up or lost it, it is not confirmed applied by the server (401
  *    expiry, give-up after maxAttempts, network-failure cap, eviction, storage
  *    failure, other permanent 4xx, account drop). Owners treat it like a
  *    refusal for rollback, but no toast is shown;
- *  - released: sign-out. Nothing is applied or rolled back for the old account.
+ *  - released: tracking stopped without a verdict: sign-out, or the watcher
+ *    was evicted by the cap/TTL while its write may still be queued and later
+ *    delivered. Owners change nothing (no rollback, no "failed" mark).
  */
 export type SettleOutcome = 'accepted' | 'dropped' | 'released';
 
@@ -55,9 +57,32 @@ let watcherCount = 0;
 export const MAX_WATCHERS = 200;
 /** A watcher this old is dropped when a new one is added (queued writes expire long before). */
 const WATCHER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-/** Recently refused ids, so a refusal that beat the caller's subscribe is not lost. */
-const recent = new Set<string>();
-const RECENT_CAP = 100;
+/**
+ * Recent terminal outcomes by queue id, so an outcome that beat the caller's
+ * subscribe is not lost: offlineWrite publishes before it returns the id (a
+ * fast drain, or the new item being its own capacity victim). Small, bounded
+ * and short-lived; cleared on sign-out.
+ */
+const terminal = new Map<string, { outcome: SettleOutcome | 'refused'; at: number }>();
+const TERMINAL_CAP = 100;
+export const TERMINAL_TTL_MS = 60 * 1000;
+
+function rememberTerminal(id: string, outcome: SettleOutcome | 'refused'): void {
+  const now = Date.now();
+  terminal.delete(id);
+  terminal.set(id, { outcome, at: now });
+  for (const [k, v] of terminal) {
+    if (terminal.size <= TERMINAL_CAP && now - v.at <= TERMINAL_TTL_MS) break;
+    terminal.delete(k);
+  }
+}
+
+function recallTerminal(id: string): SettleOutcome | 'refused' | undefined {
+  const t = terminal.get(id);
+  if (!t) return undefined;
+  if (Date.now() - t.at > TERMINAL_TTL_MS) { terminal.delete(id); return undefined; }
+  return t.outcome;
+}
 
 /** Which user-facing action an endpoint belongs to, or null (block/mute etc.). */
 export function refusalKind(endpoint: string): RefusalKind | null {
@@ -79,7 +104,7 @@ export function writeWatcherCount(): number {
 
 /** True if this queue item was already refused (checked right after enqueue). */
 export function wasWriteRefused(id: string): boolean {
-  return recent.has(id);
+  return recallTerminal(id) === 'refused';
 }
 
 function dropWatcher(id: string, w: Watcher): boolean {
@@ -90,10 +115,14 @@ function dropWatcher(id: string, w: Watcher): boolean {
   return true;
 }
 
-/** A watcher removed by the cap / TTL must still be told, or its owner waits forever. */
+/**
+ * A watcher removed by the cap / TTL must still be told, or its owner waits
+ * forever. The write may still be queued and later delivered, so this is
+ * 'released' (no verdict), never 'dropped' (which owners treat as a failure).
+ */
 function evictWatcher(id: string, w: Watcher): void {
   if (!dropWatcher(id, w)) return;
-  try { w.onSettled?.('dropped'); } catch { /* ignore */ }
+  try { w.onSettled?.('released'); } catch { /* ignore */ }
 }
 
 function settleWatchers(id: string): Watcher[] {
@@ -105,11 +134,7 @@ function settleWatchers(id: string): Watcher[] {
 }
 
 export function publishWriteRefusal(refusal: WriteRefusal): void {
-  recent.add(refusal.id);
-  if (recent.size > RECENT_CAP) {
-    const oldest = recent.values().next().value;
-    if (oldest !== undefined) recent.delete(oldest);
-  }
+  rememberTerminal(refusal.id, 'refused');
   for (const l of Array.from(listeners)) {
     try { l(refusal); } catch { /* one bad listener must not stop the others */ }
   }
@@ -124,6 +149,7 @@ export function publishWriteRefusal(refusal: WriteRefusal): void {
  * watchers; each `onSettled` runs once.
  */
 export function publishWriteSettled(id: string, outcome: SettleOutcome = 'accepted'): void {
+  if (outcome !== 'released') rememberTerminal(id, outcome);
   for (const w of settleWatchers(id)) {
     try { w.onSettled?.(outcome); } catch { /* ignore */ }
   }
@@ -132,6 +158,7 @@ export function publishWriteSettled(id: string, outcome: SettleOutcome = 'accept
 /** Sign-out: nothing queued survives, so no watcher can ever fire. */
 export function releaseAllWriteWatchers(): void {
   const all = Array.from(watchers.values()).flatMap(s => Array.from(s));
+  terminal.clear();
   watchers.clear();
   watcherCount = 0;
   for (const w of all) {
@@ -149,8 +176,12 @@ export function watchWriteRefusal(
   onRefused: (r: WriteRefusal) => void,
   onSettled?: (outcome: SettleOutcome) => void,
 ): () => void {
-  if (recent.has(id)) {
-    onRefused({ id, endpoint: '', status: 0 });
+  const done = recallTerminal(id);
+  if (done !== undefined) {
+    try {
+      if (done === 'refused') onRefused({ id, endpoint: '', status: 0 });
+      else onSettled?.(done);
+    } catch { /* ignore */ }
     return () => {};
   }
   const now = Date.now();
@@ -181,5 +212,5 @@ export function _resetWriteRefusals(): void {
   listeners.clear();
   watchers.clear();
   watcherCount = 0;
-  recent.clear();
+  terminal.clear();
 }
