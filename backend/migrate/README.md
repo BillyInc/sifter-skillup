@@ -336,6 +336,16 @@ rebuild is not reported as "applied out of order".
   not one per part as the runbook's manual instructions describe; see "Large group entries" above for
   the measurements and the reasoning. If a run fails, nothing from the group is committed: fix the cause
   and re-run (the parts are idempotent).
+- **`cannot connect`** prints a fixed-vocabulary diagnosis (`migrate/conndiag.py`), never the
+  URL or the driver's message: the class name plus a phrase such as `authentication failed (wrong
+  password or user)`, `tenant or user not found (pooler username must be postgres.<project-ref>)`,
+  `host name could not be resolved`, `connection timed out`, `network unreachable (IPv6-only host
+  from an IPv4 runner?)`, `SSL required/failed`, `database does not exist`, `too many connections /
+  pooler saturated` or `connection refused` (unknown errors: class name and sqlstate only). It adds
+  `url check:` lines that are only booleans/categories: scheme, port present and not 6543, host kind
+  (`pooler` or `direct (db.*.supabase.co, IPv6-only)`), the `postgres.<ref>` username form on a
+  pooler, password present, stray whitespace/newline/quotes, and unencoded reserved characters in
+  the password. No host, user, password or project ref is ever printed.
 
 ## Production setup (owner, one time)
 
