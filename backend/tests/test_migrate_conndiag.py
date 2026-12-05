@@ -75,7 +75,11 @@ def url(
         ('FATAL: database "x" does not exist', None, "database does not exist"),
         ("anything", "3D000", "database does not exist"),
         ('FATAL: database "sslmode" does not exist', None, "database does not exist"),
-        ('FATAL: database "timeout" does not exist', None, "database does not exist"),
+        (
+            'FATAL: database "db timed out" does not exist',
+            None,
+            "database does not exist",
+        ),
         ('FATAL: role "ssl_user" does not exist', None, "role (user) does not exist"),
         ("FATAL: max client connections reached", None, "pooler saturated"),
         ("Connection refused", None, "connection refused"),
@@ -222,6 +226,94 @@ def test_numeric_port_with_at_sign_in_valid_query_is_not_flagged(query):
     for base in (f"postgresql://{HOST}:5432/postgres", f"postgresql://{HOST}:5432"):
         text = "\n".join(conndiag.url_shape_report(base + query))
         assert "unencoded" not in text
+
+
+@pytest.mark.parametrize(
+    "valid",
+    [
+        "postgresql://u:pw@h.x:5432/db?application_name=a@b",
+        "postgresql://u:pw@h.x:5432/db#a@b.c",
+        "postgresql://u:12345@h.x:5432/db",
+        "postgresql://u:12345@h.x:5432/db?application_name=a@b",
+        "postgresql://u:12345@h.x:5432/db#a@b.c",
+        "postgresql://u:pw@h.x:5432#a@b.c:5432",
+        "postgresql://u:pw@h.x:5432?application_name=a@b.c:5432",
+    ],
+)
+def test_valid_userinfo_urls_are_not_flagged(valid):
+    assert "unencoded" not in "\n".join(conndiag.url_shape_report(valid))
+
+
+FIRM = conndiag.FIRM_NOTE
+AMBIGUOUS = conndiag.AMBIGUOUS_NOTE
+
+
+def _notes(u):
+    text = "\n".join(conndiag.url_shape_report(u))
+    return FIRM in text, AMBIGUOUS in text
+
+
+@pytest.mark.parametrize(
+    "credentialless",
+    [
+        "postgresql://localhost:5432/team@dept.example",
+        "postgresql://localhost:5432/team@h.x:5432/db",
+        "postgresql://h:5432/db#a@b.c",
+        "postgresql://h:5432?flag&k=v@a.b",
+        # the '@' sits in a query: each query guard on its own
+        "postgresql://h.x:5432/db?application_name=a@b.c:5432",
+        "postgresql://h.x:5432?application_name=a@b.c:5432",
+        # an empty name is left unflagged on purpose
+        "postgresql://:12345/abc@h.x:5432/db",
+        # tails that are not a host
+        "postgresql://u:12345/abc@h",
+        "postgresql://u:12345/abc@h.x:5432abc",
+        "postgresql://u:12345/x@h/d:5432",
+        "postgresql://u:12345/x@h?d:5432",
+        "postgresql://u:12345/x@h#d:5432",
+        "postgresql://u:12345/x@a:b.c/db",
+        "postgresql://u:12345/x@h.x y:5432",
+    ],
+)
+def test_url_without_a_password_problem_gets_no_hint(credentialless):
+    assert _notes(credentialless) == (False, False)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "postgresql://u:12345/abc@h.x:5432/db",
+        "postgresql://u:12345?abc@h.x:5432/db",
+        "postgresql://u:12345#abc@h.x:5432/db",
+        "postgresql://u:12345/abc@h.x/db",
+        "postgresql://u:12345/abc@db.x.supabase.co/postgres",
+        "postgresql://u:12345/abc@[::1]:5432/db",
+        "postgresql://u:12345/abc@[::1]/db",
+        "postgresql://u:12345/abc@h.x:5432",  # tail ends the string
+        "postgresql://u:12345/a@b/c@h.x:5432/db",  # the last '@' decides
+        "postgresql://postgres.ref:12345/abc@host:5432/postgres",
+    ],
+)
+def test_numeric_prefix_password_shapes_are_flagged_firmly(bad):
+    assert _notes(bad) == (True, False)
+
+
+@pytest.mark.parametrize(
+    "ambiguous",
+    [
+        "postgresql://h.x:5432/a@b.c:5432",
+        "postgresql://db.example.com:5432/a@b.c:7",
+        "postgresql://[::1]:5432/a@b.c:5",
+        "postgresql://h.x:5432/team@dept.example",
+    ],
+)
+def test_host_like_name_before_port_gets_only_the_ambiguous_hint(ambiguous):
+    assert _notes(ambiguous) == (False, True)
+
+
+def test_ambiguous_hint_does_not_echo_the_url():
+    text = "\n".join(conndiag.url_shape_report(f"postgresql://h.x:5432/{SECRET}@b.c:7"))
+    assert AMBIGUOUS in text and not any(s in text for s in SENTINELS)
 
 
 def test_unparseable_url_is_reported_without_echo():
