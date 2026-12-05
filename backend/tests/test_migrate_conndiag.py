@@ -74,6 +74,9 @@ def url(
         ),
         ('FATAL: database "x" does not exist', None, "database does not exist"),
         ("anything", "3D000", "database does not exist"),
+        ('FATAL: database "sslmode" does not exist', None, "database does not exist"),
+        ('FATAL: database "timeout" does not exist', None, "database does not exist"),
+        ('FATAL: role "ssl_user" does not exist', None, "role (user) does not exist"),
         ("FATAL: max client connections reached", None, "pooler saturated"),
         ("Connection refused", None, "connection refused"),
     ],
@@ -204,6 +207,21 @@ def test_unencoded_reserved_characters_flagged_without_printing_them():
         assert not any(s in text for s in SENTINELS)
     encoded = "\n".join(conndiag.url_shape_report(url(pw=f"{SECRET}%40x")))
     assert "unencoded" not in encoded
+
+
+@pytest.mark.parametrize("sep", ["/", "?", "#"])
+def test_numeric_prefix_password_before_reserved_separator_is_flagged(sep):
+    bad = f"postgresql://postgres.{USER}:12345{sep}{SECRET}@{HOST}:5432/postgres"
+    text = "\n".join(conndiag.url_shape_report(bad))
+    assert "password appears to contain unencoded reserved characters" in text
+    assert not any(s in text for s in SENTINELS)
+
+
+@pytest.mark.parametrize("query", ["?application_name=a@b", "?contact=a@b.example"])
+def test_numeric_port_with_at_sign_in_valid_query_is_not_flagged(query):
+    for base in (f"postgresql://{HOST}:5432/postgres", f"postgresql://{HOST}:5432"):
+        text = "\n".join(conndiag.url_shape_report(base + query))
+        assert "unencoded" not in text
 
 
 def test_unparseable_url_is_reported_without_echo():
