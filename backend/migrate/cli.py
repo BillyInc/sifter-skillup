@@ -138,12 +138,17 @@ def _print_outcomes(result: apply_mod.ApplyResult) -> None:
         print(message, file=sys.stderr)
 
 
+def _connect_failure_text(exc: Exception) -> str:
+    text = str(exc)
+    return text if text.startswith("cannot connect:") else f"cannot connect: {text}"
+
+
 def cmd_status(args: argparse.Namespace, connect: Connect) -> int:
     manifest, root = _load(args)
     try:
         executor = connect()
     except ex_mod.ExecutorError as exc:
-        print(f"cannot connect: {exc}", file=sys.stderr)
+        print(_connect_failure_text(exc), file=sys.stderr)
         return 1
     try:
         plan, info = apply_mod.run_status(manifest, root, executor, args.schema)
@@ -172,7 +177,7 @@ def cmd_apply(args: argparse.Namespace, connect: Connect) -> int:
     try:
         executor = connect()
     except ex_mod.ExecutorError as exc:
-        print(f"cannot connect: {exc}", file=sys.stderr)
+        print(_connect_failure_text(exc), file=sys.stderr)
         return 1
     try:
         result = apply_mod.run_apply(
@@ -281,7 +286,7 @@ def cmd_import_baseline(args: argparse.Namespace, connect: Connect) -> int:
     try:
         executor = connect()
     except ex_mod.ExecutorError as exc:
-        print(f"cannot connect: {exc}", file=sys.stderr)
+        print(_connect_failure_text(exc), file=sys.stderr)
         return 1
     try:
         if not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
