@@ -125,13 +125,18 @@ def _is_operational(exc: BaseException) -> bool:
 
 
 def _match_text(text: str, *, skip_auth: bool = False) -> str | None:
+    # Server "X "name" does not exist" messages echo an identifier the user chose, which
+    # may itself contain a keyword such as "ssl" or "timeout"; classify them first.
+    if "does not exist" in text:
+        if 'database "' in text:
+            return "database does not exist"
+        if 'role "' in text:
+            return "role (user) does not exist"
     for needles, phrase in _BY_TEXT:
         if skip_auth and phrase == _AUTH:
             continue
         if any(n in text for n in needles):
             return phrase
-    if 'database "' in text and "does not exist" in text:
-        return "database does not exist"
     return None
 
 
@@ -153,6 +158,29 @@ def classify_connect_error(exc: BaseException) -> str:
         if phrase:
             return f"{name}: {phrase}"
     return f"{name} (sqlstate {state})" if state else name
+
+
+def _numeric_prefix_password(authority: str, rest: str) -> bool:
+    """True when a password that starts with digits was cut at '/', '?' or '#'.
+
+    ``user:12345/abc@host:5432/db`` makes the authority end at ``user:12345`` (the digits
+    parse as a port) while the real host follows a later '@'. An '@' that sits in a valid
+    query (``host:5432/db?application_name=a@b``) is not a password character, and the text
+    after the '@' must look like a host (port or dot) to count.
+    """
+    if not re.fullmatch(r"[^@]*:\d+", authority):
+        return False
+    tail_start = len(authority)
+    if tail_start >= len(rest) or rest[tail_start] not in "/?#":
+        return False
+    head, sep, tail = rest[tail_start:].rpartition("@")
+    if not sep or not re.match(r"[^/?#@\s]*(:\d+|\.)", tail):
+        return False
+    if head[0] == "/" and "?" in head:
+        return False  # the '@' sits in the query string
+    if head[0] == "?" and re.match(r"\?[\w.\-]+=", head):
+        return False  # "?key=value@..." is a valid query
+    return True
 
 
 def url_shape_report(url: str) -> list[str]:
@@ -186,6 +214,7 @@ def url_shape_report(url: str) -> list[str]:
         or re.search(r"%(?![0-9A-Fa-f]{2})", userinfo or (authority if userish else ""))
         is not None
     )
+    reserved = reserved or _numeric_prefix_password(authority, rest)
     note = "password appears to contain unencoded reserved characters"
     try:
         parts = urlsplit(cleaned)
