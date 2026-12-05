@@ -3,7 +3,6 @@ import { ThemeProvider } from "../../src/theme";
 import { API, request } from "../../src/lib/api";
 import { careerData } from "../../src/lib/careerData";
 import { friendlyLoginError, isValidEmail } from "../../src/lib/authMessages";
-import { TERMS_SECTIONS, privacySections } from "../../src/lib/legalContent";
 import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
@@ -19,6 +18,8 @@ import Avatar from "../../src/components/account/Avatar";
 import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
+import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, useFormAnnouncer, type FieldErrors } from "./authForm";
+import { LegalDialog } from "./LegalDialog";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -224,13 +225,32 @@ function WebRouterApp() {
   return <AuthenticatedWebApp user={user} path={path} />;
 }
 
-function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
+const AUTH_TITLES: Record<AuthMode, string> = { welcome: "Welcome", login: "Log in", signup: "Create your account", forgot: "Reset your password" };
+
+export function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   const [mode, setMode] = useState(initialMode);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const previousMode = useRef(initialMode);
   useEffect(() => {
     const onPopState = () => setMode(routeMode());
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+  // Switching between welcome / log in / sign up / reset replaces the card's
+  // contents, which drops focus to <body>. Name the new page in the title and
+  // move focus to its heading (not on first load, which must not steal focus).
+  // The title is restored when the auth screens unmount.
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${AUTH_TITLES[mode]} | Sifter LevelUp`;
+    // Compare with the previous mode instead of a first-render flag so a
+    // StrictMode double effect on first load does not steal focus.
+    if (previousMode.current !== mode) {
+      previousMode.current = mode;
+      cardRef.current?.querySelector<HTMLElement>("h2")?.focus();
+    }
+    return () => { document.title = previousTitle; };
+  }, [mode]);
   const change = (next: AuthMode) => {
     setMode(next);
     const path = next === "welcome" ? "/" : next === "login" ? "/login" : next === "signup" ? "/signup" : "/forgot-password";
@@ -244,9 +264,9 @@ function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
           <div className="intro-brand-lockup"><LevelUpWebWordmark variant="dark" width={460} height={132} /></div>
           <h1>Find the direction that fits you.</h1>
           <p>Explore programmes, subjects, skills and opportunities with guidance that keeps your choices connected.</p>
-          <div className="promise-list"><span>Programme and university guidance</span><span>Subject-aware next steps</span><span>Your choices saved in one place</span></div>
+          <ul className="promise-list"><li>Programme and university guidance</li><li>Subject-aware next steps</li><li>Your choices saved in one place</li></ul>
         </div>
-        <div className="auth-card">
+        <div className="auth-card" ref={cardRef}>
           {mode === "welcome" && <Welcome onLogin={() => change("login")} onSignup={() => change("signup")} />}
           {mode === "login" && <Login onBack={() => change("welcome")} onSignup={() => change("signup")} onForgot={() => change("forgot")} />}
           {mode === "signup" && <Signup onBack={() => change("welcome")} onLogin={() => change("login")} />}
@@ -262,127 +282,127 @@ function Welcome({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function guest() {
+    if (busy) return;
     setBusy(true); setError("");
     try { await signInGuest(); go("/explore", true); } catch (e) { setError(e instanceof Error ? e.message : "Could not continue as guest."); } finally { setBusy(false); }
   }
   return <>
-    <div className="auth-header"><h2>Welcome to Sifter LevelUp</h2><p className="muted">Choose how you want to continue with your guidance and saved choices.</p></div>
-    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button className="link-button" onClick={guest} disabled={busy}>{busy ? "Opening guest mode…" : "Continue as guest"}</button></div>
-    {error && <p className="error" role="alert">{error}</p>}
+    <div className="auth-header"><h2 tabIndex={-1}>Welcome to Sifter LevelUp</h2><p className="muted">Choose how you want to continue with your guidance and saved choices.</p></div>
+    <AuthAlert message={error} />
+    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button className="link-button" onClick={guest} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Opening guest mode…" : "Continue as guest"}</button></div>
+    <BusyStatus message={busy ? "Opening guest mode…" : ""} />
   </>;
 }
 
 function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: () => void; onForgot: () => void }) {
   const { signInEmail } = useAuth();
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["login-email", "login-password"], announce);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError("");
+    if (busy) return;
+    setErrors({}); announce("");
     const normalizedEmail = email.trim();
-    if (!normalizedEmail) { setError("Enter your email address."); return; }
-    if (!isValidEmail(normalizedEmail)) { setError("Enter a valid email address, such as name@example.com."); return; }
-    if (!password) { setError("Enter your password."); return; }
+    if (!normalizedEmail) return fail({ "login-email": "Enter your email address." });
+    if (!isValidEmail(normalizedEmail)) return fail({ "login-email": "Enter a valid email address, such as name@example.com." });
+    if (!password) return fail({ "login-password": "Enter your password." });
     setBusy(true);
     try { await signInEmail(normalizedEmail, password); go("/home", true); }
-    catch (e) { setError(friendlyLoginError(e)); }
+    catch (e) { setErrors({ form: friendlyLoginError(e) }); }
     finally { setBusy(false); }
   }
   return <>
-    <button className="back" onClick={onBack}>← Back</button>
-    <div className="auth-header"><h2>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
-    <form onSubmit={submit} className="form">
-      <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-      <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <button type="button" className="text-button forgot-link" onClick={onForgot}>Forgot password?</button>
-      <button className="primary" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+    <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
+    <AuthAlert message={errors.form} />
+    <form onSubmit={submit} className="form" noValidate aria-label="Log in">
+      <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); announce(""); }} />
+      <WebPasswordField id="login-password" label="Password" autoComplete="current-password" required value={password} error={errors["login-password"]} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, "login-password": undefined })); announce(""); }} />
+      <AuthLink href="/forgot-password" className="forgot-link" onNavigate={onForgot}>Forgot password?</AuthLink>
+      <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Logging in…" : "Log in"}</button>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? "Logging in…" : ""} />
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    <p className="switch">Need an account? <button className="inline-button" onClick={onSignup}>Create one</button></p>
+    <p className="switch">Need an account? <AuthLink href="/signup" onNavigate={onSignup}>Create one</AuthLink></p>
   </>;
-}
-
-function PasswordField({
-  label,
-  value,
-  onChange,
-  autoComplete,
-  minLength,
-  hint,
-}: {
-  label: string;
-  value: string;
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  autoComplete: string;
-  minLength?: number;
-  hint?: string;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <label>
-      {label}
-      <span className="password-field">
-        <input type={visible ? "text" : "password"} autoComplete={autoComplete} minLength={minLength} value={value} onChange={onChange} required />
-        <button type="button" className="password-toggle" onMouseDown={(event) => event.preventDefault()} onClick={() => setVisible((current) => !current)} aria-pressed={visible} aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}>
-          {visible ? "Hide" : "Show"}
-        </button>
-      </span>
-      {hint ? <small className="field-hint">{hint}</small> : null}
-    </label>
-  );
 }
 
 function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
   const { signUpEmail } = useAuth();
   const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
-  const [sent, setSent] = useState(false); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false); const [errors, setErrors] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
-  const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: event.target.value }));
-  function validateFields() { if (!form.firstName.trim() || !form.lastName.trim() || !form.dateOfBirth) { setError("Complete your first name, last name and date of birth."); return false; } if (form.password.length < 8) { setError("Password must be at least 8 characters."); return false; } if (form.password !== form.confirmPassword) { setError("Passwords do not match."); return false; } return true; }
-  async function sendCode() { setError(""); if (!isValidEmail(form.email.trim())) { setError("Enter a valid email address, such as name@example.com."); return; } if (!validateFields()) return; setBusy(true); try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); } catch (e) { setError(e instanceof Error ? e.message : "Could not send the verification code."); } finally { setBusy(false); } }
-  async function submit(event: FormEvent) { event.preventDefault(); setError(""); if (!validateFields()) return; if (!termsAccepted || !privacyAccepted) { setError("Read and explicitly accept both documents before creating your account."); return; } setBusy(true); try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch(() => undefined); } if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch(() => undefined); } go("/onboarding", true); } catch (e) { setError(e instanceof Error ? e.message : "Could not create your account."); } finally { setBusy(false); } }
+  const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
+  const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" });
+  const today = new Date().toISOString().slice(0, 10);
+  function fieldErrors(): FieldErrors {
+    const next: FieldErrors = {};
+    if (!form.firstName.trim()) next["signup-first-name"] = "Enter your first name.";
+    if (!form.lastName.trim()) next["signup-last-name"] = "Enter your last name.";
+    if (!form.dateOfBirth) next["signup-dob"] = "Enter your date of birth.";
+    else if (form.dateOfBirth < "1900-01-01" || form.dateOfBirth > today) next["signup-dob"] = "Enter a valid date of birth.";
+    if (!isValidEmail(form.email.trim())) next["signup-email"] = "Enter a valid email address, such as name@example.com.";
+    if (form.password.length < 8) next["signup-password"] = "Password must be at least 8 characters.";
+    else if (form.password !== form.confirmPassword) next["signup-confirm-password"] = "Passwords do not match.";
+    return next;
+  }
+  async function sendCode() {
+    if (busy) return;
+    setErrors({}); announce("");
+    const next = fieldErrors();
+    if (Object.keys(next).length) return fail(next);
+    setBusy(true);
+    try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); }
+    catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not send the verification code." }); }
+    finally { setBusy(false); }
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setErrors({}); announce("");
+    const next = fieldErrors();
+    if (sent && !form.code.trim()) next["signup-code"] = "Enter the verification code sent to your email.";
+    if (!termsAccepted || !privacyAccepted) next["signup-terms"] = "Read and explicitly accept both documents before creating your account.";
+    if (Object.keys(next).length) return fail(next);
+    setBusy(true);
+    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch(() => undefined); } if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch(() => undefined); } go("/onboarding", true); } catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not create your account." }); } finally { setBusy(false); }
+  }
   const requiredAccepted = termsAccepted && privacyAccepted;
   return <>
-    <button className="back" onClick={onBack}>← Back</button>
-    <div className="auth-header"><h2>Create your account</h2><p className="muted">Use one account to keep your guidance, saved choices and reports together.</p></div>
-    <form onSubmit={submit} className="form">
+    <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Create your account</h2><p className="muted">Use one account to keep your guidance, saved choices and reports together.</p></div>
+    <AuthAlert message={errors.form} />
+    <form onSubmit={submit} className="form" noValidate aria-label="Create your account">
       <div className="two-col">
-        <label>First name<input autoComplete="given-name" value={form.firstName} onChange={update("firstName")} required /></label>
-        <label>Last name<input autoComplete="family-name" value={form.lastName} onChange={update("lastName")} required /></label>
+        <WebField id="signup-first-name" label="First name" autoComplete="given-name" autoCapitalize="words" required value={form.firstName} error={errors["signup-first-name"]} onChange={update("firstName", "signup-first-name")} />
+        <WebField id="signup-last-name" label="Last name" autoComplete="family-name" autoCapitalize="words" required value={form.lastName} error={errors["signup-last-name"]} onChange={update("lastName", "signup-last-name")} />
       </div>
-      <label>Middle name <span className="field-optional">Optional</span><input autoComplete="additional-name" value={form.middleName} onChange={update("middleName")} /></label>
-      <label>Date of birth<input type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.dateOfBirth} onChange={update("dateOfBirth")} required /><small className="field-hint">Used for account safety and age-appropriate guidance.</small></label>
-      <PasswordField label="Password" autoComplete="new-password" minLength={8} value={form.password} onChange={update("password")} hint="At least 8 characters." />
-      <PasswordField label="Confirm password" autoComplete="new-password" minLength={8} value={form.confirmPassword} onChange={update("confirmPassword")} />
-      <label>School code <span className="field-optional">Optional</span><input autoComplete="off" value={form.schoolCode} onChange={update("schoolCode")} placeholder="SCHOOL-XXXXXXXX" /><small className="field-hint">Use a code shared by your school to link your account.</small></label>
-      <label>Student claim code <span className="field-optional">Optional</span><input autoComplete="off" value={form.claimCode} onChange={update("claimCode")} placeholder="SCHOOL-SS1-XXXXXXXX" /><small className="field-hint">Use this if your school created an account for you.</small></label>
-      <div className={`legal-box${requiredAccepted ? " is-accepted" : ""}`}>
-        <p className="legal-heading">Review before creating your account</p>
-        <div className="consent-status" aria-live="polite"><span className={`consent-check ${requiredAccepted ? "is-accepted" : ""}`} aria-hidden="true">{requiredAccepted ? "✓" : ""}</span><span>{requiredAccepted ? "Terms & Conditions and Privacy Policy accepted" : "Both documents must be read and explicitly accepted"}</span></div>
-        <div className="legal-actions"><button type="button" className="secondary" onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" className="secondary" onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
-        {requiredAccepted && <><p className="analytics-explanation">Optional analytics helps us see which screens are useful and where people get stuck. It records anonymous product-usage events, not your password, email content, private report content, or school records. You can leave it off and change this choice later in Settings.</p><label className="check-row"><input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Share anonymous usage analytics (optional)</label></>}
-      </div>
-      <label>Email<input type="email" autoComplete="email" value={form.email} onChange={update("email")} required /></label>
-      {sent && <label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" value={form.code} onChange={update("code")} required /><small className="field-hint">Enter the code sent to your email.</small></label>}
-      <div className="action-row"><button type="button" className="secondary" onClick={sendCode} disabled={busy}>{sent ? "Send again" : "Send email code"}</button>{sent && <button className="primary" disabled={busy || !requiredAccepted}>{busy ? "Creating…" : "Create account"}</button>}</div>
+      <WebField id="signup-middle-name" label="Middle name" optional autoComplete="additional-name" autoCapitalize="words" value={form.middleName} onChange={update("middleName", "signup-middle-name")} />
+      <WebField id="signup-dob" label="Date of birth" type="date" autoComplete="bday" min="1900-01-01" max={today} required value={form.dateOfBirth} hint="Used for account safety and age-appropriate guidance." error={errors["signup-dob"]} onChange={update("dateOfBirth", "signup-dob")} />
+      <WebField id="signup-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={form.email} error={errors["signup-email"]} onChange={update("email", "signup-email")} />
+      <WebPasswordField id="signup-password" label="Password" autoComplete="new-password" minLength={8} required value={form.password} hint="At least 8 characters." error={errors["signup-password"]} onChange={update("password", "signup-password")} />
+      <WebPasswordField id="signup-confirm-password" label="Confirm password" autoComplete="new-password" minLength={8} required value={form.confirmPassword} error={errors["signup-confirm-password"]} onChange={update("confirmPassword", "signup-confirm-password")} />
+      <WebField id="signup-school-code" label="School code" optional autoComplete="off" autoCapitalize="characters" spellCheck={false} value={form.schoolCode} placeholder="SCHOOL-XXXXXXXX" hint="Use a code shared by your school to link your account." onChange={update("schoolCode", "signup-school-code")} />
+      <WebField id="signup-claim-code" label="Student claim code" optional autoComplete="off" autoCapitalize="characters" spellCheck={false} value={form.claimCode} placeholder="SCHOOL-SS1-XXXXXXXX" hint="Use this if your school created an account for you." onChange={update("claimCode", "signup-claim-code")} />
+      <fieldset className={`legal-box${requiredAccepted ? " is-accepted" : ""}`} aria-describedby={errors["signup-terms"] ? "signup-terms-error" : undefined}>
+        <legend className="legal-heading">Review before creating your account</legend>
+        <div className="consent-status" role="status"><span className={`consent-check ${requiredAccepted ? "is-accepted" : ""}`} aria-hidden="true">{requiredAccepted ? "✓" : ""}</span><span>{requiredAccepted ? "Terms & Conditions and Privacy Policy accepted" : "Both documents must be read and explicitly accepted"}</span></div>
+        <div className="legal-actions"><button type="button" id="signup-terms" className="secondary" aria-describedby={errors["signup-terms"] && !termsAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" id="signup-privacy" className="secondary" aria-describedby={errors["signup-terms"] && !privacyAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
+        {errors["signup-terms"] ? <small id="signup-terms-error" className="field-error">{errors["signup-terms"]}</small> : null}
+        {requiredAccepted && <><p className="analytics-explanation" id="signup-analytics-explanation">Optional analytics helps us see which screens are useful and where people get stuck. It records anonymous product-usage events, not your password, email content, private report content, or school records. You can leave it off and change this choice later in Settings.</p><label className="check-row"><input type="checkbox" aria-describedby="signup-analytics-explanation" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Share anonymous usage analytics (optional)</label></>}
+      </fieldset>
+      {sent && <WebField id="signup-code" label="Email verification code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={form.code} hint="Enter the code sent to your email." error={errors["signup-code"]} onChange={update("code", "signup-code")} />}
+      <div className="action-row"><button type="button" className="secondary" onClick={sendCode} aria-disabled={busy || undefined}>{sent ? "Send again" : "Send email code"}</button>{sent && <button className="primary" aria-disabled={busy || !requiredAccepted || undefined} aria-busy={busy || undefined}>{busy ? "Creating…" : "Create account"}</button>}</div>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? (sent ? "Creating your account…" : "Sending the verification code…") : ""} />
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    <p className="switch">Already have an account? <button className="inline-button" onClick={onLogin}>Log in</button></p>
-    {document && <LegalDialog kind={document} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setDocument("privacy"); } else { setPrivacyAccepted(true); setDocument(null); } }} />}
+    <p className="switch">Already have an account? <AuthLink href="/login" onNavigate={onLogin}>Log in</AuthLink></p>
+    {document && <LegalDialog key={document} kind={document} version={document === "terms" ? TERMS_VERSION : PRIVACY_VERSION} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(privacyAccepted ? null : "privacy"); } else { setPrivacyAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(null); } }} />}
   </>;
-}
-
-function LegalDialog({ kind, onClose, onAccept }: { kind: "terms" | "privacy"; onClose: () => void; onAccept: () => void }) {
-  const [atEnd, setAtEnd] = useState(false);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const sections = kind === "terms" ? TERMS_SECTIONS : privacySections("Sifter LevelUp", "");
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (element) {
-      element.scrollTop = 0;
-      setAtEnd(element.scrollHeight <= element.clientHeight + 8);
-    }
-  }, [kind, sections.length]);
-  return <div className="modal-backdrop" role="presentation"><section className="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-title"><div className="modal-head"><h3 id="legal-title">{kind === "terms" ? "Terms & Conditions" : "Privacy Policy"}</h3><button className="text-button" onClick={onClose}>Close</button></div><div ref={scrollRef} className="legal-scroll" onScroll={(event) => { const element = event.currentTarget; setAtEnd(element.scrollTop + element.clientHeight >= element.scrollHeight - 8); }}>{sections.map(([title, body]) => <section key={title}><h4>{title}</h4><p>{body}</p></section>)}<p>Document version: {kind === "terms" ? TERMS_VERSION : PRIVACY_VERSION}</p><p>Reaching the end only enables the acceptance button; it does not accept the document for you.</p></div><button className="primary" disabled={!atEnd} onClick={onAccept}>{atEnd ? `I have read and accept the ${kind === "terms" ? "Terms & Conditions" : "Privacy Policy"}` : "Scroll to read the document"}</button></section></div>;
 }
 
 function ForgotPassword({ onBack }: { onBack: () => void }) {
@@ -392,31 +412,59 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"], announce);
+  const clear = (id: string) => { setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
 
   async function sendCode(event?: FormEvent) {
-    event?.preventDefault(); setError(""); setMessage("");
+    event?.preventDefault();
+    if (busy) return;
+    setErrors({}); setMessage(""); announce("");
     const normalized = email.trim();
-    if (!isValidEmail(normalized)) { setError("Enter a valid email address, such as name@example.com."); return; }
+    if (!isValidEmail(normalized)) return fail({ "forgot-email": normalized ? "Enter a valid email address, such as name@example.com." : "Enter your email address." });
     setBusy(true);
-    try { await API.requestPasswordResetCode(normalized); setSent(true); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not request a reset code."); }
+    try { await API.requestPasswordResetCode(normalized); setSent(true); announce(""); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
+    catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not request a reset code." }); }
     finally { setBusy(false); }
   }
 
   async function reset(event: FormEvent) {
-    event.preventDefault(); setError("");
-    if (!code.trim()) { setError("Enter the reset code."); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
+    event.preventDefault();
+    if (busy) return;
+    setErrors({}); announce("");
+    const next: FieldErrors = {};
+    if (!isValidEmail(email.trim())) next["forgot-email"] = "Enter a valid email address, such as name@example.com.";
+    if (!code.trim()) next["forgot-code"] = "Enter the reset code.";
+    if (password.length < 6) next["forgot-password"] = "Password must be at least 6 characters.";
+    else if (password !== confirmPassword) next["forgot-confirm-password"] = "Passwords do not match.";
+    if (Object.keys(next).length) return fail(next);
     setBusy(true);
-    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
-    catch (e) { const text = e instanceof Error ? e.message : ""; setError(/invalid reset code/i.test(text) ? "That reset code is not correct. Check it and try again." : text || "Could not reset your password."); }
+    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); announce(""); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
+    catch (e) { const text = e instanceof Error ? e.message : ""; setErrors({ form: /invalid reset code/i.test(text) ? "That reset code is not correct. Check it and try again." : text || "Could not reset your password." }); }
     finally { setBusy(false); }
   }
 
-  return <><button className="back" onClick={onBack}>← Back to log in</button><div className="auth-header"><h2>Reset your password</h2><p className="muted">Request a reset code, then choose a new password. We will not reveal whether an email is registered.</p></div>{message && <p className="success" role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}<form onSubmit={sent ? reset : sendCode} className="form"><label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>{sent && <><label>Reset code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required /></label><PasswordField label="New password" autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} hint="At least 6 characters." /><PasswordField label="Confirm new password" autoComplete="new-password" minLength={6} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></>}<button className="primary" disabled={busy}>{busy ? (sent ? "Saving…" : "Sending…") : sent ? "Set new password" : "Send reset code"}</button></form>{sent && <button className="link-button recovery-resend" onClick={() => void sendCode()} disabled={busy}>Send another code</button>}<p className="switch">Remembered it? <button className="inline-button" onClick={onBack}>Log in</button></p></>;
+  return <>
+    <AuthLink href="/login" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back to log in</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Reset your password</h2><p className="muted">Request a reset code, then choose a new password. We will not reveal whether an email is registered.</p></div>
+    {message && <p className="success" role="status">{message}</p>}
+    <AuthAlert message={errors.form} />
+    <form onSubmit={sent ? reset : sendCode} className="form" noValidate aria-label="Reset your password">
+      <WebField id="forgot-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["forgot-email"]} onChange={(e) => { setEmail(e.target.value); clear("forgot-email"); }} />
+      {sent && <>
+        <WebField id="forgot-code" label="Reset code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={code} error={errors["forgot-code"]} onChange={(e) => { setCode(e.target.value); clear("forgot-code"); }} />
+        <WebPasswordField id="forgot-password" label="New password" autoComplete="new-password" minLength={6} required value={password} hint="At least 6 characters." error={errors["forgot-password"]} onChange={(e) => { setPassword(e.target.value); clear("forgot-password"); }} />
+        <WebPasswordField id="forgot-confirm-password" label="Confirm new password" autoComplete="new-password" minLength={6} required value={confirmPassword} error={errors["forgot-confirm-password"]} onChange={(e) => { setConfirmPassword(e.target.value); clear("forgot-confirm-password"); }} />
+      </>}
+      <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? (sent ? "Saving…" : "Sending…") : sent ? "Set new password" : "Send reset code"}</button>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? (sent ? "Saving…" : "Sending…") : ""} />
+    </form>
+    {sent && <button type="button" className="link-button recovery-resend" onClick={() => void sendCode()} aria-disabled={busy || undefined}>Send another code</button>}
+    <p className="switch">Remembered it? <AuthLink href="/login" onNavigate={onBack}>Log in</AuthLink></p>
+  </>;
 }
 
 type GlobalSearchKind = "programme" | "university" | "domain" | "subgroup" | "role" | "skill" | "tool" | "certification" | "opportunity";
