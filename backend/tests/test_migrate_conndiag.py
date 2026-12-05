@@ -75,7 +75,11 @@ def url(
         ('FATAL: database "x" does not exist', None, "database does not exist"),
         ("anything", "3D000", "database does not exist"),
         ('FATAL: database "sslmode" does not exist', None, "database does not exist"),
-        ('FATAL: database "timeout" does not exist', None, "database does not exist"),
+        (
+            'FATAL: database "db timed out" does not exist',
+            None,
+            "database does not exist",
+        ),
         ('FATAL: role "ssl_user" does not exist', None, "role (user) does not exist"),
         ("FATAL: max client connections reached", None, "pooler saturated"),
         ("Connection refused", None, "connection refused"),
@@ -222,6 +226,48 @@ def test_numeric_port_with_at_sign_in_valid_query_is_not_flagged(query):
     for base in (f"postgresql://{HOST}:5432/postgres", f"postgresql://{HOST}:5432"):
         text = "\n".join(conndiag.url_shape_report(base + query))
         assert "unencoded" not in text
+
+
+@pytest.mark.parametrize(
+    "valid",
+    [
+        "postgresql://u:pw@h.x:5432/db?application_name=a@b",
+        "postgresql://u:pw@h.x:5432/db#a@b.c",
+        "postgresql://u:12345@h.x:5432/db",
+        "postgresql://u:12345@h.x:5432/db?application_name=a@b",
+        "postgresql://u:12345@h.x:5432/db#a@b.c",
+        "postgresql://u:pw@h.x:5432#a@b.c:5432",
+        "postgresql://u:pw@h.x:5432?application_name=a@b.c:5432",
+    ],
+)
+def test_valid_userinfo_urls_are_not_flagged(valid):
+    assert "unencoded" not in "\n".join(conndiag.url_shape_report(valid))
+
+
+@pytest.mark.parametrize(
+    "credentialless",
+    [
+        "postgresql://localhost:5432/team@dept.example",
+        "postgresql://localhost:5432/team@h.x:5432/db",
+        "postgresql://h:5432/db#a@b.c",
+        "postgresql://h:5432?flag&k=v@a.b",
+    ],
+)
+def test_credentialless_url_with_at_after_the_authority_is_not_flagged(credentialless):
+    assert "unencoded" not in "\n".join(conndiag.url_shape_report(credentialless))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "postgresql://u:12345/abc@h.x:5432/db",
+        "postgresql://u:12345?abc@h.x:5432/db",
+        "postgresql://u:12345#abc@h.x:5432/db",
+        "postgresql://postgres.ref:12345/abc@host:5432/postgres",
+    ],
+)
+def test_numeric_prefix_password_shapes_are_flagged(bad):
+    assert "unencoded" in "\n".join(conndiag.url_shape_report(bad))
 
 
 def test_unparseable_url_is_reported_without_echo():

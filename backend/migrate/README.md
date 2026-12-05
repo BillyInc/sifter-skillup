@@ -338,12 +338,14 @@ rebuild is not reported as "applied out of order".
   and re-run (the parts are idempotent).
 - **`cannot connect`** prints a fixed-vocabulary diagnosis (`migrate/conndiag.py`), never the
   URL or the driver's message: the class name plus a phrase such as `authentication failed (wrong
-  password or user)`, `tenant or user not found (check the pooler username, the pooler region/host
+  password or user)`, `authentication or network access rejected (check password, user, SSL and IP restrictions)`,
+  `no pg_hba.conf entry (server access rule rejected the connection; check IP restrictions and SSL)`, `tenant or user not found (check the pooler username, the pooler region/host
   (e.g. aws-0 vs aws-1) and that the project is not paused)`, `host name could not be resolved`,
   `connection timed out`, `network unreachable / no route (direct db.* hosts are typically
   IPv6-only unless the IPv4 add-on is enabled; also check firewalls and IP restrictions)`, `SSL
   required/failed`, `database does not exist`, `role (user) does not exist`, `too many
-  connections / pooler saturated` or `connection refused`. Messages of the form `database "..."` /
+  connections / pooler saturated`, `connection refused`, `could not establish the connection`,
+  `connection failed` or `server is not accepting connections yet`. Messages of the form `database "..."` /
   `role "..."` `does not exist` are classified first, so an identifier that merely contains a
   keyword such as `ssl` is not misreported. Message-text rules apply only to
   `psycopg.OperationalError`; the sqlstate branches (e.g. `28P01`, `3D000`, `53300`) fire only

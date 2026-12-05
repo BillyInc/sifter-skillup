@@ -164,17 +164,23 @@ def _numeric_prefix_password(authority: str, rest: str) -> bool:
     """True when a password that starts with digits was cut at '/', '?' or '#'.
 
     ``user:12345/abc@host:5432/db`` makes the authority end at ``user:12345`` (the digits
-    parse as a port) while the real host follows a later '@'. An '@' that sits in a valid
-    query (``host:5432/db?application_name=a@b``) is not a password character, and the text
-    after the '@' must look like a host (port or dot) to count.
+    parse as a port) while the real host follows a later '@'. Three things must hold, so a
+    credential-less URL is not misreported: the authority is ``name:digits`` with a
+    non-empty name that is not ``localhost``; the text after the last '@' is a host *with a
+    port* (the second authority), not a bare name such as ``team@dept.example`` in a database
+    name or a fragment; and an '@' in a valid query (``host:5432/db?application_name=a@b``)
+    is not a password character.
     """
     if not re.fullmatch(r"[^@]*:\d+", authority):
         return False
+    name = authority.rpartition(":")[0]
+    if not name or name.lower() == "localhost":
+        return False
     tail_start = len(authority)
-    if tail_start >= len(rest) or rest[tail_start] not in "/?#":
+    if tail_start >= len(rest):  # the authority is the whole URL
         return False
     head, sep, tail = rest[tail_start:].rpartition("@")
-    if not sep or not re.match(r"[^/?#@\s]*(:\d+|\.)", tail):
+    if not sep or not re.match(r"[^/?#@\s:]+:\d+(?:[/?#]|$)", tail):
         return False
     if head[0] == "/" and "?" in head:
         return False  # the '@' sits in the query string
