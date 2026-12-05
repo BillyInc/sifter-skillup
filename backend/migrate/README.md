@@ -354,7 +354,8 @@ rebuild is not reported as "applied out of order".
   present and not 6543, host kind (`pooler` or `direct (db.*.supabase.co, typically IPv6-only
   unless the IPv4 add-on is enabled)`), the `postgres.<ref>` username form on a pooler, password
   present, stray whitespace/newline/quotes, and unencoded reserved characters in the password
-  (including a password that starts with digits before a `/`, `?` or `#`). On the connect path no
+  (including a password that starts with digits before a `/`, `?` or `#`; where that shape is
+  also a valid credential-less URL with an `@` in the database name, an ambiguous hint is shown instead). On the connect path no
   host, user, password or project ref is ever printed; this guarantee covers the connect
   diagnostics only, not other output of the runner.
 

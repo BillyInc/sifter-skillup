@@ -160,33 +160,52 @@ def classify_connect_error(exc: BaseException) -> str:
     return f"{name} (sqlstate {state})" if state else name
 
 
-def _numeric_prefix_password(authority: str, rest: str) -> bool:
-    """True when a password that starts with digits was cut at '/', '?' or '#'.
+_TAIL = re.compile(
+    r"(?P<host>\[[0-9A-Fa-f:.]+\]|[^/?#@\s:\[\]]+)(?P<port>:\d+)?(?:[/?#]|$)"
+)
+_POOLER_USER = re.compile(r"postgres\.[^.\s]+")
+
+FIRM_NOTE = "password appears to contain unencoded reserved characters"
+AMBIGUOUS_NOTE = (
+    'URL has an "@" after the path: either the password contains unencoded reserved '
+    'characters, or this is a credential-less URL whose database name contains "@"'
+)
+
+
+def _numeric_prefix_password(authority: str, rest: str) -> str | None:
+    """Classify ``name:digits/...@host`` shapes: ``"firm"``, ``"ambiguous"`` or ``None``.
 
     ``user:12345/abc@host:5432/db`` makes the authority end at ``user:12345`` (the digits
-    parse as a port) while the real host follows a later '@'. Three things must hold, so a
-    credential-less URL is not misreported: the authority is ``name:digits`` with a
-    non-empty name that is not ``localhost``; the text after the last '@' is a host *with a
-    port* (the second authority), not a bare name such as ``team@dept.example`` in a database
-    name or a fragment; and an '@' in a valid query (``host:5432/db?application_name=a@b``)
-    is not a password character.
+    parse as a port) while the real host follows a later '@'. A candidate needs: an
+    authority of ``name:digits`` with a non-empty name that is not ``localhost``; a tail
+    after the last '@' that is a host (bracketed IPv6, a name containing '.', or any name
+    with an explicit ``:port``); and an '@' that is not inside a query or fragment.
+
+    A credential-less ``host:port/path@x`` has the same shape, so it cannot always be told
+    apart. The result is ``"firm"`` only when the name before the colon cannot be a
+    hostname (no '.', not bracketed) or is a ``postgres.<ref>`` pooler username; when it
+    could be a host the result is ``"ambiguous"`` and the caller must not claim a password
+    problem. An empty name (``:12345/abc@h.x``) is deliberately left unflagged.
     """
     if not re.fullmatch(r"[^@]*:\d+", authority):
-        return False
+        return None
     name = authority.rpartition(":")[0]
     if not name or name.lower() == "localhost":
-        return False
-    tail_start = len(authority)
-    if tail_start >= len(rest):  # the authority is the whole URL
-        return False
-    head, sep, tail = rest[tail_start:].rpartition("@")
-    if not sep or not re.match(r"[^/?#@\s:]+:\d+(?:[/?#]|$)", tail):
-        return False
-    if head[0] == "/" and "?" in head:
-        return False  # the '@' sits in the query string
-    if head[0] == "?" and re.match(r"\?[\w.\-]+=", head):
-        return False  # "?key=value@..." is a valid query
-    return True
+        return None
+    head, sep, tail = rest[len(authority) :].rpartition("@")
+    if not sep:  # also covers an authority that is the whole URL
+        return None
+    m = _TAIL.match(tail)
+    if not m or not (m["port"] or "." in m["host"] or m["host"][0] == "["):
+        return None
+    if head[0] == "/" and ("?" in head or "#" in head):
+        return None  # the '@' sits in the query string or fragment
+    if head[0] == "?" and "=" in head:
+        return None  # "?key=value@..." is a valid query
+    host_like = "." in name or name[0] == "["
+    if not host_like or _POOLER_USER.fullmatch(name):
+        return "firm"
+    return "ambiguous"
 
 
 def url_shape_report(url: str) -> list[str]:
@@ -220,8 +239,10 @@ def url_shape_report(url: str) -> list[str]:
         or re.search(r"%(?![0-9A-Fa-f]{2})", userinfo or (authority if userish else ""))
         is not None
     )
-    reserved = reserved or _numeric_prefix_password(authority, rest)
-    note = "password appears to contain unencoded reserved characters"
+    prefix = _numeric_prefix_password(authority, rest)
+    reserved = reserved or prefix == "firm"
+    note = FIRM_NOTE if reserved else AMBIGUOUS_NOTE
+    reserved = reserved or prefix == "ambiguous"
     try:
         parts = urlsplit(cleaned)
         port = parts.port
