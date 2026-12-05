@@ -11,6 +11,8 @@ from __future__ import annotations
 import os
 from typing import Any, Protocol, Sequence
 
+from . import conndiag
+
 URL_ENV = "MIGRATE_DATABASE_URL"
 ADVISORY_LOCK_KEY = 7_452_019_331  # arbitrary constant: one runner at a time
 
@@ -38,7 +40,7 @@ class Executor(Protocol):
 class PsycopgExecutor:
     """psycopg 3 adapter (autocommit connection; transactions are explicit)."""
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, raw_url: str | None = None) -> None:
         try:
             import psycopg  # type: ignore[import-not-found]
         except ImportError as exc:  # pragma: no cover - exercised only in the apply job
@@ -49,7 +51,12 @@ class PsycopgExecutor:
         try:
             self._conn = psycopg.connect(url, autocommit=True, connect_timeout=20)
         except psycopg.Error as exc:  # pragma: no cover
-            raise ExecutorError(f"cannot connect: {type(exc).__name__}") from None
+            # Fixed-vocabulary diagnosis only; neither the URL nor the message is echoed.
+            raise ExecutorError(
+                conndiag.describe_connect_failure(
+                    exc, raw_url if raw_url is not None else url
+                )
+            ) from None
 
     def _run(self, sql: str, params: Sequence[Any] = ()) -> Any:
         try:
@@ -140,8 +147,9 @@ def check_connection_url(url: str) -> None:
 
 def connect_from_env(environ: dict[str, str] | None = None) -> Executor:
     env = os.environ if environ is None else environ
-    url = env.get(URL_ENV, "").strip()
+    raw = env.get(URL_ENV, "")
+    url = raw.strip()
     if not url:
         raise ExecutorError(f"{URL_ENV} is not set")
     check_connection_url(url)
-    return PsycopgExecutor(url)
+    return PsycopgExecutor(url, raw_url=raw)
