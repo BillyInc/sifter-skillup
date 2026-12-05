@@ -209,7 +209,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const loadFeed = useCallback(async (refresh = false) => {
     setFeed(s => ({ ...s, loading: !refresh, refreshing: refresh }));
     try {
-      const cursor = refresh ? null : feed.cursor;
+      const cursor = refresh ? null : feedRef.current.cursor;
       const params: Record<string, string> = {
         mode:   feedMode,
         userId: currentUserId,

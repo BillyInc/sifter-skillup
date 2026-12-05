@@ -33,7 +33,7 @@ type Listener = (refusal: WriteRefusal) => void;
 /**
  * How a queued write left the queue without a refusal:
  *  - accepted: the server took it (2xx, or a settled 409);
- *  - dropped: the queue gave up or lost it, the server did NOT apply it (401
+ *  - dropped: the queue gave up or lost it, it is not confirmed applied by the server (401
  *    expiry, give-up after maxAttempts, network-failure cap, eviction, storage
  *    failure, other permanent 4xx, account drop). Owners treat it like a
  *    refusal for rollback, but no toast is shown;
