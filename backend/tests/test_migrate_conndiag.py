@@ -15,10 +15,32 @@ USER = "sentinel-user"
 SENTINELS = (SECRET, HOST, USER, "ref123")
 
 
-class FakeError(Exception):
+class _PgError(Exception):
+    pass
+
+
+class OperationalError(_PgError):
+    pass
+
+
+class ProgrammingError(_PgError):
+    pass
+
+
+class FakeError(OperationalError):
     def __init__(self, msg, sqlstate=None):
         super().__init__(msg)
         self.sqlstate = sqlstate
+
+
+@pytest.fixture(autouse=True)
+def fake_psycopg(monkeypatch):
+    mod = types.ModuleType("psycopg")
+    mod.Error = _PgError
+    mod.OperationalError = OperationalError
+    mod.ProgrammingError = ProgrammingError
+    monkeypatch.setitem(sys.modules, "psycopg", mod)
+    return mod
 
 
 def url(
@@ -32,14 +54,19 @@ def url(
     [
         ("FATAL: password authentication failed", None, "authentication failed"),
         ("anything", "28P01", "authentication failed"),
-        ("FATAL: Tenant or user not found", None, "postgres.<project-ref>"),
+        ("FATAL: Tenant or user not found", None, "aws-0 vs aws-1"),
+        ("FATAL: Tenant or user not found", None, "project is not paused"),
+        ("anything", "28000", "authentication or network access rejected"),
+        ("no pg_hba.conf entry for host", "28000", "pg_hba.conf"),
+        ("server does not support SSL", "28000", "SSL required/failed"),
         (
             "could not translate host name to address",
             None,
             "host name could not be resolved",
         ),
         ("connection timeout expired", None, "connection timed out"),
-        ("Network is unreachable", None, "IPv6-only"),
+        ("Network is unreachable", None, "typically IPv6-only unless the IPv4 add-on"),
+        ("No route to host", None, "also check firewalls"),
         (
             "server does not support SSL, but SSL was required",
             None,
@@ -53,6 +80,21 @@ def url(
 )
 def test_known_errors_map_to_fixed_phrases(msg, state, phrase):
     assert phrase in conndiag.classify_connect_error(FakeError(msg, state))
+
+
+def test_28000_is_not_always_wrong_password():
+    out = conndiag.classify_connect_error(FakeError("anything", "28000"))
+    assert "wrong password" not in out
+    assert "wrong password" in conndiag.classify_connect_error(FakeError("x", "28P01"))
+
+
+def test_non_operational_errors_get_class_name_only():
+    exc = ProgrammingError('missing "=" after "u:p@h:5432/db?sslmode=require"')
+    assert conndiag.classify_connect_error(exc) == "ProgrammingError"
+    noscheme = "u:p@h:5432/db?sslmode=require"
+    text = conndiag.describe_connect_failure(exc, noscheme)
+    assert "SSL" not in text.split("url check")[0]
+    assert text.startswith("cannot connect: ProgrammingError\n")
 
 
 def test_unknown_error_is_class_and_sqlstate_only():
@@ -75,23 +117,49 @@ def test_exception_text_with_secret_never_appears_in_the_result():
         assert not any(s in out for s in SENTINELS)
 
 
+def all_shapes():
+    """Every URL shape, with sentinels in host, user and password."""
+    return {
+        "pooler_ok": url(host=f"{HOST}.pooler.supabase.com"),
+        "direct": url(host=f"db.{HOST}.supabase.co", user=USER),
+        "other_host": url(host=f"{HOST}.example.com"),
+        "bad_pooler_user": url(host=f"{HOST}.pooler.supabase.com", user=USER),
+        "unparseable": f"postgresql://{USER}:{SECRET}@{HOST}:notaport/db",
+        "missing_port": url(host=f"{HOST}.pooler.supabase.com").replace(":5432", ""),
+        "no_scheme": f"{USER}:{SECRET}@{HOST}:5432/db?sslmode=require",
+    }
+
+
+@pytest.mark.parametrize("name", list(all_shapes()))
+def test_every_output_is_sentinel_free(name):
+    shape = all_shapes()[name]
+    report = "\n".join(conndiag.url_shape_report(shape))
+    assert not any(s in report for s in SENTINELS), report
+    for msg in (
+        f"password authentication failed for {USER} at {HOST} {SECRET}",
+        f"Tenant or user not found {USER} {HOST}",
+        f"unmapped {SECRET} {HOST} {USER}",
+    ):
+        for exc in (FakeError(msg), FakeError(msg, "28000"), ProgrammingError(msg)):
+            out = conndiag.describe_connect_failure(exc, shape)
+            assert not any(s in out for s in SENTINELS), out
+
+
 def test_url_shape_pooler_ok():
-    lines = conndiag.url_shape_report(url())
-    text = "\n".join(lines)
+    text = "\n".join(conndiag.url_shape_report(url()))
     assert "host kind: pooler" in text
     assert "postgres.<project-ref> form" in text and "does NOT" not in text
     assert "password is present" in text
     assert "port is present and is not 6543" in text
     assert "no stray whitespace" in text
     assert "unencoded" not in text
-    assert not any(s in text for s in SENTINELS)
 
 
 def test_url_shape_problems():
     direct = "\n".join(
         conndiag.url_shape_report(url(host="db.ref123.supabase.co", user="postgres"))
     )
-    assert "direct (db.*.supabase.co, IPv6-only)" in direct
+    assert "direct (db.*.supabase.co, typically IPv6-only" in direct
     bad_user = "\n".join(conndiag.url_shape_report(url(user="postgres")))
     assert "pooler username does NOT" in bad_user
     assert "port is missing" in "\n".join(
@@ -103,14 +171,24 @@ def test_url_shape_problems():
     )
     assert "password is missing" in "\n".join(conndiag.url_shape_report(url(pw="")))
     for dirty in (
-        url() + "\n",
         f'"{url()}"',
-        " " + url(),
+        f"'{url()}'",
         url().replace("/postgres", "/post gres"),
     ):
         assert "stray whitespace/newline/quotes (check" in "\n".join(
             conndiag.url_shape_report(dirty)
         )
+
+
+def test_surrounding_whitespace_and_trailing_apostrophe_are_not_flagged():
+    for ok in (url() + "\n", " " + url() + " ", url(pw=SECRET + "'")):
+        text = "\n".join(conndiag.url_shape_report(ok))
+        assert "no stray whitespace/newline/quotes" in text, ok
+
+
+def test_at_sign_in_query_is_not_a_reserved_password_character():
+    text = "\n".join(conndiag.url_shape_report(url() + "?contact=a@b"))
+    assert "unencoded" not in text
 
 
 def test_unencoded_reserved_characters_flagged_without_printing_them():
@@ -136,21 +214,16 @@ def test_unparseable_url_is_reported_without_echo():
 
 
 def _fake_psycopg(monkeypatch, exc):
-    mod = types.ModuleType("psycopg")
-
-    class Error(Exception):
-        pass
+    mod = sys.modules["psycopg"]
 
     def connect(*_a, **_k):
-        raise type("OperationalError", (Error,), {})(*exc.args)
+        raise OperationalError(*exc.args)
 
-    mod.Error = Error
     mod.connect = connect
-    monkeypatch.setitem(sys.modules, "psycopg", mod)
 
 
 def test_executor_connect_failure_is_diagnosable_and_leak_free(monkeypatch, capsys):
-    secret_url = url(pw=f"{SECRET}@x") + "\n"
+    secret_url = url(host=f"{HOST}.pooler.supabase.com", pw=f"{SECRET}@x") + "\n"
     _fake_psycopg(
         monkeypatch,
         FakeError(
@@ -162,10 +235,62 @@ def test_executor_connect_failure_is_diagnosable_and_leak_free(monkeypatch, caps
     message = str(info.value)
     assert "cannot connect: OperationalError: tenant or user not found" in message
     assert "host kind: pooler" in message
-    assert "stray whitespace/newline/quotes (check" in message
+    assert "no stray whitespace/newline/quotes" in message
     assert "unencoded reserved characters" in message
     trace = "".join(traceback.format_exception(info.value))
     captured = capsys.readouterr()
     for blob in (message, repr(info.value), trace, captured.out, captured.err):
         assert not any(s in blob for s in SENTINELS)
     assert info.value.__cause__ is None and info.value.__suppress_context__
+
+
+def test_failure_inside_the_diagnostic_does_not_chain_the_raw_error(monkeypatch):
+    raw = f"RAWPSYCOPG connection to {HOST} failed {SECRET} {USER}"
+    _fake_psycopg(monkeypatch, FakeError(raw))
+
+    def boom(_url):
+        raise RuntimeError(f"diag exploded {SECRET}")
+
+    monkeypatch.setattr(conndiag, "url_shape_report", boom)
+    with pytest.raises(ex_mod.ExecutorError) as info:
+        ex_mod.connect_from_env({ex_mod.URL_ENV: url()})
+    assert str(info.value) == "cannot connect: OperationalError"
+    trace = "".join(
+        traceback.format_exception(
+            type(info.value), info.value, info.value.__traceback__, chain=True
+        )
+    )
+    for blob in (str(info.value), trace):
+        assert not any(s in blob for s in SENTINELS)
+        assert "RAWPSYCOPG" not in blob and "diag exploded" not in blob
+    assert info.value.__cause__ is None and info.value.__suppress_context__
+
+
+def test_non_psycopg_connect_exception_is_also_contained():
+    mod = sys.modules["psycopg"]
+
+    def connect(*_a, **_k):
+        raise UnicodeEncodeError("utf-8", f"{SECRET}\ud800", 0, 1, f"bad {SECRET}")
+
+    mod.connect = connect
+    with pytest.raises(ex_mod.ExecutorError) as info:
+        ex_mod.connect_from_env({ex_mod.URL_ENV: url()})
+    trace = "".join(
+        traceback.format_exception(
+            type(info.value), info.value, info.value.__traceback__, chain=True
+        )
+    )
+    assert str(info.value).startswith("cannot connect: UnicodeEncodeError")
+    assert SECRET not in trace and SECRET not in str(info.value)
+    assert info.value.__cause__ is None and info.value.__suppress_context__
+
+
+def test_cli_does_not_double_the_cannot_connect_prefix():
+    from migrate import cli
+
+    msg = "cannot connect: OperationalError"
+    assert cli._connect_failure_text(ex_mod.ExecutorError(msg)) == msg
+    assert (
+        cli._connect_failure_text(ex_mod.ExecutorError("DATABASE_URL is not set"))
+        == "cannot connect: DATABASE_URL is not set"
+    )

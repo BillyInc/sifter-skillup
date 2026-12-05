@@ -37,6 +37,14 @@ class Executor(Protocol):
     def close(self) -> None: ...
 
 
+def _safe_connect_failure(exc: BaseException, url: str) -> str:
+    """Diagnosis text; if the diagnostic itself fails, fall back to the class name."""
+    try:
+        return conndiag.describe_connect_failure(exc, url)
+    except Exception:  # noqa: BLE001
+        return f"cannot connect: {type(exc).__name__}"
+
+
 class PsycopgExecutor:
     """psycopg 3 adapter (autocommit connection; transactions are explicit)."""
 
@@ -50,12 +58,10 @@ class PsycopgExecutor:
         self._psycopg = psycopg
         try:
             self._conn = psycopg.connect(url, autocommit=True, connect_timeout=20)
-        except psycopg.Error as exc:  # pragma: no cover
+        except Exception as exc:  # noqa: BLE001 - never let a raw traceback surface
             # Fixed-vocabulary diagnosis only; neither the URL nor the message is echoed.
             raise ExecutorError(
-                conndiag.describe_connect_failure(
-                    exc, raw_url if raw_url is not None else url
-                )
+                _safe_connect_failure(exc, raw_url if raw_url is not None else url)
             ) from None
 
     def _run(self, sql: str, params: Sequence[Any] = ()) -> Any:
