@@ -19,8 +19,17 @@ Evidence rules (they only ever make a verdict *less* optimistic):
 
 * an object created by more than one entry, ``CREATE OR REPLACE`` objects and functions
   (whose body the catalog cannot compare) are *weak*: they must exist but prove nothing alone;
+* a column declared inline in another entry's ``CREATE TABLE`` counts as a creator of that
+  column, so an ``ADD COLUMN IF NOT EXISTS`` of the same column elsewhere is weak evidence
+  (inline columns are creator records only; they are not checked as effects of their table);
 * an object whose last operation anywhere in the ordered manifest is a ``DROP``/``RENAME`` is
   not expected (a later entry removed it);
+* an entry containing a ``DO`` block (effects the catalog cannot enumerate: constraints,
+  policies, backfills) is never ``present`` unless at least two strong effects were verified;
+* an entry of kind ``destructive`` or ``data_destructive`` (replacement seeds and row
+  deleting fixes) is never ``present``: ``verify_rows`` floors are one-sided, so an older
+  generation of the same seed would satisfy them and the refreshed replacement would never
+  run. They read ``unknown`` and cannot be baselined by the workflow;
 * the JSON report holds names, booleans and the manifest's own floors. It holds no row data
   and no exact row counts, so two preflights of an unchanged database hash identically.
 
@@ -29,6 +38,7 @@ The report is canonical JSON (sorted keys); its SHA-256 is what ``baseline-recor
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
@@ -44,6 +54,10 @@ FORMAT = "migrate-preflight/1"
 PRESENT, ABSENT, PARTIAL, UNKNOWN = "present", "absent", "partial", "unknown"
 VERDICTS = (PRESENT, ABSENT, PARTIAL, UNKNOWN)
 YES, NO, SOME, DONT_KNOW = "yes", "no", "partial", "unknown"
+MIN_STRONG_WITH_DO_BLOCKS = 2
+# Replacement seeds / row-deleting fixes: a one-sided row floor cannot tell the current
+# generation from an older one, so these are never reported ``present``.
+NEVER_PRESENT_KINDS = ("destructive", "data_destructive")
 MAX_PARSE_BYTES = 8 * 1024 * 1024
 STATEMENT_TIMEOUT_MS = 120_000
 LOCK_TIMEOUT_MS = 5_000
@@ -85,6 +99,9 @@ class Effect:
 class _Op:
     action: str  # create | drop
     effect: Effect
+    check: bool = (
+        True  # False: a creator record only (inline CREATE TABLE column), not an effect
+    )
 
 
 _DATA_START = re.compile(
@@ -100,6 +117,13 @@ def count_data_statements(text: str) -> int:
         if stmt and _DATA_START.match(stmt):
             count += 1
     return count
+
+
+def count_do_blocks(text: str) -> int:
+    """``DO`` blocks: dynamic SQL whose effects cannot be read from the file."""
+    return sum(
+        1 for raw in sqltx.mask(text).split(";") if re.match(r"DO\b", raw.strip(), re.I)
+    )
 
 
 def _split_top_level(text: str) -> list[str]:
@@ -149,6 +173,7 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
         if m:
             s, n = _qualify(m.group(1), schema)
             ops.append(_Op("create", Effect("table", s, n)))
+            ops.extend(_inline_create_ops(stmt[m.end() :], s, n))
             continue
         m = re.match(
             rf"CREATE (OR REPLACE )?(?:RECURSIVE )?(?:MATERIALIZED )?VIEW ({_N})",
@@ -205,6 +230,56 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
             continue
         if up.startswith("DROP "):
             ops.extend(_drop_ops(stmt, schema))
+    return ops
+
+
+_TABLE_LEVEL = re.compile(
+    r"(?:CONSTRAINT\b|PRIMARY\b|FOREIGN\b|UNIQUE\b|CHECK\b|EXCLUDE\b|LIKE\b)", re.I
+)
+
+
+def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
+    """Columns and named constraints declared inside ``CREATE TABLE t ( ... )``.
+
+    Recorded as creator operations only (``check=False``): they make an ``ADD COLUMN IF NOT
+    EXISTS`` of the same column in another entry shared (weak) without adding checks to the
+    creating entry.
+    """
+    rest = rest.strip()
+    if not rest.startswith("("):
+        return []
+    depth, end = 0, -1
+    for i, ch in enumerate(rest):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    if end < 0:
+        return []
+    ops: list[_Op] = []
+    for item in _split_top_level(rest[1:end]):
+        for named in re.finditer(rf"\bCONSTRAINT ({_W})", item, re.I):
+            ops.append(
+                _Op(
+                    "create",
+                    Effect("constraint", schema, named.group(1).lower(), table),
+                    check=False,
+                )
+            )
+        if _TABLE_LEVEL.match(item):
+            continue
+        col = re.match(rf"({_W})\s", item + " ")
+        if col:
+            ops.append(
+                _Op(
+                    "create",
+                    Effect("column", schema, col.group(1).lower(), table),
+                    check=False,
+                )
+            )
     return ops
 
 
@@ -274,6 +349,7 @@ class EntryEffects:
     data_statements: int = (
         0  # INSERT/UPDATE/DELETE/DO/...: not verifiable from the catalog
     )
+    do_blocks: int = 0  # DO blocks: hidden effects (see decide)
     note: str = ""  # why nothing could be derived (shown in the report)
 
 
@@ -321,6 +397,7 @@ def analyse_manifest(
                 sql_text = sqlio.normalise_bytes(raw).decode("utf-8", "replace")
                 ops = extract_ops(sql_text, schema)
                 result.data_statements = count_data_statements(sql_text)
+                result.do_blocks = count_do_blocks(sql_text)
         for check in rows:
             result.effects.append(
                 Effect(
@@ -357,7 +434,7 @@ def analyse_manifest(
     for result, ops in per_entry:
         seen: set[tuple[str, ...]] = set()
         for op in ops:
-            if op.action != "create":
+            if op.action != "create" or not op.check:
                 continue
             key = _norm_key(op.effect)
             if key in seen:
@@ -389,16 +466,58 @@ class Catalog(Protocol):
     def count_rows(self, effect: Effect) -> int | None: ...
 
 
+_SAVEPOINT = "SAVEPOINT preflight_check"
+_ROLLBACK_TO = "ROLLBACK TO SAVEPOINT preflight_check"
+_RELEASE = "RELEASE SAVEPOINT preflight_check"
+SAVEPOINT_STATEMENTS = (_SAVEPOINT, _ROLLBACK_TO, _RELEASE)
+
+
+def _checked(fn: Any) -> Any:
+    @functools.wraps(fn)
+    def inner(self: "PgCatalog", *args: Any, **kwargs: Any) -> Any:
+        return self._guarded(lambda: fn(self, *args, **kwargs))
+
+    return inner
+
+
 class PgCatalog:
-    """Catalog lookups through ``pg_catalog`` only (to be independent of role privileges)."""
+    """Catalog lookups through ``pg_catalog`` only (to be independent of role privileges).
+
+    Every public check runs inside its own ``SAVEPOINT`` so a failing query (permission,
+    timeout) is rolled back alone: that check reads ``unknown`` and the read-only
+    transaction stays usable for the others. Savepoints write nothing.
+    """
 
     def __init__(self, executor: Executor) -> None:
         self._ex = executor
+        self._depth = 0
+
+    def _guarded(self, fn: Any) -> Any:
+        if (
+            self._depth
+        ):  # nested call (count_rows -> relation_kind): outer savepoint covers it
+            return fn()
+        self._ex.execute(_SAVEPOINT)
+        self._depth += 1
+        try:
+            result = fn()
+        except ExecutorError:
+            try:
+                self._ex.execute(_ROLLBACK_TO)
+            except ExecutorError:
+                pass  # the connection is gone: every later check reads unknown too
+            raise
+        finally:
+            self._depth -= 1
+        self._ex.execute(_RELEASE)
+        return result
 
     def _one(self, sql: str, params: Sequence[Any]) -> bool:
-        assert sql.lstrip().upper().startswith("SELECT"), "preflight is SELECT-only"
+        if not sql.lstrip().upper().startswith("SELECT"):
+            raise RuntimeError("preflight is SELECT-only")
         return bool(self._ex.query(sql, params))
 
+    @_checked
     def relation_kind(self, schema: str, name: str) -> str | None:
         rows = self._ex.query(
             "SELECT c.relkind FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n "
@@ -408,6 +527,7 @@ class PgCatalog:
         )
         return str(rows[0][0]) if rows else None
 
+    @_checked
     def column_exists(self, schema: str, table: str, column: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c "
@@ -417,6 +537,7 @@ class PgCatalog:
             (schema, table, column),
         )
 
+    @_checked
     def function_exists(self, schema: str, name: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n "
@@ -424,6 +545,7 @@ class PgCatalog:
             (schema, name),
         )
 
+    @_checked
     def policy_exists(self, schema: str, table: str, name: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_policy p JOIN pg_catalog.pg_class c "
@@ -432,6 +554,7 @@ class PgCatalog:
             (schema, table, name),
         )
 
+    @_checked
     def index_exists(self, schema: str, name: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n "
@@ -440,6 +563,7 @@ class PgCatalog:
             (schema, name),
         )
 
+    @_checked
     def constraint_exists(self, schema: str, table: str, name: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c "
@@ -448,6 +572,7 @@ class PgCatalog:
             (schema, table, name),
         )
 
+    @_checked
     def trigger_exists(self, schema: str, table: str, name: str) -> bool:
         return self._one(
             "SELECT 1 FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c "
@@ -457,6 +582,7 @@ class PgCatalog:
             (schema, table, name),
         )
 
+    @_checked
     def count_rows(self, effect: Effect) -> int | None:
         if self.relation_kind(effect.schema, effect.name) is None:
             return 0  # no table, so no rows (never query a missing table: it aborts the txn)
@@ -520,8 +646,15 @@ def check_effect(catalog: Catalog, effect: Effect) -> tuple[str, dict[str, Any]]
     return (YES if found else NO), detail
 
 
-def decide(results: Sequence[tuple[Effect, str]]) -> tuple[str, str]:
-    """Verdict and a short reason from ``(effect, yes|no|partial|unknown)`` pairs."""
+def decide(
+    results: Sequence[tuple[Effect, str]], do_blocks: int = 0
+) -> tuple[str, str]:
+    """Verdict and a short reason from ``(effect, yes|no|partial|unknown)`` pairs.
+
+    ``do_blocks`` is the number of ``DO`` blocks in the entry's SQL: their effects are
+    invisible, so with fewer than two strong effects verified an all-``yes`` result is
+    downgraded from ``present`` to ``unknown``.
+    """
     if not results:
         return UNKNOWN, "no effect that a catalog query can detect"
     if any(r == DONT_KNOW for _, r in results):
@@ -530,6 +663,12 @@ def decide(results: Sequence[tuple[Effect, str]]) -> tuple[str, str]:
     if not strong:
         return UNKNOWN, "only weak evidence (shared, replaced or function objects)"
     if all(r == YES for _, r in results):
+        if do_blocks and len(strong) < MIN_STRONG_WITH_DO_BLOCKS:
+            return (
+                UNKNOWN,
+                "DO block(s) hide effects the catalog cannot check and fewer than "
+                f"{MIN_STRONG_WITH_DO_BLOCKS} strong effects were verified",
+            )
         return PRESENT, "every detectable effect exists"
     if all(r == NO for _, r in strong):
         return ABSENT, "no strong effect exists"
@@ -575,6 +714,14 @@ def build_report(
             checked.append((effect, result))
             details.append(detail)
         verdict, reason = decide(checked)
+        if verdict == PRESENT and analysed.kind in NEVER_PRESENT_KINDS:
+            verdict, reason = (
+                UNKNOWN,
+                f"kind {analysed.kind}: a row floor cannot prove the current "
+                "replacement generation was applied; never baselinable",
+            )
+        elif verdict == PRESENT:
+            verdict, reason = decide(checked, analysed.do_blocks)
         if verdict == UNKNOWN and analysed.note and not checked:
             reason = analysed.note
         entries.append(
@@ -587,6 +734,7 @@ def build_report(
                 "effects_found": sum(1 for _, r in checked if r == YES),
                 "effects_superseded": analysed.superseded,
                 "unverified_data_statements": analysed.data_statements,
+                "do_blocks": analysed.do_blocks,
                 "details": details,
             }
         )

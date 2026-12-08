@@ -359,7 +359,12 @@ class _WriteFailed(Exception):
 
 
 def _write_baseline_rows(
-    executor: ex_mod.Executor, schema: str, rows: Sequence[dict], label: str
+    executor: ex_mod.Executor,
+    schema: str,
+    rows: Sequence[dict],
+    label: str,
+    *,
+    lock_held: bool = False,
 ) -> None:
     """Record baseline rows (and nothing else) in one transaction.
 
@@ -369,7 +374,7 @@ def _write_baseline_rows(
     """
     from .sqlledger import SqlLedger
 
-    if not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
+    if not lock_held and not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
         raise _WriteFailed("another migration run holds the advisory lock")
     ledger = SqlLedger(executor, schema)
     if not ledger.exists():
@@ -391,7 +396,8 @@ def _write_baseline_rows(
     except Exception as exc:  # noqa: BLE001
         executor.rollback()
         raise _WriteFailed(f"{label} rolled back: {exc}") from None
-    executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
+    if not lock_held:  # the caller that took the lock releases it
+        executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
 
 
 def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
@@ -415,7 +421,11 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     if out is not None:
         out.write_text(report.text, encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)
-    print(pf_mod.format_table(report))
+    if args.summary_only:
+        counts = report.document["verdict_counts"]
+        print(", ".join(f"{k}: {counts[k]}" for k in pf_mod.VERDICTS))
+    else:
+        print(pf_mod.format_table(report))
     print(f"preflight-sha: {report.sha256}")
     return 0
 
@@ -457,6 +467,9 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             )
         if not re.fullmatch(r"[0-9a-f]{64}", args.preflight_sha or ""):
             raise BaselineError("preflight_sha must be 64 lowercase hex characters")
+        acked = parse_baseline_ids(args.ack_unverified) if args.ack_unverified else []
+        if not set(acked) <= set(ids):
+            raise BaselineError("ack_unverified may only name ids listed in ids")
     except BaselineError as exc:
         print(f"baseline refused: {exc}", file=sys.stderr)
         return 1
@@ -472,7 +485,17 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
     except ex_mod.ExecutorError as exc:
         print(_connect_failure_text(exc), file=sys.stderr)
         return 1
+    locked = False
     try:
+        # Lock first, so nothing can change what the preflight sees between the check and the
+        # write (TOCTOU). The lock is held across the preflight and the ledger write.
+        if not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
+            print(
+                "baseline refused: another migration run holds the advisory lock",
+                file=sys.stderr,
+            )
+            return 1
+        locked = True
         # The evidence is re-derived now, in a read-only transaction that ends before any write.
         report = pf_mod.run_preflight(manifest, root, executor, args.schema)
         if report.sha256 != args.preflight_sha:
@@ -497,6 +520,21 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
                 file=sys.stderr,
             )
             return 1
+        unverified = {
+            e["id"]: int(e.get("unverified_data_statements", 0))
+            for e in report.document["entries"]
+        }
+        needs_ack = sorted(i for i in ids if unverified.get(i, 0) > 0)
+        if needs_ack != sorted(acked):
+            print(
+                "baseline refused: these entries contain data statements "
+                "(INSERT/UPDATE/DELETE/DO/...) the catalog cannot verify, so each must be "
+                "acknowledged explicitly with --ack-unverified listing exactly them: "
+                + (", ".join(needs_ack) or "(none needed)")
+                + "; nothing was recorded.",
+                file=sys.stderr,
+            )
+            return 1
         kinds = {e.id: e.kind for e in manifest.entries}
         rows: list[dict] = []
         for entry_id in ids:
@@ -509,7 +547,7 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
                 manifest, root, [entry_id], args.preflight_sha, operator, reason=reason
             )
             rows.append({**row, "approval_ref": approval_ref})
-        _write_baseline_rows(executor, args.schema, rows, "baseline")
+        _write_baseline_rows(executor, args.schema, rows, "baseline", lock_held=True)
     except BaselineError as exc:
         print(f"baseline refused: {exc}", file=sys.stderr)
         return 1
@@ -520,6 +558,11 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
         print(f"baseline failed: {exc}", file=sys.stderr)
         return 1
     finally:
+        if locked:
+            try:
+                executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
+            except ex_mod.ExecutorError:
+                pass  # closing the session releases it
         executor.close()
     print(f"recorded {len(rows)} baseline row(s): {', '.join(ids)}")
     return 0
@@ -689,6 +732,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="write the canonical JSON report here (no secrets)",
     )
+    pre.add_argument(
+        "--summary-only",
+        action="store_true",
+        help="print verdict counts and the sha only, no per-entry table (public CI logs)",
+    )
     pre.set_defaults(func=cmd_preflight, db=True)
 
     rec = sub.add_parser(
@@ -703,6 +751,13 @@ def build_parser() -> argparse.ArgumentParser:
     rec.add_argument("--approval-ref", required=True)
     rec.add_argument("--preflight-sha", required=True)
     rec.add_argument("--confirm", required=True)
+    rec.add_argument(
+        "--ack-unverified",
+        default="",
+        help="comma-separated ids acknowledged as containing data statements the catalog "
+        "cannot verify; must list exactly the requested ids that have any. The "
+        "workflow never passes this, so such entries are not baselinable there",
+    )
     rec.add_argument("--schema", default="skillup_dev")
     rec.set_defaults(func=cmd_baseline_record, db=True)
 

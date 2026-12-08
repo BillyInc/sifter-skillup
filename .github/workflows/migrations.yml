@@ -24,14 +24,25 @@
 #
 # Onboarding a database that was applied by hand (no ledger yet), in this order:
 #   1. mode=preflight: read-only. Compares each manifest entry's detectable effects with the
-#      catalog and uploads `migrate-preflight` (JSON: names and booleans only) plus a
-#      `preflight-sha:` line. It writes nothing.
+#      catalog and prints verdict COUNTS plus a `preflight-sha:` line. It writes nothing and
+#      uploads nothing: this repository is public, so run logs and artifacts are world
+#      readable, and per-object present/absent state is deployment information that the
+#      committed migration files do not reveal. For the per-entry verdicts run the same
+#      command with a read-only role from a trusted machine (README, "Onboarding").
 #   2. Review the verdicts. Only `present` entries can be baselined.
 #   3. mode=baseline with baseline_ids (explicit, comma separated; no `all`), operator,
 #      approval_ref, confirm_baseline (the fixed phrase below) and preflight_sha (from step 1).
-#      The job re-runs the preflight, refuses if its hash differs or any id is not `present`,
-#      then writes ledger rows only (creating the ledger table if missing). It never runs
-#      migration SQL and never uses --empty-database.
+#      A first job (`baseline-validate`: no environment, no secret) rejects a malformed
+#      request before any reviewer is asked to approve. The approved job then takes the
+#      advisory lock, re-runs the preflight, refuses if its hash differs or any id is not
+#      `present`, then writes ledger rows only (creating the ledger table if missing). It
+#      never runs migration SQL, never uses --empty-database and never passes
+#      --ack-unverified: an entry with data statements the catalog cannot verify is not
+#      baselinable from the workflow.
+#   N5: all database jobs share the `migrations-db` concurrency group with
+#      cancel-in-progress false. GitHub keeps one running and ONE pending run per group, so a
+#      newer queued run cancels an older queued (not running) one: dispatch the next
+#      database job only after the previous one has been approved or finished.
 #   4. mode=status, then the dry-run / confirmed apply described above.
 # See backend/migrate/README.md ("Onboarding an existing database").
 #
@@ -213,9 +224,10 @@ jobs:
           python-version: '3.13'
       - name: Install database driver (this job only)
         run: pip install 'psycopg[binary]==3.3.9'
-      # SELECT/SHOW only, inside BEGIN READ ONLY (the runner refuses to continue unless the
-      # server confirms transaction_read_only). The report holds names, booleans and the
-      # manifest's own row floors: no row data, no exact counts, no connection details.
+      # SELECT/SHOW (and SAVEPOINT) only, inside BEGIN READ ONLY (the runner refuses to
+      # continue unless the server confirms transaction_read_only). --summary-only prints
+      # verdict counts and the sha, never object names or per-entry state: the repository
+      # is public, so logs are world readable. Nothing is written to disk or uploaded.
       - name: Preflight
         env:
           MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -224,44 +236,24 @@ jobs:
           token="$(openssl rand -hex 16)"
           echo "::stop-commands::$token"
           trap 'echo "::$token::"' EXIT
-          python -m backend.migrate preflight --out migrate-preflight.json 2>&1 | tee migrate-preflight.txt
+          out="$(python -m backend.migrate preflight --summary-only)"
+          printf '%s\n' "$out"
           {
             echo '### Preflight'
-            grep -E '^preflight-sha: [0-9a-f]{64}$' migrate-preflight.txt || true
+            printf '%s\n' "$out" | grep -E '^preflight-sha: [0-9a-f]{64}$' || true
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload preflight report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: migrate-preflight
-          path: |
-            migrate-preflight.json
-            migrate-preflight.txt
-          if-no-files-found: ignore
-          retention-days: 14
 
-  # Writes ledger rows ONLY (and creates the ledger table if it is missing, through the
-  # runner's own bootstrap). It never runs migration SQL and never passes --empty-database.
-  db-baseline:
-    name: Record baseline ledger rows (needs approval)
+  # Runs BEFORE the approval gate: no environment, no secret, no database. A malformed
+  # request fails here, so a reviewer is never asked to approve it.
+  baseline-validate:
+    name: Validate baseline inputs (no environment, no secret)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
     needs: migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     permissions:
       contents: read
-    environment: production-db
-    concurrency:
-      group: migrations-db
-      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: '3.13'
-      - name: Install database driver (this job only)
-        run: pip install 'psycopg[binary]==3.3.9'
-      # No secret here: reject a bad request before the database is ever reached.
       - name: Validate inputs
         env:
           BASELINE_IDS: ${{ inputs.baseline_ids }}
@@ -280,6 +272,28 @@ jobs:
           [ -n "${OPERATOR//[[:space:]]/}" ] || fail "operator is required"
           [ -n "${APPROVAL_REF//[[:space:]]/}" ] || fail "approval_ref is required"
           [[ "$PREFLIGHT_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "preflight_sha must be the 64-hex preflight-sha of a reviewed preflight"
+
+  # Writes ledger rows ONLY (and creates the ledger table if it is missing, through the
+  # runner's own bootstrap). It never runs migration SQL and never passes --empty-database.
+  db-baseline:
+    name: Record baseline ledger rows (needs approval)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
+    needs: [migrations, baseline-validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment: production-db
+    concurrency:
+      group: migrations-db
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Install database driver (this job only)
+        run: pip install 'psycopg[binary]==3.3.9'
       - name: Record baseline (preflight is re-run here; only 'present' entries are accepted)
         env:
           MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}

@@ -124,8 +124,11 @@ def verdicts(tmp_path, catalog):
 
 
 def kinds(text):
+    """Checked effects only (inline CREATE TABLE columns are creator records: see below)."""
     return sorted(
-        (op.action, op.effect.type, op.effect.label) for op in pf.extract_ops(text)
+        (op.action, op.effect.type, op.effect.label)
+        for op in pf.extract_ops(text)
+        if op.check
     )
 
 
@@ -182,7 +185,7 @@ def test_unqualified_names_follow_set_search_path():
     ops = pf.extract_ops(
         "CREATE TABLE t1 (x int);\nSET search_path TO other, public;\nCREATE TABLE t2 (x int);"
     )
-    assert [op.effect.label for op in ops] == ["skillup_dev.t1", "other.t2"]
+    assert [op.effect.label for op in ops if op.check] == ["skillup_dev.t1", "other.t2"]
 
 
 def test_drops_and_renames_are_recorded():
@@ -353,6 +356,19 @@ class PgFake(FakeExecutor):
         self.flag = read_only_flag
         self.begins: list[bool] = []
         self.queries: list[str] = []
+        self.savepoints: list[str] = []
+        self.fail_queries: set[str] = set()  # substrings of queries that raise
+        self.aborted = (
+            False  # a failed query aborts the txn until ROLLBACK TO SAVEPOINT
+        )
+
+    def execute(self, sql, params=()):
+        if sql in pf.SAVEPOINT_STATEMENTS:
+            self.savepoints.append(sql)
+            if sql.startswith("ROLLBACK TO"):
+                self.aborted = False
+            return
+        super().execute(sql, params)
 
     def begin(self, *, read_only=False):
         self.begins.append(read_only)
@@ -360,6 +376,11 @@ class PgFake(FakeExecutor):
 
     def query(self, sql, params=()):
         self.queries.append(sql)
+        if self.aborted:
+            raise ex_mod.ExecutorError("current transaction is aborted")
+        if any(frag in sql for frag in self.fail_queries):
+            self.aborted = True
+            raise ex_mod.ExecutorError("permission denied")
         stripped = sql.lstrip()
         assert (
             stripped.upper().startswith(("SELECT", "SHOW"))
@@ -413,14 +434,14 @@ def test_pgcatalog_only_issues_parameterised_selects():
     class Recorder:
         def __init__(self):
             self.sql = []
-            self.executes = 0
+            self.executes = []
 
         def query(self, sql, params=()):
             self.sql.append((sql, tuple(params)))
             return [(0,)]
 
-        def execute(self, *a, **k):
-            self.executes += 1
+        def execute(self, sql, params=()):
+            self.executes.append(sql)
 
     rec = Recorder()
     cat = pf.PgCatalog(rec)
@@ -431,7 +452,10 @@ def test_pgcatalog_only_issues_parameterised_selects():
     cat.index_exists("s", "i")
     cat.constraint_exists("s", "t", "k")
     cat.trigger_exists("s", "t", "g")
-    assert rec.executes == 0
+    assert set(rec.executes) == set(
+        pf.SAVEPOINT_STATEMENTS[::2]
+    )  # SAVEPOINT + RELEASE only
+    assert len(rec.executes) == 2 * len(rec.sql)
     for sql, params in rec.sql:
         assert sql.startswith("SELECT") and "pg_catalog." in sql and params
         assert not re.search(r"\b(INSERT|UPDATE|DELETE|CREATE|ALTER|DROP)\b", sql)
@@ -441,6 +465,9 @@ def test_count_rows_never_queries_a_missing_table_and_rejects_unsafe_names():
     class Rec:
         def __init__(self, relations):
             self.relations, self.sql = relations, []
+
+        def execute(self, sql, params=()):
+            pass
 
         def query(self, sql, params=()):
             self.sql.append(sql)
@@ -541,7 +568,15 @@ def test_baseline_records_present_entries_and_creates_the_missing_ledger(
 ):
     ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
     sha = good_sha(tmp_path)
-    assert record(tmp_path, ex, ids="migration_a,migration_b,seed_s") == 0
+    assert (
+        record(
+            tmp_path,
+            ex,
+            ids="migration_a,migration_b,seed_s",
+            **{"--ack-unverified": "seed_s"},
+        )
+        == 0
+    )
     assert sqlite_bootstrap == ["skillup_dev"]  # the runner's own ledger creation path
     got = rows(ex)
     assert [r[0] for r in got] == ["migration_a", "migration_b", "seed_s"]
@@ -759,7 +794,10 @@ def test_database_jobs_are_gated(wf, job, mode):
     assert j["environment"] == "production-db"
     assert j["permissions"] == {"contents": "read"}
     assert j["concurrency"] == {"group": "migrations-db", "cancel-in-progress": False}
-    assert j["needs"] == "migrations"
+    if job == "db-baseline":
+        assert j["needs"] == ["migrations", "baseline-validate"]
+    else:
+        assert j["needs"] == "migrations"
 
 
 def test_baseline_and_preflight_share_the_apply_concurrency_group(wf):
@@ -823,22 +861,33 @@ def test_baseline_job_never_applies_and_never_empties(wf):
         ".sql",
     ):
         assert forbidden not in blob
-    assert "BASELINE LEDGER ONLY" in blob
     assert cli.BASELINE_CONFIRM_PHRASE == "BASELINE LEDGER ONLY"
     assert (
         "--preflight-sha" in blob and "--approval-ref" in blob and "--confirm" in blob
     )
-    assert "all" in blob  # the shell rejects an 'all' wildcard before the runner starts
+    assert (
+        "--ack-unverified" not in blob
+    )  # entries with data statements stay unbaselinable here
 
 
-def test_baseline_validation_step_has_no_secret_and_runs_first(wf):
-    steps = steps_of(wf["jobs"]["db-baseline"])
-    names = [s.get("name", "") for s in steps]
-    validate = next(s for s in steps if s.get("name") == "Validate inputs")
-    assert "secrets." not in json.dumps(validate)
-    assert names.index("Validate inputs") < next(
-        i for i, n in enumerate(names) if n.startswith("Record baseline")
-    )
+def test_baseline_validation_is_its_own_job_before_the_approval_gate(wf):
+    job = wf["jobs"]["baseline-validate"]
+    assert (
+        "environment" not in job
+    )  # no reviewer is asked, no environment secret is reachable
+    assert "inputs.mode == 'baseline'" in job["if"]
+    assert job["needs"] == "migrations" and job["permissions"] == {"contents": "read"}
+    blob = json.dumps(job)
+    assert "secrets." not in blob and "MIGRATE_DATABASE_URL" not in blob
+    assert "python -m backend.migrate" not in blob and "pip install" not in blob
+    script = "\n".join(s.get("run", "") for s in steps_of(job))
+    assert "BASELINE LEDGER ONLY" in script
+    assert "all" in script  # an 'all' wildcard is rejected before any approval
+    # the approved job depends on it and no longer carries the validation itself
+    assert "baseline-validate" in wf["jobs"]["db-baseline"]["needs"]
+    assert "Validate inputs" not in [
+        s.get("name") for s in steps_of(wf["jobs"]["db-baseline"])
+    ]
 
 
 def test_runner_output_is_wrapped_so_ids_cannot_inject_workflow_commands(wf):
@@ -854,17 +903,23 @@ def test_runner_output_is_wrapped_so_ids_cannot_inject_workflow_commands(wf):
         )
 
 
-def test_preflight_job_uploads_only_the_report(wf):
+def test_preflight_job_publishes_no_artifact_and_no_per_entry_state(wf):
+    """The repository is public: logs and artifacts are world readable (README decision)."""
     steps = steps_of(wf["jobs"]["db-preflight"])
-    (upload,) = [
-        s for s in steps if s.get("uses", "").startswith("actions/upload-artifact")
-    ]
-    assert upload["with"]["name"] == "migrate-preflight"
-    paths = upload["with"]["path"].split()
-    assert paths == ["migrate-preflight.json", "migrate-preflight.txt"]
+    assert not [s for s in steps if "upload-artifact" in s.get("uses", "")]
     (run_step,) = [s for s in steps if "migrate preflight" in s.get("run", "")]
-    assert "--out migrate-preflight.json" in run_step["run"]
-    assert "preflight-sha" in run_step["run"]
+    script = run_step["run"]
+    assert "--summary-only" in script and "--out" not in script
+    assert "tee" not in script and "migrate-preflight" not in script
+    assert "preflight-sha" in script
+
+
+def test_top_level_permissions_are_read_only_and_no_job_can_write(wf):
+    assert wf["permissions"] == {"contents": "read"}
+    for name, job in wf["jobs"].items():
+        perms = job.get("permissions", {})
+        assert perms in ({}, {"contents": "read"}), name
+        assert not any(v == "write" for v in perms.values()), name
 
 
 def test_actions_stay_pinned_to_commit_shas(wf):
@@ -882,3 +937,443 @@ def test_runner_steps_use_the_documented_commands(wf):
     assert "migrate preflight" in seen["db-preflight"]
     assert "migrate baseline-record" in seen["db-baseline"]
     assert "migrate apply" in seen["db-apply"]
+
+
+# ------------------------------------------------- review fixes: M1 inline columns / DO blocks
+
+
+def test_inline_create_table_columns_are_creator_records_not_checked_effects():
+    ops = pf.extract_ops(
+        "CREATE TABLE skillup_dev.t (id int PRIMARY KEY, note text DEFAULT 'a,b',\n"
+        "  c numeric(10,2) CONSTRAINT c_pos CHECK (c > 0), UNIQUE (id, note),\n"
+        "  CONSTRAINT t_fk FOREIGN KEY (id) REFERENCES skillup_dev.u (id));"
+    )
+    creators = sorted((op.effect.type, op.effect.label) for op in ops if not op.check)
+    assert creators == [
+        ("column", "skillup_dev.t.c"),
+        ("column", "skillup_dev.t.id"),
+        ("column", "skillup_dev.t.note"),
+        ("constraint", "skillup_dev.t.c_pos"),
+        ("constraint", "skillup_dev.t.t_fk"),
+    ]
+    assert [(o.effect.type, o.effect.label) for o in ops if o.check] == [
+        ("table", "skillup_dev.t")
+    ]
+    assert pf.extract_ops("CREATE TABLE skillup_dev.t AS SELECT 1 AS x;")[0].check
+
+
+def test_add_column_that_another_entry_creates_inline_is_weak_evidence(tmp_path):
+    root = make_root(
+        tmp_path,
+        {
+            "migration_one.sql": "CREATE TABLE skillup_dev.t (id int, extra text);\n",
+            "migration_two.sql": "ALTER TABLE skillup_dev.t ADD COLUMN IF NOT EXISTS extra text;\n"
+            "ALTER TABLE skillup_dev.t ADD COLUMN IF NOT EXISTS own text;\n",
+        },
+    )
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "migration_one", "kind": "schema", "path": "migration_one.sql"},
+                {"id": "migration_two", "kind": "schema", "path": "migration_two.sql"},
+            ]
+        }
+    )
+    one, two = pf.analyse_manifest(manifest, root)
+    assert [e.label for e in one.effects] == ["skillup_dev.t"]  # no extra checks
+    assert {e.label: e.strength for e in two.effects} == {
+        "skillup_dev.t.extra": "weak",
+        "skillup_dev.t.own": "strong",
+    }
+    # only the shared column exists: the second entry must not read present
+    cat = FakeCatalog(relations={"skillup_dev.t"}, columns={"skillup_dev.t.extra"})
+    got = pf.build_report(manifest, root, cat).verdicts()
+    assert got["migration_two"] == pf.ABSENT  # the shared column alone proves nothing
+
+
+def test_the_pass_conditions_repro_is_not_present_when_only_its_predecessors_ran(
+    tmp_path,
+):
+    """M1: shared inline column + a CHECK hidden in a DO block."""
+    root = make_root(
+        tmp_path,
+        {
+            "migration_pilot.sql": "CREATE TABLE skillup_dev.opts (id int, pass_required_codes text[]);\n",
+            "migration_pass.sql": "ALTER TABLE skillup_dev.opts ADD COLUMN IF NOT EXISTS pass_required_codes text[];\n"
+            "DO $$ BEGIN ALTER TABLE skillup_dev.opts ADD CONSTRAINT opts_chk CHECK (id > 0); END $$;\n",
+        },
+    )
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {
+                    "id": "migration_pilot",
+                    "kind": "schema",
+                    "path": "migration_pilot.sql",
+                },
+                {
+                    "id": "migration_pass",
+                    "kind": "schema",
+                    "path": "migration_pass.sql",
+                },
+            ]
+        }
+    )
+    cat = FakeCatalog(
+        relations={"skillup_dev.opts"}, columns={"skillup_dev.opts.pass_required_codes"}
+    )
+    got = pf.build_report(manifest, root, cat)
+    assert got.verdicts() == {
+        "migration_pilot": pf.PRESENT,
+        "migration_pass": pf.UNKNOWN,
+    }
+    assert pf.count_do_blocks("DO $$ BEGIN NULL; END $$; SELECT 1;") == 1
+
+
+@pytest.mark.parametrize(
+    "results, do_blocks, expected",
+    [
+        ([(e(), "yes")], 0, pf.PRESENT),
+        ([(e(), "yes")], 1, pf.UNKNOWN),  # a single strong effect + a DO block
+        ([(e("weak"), "yes")], 1, pf.UNKNOWN),
+        ([(e(), "yes"), (e(), "yes")], 1, pf.PRESENT),  # two strong effects verified
+        ([(e(), "no")], 1, pf.ABSENT),  # a DO block never makes a verdict less accurate
+    ],
+)
+def test_decide_with_do_blocks(results, do_blocks, expected):
+    assert pf.decide(results, do_blocks)[0] == expected
+
+
+def load_repo_manifest():
+    backend = Path(__file__).resolve().parents[1]
+    return mf.load_manifest(backend / "migrate" / "manifest.toml"), backend
+
+
+class SimCatalog:
+    """An independent model of "the first k entries have been applied" (sets of keys)."""
+
+    def __init__(self):
+        self.rel, self.col, self.other = set(), set(), set()
+        self.rows, self.scoped = {}, {}
+
+    def apply(self, op):
+        eff, add = op.effect, op.action == "create"
+        if eff.type in ("table", "view"):
+            target, key = self.rel, (eff.schema, eff.name)
+            if not add:
+                self.col = {c for c in self.col if c[:2] != key}
+        elif eff.type == "column":
+            target, key = self.col, (eff.schema, eff.table, eff.name)
+        else:
+            target, key = self.other, (eff.type, eff.schema, eff.table, eff.name)
+        (target.add if add else target.discard)(key)
+
+    def relation_kind(self, schema, name):
+        return "r" if (schema, name) in self.rel else None
+
+    def column_exists(self, schema, table, column):
+        return (schema, table, column) in self.col
+
+    def function_exists(self, schema, name):
+        return ("function", schema, "", name) in self.other
+
+    def policy_exists(self, schema, table, name):
+        return ("policy", schema, table, name) in self.other
+
+    def index_exists(self, schema, name):
+        return ("index", schema, "", name) in self.other
+
+    def constraint_exists(self, schema, table, name):
+        return ("constraint", schema, table, name) in self.other
+
+    def trigger_exists(self, schema, table, name):
+        return ("trigger", schema, table, name) in self.other
+
+    def count_rows(self, effect):
+        if effect.where:
+            return self.scoped.get((effect.name, effect.where), 0)
+        return self.rows.get(effect.name, 0)
+
+
+def simulate_first_k_applied(monkeypatch, *, mutate=False):
+    """Yield (k, entries, verdicts) for k = 0..N, applying entries in manifest order.
+
+    The simulated database is built with the real parser; ``mutate`` then disables the
+    inline-creator records and the DO-block rule in the code under test only.
+    """
+    from migrate import sqlio
+
+    manifest, backend = load_repo_manifest()
+    ops_by_entry = []
+    for entry in manifest.entries:
+        files = mf.entry_files(entry, backend)
+        raw = (
+            sqlio.read_capped(files[0], pf.MAX_PARSE_BYTES)
+            if not entry.is_group and len(files) == 1
+            else None
+        )
+        text = sqlio.normalise_bytes(raw).decode("utf-8", "replace") if raw else ""
+        ops_by_entry.append(pf.extract_ops(text))
+    if mutate:
+        monkeypatch.setattr(pf, "_inline_create_ops", lambda *a, **k: [])
+        monkeypatch.setattr(pf, "MIN_STRONG_WITH_DO_BLOCKS", 0)
+    analysed = pf.analyse_manifest(manifest, backend)
+    monkeypatch.setattr(pf, "analyse_manifest", lambda *a, **k: analysed)
+    for k in range(len(manifest.entries) + 1):
+        cat = SimCatalog()
+        for entry, ops in zip(manifest.entries[:k], ops_by_entry[:k]):
+            for op in ops:
+                cat.apply(op)
+            for rc in entry.verify_rows:
+                cat.rows[rc.table] = max(cat.rows.get(rc.table, 0), rc.min_rows)
+                cat.scoped[(rc.table, rc.where)] = rc.min_rows
+        yield k, manifest.entries, pf.build_report(manifest, backend, cat).verdicts()
+
+
+def test_no_unapplied_entry_reads_present_for_any_applied_prefix(monkeypatch):
+    """M1: apply the first k of the 62 ordered entries to a fake catalog, for every k."""
+    assert len(load_repo_manifest()[0].entries) >= 62
+    false_present = []
+    for k, entries, got in simulate_first_k_applied(monkeypatch):
+        false_present += [(k, e.id) for e in entries[k:] if got[e.id] == pf.PRESENT]
+    assert false_present == []
+
+
+def test_the_prefix_simulation_catches_the_original_defect(monkeypatch):
+    """Mutation check: without inline-creator records and the DO rule the repro appears."""
+    false_present = {
+        e.id
+        for k, entries, got in simulate_first_k_applied(monkeypatch, mutate=True)
+        for e in entries[k:]
+        if got[e.id] == pf.PRESENT
+    }
+    assert "migration_school_subject_pass_conditions_2026-10-24" in false_present
+
+
+def test_every_add_column_that_coincides_with_another_files_inline_column_is_weak():
+    from migrate import sqlio
+
+    manifest, backend = load_repo_manifest()
+    sources = [
+        (e.id, mf.entry_files(e, backend)[0])
+        for e in manifest.entries
+        if not e.is_group and len(mf.entry_files(e, backend)) == 1
+    ] + [
+        (u.path, backend / u.path)
+        for u in manifest.unordered
+        if (backend / u.path).is_file() and u.path.endswith((".sql", ".sql.gz"))
+    ]
+    inline, added = {}, []
+    for ident, path in sources:
+        raw = sqlio.read_capped(path, pf.MAX_PARSE_BYTES)
+        if raw is None:
+            continue
+        text = sqlio.normalise_bytes(raw).decode("utf-8", "replace")
+        for op in pf.extract_ops(text):
+            if op.effect.type == "column" and op.action == "create":
+                key = pf._norm_key(op.effect)
+                if op.check:
+                    added.append((ident, key))
+                else:
+                    inline.setdefault(key, set()).add(ident)
+    analysed = {r.id: r for r in pf.analyse_manifest(manifest, backend)}
+    coinciding = [(i, k) for i, k in added if inline.get(k, set()) - {i}]
+    assert len(coinciding) >= 12  # the review found 12 such pairs
+    for ident, key in coinciding:
+        strengths = [
+            x.strength
+            for x in analysed[ident].effects
+            if x.type == "column" and pf._norm_key(x) == key
+        ]
+        assert strengths and set(strengths) == {"weak"}, (ident, key)
+
+
+# ---------------------------------------------- review fixes: M2 replacement kinds and acks
+
+
+def test_replacement_and_row_deleting_kinds_are_never_present(tmp_path):
+    root = make_root(
+        tmp_path,
+        {
+            "migration_t.sql": "CREATE TABLE skillup_dev.t (x int);\n",
+            "seed_opts.sql": "DELETE FROM skillup_dev.t;\nINSERT INTO skillup_dev.t VALUES (1);\n",
+            "fix.sql": "CREATE TABLE skillup_dev.u (x int);\nDELETE FROM skillup_dev.u;\n",
+        },
+    )
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "migration_t", "kind": "schema", "path": "migration_t.sql"},
+                {
+                    "id": "seed_opts",
+                    "kind": "destructive",
+                    "path": "seed_opts.sql",
+                    "approval": "x",
+                    "verify_rows": [{"table": "t", "min_rows": 578}],
+                },
+                {
+                    "id": "fix",
+                    "kind": "data_destructive",
+                    "path": "fix.sql",
+                    "approval": "x",
+                },
+            ]
+        }
+    )
+    # an older generation of the seed (604 rows) satisfies the one-sided 578 floor
+    cat = FakeCatalog(
+        relations={"skillup_dev.t", "skillup_dev.u"}, counts={"skillup_dev.t": 604}
+    )
+    report = pf.build_report(manifest, root, cat)
+    assert report.verdicts() == {
+        "migration_t": pf.PRESENT,
+        "seed_opts": pf.UNKNOWN,
+        "fix": pf.UNKNOWN,
+    }
+    assert "never baselinable" in report.reasons()["seed_opts"]
+    # not present means the absent/partial verdicts stay informative
+    assert (
+        pf.build_report(manifest, root, FakeCatalog()).verdicts()["seed_opts"]
+        == pf.ABSENT
+    )
+
+
+def test_repo_replacement_seeds_are_never_present_even_with_an_older_larger_seed(
+    monkeypatch,
+):
+    manifest, backend = load_repo_manifest()
+    cat = SimCatalog()
+    cat.rows["programme_subject_options"] = 604  # the older generation
+    cat.scoped = {}
+    analysed = pf.analyse_manifest(manifest, backend)
+    monkeypatch.setattr(pf, "analyse_manifest", lambda *a, **k: analysed)
+    report = pf.build_report(manifest, backend, cat)
+    for ident in ("seed_subject_options", "seed_subject_rule_records"):
+        assert report.verdicts()[ident] != pf.PRESENT
+    kinds_ = {e.id: e.kind for e in manifest.entries}
+    for ident, verdict in report.verdicts().items():
+        if kinds_.get(ident) in pf.NEVER_PRESENT_KINDS:
+            assert verdict != pf.PRESENT, ident
+
+
+def test_baseline_refuses_unverified_data_statements_without_an_exact_ack(
+    tmp_path, sqlite_bootstrap, capsys
+):
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a,seed_s") == 1  # seed_s has an INSERT
+    err = capsys.readouterr().err
+    assert "--ack-unverified" in err and "seed_s" in err
+    assert not ex.has_table("schema_migrations") and ex.locks == []
+    for ack in ("migration_a", "migration_a,seed_s", "other", "seed_s,seed_s,x"):
+        ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+        assert (
+            record(tmp_path, ex, ids="migration_a,seed_s", **{"--ack-unverified": ack})
+            == 1
+        )
+        assert not ex.has_table("schema_migrations")
+    ex = PgFake(FakeCatalog(**FULL))
+    assert (
+        record(tmp_path, ex, ids="migration_a,seed_s", **{"--ack-unverified": "seed_s"})
+        == 0
+    )
+    assert [r[0] for r in rows(ex)] == ["migration_a", "seed_s"]
+
+
+def test_ack_alone_cannot_baseline_something_that_is_not_present(
+    tmp_path, sqlite_bootstrap
+):
+    sha = good_sha(tmp_path, FakeCatalog())
+    ex = PgFake(FakeCatalog(), with_ledger=False)
+    assert (
+        record(tmp_path, ex, ids="seed_s", sha=sha, **{"--ack-unverified": "seed_s"})
+        == 1
+    )
+
+
+# ------------------------------------------------------- review fixes: N1 lock before preflight
+
+
+def test_baseline_takes_the_advisory_lock_before_the_preflight_and_holds_it(
+    tmp_path, sqlite_bootstrap
+):
+    events = []
+    ex = PgFake(FakeCatalog(**FULL))
+    real_lock, real_unlock, real_begin = (
+        ex.try_advisory_lock,
+        ex.advisory_unlock,
+        ex.begin,
+    )
+    ex.try_advisory_lock = lambda key: (events.append("lock"), real_lock(key))[1]
+    ex.advisory_unlock = lambda key: (events.append("unlock"), real_unlock(key))[1]
+
+    def begin(*, read_only=False):
+        events.append("begin-ro" if read_only else "begin-rw")
+        real_begin(read_only=read_only)
+
+    ex.begin = begin
+    assert record(tmp_path, ex) == 0
+    assert events == ["lock", "begin-ro", "begin-rw", "unlock"]  # one lock around both
+
+
+def test_busy_lock_refuses_before_any_preflight_query(
+    tmp_path, sqlite_bootstrap, capsys
+):
+    ex = PgFake(FakeCatalog(**FULL), lock_free=False)
+    assert record(tmp_path, ex) == 1
+    assert "advisory lock" in capsys.readouterr().err
+    assert ex.begins == [] and ex.queries == [] and ex.closed
+
+
+def test_lock_is_released_when_the_baseline_is_refused(tmp_path, sqlite_bootstrap):
+    ex = PgFake(FakeCatalog(**FULL))
+    assert record(tmp_path, ex, ids="migration_c") == 1
+    assert ex.locks == [] and ex.closed
+
+
+# ------------------------------------------------------ review fixes: N2 savepoint per check
+
+
+def test_a_failing_check_marks_only_that_check_unknown_and_keeps_the_rest(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL))
+    ex.fail_queries = {"pg_catalog.pg_attribute"}  # every column lookup fails once
+    report = pf.run_preflight(manifest, root, ex)
+    got = report.verdicts()
+    assert got["migration_a"] == pf.UNKNOWN  # its column check failed
+    assert got["migration_b"] == pf.PRESENT  # later checks still ran
+    assert got["seed_s"] == pf.PRESENT
+    sp = ex.savepoints
+    assert sp.count(pf._ROLLBACK_TO) >= 1
+    assert sp.count(pf._SAVEPOINT) == sp.count(pf._RELEASE) + sp.count(pf._ROLLBACK_TO)
+    assert ex.executed == [] and ex.begins == [True] and not ex.in_tx
+
+
+def test_without_a_savepoint_one_failure_would_poison_every_later_check(tmp_path):
+    """Mutation: run the same failure with the savepoint guard disabled."""
+    root, _, manifest = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL))
+    ex.fail_queries = {"pg_catalog.pg_attribute"}
+    cat = pf.PgCatalog(ex)
+    cat._guarded = lambda fn: fn()  # no savepoint
+    report = pf.build_report(manifest, root, cat)
+    assert (
+        report.verdicts()["migration_b"] == pf.UNKNOWN
+    )  # aborted txn: collateral damage
+
+
+def test_pgcatalog_select_only_guard_is_a_real_raise_not_an_assert():
+    import inspect
+
+    src = inspect.getsource(pf.PgCatalog._one)
+    assert "assert" not in src
+    with pytest.raises(RuntimeError, match="SELECT-only"):
+        pf.PgCatalog(object())._one("DELETE FROM t", ())
+
+
+def test_preflight_summary_only_prints_counts_and_no_entry_names(tmp_path, capsys):
+    root, mpath, _ = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL))
+    assert run(mpath, root, ex, "preflight", "--summary-only") == 0
+    out = capsys.readouterr().out
+    assert "present:" in out and "preflight-sha: " in out
+    assert "migration_a" not in out and "skillup_dev" not in out
