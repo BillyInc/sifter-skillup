@@ -45,6 +45,12 @@ def mask(text: str) -> str:
     return _TOKEN.sub(blank, text)
 
 
+def quoted_identifier_spans(text: str) -> list[tuple[int, int]]:
+    """``(start, end)`` of every double-quoted identifier outside comments, strings and
+    dollar-quoted bodies, in file order."""
+    return [m.span() for m in _TOKEN.finditer(text) if m.group(0).startswith('"')]
+
+
 def strip_comments(text: str) -> str:
     """Text with comments removed and strings/dollar bodies kept."""
 

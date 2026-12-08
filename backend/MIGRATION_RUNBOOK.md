@@ -1466,7 +1466,12 @@ Running it: Actions > Migrations > Run workflow (on `main`).
 - `mode = baseline`: writes **ledger rows only**; never runs migration SQL. Needs `baseline_ids`
   (explicit, comma separated, no `all`), `operator`, `approval_ref`, `confirm_baseline` =
   `BASELINE LEDGER ONLY` and the `preflight_sha` of the preflight you reviewed. It re-runs the
-  preflight and refuses on a hash mismatch or any id that is not `present`.
+  preflight and refuses on a hash mismatch or any id that is not `present`. In CI the refusal
+  prints counts only (the log is public); run the preflight locally for per-entry detail. An
+  entry the parser never read (a part group such as `seed_career_pilot`, or a file over 8 MiB)
+  or that has data statements cannot be baselined from the workflow, and neither can an entry
+  whose only evidence is a constraint or policy that its own file drops and re-creates (README,
+  "Preflight and baseline").
 - Order for an existing database: preflight, review, baseline the named entries, status (only the
   three 2026-11-27 migrations should be pending, plus any entry the catalogue cannot prove: see the
   README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.

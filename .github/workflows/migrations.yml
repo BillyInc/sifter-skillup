@@ -37,8 +37,9 @@
 #      advisory lock, re-runs the preflight, refuses if its hash differs or any id is not
 #      `present`, then writes ledger rows only (creating the ledger table if missing). It
 #      never runs migration SQL, never uses --empty-database and never passes
-#      --ack-unverified: an entry with data statements the catalog cannot verify is not
-#      baselinable from the workflow.
+#      --ack-unverified: an entry with data statements the catalog cannot verify, or one the
+#      parser never read (a group of parts, a file over 8 MiB), is not baselinable from the
+#      workflow. In CI a refusal prints counts only, never per-entry verdicts.
 #   N5: all database jobs share the `migrations-db` concurrency group with
 #      cancel-in-progress false. GitHub keeps one running and ONE pending run per group, so a
 #      newer queued run cancels an older queued (not running) one: dispatch the next
@@ -269,8 +270,19 @@ jobs:
           id_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*(,[A-Za-z0-9_][A-Za-z0-9_.-]*)*$'
           [[ "$BASELINE_IDS" =~ $id_re ]] || fail "baseline_ids must be comma-separated entry ids (letters, digits, _ . -)"
           [[ ",${BASELINE_IDS,,}," != *,all,* ]] || fail "no 'all': name each entry"
-          [ -n "${OPERATOR//[[:space:]]/}" ] || fail "operator is required"
-          [ -n "${APPROVAL_REF//[[:space:]]/}" ] || fail "approval_ref is required"
+          # Same rule as the CLI (_FREE_TEXT): after trimming surrounding whitespace the value is
+          # 1-200 characters on one line, with no control character.
+          export LC_ALL=C.UTF-8
+          check_text() {
+            local name="$1" value="$2"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            [ -n "$value" ] || fail "$name is required"
+            [ "${#value}" -le 200 ] || fail "$name must be at most 200 characters"
+            [[ ! "$value" =~ [[:cntrl:]] ]] || fail "$name must be one line with no control characters"
+          }
+          check_text operator "$OPERATOR"
+          check_text approval_ref "$APPROVAL_REF"
           [[ "$PREFLIGHT_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "preflight_sha must be the 64-hex preflight-sha of a reviewed preflight"
 
   # Writes ledger rows ONLY (and creates the ledger table if it is missing, through the

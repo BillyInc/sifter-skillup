@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -430,8 +431,16 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     return 0
 
 
-def parse_baseline_ids(raw: str) -> list[str]:
-    """Comma-separated explicit entry ids. No ``all``, no wildcard, no empty items."""
+def _in_ci() -> bool:
+    """GitHub Actions logs are public: refusal detail names entries and their database state."""
+    return os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+
+
+def parse_baseline_ids(raw: str, *, allow_duplicates: bool = True) -> list[str]:
+    """Comma-separated explicit entry ids. No ``all``, no wildcard, no empty items.
+
+    A repeated id is dropped silently unless ``allow_duplicates`` is false (then it is refused).
+    """
     if not raw or not raw.strip():
         raise BaselineError("baseline_ids is required: name each entry explicitly")
     items = [part.strip() for part in raw.split(",")]
@@ -444,6 +453,8 @@ def parse_baseline_ids(raw: str) -> list[str]:
             raise BaselineError(
                 "baseline_ids may hold only letters, digits, _ . - (comma separated)"
             )
+    if not allow_duplicates and len(set(items)) != len(items):
+        raise BaselineError("a repeated id is not accepted: list each id once")
     return list(dict.fromkeys(items))
 
 
@@ -467,7 +478,11 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             )
         if not re.fullmatch(r"[0-9a-f]{64}", args.preflight_sha or ""):
             raise BaselineError("preflight_sha must be 64 lowercase hex characters")
-        acked = parse_baseline_ids(args.ack_unverified) if args.ack_unverified else []
+        acked = (
+            parse_baseline_ids(args.ack_unverified, allow_duplicates=False)
+            if args.ack_unverified
+            else []
+        )
         if not set(acked) <= set(ids):
             raise BaselineError("ack_unverified may only name ids listed in ids")
     except BaselineError as exc:
@@ -514,23 +529,45 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             if verdicts.get(i) != pf_mod.PRESENT
         ]
         if refused:
-            print(
-                "baseline refused: only entries the preflight proves 'present' can be "
-                "baselined; nothing was recorded.\n  " + "\n  ".join(refused),
-                file=sys.stderr,
-            )
+            if _in_ci():
+                # a public log: counts only. Per-entry verdicts would publish which migrations
+                # the production database has; run the preflight locally for the detail.
+                print(
+                    f"baseline refused: {len(refused)} of {len(ids)} requested id(s) are not "
+                    "proven 'present' by the preflight; nothing was recorded. Per-entry "
+                    "detail is not printed in CI: run the preflight locally.",
+                    file=sys.stderr,
+                )
+            else:
+                print(
+                    "baseline refused: only entries the preflight proves 'present' can be "
+                    "baselined; nothing was recorded.\n  " + "\n  ".join(refused),
+                    file=sys.stderr,
+                )
             return 1
-        unverified = {
-            e["id"]: int(e.get("unverified_data_statements", 0))
-            for e in report.document["entries"]
-        }
-        needs_ack = sorted(i for i in ids if unverified.get(i, 0) > 0)
+        # an entry the parser never read (group, oversize, unreadable) has no data-statement
+        # count, so it needs the acknowledgement exactly like one that has data statements
+        needs_ack = sorted(
+            i
+            for i, e in ((e["id"], e) for e in report.document["entries"])
+            if i in ids
+            and (
+                int(e.get("unverified_data_statements", 0)) > 0
+                or e.get("unparsed", True)
+            )
+        )
         if needs_ack != sorted(acked):
+            detail = (
+                f"{len(needs_ack)} entr{'y' if len(needs_ack) == 1 else 'ies'}"
+                if _in_ci()
+                else (", ".join(needs_ack) or "(none needed)")
+            )
             print(
-                "baseline refused: these entries contain data statements "
-                "(INSERT/UPDATE/DELETE/DO/...) the catalog cannot verify, so each must be "
-                "acknowledged explicitly with --ack-unverified listing exactly them: "
-                + (", ".join(needs_ack) or "(none needed)")
+                "baseline refused: some entries contain data statements "
+                "(INSERT/UPDATE/DELETE/DO/WITH/...) or could not be parsed (group of parts, "
+                "oversize or unreadable file), so the catalog cannot verify them; each must "
+                "be acknowledged explicitly with --ack-unverified listing exactly them: "
+                + detail
                 + "; nothing was recorded.",
                 file=sys.stderr,
             )

@@ -22,8 +22,20 @@ Evidence rules (they only ever make a verdict *less* optimistic):
 * a column declared inline in another entry's ``CREATE TABLE`` counts as a creator of that
   column, so an ``ADD COLUMN IF NOT EXISTS`` of the same column elsewhere is weak evidence
   (inline columns are creator records only; they are not checked as effects of their table);
+* an object (constraint, policy, index, trigger, column, table) that the SAME file also drops
+  (``DROP ... IF EXISTS`` followed by a re-create: the idiom for changing a definition) is
+  *weak*: the catalog only knows the name, not the definition, so an older generation of the
+  object would satisfy the check. Objects on a table the file drops are weak for the same reason;
+* unnamed inline constraints (column-level and table-level ``CHECK``/``UNIQUE``/``PRIMARY KEY``/
+  ``REFERENCES``/``FOREIGN KEY``) are recorded as creators under the name Postgres gives them
+  (see ``make_object_name``); one whose name cannot be derived reliably is recorded as a
+  wildcard creator that makes every constraint effect on that table in other entries weak;
 * an object whose last operation anywhere in the ordered manifest is a ``DROP``/``RENAME`` is
   not expected (a later entry removed it);
+* an entry whose DDL uses a quoted identifier or ``LIKE ... INCLUDING`` (names or copied
+  objects the parser cannot read) is never ``present``: such statements are skipped, not guessed;
+* an entry the parser cannot read (group of parts, file over the size cap, directory) is
+  ``unparsed``: the baseline workflow can never record it (it needs ``--ack-unverified``);
 * an entry containing a ``DO`` block (effects the catalog cannot enumerate: constraints,
   policies, backfills) is never ``present`` unless at least two strong effects were verified;
 * an entry of kind ``destructive`` or ``data_destructive`` (replacement seeds and row
@@ -38,6 +50,7 @@ The report is canonical JSON (sorted keys); its SHA-256 is what ``baseline-recor
 
 from __future__ import annotations
 
+import bisect
 import functools
 import hashlib
 import json
@@ -61,6 +74,11 @@ NEVER_PRESENT_KINDS = ("destructive", "data_destructive")
 MAX_PARSE_BYTES = 8 * 1024 * 1024
 STATEMENT_TIMEOUT_MS = 120_000
 LOCK_TIMEOUT_MS = 5_000
+
+NAMEDATALEN = 64  # Postgres identifier limit is NAMEDATALEN - 1 = 63 bytes
+WILDCARD = (
+    "*"  # constraint name of a creator whose auto-generated name cannot be derived
+)
 
 _IDENT = re.compile(r"[a-z_][a-z0-9_]*\Z")
 _N = r"(?:[A-Za-z_][A-Za-z0-9_]*\.)?[A-Za-z_][A-Za-z0-9_]*"
@@ -104,8 +122,9 @@ class _Op:
     )
 
 
+# ``WITH`` covers data-modifying CTEs (``WITH x AS (...) INSERT/UPDATE/DELETE ...``).
 _DATA_START = re.compile(
-    r"(INSERT|UPDATE|DELETE|TRUNCATE|COPY|DO|MERGE|CALL|SELECT)\b", re.I
+    r"(INSERT|UPDATE|DELETE|TRUNCATE|COPY|DO|MERGE|CALL|SELECT|WITH)\b", re.I
 )
 
 
@@ -142,10 +161,55 @@ def _split_top_level(text: str) -> list[str]:
 
 
 def _qualify(name: str, schema: str) -> tuple[str, str]:
+    """``(schema, name)``, folded to lower case and clipped to 63 bytes like the server does."""
     if "." in name:
         head, tail = name.split(".", 1)
-        return head.lower(), tail.lower()
-    return schema, name.lower()
+        return _ident(head), _ident(tail)
+    return schema, _ident(name)
+
+
+_DDL_HEAD = re.compile(r"\s*(?:CREATE|ALTER|DROP)\b", re.I)
+
+
+def _statements(text: str) -> list[tuple[str, bool]]:
+    """``(masked statement, defines_objects_with_quoted_identifier)`` for each ``;`` piece.
+
+    The second flag is true for a ``CREATE``/``ALTER``/``DROP`` statement that holds a quoted
+    identifier: masking blanks it, so the name that statement defines cannot be read.
+    """
+    masked = sqltx.mask(text)
+    starts = [start for start, _ in sqltx.quoted_identifier_spans(text)]
+    out: list[tuple[str, bool]] = []
+    position = 0
+    for raw in masked.split(";"):
+        end = position + len(raw)
+        first = bisect.bisect_left(starts, position)
+        quoted = first < len(starts) and starts[first] < end
+        out.append((raw, quoted and bool(_DDL_HEAD.match(raw))))
+        position = end + 1
+    return out
+
+
+def blind_spots(text: str) -> list[str]:
+    """Reasons an entry's effects cannot be read from its text (it is then never ``present``).
+
+    * a quoted identifier in a ``CREATE``/``ALTER``/``DROP`` statement (the name is blanked by
+      masking: that statement is skipped, never guessed);
+    * ``CREATE TABLE ... (LIKE other INCLUDING ...)``: constraints, defaults and indexes are
+      copied from a table the entry does not name as a creator.
+    """
+    reasons: set[str] = set()
+    for raw, quoted in _statements(text):
+        if quoted:
+            reasons.add("quoted identifier in DDL: the object names cannot be read")
+        stmt = " ".join(raw.split())
+        if re.match(r"CREATE (?:UNLOGGED )?TABLE\b", stmt, re.I) and re.search(
+            r"\bLIKE\b[^,()]*\bINCLUDING\b", stmt, re.I
+        ):
+            reasons.add(
+                "CREATE TABLE ... LIKE ... INCLUDING copies objects not recorded"
+            )
+    return sorted(reasons)
 
 
 def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
@@ -153,10 +217,13 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
 
     Comments, strings, quoted identifiers and dollar-quoted bodies are blanked first
     (``sqltx.mask``), so ``DO`` blocks and function bodies are never read as top-level DDL.
+    A DDL statement that contains a quoted identifier is skipped (see ``blind_spots``).
     """
     ops: list[_Op] = []
     schema = default_schema
-    for raw in sqltx.mask(text).split(";"):
+    for raw, quoted in _statements(text):
+        if quoted:
+            continue
         stmt = " ".join(raw.split())
         if not stmt:
             continue
@@ -170,7 +237,7 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
         m = re.match(
             rf"CREATE (?:UNLOGGED )?TABLE (?:IF NOT EXISTS )?({_N})", stmt, re.I
         )
-        if m:
+        if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
             s, n = _qualify(m.group(1), schema)
             ops.append(_Op("create", Effect("table", s, n)))
             ops.extend(_inline_create_ops(stmt[m.end() :], s, n))
@@ -216,7 +283,7 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
             ops.append(_Op("create", Effect("trigger", s, m.group(1).lower(), t)))
             continue
         m = re.match(rf"ALTER TABLE (?:IF EXISTS )?(?:ONLY )?({_N}) (.*)\Z", stmt, re.I)
-        if m:
+        if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
             s, t = _qualify(m.group(1), schema)
             for clause in _split_top_level(m.group(2)):
                 ops.extend(_alter_clause_ops(clause, s, t))
@@ -236,72 +303,294 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
 _TABLE_LEVEL = re.compile(
     r"(?:CONSTRAINT\b|PRIMARY\b|FOREIGN\b|UNIQUE\b|CHECK\b|EXCLUDE\b|LIKE\b)", re.I
 )
+_KEYWORDS_NOT_NAMES = frozenset({"if", "not", "exists", "only", "column"})
 
 
-def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
-    """Columns and named constraints declared inside ``CREATE TABLE t ( ... )``.
+def _ident(name: str) -> str:
+    """Folded, 63-byte-truncated identifier (what Postgres stores for an unquoted name)."""
+    return name.lower()[: NAMEDATALEN - 1]
 
-    Recorded as creator operations only (``check=False``): they make an ``ADD COLUMN IF NOT
-    EXISTS`` of the same column in another entry shared (weak) without adding checks to the
-    creating entry.
+
+def make_object_name(name1: str, name2: str | None, label: str) -> str:
+    """Postgres ``makeObjectName``: ``name1_name2_label`` clipped to 63 bytes.
+
+    The suffix is never cut; when the parts do not fit, the *longer* of ``name1``/``name2``
+    loses a character at a time (ties cut ``name2``), exactly as the server does.
     """
-    rest = rest.strip()
-    if not rest.startswith("("):
-        return []
-    depth, end = 0, -1
-    for i, ch in enumerate(rest):
+    overhead = len(label) + 1 + (1 if name2 else 0)
+    available = NAMEDATALEN - 1 - overhead
+    n1, n2 = len(name1), len(name2 or "")
+    while n1 + n2 > available:
+        if n1 > n2:
+            n1 -= 1
+        else:
+            n2 -= 1
+    middle = f"_{(name2 or '')[:n2]}" if name2 else ""
+    return f"{name1[:n1]}{middle}_{label}"
+
+
+def _columns_addition(columns: Sequence[str]) -> str:
+    """``ChooseIndexNameAddition``: column names joined with ``_``, at most 63 bytes."""
+    return "_".join(columns)[: NAMEDATALEN - 1]
+
+
+class _AutoNames:
+    """Auto-generated constraint names of one table (``ChooseConstraintName``).
+
+    A name already taken (by a named constraint of the same statement, or by an earlier
+    auto-name) gets ``1``, ``2``, ... appended to the *label*: ``t_a_check``, ``t_a_check1``.
+    Rules implemented (verified against a real server by ``test_migrate_preflight_realpg``)::
+
+        PRIMARY KEY (...)             <table>_pkey
+        UNIQUE  (c1, c2) / col UNIQUE <table>_<c1>_<c2>_key / <table>_<col>_key
+        FOREIGN KEY (c1, c2) / col REFERENCES   <table>_<c1>_<c2>_fkey / <table>_<col>_fkey
+        CHECK (expr)                  <table>_<col>_check when expr mentions exactly one
+                                      distinct column of the table, else <table>_check
+    """
+
+    def __init__(self, table: str, taken: Sequence[str] = ()) -> None:
+        self.table = table
+        self.taken = set(taken)
+
+    def choose(self, middle: str | None, label: str) -> str:
+        counter = 0
+        while True:
+            name = make_object_name(
+                self.table, middle, label if not counter else f"{label}{counter}"
+            )
+            if name not in self.taken:
+                self.taken.add(name)
+                return name
+            counter += 1
+
+
+def _balanced(text: str, start: int) -> tuple[str, int] | None:
+    """Text inside the parenthesis opening at ``text[start]`` and the index after it."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1 : i], i + 1
+    return None
+
+
+def _first_paren_columns(text: str) -> list[str] | None:
+    """Plain column names of the first ``( ... )`` group; ``None`` if any is not a plain name."""
+    open_at = text.find("(")
+    group = _balanced(text, open_at) if open_at >= 0 else None
+    if group is None:
+        return None
+    names = [part.strip() for part in group[0].split(",")]
+    if not names or any(not re.fullmatch(_W, n) for n in names):
+        return None
+    return [_ident(n) for n in names]
+
+
+def _check_column(expr: str, columns: set[str] | None) -> tuple[bool, str | None]:
+    """``(reliable, column)``: the single column ``expr`` mentions, if the table is known."""
+    if columns is None:
+        return False, None
+    found = {
+        w.lower()
+        for w in re.findall(r"(?<![\w.:])([A-Za-z_]\w*)\b(?!\s*\()", expr)
+        if w.lower() in columns
+    }
+    return True, (next(iter(found)) if len(found) == 1 else None)
+
+
+def _auto_constraint_ops(
+    kind: str,
+    detail: str,
+    schema: str,
+    table: str,
+    names: _AutoNames,
+    column: str | None,
+    columns: set[str] | None,
+) -> list[_Op]:
+    """Creator records for one UNNAMED constraint clause.
+
+    ``kind`` is check|unique|primary|foreign|references|exclude; ``detail`` is the CHECK
+    expression or the text after the keyword; ``column`` is the owning column of a column-level
+    clause. A name that cannot be derived reliably is recorded as a wildcard creator.
+    """
+    name: str | None = None
+    if kind == "check":
+        reliable, col = _check_column(detail, columns)
+        if reliable:
+            name = names.choose(col, "check")
+    elif kind == "primary":
+        name = names.choose(None, "pkey")
+    elif kind in ("unique", "foreign", "references"):
+        label = "key" if kind == "unique" else "fkey"
+        if column is not None:
+            name = names.choose(column, label)
+        else:
+            cols = _first_paren_columns(detail)
+            if cols is not None:
+                name = names.choose(_columns_addition(cols), label)
+    effect = Effect("constraint", schema, name or WILDCARD, table)
+    return [_Op("create", effect, check=False)]
+
+
+_CLAUSE = re.compile(
+    rf"\b(?:CONSTRAINT\s+({_W})\s+|(CHECK)\s*\(|(UNIQUE)\b|(PRIMARY\s+KEY)\b|(REFERENCES)\b)",
+    re.I,
+)
+
+
+def _column_clauses(text: str) -> list[tuple[str, str]]:
+    """Unnamed CHECK/UNIQUE/PRIMARY KEY/REFERENCES at paren depth 0 of a column definition."""
+    depth_at: list[int] = []
+    depth = 0
+    for ch in text:
+        depth_at.append(depth)
         if ch == "(":
             depth += 1
         elif ch == ")":
             depth -= 1
-            if depth == 0:
-                end = i
-                break
-    if end < 0:
-        return []
-    ops: list[_Op] = []
-    for item in _split_top_level(rest[1:end]):
-        for named in re.finditer(rf"\bCONSTRAINT ({_W})", item, re.I):
-            ops.append(
-                _Op(
-                    "create",
-                    Effect("constraint", schema, named.group(1).lower(), table),
-                    check=False,
-                )
+    found: list[tuple[str, str]] = []
+    named_at = -1
+    for m in _CLAUSE.finditer(text):
+        if depth_at[m.start()] != 0:
+            continue
+        if m.group(1):
+            named_at = m.end()
+            continue
+        if m.start() == named_at:
+            continue  # CONSTRAINT <name> CHECK ...: named, recorded separately
+        if m.group(2):
+            group = _balanced(text, m.end() - 1)
+            found.append(("check", group[0] if group else ""))
+        elif m.group(3):
+            found.append(("unique", ""))
+        elif m.group(4):
+            found.append(("primary", ""))
+        else:
+            found.append(("references", ""))
+    return found
+
+
+def _table_level_auto(
+    item: str, schema: str, table: str, names: _AutoNames, columns: set[str]
+) -> list[_Op]:
+    m = re.match(r"(CHECK)\s*\(", item, re.I)
+    if m:
+        group = _balanced(item, m.end() - 1)
+        return _auto_constraint_ops(
+            "check", group[0] if group else "", schema, table, names, None, columns
+        )
+    for word, kind in (
+        ("UNIQUE", "unique"),
+        ("PRIMARY", "primary"),
+        ("FOREIGN", "foreign"),
+    ):
+        if re.match(rf"{word}\b", item, re.I):
+            return _auto_constraint_ops(
+                kind, item[len(word) :], schema, table, names, None, columns
             )
+    if re.match(r"EXCLUDE\b", item, re.I):
+        return _auto_constraint_ops(
+            "exclude", item, schema, table, names, None, columns
+        )
+    return []  # CONSTRAINT <name> ... (named) and LIKE (see blind_spots)
+
+
+def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
+    """Columns and constraints declared inside ``CREATE TABLE t ( ... )``.
+
+    Recorded as creator operations only (``check=False``): they make an ``ADD COLUMN IF NOT
+    EXISTS`` / ``ADD CONSTRAINT`` of the same name in another entry shared (weak) without adding
+    checks to the creating entry. Named constraints are recorded under their name; unnamed
+    ones (column-level and table-level) under the name Postgres generates (``_AutoNames``).
+    """
+    rest = rest.strip()
+    if not rest.startswith("("):
+        return []
+    body = _balanced(rest, 0)
+    if body is None:
+        return []
+    items = _split_top_level(body[0])
+    columns: set[str] = set()
+    for item in items:
+        if not _TABLE_LEVEL.match(item):
+            first = re.match(rf"({_W})\s", item + " ")
+            if first:
+                columns.add(_ident(first.group(1)))
+    named = [
+        _ident(n.group(1))
+        for item in items
+        for n in re.finditer(rf"\bCONSTRAINT ({_W})", item, re.I)
+    ]
+    names = _AutoNames(table, named)
+    ops = [
+        _Op("create", Effect("constraint", schema, n, table), check=False)
+        for n in named
+    ]
+    for item in items:
         if _TABLE_LEVEL.match(item):
+            ops.extend(_table_level_auto(item, schema, table, names, columns))
             continue
         col = re.match(rf"({_W})\s", item + " ")
-        if col:
-            ops.append(
-                _Op(
-                    "create",
-                    Effect("column", schema, col.group(1).lower(), table),
-                    check=False,
+        if not col:
+            continue
+        column = _ident(col.group(1))
+        ops.append(_Op("create", Effect("column", schema, column, table), check=False))
+        for kind, detail in _column_clauses(item[col.end() :]):
+            ops.extend(
+                _auto_constraint_ops(
+                    kind, detail, schema, table, names, column, columns
                 )
             )
     return ops
 
 
 def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
-    m = re.match(rf"ADD COLUMN (?:IF NOT EXISTS )?({_W}) ", clause + " ", re.I)
+    padded = clause + " "
+    m = re.match(rf"ADD COLUMN (?:IF NOT EXISTS )?({_W}) ", padded, re.I)
     if not m:
         m = re.match(
             rf"ADD (?!CONSTRAINT\b|PRIMARY\b|FOREIGN\b|UNIQUE\b|CHECK\b|EXCLUDE\b|LIKE\b)({_W}) ",
-            clause + " ",
+            padded,
             re.I,
         )
-    if m:
-        return [_Op("create", Effect("column", schema, m.group(1).lower(), table))]
+    if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
+        column = _ident(m.group(1))
+        ops = [_Op("create", Effect("column", schema, column, table))]
+        # unnamed column constraints: the table's other columns are unknown here, so a CHECK
+        # (whose name depends on them) is a wildcard; the others have a fixed name.
+        names = _AutoNames(table)
+        for kind, detail in _column_clauses(clause[m.end() :]):
+            ops.extend(
+                _auto_constraint_ops(kind, detail, schema, table, names, column, None)
+            )
+        return ops
     m = re.match(rf"ADD CONSTRAINT ({_W})", clause, re.I)
     if m:
-        return [_Op("create", Effect("constraint", schema, m.group(1).lower(), table))]
+        return [_Op("create", Effect("constraint", schema, _ident(m.group(1)), table))]
+    m = re.match(r"ADD (?:(CHECK)\s*\(|(UNIQUE|PRIMARY|FOREIGN)\b)", clause, re.I)
+    if m:  # unnamed table-level constraint added later
+        names = _AutoNames(table)
+        if m.group(1):
+            return _auto_constraint_ops("check", "", schema, table, names, None, None)
+        kind = m.group(2).lower()
+        return _auto_constraint_ops(
+            kind,
+            clause[m.end() :],
+            schema,
+            table,
+            names,
+            None,
+            None,
+        )
     m = re.match(rf"DROP COLUMN (?:IF EXISTS )?({_W})", clause, re.I)
     if m:
         return [_Op("drop", Effect("column", schema, m.group(1).lower(), table))]
     m = re.match(rf"DROP CONSTRAINT (?:IF EXISTS )?({_W})", clause, re.I)
     if m:
-        return [_Op("drop", Effect("constraint", schema, m.group(1).lower(), table))]
+        return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
     m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ", clause, re.I)
     if m and not re.match(r"RENAME TO ", clause, re.I):
         return [_Op("drop", Effect("column", schema, m.group(1).lower(), table))]
@@ -351,6 +640,10 @@ class EntryEffects:
     )
     do_blocks: int = 0  # DO blocks: hidden effects (see decide)
     note: str = ""  # why nothing could be derived (shown in the report)
+    unparsed: bool = (
+        False  # SQL never read (group, over the size cap, missing, directory)
+    )
+    blind_spots: list[str] = field(default_factory=list)  # see blind_spots()
 
 
 def _norm_key(effect: Effect) -> tuple[str, ...]:
@@ -387,17 +680,25 @@ def analyse_manifest(
 
     per_entry: list[tuple[EntryEffects, list[_Op]]] = []
     for ident, kind, path, rows, note in items:
-        result = EntryEffects(ident, kind, note=note)
+        result = EntryEffects(ident, kind, note=note, unparsed=path is None)
         ops: list[_Op] = []
         if path is not None:
-            raw = sqlio.read_capped(path, max_bytes)
+            try:
+                raw = sqlio.read_capped(path, max_bytes)
+            except OSError:
+                raw = None
+                result.note = "file unreadable: not parsed"
             if raw is None:
-                result.note = f"file larger than {max_bytes} bytes: not parsed"
+                result.unparsed = True
+                result.note = (
+                    result.note or f"file larger than {max_bytes} bytes: not parsed"
+                )
             else:
                 sql_text = sqlio.normalise_bytes(raw).decode("utf-8", "replace")
                 ops = extract_ops(sql_text, schema)
                 result.data_statements = count_data_statements(sql_text)
                 result.do_blocks = count_do_blocks(sql_text)
+                result.blind_spots = blind_spots(sql_text)
         for check in rows:
             result.effects.append(
                 Effect(
@@ -422,6 +723,17 @@ def analyse_manifest(
             if op.action == "create":
                 creators.setdefault(key, set()).add(result.id)
 
+    def dropped_by_own_file(
+        dropped: set[tuple[str, ...]], effect: Effect, key: tuple[str, ...]
+    ) -> bool:
+        """The file also drops this object (or its table): the re-create idiom."""
+        if key in dropped:
+            return True
+        return (
+            bool(effect.table)
+            and ("relation", effect.schema, "", effect.table) in dropped
+        )
+
     def dead(effect: Effect) -> bool:
         if last_action.get(_norm_key(effect)) == "drop":
             return True
@@ -433,6 +745,7 @@ def analyse_manifest(
 
     for result, ops in per_entry:
         seen: set[tuple[str, ...]] = set()
+        dropped = {_norm_key(op.effect) for op in ops if op.action == "drop"}
         for op in ops:
             if op.action != "create" or not op.check:
                 continue
@@ -444,10 +757,19 @@ def analyse_manifest(
                 result.superseded += 1
                 continue
             effect = op.effect
-            if len(creators.get(key, ())) > 1 and effect.strength == "strong":
-                effect = replace(
-                    effect, strength="weak"
-                )  # shared: proves nothing alone
+            weaken = len(creators.get(key, ())) > 1  # shared: proves nothing alone
+            if dropped_by_own_file(dropped, effect, key):
+                # DROP ... then re-create: an older definition under the same name would
+                # satisfy a name-only catalog check
+                weaken = True
+            if effect.type == "constraint":
+                wild = creators.get(
+                    ("constraint", effect.schema, effect.table, WILDCARD), set()
+                )
+                if wild - {result.id}:  # another entry made constraints we cannot name
+                    weaken = True
+            if weaken and effect.strength == "strong":
+                effect = replace(effect, strength="weak")
             result.effects.append(effect)
     return [r for r, _ in per_entry]
 
@@ -720,6 +1042,11 @@ def build_report(
                 f"kind {analysed.kind}: a row floor cannot prove the current "
                 "replacement generation was applied; never baselinable",
             )
+        elif verdict == PRESENT and analysed.blind_spots:
+            verdict, reason = (
+                UNKNOWN,
+                "; ".join(analysed.blind_spots) + ": never baselinable",
+            )
         elif verdict == PRESENT:
             verdict, reason = decide(checked, analysed.do_blocks)
         if verdict == UNKNOWN and analysed.note and not checked:
@@ -734,6 +1061,8 @@ def build_report(
                 "effects_found": sum(1 for _, r in checked if r == YES),
                 "effects_superseded": analysed.superseded,
                 "unverified_data_statements": analysed.data_statements,
+                "unparsed": analysed.unparsed,
+                "blind_spots": len(analysed.blind_spots),
                 "do_blocks": analysed.do_blocks,
                 "details": details,
             }

@@ -6,7 +6,9 @@ ledger writes).
 """
 
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -64,6 +66,12 @@ path = "seed_s.sql"
 requires = ["migration_a"]
 verify_rows = [{ table = "a", min_rows = 3 }]
 """
+
+
+@pytest.fixture(autouse=True)
+def _not_ci(monkeypatch):
+    """CI sets GITHUB_ACTIONS=true, which makes refusals print counts only (tested below)."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
 
 
 def setup(tmp_path):
@@ -253,6 +261,9 @@ def test_large_or_group_entries_are_not_parsed_but_keep_row_checks(tmp_path):
     )
     (result,) = pf.analyse_manifest(manifest, root, max_bytes=10)
     assert result.effects == [] and "not parsed" in result.note
+    assert (
+        result.unparsed
+    )  # N-a: an unread entry is flagged, not silently "no data statements"
 
 
 # ---------------------------------------------------------------------------- verdicts
@@ -955,6 +966,9 @@ def test_inline_create_table_columns_are_creator_records_not_checked_effects():
         ("column", "skillup_dev.t.note"),
         ("constraint", "skillup_dev.t.c_pos"),
         ("constraint", "skillup_dev.t.t_fk"),
+        # unnamed ones, under the names Postgres gives them
+        ("constraint", "skillup_dev.t.t_id_note_key"),
+        ("constraint", "skillup_dev.t.t_pkey"),
     ]
     assert [(o.effect.type, o.effect.label) for o in ops if o.check] == [
         ("table", "skillup_dev.t")
@@ -1377,3 +1391,621 @@ def test_preflight_summary_only_prints_counts_and_no_entry_names(tmp_path, capsy
     out = capsys.readouterr().out
     assert "present:" in out and "preflight-sha: " in out
     assert "migration_a" not in out and "skillup_dev" not in out
+
+
+# ================================================================================================
+# Review round 2: auto-named constraints, the DROP/ADD re-create idiom, unparsed entries,
+# CI-safe refusals, duplicate acks, parser blind spots. The catalogs below are written by hand
+# from what a real Postgres 16 contains (see test_migrate_preflight_realpg for the live oracle);
+# none of them is derived from ``extract_ops``.
+# ================================================================================================
+
+
+class HandCatalog(FakeCatalog):
+    """Constraints, policies, indexes and triggers listed by hand as ``schema.table.name``."""
+
+    def __init__(self, constraints=(), policies=(), triggers=(), **kw):
+        super().__init__(**kw)
+        self.constraints = set(constraints)
+        self.policies = set(policies)
+        self.triggers = set(triggers)
+
+    def constraint_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" in self.constraints
+
+    def policy_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" in self.policies
+
+    def trigger_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" in self.triggers
+
+
+class EverythingExists(HandCatalog):
+    """The most generous database: every object exists and every table is full."""
+
+    def relation_kind(self, schema, name):
+        return "r"
+
+    def column_exists(self, schema, table, column):
+        return True
+
+    def function_exists(self, schema, name):
+        return True
+
+    def policy_exists(self, schema, table, name):
+        return True
+
+    def index_exists(self, schema, name):
+        return True
+
+    def constraint_exists(self, schema, table, name):
+        return True
+
+    def trigger_exists(self, schema, table, name):
+        return True
+
+    def count_rows(self, effect):
+        return 10**9
+
+
+def mini(tmp_path, files, kinds=None, **extra):
+    """Ordered manifest of the given ``{name.sql: text}`` files, in dict order."""
+    root = make_root(tmp_path, files)
+    entries = []
+    for name in files:
+        ident = name.removesuffix(".sql")
+        entries.append(
+            {"id": ident, "kind": (kinds or {}).get(ident, "schema"), "path": name}
+            | extra.get(ident, {})
+        )
+    return root, mf.parse_manifest({"entry": entries})
+
+
+def names_of(text, **kw):
+    return sorted(
+        o.effect.name
+        for o in pf.extract_ops(text)
+        if o.effect.type == "constraint" and o.action == "create"
+    )
+
+
+# ------------------------------------------------ B1: auto-generated constraint names
+
+
+def test_unnamed_inline_constraints_are_recorded_under_postgres_auto_names():
+    """Names copied from a real PG16 (CREATE TABLE then SELECT conname FROM pg_constraint)."""
+    text = """
+    CREATE TABLE skillup_dev.a (
+      id int PRIMARY KEY,
+      x text CHECK (x IN ('a', 'b')),
+      y int CHECK (y > 0 AND x <> ''),
+      z int UNIQUE REFERENCES skillup_dev.a (id),
+      w int CHECK (w > y),
+      CONSTRAINT q CHECK (w < 9)
+    );
+    CREATE TABLE skillup_dev.b (
+      id int, UNIQUE (id), FOREIGN KEY (id) REFERENCES skillup_dev.a (id),
+      CHECK (id > 1), CHECK (id < 9), CHECK (id > 2)
+    );
+    """
+    got = {
+        (o.effect.table, o.effect.name)
+        for o in pf.extract_ops(text)
+        if o.effect.type == "constraint"
+    }
+    assert got == {
+        ("a", "a_pkey"),
+        ("a", "a_x_check"),
+        ("a", "a_check"),  # mentions two columns: no column part
+        ("a", "a_z_key"),
+        ("a", "a_z_fkey"),
+        ("a", "a_check1"),  # w > y: two columns again, the number goes on the label
+        ("a", "q"),
+        ("b", "b_id_key"),
+        ("b", "b_id_fkey"),
+        ("b", "b_id_check"),
+        ("b", "b_id_check1"),
+        ("b", "b_id_check2"),
+    }
+
+
+def test_auto_names_are_clipped_to_63_bytes_like_the_server():
+    """Literals from a real PG16: the longer of table/column part loses characters, the suffix never."""
+    text = """
+    CREATE TABLE tt.a_very_long_table_name_that_will_need_truncation_to_fit_in_63_bytes (
+      a_very_long_column_name_that_also_needs_truncation_to_fit int PRIMARY KEY,
+      b int CHECK (b > 0), c int UNIQUE,
+      UNIQUE (a_very_long_column_name_that_also_needs_truncation_to_fit, b, c));
+    CREATE TABLE tt.short (
+      a_very_long_column_name_that_also_needs_truncation_to_fit int
+        CHECK (a_very_long_column_name_that_also_needs_truncation_to_fit > 0),
+      x_very_long_column_name_that_also_needs_truncation_to_fit_in_the_end int UNIQUE);
+    """
+    assert names_of(text) == sorted(
+        [
+            "a_very_long_table_name_that_w_a_very_long_column_name_that__key",
+            "a_very_long_table_name_that_will_need_truncation_to_fit_b_check",
+            "a_very_long_table_name_that_will_need_truncation_to_fit_i_c_key",
+            "a_very_long_table_name_that_will_need_truncation_to_fit_in_pkey",
+            "short_a_very_long_column_name_that_also_needs_truncation__check",
+            "short_x_very_long_column_name_that_also_needs_truncation_to_key",
+        ]
+    )
+    assert pf.make_object_name("t", "c", "check") == "t_c_check"
+    assert pf.make_object_name("t", None, "pkey") == "t_pkey"
+    assert len(pf.make_object_name("t" * 70, "c" * 70, "check")) == 63
+
+
+def test_alter_added_unnamed_constraints_are_recorded_too():
+    text = """
+    ALTER TABLE skillup_dev.t ADD COLUMN v int CHECK (v > 1) UNIQUE REFERENCES skillup_dev.u (id),
+      ADD PRIMARY KEY (id), ADD UNIQUE (a, b), ADD FOREIGN KEY (a) REFERENCES skillup_dev.u (id),
+      ADD CHECK (id > 0);
+    """
+    got = names_of(text)
+    assert {"t_v_key", "t_v_fkey", "t_pkey", "t_a_b_key", "t_a_fkey"} <= set(got)
+    # a CHECK's name depends on columns this statement does not show: a wildcard creator
+    assert got.count(pf.WILDCARD) == 2  # the column-level CHECK and the table-level one
+
+
+def test_an_underivable_name_is_a_wildcard_that_weakens_constraints_on_that_table(
+    tmp_path,
+):
+    root, manifest = mini(
+        tmp_path,
+        {
+            "one.sql": "CREATE TABLE skillup_dev.t (id int, EXCLUDE USING gist (id WITH =));\n",
+            "two.sql": "ALTER TABLE skillup_dev.t ADD CONSTRAINT t_extra CHECK (id > 0);\n"
+            "CREATE TABLE skillup_dev.own (x int);\n",
+        },
+    )
+    one, two = pf.analyse_manifest(manifest, root)
+    strengths = {e.label: e.strength for e in two.effects}
+    assert strengths["skillup_dev.t.t_extra"] == "weak"
+    assert strengths["skillup_dev.own"] == "strong"
+
+
+# ---- the exact scenario from the review, with a hand-written catalog
+
+
+WIDEN_FILES = {
+    "migration_rel.sql": "CREATE TABLE skillup_dev.rel (\n"
+    "  id int PRIMARY KEY,\n"
+    "  from_item_type text NOT NULL CHECK (from_item_type IN ('tool', 'skill')),\n"
+    "  to_item_type text NOT NULL CHECK (to_item_type IN ('tool', 'skill'))\n);\n",
+    "migration_widen.sql": "ALTER TABLE skillup_dev.rel DROP CONSTRAINT IF EXISTS rel_from_item_type_check;\n"
+    "ALTER TABLE skillup_dev.rel ADD CONSTRAINT rel_from_item_type_check\n"
+    "  CHECK (from_item_type IN ('tool', 'skill', 'book'));\n"
+    "ALTER TABLE skillup_dev.rel DROP CONSTRAINT IF EXISTS rel_to_item_type_check;\n"
+    "ALTER TABLE skillup_dev.rel ADD CONSTRAINT rel_to_item_type_check\n"
+    "  CHECK (to_item_type IN ('tool', 'skill', 'book'));\n",
+}
+
+# what a real database holds after ONLY migration_rel ran (names read back from pg_constraint)
+AFTER_REL_ONLY = dict(
+    relations={"skillup_dev.rel"},
+    constraints={
+        "skillup_dev.rel.rel_pkey",
+        "skillup_dev.rel.rel_from_item_type_check",
+        "skillup_dev.rel.rel_to_item_type_check",
+    },
+)
+
+
+def test_create_table_inline_check_followed_by_a_drop_add_entry_is_not_present(
+    tmp_path,
+):
+    root, manifest = mini(tmp_path, WIDEN_FILES)
+    got = pf.build_report(manifest, root, HandCatalog(**AFTER_REL_ONLY)).verdicts()
+    assert got["migration_rel"] == pf.PRESENT
+    assert (
+        got["migration_widen"] != pf.PRESENT
+    )  # the widen did not run: names match, defs differ
+    reason = pf.build_report(manifest, root, HandCatalog(**AFTER_REL_ONLY)).reasons()
+    assert "weak" in reason["migration_widen"]
+
+
+def test_drop_add_idiom_alone_cannot_make_an_entry_present_even_without_a_creator(
+    tmp_path,
+):
+    root, manifest = mini(
+        tmp_path, {"only_widen.sql": WIDEN_FILES["migration_widen.sql"]}
+    )
+    got = pf.build_report(manifest, root, EverythingExists()).verdicts()
+    assert got["only_widen"] == pf.UNKNOWN
+
+
+def test_auto_named_creator_makes_a_later_add_constraint_of_the_same_name_shared(
+    tmp_path,
+):
+    """No DROP at all: the plain ADD still shares its name with the unnamed inline CHECK."""
+    root, manifest = mini(
+        tmp_path,
+        {
+            "one.sql": WIDEN_FILES["migration_rel.sql"],
+            "two.sql": "ALTER TABLE skillup_dev.rel ADD CONSTRAINT rel_from_item_type_check\n"
+            "  CHECK (from_item_type IN ('tool'));\n",
+        },
+    )
+    two = pf.analyse_manifest(manifest, root)[1]
+    assert [(e.label, e.strength) for e in two.effects] == [
+        ("skillup_dev.rel.rel_from_item_type_check", "weak")
+    ]
+    got = pf.build_report(manifest, root, HandCatalog(**AFTER_REL_ONLY)).verdicts()
+    assert got["two"] == pf.UNKNOWN
+
+
+@pytest.mark.parametrize(
+    "sql, weak_label",
+    [
+        (
+            "DROP POLICY IF EXISTS p ON skillup_dev.t;\nCREATE POLICY p ON skillup_dev.t USING (true);",
+            "skillup_dev.t.p",
+        ),
+        (
+            "DROP INDEX IF EXISTS skillup_dev.ix;\nCREATE INDEX ix ON skillup_dev.t (a);",
+            "skillup_dev.ix",
+        ),
+        (
+            "DROP TRIGGER IF EXISTS g ON skillup_dev.t;\n"
+            "CREATE TRIGGER g BEFORE UPDATE ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION f();",
+            "skillup_dev.t.g",
+        ),
+        (
+            "ALTER TABLE skillup_dev.t DROP COLUMN IF EXISTS c;\nALTER TABLE skillup_dev.t ADD COLUMN c text;",
+            "skillup_dev.t.c",
+        ),
+        (
+            "DROP TABLE IF EXISTS skillup_dev.t;\nCREATE TABLE skillup_dev.t (a int);",
+            "skillup_dev.t",
+        ),
+        (  # objects on a table the file drops and rebuilds belong to the same re-create
+            "DROP TABLE IF EXISTS skillup_dev.t;\nCREATE TABLE skillup_dev.t (a int);\n"
+            "CREATE INDEX ix2 ON skillup_dev.t (a);",
+            "skillup_dev.ix2",
+        ),
+    ],
+)
+def test_anything_the_same_file_drops_is_weak_evidence(tmp_path, sql, weak_label):
+    root, manifest = mini(tmp_path, {"m.sql": sql})
+    (analysed,) = pf.analyse_manifest(manifest, root)
+    assert {e.label: e.strength for e in analysed.effects}[weak_label] == "weak"
+
+
+def test_drop_then_create_of_a_table_alone_is_not_present(tmp_path):
+    root, manifest = mini(
+        tmp_path,
+        {
+            "m.sql": "DROP TABLE IF EXISTS skillup_dev.t;\nCREATE TABLE skillup_dev.t (a int);\n"
+        },
+    )
+    got = pf.build_report(manifest, root, EverythingExists()).verdicts()
+    assert got["m"] == pf.UNKNOWN
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def test_repo_files_the_review_named_do_not_read_present_on_an_all_true_catalog():
+    """The two ordered/unordered files the reviewer reproduced, against the real manifest.
+
+    ``EverythingExists`` is the most generous catalog possible; the entries below must still
+    not be ``present`` because their only evidence is a re-created constraint name.
+    """
+    manifest, backend = load_repo_manifest()
+    got = pf.build_report(manifest, backend, EverythingExists()).verdicts()
+    assert (
+        got["migration_career_item_relationships_item_type_widen_2026-10-22"]
+        != pf.PRESENT
+    )
+    assert got["migration_career_item_relationships_2026-09-17"] in (
+        pf.PRESENT,
+        pf.UNKNOWN,
+    )
+    for unordered in (
+        "migration_saved_resource_support.sql",
+        "migration_ss3_secondary_starting_point_patch.sql",
+    ):
+        assert got[unordered] != pf.PRESENT, unordered
+
+
+def test_the_repo_09_17_migration_records_the_auto_named_checks_the_widen_re_creates():
+    text = REPO / "migration_career_item_relationships_2026-09-17.sql.gz"
+    import gzip
+
+    sql = (
+        gzip.decompress(text.read_bytes()).decode()
+        if text.exists()
+        else (REPO / "migration_career_item_relationships_2026-09-17.sql").read_text()
+    )
+    assert {
+        "career_item_relationships_from_item_type_check",
+        "career_item_relationships_to_item_type_check",
+    } <= set(names_of(sql))
+
+
+# ------------------------------------------------ N-a: entries the parser never read
+
+
+def test_group_missing_and_oversize_entries_are_flagged_unparsed(tmp_path):
+    root = make_root(tmp_path, {"a.sql": "CREATE TABLE skillup_dev.a (x int);\n"})
+    (root / "parts").mkdir()
+    (root / "parts" / "part-001.sql").write_text(
+        "INSERT INTO skillup_dev.a VALUES (1);\n"
+    )
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "single", "kind": "schema", "path": "a.sql"},
+                {
+                    "id": "group",
+                    "kind": "seed",
+                    "parts_glob": "parts/part-*.sql",
+                    "expected_parts": 1,
+                    "verify_rows": [{"table": "a", "min_rows": 1}],
+                },
+            ]
+        }
+    )
+    single, group = pf.analyse_manifest(manifest, root)
+    assert (single.unparsed, group.unparsed) == (False, True)
+    assert pf.analyse_manifest(manifest, root, max_bytes=5)[0].unparsed
+    report = pf.build_report(
+        manifest,
+        root,
+        FakeCatalog(relations={"skillup_dev.a"}, counts={"skillup_dev.a": 5}),
+    )
+    flags = {e["id"]: e["unparsed"] for e in report.document["entries"]}
+    assert flags == {"single": False, "group": True}
+
+
+def test_baseline_needs_the_ack_for_an_entry_the_parser_could_not_read(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    """seed_s has only a row floor once it is "oversize": no data statements are counted."""
+    original = pf.analyse_manifest
+    monkeypatch.setattr(
+        pf,
+        "analyse_manifest",
+        lambda m, r, s="skillup_dev", max_bytes=10: original(m, r, s, max_bytes),
+    )
+    sha = good_sha(tmp_path)
+    got = pf.build_report(setup(tmp_path)[2], setup(tmp_path)[0], FakeCatalog(**FULL))
+    seed = next(e for e in got.document["entries"] if e["id"] == "seed_s")
+    assert seed["verdict"] == pf.PRESENT and seed["unverified_data_statements"] == 0
+    assert seed["unparsed"] is True
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert (
+        record(tmp_path, ex, ids="seed_s", sha=sha) == 1
+    )  # was baselined without any ack
+    assert "--ack-unverified" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+    ex = PgFake(FakeCatalog(**FULL))
+    assert (
+        record(tmp_path, ex, ids="seed_s", sha=sha, **{"--ack-unverified": "seed_s"})
+        == 0
+    )
+
+
+def test_the_workflow_cannot_baseline_an_unparsed_entry():
+    """The workflow never passes --ack-unverified, so an unparsed/group entry is refused there."""
+    assert (
+        "--ack-unverified"
+        not in WORKFLOW.read_text().split("db-baseline:")[1].split("db-apply:")[0]
+    )
+    manifest, backend = load_repo_manifest()
+    flags = {r.id: r.unparsed for r in pf.analyse_manifest(manifest, backend)}
+    for ident in ("seed_career_pilot", "seed_career_context_items_v1_parts"):
+        assert flags[ident] is True, ident
+
+
+@pytest.mark.parametrize(
+    "sql, expected",
+    [
+        ("WITH x AS (SELECT 1) INSERT INTO skillup_dev.t SELECT * FROM x;", 1),
+        (
+            "WITH d AS (DELETE FROM skillup_dev.t RETURNING *) INSERT INTO skillup_dev.u SELECT * FROM d;",
+            1,
+        ),
+        ("WITH RECURSIVE r AS (SELECT 1) UPDATE skillup_dev.t SET a = 1;", 1),
+        ("WITH x AS (SELECT 1) DELETE FROM skillup_dev.t;", 1),
+        ("CREATE VIEW skillup_dev.v AS WITH x AS (SELECT 1) SELECT * FROM x;", 0),
+        ("CREATE TABLE skillup_dev.t (x int);", 0),
+    ],
+)
+def test_data_modifying_cte_statements_are_counted(sql, expected):
+    assert pf.count_data_statements(sql) == expected
+
+
+# ------------------------------------------------ N-b: CI logs carry counts only
+
+
+def test_ci_refusal_prints_counts_not_entry_names_or_verdicts(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    sha = good_sha(tmp_path, FakeCatalog())  # nothing exists: every id is refused
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    ex = PgFake(FakeCatalog(), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a,migration_b", sha=sha) == 1
+    err = capsys.readouterr().err
+    assert "2 of 2 requested id(s)" in err
+    for leak in (
+        "migration_a",
+        "migration_b",
+        "absent",
+        "unknown",
+        "partial",
+        "skillup_dev",
+    ):
+        assert leak not in err
+    assert not ex.has_table("schema_migrations")
+
+
+def test_local_refusal_keeps_the_per_entry_detail(tmp_path, sqlite_bootstrap, capsys):
+    sha = good_sha(tmp_path, FakeCatalog())
+    ex = PgFake(FakeCatalog(), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a", sha=sha) == 1
+    err = capsys.readouterr().err
+    assert "migration_a: absent" in err
+
+
+def test_ci_ack_refusal_names_no_entries_either(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a,seed_s") == 1
+    err = capsys.readouterr().err
+    assert "--ack-unverified" in err and "1 entry" in err
+    assert "seed_s" not in err and "migration_a" not in err
+
+
+# ------------------------------------------------ N-c: the workflow shell step enforces the CLI's rules
+
+
+def _validate_script(wf):
+    (step,) = [
+        s
+        for s in steps_of(wf["jobs"]["baseline-validate"])
+        if s.get("name") == "Validate inputs"
+    ]
+    return step["run"]
+
+
+def _run_validate(wf, **overrides):
+    env = {
+        "PATH": os.environ["PATH"],
+        "BASELINE_IDS": "migration_a,seed_s",
+        "OPERATOR": "ana",
+        "APPROVAL_REF": "ticket-1",
+        "CONFIRM_BASELINE": PHRASE,
+        "PREFLIGHT_SHA": "ab" * 32,
+    } | overrides
+    done = subprocess.run(
+        ["bash", "-c", _validate_script(wf)], env=env, capture_output=True, text=True
+    )
+    return done.returncode, done.stderr
+
+
+FREE_TEXT_CASES = [
+    "ana",
+    "  padded  ",
+    "x" * 200,
+    "x" * 201,
+    "",
+    "   ",
+    "two\nlines",
+    "tab\tinside",
+    "bell\x07",
+    "nul-free but del\x7f",
+    "trailing newline\n",
+    "unicode é ✓",
+    "e" * 199 + "é",
+]
+
+
+@pytest.mark.parametrize("field", ["OPERATOR", "APPROVAL_REF"])
+def test_workflow_free_text_rules_equal_the_cli_rules(wf, field):
+    """The shell step accepts exactly what ``cli._FREE_TEXT`` accepts (after the CLI's strip)."""
+    for value in FREE_TEXT_CASES:
+        code, err = _run_validate(wf, **{field: value})
+        cli_accepts = bool(cli._FREE_TEXT.match(value.strip()))
+        assert (code == 0) == cli_accepts, (field, value, err)
+
+
+def test_workflow_validation_still_accepts_a_good_request_and_rejects_bad_ids(wf):
+    assert _run_validate(wf)[0] == 0
+    for ids in ("", "all", "a,,b", "a*", "a b", "../x", "a,ALL"):
+        assert _run_validate(wf, BASELINE_IDS=ids)[0] != 0, ids
+    assert _run_validate(wf, CONFIRM_BASELINE="yes")[0] != 0
+    assert _run_validate(wf, PREFLIGHT_SHA="AB" * 32)[0] != 0
+
+
+# ------------------------------------------------ N-d: duplicate acknowledgements
+
+
+def test_ack_unverified_refuses_a_repeated_id(tmp_path, sqlite_bootstrap, capsys):
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert (
+        record(
+            tmp_path,
+            ex,
+            ids="migration_a,seed_s",
+            **{"--ack-unverified": "seed_s,seed_s"},
+        )
+        == 1
+    )
+    assert "repeated id" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+    with pytest.raises(cli.BaselineError):
+        cli.parse_baseline_ids("a,b,a", allow_duplicates=False)
+    assert cli.parse_baseline_ids("a,b,a") == [
+        "a",
+        "b",
+    ]  # --ids keeps its documented dedupe
+
+
+# ------------------------------------------------ N-e: parser blind spots
+
+
+def test_if_not_exists_cannot_yield_a_table_named_if():
+    for text in (
+        "CREATE TABLE IF NOT EXISTS\n  (x int);",
+        'CREATE TABLE IF NOT EXISTS "s"."a" (x int);',
+        'ALTER TABLE IF EXISTS "S"."a" ADD COLUMN x int;',
+    ):
+        assert [
+            o for o in pf.extract_ops(text) if o.effect.name in ("if", "if_")
+        ] == [], text
+
+
+def test_quoted_identifiers_in_ddl_are_skipped_and_flagged_not_guessed():
+    text = (
+        'CREATE TABLE IF NOT EXISTS "s"."a" (x int);\n'
+        'ALTER TABLE skillup_dev.t ADD COLUMN IF NOT EXISTS "Q" int;\n'
+        "CREATE TABLE skillup_dev.ok (x int);\n"
+    )
+    assert [(o.effect.type, o.effect.label) for o in pf.extract_ops(text)] == [
+        ("table", "skillup_dev.ok"),
+        ("column", "skillup_dev.ok.x"),
+    ]
+    assert pf.blind_spots(text) == [
+        "quoted identifier in DDL: the object names cannot be read"
+    ]
+
+
+def test_a_quoted_word_in_a_string_comment_or_dollar_body_is_not_a_blind_spot():
+    text = (
+        "CREATE TABLE skillup_dev.t (x int DEFAULT 'say \"hi\"');\n"
+        '-- "quoted" in a comment\n'
+        "COMMENT ON TABLE skillup_dev.t IS 'a \"b\" c';\n"
+        'CREATE FUNCTION skillup_dev.f() RETURNS int AS $$ SELECT "x" $$ LANGUAGE sql;\n'
+        'INSERT INTO skillup_dev.t ("x") VALUES (1);\n'  # data, not an object definition
+    )
+    assert pf.blind_spots(text) == []
+
+
+def test_like_including_is_a_blind_spot_but_plain_like_is_not():
+    assert pf.blind_spots(
+        "CREATE TABLE skillup_dev.c (LIKE skillup_dev.a INCLUDING ALL);"
+    )
+    assert pf.blind_spots(
+        "CREATE TABLE skillup_dev.c (LIKE skillup_dev.a EXCLUDING DEFAULTS INCLUDING INDEXES, y int);"
+    )
+    assert pf.blind_spots("CREATE TABLE skillup_dev.c (LIKE skillup_dev.a);") == []
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'CREATE TABLE IF NOT EXISTS "skillup_dev"."q" (x int);\nCREATE TABLE skillup_dev.ok (x int);',
+        "CREATE TABLE skillup_dev.src (x int);\nCREATE TABLE skillup_dev.copy (LIKE skillup_dev.src INCLUDING ALL);",
+    ],
+)
+def test_an_entry_with_a_blind_spot_is_never_present(tmp_path, sql):
+    root, manifest = mini(tmp_path, {"m.sql": sql})
+    got = pf.build_report(manifest, root, EverythingExists())
+    assert got.verdicts()["m"] == pf.UNKNOWN
+    assert "never baselinable" in got.reasons()["m"]
+    # ...but a missing strong effect is still reported as it is
+    assert pf.build_report(manifest, root, FakeCatalog()).verdicts()["m"] == pf.ABSENT

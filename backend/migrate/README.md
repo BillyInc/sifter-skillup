@@ -160,7 +160,7 @@ sqlite-backed fake behind the `Executor` seam (`executor.py`).
 | `status` | read-only (`BEGIN READ ONLY`): is the ledger there, how many rows, and the plan against it |
 | `apply` | dry run by default (reads the ledger read-only, prints what would run). `--apply` executes |
 | `preflight [--out FILE] [--summary-only]` | read-only (`BEGIN READ ONLY`, and it refuses unless the server confirms `transaction_read_only = on`): for every manifest entry and single-file unordered file, checks by `pg_catalog` SELECTs and `count(*)` whether its detectable effects exist; prints a verdict table (or, with `--summary-only`, only the verdict counts) and `preflight-sha:` (see "Preflight and baseline") |
-| `baseline-record --ids A,B --operator N --approval-ref R --preflight-sha SHA --confirm PHRASE [--ack-unverified A]` | takes the advisory lock first, re-runs the preflight read-only under it, refuses unless its hash equals `--preflight-sha`, every id is `present` and every id with `unverified_data_statements > 0` is named in `--ack-unverified` (exactly those ids), then writes `baseline` ledger rows (creating the ledger table if missing) and nothing else |
+| `baseline-record --ids A,B --operator N --approval-ref R --preflight-sha SHA --confirm PHRASE [--ack-unverified A]` | takes the advisory lock first, re-runs the preflight read-only under it, refuses unless its hash equals `--preflight-sha`, every id is `present` and every id with `unverified_data_statements > 0` or `unparsed` is named in `--ack-unverified` (exactly those ids, none twice), then writes `baseline` ledger rows (creating the ledger table if missing) and nothing else |
 | `import-baseline FILE` | dry run by default; `--apply` records the `baseline` rows from a `baseline` command file into the ledger. The file is hand-editable, so every row is re-checked against the manifest first: checksum must equal the files now, a `rebuild` entry is accepted **only** if its `operator` text carries the `(rebuild baseline reason: <reason>)` marker that `baseline --reason` writes (it is still never run), an operator and a 64-hex `preflight_sha256` are required |
 
 `apply --apply` rules (each has a test in `tests/test_migrate_apply.py`):
@@ -270,7 +270,36 @@ creating entry), so an `ADD COLUMN IF NOT EXISTS` of the same column in another 
 too (12 such pairs exist today, for example `pass_required_codes`, created inline by
 `migration_career_pilot` and added again by `migration_school_subject_pass_conditions`). An object
 whose last operation anywhere in the ordered manifest is a `DROP`/`RENAME` is not expected; files
-over 8 MiB and part groups are not parsed (only their `verify_rows` count).
+over 8 MiB and part groups are not parsed (only their `verify_rows` count) and are reported
+`unparsed: true`.
+
+Three more rules make an object *weak* or its entry never `present`:
+
+* **Re-create idiom.** An object (constraint, policy, index, trigger, column, table) that the
+  *same file also drops* (`DROP CONSTRAINT IF EXISTS x; ADD CONSTRAINT x ...`, `DROP POLICY IF
+  EXISTS p; CREATE POLICY p ...`) is weak, and so is everything on a table the file drops and
+  rebuilds. The catalogue knows the name, not the definition, so the previous generation of the
+  object would satisfy the check; an entry left with no strong effect reads `unknown`
+  (`migration_career_item_relationships_item_type_widen_2026-10-22`,
+  `migration_saved_resource_support.sql`, `migration_ss3_secondary_starting_point_patch.sql`).
+* **Unnamed constraints have names.** Column-level and table-level unnamed
+  `CHECK`/`UNIQUE`/`PRIMARY KEY`/`REFERENCES`/`FOREIGN KEY` inside `CREATE TABLE` (and the
+  unnamed ones added by `ALTER TABLE`) are recorded as creators under the name Postgres
+  generates, so a later `ADD CONSTRAINT` of the same name is shared and weak. Rules
+  (`preflight.make_object_name`, checked against a real server by
+  `tests/test_migrate_preflight_realpg.py`): `PRIMARY KEY` is `<table>_pkey`;
+  `UNIQUE` is `<table>_<col>_key` (`<table>_<c1>_<c2>_key` for a column list); foreign keys
+  end `_fkey`; `CHECK` is `<table>_<col>_check` when its expression mentions exactly one
+  distinct column of the table, else `<table>_check`. A taken name gets a number on the label
+  (`_check1`). When the parts do not fit in 63 bytes the longer of table/column part loses
+  characters first and the suffix is never cut. A name that cannot be derived (a `CHECK`
+  added by `ALTER TABLE`, `EXCLUDE`, an expression in `UNIQUE`) is a *wildcard* creator: every
+  constraint of that table named by another entry is weak.
+* **Blind spots.** A `CREATE`/`ALTER`/`DROP` statement that contains a quoted identifier is
+  skipped (the name is blanked by masking, never guessed), and `CREATE TABLE ... (LIKE x
+  INCLUDING ...)` copies constraints and indexes that no entry records. An entry with either is
+  never `present` (`unknown`, "never baselinable"); a missing effect is still reported as
+  `absent`/`partial`. Not covered: DDL inside `DO` blocks (see the `DO` rule below).
 
 Two further refusals of `present`, both reported as `unknown` with the reason in the report:
 
@@ -288,10 +317,14 @@ Two further refusals of `present`, both reported as `unknown` with the reason in
 **`present` means the detectable effects exist. It does not mean every statement ran.** Each entry
 reports `unverified_data_statements` (INSERT/UPDATE/DELETE/`DO`/SELECT statements the catalogue
 cannot see) and `do_blocks`. `baseline-record` refuses an entry whose `unverified_data_statements`
-is above zero unless the operator passes `--ack-unverified` listing exactly those ids. The
+is above zero, **or that was never parsed** (`unparsed`: a group of parts, a file over 8 MiB, a
+missing or unreadable file, so its data statements were never counted; for example
+`seed_career_pilot` and `seed_career_context_items_v1_parts`), unless the operator passes
+`--ack-unverified` listing exactly those ids (each once: a repeated id is refused). Statements
+that start with `WITH` count as data statements (data-modifying CTEs). The
 workflow has no such input (its ten-input limit is used) and never passes the flag, so **an entry
 with unverified data statements cannot be baselined from the workflow**; that includes every
-ordinary seed. Baseline those from a trusted machine with `baseline-record ... --ack-unverified`
+ordinary seed and every unparsed entry. Baseline those from a trusted machine with `baseline-record ... --ack-unverified`
 or the offline `baseline` commands after checking the data by hand.
 
 **Public logs and artifacts (decision).** This repository is public, so workflow logs and artifacts
@@ -339,6 +372,11 @@ the source of truth.
    - `operator`: who is recording this; `approval_ref`: where it was approved;
    - `confirm_baseline`: exactly `BASELINE LEDGER ONLY`;
    - `preflight_sha`: the value from step 1.
+   `operator` and `approval_ref` are one line of 1-200 characters with no control character
+   (whitespace around them is trimmed), enforced by the CLI and, identically, by the
+   `baseline-validate` shell step. When `GITHUB_ACTIONS=true` a refusal prints **counts only**
+   ("N of M requested id(s) are not proven present"), never entry names or verdicts: the log is
+   public. Run the preflight locally for the detail; non-CI runs keep the per-entry message.
    A first job, `baseline-validate`, checks these inputs with no environment and no secret, so a
    malformed request fails before any reviewer is asked to approve the `production-db` job. That
    job takes the advisory lock **before** it runs the preflight (so the evidence cannot change
