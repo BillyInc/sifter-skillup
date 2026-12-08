@@ -73,11 +73,24 @@ class SqlLedger:
         )
 
     def record_baseline(
-        self, entry_id: str, checksum: str, *, operator: str, preflight_sha256: str
+        self,
+        entry_id: str,
+        checksum: str,
+        *,
+        operator: str,
+        preflight_sha256: str,
+        approval_ref: str | None = None,
     ) -> None:
         self._ex.execute(
             f"INSERT INTO {self._table} "
-            "(id, checksum, kind, operator, preflight_sha256, runner_version) "
-            "VALUES (%s, %s, 'baseline', %s, %s, %s)",
-            (entry_id, checksum, operator, preflight_sha256, RUNNER_VERSION),
+            "(id, checksum, kind, operator, preflight_sha256, approval_ref, runner_version) "
+            "VALUES (%s, %s, 'baseline', %s, %s, %s, %s)",
+            (
+                entry_id,
+                checksum,
+                operator,
+                preflight_sha256,
+                approval_ref,
+                RUNNER_VERSION,
+            ),
         )

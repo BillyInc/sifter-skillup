@@ -1451,13 +1451,25 @@ One-time owner setup:
 2. In that environment add the secret **`DATABASE_URL`**: a Supabase Session pooler (5432) or direct
    connection string (GitHub runners are IPv4-only; never the transaction pooler on 6543). It is
    exposed only to the step that runs the runner, as `MIGRATE_DATABASE_URL`, and never printed.
-3. Record a baseline of what production already has (README, "Onboarding an existing database").
-   Until then `apply` refuses because the ledger is missing/empty. `migration_career_v2` is
-   recorded with `baseline --reason ...`; see README "Fresh database or rebuilt taxonomy".
+3. Record a baseline of what production already has (README, "Preflight and baseline"): run the
+   workflow with `mode = preflight`, review the per-entry verdicts, then `mode = baseline` for the
+   entries proven `present`. Until then `apply` refuses because the ledger is missing/empty.
+   `migration_career_v2` is recorded only if its preflight verdict is `present`; see README
+   "Fresh database or rebuilt taxonomy" for the offline path.
 
 Running it: Actions > Migrations > Run workflow (on `main`).
 
 - `mode = status`: read-only ledger and plan.
+- `mode = preflight`: read-only. For every manifest entry, checks by catalog queries whether its
+  effects already exist and reports `present | absent | partial | unknown`. Uploads the
+  `migrate-preflight` artifact (names and booleans only) and prints `preflight-sha:`. Writes nothing.
+- `mode = baseline`: writes **ledger rows only**; never runs migration SQL. Needs `baseline_ids`
+  (explicit, comma separated, no `all`), `operator`, `approval_ref`, `confirm_baseline` =
+  `BASELINE LEDGER ONLY` and the `preflight_sha` of the preflight you reviewed. It re-runs the
+  preflight and refuses on a hash mismatch or any id that is not `present`.
+- Order for an existing database: preflight, review, baseline the named entries, status (only the
+  three 2026-11-27 migrations should be pending, plus any entry the catalogue cannot prove: see the
+  README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.
 - `mode = apply`, `confirm_apply` unticked: dry run. Read it, then copy the `plan-sha:` line.
 - `mode = apply`, `confirm_apply` ticked **and** `plan_sha` filled in: runs the pending
   `schema`/`seed` entries in order and stops at the first error. It refuses if the plan changed

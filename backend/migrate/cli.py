@@ -1,8 +1,10 @@
 """``python -m migrate plan|lint|verify-manifest|checksums|baseline`` never touch a database.
 
-``status``, ``apply`` and ``import-baseline`` do, through ``executor.connect_from_env``
-(URL only from the environment). ``apply`` and ``import-baseline`` are dry runs unless
-``--apply`` is passed.
+``status``, ``preflight``, ``apply``, ``import-baseline`` and ``baseline-record`` do, through
+``executor.connect_from_env`` (URL only from the environment). ``preflight`` and ``status``
+are read-only (``BEGIN READ ONLY``); ``apply`` and ``import-baseline`` are dry runs unless
+``--apply`` is passed; ``baseline-record`` writes ledger rows only (never migration SQL) and
+only for entries a fresh preflight proves ``present``.
 """
 
 from __future__ import annotations
@@ -19,7 +21,20 @@ from . import executor as ex_mod
 from . import lint as lint_mod
 from . import manifest as mf
 from . import plan as plan_mod
-from .ledger import BaselineError, InMemoryLedger, build_baseline, load_applied_json
+from . import preflight as pf_mod
+from .ledger import (
+    BaselineError,
+    InMemoryLedger,
+    baseline_rows,
+    build_baseline,
+    load_applied_json,
+)
+
+# Typed by the operator in the workflow's `confirm_baseline` input; checked here as well as in
+# the workflow shell, so the CLI cannot be driven without it.
+BASELINE_CONFIRM_PHRASE = "BASELINE LEDGER ONLY"
+_ENTRY_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
+_FREE_TEXT = re.compile(r"[^\x00-\x1f\x7f]{1,200}\Z")
 
 
 def _load(args: argparse.Namespace) -> tuple[mf.Manifest, Path]:
@@ -104,6 +119,31 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return 2 if plan.has_drift else 0
 
 
+def _require_present_if_structured(
+    preflight_file: Path, entry_ids: Sequence[str]
+) -> None:
+    """A ``migrate-preflight/1`` file only baselines entries whose verdict is ``present``.
+
+    Older free-form preflight JSON is still accepted (it carries no verdicts to check).
+    """
+    try:
+        document = json.loads(preflight_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return  # build_baseline reports an unreadable file
+    if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
+        return
+    verdicts = {e.get("id"): e.get("verdict") for e in document.get("entries", [])}
+    bad = [
+        f"{i} ({verdicts.get(i, 'not in the preflight')})"
+        for i in dict.fromkeys(entry_ids)
+        if verdicts.get(i) != pf_mod.PRESENT
+    ]
+    if bad:
+        raise BaselineError(
+            "the preflight does not prove these entries present: " + ", ".join(bad)
+        )
+
+
 def cmd_baseline(args: argparse.Namespace) -> int:
     manifest, root = _load(args)
     out = Path(args.out)
@@ -111,6 +151,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 1
     try:
+        _require_present_if_structured(Path(args.preflight), args.entries)
         rows = build_baseline(
             manifest,
             root,
@@ -281,44 +322,206 @@ def cmd_import_baseline(args: argparse.Namespace, connect: Connect) -> int:
     if not args.apply:
         print(f"DRY RUN: would record {len(rows)} baseline row(s): {', '.join(rows)}")
         return 0
-    from .sqlledger import SqlLedger
-
     try:
         executor = connect()
     except ex_mod.ExecutorError as exc:
         print(_connect_failure_text(exc), file=sys.stderr)
         return 1
     try:
-        if not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
-            print("another migration run holds the advisory lock", file=sys.stderr)
-            return 1
-        ledger = SqlLedger(executor, args.schema)
-        if not ledger.exists():
-            apply_mod.bootstrap_ledger(executor, args.schema)
-        existing = ledger.applied()
-        executor.begin()
-        try:
-            for entry_id, meta in rows.items():
-                if entry_id in existing:
-                    raise ValueError(f"{entry_id} is already in the ledger")
-                ledger.record_baseline(
-                    entry_id,
-                    applied_by[entry_id],
-                    operator=meta.get("operator", ""),
-                    preflight_sha256=meta.get("preflight_sha256", ""),
-                )
-            executor.commit()
-        except Exception as exc:  # noqa: BLE001
-            executor.rollback()
-            print(f"baseline import rolled back: {exc}", file=sys.stderr)
-            return 1
-        executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
+        _write_baseline_rows(
+            executor,
+            args.schema,
+            [
+                {
+                    "id": entry_id,
+                    "checksum": applied_by[entry_id],
+                    "operator": meta.get("operator", ""),
+                    "preflight_sha256": meta.get("preflight_sha256", ""),
+                }
+                for entry_id, meta in rows.items()
+            ],
+            "baseline import",
+        )
+    except _WriteFailed as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     except ex_mod.ExecutorError as exc:
         print(f"baseline import failed: {exc}", file=sys.stderr)
         return 1
     finally:
         executor.close()
     print(f"recorded {len(rows)} baseline row(s)")
+    return 0
+
+
+class _WriteFailed(Exception):
+    """A ledger write was refused or rolled back (the message is safe to print)."""
+
+
+def _write_baseline_rows(
+    executor: ex_mod.Executor, schema: str, rows: Sequence[dict], label: str
+) -> None:
+    """Record baseline rows (and nothing else) in one transaction.
+
+    The ledger table is created by the runner's own ``bootstrap_ledger`` if it is missing;
+    no migration SQL runs and ``--empty-database`` is not involved. An id already in the
+    ledger rolls the whole write back.
+    """
+    from .sqlledger import SqlLedger
+
+    if not executor.try_advisory_lock(ex_mod.ADVISORY_LOCK_KEY):
+        raise _WriteFailed("another migration run holds the advisory lock")
+    ledger = SqlLedger(executor, schema)
+    if not ledger.exists():
+        apply_mod.bootstrap_ledger(executor, schema)
+    existing = ledger.applied()
+    executor.begin()
+    try:
+        for row in rows:
+            if row["id"] in existing:
+                raise ValueError(f"{row['id']} is already in the ledger")
+            ledger.record_baseline(
+                row["id"],
+                row["checksum"],
+                operator=row["operator"],
+                preflight_sha256=row["preflight_sha256"],
+                approval_ref=row.get("approval_ref"),
+            )
+        executor.commit()
+    except Exception as exc:  # noqa: BLE001
+        executor.rollback()
+        raise _WriteFailed(f"{label} rolled back: {exc}") from None
+    executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
+
+
+def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
+    manifest, root = _load(args)
+    out = Path(args.out) if args.out else None
+    if out is not None and out.exists():
+        print(f"refusing to overwrite {out}", file=sys.stderr)
+        return 1
+    try:
+        executor = connect()
+    except ex_mod.ExecutorError as exc:
+        print(_connect_failure_text(exc), file=sys.stderr)
+        return 1
+    try:
+        report = pf_mod.run_preflight(manifest, root, executor, args.schema)
+    except ex_mod.ExecutorError as exc:
+        print(f"preflight failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        executor.close()
+    if out is not None:
+        out.write_text(report.text, encoding="utf-8")
+        print(f"wrote {out}", file=sys.stderr)
+    print(pf_mod.format_table(report))
+    print(f"preflight-sha: {report.sha256}")
+    return 0
+
+
+def parse_baseline_ids(raw: str) -> list[str]:
+    """Comma-separated explicit entry ids. No ``all``, no wildcard, no empty items."""
+    if not raw or not raw.strip():
+        raise BaselineError("baseline_ids is required: name each entry explicitly")
+    items = [part.strip() for part in raw.split(",")]
+    for item in items:
+        if not item:
+            raise BaselineError("baseline_ids has an empty item")
+        if item.lower() in ("all", "*") or any(c in item for c in "*?[]%"):
+            raise BaselineError("no 'all' and no wildcard: name each entry explicitly")
+        if not _ENTRY_ID.match(item):
+            raise BaselineError(
+                "baseline_ids may hold only letters, digits, _ . - (comma separated)"
+            )
+    return list(dict.fromkeys(items))
+
+
+def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
+    manifest, root = _load(args)
+    try:
+        if args.confirm != BASELINE_CONFIRM_PHRASE:
+            raise BaselineError(
+                f"confirm_baseline must equal the fixed phrase '{BASELINE_CONFIRM_PHRASE}'"
+            )
+        ids = parse_baseline_ids(args.ids)
+        operator = (args.operator or "").strip()
+        approval_ref = (args.approval_ref or "").strip()
+        if not _FREE_TEXT.match(operator):
+            raise BaselineError(
+                "operator is required (one line, at most 200 characters)"
+            )
+        if not _FREE_TEXT.match(approval_ref):
+            raise BaselineError(
+                "approval_ref is required (one line, at most 200 characters)"
+            )
+        if not re.fullmatch(r"[0-9a-f]{64}", args.preflight_sha or ""):
+            raise BaselineError("preflight_sha must be 64 lowercase hex characters")
+    except BaselineError as exc:
+        print(f"baseline refused: {exc}", file=sys.stderr)
+        return 1
+    errors = [i for i in mf.validate(manifest, root) if i.severity == "error"]
+    if errors:
+        print(
+            f"baseline refused: the manifest has {len(errors)} error(s)",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        executor = connect()
+    except ex_mod.ExecutorError as exc:
+        print(_connect_failure_text(exc), file=sys.stderr)
+        return 1
+    try:
+        # The evidence is re-derived now, in a read-only transaction that ends before any write.
+        report = pf_mod.run_preflight(manifest, root, executor, args.schema)
+        if report.sha256 != args.preflight_sha:
+            print(
+                "baseline refused: the preflight run now does not hash to the preflight_sha "
+                "given (the database or the checkout changed since it was reviewed); "
+                "run preflight again, review it and use its new sha",
+                file=sys.stderr,
+            )
+            return 1
+        verdicts, reasons = report.verdicts(), report.reasons()
+        refused = [
+            f"{i}: {verdicts.get(i, 'not covered by the preflight')}"
+            + (f" ({reasons[i]})" if i in reasons else "")
+            for i in ids
+            if verdicts.get(i) != pf_mod.PRESENT
+        ]
+        if refused:
+            print(
+                "baseline refused: only entries the preflight proves 'present' can be "
+                "baselined; nothing was recorded.\n  " + "\n  ".join(refused),
+                file=sys.stderr,
+            )
+            return 1
+        kinds = {e.id: e.kind for e in manifest.entries}
+        rows: list[dict] = []
+        for entry_id in ids:
+            reason = (
+                f"preflight verdict present; approval {approval_ref}"
+                if kinds.get(entry_id) == "rebuild"
+                else None
+            )
+            (row,) = baseline_rows(
+                manifest, root, [entry_id], args.preflight_sha, operator, reason=reason
+            )
+            rows.append({**row, "approval_ref": approval_ref})
+        _write_baseline_rows(executor, args.schema, rows, "baseline")
+    except BaselineError as exc:
+        print(f"baseline refused: {exc}", file=sys.stderr)
+        return 1
+    except _WriteFailed as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    except ex_mod.ExecutorError as exc:
+        print(f"baseline failed: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        executor.close()
+    print(f"recorded {len(rows)} baseline row(s): {', '.join(ids)}")
     return 0
 
 
@@ -475,6 +678,33 @@ def build_parser() -> argparse.ArgumentParser:
     imp.add_argument("--apply", action="store_true")
     imp.add_argument("--schema", default="skillup_dev")
     imp.set_defaults(func=cmd_import_baseline, db=True)
+
+    pre = sub.add_parser(
+        "preflight",
+        help=f"read-only: do each entry's effects already exist? {db_note}",
+    )
+    pre.add_argument("--schema", default="skillup_dev")
+    pre.add_argument(
+        "--out",
+        metavar="FILE",
+        help="write the canonical JSON report here (no secrets)",
+    )
+    pre.set_defaults(func=cmd_preflight, db=True)
+
+    rec = sub.add_parser(
+        "baseline-record",
+        help="re-run the preflight and record ledger baseline rows (only) for entries it "
+        f"proves present; {db_note}",
+    )
+    rec.add_argument(
+        "--ids", required=True, help="comma-separated entry ids (no wildcard)"
+    )
+    rec.add_argument("--operator", required=True)
+    rec.add_argument("--approval-ref", required=True)
+    rec.add_argument("--preflight-sha", required=True)
+    rec.add_argument("--confirm", required=True)
+    rec.add_argument("--schema", default="skillup_dev")
+    rec.set_defaults(func=cmd_baseline_record, db=True)
 
     checksums = sub.add_parser(
         "checksums", help="print the checksum of every manifest entry"

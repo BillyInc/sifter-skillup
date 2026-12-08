@@ -3,8 +3,9 @@
 The order of the `backend/migration_*.sql` and seed files is an explicit manifest
 (`manifest.toml`), and a runner can apply the missing ones and record them in a ledger.
 `plan`, `lint`, `verify-manifest`, `checksums` and `baseline` never connect to a database;
-`status`, `apply` and `import-baseline` do (URL from `MIGRATE_DATABASE_URL` only), and
-`apply`/`import-baseline` are dry runs unless `--apply` is passed.
+`status`, `preflight`, `apply`, `import-baseline` and `baseline-record` do (URL from
+`MIGRATE_DATABASE_URL` only). `status` and `preflight` are read-only; `apply`/`import-baseline`
+are dry runs unless `--apply` is passed; `baseline-record` writes ledger rows only.
 
 ## Phases
 
@@ -158,6 +159,8 @@ sqlite-backed fake behind the `Executor` seam (`executor.py`).
 |---|---|
 | `status` | read-only (`BEGIN READ ONLY`): is the ledger there, how many rows, and the plan against it |
 | `apply` | dry run by default (reads the ledger read-only, prints what would run). `--apply` executes |
+| `preflight [--out FILE]` | read-only (`BEGIN READ ONLY`, and it refuses unless the server confirms `transaction_read_only = on`): for every manifest entry and single-file unordered file, checks by `pg_catalog` SELECTs and `count(*)` whether its detectable effects exist; prints a verdict table and `preflight-sha:` (see "Preflight and baseline") |
+| `baseline-record --ids A,B --operator N --approval-ref R --preflight-sha SHA --confirm PHRASE` | re-runs the preflight read-only, refuses unless its hash equals `--preflight-sha` and every id is `present`, then writes `baseline` ledger rows (creating the ledger table if missing) and nothing else |
 | `import-baseline FILE` | dry run by default; `--apply` records the `baseline` rows from a `baseline` command file into the ledger. The file is hand-editable, so every row is re-checked against the manifest first: checksum must equal the files now, a `rebuild` entry is accepted **only** if its `operator` text carries the `(rebuild baseline reason: <reason>)` marker that `baseline --reason` writes (it is still never run), an operator and a 64-hex `preflight_sha256` are required |
 
 `apply --apply` rules (each has a test in `tests/test_migrate_apply.py`):
@@ -236,14 +239,93 @@ The runner therefore applies all 35 parts in one transaction:
 If the database ever cannot hold this in one transaction, split the manifest entry into several
 group entries (one ledger row each) rather than running parts outside the runner.
 
-### Onboarding an existing database (production)
+### Preflight and baseline (recording what production already has)
 
-1. `status` (needs `MIGRATE_DATABASE_URL`): ledger will show MISSING.
-2. Run the read-only preflight, save its JSON, then
-   `python -m backend.migrate baseline --preflight FILE --entries ID ... --operator NAME --out baseline.json`
-   naming only entries the preflight proves are applied.
-3. `import-baseline baseline.json` (dry run), then `--apply`.
-4. `status` again: applied entries show as baseline; pending ones would run.
+Production was partly applied by hand, so `status` shows `ledger: MISSING`. Nothing may be applied
+until the ledger records what already exists, and that record must come from evidence, not from
+file names or memory. `preflight` produces the evidence; `baseline-record` accepts only what it
+proves. **The runner takes no backup; none of these steps makes one.**
+
+**What `preflight` checks.** It reads each entry's SQL (comments, strings, `$$` bodies and `DO`
+blocks are blanked first) and derives the objects the entry creates: tables, columns
+(`ADD COLUMN`), views, functions, policies, indexes, constraints and triggers. It adds the
+manifest's `verify_rows` floors for seeds. Each is looked up in `pg_catalog` (not
+`information_schema`, so privileges do not hide objects) or counted with `count(*)`. Only
+`SELECT`/`SHOW` run, in one read-only transaction that is always rolled back.
+
+| verdict | meaning |
+|---|---|
+| `present` | every detectable effect exists and at least one is *strong* evidence |
+| `absent` | no strong effect exists |
+| `partial` | some effects exist, some do not, or a seed table has rows but fewer than its floor |
+| `unknown` | nothing detectable (data-only SQL, effects only inside `DO` blocks), a check could not run, or only weak evidence |
+
+Evidence rules, which only ever make a verdict less optimistic: an object created by more than
+one entry, a `CREATE OR REPLACE` view and any function are *weak* (they must exist but prove
+nothing alone, because the catalogue cannot compare a definition or body); an object whose last
+operation anywhere in the ordered manifest is a `DROP`/`RENAME` is not expected; files over 8 MiB
+and part groups are not parsed (only their `verify_rows` count).
+
+**`present` means the detectable effects exist. It does not mean every statement ran.** Each entry
+reports `unverified_data_statements` (INSERT/UPDATE/DELETE/`DO`/SELECT statements the catalogue
+cannot see). Read that number before baselining a schema entry that also changes data.
+
+**The report** (`migrate-preflight.json`, canonical JSON, uploaded as the `migrate-preflight`
+workflow artifact for 14 days) holds ids, object names, strength, a yes/no/partial/unknown result and,
+for seeds, the manifest's floor with `meets_floor`/`nonempty` booleans. It holds no row data, no
+exact row counts, no connection details and no timestamp, so two preflights of an unchanged
+database on the same commit hash identically. `preflight-sha` is the SHA-256 of that file.
+
+**Entries the catalogue can never prove** (no strong effect; as of this change): `migration_subject_catalog`,
+`migration_school_faculty_filter_2026-09-09`, `migration_programme_domain_review_corrections_2026-09-18`,
+`migration_programme_curriculum_contract_general_2026-09-18`,
+`migration_sociology_giddens_ideas_theme_2026-10-22`, `migration_domain_student_orientation_2026-09-18`,
+`migration_sociology_theme_resource_repair_2026-10-23`, `migration_guidance_all_programmes_2026-09-12`,
+`migration_d078_role_route_visibility_2026-10-15`, `migration_avatars_bucket_2026-11-19`, and the
+three 2026-11-27 migrations (`migration_hard_delete_fk`, `migration_hard_delete_fk_validate`,
+`migration_dm_messages_service_write_only`). They are always `unknown`, the workflow refuses to
+baseline them, and `status` keeps them pending. For the three 2026-11-27 migrations that is
+correct (they are new). For the others the owner decides: if the file is idempotent, a reviewed
+dry-run `apply` re-runs it safely; otherwise verify by hand and use the offline `baseline` +
+`import-baseline` commands (below), which are a deliberate human declaration, not workflow evidence.
+Sparse checkouts, a changed manifest or a new migration change this list: `preflight` output is
+the source of truth.
+
+#### Operator procedure (Actions > Migrations > Run workflow, on `main`)
+
+1. **Preflight.** `mode = preflight`. Approve the `production-db` deployment. Open the run
+   summary, copy `preflight-sha`, and download the `migrate-preflight` artifact.
+2. **Review the verdicts.** Per entry: `present` entries are baseline candidates; `absent` ones
+   must run; `partial` ones need a human decision (do not baseline; finish or repair by hand);
+   `unknown` ones cannot be baselined by the workflow (above).
+3. **Baseline the named entries.** `mode = baseline` with:
+   - `baseline_ids`: the entry ids, comma separated (letters, digits, `_ . -`). No `all`, no
+     wildcard. An unordered file is named by its path (e.g. `migration_admission_intelligence.sql`);
+     `migration_career_v2` is accepted only if its verdict is `present`, and is recorded with the
+     reason "preflight verdict present; approval <approval_ref>". It never becomes runnable.
+   - `operator`: who is recording this; `approval_ref`: where it was approved;
+   - `confirm_baseline`: exactly `BASELINE LEDGER ONLY`;
+   - `preflight_sha`: the value from step 1.
+   The job re-runs the preflight read-only, **refuses if its hash differs** from `preflight_sha`
+   (the database or the checkout changed since you reviewed it) or if **any** named id is not
+   `present` (nothing is recorded then), and otherwise writes one `baseline` row per id with the
+   operator, `approval_ref` and `preflight_sha256`, in a single transaction. If the ledger table
+   does not exist it is created by the runner's own bootstrap (`ledger.sql`) first. No migration
+   SQL runs, `--empty-database` is never used, and an id already in the ledger rolls everything back.
+4. **Status.** `mode = status`. Baselined entries show as applied (baseline). Expect the three
+   2026-11-27 migrations (`migration_hard_delete_fk_2026-11-27`,
+   `migration_hard_delete_fk_validate_2026-11-27`, `migration_dm_messages_service_write_only_2026-11-27`)
+   to be pending; any other pending entry is one the preflight did not prove (see the list above) and
+   needs a decision before an apply.
+5. **Back up.** Take your own backup (dashboard backup or `pg_dump`). The runner and this workflow take none.
+6. **Dry run.** `mode = apply`, `confirm_apply` unticked. Read the output and copy `plan-sha:`.
+7. **Apply.** `mode = apply`, `confirm_apply` ticked, `plan_sha` filled in (and `approve_ids` with
+   `approval_ref` only for entries a human reviewed). It refuses if the plan changed since step 6.
+
+The offline commands remain for a trusted machine: `baseline --preflight FILE --entries ID ...
+--operator NAME --out baseline.json` then `import-baseline baseline.json` (dry run) and `--apply`.
+When `FILE` is a `migrate-preflight/1` report, `baseline` also refuses any id that is not `present`;
+a free-form preflight file is still accepted (it has no verdicts to check) and only its hash is recorded.
 
 ## Student features and analytics (section D of the manifest)
 
@@ -304,7 +386,8 @@ be approved blind or after a later PR added an entry. The workflow does the same
 `migration_admission_intelligence.sql`. Onboarding an existing production database, in this order
 (all `python -m migrate ...` commands run from `backend/`, e.g. `uv run python -m migrate ...`):
 
-1. Take your own backup and save a read-only preflight result as `PREFLIGHT.json`.
+1. Take your own backup and save a read-only preflight result as `PREFLIGHT.json` (the `migrate-preflight`
+   artifact, or `python -m backend.migrate preflight --out PREFLIGHT.json`).
 2. Record everything the database already has. Name each entry (no wildcard):
    `baseline --preflight PREFLIGHT.json --entries <id> ... --operator NAME --out baseline.json`.
    Include `migration_career_v2` **with** `--reason "<why the database already has it>"`, and
@@ -368,7 +451,7 @@ rebuild is not reported as "applied out of order".
    direct connection string. GitHub runners are IPv4-only, so the direct `db.<ref>.supabase.co`
    host may not be reachable. Never the transaction pooler (port 6543): it can split `BEGIN` and
    `COMMIT` across connections and breaks the advisory lock.
-3. Record the baseline (see "Onboarding an existing database"). `import-baseline` is not a
-   workflow job: run it once from a trusted machine with `MIGRATE_DATABASE_URL` set, dry run first.
+3. Record the baseline (see "Preflight and baseline"): run the workflow in `preflight` mode, review,
+   then `baseline` mode. `import-baseline` is still not a workflow job; it is the offline path.
 4. Do not upload database dumps or snapshots as GitHub artifacts: this repository is public.
    The runner takes **no** backup; back up the affected tables before approving a replacement seed.
