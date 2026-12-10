@@ -81,3 +81,27 @@ export class RateLimitedError extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+
+/** Shown while a guest cooldown is running. */
+export const GUEST_THROTTLED_TEXT =
+  "Too many people are starting guest sessions right now. Wait a moment, then try again. You can also sign in with email.";
+/** Replaces the throttled text, and is announced once, when the cooldown ends. */
+export const GUEST_READY_TEXT = "You can try again now.";
+
+/**
+ * Cooldown (whole seconds) for a failed guest attempt, or undefined when the
+ * failure is not a throttle. Accepts the RateLimitedError the native provider
+ * throws and a raw 429 ApiError, which is what the web provider lets through.
+ * `consecutive` is the run of 429s so far (1 for the first).
+ */
+export function guestCooldownSeconds(error: unknown, consecutive = 1): number | undefined {
+  if (error instanceof RateLimitedError) return error.retryAfterSeconds;
+  const e = error as { status?: unknown; retryAfterSeconds?: unknown } | null;
+  if (e && typeof e === 'object' && e.status === 429) {
+    return resolveRetryDelaySeconds(
+      Number.isFinite(e.retryAfterSeconds) ? (e.retryAfterSeconds as number) : undefined,
+      consecutive,
+    );
+  }
+  return undefined;
+}

@@ -139,6 +139,17 @@ export function AuthAlert({ message }: { message?: string }) {
   return <p ref={ref} className="error" role="alert">{message}</p>;
 }
 
+/**
+ * A disabled control can drop keyboard focus. Put it back on `element`, but
+ * only if focus is on it or has fallen to the page body, so focus the user
+ * moved elsewhere (a field, a link) is never taken.
+ */
+export function restoreFocusIfLost(element: HTMLElement | null) {
+  if (!element || typeof document === "undefined") return;
+  const active = document.activeElement;
+  if (!active || active === document.body || active === element) element.focus();
+}
+
 /** Visually hidden polite status text, so loading and disabled states are announced. */
 export function BusyStatus({ message }: { message: string }) {
   return <p className="sr-only" role="status">{message}</p>;

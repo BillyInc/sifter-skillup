@@ -30,7 +30,11 @@ describe("web sign-in accessibility wiring", () => {
     expect(form).not.toMatch(/role="status" aria-live/);
     expect(form).toContain("flushSync(commit)");
     expect(app).toContain("reportFailure(() => setErrors(next), next,");
-    expect((app.match(/<FormAnnouncer announcement=\{announcement\} \/>/g) ?? []).length).toBe(3);
+    // One announcer per submit form (login, signup, forgot) plus the Welcome guest
+    // cooldown, which announces the throttle and its end through the same region.
+    expect((app.match(/<FormAnnouncer announcement=\{announcement\} \/>/g) ?? []).length).toBe(4);
+    const welcome = app.slice(app.indexOf("function Welcome("), app.indexOf("function Login("));
+    expect(welcome).toContain("<FormAnnouncer announcement={announcement} />");
     expect(form).toContain("scrollIntoView");
     expect((app.match(/<form [^>]*noValidate/g) ?? []).length).toBe(3);
     expect(app).toContain("aria-busy={busy || undefined}");

@@ -173,11 +173,13 @@ interface ButtonProps {
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Ref to the pressable, so a caller can restore focus to it. */
+  buttonRef?: React.Ref<any>;
 }
 
 export function SifterButton({
   label, onPress, variant = 'primary', color,
-  loading, disabled, icon, size = 'md', fullWidth = true, style,
+  loading, disabled, icon, size = 'md', fullWidth = true, style, buttonRef,
 }: ButtonProps) {
   const { colors } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
@@ -212,6 +214,7 @@ export function SifterButton({
       style,
     ]}>
       <TouchableOpacity
+        ref={buttonRef}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: Boolean(loading || disabled) }}

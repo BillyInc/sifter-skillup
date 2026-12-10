@@ -5,6 +5,8 @@ import {
   RETRY_AFTER_MIN_SECONDS,
   RETRY_AFTER_DEFAULT_SECONDS,
   RateLimitedError,
+  guestCooldownSeconds,
+  GUEST_READY_TEXT,
 } from '../src/lib/rateLimit';
 
 describe('parseRetryAfter', () => {
@@ -68,5 +70,36 @@ describe('RateLimitedError', () => {
   it('pluralises seconds in its default message', () => {
     expect(new RateLimitedError(1).message).toContain('in 1 second.');
     expect(new RateLimitedError(30).message).toContain('in 30 seconds.');
+  });
+});
+
+describe('guestCooldownSeconds', () => {
+  const api429 = (retryAfterSeconds?: number) => Object.assign(new Error('x'), { status: 429, retryAfterSeconds });
+  it('passes a RateLimitedError through unchanged', () => {
+    expect(guestCooldownSeconds(new RateLimitedError(42))).toBe(42);
+  });
+  it('bounds a raw 429 ApiError like the native provider does', () => {
+    expect(guestCooldownSeconds(api429(30))).toBe(30);
+    expect(guestCooldownSeconds(api429(0))).toBe(RETRY_AFTER_MIN_SECONDS);
+    expect(guestCooldownSeconds(api429(99999))).toBe(RETRY_AFTER_MAX_SECONDS);
+  });
+  it('doubles the default wait for consecutive 429s without a hint', () => {
+    expect(guestCooldownSeconds(api429(), 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
+    expect(guestCooldownSeconds(api429(), 2)).toBe(RETRY_AFTER_DEFAULT_SECONDS * 2);
+  });
+  it('is undefined for anything that is not a throttle', () => {
+    expect(guestCooldownSeconds(new Error('x'))).toBeUndefined();
+    expect(guestCooldownSeconds(Object.assign(new Error('x'), { status: 500 }))).toBeUndefined();
+    expect(guestCooldownSeconds(null)).toBeUndefined();
+    expect(guestCooldownSeconds('429')).toBeUndefined();
+  });
+  it('treats a non-finite retryAfterSeconds as no hint, never a NaN cooldown', () => {
+    expect(guestCooldownSeconds(api429(NaN), 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
+    expect(guestCooldownSeconds(api429(NaN), 2)).toBe(RETRY_AFTER_DEFAULT_SECONDS * 2);
+    expect(guestCooldownSeconds(api429(Infinity), 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
+    expect(Number.isNaN(guestCooldownSeconds(api429(NaN)))).toBe(false);
+  });
+  it('keeps the ready text neutral', () => {
+    expect(GUEST_READY_TEXT).toBe('You can try again now.');
   });
 });
