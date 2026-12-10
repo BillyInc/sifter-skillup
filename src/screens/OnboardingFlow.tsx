@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, Text, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 
@@ -182,6 +182,33 @@ function needsAdmissionResolution(profile: StartingPointProfile): boolean {
   return !(programme && school);
 }
 
+/**
+ * Draft "persona key": the value stored in the onboarding draft's `choice`
+ * and used by AccountTypeGate to decide whether a saved draft belongs to the
+ * stage being (re)selected.
+ *
+ * SS1 and SS2 share userType "senior_secondary", so they are told apart by
+ * ssClass and stored as "ss1_secondary" / "ss2_secondary" (the chooser's own
+ * keys). Every other stage keeps its userType ("ss3_secondary", "jamb",
+ * "student"), which already equals the chooser key.
+ *
+ * Returns undefined when the stage cannot be determined (e.g. a legacy
+ * "senior_secondary" draft with no usable ssClass); callers must then treat
+ * the draft as not resumable instead of guessing a stage.
+ */
+export function onboardingDraftChoiceKey(
+  profile: Partial<StartingPointProfile> | null | undefined,
+  fallbackUserType?: string,
+): string | undefined {
+  const userType = profile?.userType ?? fallbackUserType;
+  if (userType === "senior_secondary") {
+    if (profile?.ssClass === "ss1") return "ss1_secondary";
+    if (profile?.ssClass === "ss2") return "ss2_secondary";
+    return undefined;
+  }
+  return userType;
+}
+
 export default function OnboardingFlow({
   initialPersona,
   initialProfile,
@@ -205,18 +232,34 @@ export default function OnboardingFlow({
   const [schoolCodeOpen, setSchoolCodeOpen] = useState(Boolean(initialProfile?.schoolCode));
   const [schoolCodeBusy, setSchoolCodeBusy] = useState(false);
   const [schoolCodeMessage, setSchoolCodeMessage] = useState<string | null>(null);
-  const draftLoaded = useRef(false);
+  // State (not a ref) so the patch effect below runs once the draft has been
+  // read, writing the stage key and profile even when no draft existed.
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
       if (draft?.mode === "student") {
-        if (draft.step) setStep(draft.step);
+        if (!draft.studentProfile && draft.step) setStep(draft.step);
         if (draft.studentProfile) {
           const savedProfile = draft.studentProfile;
           const draftUserType = savedProfile.userType ?? initialPersona;
-          if (!initialPersona || draftUserType === initialPersona) {
+          // Same-stage rule: a saved draft is resumed only for the stage being
+          // opened (SS1 and SS2 are different stages). A different stage
+          // starts clean below.
+          const sameStage =
+            !initialPersona ||
+            (draftUserType === initialPersona &&
+              onboardingDraftChoiceKey(savedProfile, initialPersona) ===
+                onboardingDraftChoiceKey(
+                  { userType: initialPersona, ...(initialProfile ?? {}) },
+                  initialPersona,
+                ));
+          if (sameStage) {
+            // Step is restored only together with the same-stage profile, so a
+            // different stage never inherits another stage's step.
+            if (draft.step) setStep(draft.step);
             setSchoolCode(savedProfile.schoolCode ?? "");
             setSchoolCodeOpen(Boolean(savedProfile.schoolCode));
             setProfile((prev) => ({
@@ -233,7 +276,7 @@ export default function OnboardingFlow({
           }
         }
       }
-      draftLoaded.current = true;
+      setDraftLoaded(true);
     });
     return () => {
       active = false;
@@ -241,14 +284,18 @@ export default function OnboardingFlow({
   }, [initialPersona, initialProfile, user?.id]);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
+    // When the stage key cannot be determined (e.g. senior_secondary with no
+    // ssClass) do not write a choice: the patch merges, so the previous key is
+    // kept instead of replacing it with one that can never resume.
+    const stageKey = onboardingDraftChoiceKey(profile, initialPersona);
     patchOnboardingDraft(user?.id, {
       mode: "student",
-      choice: (profile.userType ?? initialPersona) as UserType,
+      ...(stageKey ? { choice: stageKey as UserType } : {}),
       step,
       studentProfile: profile,
     }).catch(() => {});
-  }, [initialPersona, profile, step, user?.id]);
+  }, [draftLoaded, initialPersona, profile, step, user?.id]);
 
   const patch = (p: Partial<StartingPointProfile>) =>
     setProfile((prev) => ({ ...prev, ...p }));
