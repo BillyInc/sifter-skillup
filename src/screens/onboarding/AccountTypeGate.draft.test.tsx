@@ -24,6 +24,7 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 // mockServer.get: when set, the draft GET resolves only when the test says so.
 const mockServer: { get: Promise<any> | null } = { get: null };
 const mockAuth: { id: string | null } = { id: "u1" };
+const mockParams: { restart?: string } = {};
 jest.mock("@/lib/api", () => ({
   request: jest.fn(async (_path: string, opts?: { method?: string }) =>
     !opts?.method && mockServer.get ? mockServer.get : null,
@@ -36,7 +37,7 @@ jest.mock("@/hooks/useAuth", () => ({
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: jest.fn() }),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
 jest.mock("@/screens/admin/EducatorOnboarding", () => () => null);
@@ -106,6 +107,13 @@ const STAGES = [
   { title: "Undergraduate Student", key: "student", userType: "student", ssClass: undefined, form: "ug" },
 ] as const;
 
+const SS1_DRAFT = {
+  mode: "student", choice: "ss1_secondary", step: 1, updatedAt: "2026-01-01T00:00:00.000Z",
+  studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
+};
+const puts = () =>
+  (jest.requireMock("@/lib/api").request as jest.Mock).mock.calls.filter(([, o]) => o?.method === "PUT");
+const lastPut = () => JSON.parse(puts().slice(-1)[0][1].body);
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const saved = () => JSON.parse(mockStore.get(KEY) ?? "null");
 const shownProfile = () => JSON.parse(screen.getByTestId("profile").props.children);
@@ -121,6 +129,8 @@ beforeEach(() => {
   mockStore.clear();
   mockServer.get = null;
   mockAuth.id = "u1";
+  delete mockParams.restart;
+  (jest.requireMock("@/lib/api").request as jest.Mock).mockClear();
 });
 
 describe.each(STAGES)("draft round-trip: $title", (stage) => {
@@ -225,7 +235,7 @@ const continueHandler = () => {
 };
 
 describe("Continue never waits on the network", () => {
-  it("opens the form while the draft GET is still pending, and saves the preset", async () => {
+  it("opens the form while the draft GET is still pending and does not overwrite", async () => {
     const gate = deferred<any>();
     mockServer.get = gate.promise;
     render(<AccountTypeGate />);
@@ -233,7 +243,81 @@ describe("Continue never waits on the network", () => {
     await pickAndContinue("SS1 Student");
     expect(screen.getByTestId("form").props.children).toBe("ss");
     expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss1" });
+    expect(mockStore.get(KEY)).toBeUndefined(); // no preset save before the draft is known
+    expect(puts()).toHaveLength(0);
+  });
+
+  it("slow GET + same-stage Continue keeps a LOCAL draft and shows it after the GET arrives", async () => {
+    mockStore.set(KEY, JSON.stringify(SS1_DRAFT));
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    expect(saved().studentProfile.preferredSchool).toBe("Probe School"); // untouched while pending
+    expect(puts()).toHaveLength(0);
+    await act(async () => { gate.resolve(null); await new Promise((r) => setTimeout(r, 0)); });
+    await flush();
+    expect(shownProfile()).toMatchObject({ ssClass: "ss1", ...FILLED });
+    expect(saved().studentProfile).toMatchObject(FILLED);
+    expect(lastPut().studentProfile).toMatchObject(FILLED);
+  });
+
+  it("slow GET + same-stage Continue keeps a SERVER-ONLY draft in the form and both stores", async () => {
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    expect(puts()).toHaveLength(0);
+    await act(async () => { gate.resolve(SS1_DRAFT); await new Promise((r) => setTimeout(r, 0)); });
+    await flush();
+    expect(screen.getByTestId("form").props.children).toBe("ss");
+    expect(shownProfile()).toMatchObject({ ssClass: "ss1", ...FILLED });
+    expect(saved().studentProfile).toMatchObject(FILLED);
     expect(saved().choice).toBe("ss1_secondary");
+    expect(lastPut().studentProfile).toMatchObject(FILLED);
+  });
+
+  it("slow GET with no draft at all: the flow writes the stage key and preset once the GET settles", async () => {
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    expect(mockStore.get(KEY)).toBeUndefined();
+    await act(async () => { gate.resolve(null); await new Promise((r) => setTimeout(r, 0)); });
+    await flush();
+    expect(saved().choice).toBe("ss1_secondary");
+    expect(saved().studentProfile).toMatchObject({ userType: "senior_secondary", ssClass: "ss1" });
+    expect(lastPut().choice).toBe("ss1_secondary");
+  });
+
+  it("a different stage still saves its preset once the draft load has settled", async () => {
+    mockServer.get = Promise.resolve(null);
+    render(<AccountTypeGate />);
+    await flush();
+    pick("SS2 Student");
+    act(() => { continueHandler()(); });
+    // The gate's own write, before the flow has mounted any effect.
+    expect(saved().choice).toBe("ss2_secondary");
+    expect(saved().studentProfile).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+    await flush();
+  });
+
+  it("a different-stage draft arriving late resets to the opened stage's preset and is written by the flow", async () => {
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS2 Student");
+    await act(async () => { gate.resolve(SS1_DRAFT); await new Promise((r) => setTimeout(r, 0)); });
+    await flush();
+    expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+    expect(shownProfile().preferredSchool).toBeUndefined();
+    await flush();
+    expect(saved().choice).toBe("ss2_secondary");
+    expect(saved().studentProfile.preferredSchool).toBeUndefined();
   });
 
   it("a late draft for another stage does not hijack the stage already opened", async () => {
@@ -311,6 +395,52 @@ describe("Continue never waits on the network", () => {
     expect(shownProfile().preferredSchool).toBeUndefined();
     expect(JSON.parse(mockStore.get("@levelup_onboarding_draft_v1:u2")!).choice).toBe("ss1_secondary");
     expect(saved().studentProfile.preferredSchool).toBe("Probe School"); // u1 untouched
+  });
+});
+
+describe("Continue lock is released by Back and by ?restart=1", () => {
+  it("Continue -> Back -> Continue again opens the form again", async () => {
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    expect(screen.getByTestId("form")).toBeTruthy();
+    fireEvent.press(screen.getByText("Back to user selection"));
+    await flush();
+    expect(screen.getByText("Select your user type")).toBeTruthy();
+    await pickAndContinue("SS2 Student");
+    expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+  });
+
+  it("Continue -> ?restart=1 -> Continue again opens the form again", async () => {
+    const view = render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    expect(screen.getByTestId("form")).toBeTruthy();
+    mockParams.restart = "1";
+    view.rerender(<AccountTypeGate />);
+    await flush();
+    expect(screen.getByText("Select your user type")).toBeTruthy();
+    await pickAndContinue("SS2 Student");
+    expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+    expect(saved().choice).toBe("ss2_secondary"); // restart: nothing to wait for, preset saved
+  });
+});
+
+describe("user change resets the draft-settled state", () => {
+  it("a new user whose draft load is pending does not get a preset write on Continue", async () => {
+    const view = render(<AccountTypeGate />);
+    await flush(); // u1 settled (no draft)
+    pick("SS1 Student");
+    mockAuth.id = "u2";
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    view.rerender(<AccountTypeGate />);
+    await flush();
+    await act(async () => { continueHandler()(); });
+    await flush();
+    expect(mockStore.get("@levelup_onboarding_draft_v1:u2")).toBeUndefined();
+    expect(mockStore.get(KEY)).toBeUndefined();
+    expect(puts()).toHaveLength(0);
   });
 });
 

@@ -31,7 +31,6 @@ import {
   clearOnboardingDraft,
   getOnboardingDraft,
   saveOnboardingDraft,
-  type OnboardingDraft,
 } from "@/lib/onboardingDraft";
 
 type Choice =
@@ -129,24 +128,23 @@ export default function AccountTypeGate() {
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
 
-  // Latest values for the click path (no stale closures) and the draft the
-  // mount load already fetched. Continue never waits on the network.
+  // Latest values for the click path (no stale closures). Continue never
+  // waits on the network. draftSettledRef is true once the mount load for the
+  // current user has finished (or there is nothing to load).
   const choiceRef = useRef<Choice | null>(null);
   const userIdRef = useRef<string | undefined>(user?.id);
   userIdRef.current = user?.id;
-  const knownDraftRef = useRef<{ userId?: string; draft: OnboardingDraft | null }>({
-    userId: user?.id,
-    draft: null,
-  });
+  const draftSettledRef = useRef(false);
   const continueLockRef = useRef(false);
 
   useEffect(() => {
     let active = true;
-    knownDraftRef.current = { userId: user?.id, draft: null };
+    draftSettledRef.current = false;
     if (params.restart === "1") {
       void clearOnboardingDraft(user?.id);
       choiceRef.current = null;
       continueLockRef.current = false;
+      draftSettledRef.current = true; // nothing to load
       setChoice(null);
       setFlowChoice(null);
       setSelectedProfile(null);
@@ -154,7 +152,7 @@ export default function AccountTypeGate() {
     }
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
-      knownDraftRef.current = { userId: user?.id, draft };
+      draftSettledRef.current = true;
       // Late arrival: if the learner already pressed Continue, their action
       // wins; the opened flow merges a same-stage draft itself.
       if (continueLockRef.current) return;
@@ -180,29 +178,25 @@ export default function AccountTypeGate() {
   };
 
   // Draft rule (decided synchronously, no network in the click path):
-  // - the draft known from the mount load for the CURRENT user and the SAME
-  //   stage is kept (nothing is overwritten);
-  // - otherwise (different stage, no draft, or the mount load has not finished
-  //   yet = "no known draft") the stage's clean preset is saved without
-  //   delaying the form. Known limitation: a same-stage draft that exists only
-  //   on the server and has not arrived yet is overwritten by the preset.
+  // - once the mount load has settled, a same-stage draft has already opened
+  //   the flow on its own, so a chooser Continue is a new/different stage and
+  //   its clean preset is saved without delaying the form;
+  // - while the load is still pending the preset is NOT saved: a same-stage
+  //   draft that has not arrived yet (local or server-only) would be
+  //   overwritten. The opened OnboardingFlow merges the draft when it arrives
+  //   (or resets to the preset for another stage) and its own patch effect
+  //   writes the stage key and profile afterwards.
   // Repeated presses are ignored; writes use the user id current at press time.
   const continueWithChoice = () => {
     const current = choiceRef.current;
     if (!current || continueLockRef.current) return;
-    const uid = userIdRef.current;
-    const known = knownDraftRef.current.draft;
     continueLockRef.current = true;
-    if (resolveDraftChoice(known) === current) {
-      setSelectedProfile(known?.studentProfile ?? selectedProfile);
-      setFlowChoice(current);
-      return;
-    }
+    const settled = draftSettledRef.current;
     const persona = PERSONAS.find((p) => p.type === current);
     setFlowChoice(current);
-    if (userIdRef.current !== uid) return;
+    if (!settled) return;
     void saveOnboardingDraft({
-      userId: uid,
+      userId: userIdRef.current,
       mode: current === "educator" ? "educator" : "student",
       choice: current,
       step: 1,
@@ -213,7 +207,6 @@ export default function AccountTypeGate() {
   const backToChoices = () => {
     choiceRef.current = null;
     continueLockRef.current = false;
-    knownDraftRef.current = { userId: userIdRef.current, draft: null };
     setChoice(null);
     setFlowChoice(null);
     setSelectedProfile(null);

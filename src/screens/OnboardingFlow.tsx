@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, Text, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 
@@ -232,7 +232,9 @@ export default function OnboardingFlow({
   const [schoolCodeOpen, setSchoolCodeOpen] = useState(Boolean(initialProfile?.schoolCode));
   const [schoolCodeBusy, setSchoolCodeBusy] = useState(false);
   const [schoolCodeMessage, setSchoolCodeMessage] = useState<string | null>(null);
-  const draftLoaded = useRef(false);
+  // State (not a ref) so the patch effect below runs once the draft has been
+  // read, writing the stage key and profile even when no draft existed.
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -274,7 +276,7 @@ export default function OnboardingFlow({
           }
         }
       }
-      draftLoaded.current = true;
+      setDraftLoaded(true);
     });
     return () => {
       active = false;
@@ -282,7 +284,7 @@ export default function OnboardingFlow({
   }, [initialPersona, initialProfile, user?.id]);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
     // When the stage key cannot be determined (e.g. senior_secondary with no
     // ssClass) do not write a choice: the patch merges, so the previous key is
     // kept instead of replacing it with one that can never resume.
@@ -293,7 +295,7 @@ export default function OnboardingFlow({
       step,
       studentProfile: profile,
     }).catch(() => {});
-  }, [initialPersona, profile, step, user?.id]);
+  }, [draftLoaded, initialPersona, profile, step, user?.id]);
 
   const patch = (p: Partial<StartingPointProfile>) =>
     setProfile((prev) => ({ ...prev, ...p }));
