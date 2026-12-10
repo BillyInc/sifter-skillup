@@ -155,11 +155,37 @@ interface FeedState {
   refreshing:  boolean;
 }
 
+const EMPTY_FEED: FeedState = { posts: [], cursor: null, hasMore: true, loading: false, refreshing: false };
+
+/** The feed belongs to one (user, mode); the key is unambiguous for any id. */
+const feedOwnerKey = (userId: string, mode: FeedMode) => JSON.stringify([userId, mode]);
+
 // ── Main hook ─────────────────────────────────────────────────────────────────
 
 export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const [feedMode, setFeedMode] = useState<FeedMode>('following');
-  const [feed, setFeed] = useState<FeedState>({ posts: [], cursor: null, hasMore: true, loading: false, refreshing: false });
+  // Same owner-key pattern as useDMs: the stored feed is tagged with the
+  // (user, mode) it was loaded for and is only ever returned for that owner,
+  // so no committed render can show another user's (or mode's) posts, even for
+  // one render before an effect would have reset it.
+  const feedKey = feedOwnerKey(currentUserId, feedMode);
+  // Assigned before the state is read so updaters queued for this render see it.
+  const feedKeyRef = useRef(feedKey);
+  feedKeyRef.current = feedKey;
+  const [feedState, setFeedState] = useState<FeedState & { ownerKey: string }>(
+    () => ({ ownerKey: feedKey, ...EMPTY_FEED }),
+  );
+  const feed: FeedState = feedState.ownerKey === feedKey ? feedState : EMPTY_FEED;
+  // Apply a change to the CURRENT owner's feed. An update issued for an owner
+  // that has since changed is dropped, never applied to the new owner's feed.
+  const setFeed = useCallback((update: (s: FeedState) => FeedState) => {
+    const key = feedKeyRef.current;
+    setFeedState(s => {
+      if (s.ownerKey === key) return { ...update(s), ownerKey: key };
+      if (key === feedKeyRef.current) return { ...update(EMPTY_FEED), ownerKey: key };
+      return s;
+    });
+  }, []);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [trending, setTrending] = useState<TrendingTopic[]>([]);
@@ -218,6 +244,10 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // ── Load initial feed ───────────────────────────────────────────────────────
 
   const loadFeed = useCallback(async (refresh = false) => {
+    // A stale callback (older render: another user or mode) or a signed-out
+    // hook must not fetch, or its token could load a feed for nobody.
+    const myKey = feedOwnerKey(currentUserId, feedMode);
+    if (!currentUserId || myKey !== feedKeyRef.current) return;
     const gen = feedGen.current;
     const mine = { gen };
     // Each refresh takes a token; only the latest one may apply its result, so
@@ -266,7 +296,8 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       // Drop a result that belongs to an older refresh, user, mode or feed.
       // Load-more appends, so only a replaced feed (gen) makes it stale: older
       // posts keep their optimistic flags and a late rollback must still apply.
-      const stale = refresh ? seq !== refreshSeq.current : gen !== feedGen.current;
+      const stale = myKey !== feedKeyRef.current
+        || (refresh ? seq !== refreshSeq.current : gen !== feedGen.current);
       if (stale) {
         const f = flags();
         setFeed(s => ({ ...s, ...f }));
@@ -291,12 +322,16 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       });
     } catch {
       release();
+      if (myKey !== feedKeyRef.current) return;
       const f = flags();
-      setFeed(s => ({ ...s, ...f }));
+      const stale = refresh ? seq !== refreshSeq.current : gen !== feedGen.current;
+      // A failure leaves an empty feed with hasMore true, which a list would
+      // retry on every end-reached. Stop paginating; refresh() retries.
+      setFeed(s => ({ ...s, ...f, ...(!stale && s.posts.length === 0 ? { hasMore: false } : {}) }));
     } finally {
       release();
     }
-  }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds]);
+  }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds, setFeed]);
 
   const loadMore = useCallback(() => {
     if (!feed.hasMore || feed.loading) return;
@@ -307,18 +342,17 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
 
   // ── Reload when feed mode changes ───────────────────────────────────────────
 
-  // The feed belongs to one (user, mode). When either changes, invalidate every
-  // request in flight for the old one (generation and refresh token), clear the
-  // posts, cursor and flags, and load the new feed. A late page from the old
-  // user must never reach the new user's feed.
+  // The feed belongs to one (user, mode); what is returned is derived from the
+  // owner key above, so nothing of the old owner is ever exposed. When either
+  // changes, bump the generation (stops older load-more pages and follow
+  // rollbacks), drop the stored feed (so returning to a previous owner, e.g.
+  // after sign-out, does not resurface it), and load the new one. loadFeed does
+  // nothing when signed out. Older refreshes are rejected by the owner-key
+  // check when they land, and the refresh flag is released by the request that
+  // owns it, so neither needs resetting here.
   useEffect(() => {
     feedGen.current++;
-    refreshSeq.current++;
-    refreshActive.current = null;
-    loadingMore.current = null;
-    const empty: FeedState = { posts: [], cursor: null, hasMore: true, loading: false, refreshing: false };
-    feedRef.current = empty;
-    setFeed(empty);
+    setFeedState({ ownerKey: feedKey, ...EMPTY_FEED });
     loadFeed(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedMode, currentUserId]);
@@ -395,7 +429,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       supabase.removeChannel(postChannel);
       supabase.removeChannel(notifChannel);
     };
-  }, [currentUserId, blockedIds, mutedIds]);
+  }, [currentUserId, blockedIds, mutedIds, setFeed]);
 
   // ── Actions ─────────────────────────────────────────────────────────────────
 
@@ -427,7 +461,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }
       assertQueued(result, 'Could not save your reaction. Please sign in again and retry.');
     }
-  }, []);
+  }, [setFeed]);
 
   const submitPost = useCallback(async (params: {
     content:      string;
@@ -464,7 +498,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       setFeed(s => ({ ...s, posts: s.posts.filter(p => p.id !== optimistic.id) }));
       throw new Error('Could not save your post. Please sign in again and retry.');
     }
-  }, [currentUserId, currentUserTrack]);
+  }, [currentUserId, currentUserTrack, setFeed]);
 
   const votePoll = useCallback(async (postId: string, optionId: string) => {
     const before = feedRef.current.posts.find(p => p.id === postId)?.poll;
@@ -483,7 +517,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }
       assertQueued(result, 'Could not save your vote. Please sign in again and retry.');
     }
-  }, []);
+  }, [setFeed]);
 
   const bookmark = useCallback(async (postId: string, folderId?: string) => {
     const before = feedRef.current.posts.find(p => p.id === postId)?.isBookmarked;
@@ -498,7 +532,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }
       assertQueued(result, 'Could not save your bookmark. Please sign in again and retry.');
     }
-  }, []);
+  }, [setFeed]);
 
   const reportPost = useCallback(async (postId: string, reason: string) => {
     const result = await offlineWrite('/api/moderation/report', 'POST', { postId, reason, reporterId: currentUserId }, 'high');
@@ -521,7 +555,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       });
       assertQueued(result, 'Could not block this user. Please sign in again and retry.');
     }
-  }, [blockedIds]);
+  }, [blockedIds, setFeed]);
 
   const muteUser = useCallback(async (userId: string) => {
     const hadMuted = mutedIds.has(userId);
@@ -538,7 +572,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       });
       assertQueued(result, 'Could not mute this user. Please sign in again and retry.');
     }
-  }, [mutedIds]);
+  }, [mutedIds, setFeed]);
 
   const followUser = useCallback(async (userId: string, isPrivate: boolean) => {
     // Private accounts get a follow REQUEST — public accounts get instant follow
@@ -633,7 +667,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     );
     // Already refused: nothing left to release.
     if (!ended) releasers.current.add(release);
-  }, [currentUserId]);
+  }, [currentUserId, setFeed]);
 
   const markNotificationsRead = useCallback(async () => {
     const before = notificationsRef.current;
