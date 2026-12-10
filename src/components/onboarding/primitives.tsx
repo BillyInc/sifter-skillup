@@ -100,11 +100,11 @@ export function OptionCard({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="radio"
       {...a11yState({ checked: Boolean(selected) })}
       accessibilityLabel={accessibilityLabel ?? title}
-      activeOpacity={0.85}
+      pressedOpacity={0.85}
       onPress={onPress}
       style={[
         styles.optionCard,
@@ -153,7 +153,7 @@ export function OptionCard({
           Selected
         </Text>
       ) : null}
-    </TouchableOpacity>
+    </SpacePressable>
   );
 }
 

@@ -173,13 +173,15 @@ describe("LiveSubjectMultiSelect accessibility", () => {
     expect(ui.getAllByText(limit).some((n) => n.props["aria-live"] !== "polite")).toBe(true);
   });
 
-  it("announces how many subjects match a search, or that none do", async () => {
+  it("announces only how many subjects match a search (never the typed text), after a pause", async () => {
     const { ui } = renderGrid();
     await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
     fireEvent.changeText(ui.getByLabelText("O-level subjects (1/6)"), "bio");
-    await waitFor(() => expect(ui.getByText("1 subject matches bio")).toBeTruthy());
+    await waitFor(() => expect(ui.getByText("1 subject matches")).toBeTruthy(), { timeout: 3000 });
+    expect(ui.getByText("1 subject matches").props["aria-live"]).toBe("polite");
+    expect(ui.queryByText("1 subject matches bio")).toBeNull();
     fireEvent.changeText(ui.getByLabelText("O-level subjects (1/6)"), "zzz");
-    await waitFor(() => expect(ui.getByText("No subjects match zzz")).toBeTruthy());
+    await waitFor(() => expect(ui.getByText("No subjects match")).toBeTruthy(), { timeout: 3000 });
   });
 
   describe("on web", () => {

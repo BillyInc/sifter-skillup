@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -17,6 +18,9 @@ import {
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { LiveStatus, SpacePressable, a11yState } from "./a11y";
 import { SearchField } from "./primitives";
+
+/** Quiet period before a changed search-result count is announced. */
+export const RESULTS_ANNOUNCE_DELAY_MS = 600;
 
 /** Maximum O-level subjects accepted by the early programme matcher. */
 export const MAX_OLEVEL_SUBJECTS = 6;
@@ -64,6 +68,10 @@ export function LiveSubjectMultiSelect({
   const [notice, setNotice] = useState<string | null>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [showOutsideStream, setShowOutsideStream] = useState(false);
+  const chipRefs = useRef<Record<string, any>>({});
+  const chipGroupRef = useRef<any>(null);
+  const optionsGroupRef = useRef<any>(null);
+  const pendingFocus = useRef<{ order: string[]; removed: string; at: number } | null>(null);
   const streamTagsByName = React.useRef<Record<string, string[]>>({});
   const previousStream = React.useRef(stream);
   const pendingStreamValidation = React.useRef<string | undefined>(undefined);
@@ -114,12 +122,23 @@ export function LiveSubjectMultiSelect({
   // learner hears why the last choice did not register.
   const selectionStatus =
     selectionNotice ?? `${selected.length} of ${maxSelected} subjects selected`;
+  // The query text is deliberately not part of the message: the field already
+  // holds it, and echoing it made every keystroke a new announcement. With only
+  // the count in the text, an unchanged count leaves the region untouched.
   const resultsStatus =
-    showSearch && trimmedQuery.length > 0 && !loading
+    showSearch && trimmedQuery.length > 0
       ? shownSubjects.length === 0
-        ? `No subjects match ${trimmedQuery}`
-        : `${shownSubjects.length} ${shownSubjects.length === 1 ? "subject matches" : "subjects match"} ${trimmedQuery}`
+        ? "No subjects match"
+        : `${shownSubjects.length} ${shownSubjects.length === 1 ? "subject matches" : "subjects match"}`
       : "";
+  // Debounced, and held (not blanked) while a search is in flight, so typing
+  // quickly neither clears and re-fills the region nor announces each step.
+  const [announcedResults, setAnnouncedResults] = useState("");
+  useEffect(() => {
+    if (loading) return;
+    const timer = setTimeout(() => setAnnouncedResults(resultsStatus), RESULTS_ANNOUNCE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loading, resultsStatus]);
 
   useEffect(() => {
     if (!fixedSubjects.length) return;
@@ -190,6 +209,29 @@ export function LiveSubjectMultiSelect({
     };
   }, [examType, requestQuery, requestStream]);
 
+  // After a chip is removed it unmounts and keyboard focus would fall to the
+  // page. Move it to the next removable chip, else the previous one, else the
+  // chips group, else the options group.
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    // Ignore a request the parent never acted on (stale after a second).
+    if (Platform.OS !== "web" || Date.now() - pending.at > 1000) return;
+    const at = pending.order.indexOf(pending.removed);
+    const candidates = [...pending.order.slice(at + 1), ...pending.order.slice(0, at).reverse()].filter(
+      (name) => chipRefs.current[name] && !fixedSet.has(name.toLowerCase()),
+    );
+    const target =
+      (candidates[0] && chipRefs.current[candidates[0]]) || chipGroupRef.current || optionsGroupRef.current;
+    target?.focus?.();
+  }, [selected, fixedSet]);
+
+  const removeChip = (subjectName: string) => {
+    pendingFocus.current = { order: selected, removed: subjectName, at: Date.now() };
+    toggle(subjectName);
+  };
+
   const toggle = (subjectName: string) => {
     if (fixedSet.has(subjectName.toLowerCase())) return;
     const exists = selected.some(
@@ -217,7 +259,7 @@ export function LiveSubjectMultiSelect({
   return (
     <View style={{ gap: Spacing.sm }}>
       <LiveStatus message={selectionStatus} />
-      <LiveStatus message={resultsStatus} />
+      <LiveStatus message={announcedResults} />
       {showSearch ? (
         <SearchField
           label={`${label} (${countLabel})`}
@@ -262,15 +304,21 @@ export function LiveSubjectMultiSelect({
           subject from the grid, and core / outside-stream subjects carry labels. */}
       {selected.length && (showSearch || fixedSet.size > 0 || (streamScoped && stream)) ? (
         <View
+          ref={chipGroupRef}
           role="group"
           accessibilityLabel="Selected subjects"
+          {...({ tabIndex: -1 } as object)}
           style={styles.wrap}
         >
           {selected.map((subject) => (
             <SpacePressable
               key={subject}
+              ref={(node: any) => {
+                if (node) chipRefs.current[subject] = node;
+                else delete chipRefs.current[subject];
+              }}
               pressedOpacity={0.75}
-              onPress={() => toggle(subject)}
+              onPress={() => removeChip(subject)}
               disabled={fixedSet.has(subject.toLowerCase())}
               accessibilityRole="button"
               accessibilityLabel={
@@ -315,8 +363,10 @@ export function LiveSubjectMultiSelect({
 
       {streamScoped && stream ? <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Subjects in {streamLabel(stream)}</Text> : null}
       <View
+        ref={optionsGroupRef}
         role="group"
         accessibilityLabel={streamScoped && stream ? `Subjects in ${streamLabel(stream)}` : `${label} options`}
+        {...({ tabIndex: -1 } as object)}
         style={styles.wrap}
       >
         {shownSubjects.map((subject) => {
@@ -329,6 +379,9 @@ export function LiveSubjectMultiSelect({
             <SpacePressable
               key={subject.id}
               onPress={() => toggle(subject.name)}
+              // `disabled` goes to the Pressable itself: react-native-web derives
+              // aria-disabled from it and would overwrite one passed alongside.
+              disabled={fixedSet.has(subject.name.toLowerCase())}
               accessibilityRole="checkbox"
               accessibilityLabel={
                 fixedSet.has(subject.name.toLowerCase())

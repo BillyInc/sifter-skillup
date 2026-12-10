@@ -9,6 +9,7 @@ import {
   Platform,
   Pressable,
   Text,
+  View,
   StyleSheet,
   type PressableProps,
   type StyleProp,
@@ -69,6 +70,7 @@ export function SpacePressable({
 }: Omit<PressableProps, "style"> & {
   style?: PressableStyle;
   pressedOpacity?: number;
+  ref?: React.Ref<View>;
 }) {
   const role = (rest as { role?: string }).role ?? rest.accessibilityRole;
   // react-native-web already handles Space for buttons; handling it again here
@@ -109,19 +111,23 @@ export function LiveStatus({ message }: { message: string }) {
       role="status"
       accessibilityLiveRegion="polite"
       aria-live="polite"
-      style={styles.visuallyHidden}
+      style={visuallyHiddenStyle()}
     >
       {message}
     </Text>
   );
 }
 
-const styles = StyleSheet.create({
-  visuallyHidden: {
-    position: "absolute",
-    width: 1,
-    height: 1,
-    overflow: "hidden",
-    opacity: 0,
-  },
-});
+/**
+ * Web keeps `opacity: 0`, which browsers still expose to assistive tech. On
+ * native an alpha-0 view can be treated as not visible by TalkBack, so there the
+ * region is a 1x1 clipped box with non-zero alpha and a transparent glyph.
+ * Resolved at render so the platform check is not frozen at import time.
+ */
+export const visuallyHiddenStyle = () =>
+  (Platform.OS === "web" ? hiddenWeb : hiddenNative) as StyleProp<ViewStyle>;
+
+const hiddenWeb = StyleSheet.create({ s: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 } }).s;
+const hiddenNative = StyleSheet.create({
+  s: { position: "absolute", width: 1, height: 1, overflow: "hidden", color: "transparent" } as ViewStyle,
+}).s;
