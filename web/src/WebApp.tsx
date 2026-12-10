@@ -1,6 +1,7 @@
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeProvider } from "../../src/theme";
 import { API, request } from "../../src/lib/api";
+import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, guestCooldownSeconds } from "../../src/lib/rateLimit";
 import { careerData } from "../../src/lib/careerData";
 import { friendlyLoginError, isValidEmail } from "../../src/lib/authMessages";
 import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
@@ -18,7 +19,7 @@ import Avatar from "../../src/components/account/Avatar";
 import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
-import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, useFormAnnouncer, type FieldErrors } from "./authForm";
+import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
 import "./styles.css";
 
@@ -281,15 +282,50 @@ function Welcome({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => v
   const { signInGuest } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Seconds left before guest creation may be retried after a 429; null = not throttled.
+  const [cooldown, setCooldown] = useState<number | null>(null);
+  // Plain text (no role): the cooldown is announced once through the polite status region instead.
+  const [throttleNote, setThrottleNote] = useState("");
+  const [announcement, announce] = useFormAnnouncer();
+  const hits = useRef(0);
+  const guestButton = useRef<HTMLButtonElement | null>(null);
+  const cooling = cooldown !== null && cooldown > 0;
+  useEffect(() => {
+    if (cooldown === null) return;
+    if (cooldown <= 0) {
+      // The wait is over: replace the stale text, announce once, and keep focus on the button.
+      setThrottleNote(GUEST_READY_TEXT);
+      announce(GUEST_READY_TEXT);
+      restoreFocusIfLost(guestButton.current);
+      return;
+    }
+    const id = setTimeout(() => setCooldown((s) => (s === null ? null : s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown, announce]);
   async function guest() {
-    if (busy) return;
-    setBusy(true); setError("");
-    try { await signInGuest(); go("/explore", true); } catch (e) { setError(e instanceof Error ? e.message : "Could not continue as guest."); } finally { setBusy(false); }
+    if (busy || cooling) return;
+    setBusy(true); setError(""); setThrottleNote(""); announce("");
+    try { await signInGuest(); hits.current = 0; go("/explore", true); } catch (e) {
+      const wait = guestCooldownSeconds(e, hits.current + 1);
+      if (wait !== undefined) {
+        hits.current += 1;
+        setCooldown(wait);
+        setThrottleNote(GUEST_THROTTLED_TEXT);
+        announce(GUEST_THROTTLED_TEXT);
+      } else {
+        hits.current = 0;
+        setCooldown(null);
+        setError(e instanceof Error ? e.message : "Could not continue as guest.");
+      }
+    } finally { setBusy(false); }
   }
+  const guestLabel = busy ? "Opening guest mode…" : cooldown === null ? "Continue as guest" : cooling ? `Try again in ${cooldown}s` : "Try again";
   return <>
     <div className="auth-header"><h2 tabIndex={-1}>Welcome to Sifter LevelUp</h2><p className="muted">Choose how you want to continue with your guidance and saved choices.</p></div>
     <AuthAlert message={error} />
-    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button className="link-button" onClick={guest} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Opening guest mode…" : "Continue as guest"}</button></div>
+    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button ref={guestButton} className="link-button" onClick={guest} aria-disabled={busy || cooling || undefined} aria-busy={busy || undefined}>{guestLabel}</button></div>
+    {throttleNote && <p className={cooling ? "error" : "success"}>{throttleNote}</p>}
+    <FormAnnouncer announcement={announcement} />
     <BusyStatus message={busy ? "Opening guest mode…" : ""} />
   </>;
 }

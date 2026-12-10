@@ -1,10 +1,24 @@
 /** Guest 429 cooldown on the auth screen: one button, a countdown, and an announcement. */
 import React from "react";
+import { AccessibilityInfo, Platform } from "react-native";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "../src/theme";
 
 const mockSignInGuest = jest.fn();
 const mockReplace = jest.fn();
+const mockFocusGuest = jest.fn();
+
+// Expose a focus() on the guest button's ref so focus restoration is observable.
+jest.mock("../src/components/ui", () => {
+  const actual = jest.requireActual("../src/components/ui");
+  return {
+    ...actual,
+    SifterButton: (props: any) => {
+      if (props.buttonRef) props.buttonRef.current = { focus: mockFocusGuest };
+      return actual.SifterButton({ ...props, buttonRef: undefined });
+    },
+  };
+});
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
@@ -37,6 +51,15 @@ describe("AuthScreen guest cooldown", () => {
     jest.useFakeTimers();
   });
   afterEach(() => jest.useRealTimers());
+
+  // Each tick's timer is scheduled by an effect, so advance one second per act.
+  const advance = async (seconds: number) => {
+    for (let i = 0; i < seconds; i++) {
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+  };
 
   const throttle = async (seconds: number) => {
     mockSignInGuest.mockRejectedValueOnce(new RateLimitedError(seconds));
@@ -76,7 +99,10 @@ describe("AuthScreen guest cooldown", () => {
     });
     const btn = guestButton("Try again");
     expect(btn.props.accessibilityState).toMatchObject({ disabled: false });
+    // The stale text is replaced (not left, not silently dropped) by one neutral line.
     expect(screen.queryByText(/Too many people are starting guest sessions/)).toBeNull();
+    // Visible note (the live region is a second, screen-reader-only node).
+    expect(screen.getAllByText("You can try again now.")).toHaveLength(2);
     expect(screen.getByTestId("guest-announcement").props.children).toBe("You can try again now.");
     expect(screen.getByTestId("guest-announcement").props.accessibilityLiveRegion).toBe("polite");
   });
@@ -117,5 +143,99 @@ describe("AuthScreen guest cooldown", () => {
       fireEvent.press(guestButton("Try again"));
     });
     expect(guestButton("Try again in 5s").props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  describe("iOS VoiceOver announcements", () => {
+    const original = Platform.OS;
+    let announce: jest.SpyInstance;
+    beforeEach(() => {
+      (Platform as any).OS = "ios";
+      announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      (Platform as any).OS = original;
+      announce.mockRestore();
+    });
+
+    it("announces the throttle at the start and the release at the end, never per tick", async () => {
+      renderScreen();
+      await throttle(3);
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenLastCalledWith(expect.stringMatching(/Too many people are starting guest sessions/));
+      await advance(2);
+      expect(announce).toHaveBeenCalledTimes(1);
+      await advance(1);
+      expect(announce).toHaveBeenCalledTimes(2);
+      expect(announce).toHaveBeenLastCalledWith("You can try again now.");
+    });
+  });
+
+  it("does not use announceForAccessibility on Android, where the live region speaks", async () => {
+    const original = Platform.OS;
+    (Platform as any).OS = "android";
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    try {
+      renderScreen();
+      await throttle(1);
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(announce).not.toHaveBeenCalled();
+      expect(screen.getByTestId("guest-announcement").props.accessibilityLiveRegion).toBe("polite");
+    } finally {
+      (Platform as any).OS = original;
+      announce.mockRestore();
+    }
+  });
+
+  it("clears the ready note on the next guest attempt", async () => {
+    renderScreen();
+    await throttle(1);
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.getAllByText("You can try again now.").length).toBeGreaterThan(0);
+    mockSignInGuest.mockReturnValueOnce(new Promise(() => undefined));
+    await act(async () => {
+      fireEvent.press(guestButton("Try again"));
+    });
+    expect(screen.queryByText("You can try again now.")).toBeNull();
+    expect(screen.getByTestId("guest-announcement").props.children).toBe("");
+  });
+
+  describe("web focus restoration", () => {
+    const original = Platform.OS;
+    const g = globalThis as any;
+    afterEach(() => {
+      (Platform as any).OS = original;
+      delete g.document;
+    });
+
+    it("focuses the guest button at expiry when focus was on the body", async () => {
+      (Platform as any).OS = "web";
+      const body = {};
+      g.document = { body, activeElement: body };
+      renderScreen();
+      await throttle(1);
+      expect(mockFocusGuest).not.toHaveBeenCalled();
+      await advance(1);
+      expect(mockFocusGuest).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves focus alone when the user moved it elsewhere", async () => {
+      (Platform as any).OS = "web";
+      g.document = { body: {}, activeElement: {} };
+      renderScreen();
+      await throttle(1);
+      await advance(1);
+      expect(mockFocusGuest).not.toHaveBeenCalled();
+    });
+
+    it("never touches focus on native", async () => {
+      renderScreen();
+      await throttle(1);
+      await advance(1);
+      expect(mockFocusGuest).not.toHaveBeenCalled();
+    });
   });
 });

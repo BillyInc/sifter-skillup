@@ -7,11 +7,12 @@ import { createRoot, type Root } from "react-dom/client";
 const mockSignUpEmail = jest.fn();
 const mockSignInEmail = jest.fn();
 const mockRequest = jest.fn();
+const mockSignInGuest = jest.fn();
 
 jest.mock("../web/src/styles.css", () => ({}));
 jest.mock("../web/src/webAuth", () => ({
   WebAuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuth: () => ({ signUpEmail: mockSignUpEmail, signInEmail: mockSignInEmail, signInGuest: jest.fn() }),
+  useAuth: () => ({ signUpEmail: mockSignUpEmail, signInEmail: mockSignInEmail, signInGuest: (...a: unknown[]) => mockSignInGuest(...a) }),
 }));
 jest.mock("../src/lib/api", () => ({
   API: { requestPasswordResetCode: jest.fn(), confirmPasswordReset: jest.fn() },
@@ -22,6 +23,7 @@ jest.mock("../src/screens/admin/AdminShell", () => ({ AdminShell: () => null }))
 
 import { AuthEntry } from "../web/src/WebApp";
 import { LegalDialog } from "../web/src/LegalDialog";
+import { ApiError } from "../src/lib/errors";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -40,6 +42,7 @@ beforeEach(() => {
   mockSignUpEmail.mockReset().mockResolvedValue(undefined);
   mockSignInEmail.mockReset();
   mockRequest.mockReset().mockResolvedValue({});
+  mockSignInGuest.mockReset();
 });
 
 afterEach(() => {
@@ -595,5 +598,93 @@ describe("LegalDialog page lock", () => {
     expect($(".legal-modal").contains(document.activeElement)).toBe(true);
     key("Escape");
     expect(document.activeElement).toBe($("#opener"));
+  });
+});
+
+describe("web guest 429 cooldown", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const guestBtn = () => document.querySelector(".stack button.link-button") as HTMLButtonElement;
+  const status = () => Array.from(document.querySelectorAll("[role='status']")).map((n) => n.textContent).filter(Boolean).join("|");
+  const throttle = async (retryAfter?: number) => {
+    mockSignInGuest.mockRejectedValueOnce(new ApiError("Too Many Requests", 429, retryAfter));
+    renderAuth("welcome");
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+  };
+  // Each tick's timer is scheduled by an effect, so advance one second per act.
+  const tick = async (ms: number) => { for (let i = 0; i < ms / 1000; i++) await act(async () => { jest.advanceTimersByTime(1000); }); };
+
+  it("turns the one guest button into a disabled countdown and announces politely once", async () => {
+    await throttle(7);
+    expect(document.querySelectorAll(".stack button").length).toBe(3);
+    expect(guestBtn().textContent).toBe("Try again in 7s");
+    expect(guestBtn().getAttribute("aria-disabled")).toBe("true");
+    expect(document.querySelector("[role='alert']")).toBeNull();
+    expect(status()).toMatch(/Too many people are starting guest sessions/);
+    // A click during the cooldown does not call the API.
+    click(guestBtn());
+    expect(mockSignInGuest).toHaveBeenCalledTimes(1);
+    // The countdown ticks without re-announcing.
+    await tick(1000);
+    expect(guestBtn().textContent).toBe("Try again in 6s");
+    expect(status()).toMatch(/Too many people/);
+  });
+
+  it("bounds the wait: a missing Retry-After uses the default, a huge one is capped", async () => {
+    await throttle(undefined);
+    expect(guestBtn().textContent).toBe("Try again in 15s");
+    act(() => root.unmount());
+    root = createRoot(host);
+    await throttle(100000);
+    expect(guestBtn().textContent).toBe("Try again in 120s");
+  });
+
+  it("replaces the stale text with one announcement, re-enables, and restores focus lost to the body", async () => {
+    await throttle(5);
+    guestBtn().focus();
+    await tick(4000);
+    guestBtn().blur(); // a disabled control can drop focus
+    expect(document.activeElement).toBe(document.body);
+    await tick(1000);
+    expect(guestBtn().textContent).toBe("Try again");
+    expect(guestBtn().getAttribute("aria-disabled")).toBeNull();
+    expect(document.querySelector(".error")).toBeNull();
+    expect(status()).toBe("You can try again now.");
+    expect(document.body.textContent).toContain("You can try again now.");
+    expect(document.activeElement).toBe(guestBtn());
+  });
+
+  it("does not take focus the user moved to a field", async () => {
+    await throttle(5);
+    const login = document.querySelector("button.primary") as HTMLButtonElement;
+    login.focus();
+    await tick(5000);
+    expect(guestBtn().textContent).toBe("Try again");
+    expect(document.activeElement).toBe(login);
+  });
+
+  it("clears the ready text on the next guest attempt and a non-429 failure keeps the plain alert", async () => {
+    await throttle(5);
+    await tick(5000);
+    mockSignInGuest.mockRejectedValueOnce(new Error("Boom"));
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(document.body.textContent).not.toContain("You can try again now.");
+    expect($("[role='alert']").textContent).toBe("Boom");
+    expect(guestBtn().textContent).toBe("Continue as guest");
+  });
+
+  it("backs off when throttled again without a Retry-After header", async () => {
+    mockSignInGuest.mockRejectedValue(new ApiError("Too Many Requests", 429));
+    renderAuth("welcome");
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(guestBtn().textContent).toBe("Try again in 15s");
+    await tick(15000);
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(guestBtn().textContent).toBe("Try again in 30s");
   });
 });
