@@ -474,10 +474,20 @@ def test_real_postgres_autonames_match_make_object_name(cluster):
     """
     cluster.new_database("names")
     cluster.psql("names", ddl, check=True)
+    # PostgreSQL 18 stores NOT NULL constraints in pg_constraint (contype 'n', named
+    # ``<table>_<col>_not_null``); they are not what these naming rules produce, so skip them.
+    version = cluster.psql(
+        "names", "COPY (SELECT current_setting('server_version_num')) TO STDOUT"
+    ).stdout.strip()
+    print(
+        f"\nPostgreSQL server_version_num={version} (major {int(version) // 10000})",
+        file=sys.stderr,
+    )
+    assert int(version) >= 160000
     got = cluster.psql(
         "names",
         "COPY (SELECT conrelid::regclass::text || '.' || conname FROM pg_constraint "
-        "WHERE connamespace = 'nm'::regnamespace ORDER BY 1) TO STDOUT",
+        "WHERE connamespace = 'nm'::regnamespace AND contype <> 'n' ORDER BY 1) TO STDOUT",
     ).stdout.split()
     ops = pf.extract_ops(ddl)
     ours = sorted(
@@ -602,6 +612,20 @@ RECREATE_CASES = {
         "CREATE TABLE skillup_dev.t2 (id int);\n",
         "CREATE TABLE IF NOT EXISTS skillup_dev.t2 (id int);\n"
         'ALTER TABLE skillup_dev.t2 ADD COLUMN "Mixed" int;\n',
+    ),
+    # A2: ``DROP a`` / ``DROP IF EXISTS a`` (no COLUMN keyword) then re-add: still a re-create
+    "drop_column_without_keyword": (
+        "CREATE TABLE skillup_dev.t4 (id int, a int);\n",
+        "ALTER TABLE skillup_dev.t4 DROP a;\nALTER TABLE skillup_dev.t4 ADD COLUMN a text;\n",
+    ),
+    "drop_if_exists_column_without_keyword": (
+        "CREATE TABLE skillup_dev.t5 (id int, a int);\n",
+        "ALTER TABLE skillup_dev.t5 DROP IF EXISTS a;\n"
+        "ALTER TABLE skillup_dev.t5 ADD COLUMN a text;\n",
+    ),
+    "drop_and_add_column_in_one_alter": (
+        "CREATE TABLE skillup_dev.t6 (id int, a int);\n",
+        "ALTER TABLE skillup_dev.t6 DROP a, ADD COLUMN a text;\n",
     ),
     # B3 mitigation: a column added to the entry's own CREATE TABLE since the older generation
     "added_inline_column": (

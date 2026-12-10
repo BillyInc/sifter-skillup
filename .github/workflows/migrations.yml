@@ -40,7 +40,8 @@
 #      advisory lock, re-runs the preflight, refuses if its hash differs or any id is not
 #      `present`, then writes ledger rows only (creating the ledger table if missing). It
 #      never runs migration SQL, never uses --empty-database and never passes
-#      --ack-unverified: an entry with data statements the catalog cannot verify, or one the
+#      --ack-unverified: an entry with any statement the catalog cannot verify (data, or any
+#      DDL form the parser does not fully model: an allow-list), or one the
 #      parser never read (a group of parts, a file over 8 MiB), is not baselinable from the
 #      workflow. In CI a refusal prints counts only, never per-entry verdicts.
 #   N5: all database jobs share the `migrations-db` concurrency group with
@@ -139,7 +140,8 @@ jobs:
   migrations:
     name: Migration lint, plan and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30, not 20: the real-PostgreSQL oracle alone is ~13 minutes (the job ran 16m23s).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5

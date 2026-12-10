@@ -53,9 +53,15 @@ Evidence rules (they only ever make a verdict *less* optimistic):
   ``baseline_ids``;
 * a ``DROP SCHEMA`` or ``ALTER SCHEMA ... RENAME`` anywhere in the manifest makes every
   object in that schema weak (what exists under the name may be an older generation);
-* ``GRANT``/``REVOKE``, ``ENABLE ROW LEVEL SECURITY``, ``ALTER COLUMN ... SET DEFAULT/NOT
-  NULL/TYPE``, ``ALTER VIEW ... SET (...)``, ``COMMENT ON`` and ``OWNER TO`` are counted as
-  unverified statements, so they force ``--ack-unverified``;
+* the unverified-statement count is an ALLOW-list (``count_data_statements``): every statement
+  other than transaction control and ``SET``/``RESET`` that ``extract_ops`` does not model
+  completely counts, so it forces ``--ack-unverified`` and can never be baselined silently.
+  That covers data and ``DO``, ``GRANT``/``REVOKE``, ``ENABLE ROW LEVEL SECURITY``, ``ALTER
+  COLUMN ...``, ``ALTER VIEW ... SET (...)``, ``COMMENT ON``, ``OWNER TO``, ``ALTER FUNCTION``,
+  ``ALTER PUBLICATION``, ``REPLICA IDENTITY``, ``SET SCHEMA``, ``CREATE TYPE/EXTENSION/RULE/
+  SEQUENCE/DOMAIN``, ``CREATE TABLE ... AS``, ``CREATE SCHEMA ... CREATE ...``, ``ENABLE
+  TRIGGER``, ``VALIDATE``/``ALTER CONSTRAINT`` and any other form the parser does not know;
+  each unmodelled ``ALTER TABLE`` clause counts once;
 * the JSON report holds names, booleans and the manifest's own floors. It holds no row data
   and no exact row counts, so two preflights of an unchanged database hash identically.
 
@@ -144,41 +150,31 @@ class _Op:
     inline: bool = False  # declared inside the entry's own CREATE TABLE ( ... )
 
 
-# ``WITH`` covers data-modifying CTEs (``WITH x AS (...) INSERT/UPDATE/DELETE ...``).
-_DATA_START = re.compile(
-    r"(INSERT|UPDATE|DELETE|TRUNCATE|COPY|DO|MERGE|CALL|SELECT|WITH)\b", re.I
+# Statements that change nothing the catalog check could be asked about: transaction control
+# and session settings. EVERY other statement must be fully modelled by ``extract_ops`` (see
+# ``_analyse``) or it is counted as unverified: this is an ALLOW-list, so a statement form the
+# parser has never heard of (``ALTER FUNCTION``, ``CREATE TYPE``, ``REPLICA IDENTITY``, ...) is
+# counted by default instead of being silently ignored.
+_EXEMPT_STATEMENT = re.compile(
+    r"(?:BEGIN|COMMIT|ROLLBACK|START|END|ABORT|SET|RESET)\b", re.I
 )
 
 
-# DDL whose effect is not an object NAME: privileges, row security, defaults, nullability,
-# column types, view options, comments, ownership. The catalog check sees only names, so these
-# are counted with the data statements and force the explicit acknowledgement.
-_UNVERIFIED_DDL = re.compile(
-    r"(?:GRANT|REVOKE|COMMENT\s+ON)\b"
-    r"|ALTER\s+DEFAULT\s+PRIVILEGES\b"
-    r"|ALTER\s+(?:MATERIALIZED\s+)?VIEW\b.*?\b(?:SET|RESET)\s*\("
-    r"|ALTER\s+(?:MATERIALIZED\s+)?VIEW\b.*?\bOWNER\s+TO\b"
-    r"|ALTER\s+TABLE\b.*?(?:\b(?:ENABLE|DISABLE|NO\s+FORCE|FORCE)\s+ROW\s+LEVEL\s+SECURITY\b"
-    r"|\bOWNER\s+TO\b"
-    r"|\bALTER\s+(?:COLUMN\s+)?{w}\s+(?:SET\s+(?:DEFAULT|NOT\s+NULL|DATA\s+TYPE|STORAGE|STATISTICS)"
-    r"|DROP\s+(?:DEFAULT|NOT\s+NULL)|(?:SET\s+DATA\s+)?TYPE)\b)".format(w=_W),
-    re.I | re.S,
-)
+def count_data_statements(text: str, default_schema: str = "skillup_dev") -> int:
+    """Statements (and ``ALTER TABLE`` clauses) whose effect the catalog check cannot see.
 
-
-def count_data_statements(text: str) -> int:
-    """Statements whose effect is data, dynamic SQL, or DDL the catalog check cannot see.
-
-    That is ``INSERT``/``UPDATE``/``DO``/... and also ``GRANT``/``REVOKE``, ``ENABLE ROW LEVEL
-    SECURITY``, ``ALTER COLUMN ... SET DEFAULT/NOT NULL/TYPE``, ``ALTER VIEW ... SET (...)``,
-    ``COMMENT ON`` and ``OWNER TO``: object names alone do not show that these ran.
+    ALLOW-list: transaction control (``BEGIN``/``COMMIT``/``ROLLBACK``/``START``) and ``SET``/
+    ``RESET`` are not counted, and neither is a statement ``extract_ops`` models completely
+    (``CREATE TABLE/VIEW/FUNCTION/INDEX/POLICY/TRIGGER/SCHEMA``, ``ALTER TABLE`` clauses that
+    add/drop/rename a column or constraint, the ``DROP`` forms it handles, the ``RENAME``
+    forms). Everything else counts: data (``INSERT``/``UPDATE``/``DO``/``SELECT``/...), ``GRANT``/
+    ``REVOKE``, ``COMMENT ON``, ``ALTER FUNCTION``, ``ALTER PUBLICATION``, ``REPLICA IDENTITY``,
+    ``SET SCHEMA``, ``CREATE TYPE/EXTENSION/RULE/SEQUENCE``, ``CREATE TABLE ... AS``,
+    ``CREATE SCHEMA ... CREATE TABLE``, ``ENABLE TRIGGER``, ``VALIDATE CONSTRAINT``,
+    ``ALTER COLUMN ...``, ``ENABLE ROW LEVEL SECURITY``, ``OWNER TO`` and any statement with a
+    quoted identifier. Each unmodelled ``ALTER TABLE`` clause counts once.
     """
-    count = 0
-    for raw in sqltx.mask(text).split(";"):
-        stmt = " ".join(raw.split())
-        if stmt and (_DATA_START.match(stmt) or _UNVERIFIED_DDL.match(stmt)):
-            count += 1
-    return count
+    return _analyse(text, default_schema)[1]
 
 
 def count_do_blocks(text: str) -> int:
@@ -264,17 +260,44 @@ def blind_spots(text: str) -> list[str]:
 def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
     """Create/drop operations visible in the SQL text, in file order.
 
+    See ``_analyse``; this is its operations half.
+    """
+    return _analyse(text, default_schema)[0]
+
+
+def _blank_nested(text: str) -> str:
+    """``text`` with everything inside parentheses blanked (depth 0 survives)."""
+    depth = 0
+    out: list[str] = []
+    for ch in text:
+        if ch == "(":
+            depth += 1
+            out.append("(")
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+            out.append(")")
+        else:
+            out.append(" " if depth else ch)
+    return "".join(out)
+
+
+def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op], int]:
+    """``(operations, unverified)``: create/drop operations and how many statements/clauses
+    are NOT fully modelled by them (``count_data_statements``).
+
     Comments, strings, quoted identifiers and dollar-quoted bodies are blanked first
     (``sqltx.mask``), so ``DO`` blocks and function bodies are never read as top-level DDL.
     A DDL statement that contains a quoted identifier is skipped (see ``blind_spots``).
     """
     ops: list[_Op] = []
+    unverified = 0
     schema = default_schema
     for raw, quoted in _statements(text):
-        if quoted:
-            continue
         stmt = " ".join(raw.split())
         if not stmt:
+            continue
+        if quoted:  # the name is blanked by masking: skipped, never guessed
+            unverified += 1
             continue
         up = stmt.upper()
         m = re.match(
@@ -289,7 +312,14 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
             s, n = _qualify(m.group(1), schema)
             ops.append(_Op("create", Effect("table", s, n)))
-            ops.extend(_inline_create_ops(stmt[m.end() :], s, n))
+            rest = stmt[m.end() :]
+            if re.search(r"\bAS\b", _blank_nested(rest), re.I) or re.match(
+                r"\s*OF\b", rest, re.I
+            ):
+                unverified += (
+                    1  # CREATE TABLE ... AS SELECT / OF type: rows or columns unread
+                )
+            ops.extend(_inline_create_ops(rest, s, n))
             continue
         m = re.match(
             rf"CREATE (OR REPLACE )?(?:RECURSIVE )?(?:MATERIALIZED )?VIEW ({_N})",
@@ -341,6 +371,10 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
         m = re.match(rf"CREATE SCHEMA (?:IF NOT EXISTS )?({_W})", stmt, re.I)
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES | {"authorization"}:
             ops.append(_Op("create", _schema_effect(m.group(1)), check=False))
+            if re.search(r"\b(?:CREATE|GRANT)\b", stmt[m.end() :], re.I):
+                unverified += (
+                    1  # CREATE SCHEMA foo CREATE TABLE ...: elements are not read
+                )
             continue
         m = re.match(rf"ALTER SCHEMA ({_W}) RENAME TO ", stmt, re.I)
         if m:  # the name now belongs to nothing (or to a later CREATE SCHEMA)
@@ -365,7 +399,12 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
             s, t = _qualify(m.group(1), schema)
             for clause in _split_top_level(m.group(2)):
-                ops.extend(_alter_clause_ops(clause, s, t))
+                clause_ops = _alter_clause_ops(clause, s, t)
+                if not clause_ops:
+                    unverified += (
+                        1  # a clause that produces no operation is not modelled
+                    )
+                ops.extend(clause_ops)
             continue
         m = re.match(
             rf"ALTER (?:MATERIALIZED )?VIEW (?:IF EXISTS )?({_N}) RENAME TO", stmt, re.I
@@ -375,8 +414,13 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
             ops.append(_Op("drop", Effect("view", s, n)))
             continue
         if up.startswith("DROP "):
-            ops.extend(_drop_ops(stmt, schema))
-    return ops
+            dropped, unread = _drop_ops(stmt, schema)
+            ops.extend(dropped)
+            unverified += unread
+            continue
+        if not _EXEMPT_STATEMENT.match(stmt):
+            unverified += 1
+    return ops, unverified
 
 
 _TABLE_LEVEL = re.compile(
@@ -667,12 +711,13 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
             None,
             None,
         )
-    m = re.match(rf"DROP COLUMN (?:IF EXISTS )?({_W})", clause, re.I)
-    if m:
-        return [_Op("drop", Effect("column", schema, m.group(1).lower(), table))]
     m = re.match(rf"DROP CONSTRAINT (?:IF EXISTS )?({_W})", clause, re.I)
     if m:
         return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
+    # ``COLUMN`` is optional: ``ALTER TABLE t DROP a`` / ``DROP IF EXISTS a`` drop a column too.
+    m = re.match(rf"DROP (?:COLUMN )?(?:IF EXISTS )?({_W})", clause, re.I)
+    if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES | {"constraint"}:
+        return [_Op("drop", Effect("column", schema, _ident(m.group(1)), table))]
     m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ", clause, re.I)
     if m:  # the old name is gone: a later ADD CONSTRAINT of it is a new generation
         return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
@@ -684,47 +729,65 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     return []
 
 
-def _drop_ops(stmt: str, schema: str) -> list[_Op]:
-    """Drop operations; a comma list (``DROP INDEX a, b, c``) yields one per name."""
+def _drop_ops(stmt: str, schema: str) -> tuple[list[_Op], int]:
+    """``(operations, unread)`` of a ``DROP``; a comma list yields one operation per name.
+
+    ``unread`` is 1 for a ``DROP`` form that is not handled (``DROP TYPE/EXTENSION/SEQUENCE/
+    RULE/...``) and 1 per list item whose name cannot be read.
+    """
     ops: list[_Op] = []
+    unread = 0
+
+    def names(items: Sequence[str], pattern: str, make: Any) -> None:
+        nonlocal unread
+        for item in items:
+            n = re.match(pattern, item)
+            if n:
+                ops.append(make(n.group(0)))
+            else:
+                unread += 1
+
+    def relation(name: str) -> _Op:
+        s, n = _qualify(name, schema)
+        return _Op("drop", Effect("table", s, n))
+
+    def function(name: str) -> _Op:
+        s, n = _qualify(name, schema)
+        return _Op("drop", Effect("function", s, n))
+
+    def index(name: str) -> _Op:
+        s, n = _qualify(name, schema)
+        return _Op("drop", Effect("index", s, n, ""))
+
     m = re.match(
         r"DROP (TABLE|VIEW|MATERIALIZED VIEW) (?:IF EXISTS )?(.*)\Z", stmt, re.I
     )
     if m:
-        for item in _split_top_level(m.group(2)):
-            n = re.match(_N, item)
-            if n:
-                s, name = _qualify(n.group(0), schema)
-                ops.append(_Op("drop", Effect("table", s, name)))
-        return ops
-    m = re.match(r"DROP (?:FUNCTION|PROCEDURE) (?:IF EXISTS )?(.*)\Z", stmt, re.I)
+        names(_split_top_level(m.group(2)), _N, relation)
+        return ops, unread
+    m = re.match(
+        r"DROP (?:FUNCTION|PROCEDURE|ROUTINE) (?:IF EXISTS )?(.*)\Z", stmt, re.I
+    )
     if m:
-        for item in _split_top_level(m.group(1)):
-            n = re.match(_N, item)
-            if n:
-                s, name = _qualify(n.group(0), schema)
-                ops.append(_Op("drop", Effect("function", s, name)))
-        return ops
+        names(_split_top_level(m.group(1)), _N, function)
+        return ops, unread
     m = re.match(r"DROP INDEX (?:CONCURRENTLY )?(?:IF EXISTS )?(.*)\Z", stmt, re.I)
     if m:
-        for item in _split_top_level(m.group(1)):
-            n = re.match(_N, item)
-            if n:
-                s, name = _qualify(n.group(0), schema)
-                ops.append(_Op("drop", Effect("index", s, name, "")))
-        return ops
+        names(_split_top_level(m.group(1)), _N, index)
+        return ops, unread
     m = re.match(r"DROP SCHEMA (?:IF EXISTS )?(.*)\Z", stmt, re.I)
     if m:
-        for item in _split_top_level(m.group(1)):
-            n = re.match(_W, item)
-            if n:
-                ops.append(_Op("drop", _schema_effect(n.group(0))))
-        return ops
+        names(
+            _split_top_level(m.group(1)),
+            _W,
+            lambda name: _Op("drop", _schema_effect(name)),
+        )
+        return ops, unread
     m = re.match(rf"DROP (POLICY|TRIGGER) (?:IF EXISTS )?({_W}) ON ({_N})", stmt, re.I)
     if m:
         s, t = _qualify(m.group(3), schema)
-        return [_Op("drop", Effect(m.group(1).lower(), s, m.group(2).lower(), t))]
-    return ops
+        return [_Op("drop", Effect(m.group(1).lower(), s, m.group(2).lower(), t))], 0
+    return [], 1
 
 
 # ------------------------------------------------------------------ manifest analysis

@@ -51,7 +51,7 @@ jobs:
       - name: Ruff
         run: uv run ruff check . || true
       - name: Pytest
-        run: uv run pytest --tb=short -q
+        run: uv run pytest --tb=short -q --ignore=tests/test_migrate_preflight_realpg.py
         env:
           DEBUG: 'true'
           JWT_SECRET: 58tdjjpRND_pueUvjawwv5zBaiT5oz6FBOMM-vXUodWpUSexzeSReWpcHBK95pfV

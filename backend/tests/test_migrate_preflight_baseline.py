@@ -2324,3 +2324,362 @@ def test_objects_on_a_table_the_same_file_drops_and_recreates_are_weak(tmp_path)
         "skillup_dev.i": "weak",
         "skillup_dev.t.p": "weak",
     }
+
+
+# ------------------------------------------------ A1: the unverified count is an ALLOW-list
+#
+# A statement counts as unverified unless it is transaction control, SET/RESET, or fully
+# modelled by ``extract_ops``. A form the parser has never heard of counts by default.
+
+REVIEWER_FILE = """
+BEGIN;
+CREATE TABLE skillup_dev.t (id int PRIMARY KEY);
+ALTER FUNCTION skillup_dev.f() SECURITY DEFINER;
+ALTER PUBLICATION pub ADD TABLE skillup_dev.t;
+ALTER TABLE skillup_dev.t REPLICA IDENTITY FULL;
+ALTER TABLE skillup_dev.t SET SCHEMA other;
+CREATE TYPE skillup_dev.ty AS ENUM ('a');
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+COMMIT;
+"""
+
+
+def test_a_file_whose_extra_statements_have_no_op_is_unverified(tmp_path):
+    root, manifest = mini(tmp_path, {"one.sql": REVIEWER_FILE})
+    (one,) = pf.analyse_manifest(manifest, root)
+    assert one.data_statements == 6  # every statement the parser does not model
+    # the documented table still produces its operations
+    assert [
+        o.effect.label
+        for o in pf.extract_ops(REVIEWER_FILE)
+        if o.effect.type in ("table", "column")
+    ] == ["skillup_dev.t", "skillup_dev.t.id"]
+    report = pf.build_report(
+        manifest,
+        root,
+        FakeCatalog(relations={"skillup_dev.t"}, columns={"skillup_dev.t.id"}),
+    )
+    (entry,) = report.document["entries"]
+    assert entry["unverified_data_statements"] == 6  # so --ack-unverified is required
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "ALTER FUNCTION skillup_dev.f() SECURITY DEFINER;",
+        "ALTER FUNCTION skillup_dev.f() RENAME TO g;",
+        "ALTER PUBLICATION pub ADD TABLE skillup_dev.t;",
+        "ALTER TABLE skillup_dev.t REPLICA IDENTITY FULL;",
+        "ALTER TABLE skillup_dev.t SET SCHEMA other;",
+        "ALTER TABLE skillup_dev.t SET (fillfactor = 70);",
+        "ALTER TABLE skillup_dev.t ENABLE TRIGGER g;",
+        "ALTER TABLE skillup_dev.t ENABLE ALWAYS TRIGGER g;",
+        "ALTER TABLE skillup_dev.t DISABLE TRIGGER g;",
+        "ALTER TABLE skillup_dev.t VALIDATE CONSTRAINT c;",
+        "ALTER TABLE skillup_dev.t ALTER CONSTRAINT c DEFERRABLE;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c ADD GENERATED ALWAYS AS IDENTITY;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c DROP IDENTITY;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c DROP EXPRESSION;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c SET (n_distinct = 5);",
+        "ALTER TABLE skillup_dev.t ATTACH PARTITION skillup_dev.p FOR VALUES IN (1);",
+        "ALTER POLICY p ON skillup_dev.t USING (true);",
+        "ALTER SEQUENCE skillup_dev.s RESTART;",
+        "ALTER TYPE skillup_dev.ty ADD VALUE 'b';",
+        "ALTER VIEW skillup_dev.v ALTER COLUMN c SET DEFAULT 1;",
+        "ALTER VIEW skillup_dev.v RENAME COLUMN a TO b;",
+        "ALTER SCHEMA s OWNER TO postgres;",
+        "ALTER INDEX skillup_dev.i SET TABLESPACE x;",
+        "ALTER TRIGGER g ON skillup_dev.t DEPENDS ON EXTENSION e;",
+        "CREATE TYPE skillup_dev.ty AS ENUM ('a');",
+        "CREATE EXTENSION IF NOT EXISTS pg_trgm;",
+        "CREATE RULE r AS ON INSERT TO skillup_dev.t DO INSTEAD NOTHING;",
+        "CREATE DOMAIN skillup_dev.d AS int;",
+        "CREATE SEQUENCE skillup_dev.s;",
+        "CREATE TEMP TABLE tmp (x int);",
+        "CREATE TABLE skillup_dev.t2 AS SELECT 1 AS x;",
+        "CREATE TABLE skillup_dev.t2 (a, b) AS SELECT 1, 2;",
+        "CREATE TABLE skillup_dev.t2 OF skillup_dev.ty;",
+        "CREATE SCHEMA foo CREATE TABLE foo.x (a int);",
+        "CREATE SCHEMA IF NOT EXISTS foo AUTHORIZATION bar CREATE VIEW foo.v AS SELECT 1;",
+        "CREATE SCHEMA AUTHORIZATION bar;",
+        "CREATE PUBLICATION pub FOR ALL TABLES;",
+        "CREATE EVENT TRIGGER et ON ddl_command_start EXECUTE FUNCTION f();",
+        "SECURITY LABEL FOR sepgsql ON TABLE skillup_dev.t IS 'x';",
+        "REFRESH MATERIALIZED VIEW skillup_dev.v;",
+        "NOTIFY chan;",
+        "EXECUTE prepared_stmt;",
+        "TABLE skillup_dev.t;",
+        "VALUES (1);",
+        "ANALYZE skillup_dev.t;",
+        "LOCK TABLE skillup_dev.t;",
+        "DROP TYPE skillup_dev.ty;",
+        "DROP EXTENSION pg_trgm;",
+        "DROP SEQUENCE skillup_dev.s;",
+        "DROP RULE r ON skillup_dev.t;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c SET NOT NULL;",
+        'ALTER TABLE skillup_dev.t ADD COLUMN "Mixed" int;',
+        "GRANT SELECT ON skillup_dev.t TO anon;",
+        "SELECT 1;",
+    ],
+)
+def test_every_statement_form_the_parser_does_not_model_counts_as_unverified(sql):
+    assert pf.count_data_statements(sql) == 1, sql
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "BEGIN;",
+        "COMMIT;",
+        "ROLLBACK;",
+        "START TRANSACTION;",
+        "SET search_path TO skillup_dev;",
+        "SET LOCAL statement_timeout = 0;",
+        "SET statement_timeout = 0;",
+        "RESET ALL;",
+        "CREATE TABLE skillup_dev.t (x int DEFAULT 1 NOT NULL, y text);",
+        "CREATE TABLE IF NOT EXISTS skillup_dev.t (x int, UNIQUE (x));",
+        "CREATE UNLOGGED TABLE skillup_dev.t (x int);",
+        "CREATE VIEW skillup_dev.v AS SELECT 1;",
+        "CREATE OR REPLACE VIEW skillup_dev.v AS SELECT 1;",
+        "CREATE MATERIALIZED VIEW skillup_dev.v AS SELECT 1;",
+        "CREATE FUNCTION skillup_dev.f() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$;",
+        "CREATE OR REPLACE FUNCTION skillup_dev.f() RETURNS int LANGUAGE sql AS 'SELECT 1';",
+        "CREATE PROCEDURE skillup_dev.p() LANGUAGE sql AS 'SELECT 1';",
+        "CREATE INDEX i ON skillup_dev.t (x);",
+        "CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS i ON skillup_dev.t (x);",
+        "CREATE POLICY p ON skillup_dev.t USING (true);",
+        "CREATE TRIGGER g BEFORE INSERT ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION skillup_dev.f();",
+        "CREATE SCHEMA IF NOT EXISTS foo;",
+        "CREATE SCHEMA foo AUTHORIZATION bar;",
+        "ALTER TABLE skillup_dev.t ADD COLUMN IF NOT EXISTS y int DEFAULT 2;",
+        "ALTER TABLE skillup_dev.t ADD CONSTRAINT c CHECK (x > 0);",
+        "ALTER TABLE skillup_dev.t ADD COLUMN y int, ADD CONSTRAINT c UNIQUE (y);",
+        "ALTER TABLE skillup_dev.t DROP COLUMN y;",
+        "ALTER TABLE skillup_dev.t DROP y;",
+        "ALTER TABLE skillup_dev.t DROP IF EXISTS y;",
+        "ALTER TABLE skillup_dev.t DROP CONSTRAINT c;",
+        "ALTER TABLE skillup_dev.t RENAME COLUMN a TO b;",
+        "ALTER TABLE skillup_dev.t RENAME CONSTRAINT a TO b;",
+        "ALTER TABLE skillup_dev.t RENAME TO u;",
+        "ALTER SCHEMA s RENAME TO s2;",
+        "ALTER POLICY p ON skillup_dev.t RENAME TO q;",
+        "ALTER TRIGGER g ON skillup_dev.t RENAME TO h;",
+        "ALTER INDEX skillup_dev.i RENAME TO j;",
+        "ALTER VIEW skillup_dev.v RENAME TO w;",
+        "DROP TABLE IF EXISTS skillup_dev.t, skillup_dev.u CASCADE;",
+        "DROP VIEW skillup_dev.v;",
+        "DROP MATERIALIZED VIEW skillup_dev.v;",
+        "DROP FUNCTION IF EXISTS skillup_dev.f(int);",
+        "DROP PROCEDURE skillup_dev.p();",
+        "DROP ROUTINE IF EXISTS skillup_dev.f();",
+        "DROP INDEX CONCURRENTLY IF EXISTS skillup_dev.i;",
+        "DROP SCHEMA IF EXISTS foo CASCADE;",
+        "DROP POLICY IF EXISTS p ON skillup_dev.t;",
+        "DROP TRIGGER IF EXISTS g ON skillup_dev.t;",
+    ],
+)
+def test_modelled_statements_and_transaction_control_are_not_unverified(sql):
+    assert pf.count_data_statements(sql) == 0, sql
+
+
+def test_each_unmodelled_alter_table_clause_counts_once():
+    sql = (
+        "ALTER TABLE skillup_dev.t ADD COLUMN a int, ENABLE TRIGGER g, "
+        "ALTER COLUMN b SET NOT NULL, DROP COLUMN c;"
+    )
+    assert pf.count_data_statements(sql) == 2
+    assert pf.count_data_statements("ALTER TABLE skillup_dev.t DROP a, DROP b;") == 0
+
+
+def test_a_drop_list_with_an_unreadable_item_counts():
+    assert pf.count_data_statements("DROP TABLE skillup_dev.t, skillup_dev.u;") == 0
+    assert pf.count_data_statements("DROP TABLE skillup_dev.t, 1x;") == 1
+
+
+def test_the_real_manifest_counts_create_extension_as_unverified():
+    """``migration_subject_catalog`` was a zero-count file only because CREATE EXTENSION was not
+    on the deny-list; it now needs ``--ack-unverified`` like any statement the catalog cannot see."""
+    root = Path(__file__).resolve().parents[1]
+    manifest = mf.load_manifest(root / "migrate" / "manifest.toml")
+    by_id = {e.id: e for e in pf.analyse_manifest(manifest, root)}
+    assert by_id["migration_subject_catalog"].data_statements == 1
+    assert by_id["migration_career_base_registry"].data_statements >= 2
+
+
+# ------------------------------------------------ A2: DROP <column> without the COLUMN keyword
+
+
+@pytest.mark.parametrize(
+    "clause",
+    [
+        "DROP a",
+        "DROP IF EXISTS a",
+        "DROP COLUMN a",
+        "DROP COLUMN IF EXISTS a",
+        "DROP a CASCADE",
+    ],
+)
+def test_alter_table_drop_column_forms_all_produce_a_column_drop(clause):
+    ops = pf.extract_ops(f"ALTER TABLE skillup_dev.t {clause};")
+    assert [(o.action, o.effect.type, o.effect.name) for o in ops] == [
+        ("drop", "column", "a")
+    ]
+
+
+def test_drop_constraint_is_not_parsed_as_a_column_drop():
+    ops = pf.extract_ops("ALTER TABLE skillup_dev.t DROP CONSTRAINT IF EXISTS c;")
+    assert [(o.effect.type, o.effect.name) for o in ops] == [("constraint", "c")]
+    ops = pf.extract_ops("ALTER TABLE skillup_dev.t DROP CONSTRAINT c;")
+    assert [(o.effect.type, o.effect.name) for o in ops] == [("constraint", "c")]
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "ALTER COLUMN c DROP DEFAULT",
+        "ALTER COLUMN c DROP NOT NULL",
+        "ALTER COLUMN c DROP IDENTITY",
+        "ALTER COLUMN c DROP EXPRESSION",
+    ],
+)
+def test_alter_column_drop_forms_are_not_column_drops(tail):
+    sql = f"ALTER TABLE skillup_dev.t {tail};"
+    assert pf.extract_ops(sql) == []
+    assert pf.count_data_statements(sql) == 1
+
+
+def test_drop_routine_is_a_function_drop():
+    (op,) = pf.extract_ops("DROP ROUTINE IF EXISTS skillup_dev.f(int);")
+    assert (op.action, op.effect.type, op.effect.label) == (
+        "drop",
+        "function",
+        "skillup_dev.f",
+    )
+
+
+@pytest.mark.parametrize(
+    "drop",
+    [
+        "ALTER TABLE skillup_dev.t DROP a;",
+        "ALTER TABLE skillup_dev.t DROP IF EXISTS a;",
+        "ALTER TABLE skillup_dev.t DROP a, ADD COLUMN a text;",
+    ],
+)
+def test_a_column_dropped_without_the_keyword_and_re_added_is_weak(tmp_path, drop):
+    """The previous generation of the column exists; the file never ran: never ``present``."""
+    text = (
+        drop
+        if "ADD COLUMN" in drop
+        else drop + "\nALTER TABLE skillup_dev.t ADD COLUMN a text;"
+    )
+    root, manifest = mini(tmp_path, {"b.sql": text})
+    (b,) = pf.analyse_manifest(manifest, root)
+    assert b.effects and all(e.strength == "weak" for e in b.effects), b.effects
+    report = pf.build_report(
+        manifest,
+        root,
+        FakeCatalog(relations={"skillup_dev.t"}, columns={"skillup_dev.t.a"}),
+    )
+    assert report.verdicts()["b"] != pf.PRESENT
+
+
+# ------------------------------------------------ B1-B4: public CI logs
+
+
+def _ci_setup(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    return setup(tmp_path)
+
+
+def test_ci_baseline_record_success_prints_the_count_not_the_ids(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a,migration_b") == 0
+    out = capsys.readouterr().out
+    assert "recorded 2 baseline row(s)" in out
+    assert "migration_a" not in out and "migration_b" not in out
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_a,migration_b") == 0
+    assert "migration_a, migration_b" in capsys.readouterr().out  # local keeps the ids
+
+
+def test_ci_preflight_failure_does_not_print_the_server_error(
+    tmp_path, monkeypatch, capsys
+):
+    root, mpath, _ = _ci_setup(tmp_path, monkeypatch)
+
+    def boom(*a, **k):
+        raise ex_mod.ExecutorError('relation "secret_table" does not exist')
+
+    monkeypatch.setattr(cli.pf_mod, "run_preflight", boom)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert run(mpath, root, ex, "preflight") == 1
+    err = capsys.readouterr().err
+    assert "preflight failed" in err and "secret_table" not in err
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert run(mpath, root, ex, "preflight") == 1
+    assert "secret_table" in capsys.readouterr().err  # details stay available locally
+
+
+@pytest.mark.parametrize("command", ["preflight", "status", "baseline-record"])
+def test_ci_connect_failure_does_not_print_the_server_error(
+    tmp_path, monkeypatch, capsys, command
+):
+    root, mpath, _ = _ci_setup(tmp_path, monkeypatch)
+
+    def refuse():
+        raise ex_mod.ExecutorError(
+            'cannot connect: password authentication failed for user "svc_secret"'
+        )
+
+    argv = [command]
+    if command == "baseline-record":
+        argv += [
+            "--ids=migration_a", "--operator=ana", "--approval-ref=t",
+            f"--preflight-sha={DOC_SHA}", f"--confirm={PHRASE}",
+        ]  # fmt: skip
+    code = cli.main(
+        ["--manifest", str(mpath), "--root", str(root), *argv], connect=refuse
+    )
+    err = capsys.readouterr().err
+    assert code == 1 and "cannot connect" in err and "svc_secret" not in err
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    code = cli.main(
+        ["--manifest", str(mpath), "--root", str(root), *argv], connect=refuse
+    )
+    assert "svc_secret" in capsys.readouterr().err  # details stay available locally
+
+
+def test_ci_forces_summary_only_without_the_flag(tmp_path, monkeypatch, capsys):
+    root, mpath, _ = _ci_setup(tmp_path, monkeypatch)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert run(mpath, root, ex, "preflight") == 0  # no --summary-only
+    out = capsys.readouterr().out
+    assert "preflight-sha:" in out and "present:" in out
+    assert "migration_a" not in out and "migration_b" not in out
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert run(mpath, root, ex, "preflight") == 0
+    assert "migration_a" in capsys.readouterr().out  # the table is a local-only view
+
+
+def test_ci_baseline_error_does_not_echo_the_operator_supplied_id(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+
+    def reject(manifest, root, ids, *a, **k):
+        raise cli.BaselineError(f"'{ids[0]}' is not a manifest entry")
+
+    monkeypatch.setattr(cli, "baseline_rows", reject)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex, ids="migration_b") == 1
+    err = capsys.readouterr().err
+    assert "baseline refused" in err and "migration_b" not in err
+    assert not ex.has_table("schema_migrations")
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert record(tmp_path, ex, ids="migration_b") == 1
+    assert "migration_b" in capsys.readouterr().err

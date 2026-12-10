@@ -135,6 +135,16 @@ so a later edit shows as drift. `plan --applied` shows baseline rows as `applied
 4. `uv run pytest tests/test_migrate_repo_manifest.py` - it fails if any
    `migration_*.sql` (or seed/patch file or part directory) is in neither list.
 
+## Where the tests run (CI)
+
+`tests/test_migrate_*.py` run in `.github/workflows/migrations.yml` (job timeout 30 minutes).
+`tests/test_migrate_preflight_realpg.py` starts its own throw-away PostgreSQL cluster and takes
+about 13 minutes; it runs **only** there. The `Backend Checks` job in `ci.yml` (and the pytest
+step of both deploy workflows) pass `--ignore=tests/test_migrate_preflight_realpg.py` so it is
+not run twice; every other test still runs. The oracle is meant to pass on PostgreSQL 16 and 18
+(`ubuntu-latest` has 18): PostgreSQL 18 also lists `NOT NULL` constraints in `pg_constraint`
+(`contype = 'n'`), which the auto-name test excludes.
+
 ## What is and is not automatic
 
 - Entries in `[[entry]]` have a defined order. `plan` and `lint` never run anything; `apply --apply`
@@ -337,17 +347,28 @@ current definitions** (CHECK lists, view/function bodies, column types, defaults
 definition fingerprint is out of scope.
 
 **`present` means the detectable effects exist. It does not mean every statement ran.** Each entry
-reports `unverified_data_statements` (INSERT/UPDATE/DELETE/`DO`/SELECT statements the catalogue
-cannot see, plus `GRANT`/`REVOKE`, `ENABLE|FORCE ROW LEVEL SECURITY`, `ALTER COLUMN ... SET
-DEFAULT|NOT NULL|TYPE`, `DROP DEFAULT|NOT NULL`, `ALTER VIEW ... SET (...)`, `COMMENT ON`,
-`OWNER TO` and `ALTER DEFAULT PRIVILEGES`: their effect is not an object name) and `do_blocks`. `baseline-record` refuses an entry whose `unverified_data_statements`
+reports `unverified_data_statements` and `do_blocks`. The unverified count is an **allow-list**:
+a statement is *not* counted only if it is transaction control (`BEGIN`/`COMMIT`/`ROLLBACK`/
+`START`), `SET`/`RESET`, or **completely modelled** by the parser (`extract_ops`: `CREATE
+TABLE|VIEW|FUNCTION|PROCEDURE|INDEX|POLICY|TRIGGER|SCHEMA`, the `ALTER TABLE` clauses that add,
+drop or rename a column or constraint, `RENAME` of a schema/policy/trigger/index/view, and the
+`DROP TABLE|VIEW|FUNCTION|PROCEDURE|ROUTINE|INDEX|SCHEMA|POLICY|TRIGGER` forms). **Everything
+else counts**, including a form nobody has listed: data (`INSERT`/`UPDATE`/`DELETE`/`DO`/`SELECT`/
+`WITH`/`TABLE`/`VALUES`/`EXECUTE`/`NOTIFY`), `GRANT`/`REVOKE`, `COMMENT ON`, `ENABLE|FORCE ROW
+LEVEL SECURITY`, `OWNER TO`, `ALTER FUNCTION`, `ALTER PUBLICATION`, `REPLICA IDENTITY`, `SET
+SCHEMA`, `CREATE TYPE|EXTENSION|RULE|DOMAIN|SEQUENCE`, `ALTER TYPE|SEQUENCE`, `SECURITY LABEL`,
+`REFRESH MATERIALIZED VIEW`, `CREATE TABLE ... AS`, `CREATE SCHEMA ... CREATE ...`, `ALTER POLICY
+... USING`, `ALTER VIEW ...` other than `RENAME TO`, any `ALTER COLUMN ...`, `ENABLE|DISABLE
+TRIGGER`, `VALIDATE|ALTER CONSTRAINT`, `ALTER TABLE ... SET (...)`, unhandled `DROP` forms and any
+DDL with a quoted identifier. Each unmodelled `ALTER TABLE` clause counts once. A new statement
+form is therefore unverified until the parser is taught to model it (and a test proves it).
+`baseline-record` refuses an entry whose `unverified_data_statements`
 is above zero, **or that was never parsed** (`unparsed`: a group of parts, a file over 8 MiB, a
 missing or unreadable file, so its data statements were never counted; for example
 `seed_career_pilot` and `seed_career_context_items_v1_parts`), unless the operator passes
-`--ack-unverified` listing exactly those ids (each once: a repeated id is refused). Statements
-that start with `WITH` count as data statements (data-modifying CTEs). The
+`--ack-unverified` listing exactly those ids (each once: a repeated id is refused). The
 workflow has no such input (its ten-input limit is used) and never passes the flag, so **an entry
-with unverified data statements cannot be baselined from the workflow**; that includes every
+with unverified statements cannot be baselined from the workflow**; that includes every
 ordinary seed and every unparsed entry. Baseline those from a trusted machine with `baseline-record ... --ack-unverified`
 or the offline `baseline` commands after checking the data by hand.
 
@@ -401,6 +422,11 @@ the source of truth.
    `baseline-validate` shell step. When `GITHUB_ACTIONS=true` a refusal prints **counts only**
    ("N of M requested id(s) are not proven present"), never entry names or verdicts: the log is
    public. Run the preflight locally for the detail; non-CI runs keep the per-entry message.
+   The same rule covers every other line that could carry deployment detail: in CI `preflight`
+   always prints the summary (never the per-entry table, with or without `--summary-only`),
+   `baseline-record` success prints only `recorded N baseline row(s)` (not the ids), connection
+   and database failures print a generic line (the exception text can hold up to 200 characters
+   of server error), and a rejected request does not echo the operator-supplied ids.
    A first job, `baseline-validate`, checks these inputs with no environment and no secret, so a
    malformed request fails before any reviewer is asked to approve the `production-db` job. That
    job takes the advisory lock **before** it runs the preflight (so the evidence cannot change

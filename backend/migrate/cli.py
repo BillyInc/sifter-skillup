@@ -181,8 +181,20 @@ def _print_outcomes(result: apply_mod.ApplyResult) -> None:
 
 
 def _connect_failure_text(exc: Exception) -> str:
+    # a public log in CI: the exception carries up to 200 characters of server error
+    if _in_ci():
+        return "cannot connect: the connection failed (detail is not printed in CI)"
     text = str(exc)
     return text if text.startswith("cannot connect:") else f"cannot connect: {text}"
+
+
+def _db_failure_text(label: str, exc: Exception) -> str:
+    """``<label>: <error>``; in CI only that a database error stopped the run."""
+    if _in_ci():
+        return (
+            f"{label}: a database error stopped the run (detail is not printed in CI)"
+        )
+    return f"{label}: {exc}"
 
 
 def cmd_status(args: argparse.Namespace, connect: Connect) -> int:
@@ -195,7 +207,7 @@ def cmd_status(args: argparse.Namespace, connect: Connect) -> int:
     try:
         plan, info = apply_mod.run_status(manifest, root, executor, args.schema)
     except ex_mod.ExecutorError as exc:
-        print(f"status failed: {exc}", file=sys.stderr)
+        print(_db_failure_text("status failed", exc), file=sys.stderr)
         return 1
     finally:
         executor.close()
@@ -347,7 +359,7 @@ def cmd_import_baseline(args: argparse.Namespace, connect: Connect) -> int:
         print(str(exc), file=sys.stderr)
         return 1
     except ex_mod.ExecutorError as exc:
-        print(f"baseline import failed: {exc}", file=sys.stderr)
+        print(_db_failure_text("baseline import failed", exc), file=sys.stderr)
         return 1
     finally:
         executor.close()
@@ -419,14 +431,14 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     try:
         report = pf_mod.run_preflight(manifest, root, executor, args.schema)
     except ex_mod.ExecutorError as exc:
-        print(f"preflight failed: {exc}", file=sys.stderr)
+        print(_db_failure_text("preflight failed", exc), file=sys.stderr)
         return 1
     finally:
         executor.close()
     if out is not None:
         out.write_text(report.text, encoding="utf-8")
         print(f"wrote {out}", file=sys.stderr)
-    if args.summary_only:
+    if args.summary_only or _in_ci():  # CI logs are public: never the per-entry table
         counts = report.document["verdict_counts"]
         print(", ".join(f"{k}: {counts[k]}" for k in pf_mod.VERDICTS))
         print(f"present = {pf_mod.ADVISORY}. {pf_mod.REVIEW_REMINDER}")
@@ -568,9 +580,9 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
                 else (", ".join(needs_ack) or "(none needed)")
             )
             print(
-                "baseline refused: some entries contain data statements "
-                "(INSERT/UPDATE/DELETE/DO/WITH/...) or could not be parsed (group of parts, "
-                "oversize or unreadable file), so the catalog cannot verify them; each must "
+                "baseline refused: some entries contain statements the catalog cannot verify "
+                "(data, DO, GRANT, or any DDL form the parser does not fully model) or could "
+                "not be parsed (group of parts, oversize or unreadable file); each must "
                 "be acknowledged explicitly with --ack-unverified listing exactly them: "
                 + detail
                 + "; nothing was recorded.",
@@ -591,7 +603,14 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             rows.append({**row, "approval_ref": approval_ref})
         _write_baseline_rows(executor, args.schema, rows, "baseline", lock_held=True)
     except BaselineError as exc:
-        print(f"baseline refused: {exc}", file=sys.stderr)
+        if _in_ci():  # the message can echo an operator-supplied entry id
+            print(
+                "baseline refused: the request was rejected; nothing was recorded "
+                "(detail is not printed in CI)",
+                file=sys.stderr,
+            )
+        else:
+            print(f"baseline refused: {exc}", file=sys.stderr)
         return 1
     except _WriteFailed as exc:
         print(str(exc), file=sys.stderr)
@@ -613,7 +632,10 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             except ex_mod.ExecutorError:
                 pass  # closing the session releases it
         executor.close()
-    print(f"recorded {len(rows)} baseline row(s): {', '.join(ids)}")
+    if _in_ci():  # a public log: the count only, never which migrations were recorded
+        print(f"recorded {len(rows)} baseline row(s)")
+    else:
+        print(f"recorded {len(rows)} baseline row(s): {', '.join(ids)}")
     print(f"note: {pf_mod.REVIEW_REMINDER}")
     return 0
 
