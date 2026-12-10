@@ -194,16 +194,17 @@ function useUserScoped<T>(userId: string, empty: T) {
     if (lastEpoch.current === epochRef.current) return;
     lastEpoch.current = epochRef.current;
     setStored({ owner: userId, value: empty });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, empty]);
   const begin = useCallback((): Scope => ({ owner: userRef.current, epoch: epochRef.current }), []);
-  const apply = useCallback((scope: Scope, update: (v: T) => T) => {
+  /** Returns whether the change was applied (false: the scope is dead, it was dropped). */
+  const apply = useCallback((scope: Scope, update: (v: T) => T): boolean => {
     const live = () => scope.owner === userRef.current && scope.epoch === epochRef.current;
-    if (!live()) return;
+    if (!live()) return false;
     setStored(s => {
       if (!live()) return s;
       return { owner: scope.owner, value: update(s.owner === scope.owner ? s.value : empty) };
     });
+    return true;
   }, [empty]);
   const api = useMemo(() => ({ valueRef, begin, apply }), [valueRef, begin, apply]);
   return [value, api] as const;
@@ -412,7 +413,10 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     feedGen.current++;
     setFeedState({ ownerKey: feedKey, ...EMPTY_FEED });
     loadFeed(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Intentionally keyed on the owner only: loadFeed is re-created whenever the
+    // blocked/muted sets change, and re-running this would reset and reload the
+    // feed on every block or mute. feedKey is derived from exactly these two.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadFeed, feedKey: see above
   }, [feedMode, currentUserId]);
 
   // ── Trending topics ─────────────────────────────────────────────────────────
@@ -434,6 +438,13 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   useEffect(() => {
     if (!currentUserId || !supabase) return;
 
+    // Both scopes are taken when the subscription is made, never at event time:
+    // an event that fires after the owner changed (or after A -> out -> A) must
+    // be dropped, not applied to whoever is current by then. The effect re-runs
+    // (new subscription, new scope) whenever the owner, the mode or the
+    // blocked/muted sets change, so the sets read below are the ones in force.
+    const scope = feedScope();
+
     // Subscribe to new posts in feed
     const postChannel = supabase
       .channel(`community:feed:${currentUserId}`)
@@ -445,7 +456,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }, payload => {
         const post = payload.new as Post;
         if (blockedIds.has(post.author?.id) || mutedIds.has(post.author?.id)) return;
-        setFeedFor(feedScope(), s => ({ ...s, posts: [post, ...s.posts] }));
+        setFeedFor(scope, s => ({ ...s, posts: [post, ...s.posts] }));
       })
       // Subscribe to reaction updates — live like/reaction counts
       .on('postgres_changes', {
@@ -454,7 +465,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         table:  'post_reactions',
       }, payload => {
         const { post_id, reaction_type, count } = payload.new as any;
-        setFeedFor(feedScope(), s => ({
+        setFeedFor(scope, s => ({
           ...s,
           posts: s.posts.map(p =>
             p.id === post_id
@@ -476,11 +487,12 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         filter: `recipient_id=eq.${currentUserId}`,
       }, payload => {
         const notif = payload.new as Notification;
-        notifState.apply(notifScope, v => ({
+        const applied = notifState.apply(notifScope, v => ({
           notifications: [notif, ...v.notifications],
           unreadCount: v.unreadCount + 1,
         }));
-        if (Haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        // A dropped (stale) notification must not buzz the new owner's device.
+        if (applied && Haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       })
       .subscribe();
 
@@ -490,8 +502,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       supabase.removeChannel(postChannel);
       supabase.removeChannel(notifChannel);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId, blockedIds, mutedIds, setFeedFor, feedScope]);
+  }, [currentUserId, feedKey, blockedIds, mutedIds, setFeedFor, feedScope, notifState]);
 
   // ── Actions ─────────────────────────────────────────────────────────────────
 
@@ -742,11 +753,22 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
 
   const markNotificationsRead = useCallback(async () => {
     const scope = notifState.begin();
-    const before = notifState.valueRef.current;
+    // The read flag each notification had when it was marked. A refusal puts
+    // back only these; a notification that arrived during the await is not in
+    // the map and keeps its live state.
+    const was = new Map(notifState.valueRef.current.notifications.map(n => [n.id, n.isRead] as const));
     notifState.apply(scope, v => ({ notifications: v.notifications.map(n => ({ ...n, isRead: true })), unreadCount: 0 }));
     const result = await offlineWrite('/api/notifications/read-all', 'POST', {}, 'normal');
     if (!result.queued) {
-      notifState.apply(scope, () => before);
+      notifState.apply(scope, v => {
+        let reopened = 0;
+        const notifications = v.notifications.map(n => {
+          if (was.get(n.id) !== false) return n;
+          reopened++;
+          return { ...n, isRead: false };
+        });
+        return { notifications, unreadCount: v.unreadCount + reopened };
+      });
       assertQueued(result, 'Could not mark notifications as read. Please sign in again and retry.');
     }
   }, [notifState]);
@@ -762,6 +784,8 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // user change kills the scope of any search still in flight.
   const search = useCallback(async (q: string) => {
     const scope = searchState.begin();
+    // Signed out: nothing to search, and no token should be sent for nobody.
+    if (!scope.owner) return;
     const seq = ++searchSeq.current;
     if (!q.trim()) {
       searchState.apply(scope, v => ({ ...v, results: [], loading: false }));
@@ -799,8 +823,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       } catch {}
     };
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId]);
+  }, [currentUserId, notifState]);
 
   return {
     // Feed

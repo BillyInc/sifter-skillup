@@ -13,10 +13,11 @@
  */
 import React from "react";
 import { renderHook, act, waitFor } from "@testing-library/react-native";
+import { impactAsync } from "expo-haptics";
 
 import { useCommunity, useDMs } from "../src/hooks/useCommunity";
 
-const mockWrites: Array<{ endpoint: string; resolve: (r: any) => void }> = [];
+const mockWrites: { endpoint: string; resolve: (r: any) => void }[] = [];
 jest.mock("../src/lib/offlineQueue", () => ({
   offlineWrite: (endpoint: string) =>
     new Promise(resolve => { mockWrites.push({ endpoint, resolve }); }),
@@ -25,7 +26,30 @@ jest.mock("../src/lib/api", () => ({
   API_BASE: "http://api.test",
   API: { getToken: jest.fn(async () => `tok-${(global as any).__tokenUser}`) },
 }));
-jest.mock("../src/lib/supabase", () => ({ supabase: null }));
+// A stubbed realtime client: every channel and its handlers are recorded, so a
+// test can capture a handler and fire it later (after a user switch), the way a
+// late websocket event would arrive.
+interface MockChannel { name: string; removed: boolean; handlers: { table: string; cb: (p: any) => void }[] }
+const mockChannels: MockChannel[] = [];
+const mockSupabase = {
+  channel: (name: string) => {
+    const ch: MockChannel = { name, removed: false, handlers: [] };
+    mockChannels.push(ch);
+    const api: any = {
+      __ch: ch,
+      on: (_type: string, filter: any, cb: (p: any) => void) => { ch.handlers.push({ table: filter.table, cb }); return api; },
+      subscribe: () => api,
+    };
+    return api;
+  },
+  removeChannel: (api: any) => { api.__ch.removed = true; },
+};
+jest.mock("../src/lib/supabase", () => ({
+  supabase: {
+    channel: (...a: any[]) => (mockSupabase.channel as any)(...a),
+    removeChannel: (...a: any[]) => (mockSupabase.removeChannel as any)(...a),
+  },
+}));
 jest.mock("expo-haptics", () => ({
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
@@ -84,6 +108,7 @@ const notifsFor = (u: string) => [
 beforeEach(() => {
   jest.clearAllMocks();
   mockWrites.length = 0;
+  mockChannels.length = 0;
   requests.length = 0;
   for (const k of Object.keys(holds)) delete holds[k];
   fetchMock.mockReset();
@@ -162,6 +187,14 @@ const loaded = async (r: any, u: string) => {
   await waitFor(() => expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toContain(`${u}:p1`));
   await waitFor(() => expect(r.result.current.c.notifications.length).toBe(2));
 };
+/** The newest handler for a table on the channel `name`; the caller keeps it past a user switch. */
+const handlerOf = (name: string, table: string) => {
+  const ch = [...mockChannels].reverse().find(c => c.name === name);
+  const h = ch?.handlers.find(x => x.table === table);
+  if (!h) throw new Error(`no ${table} handler on ${name}`);
+  return h.cb;
+};
+const fire = async (cb: (p: any) => void, record: any) => { await act(async () => { cb({ new: record }); }); };
 const sharedOf = (r: any) => r.result.current.c.feed.posts.find((p: any) => p.id === "shared-post");
 
 describe.each<Mode>(["plain", "strict"])("community user-scoped state (%s)", mode => {
@@ -373,6 +406,206 @@ describe.each<Mode>(["plain", "strict"])("community user-scoped state (%s)", mod
       await flush();
       expect(r.result.current.c.searchResults).toEqual([]);
     });
+  });
+
+  describe("realtime events that fire after the owner changed are dropped", () => {
+    const lateInsert = (id: string, authorId = "A:z") => mkPost(id, authorId);
+
+    it("a late posts INSERT from A does not reach B, nor a post by someone B blocked", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const old = handlerOf("community:feed:A", "posts");
+      r.rerender({ u: "B" });
+      await loaded(r, "B");
+      let own: Promise<unknown> = Promise.resolve();
+      await act(async () => { own = r.result.current.c.blockUser("B:blocked"); });
+      await act(async () => { mockWrites.splice(0).forEach(x => x.resolve(QUEUED)); await own; });
+      // A's closure knows nothing of B's block list: only the scope can stop this.
+      await fire(old, lateInsert("A:rt", "B:blocked"));
+      await fire(old, lateInsert("A:rt2"));
+      await flush();
+      expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toEqual(["B:p1", "shared-post"]);
+      expectNoCrossUserData();
+    });
+
+    it("a late post_reactions UPDATE from A does not change B's post", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const old = handlerOf("community:feed:A", "post_reactions");
+      r.rerender({ u: "B" });
+      await loaded(r, "B");
+      const before = JSON.stringify(r.result.current.c.feed.posts);
+      await fire(old, { post_id: "shared-post", reaction_type: "🔥", count: 9 });
+      await flush();
+      expect(JSON.stringify(r.result.current.c.feed.posts)).toBe(before);
+      expect(sharedOf(r).reactions).toEqual({ "🏆": 1 });
+      expectNoCrossUserData();
+    });
+
+    it("events from A's earlier session are dropped after A -> signed out -> A; the new subscription still applies", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const oldPost = handlerOf("community:feed:A", "posts");
+      const oldReact = handlerOf("community:feed:A", "post_reactions");
+      r.rerender({ u: "" });
+      r.rerender({ u: "A" });
+      await loaded(r, "A");
+      await fire(oldPost, lateInsert("A:old-session"));
+      await fire(oldReact, { post_id: "shared-post", reaction_type: "🔥", count: 9 });
+      await flush();
+      expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toEqual(["A:p1", "shared-post"]);
+      expect(sharedOf(r).reactions).toEqual({});
+      // Control: the live subscription is not over-blocked.
+      await fire(handlerOf("community:feed:A", "posts"), lateInsert("A:live"));
+      await fire(handlerOf("community:feed:A", "post_reactions"), { post_id: "shared-post", reaction_type: "🔥", count: 2 });
+      expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toEqual(["A:live", "A:p1", "shared-post"]);
+      expect(sharedOf(r).reactions).toEqual({ "🔥": 2 });
+    });
+
+    it("keeps applying events after the feed mode changes", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      await act(async () => { r.result.current.c.setFeedMode("discover"); });
+      await loaded(r, "A");
+      await fire(handlerOf("community:feed:A", "posts"), lateInsert("A:after-mode"));
+      expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toContain("A:after-mode");
+    });
+
+    it("a late notification from A does not reach B and does not buzz B's device", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const old = handlerOf("notifications:A", "notifications");
+      r.rerender({ u: "B" });
+      await loaded(r, "B");
+      const haptics = impactAsync as jest.Mock;
+      haptics.mockClear();
+      await fire(old, notifsFor("A")[0]);
+      await flush();
+      expect(r.result.current.c.notifications.map((n: any) => n.id)).toEqual(["B:n1", "B:n2"]);
+      expect(r.result.current.c.unreadCount).toBe(2);
+      expect(haptics).not.toHaveBeenCalled();
+      expectNoCrossUserData();
+    });
+
+    it("a late notification from A's earlier session is dropped after A -> signed out -> A; a live one applies and buzzes once", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const old = handlerOf("notifications:A", "notifications");
+      r.rerender({ u: "" });
+      r.rerender({ u: "A" });
+      await loaded(r, "A");
+      const haptics = impactAsync as jest.Mock;
+      haptics.mockClear();
+      await fire(old, { ...notifsFor("A")[0], id: "A:old-session" });
+      expect(r.result.current.c.notifications.map((n: any) => n.id)).toEqual(["A:n1", "A:n2"]);
+      expect(haptics).not.toHaveBeenCalled();
+      await fire(handlerOf("notifications:A", "notifications"), { ...notifsFor("A")[0], id: "A:live" });
+      expect(r.result.current.c.notifications.map((n: any) => n.id)).toEqual(["A:live", "A:n1", "A:n2"]);
+      expect(haptics).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("mute/block rollbacks", () => {
+    it.each(["blockUser", "muteUser"] as const)("%s: A's rollback of the SAME id does not undo B's own repeat of it", async name => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      let outcome: Promise<unknown> = Promise.resolve();
+      await act(async () => { outcome = r.result.current.c[name]("shared").catch((e: any) => e); });
+      const w = mockWrites.splice(0);
+      r.rerender({ u: "B" });
+      await loaded(r, "B");
+      let own: Promise<unknown> = Promise.resolve();
+      await act(async () => { own = r.result.current.c[name]("shared"); });
+      await act(async () => { mockWrites.splice(0).forEach(x => x.resolve(QUEUED)); await own; });
+      const ids = () => Array.from(name === "blockUser" ? r.result.current.c.blockedIds : r.result.current.c.mutedIds);
+      expect(ids()).toEqual(["shared"]);
+      await act(async () => { w[0].resolve(NOT_QUEUED); await outcome; });
+      await flush();
+      expect(ids()).toEqual(["shared"]);
+      expect(r.result.current.c.feed.posts.map((p: any) => p.id)).toEqual(["B:p1"]);
+    });
+
+    it.each(["blockUser", "muteUser"] as const)("%s: an id that was already in the set survives a refused repeat", async name => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const ids = () => Array.from(name === "blockUser" ? r.result.current.c.blockedIds : r.result.current.c.mutedIds);
+      let first: Promise<unknown> = Promise.resolve();
+      await act(async () => { first = r.result.current.c[name]("A:a1"); });
+      await act(async () => { mockWrites.splice(0).forEach(x => x.resolve(QUEUED)); await first; });
+      expect(ids()).toEqual(["A:a1"]);
+      let again: Promise<unknown> = Promise.resolve();
+      await act(async () => { again = r.result.current.c[name]("A:a1").catch((e: any) => e); });
+      await act(async () => { mockWrites.splice(0).forEach(x => x.resolve(NOT_QUEUED)); await again; });
+      await flush();
+      expect(ids()).toEqual(["A:a1"]);
+    });
+  });
+
+  describe("markNotificationsRead refusal", () => {
+    it("restores only the flags of the notifications it marked; one that arrived meanwhile keeps its live state", async () => {
+      const r = setup(mode);
+      await loaded(r, "A");
+      const live = handlerOf("notifications:A", "notifications");
+      await fire(live, { ...notifsFor("A")[0], id: "A:n0", isRead: true });
+      const unreadBefore = r.result.current.c.unreadCount;
+      let outcome: Promise<unknown> = Promise.resolve();
+      await act(async () => { outcome = r.result.current.c.markNotificationsRead().catch((e: any) => e); });
+      const w = mockWrites.splice(0);
+      expect(r.result.current.c.unreadCount).toBe(0);
+      await fire(live, { ...notifsFor("A")[0], id: "A:n3", isRead: false });   // arrives during the await
+      expect(r.result.current.c.unreadCount).toBe(1);
+      await act(async () => { w[0].resolve(NOT_QUEUED); await outcome; });
+      await flush();
+      const byId = Object.fromEntries(r.result.current.c.notifications.map((n: any) => [n.id, n.isRead]));
+      expect(byId).toEqual({ "A:n3": false, "A:n0": true, "A:n1": false, "A:n2": false });
+      expect(r.result.current.c.notifications.map((n: any) => n.id)).toEqual(["A:n3", "A:n0", "A:n1", "A:n2"]);
+      expect(r.result.current.c.unreadCount).toBe(3);
+      expect(unreadBefore).toBe(3);
+    });
+  });
+
+  describe("an older request cannot clear the loading flag of a newer one", () => {
+    it("search", async () => {
+      const h1 = hold("search:A:first");
+      const r = setup(mode);
+      await loaded(r, "A");
+      await act(async () => { r.result.current.c.search("first"); });
+      const h2 = hold("search:A:second");
+      await act(async () => { r.result.current.c.search("second"); });
+      await act(async () => { h1.open(); await h1.p; });
+      await flush();
+      expect(r.result.current.c.searchLoading).toBe(true);     // "second" is still in flight
+      expect(r.result.current.c.searchResults).toEqual([]);
+      await act(async () => { h2.open(); await h2.p; });
+      await flush();
+      expect(r.result.current.c.searchLoading).toBe(false);
+      expect(r.result.current.c.searchResults.map((p: any) => p.id)).toEqual(["A:s-second"]);
+    });
+
+    it("DM threads", async () => {
+      const h1 = hold("threads:A");
+      const r = setup(mode);
+      await loaded(r, "A");
+      await act(async () => { r.result.current.d.loadThreads(); });
+      const h2 = hold("threads:A");
+      await act(async () => { r.result.current.d.loadThreads(); });
+      await act(async () => { h1.open(); await h1.p; });
+      await flush();
+      expect(r.result.current.d.loading).toBe(true);           // the second request is still in flight
+      await act(async () => { h2.open(); await h2.p; });
+      await flush();
+      expect(r.result.current.d.loading).toBe(false);
+      expect(r.result.current.d.threads.map((t: any) => t.id)).toEqual(["A:stale"]);
+    });
+  });
+
+  it("signed out: search requests nothing", async () => {
+    const r = setup(mode, "");
+    await flush();
+    const before = requests.length;
+    await act(async () => { await r.result.current.c.search("cats"); });
+    expect(requests.slice(before)).toEqual([]);
+    expect(r.result.current.c.searchLoading).toBe(false);
   });
 
   describe("DM threads", () => {
