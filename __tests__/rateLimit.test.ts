@@ -93,6 +93,12 @@ describe('guestCooldownSeconds', () => {
     expect(guestCooldownSeconds(null)).toBeUndefined();
     expect(guestCooldownSeconds('429')).toBeUndefined();
   });
+  it('treats a non-finite retryAfterSeconds as no hint, never a NaN cooldown', () => {
+    expect(guestCooldownSeconds(api429(NaN), 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
+    expect(guestCooldownSeconds(api429(NaN), 2)).toBe(RETRY_AFTER_DEFAULT_SECONDS * 2);
+    expect(guestCooldownSeconds(api429(Infinity), 1)).toBe(RETRY_AFTER_DEFAULT_SECONDS);
+    expect(Number.isNaN(guestCooldownSeconds(api429(NaN)))).toBe(false);
+  });
   it('keeps the ready text neutral', () => {
     expect(GUEST_READY_TEXT).toBe('You can try again now.');
   });

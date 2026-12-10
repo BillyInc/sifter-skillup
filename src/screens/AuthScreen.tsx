@@ -170,6 +170,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   useEffect(() => {
     if (guestCooldown === null) return;
     if (guestCooldown <= 0) {
+      // The cooldown belongs to the welcome screen. If the user has moved on to
+      // log in, expiry must not wipe their login error or announce anything.
+      if (mode !== "welcome") return;
       // The wait is over: the "wait a moment" text is now stale, so it is
       // replaced (not just removed) and announced once.
       setError("");
@@ -180,7 +183,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     }
     const id = setTimeout(() => setGuestCooldown((s) => (s === null ? null : s - 1)), 1000);
     return () => clearTimeout(id);
-  }, [guestCooldown, announceGuest]);
+  }, [guestCooldown, mode, announceGuest]);
 
   const handleGuest = async () => {
     if (guestLoading || (guestCooldown !== null && guestCooldown > 0)) return;
@@ -401,6 +404,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   label="Log in"
                   onPress={() => {
                     setError("");
+                    setGuestReadyNote("");
                     resetLoginFields();
                     setMode("login");
                   }}

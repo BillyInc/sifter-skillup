@@ -99,7 +99,7 @@ export function guestCooldownSeconds(error: unknown, consecutive = 1): number | 
   const e = error as { status?: unknown; retryAfterSeconds?: unknown } | null;
   if (e && typeof e === 'object' && e.status === 429) {
     return resolveRetryDelaySeconds(
-      typeof e.retryAfterSeconds === 'number' ? e.retryAfterSeconds : undefined,
+      Number.isFinite(e.retryAfterSeconds) ? (e.retryAfterSeconds as number) : undefined,
       consecutive,
     );
   }

@@ -203,6 +203,54 @@ describe("AuthScreen guest cooldown", () => {
     expect(screen.getByTestId("guest-announcement").props.children).toBe("");
   });
 
+  describe("leaving the welcome screen during a cooldown", () => {
+    const original = Platform.OS;
+    let announce: jest.SpyInstance;
+    beforeEach(() => {
+      (Platform as any).OS = "ios";
+      announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      (Platform as any).OS = original;
+      announce.mockRestore();
+    });
+
+    it("expiry while in login mode does not announce or wipe the login error", async () => {
+      renderScreen();
+      await throttle(2);
+      expect(announce).toHaveBeenCalledTimes(1); // the throttle, announced once
+      await act(async () => {
+        fireEvent.press(guestButton("Log in"));
+      });
+      await act(async () => {
+        fireEvent.press(guestButton("Log in")); // empty email: a login error
+      });
+      expect(screen.getByText("Enter your email address.")).toBeTruthy();
+
+      await advance(2); // the guest cooldown runs out while on the login form
+      expect(screen.getByText("Enter your email address.")).toBeTruthy();
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).not.toHaveBeenCalledWith("You can try again now.");
+      expect(screen.queryByText("You can try again now.")).toBeNull();
+      expect(mockFocusGuest).not.toHaveBeenCalled();
+    });
+
+    it("a login attempt after expiry leaves no ready note behind", async () => {
+      renderScreen();
+      await throttle(1);
+      await advance(1);
+      expect(screen.getAllByText("You can try again now.").length).toBeGreaterThan(0);
+      await act(async () => {
+        fireEvent.press(guestButton("Log in"));
+      });
+      await act(async () => {
+        fireEvent.press(guestButton("Log in"));
+      });
+      expect(screen.queryByText("You can try again now.")).toBeNull();
+      expect(screen.getByText("Enter your email address.")).toBeTruthy();
+    });
+  });
+
   describe("web focus restoration", () => {
     const original = Platform.OS;
     const g = globalThis as any;

@@ -676,6 +676,38 @@ describe("web guest 429 cooldown", () => {
     expect(guestBtn().textContent).toBe("Continue as guest");
   });
 
+  it("resets the back-off after a successful guest start", async () => {
+    mockSignInGuest.mockRejectedValueOnce(new ApiError("Too Many Requests", 429));
+    renderAuth("welcome");
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(guestBtn().textContent).toBe("Try again in 15s");
+    await tick(15000);
+    mockSignInGuest.mockResolvedValueOnce(undefined);
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    mockSignInGuest.mockRejectedValueOnce(new ApiError("Too Many Requests", 429));
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(guestBtn().textContent).toBe("Try again in 15s"); // not 30s
+  });
+
+  it("resets the back-off after a non-429 failure", async () => {
+    mockSignInGuest.mockRejectedValueOnce(new ApiError("Too Many Requests", 429));
+    renderAuth("welcome");
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    await tick(15000);
+    mockSignInGuest.mockRejectedValueOnce(new Error("Boom"));
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect($("[role='alert']").textContent).toBe("Boom");
+    mockSignInGuest.mockRejectedValueOnce(new ApiError("Too Many Requests", 429));
+    click(guestBtn());
+    await act(async () => { await Promise.resolve(); });
+    expect(guestBtn().textContent).toBe("Try again in 15s"); // not 30s
+  });
+
   it("backs off when throttled again without a Retry-After header", async () => {
     mockSignInGuest.mockRejectedValue(new ApiError("Too Many Requests", 429));
     renderAuth("welcome");
