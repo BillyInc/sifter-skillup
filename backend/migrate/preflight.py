@@ -316,9 +316,17 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             ].strip():  # ``TO a, b``: more than the recognised bare word
                 unverified += 1
             continue
-        if re.match(r"(?:SET|RESET)\b", stmt, re.I) and re.search(
-            r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I
+        if (
+            re.match(r"(?:SET|RESET)\b", stmt, re.I)
+            and re.search(r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I)
+            or re.match(r"RESET\s+ALL\b", stmt, re.I)
         ):
+            if re.match(r"RESET\b", stmt, re.I) or re.search(
+                r"\bTO\s+DEFAULT\b|\b=\s*DEFAULT\b", stmt, re.I
+            ):
+                # the path is back at the server default: the attributed schema from an
+                # earlier SET is stale, so fall back to the caller's default
+                schema = default_schema
             # quoted / DEFAULT / FROM CURRENT / list / RESET forms: the schema later statements
             # land in is no longer known, so the statement is counted, never guessed
             unverified += 1
@@ -411,10 +419,11 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
                 _Op("drop", Effect("trigger", s, m.group(1).lower(), t), rename=True)
             )
             continue
-        m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ", stmt, re.I)
+        m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ({_W})", stmt, re.I)
         if m:
             s, name = _qualify(m.group(1), schema)
             ops.append(_Op("drop", Effect("index", s, name, ""), rename=True))
+            ops.append(_rename_destination(Effect("index", s, _ident(m.group(2)), "")))
             continue
         m = re.match(rf"ALTER TABLE (?:IF EXISTS )?(?:ONLY )?({_N}) (.*)\Z", stmt, re.I)
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
@@ -434,15 +443,19 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
                     and op.effect.type == "constraint"
                     and not op.check
                     and not op.inline
+                    and not op.rename
                 )
                 ops.extend(clause_ops)
             continue
         m = re.match(
-            rf"ALTER (?:MATERIALIZED )?VIEW (?:IF EXISTS )?({_N}) RENAME TO", stmt, re.I
+            rf"ALTER (?:MATERIALIZED )?VIEW (?:IF EXISTS )?({_N}) RENAME TO ({_W})",
+            stmt,
+            re.I,
         )
         if m:
             s, n = _qualify(m.group(1), schema)
             ops.append(_Op("drop", Effect("view", s, n), rename=True))
+            ops.append(_rename_destination(Effect("view", s, _ident(m.group(2)))))
             continue
         if up.startswith("DROP "):
             dropped, unread = _drop_ops(stmt, schema)
@@ -453,9 +466,12 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             unverified += 1
     # A DROP / RENAME leaves an end state (the object is absent) the catalog check never
     # asserts. It is modelled only by the re-create idiom: the same file creates the object.
-    # A RENAME is different: its NEW name is never emitted, checked or counted, so the old
-    # name being re-created in the file does not make it verified. Every rename counts.
-    created = {_norm_key(op.effect) for op in ops if op.action == "create"}
+    # A RENAME is different: its NEW name is only a creator record (never checked, and it
+    # does not count as a re-create), so the old name being re-created in the file does
+    # not make it verified. Every rename counts.
+    created = {
+        _norm_key(op.effect) for op in ops if op.action == "create" and not op.rename
+    }
     unverified += sum(
         1
         for op in ops
@@ -558,9 +574,9 @@ def _check_column(expr: str, columns: set[str] | None) -> tuple[bool, str | None
     if columns is None:
         return False, None
     found = {
-        w.lower()
+        _ident(w)  # the server truncates names in expressions to 63 bytes too
         for w in re.findall(r"(?<![\w.:$])([A-Za-z_][\w$]*)(?![\w$])(?!\s*\()", expr)
-        if w.lower() in columns
+        if _ident(w) in columns
     }
     return True, (next(iter(found)) if len(found) == 1 else None)
 
@@ -714,6 +730,12 @@ def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
     return [replace(op, inline=True) for op in ops]
 
 
+def _rename_destination(effect: Effect) -> _Op:
+    """The NEW name of a ``RENAME``: a creator record (so sharing analysis sees it) that is
+    never checked and never counts as a re-create of a dropped object."""
+    return _Op("create", effect, check=False, rename=True)
+
+
 def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     padded = clause + " "
     m = re.match(rf"ADD COLUMN (?:IF NOT EXISTS )?({_W}) ", padded, re.I)
@@ -769,24 +791,32 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     m = re.match(rf"DROP (?:COLUMN )?(?:IF EXISTS )?({_W})", clause, re.I)
     if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES | {"constraint"}:
         return [_Op("drop", Effect("column", schema, _ident(m.group(1)), table))]
-    m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ", clause, re.I)
+    m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ({_W})", clause, re.I)
     if m:  # the old name is gone: a later ADD CONSTRAINT of it is a new generation
         return [
             _Op(
                 "drop",
                 Effect("constraint", schema, _ident(m.group(1)), table),
                 rename=True,
-            )
+            ),
+            _rename_destination(
+                Effect("constraint", schema, _ident(m.group(2)), table)
+            ),
         ]
-    m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ", clause, re.I)
+    m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ({_W})", clause, re.I)
     if m and not re.match(r"RENAME TO ", clause, re.I):
         return [
             _Op(
                 "drop", Effect("column", schema, m.group(1).lower(), table), rename=True
-            )
+            ),
+            _rename_destination(Effect("column", schema, _ident(m.group(2)), table)),
         ]
-    if re.match(r"RENAME TO ", clause, re.I):
-        return [_Op("drop", Effect("table", schema, table), rename=True)]
+    m = re.match(rf"RENAME TO ({_W})", clause, re.I)
+    if m:
+        return [
+            _Op("drop", Effect("table", schema, table), rename=True),
+            _rename_destination(Effect("table", schema, _ident(m.group(1)))),
+        ]
     return []
 
 
@@ -913,7 +943,7 @@ def analyse_manifest(
         if path is not None:
             try:
                 raw = sqlio.read_capped(path, max_bytes)
-            except OSError:
+            except (OSError, EOFError):  # EOFError: truncated .gz
                 raw = None
                 result.note = "file unreadable: not parsed"
             if raw is None:
@@ -1072,6 +1102,8 @@ class PgCatalog:
         except ExecutorError:
             try:
                 self._ex.execute(_ROLLBACK_TO)
+                # the savepoint survives ROLLBACK TO: release it so they do not pile up
+                self._ex.execute(_RELEASE)
             except ExecutorError:
                 pass  # the connection is gone: every later check reads unknown too
             raise
@@ -1174,6 +1206,10 @@ class PgCatalog:
         return int(self._ex.query(sql, params)[0][0])
 
 
+_TABLE_KINDS = ("r", "p", "f")
+_VIEW_KINDS = ("v", "m")
+
+
 def check_effect(catalog: Catalog, effect: Effect) -> tuple[str, dict[str, Any]]:
     """Result (``yes|no|partial|unknown``) and the report fields for one effect."""
     detail: dict[str, Any] = {
@@ -1194,7 +1230,9 @@ def check_effect(catalog: Catalog, effect: Effect) -> tuple[str, dict[str, Any]]
             return (SOME if count > 0 else NO), detail
         if effect.type in ("table", "view"):
             kind = catalog.relation_kind(effect.schema, effect.name)
-            found = kind is not None
+            # a view is no evidence for a table effect and vice versa
+            wanted = _TABLE_KINDS if effect.type == "table" else _VIEW_KINDS
+            found = kind in wanted
         elif effect.type == "column":
             found = catalog.column_exists(effect.schema, effect.table, effect.name)
         elif effect.type == "function":

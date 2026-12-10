@@ -122,18 +122,29 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 def _require_present_if_structured(
     preflight_file: Path, entry_ids: Sequence[str]
-) -> None:
-    """A ``migrate-preflight/1`` file only baselines entries whose verdict is ``present``.
+) -> bytes:
+    """Read the preflight file ONCE; return its bytes (the ones that get hashed).
 
+    A ``migrate-preflight/1`` file only baselines entries whose verdict is ``present``.
     Older free-form preflight JSON is still accepted (it carries no verdicts to check).
+    Undecodable, non-JSON or structurally malformed input raises ``BaselineError``.
     """
     try:
-        document = json.loads(preflight_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return  # build_baseline reports an unreadable file
+        raw = preflight_file.read_bytes()
+        document = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError) as exc:  # UnicodeDecodeError is a ValueError
+        raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
     if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
-        return
-    verdicts = {e.get("id"): e.get("verdict") for e in document.get("entries", [])}
+        return raw
+    entries = document.get("entries")
+    if not isinstance(entries, list) or not all(
+        isinstance(e, dict) and isinstance(e.get("id"), str) for e in entries
+    ):
+        raise BaselineError(
+            f"malformed {pf_mod.FORMAT} preflight: 'entries' must be a list of "
+            "objects that each have a string 'id'"
+        )
+    verdicts = {e["id"]: e.get("verdict") for e in entries}
     bad = [
         f"{i} ({verdicts.get(i, 'not in the preflight')})"
         for i in dict.fromkeys(entry_ids)
@@ -143,6 +154,7 @@ def _require_present_if_structured(
         raise BaselineError(
             "the preflight does not prove these entries present: " + ", ".join(bad)
         )
+    return raw
 
 
 def cmd_baseline(args: argparse.Namespace) -> int:
@@ -152,7 +164,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 1
     try:
-        _require_present_if_structured(Path(args.preflight), args.entries)
+        raw = _require_present_if_structured(Path(args.preflight), args.entries)
         rows = build_baseline(
             manifest,
             root,
@@ -160,6 +172,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             Path(args.preflight),
             args.operator,
             reason=args.reason,
+            preflight_bytes=raw,  # hash the bytes that were validated
         )
     except BaselineError as exc:
         print(f"baseline refused: {exc}", file=sys.stderr)
@@ -175,7 +188,9 @@ Connect = Callable[[], ex_mod.Executor]
 def _print_outcomes(result: apply_mod.ApplyResult) -> None:
     for outcome in result.outcomes:
         detail = outcome.detail
-        if _in_ci() and outcome.status == "failed":  # a public log: no database error text
+        if (
+            _in_ci() and outcome.status == "failed"
+        ):  # a public log: no database error text
             detail = "database error detail is not printed in CI"
         extra = f"  - {detail}" if detail else ""
         print(f"{outcome.status:<14} {outcome.id}{extra}")
@@ -444,7 +459,8 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     finally:
         executor.close()
     if out is not None:
-        out.write_text(report.text, encoding="utf-8")
+        # bytes, not text: no newline translation, so the file hashes to the printed SHA
+        out.write_bytes(report.text.encode("utf-8"))
         print(f"wrote {out}", file=sys.stderr)
     if args.summary_only or _in_ci():  # CI logs are public: never the per-entry table
         counts = report.document["verdict_counts"]
