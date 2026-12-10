@@ -158,7 +158,9 @@ jobs:
   backend:
     name: Backend Checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30, not 20: the suite alone took ~15.5 minutes once the real-PostgreSQL oracle ran here
+    # as well; it now runs only in the migrations workflow (see the ignore below).
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -186,8 +188,12 @@ jobs:
       # nobody edits an allowlist they don't know exists.
       #
       # All 199 currently pass under exactly this environment.
+      #
+      # Excluded on purpose: tests/test_migrate_preflight_realpg.py (a ~12 minute oracle that
+      # starts its own PostgreSQL cluster). It runs in .github/workflows/migrations.yml, which
+      # runs every tests/test_migrate_*.py; running it here too only doubled the time.
       - name: Tests
-        run: uv run pytest -v
+        run: uv run pytest -v --ignore=tests/test_migrate_preflight_realpg.py
         env:
           DEBUG: 'true'
           JWT_SECRET: 58tdjjpRND_pueUvjawwv5zBaiT5oz6FBOMM-vXUodWpUSexzeSReWpcHBK95pfV

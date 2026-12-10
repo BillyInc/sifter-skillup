@@ -8,6 +8,7 @@ import pytest
 
 from migrate import conndiag
 from migrate import executor as ex_mod
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 SECRET = "S3NTINEL-pa55"
 HOST = "sentinel-host-ref123"
@@ -395,12 +396,24 @@ def test_non_psycopg_connect_exception_is_also_contained():
     assert info.value.__cause__ is None and info.value.__suppress_context__
 
 
-def test_cli_does_not_double_the_cannot_connect_prefix():
+def test_cli_does_not_double_the_cannot_connect_prefix(monkeypatch):
     from migrate import cli
 
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)  # CI mode prints generic text
     msg = "cannot connect: OperationalError"
     assert cli._connect_failure_text(ex_mod.ExecutorError(msg)) == msg
     assert (
         cli._connect_failure_text(ex_mod.ExecutorError("DATABASE_URL is not set"))
         == "cannot connect: DATABASE_URL is not set"
     )
+
+
+def test_cli_connect_failure_text_is_generic_in_ci(monkeypatch):
+    from migrate import cli
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    text = cli._connect_failure_text(
+        ex_mod.ExecutorError("cannot connect: password authentication failed for user x")
+    )
+    assert text == "cannot connect: the connection failed (detail is not printed in CI)"
+    assert "password" not in text

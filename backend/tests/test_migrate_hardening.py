@@ -12,6 +12,7 @@ from migrate import cli, lint
 from migrate import manifest as mf
 from migrate import plan as pl
 from migrate.ledger import InMemoryLedger
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def make_root(tmp_path: Path, names=("migration_a.sql", "migration_b.sql")) -> Path:

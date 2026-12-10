@@ -11,6 +11,7 @@ from migrate import cli
 from migrate import executor as ex_mod
 from migrate import manifest as mf
 from migrate.sqlledger import SqlLedger
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 @pytest.fixture(autouse=True)
@@ -656,3 +657,58 @@ def test_workflow_gates_database_jobs():
         header = block[: block.index("steps:")]
         assert "workflow_dispatch" in header and "refs/heads/main" in header
     assert "--apply" in text and "--approve" in text and "approval_ref" in text
+
+
+def _failing_apply(tmp_path):
+    root = make_root(
+        tmp_path, {"migration_a.sql": "CREATE TABLE skillup_dev.bad (x INTEGER);\n"}
+    )
+    ex = seeded(FakeExecutor())
+    ex.fail_on = "skillup_dev.bad"
+    return ap.run_apply(manifest_of(entry("migration_a")), root, ex, apply=True)
+
+
+def test_failed_entry_message_keeps_the_database_error_locally(tmp_path):
+    result = _failing_apply(tmp_path)
+    assert "ExecutorError: boom" in result.messages[0]
+
+
+def test_failed_entry_message_has_no_database_error_in_ci(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    result = _failing_apply(tmp_path)
+    text = result.messages[0] + (result.outcomes[-1].detail or "")
+    assert "boom" not in text and "ExecutorError" not in text
+    assert result.messages[0].startswith("migration_a failed and was rolled back")
+    cli._print_outcomes(result)
+    captured = capsys.readouterr()
+    assert "boom" not in captured.out + captured.err
+    assert "migration_a" in captured.out  # entry ids are repo-public file names
+
+
+def test_cli_apply_failure_is_generic_in_ci_and_detailed_locally(
+    tmp_path, monkeypatch, capsys
+):
+    basic(tmp_path)
+
+    def boom(*args, **kwargs):
+        raise ex_mod.ExecutorError("relation secret_tbl owned by role admin")
+
+    monkeypatch.setattr(ap, "run_apply", boom)
+    assert run_cli(["apply"], seeded(FakeExecutor()), tmp_path) == 1
+    assert "secret_tbl" in capsys.readouterr().err
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert run_cli(["apply"], seeded(FakeExecutor()), tmp_path) == 1
+    err = capsys.readouterr().err
+    assert "apply failed" in err and "secret_tbl" not in err
+
+
+def test_print_outcomes_hides_a_failed_detail_in_ci(monkeypatch, capsys):
+    result = ap.ApplyResult()
+    result.outcomes.append(ap.EntryOutcome("migration_a", "failed", "relation x.y: boom"))
+    result.outcomes.append(ap.EntryOutcome("migration_b", "would_run", "schema"))
+    cli._print_outcomes(result)
+    assert "boom" in capsys.readouterr().out  # local mode is unchanged
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    cli._print_outcomes(result)
+    out = capsys.readouterr().out
+    assert "boom" not in out and "migration_a" in out and "would_run" in out

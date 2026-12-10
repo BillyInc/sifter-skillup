@@ -18,6 +18,7 @@ from tests.test_migrate_apply import (
     manifest_of,
     seeded,
 )
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 @pytest.fixture

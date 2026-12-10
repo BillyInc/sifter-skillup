@@ -22,8 +22,39 @@
 # Destructive entries run only if named in `approve_ids` together with `approval_ref`;
 # rebuild and manual_only entries never run. The runner takes NO backup: take one first.
 #
+# Onboarding a database that was applied by hand (no ledger yet), in this order:
+#   1. mode=preflight: read-only. Compares each manifest entry's detectable effects with the
+#      catalog and prints verdict COUNTS plus a `preflight-sha:` line. It writes nothing and
+#      uploads nothing: this repository is public, so run logs and artifacts are world
+#      readable, and per-object present/absent state is deployment information that the
+#      committed migration files do not reveal. For the per-entry verdicts run the same
+#      command with a read-only role from a trusted machine (README, "Onboarding").
+#   2. Review the verdicts. Only `present` entries can be baselined, but `present` is
+#      advisory: name-level evidence only (object names exist; definitions, column types and
+#      inline constraints are not compared), so an older generation of the same file reads
+#      `present`. Read each entry's SQL file by hand before naming it in baseline_ids.
+#   3. mode=baseline with baseline_ids (explicit, comma separated; no `all`), operator,
+#      approval_ref, confirm_baseline (the fixed phrase below) and preflight_sha (from step 1).
+#      A first job (`baseline-validate`: no environment, no secret) rejects a malformed
+#      request before any reviewer is asked to approve. The approved job then takes the
+#      advisory lock, re-runs the preflight, refuses if its hash differs or any id is not
+#      `present`, then writes ledger rows only (creating the ledger table if missing). It
+#      never runs migration SQL, never uses --empty-database and never passes
+#      --ack-unverified: an entry with any statement the catalog cannot verify (data, or any
+#      DDL form the parser does not fully model: an allow-list), or one the
+#      parser never read (a group of parts, a file over 8 MiB), is not baselinable from the
+#      workflow. In CI a refusal prints counts only, never per-entry verdicts.
+#   N5: all database jobs share the `migrations-db` concurrency group with
+#      cancel-in-progress false. GitHub keeps one running and ONE pending run per group, so a
+#      newer queued run cancels an older queued (not running) one: dispatch the next
+#      database job only after the previous one has been approved or finished.
+#   4. mode=status, then the dry-run / confirmed apply described above.
+# See backend/migrate/README.md ("Onboarding an existing database").
+#
 # Every workflow_dispatch input reaches the shell only through `env:` and is validated
-# there; none is interpolated into a script with `${{ }}`.
+# there; none is interpolated into a script with `${{ }}`. Runner output that can echo an
+# operator-supplied id is wrapped in `::stop-commands::` so it can never act as a workflow
+# command.
 #
 # Third-party actions are pinned to commit SHAs (the tag is in the trailing comment).
 name: Migrations
@@ -39,13 +70,16 @@ on:
       - 'backend/seed_*_parts*/**'
       - 'backend/patch_*.sql'
       - 'backend/tests/test_migrate_*.py'
+      - 'backend/tests/migrate_env.py'
+      - 'backend/pyproject.toml'
+      - 'backend/uv.lock'
       - '.github/workflows/migrations.yml'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'status = read-only ledger + plan; apply = run pending entries'
+        description: 'status = read-only ledger + plan; preflight = read-only catalog check; baseline = record ledger rows only; apply = run pending entries'
         type: choice
-        options: [status, apply]
+        options: [status, preflight, baseline, apply]
         default: status
       confirm_apply:
         description: 'apply mode only: tick to execute (unticked = dry run; also needs plan_sha)'
@@ -60,13 +94,29 @@ on:
         type: string
         default: ''
       approval_ref:
-        description: 'who approved the destructive entries, and where (required with approve_ids)'
+        description: 'who approved, and where (required with approve_ids and with mode=baseline)'
         type: string
         default: ''
       empty_database:
         description: 'tick ONLY if the database is known to be empty (allows an empty ledger)'
         type: boolean
         default: false
+      baseline_ids:
+        description: 'baseline mode only: comma-separated entry ids the preflight shows as present (no "all", no wildcard)'
+        type: string
+        default: ''
+      operator:
+        description: 'baseline mode only: who is recording the baseline (stored in the ledger)'
+        type: string
+        default: ''
+      confirm_baseline:
+        description: 'baseline mode only: type exactly BASELINE LEDGER ONLY'
+        type: string
+        default: ''
+      preflight_sha:
+        description: 'baseline mode only: the preflight-sha printed by the preflight run you reviewed'
+        type: string
+        default: ''
   push:
     branches: [main]
     paths:
@@ -78,6 +128,9 @@ on:
       - 'backend/seed_*_parts*/**'
       - 'backend/patch_*.sql'
       - 'backend/tests/test_migrate_*.py'
+      - 'backend/tests/migrate_env.py'
+      - 'backend/pyproject.toml'
+      - 'backend/uv.lock'
       - '.github/workflows/migrations.yml'
 
 permissions:
@@ -93,7 +146,8 @@ jobs:
   migrations:
     name: Migration lint, plan and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30, not 20: the real-PostgreSQL oracle alone is ~13 minutes (the job ran 16m23s).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
@@ -145,6 +199,8 @@ jobs:
     needs: migrations
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     environment: production-db
     concurrency:
       group: migrations-db
@@ -161,12 +217,136 @@ jobs:
           MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m backend.migrate status
 
+  db-preflight:
+    name: Preflight (read-only catalog check, needs approval)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'preflight'
+    needs: migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment: production-db
+    concurrency:
+      group: migrations-db
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Install database driver (this job only)
+        run: pip install 'psycopg[binary]==3.3.9'
+      # SELECT/SHOW (and SAVEPOINT) only, inside BEGIN READ ONLY (the runner refuses to
+      # continue unless the server confirms transaction_read_only). --summary-only prints
+      # verdict counts and the sha, never object names or per-entry state: the repository
+      # is public, so logs are world readable. Nothing is written to disk or uploaded.
+      - name: Preflight
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'echo "::$token::"' EXIT
+          out="$(python -m backend.migrate preflight --summary-only)"
+          printf '%s\n' "$out"
+          {
+            echo '### Preflight'
+            printf '%s\n' "$out" | grep -E '^preflight-sha: [0-9a-f]{64}$' || true
+            echo
+            echo "Every \`present\` verdict is name-level evidence only (object names exist; definitions, column types and inline constraints are not compared). Review the entry's SQL file by hand before naming it in baseline_ids."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs BEFORE the approval gate: no environment, no secret, no database. A malformed
+  # request fails here, so a reviewer is never asked to approve it.
+  baseline-validate:
+    name: Validate baseline inputs (no environment, no secret)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
+    needs: migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Validate inputs
+        env:
+          BASELINE_IDS: ${{ inputs.baseline_ids }}
+          OPERATOR: ${{ inputs.operator }}
+          APPROVAL_REF: ${{ inputs.approval_ref }}
+          CONFIRM_BASELINE: ${{ inputs.confirm_baseline }}
+          PREFLIGHT_SHA: ${{ inputs.preflight_sha }}
+        run: |
+          set -euo pipefail
+          fail() { echo "baseline refused: $1" >&2; exit 1; }
+          [ "$CONFIRM_BASELINE" = "BASELINE LEDGER ONLY" ] || fail "confirm_baseline must equal the fixed phrase"
+          [ -n "$BASELINE_IDS" ] || fail "baseline_ids is required (explicit comma-separated ids)"
+          id_re='^[A-Za-z0-9_][A-Za-z0-9_.-]*(,[A-Za-z0-9_][A-Za-z0-9_.-]*)*$'
+          [[ "$BASELINE_IDS" =~ $id_re ]] || fail "baseline_ids must be comma-separated entry ids (letters, digits, _ . -)"
+          [[ ",${BASELINE_IDS,,}," != *,all,* ]] || fail "no 'all': name each entry"
+          # Same rule as the CLI (_FREE_TEXT): after trimming surrounding whitespace the value is
+          # 1-200 characters on one line, with no control character.
+          export LC_ALL=C.UTF-8
+          check_text() {
+            local name="$1" value="$2"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            [ -n "$value" ] || fail "$name is required"
+            [ "${#value}" -le 200 ] || fail "$name must be at most 200 characters"
+            [[ ! "$value" =~ [[:cntrl:]] ]] || fail "$name must be one line with no control characters"
+          }
+          check_text operator "$OPERATOR"
+          check_text approval_ref "$APPROVAL_REF"
+          [[ "$PREFLIGHT_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "preflight_sha must be the 64-hex preflight-sha of a reviewed preflight"
+
+  # Writes ledger rows ONLY (and creates the ledger table if it is missing, through the
+  # runner's own bootstrap). It never runs migration SQL and never passes --empty-database.
+  db-baseline:
+    name: Record baseline ledger rows (needs approval)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
+    needs: [migrations, baseline-validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment: production-db
+    concurrency:
+      group: migrations-db
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Install database driver (this job only)
+        run: pip install 'psycopg[binary]==3.3.9'
+      - name: Record baseline (preflight is re-run here; only 'present' entries are accepted)
+        env:
+          MIGRATE_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BASELINE_IDS: ${{ inputs.baseline_ids }}
+          OPERATOR: ${{ inputs.operator }}
+          APPROVAL_REF: ${{ inputs.approval_ref }}
+          CONFIRM_BASELINE: ${{ inputs.confirm_baseline }}
+          PREFLIGHT_SHA: ${{ inputs.preflight_sha }}
+        run: |
+          set -euo pipefail
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'echo "::$token::"' EXIT
+          python -m backend.migrate baseline-record \
+            "--ids=$BASELINE_IDS" \
+            "--operator=$OPERATOR" \
+            "--approval-ref=$APPROVAL_REF" \
+            "--preflight-sha=$PREFLIGHT_SHA" \
+            "--confirm=$CONFIRM_BASELINE"
+
   db-apply:
     name: Apply pending migrations (needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'apply'
     needs: migrations
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
     environment: production-db
     concurrency:
       group: migrations-db

@@ -12,6 +12,7 @@ from pathlib import Path
 from migrate import cli, lint
 from migrate import manifest as mf
 from migrate import sqlio
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 BACKEND = Path(__file__).resolve().parents[1]
 MANIFEST = BACKEND / "migrate" / "manifest.toml"

@@ -16,6 +16,7 @@ from migrate.ledger import (
     build_baseline,
     load_applied_json,
 )
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def entry(entry_id, path=None, **extra):
