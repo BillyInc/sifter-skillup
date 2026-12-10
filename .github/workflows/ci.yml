@@ -55,6 +55,15 @@ jobs:
       - name: Web Build
         run: npx expo export --platform web
 
+      # The Vite web shell (web/vite.config.mjs) is a separate bundler graph from
+      # the Expo/Metro export above and from tsc: it resolves react-native and
+      # expo imports through the shims in web/src. A named import a shim does not
+      # export (e.g. SafeAreaInsetsContext, #345) passes the checks above and
+      # only fails here, with MISSING_EXPORT. Output goes to dist-web/, which is
+      # not uploaded or deployed.
+      - name: Vite web shell build
+        run: pnpm run build:web
+
       - name: Upload web build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
