@@ -7,6 +7,7 @@ from migrate import cli
 from migrate import manifest as mf
 from migrate import plan as pl
 from migrate.ledger import InMemoryLedger, Ledger, load_applied_json
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def write_root(tmp_path: Path) -> Path:

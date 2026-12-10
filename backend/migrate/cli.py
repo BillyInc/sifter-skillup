@@ -174,7 +174,10 @@ Connect = Callable[[], ex_mod.Executor]
 
 def _print_outcomes(result: apply_mod.ApplyResult) -> None:
     for outcome in result.outcomes:
-        extra = f"  - {outcome.detail}" if outcome.detail else ""
+        detail = outcome.detail
+        if _in_ci() and outcome.status == "failed":  # a public log: no database error text
+            detail = "database error detail is not printed in CI"
+        extra = f"  - {detail}" if detail else ""
         print(f"{outcome.status:<14} {outcome.id}{extra}")
     for message in result.messages:
         print(message, file=sys.stderr)
@@ -249,7 +252,12 @@ def cmd_apply(args: argparse.Namespace, connect: Connect) -> int:
             statement_timeout_ms=args.statement_timeout_ms,
         )
     except (ex_mod.ExecutorError, apply_mod.RefusedError) as exc:
-        print(f"apply failed: {exc}", file=sys.stderr)
+        # a RefusedError is about the SQL text (repo-public); an ExecutorError carries up to
+        # 200 characters of a server error, which a public CI log must not show
+        if _in_ci() and isinstance(exc, ex_mod.ExecutorError):
+            print(_db_failure_text("apply failed", exc), file=sys.stderr)
+        else:
+            print(f"apply failed: {exc}", file=sys.stderr)
         return 1
     finally:
         executor.close()

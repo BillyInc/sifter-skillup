@@ -109,9 +109,10 @@ WILDCARD = (
     "*"  # constraint name of a creator whose auto-generated name cannot be derived
 )
 
-_IDENT = re.compile(r"[a-z_][a-z0-9_]*\Z")
-_N = r"(?:[A-Za-z_][A-Za-z0-9_]*\.)?[A-Za-z_][A-Za-z0-9_]*"
-_W = r"[A-Za-z_][A-Za-z0-9_]*"
+_IDENT = re.compile(r"[a-z_][a-z0-9_$]*\Z")
+# ``$`` is legal after the first character of an unquoted identifier (``t$1``)
+_W = r"[A-Za-z_][A-Za-z0-9_$]*"
+_N = rf"(?:{_W}\.)?{_W}"
 
 
 # --------------------------------------------------------------------------- effects
@@ -303,8 +304,17 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         m = re.match(
             rf"SET (?:LOCAL |SESSION )?SEARCH_PATH (?:TO|=) ({_W})", stmt, re.I
         )
-        if m:
-            schema = m.group(1).lower()
+        if m and m.group(1).lower() != "default":
+            schema = m.group(1).lower()  # the first listed schema, as the server uses it
+            if stmt[m.end() :].strip():  # ``TO a, b``: more than the recognised bare word
+                unverified += 1
+            continue
+        if re.match(r"(?:SET|RESET)\b", stmt, re.I) and re.search(
+            r"\b(?:SEARCH_PATH|SCHEMA)\b", stmt, re.I
+        ):
+            # quoted / DEFAULT / FROM CURRENT / list / RESET forms: the schema later statements
+            # land in is no longer known, so the statement is counted, never guessed
+            unverified += 1
             continue
         m = re.match(
             rf"CREATE (?:UNLOGGED )?TABLE (?:IF NOT EXISTS )?({_N})", stmt, re.I
@@ -404,6 +414,16 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
                     unverified += (
                         1  # a clause that produces no operation is not modelled
                     )
+                # an UNNAMED constraint added later (ADD UNIQUE (a), ADD COLUMN x int UNIQUE):
+                # only a creator record exists (check=False), nothing is verified
+                unverified += sum(
+                    1
+                    for op in clause_ops
+                    if op.action == "create"
+                    and op.effect.type == "constraint"
+                    and not op.check
+                    and not op.inline
+                )
                 ops.extend(clause_ops)
             continue
         m = re.match(
@@ -420,6 +440,12 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             continue
         if not _EXEMPT_STATEMENT.match(stmt):
             unverified += 1
+    # A DROP / RENAME leaves an end state (the object is absent) the catalog check never
+    # asserts. It is modelled only by the re-create idiom: the same file creates the object.
+    created = {_norm_key(op.effect) for op in ops if op.action == "create"}
+    unverified += sum(
+        1 for op in ops if op.action == "drop" and _norm_key(op.effect) not in created
+    )
     return ops, unverified
 
 
@@ -518,7 +544,7 @@ def _check_column(expr: str, columns: set[str] | None) -> tuple[bool, str | None
         return False, None
     found = {
         w.lower()
-        for w in re.findall(r"(?<![\w.:])([A-Za-z_]\w*)\b(?!\s*\()", expr)
+        for w in re.findall(r"(?<![\w.:$])([A-Za-z_][\w$]*)(?![\w$])(?!\s*\()", expr)
         if w.lower() in columns
     }
     return True, (next(iter(found)) if len(found) == 1 else None)

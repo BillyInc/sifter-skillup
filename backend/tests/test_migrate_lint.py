@@ -3,6 +3,7 @@
 import gzip
 
 from migrate import lint
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def test_explicit_transaction_detected():

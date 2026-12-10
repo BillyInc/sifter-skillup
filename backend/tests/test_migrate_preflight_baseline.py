@@ -19,6 +19,7 @@ from migrate import executor as ex_mod
 from migrate import manifest as mf
 from migrate import preflight as pf
 from tests.test_migrate_apply import FakeExecutor, make_root
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 WORKFLOW = (
     Path(__file__).resolve().parents[2] / ".github" / "workflows" / "migrations.yml"
@@ -2455,28 +2456,6 @@ def test_every_statement_form_the_parser_does_not_model_counts_as_unverified(sql
         "ALTER TABLE skillup_dev.t ADD COLUMN IF NOT EXISTS y int DEFAULT 2;",
         "ALTER TABLE skillup_dev.t ADD CONSTRAINT c CHECK (x > 0);",
         "ALTER TABLE skillup_dev.t ADD COLUMN y int, ADD CONSTRAINT c UNIQUE (y);",
-        "ALTER TABLE skillup_dev.t DROP COLUMN y;",
-        "ALTER TABLE skillup_dev.t DROP y;",
-        "ALTER TABLE skillup_dev.t DROP IF EXISTS y;",
-        "ALTER TABLE skillup_dev.t DROP CONSTRAINT c;",
-        "ALTER TABLE skillup_dev.t RENAME COLUMN a TO b;",
-        "ALTER TABLE skillup_dev.t RENAME CONSTRAINT a TO b;",
-        "ALTER TABLE skillup_dev.t RENAME TO u;",
-        "ALTER SCHEMA s RENAME TO s2;",
-        "ALTER POLICY p ON skillup_dev.t RENAME TO q;",
-        "ALTER TRIGGER g ON skillup_dev.t RENAME TO h;",
-        "ALTER INDEX skillup_dev.i RENAME TO j;",
-        "ALTER VIEW skillup_dev.v RENAME TO w;",
-        "DROP TABLE IF EXISTS skillup_dev.t, skillup_dev.u CASCADE;",
-        "DROP VIEW skillup_dev.v;",
-        "DROP MATERIALIZED VIEW skillup_dev.v;",
-        "DROP FUNCTION IF EXISTS skillup_dev.f(int);",
-        "DROP PROCEDURE skillup_dev.p();",
-        "DROP ROUTINE IF EXISTS skillup_dev.f();",
-        "DROP INDEX CONCURRENTLY IF EXISTS skillup_dev.i;",
-        "DROP SCHEMA IF EXISTS foo CASCADE;",
-        "DROP POLICY IF EXISTS p ON skillup_dev.t;",
-        "DROP TRIGGER IF EXISTS g ON skillup_dev.t;",
     ],
 )
 def test_modelled_statements_and_transaction_control_are_not_unverified(sql):
@@ -2488,13 +2467,14 @@ def test_each_unmodelled_alter_table_clause_counts_once():
         "ALTER TABLE skillup_dev.t ADD COLUMN a int, ENABLE TRIGGER g, "
         "ALTER COLUMN b SET NOT NULL, DROP COLUMN c;"
     )
-    assert pf.count_data_statements(sql) == 2
-    assert pf.count_data_statements("ALTER TABLE skillup_dev.t DROP a, DROP b;") == 0
+    assert pf.count_data_statements(sql) == 3  # two clauses + the never re-created drop
+    assert pf.count_data_statements("ALTER TABLE skillup_dev.t DROP a, DROP b;") == 2
 
 
 def test_a_drop_list_with_an_unreadable_item_counts():
-    assert pf.count_data_statements("DROP TABLE skillup_dev.t, skillup_dev.u;") == 0
-    assert pf.count_data_statements("DROP TABLE skillup_dev.t, 1x;") == 1
+    # each readable name is a drop whose end state is never checked: counted once each
+    assert pf.count_data_statements("DROP TABLE skillup_dev.t, skillup_dev.u;") == 2
+    assert pf.count_data_statements("DROP TABLE skillup_dev.t, 1x;") == 2
 
 
 def test_the_real_manifest_counts_create_extension_as_unverified():
@@ -2683,3 +2663,140 @@ def test_ci_baseline_error_does_not_echo_the_operator_supplied_id(
     monkeypatch.delenv("GITHUB_ACTIONS")
     assert record(tmp_path, ex, ids="migration_b") == 1
     assert "migration_b" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "sql, expected",
+    [
+        ("ALTER TABLE skillup_dev.t DROP COLUMN y;", 1),
+        ("ALTER TABLE skillup_dev.t DROP y;", 1),
+        ("ALTER TABLE skillup_dev.t DROP IF EXISTS y;", 1),
+        ("ALTER TABLE skillup_dev.t DROP CONSTRAINT c;", 1),
+        ("ALTER TABLE skillup_dev.t RENAME COLUMN a TO b;", 1),
+        ("ALTER TABLE skillup_dev.t RENAME CONSTRAINT a TO b;", 1),
+        ("ALTER TABLE skillup_dev.t RENAME TO u;", 1),
+        ("ALTER SCHEMA s RENAME TO s2;", 1),
+        ("ALTER POLICY p ON skillup_dev.t RENAME TO q;", 1),
+        ("ALTER TRIGGER g ON skillup_dev.t RENAME TO h;", 1),
+        ("ALTER INDEX skillup_dev.i RENAME TO j;", 1),
+        ("ALTER VIEW skillup_dev.v RENAME TO w;", 1),
+        ("DROP TABLE IF EXISTS skillup_dev.t, skillup_dev.u CASCADE;", 2),
+        ("DROP VIEW skillup_dev.v;", 1),
+        ("DROP MATERIALIZED VIEW skillup_dev.v;", 1),
+        ("DROP FUNCTION IF EXISTS skillup_dev.f(int);", 1),
+        ("DROP PROCEDURE skillup_dev.p();", 1),
+        ("DROP ROUTINE IF EXISTS skillup_dev.f();", 1),
+        ("DROP INDEX CONCURRENTLY IF EXISTS skillup_dev.i;", 1),
+        ("DROP SCHEMA IF EXISTS foo CASCADE;", 1),
+        ("DROP POLICY IF EXISTS p ON skillup_dev.t;", 1),
+        ("DROP TRIGGER IF EXISTS g ON skillup_dev.t;", 1),
+        # the probe from review: the rename of another table is not hidden by a modelled CREATE
+        ("CREATE TABLE IF NOT EXISTS t (a int); ALTER TABLE y RENAME TO z;", 1),
+    ],
+)
+def test_a_drop_or_rename_never_re_created_in_the_file_counts_as_unverified(
+    sql, expected
+):
+    """M2: the absence of the old object is an end state nothing asserts."""
+    assert pf.count_data_statements(sql) == expected, sql
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DROP TABLE IF EXISTS skillup_dev.t; CREATE TABLE skillup_dev.t (x int);",
+        "DROP VIEW skillup_dev.v; CREATE VIEW skillup_dev.v AS SELECT 1;",
+        "DROP FUNCTION IF EXISTS skillup_dev.f(int); "
+        "CREATE FUNCTION skillup_dev.f(a int) RETURNS int LANGUAGE sql AS 'SELECT 1';",
+        "DROP INDEX IF EXISTS skillup_dev.i; CREATE INDEX i ON skillup_dev.t (x);",
+        "DROP POLICY IF EXISTS p ON skillup_dev.t; CREATE POLICY p ON skillup_dev.t USING (true);",
+        "DROP TRIGGER IF EXISTS g ON skillup_dev.t; "
+        "CREATE TRIGGER g BEFORE INSERT ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION skillup_dev.f();",
+        "DROP SCHEMA IF EXISTS foo CASCADE; CREATE SCHEMA foo;",
+        "ALTER TABLE skillup_dev.t DROP CONSTRAINT IF EXISTS c, ADD CONSTRAINT c CHECK (x > 0);",
+        "ALTER TABLE skillup_dev.t DROP COLUMN y, ADD COLUMN y int;",
+        "ALTER TABLE skillup_dev.t RENAME TO t_old; CREATE TABLE skillup_dev.t (x int);",
+    ],
+)
+def test_the_drop_and_re_create_idiom_stays_modelled(sql):
+    assert pf.count_data_statements(sql) == 0, sql
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "CREATE INDEX IF NOT EXISTS i ON t(a); ALTER TABLE t ADD UNIQUE (a);",
+        "ALTER TABLE skillup_dev.t ADD PRIMARY KEY (a);",
+        "ALTER TABLE skillup_dev.t ADD FOREIGN KEY (a) REFERENCES skillup_dev.u (id);",
+        "ALTER TABLE skillup_dev.t ADD CHECK (a > 0);",
+        "ALTER TABLE skillup_dev.t ADD COLUMN a int UNIQUE;",
+        "ALTER TABLE skillup_dev.t ADD COLUMN a int REFERENCES skillup_dev.u (id);",
+        "ALTER TABLE skillup_dev.t ADD COLUMN a int CHECK (a > 0);",
+        "ALTER TABLE skillup_dev.t ADD COLUMN a int PRIMARY KEY;",
+    ],
+)
+def test_an_unnamed_constraint_added_by_alter_table_is_unverified(sql):
+    """M1: only a creator record exists for it (check=False): nothing is verified."""
+    assert pf.count_data_statements(sql) >= 1, sql
+
+
+def test_named_alter_constraints_and_inline_create_table_constraints_stay_modelled():
+    assert (
+        pf.count_data_statements("ALTER TABLE skillup_dev.t ADD CONSTRAINT x UNIQUE (a);")
+        == 0
+    )
+    assert (
+        pf.count_data_statements(
+            "ALTER TABLE skillup_dev.t ADD COLUMN a int CONSTRAINT x UNIQUE;"
+        )
+        == 0
+    )
+    assert (
+        pf.count_data_statements(
+            "CREATE TABLE skillup_dev.t (a int UNIQUE, b int, CHECK (b > 0), PRIMARY KEY (a));"
+        )
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        'SET search_path = "skillup_dev";',
+        "SET search_path TO 'skillup_dev';",
+        "SET search_path TO DEFAULT;",
+        "SET LOCAL search_path TO DEFAULT;",
+        "SET search_path FROM CURRENT;",
+        "SET search_path TO a, b;",
+        "RESET search_path;",
+        "SET SCHEMA 'x';",
+        "SET SESSION search_path TO pg_catalog, public;",
+    ],
+)
+def test_an_unrecognised_search_path_or_schema_setting_is_unverified(sql):
+    """N1: the schema later statements land in is unknown, so the statement counts."""
+    assert pf.count_data_statements(sql) >= 1, sql
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SET search_path TO skillup_dev;",
+        "SET search_path = skillup_dev;",
+        "SET LOCAL search_path TO skillup_dev;",
+        "SET SESSION search_path = skillup_dev;",
+        "SET lock_timeout = 0;",
+    ],
+)
+def test_a_recognised_search_path_setting_stays_exempt(sql):
+    assert pf.count_data_statements(sql) == 0, sql
+
+
+def test_dollar_in_an_identifier_is_part_of_the_name():
+    ops = pf.extract_ops("CREATE TABLE skillup_dev.t$1 (a$b int);")
+    labels = {op.effect.label for op in ops}
+    assert "skillup_dev.t$1" in labels and "skillup_dev.t$1.a$b" in labels
+    assert "skillup_dev.t" not in labels
+    assert pf.count_data_statements("CREATE INDEX i$1 ON skillup_dev.t$1 (a$b);") == 0
+    ops = pf.extract_ops("CREATE INDEX i$1 ON skillup_dev.t$1 (a$b);")
+    assert [(o.effect.name, o.effect.table) for o in ops] == [("i$1", "t$1")]

@@ -19,6 +19,7 @@ Safety rules (each has a test):
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -42,6 +43,11 @@ DEFAULT_LOCK_TIMEOUT_MS = (
 )
 DEFAULT_STATEMENT_TIMEOUT_MS = 900_000  # 15 min per statement; 0 disables
 EXIT_NEEDS_APPROVAL = 3  # the run stopped at an entry that needs --approve
+
+
+def in_ci() -> bool:
+    """GitHub Actions logs are public: database error text is never printed there."""
+    return os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
 
 
 class RefusedError(Exception):
@@ -416,7 +422,10 @@ def run_apply(
                     executor.reset_session()
                 except Exception:  # noqa: BLE001
                     pass
-                detail = f"{type(exc).__name__}: {str(exc).splitlines()[0][:200] if str(exc) else ''}"
+                if in_ci():  # a public log: the database error text can name objects/roles
+                    detail = "database error detail is not printed in CI"
+                else:
+                    detail = f"{type(exc).__name__}: {str(exc).splitlines()[0][:200] if str(exc) else ''}"
                 if committed:
                     message = (
                         f"{row.id}: the database may have COMMITTED this entry but the "

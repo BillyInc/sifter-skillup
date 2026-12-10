@@ -360,7 +360,14 @@ SCHEMA`, `CREATE TYPE|EXTENSION|RULE|DOMAIN|SEQUENCE`, `ALTER TYPE|SEQUENCE`, `S
 `REFRESH MATERIALIZED VIEW`, `CREATE TABLE ... AS`, `CREATE SCHEMA ... CREATE ...`, `ALTER POLICY
 ... USING`, `ALTER VIEW ...` other than `RENAME TO`, any `ALTER COLUMN ...`, `ENABLE|DISABLE
 TRIGGER`, `VALIDATE|ALTER CONSTRAINT`, `ALTER TABLE ... SET (...)`, unhandled `DROP` forms and any
-DDL with a quoted identifier. Each unmodelled `ALTER TABLE` clause counts once. A new statement
+DDL with a quoted identifier. Each unmodelled `ALTER TABLE` clause counts once.
+The end state of a `DROP` or `RENAME` (the object is absent / the old name is gone) is never
+asserted by the catalog check, so each drop or rename counts once **unless the same file creates
+the dropped object again** (the `DROP ... ; CREATE ...` idiom). An UNNAMED constraint added by
+`ALTER TABLE` (`ADD UNIQUE|PRIMARY KEY|FOREIGN KEY|CHECK`, or `ADD COLUMN x int UNIQUE`) also
+counts: only a creator record exists for it. A `SET`/`RESET` that mentions `search_path` or
+`SCHEMA` is exempt only as `SET [LOCAL|SESSION] search_path TO|= <bare word>`; the quoted,
+`DEFAULT`, `FROM CURRENT`, list and `RESET` forms count. Identifiers may contain `$`. A new statement
 form is therefore unverified until the parser is taught to model it (and a test proves it).
 `baseline-record` refuses an entry whose `unverified_data_statements`
 is above zero, **or that was never parsed** (`unparsed`: a group of parts, a file over 8 MiB, a
@@ -380,6 +387,13 @@ therefore uploads **no artifact**, writes no file and prints only verdict counts
 verdicts, run `python -m backend.migrate preflight --out PREFLIGHT.json` yourself with a
 read-only database role. `baseline-record` re-derives the evidence under the advisory lock and
 prints, for a refused request, only the requested ids with their verdict and reason.
+
+In CI the `apply` and `status` commands also print no database error text (a failed entry reads
+"database error detail is not printed in CI"; `apply failed:` carries no server message). What
+they still print are the per-entry status lines (`applied`, `would_run`, `failed`, ...) and the
+ledger row/plan state: those are **visible in the public log**. They hold only entry ids, which are
+the repository-public migration file names, plus status words; never a URL, host, role, object name
+from the database or a secret.
 
 **The report** (`migrate-preflight.json`, canonical JSON, written only by `preflight --out`) holds ids, object names, strength, a yes/no/partial/unknown result and,
 for seeds, the manifest's floor with `meets_floor`/`nonempty` booleans. It holds no row data, no

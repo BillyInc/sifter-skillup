@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from migrate import manifest as mf
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 
 def make_root(tmp_path: Path, names=("migration_a.sql", "migration_b.sql")) -> Path:

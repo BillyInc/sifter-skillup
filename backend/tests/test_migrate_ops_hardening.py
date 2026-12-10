@@ -21,6 +21,7 @@ from tests.test_migrate_apply import (
     manifest_of,
     seeded,
 )
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
 
 def run_apply(*args, **kwargs):
     """seeded() puts a placeholder id in the ledger; it is not a manifest entry."""
