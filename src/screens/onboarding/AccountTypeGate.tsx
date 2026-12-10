@@ -8,7 +8,7 @@
  *
  * Semantic tokens + CompassFonts (BRIEF chrome).
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -23,11 +23,15 @@ import { useLocalSearchParams } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
-import OnboardingFlow from "@/screens/OnboardingFlow";
+import OnboardingFlow, { onboardingDraftChoiceKey } from "@/screens/OnboardingFlow";
 import EducatorOnboarding from "@/screens/admin/EducatorOnboarding";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { useAuth } from "@/hooks/useAuth";
-import { clearOnboardingDraft, getOnboardingDraft, saveOnboardingDraft } from "@/lib/onboardingDraft";
+import {
+  clearOnboardingDraft,
+  getOnboardingDraft,
+  saveOnboardingDraft,
+} from "@/lib/onboardingDraft";
 
 type Choice =
   | "ss1_secondary"
@@ -95,6 +99,24 @@ const PERSONAS: {
 
 const ALLOWED_CHOICES = new Set<Choice>(PERSONAS.map((p) => p.type));
 
+/**
+ * Chooser key of a saved draft, or null when it cannot be resumed.
+ * Current drafts store the chooser key directly. Drafts saved before the fix
+ * stored "senior_secondary" for SS1/SS2; those resolve through the profile's
+ * ssClass and are ignored (not guessed) when it is missing.
+ */
+function resolveDraftChoice(
+  draft: { choice?: string; studentProfile?: Partial<StartingPointProfile> } | null | undefined,
+): Choice | null {
+  if (!draft?.choice) return null;
+  if (ALLOWED_CHOICES.has(draft.choice as Choice)) return draft.choice as Choice;
+  if (draft.choice === "senior_secondary") {
+    const key = onboardingDraftChoiceKey(draft.studentProfile, "senior_secondary");
+    return key && ALLOWED_CHOICES.has(key as Choice) ? (key as Choice) : null;
+  }
+  return null;
+}
+
 export default function AccountTypeGate() {
   const { colors } = useTheme();
   const resp = useResponsive();
@@ -106,23 +128,41 @@ export default function AccountTypeGate() {
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
 
+  // Latest values for the click path (no stale closures). Continue never
+  // waits on the network. draftSettledRef is true once the mount load for the
+  // current user has finished (or there is nothing to load).
+  const choiceRef = useRef<Choice | null>(null);
+  const userIdRef = useRef<string | undefined>(user?.id);
+  userIdRef.current = user?.id;
+  const draftSettledRef = useRef(false);
+  const continueLockRef = useRef(false);
+
   useEffect(() => {
     let active = true;
+    draftSettledRef.current = false;
     if (params.restart === "1") {
       void clearOnboardingDraft(user?.id);
+      choiceRef.current = null;
+      continueLockRef.current = false;
+      draftSettledRef.current = true; // nothing to load
       setChoice(null);
       setFlowChoice(null);
       setSelectedProfile(null);
       return () => { active = false; };
     }
     getOnboardingDraft(user?.id).then((draft) => {
-      if (!active || !draft?.choice) return;
-      if (ALLOWED_CHOICES.has(draft.choice as Choice)) {
-        setChoice(draft.choice as Choice);
-        setFlowChoice(draft.choice as Choice);
-        setSelectedProfile(draft.studentProfile ?? null);
-      }
-    });
+      if (!active) return;
+      draftSettledRef.current = true;
+      // Late arrival: if the learner already pressed Continue, their action
+      // wins; the opened flow merges a same-stage draft itself.
+      if (continueLockRef.current) return;
+      const resumed = resolveDraftChoice(draft);
+      if (!resumed) return;
+      choiceRef.current = resumed;
+      setChoice(resumed);
+      setFlowChoice(resumed);
+      setSelectedProfile(draft?.studentProfile ?? null);
+    }).catch(() => {});
     return () => {
       active = false;
     };
@@ -131,24 +171,42 @@ export default function AccountTypeGate() {
   const choose = (next: Choice) => {
     const persona = PERSONAS.find((p) => p.type === next);
     const profile = persona?.preset ?? null;
+    choiceRef.current = next;
     setChoice(next);
     setSelectedProfile(profile);
     setPickerOpen(false);
   };
 
+  // Draft rule (decided synchronously, no network in the click path):
+  // - once the mount load has settled, a same-stage draft has already opened
+  //   the flow on its own, so a chooser Continue is a new/different stage and
+  //   its clean preset is saved without delaying the form;
+  // - while the load is still pending the preset is NOT saved: a same-stage
+  //   draft that has not arrived yet (local or server-only) would be
+  //   overwritten. The opened OnboardingFlow merges the draft when it arrives
+  //   (or resets to the preset for another stage) and its own patch effect
+  //   writes the stage key and profile afterwards.
+  // Repeated presses are ignored; writes use the user id current at press time.
   const continueWithChoice = () => {
-    if (!choice) return;
-    setFlowChoice(choice);
-    saveOnboardingDraft({
-      userId: user?.id,
-      mode: choice === "educator" ? "educator" : "student",
-      choice,
+    const current = choiceRef.current;
+    if (!current || continueLockRef.current) return;
+    continueLockRef.current = true;
+    const settled = draftSettledRef.current;
+    const persona = PERSONAS.find((p) => p.type === current);
+    setFlowChoice(current);
+    if (!settled) return;
+    void saveOnboardingDraft({
+      userId: userIdRef.current,
+      mode: current === "educator" ? "educator" : "student",
+      choice: current,
       step: 1,
-      studentProfile: selectedProfile ?? undefined,
+      studentProfile: persona?.preset ?? selectedProfile ?? undefined,
     }).catch(() => {});
   };
 
   const backToChoices = () => {
+    choiceRef.current = null;
+    continueLockRef.current = false;
     setChoice(null);
     setFlowChoice(null);
     setSelectedProfile(null);
