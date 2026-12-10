@@ -13,7 +13,7 @@
  *  - Poll creation and voting
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { offlineWrite, type EnqueueResult } from '../lib/offlineQueue';
@@ -147,6 +147,8 @@ export function highlightContent(text: string): Array<{ text: string; type: 'pla
 
 // ── Feed cursor pagination ────────────────────────────────────────────────────
 
+type FeedScope = { key: string; epoch: number };
+
 interface FeedState {
   posts:       Post[];
   cursor:      string | null;  // ISO timestamp of oldest post — never use page numbers (doesn't scale)
@@ -160,6 +162,59 @@ const EMPTY_FEED: FeedState = { posts: [], cursor: null, hasMore: true, loading:
 /** The feed belongs to one (user, mode); the key is unambiguous for any id. */
 const feedOwnerKey = (userId: string, mode: FeedMode) => JSON.stringify([userId, mode]);
 
+/**
+ * Identifies the owner session an async action started in. An action takes a
+ * scope when it starts and applies every later change (result, rollback)
+ * through it; once the user has changed, the scope is dead and the change is
+ * dropped, even if the same user has since signed back in (new epoch).
+ */
+interface Scope { owner: string; epoch: number }
+
+/**
+ * State that belongs to one signed-in user. The stored value is tagged with its
+ * owner and only ever returned for that owner, so no committed render can show
+ * another user's data (not even for the render before an effect would reset
+ * it). `begin()` takes a scope for an async action; `apply(scope, update)`
+ * drops the change when the user has changed since, so late responses and
+ * optimistic rollbacks never reach the new owner.
+ */
+function useUserScoped<T>(userId: string, empty: T) {
+  const userRef = useRef(userId);
+  const epochRef = useRef(0);
+  // Assigned before the state is read so updaters queued for this render see it.
+  if (userRef.current !== userId) epochRef.current++;
+  userRef.current = userId;
+  const [stored, setStored] = useState<{ owner: string; value: T }>(() => ({ owner: userId, value: empty }));
+  const value = stored.owner === userId ? stored.value : empty;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const lastEpoch = useRef(epochRef.current);
+  // Forget the previous owner's data, so signing back in does not resurface it.
+  useEffect(() => {
+    if (lastEpoch.current === epochRef.current) return;
+    lastEpoch.current = epochRef.current;
+    setStored({ owner: userId, value: empty });
+  }, [userId, empty]);
+  const begin = useCallback((): Scope => ({ owner: userRef.current, epoch: epochRef.current }), []);
+  /** Returns whether the change was applied (false: the scope is dead, it was dropped). */
+  const apply = useCallback((scope: Scope, update: (v: T) => T): boolean => {
+    const live = () => scope.owner === userRef.current && scope.epoch === epochRef.current;
+    if (!live()) return false;
+    setStored(s => {
+      if (!live()) return s;
+      return { owner: scope.owner, value: update(s.owner === scope.owner ? s.value : empty) };
+    });
+    return true;
+  }, [empty]);
+  const api = useMemo(() => ({ valueRef, begin, apply }), [valueRef, begin, apply]);
+  return [value, api] as const;
+}
+
+const EMPTY_IDS = new Set<string>();
+const EMPTY_NOTIFS: { notifications: Notification[]; unreadCount: number } = { notifications: [], unreadCount: 0 };
+const EMPTY_SEARCH: { query: string; results: Post[]; loading: boolean } = { query: '', results: [], loading: false };
+const EMPTY_THREADS: { threads: DMThread[]; loading: boolean } = { threads: [], loading: false };
+
 // ── Main hook ─────────────────────────────────────────────────────────────────
 
 export function useCommunity(currentUserId: string, currentUserTrack?: string) {
@@ -171,29 +226,34 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const feedKey = feedOwnerKey(currentUserId, feedMode);
   // Assigned before the state is read so updaters queued for this render see it.
   const feedKeyRef = useRef(feedKey);
+  // Bumped when the owner changes, so an action that started for an earlier
+  // session of the same key (A -> B -> A) is also dead.
+  const feedEpochRef = useRef(0);
+  if (feedKeyRef.current !== feedKey) feedEpochRef.current++;
   feedKeyRef.current = feedKey;
   const [feedState, setFeedState] = useState<FeedState & { ownerKey: string }>(
     () => ({ ownerKey: feedKey, ...EMPTY_FEED }),
   );
   const feed: FeedState = feedState.ownerKey === feedKey ? feedState : EMPTY_FEED;
-  // Apply a change to the CURRENT owner's feed. An update issued for an owner
-  // that has since changed is dropped, never applied to the new owner's feed.
-  const setFeed = useCallback((update: (s: FeedState) => FeedState) => {
-    const key = feedKeyRef.current;
+  /** The owner an action starts in; every later change must go through it. */
+  const feedScope = useCallback((): FeedScope => ({ key: feedKeyRef.current, epoch: feedEpochRef.current }), []);
+  // Apply a change to the feed of the scope the action STARTED in. A change
+  // issued for an owner that has since changed (after an await, e.g. a rollback)
+  // is dropped, never applied to the new owner's feed.
+  const setFeedFor = useCallback((scope: FeedScope, update: (s: FeedState) => FeedState) => {
+    const live = () => scope.key === feedKeyRef.current && scope.epoch === feedEpochRef.current;
+    if (!live()) return;
     setFeedState(s => {
-      if (s.ownerKey === key) return { ...update(s), ownerKey: key };
-      if (key === feedKeyRef.current) return { ...update(EMPTY_FEED), ownerKey: key };
-      return s;
+      if (!live()) return s;
+      return { ...update(s.ownerKey === scope.key ? s : EMPTY_FEED), ownerKey: scope.key };
     });
   }, []);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [blockedIds, blocked] = useUserScoped<Set<string>>(currentUserId, EMPTY_IDS);
+  const [mutedIds, muted] = useUserScoped<Set<string>>(currentUserId, EMPTY_IDS);
+  const [{ notifications, unreadCount }, notifState] = useUserScoped(currentUserId, EMPTY_NOTIFS);
   const [trending, setTrending] = useState<TrendingTopic[]>([]);
-  const [blockedIds, setBlockedIds] = useState<Set<string>>(new Set());
-  const [mutedIds, setMutedIds] = useState<Set<string>>(new Set());
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<Post[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
+  const [{ query: searchQuery, results: searchResults, loading: searchLoading }, searchState] = useUserScoped(currentUserId, EMPTY_SEARCH);
+  const searchSeq = useRef(0);
   const realtimeRef = useRef<any>(null);
   // Latest committed state, read when an optimistic change needs rolling back.
   const feedRef = useRef(feed);
@@ -226,8 +286,6 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     gen: number;
     base: ReadonlyArray<readonly [string, boolean | undefined]>;
   }>());
-  const notificationsRef = useRef({ notifications, unreadCount });
-  notificationsRef.current = { notifications, unreadCount };
   const ownerRef = useRef(currentUserId);
   ownerRef.current = currentUserId;
   useEffect(() => {
@@ -248,6 +306,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     // hook must not fetch, or its token could load a feed for nobody.
     const myKey = feedOwnerKey(currentUserId, feedMode);
     if (!currentUserId || myKey !== feedKeyRef.current) return;
+    const scope = feedScope();
     const gen = feedGen.current;
     const mine = { gen };
     // Each refresh takes a token; only the latest one may apply its result, so
@@ -273,7 +332,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       refreshing: refreshActive.current !== null,
     });
     const started = flags();
-    setFeed(s => ({ ...s, ...started }));
+    setFeedFor(scope, s => ({ ...s, ...started }));
     try {
       const cursor = refresh ? null : feedRef.current.cursor;
       const params: Record<string, string> = {
@@ -300,12 +359,12 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         || (refresh ? seq !== refreshSeq.current : gen !== feedGen.current);
       if (stale) {
         const f = flags();
-        setFeed(s => ({ ...s, ...f }));
+        setFeedFor(scope, s => ({ ...s, ...f }));
         return;
       }
       if (refresh) feedGen.current++;
       const f = flags();
-      setFeed(s => {
+      setFeedFor(scope, s => {
         const seen = new Set<string>(refresh ? [] : s.posts.map(p => p.id));
         // Drop posts already shown and duplicate ids inside the page itself.
         const fresh = newPosts.filter(n => !seen.has(n.id) && (seen.add(n.id), true));
@@ -327,11 +386,11 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       const stale = refresh ? seq !== refreshSeq.current : gen !== feedGen.current;
       // A failure leaves an empty feed with hasMore true, which a list would
       // retry on every end-reached. Stop paginating; refresh() retries.
-      setFeed(s => ({ ...s, ...f, ...(!stale && s.posts.length === 0 ? { hasMore: false } : {}) }));
+      setFeedFor(scope, s => ({ ...s, ...f, ...(!stale && s.posts.length === 0 ? { hasMore: false } : {}) }));
     } finally {
       release();
     }
-  }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds, setFeed]);
+  }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds, setFeedFor, feedScope]);
 
   const loadMore = useCallback(() => {
     if (!feed.hasMore || feed.loading) return;
@@ -354,7 +413,10 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     feedGen.current++;
     setFeedState({ ownerKey: feedKey, ...EMPTY_FEED });
     loadFeed(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Intentionally keyed on the owner only: loadFeed is re-created whenever the
+    // blocked/muted sets change, and re-running this would reset and reload the
+    // feed on every block or mute. feedKey is derived from exactly these two.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadFeed, feedKey: see above
   }, [feedMode, currentUserId]);
 
   // ── Trending topics ─────────────────────────────────────────────────────────
@@ -376,6 +438,13 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   useEffect(() => {
     if (!currentUserId || !supabase) return;
 
+    // Both scopes are taken when the subscription is made, never at event time:
+    // an event that fires after the owner changed (or after A -> out -> A) must
+    // be dropped, not applied to whoever is current by then. The effect re-runs
+    // (new subscription, new scope) whenever the owner, the mode or the
+    // blocked/muted sets change, so the sets read below are the ones in force.
+    const scope = feedScope();
+
     // Subscribe to new posts in feed
     const postChannel = supabase
       .channel(`community:feed:${currentUserId}`)
@@ -387,7 +456,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }, payload => {
         const post = payload.new as Post;
         if (blockedIds.has(post.author?.id) || mutedIds.has(post.author?.id)) return;
-        setFeed(s => ({ ...s, posts: [post, ...s.posts] }));
+        setFeedFor(scope, s => ({ ...s, posts: [post, ...s.posts] }));
       })
       // Subscribe to reaction updates — live like/reaction counts
       .on('postgres_changes', {
@@ -396,7 +465,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         table:  'post_reactions',
       }, payload => {
         const { post_id, reaction_type, count } = payload.new as any;
-        setFeed(s => ({
+        setFeedFor(scope, s => ({
           ...s,
           posts: s.posts.map(p =>
             p.id === post_id
@@ -408,6 +477,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       .subscribe();
 
     // Subscribe to personal notifications
+    const notifScope = notifState.begin();
     const notifChannel = supabase
       .channel(`notifications:${currentUserId}`)
       .on('postgres_changes', {
@@ -417,9 +487,12 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         filter: `recipient_id=eq.${currentUserId}`,
       }, payload => {
         const notif = payload.new as Notification;
-        setNotifications(prev => [notif, ...prev]);
-        setUnreadCount(n => n + 1);
-        if (Haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        const applied = notifState.apply(notifScope, v => ({
+          notifications: [notif, ...v.notifications],
+          unreadCount: v.unreadCount + 1,
+        }));
+        // A dropped (stale) notification must not buzz the new owner's device.
+        if (applied && Haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       })
       .subscribe();
 
@@ -429,14 +502,15 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       supabase.removeChannel(postChannel);
       supabase.removeChannel(notifChannel);
     };
-  }, [currentUserId, blockedIds, mutedIds, setFeed]);
+  }, [currentUserId, feedKey, blockedIds, mutedIds, setFeedFor, feedScope, notifState]);
 
   // ── Actions ─────────────────────────────────────────────────────────────────
 
   const react = useCallback(async (postId: string, reaction: ReactionType) => {
     if (Haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const scope = feedScope();
     const before = feedRef.current.posts.find(p => p.id === postId);
-    setFeed(s => ({
+    setFeedFor(scope, s => ({
       ...s,
       posts: s.posts.map(p => {
         if (p.id !== postId) return p;
@@ -452,7 +526,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     const result = await offlineWrite('/api/posts/react', 'POST', { postId, reaction }, 'normal');
     if (!result.queued) {
       if (before) {
-        setFeed(s => ({
+        setFeedFor(scope, s => ({
           ...s,
           posts: s.posts.map(p => p.id === postId
             ? { ...p, reactions: before.reactions, myReaction: before.myReaction }
@@ -461,7 +535,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }
       assertQueued(result, 'Could not save your reaction. Please sign in again and retry.');
     }
-  }, [setFeed]);
+  }, [setFeedFor, feedScope]);
 
   const submitPost = useCallback(async (params: {
     content:      string;
@@ -489,20 +563,22 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         totalVotes: 0,
       };
     }
-    setFeed(s => ({ ...s, posts: [optimistic, ...s.posts] }));
+    const scope = feedScope();
+    setFeedFor(scope, s => ({ ...s, posts: [optimistic, ...s.posts] }));
     if (Haptics) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const result = await offlineWrite('/api/posts', 'POST', { ...params, hashtags, mentions }, 'high');
     if (!result.queued) {
       // Nothing was saved (no signed-in profile): take the optimistic post back
       // and let the caller show the failure instead of losing it silently.
-      setFeed(s => ({ ...s, posts: s.posts.filter(p => p.id !== optimistic.id) }));
+      setFeedFor(scope, s => ({ ...s, posts: s.posts.filter(p => p.id !== optimistic.id) }));
       throw new Error('Could not save your post. Please sign in again and retry.');
     }
-  }, [currentUserId, currentUserTrack, setFeed]);
+  }, [currentUserId, currentUserTrack, setFeedFor, feedScope]);
 
   const votePoll = useCallback(async (postId: string, optionId: string) => {
+    const scope = feedScope();
     const before = feedRef.current.posts.find(p => p.id === postId)?.poll;
-    setFeed(s => ({
+    setFeedFor(scope, s => ({
       ...s,
       posts: s.posts.map(p => {
         if (p.id !== postId || !p.poll) return p;
@@ -513,26 +589,27 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     const result = await offlineWrite('/api/posts/vote', 'POST', { postId, optionId }, 'high');
     if (!result.queued) {
       if (before) {
-        setFeed(s => ({ ...s, posts: s.posts.map(p => p.id === postId ? { ...p, poll: before } : p) }));
+        setFeedFor(scope, s => ({ ...s, posts: s.posts.map(p => p.id === postId ? { ...p, poll: before } : p) }));
       }
       assertQueued(result, 'Could not save your vote. Please sign in again and retry.');
     }
-  }, [setFeed]);
+  }, [setFeedFor, feedScope]);
 
   const bookmark = useCallback(async (postId: string, folderId?: string) => {
+    const scope = feedScope();
     const before = feedRef.current.posts.find(p => p.id === postId)?.isBookmarked;
-    setFeed(s => ({
+    setFeedFor(scope, s => ({
       ...s,
       posts: s.posts.map(p => p.id === postId ? { ...p, isBookmarked: !p.isBookmarked } : p),
     }));
     const result = await offlineWrite('/api/posts/bookmark', 'POST', { postId, folderId }, 'normal');
     if (!result.queued) {
       if (before !== undefined) {
-        setFeed(s => ({ ...s, posts: s.posts.map(p => p.id === postId ? { ...p, isBookmarked: before } : p) }));
+        setFeedFor(scope, s => ({ ...s, posts: s.posts.map(p => p.id === postId ? { ...p, isBookmarked: before } : p) }));
       }
       assertQueued(result, 'Could not save your bookmark. Please sign in again and retry.');
     }
-  }, [setFeed]);
+  }, [setFeedFor, feedScope]);
 
   const reportPost = useCallback(async (postId: string, reason: string) => {
     const result = await offlineWrite('/api/moderation/report', 'POST', { postId, reason, reporterId: currentUserId }, 'high');
@@ -541,44 +618,49 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   }, [currentUserId]);
 
   const blockUser = useCallback(async (userId: string) => {
-    const hadBlocked = blockedIds.has(userId);
+    const scope = feedScope();
+    const idScope = blocked.begin();
+    const had = blocked.valueRef.current.has(userId);
     const removed = feedRef.current.posts;
-    setBlockedIds(prev => new Set([...prev, userId]));
-    setFeed(s => ({ ...s, posts: s.posts.filter(p => p.author.id !== userId) }));
+    blocked.apply(idScope, prev => new Set([...prev, userId]));
+    setFeedFor(scope, s => ({ ...s, posts: s.posts.filter(p => p.author.id !== userId) }));
     const result = await offlineWrite('/api/users/block', 'POST', { targetId: userId }, 'high');
     if (!result.queued) {
-      if (!hadBlocked) setBlockedIds(prev => { const n = new Set(prev); n.delete(userId); return n; });
-      setFeed(s => {
+      if (!had) blocked.apply(idScope, prev => { const n = new Set(prev); n.delete(userId); return n; });
+      setFeedFor(scope, s => {
         const have = new Set(s.posts.map(p => p.id));
         const restored = removed.filter(p => p.author.id === userId && !have.has(p.id));
         return { ...s, posts: [...s.posts, ...restored] };
       });
       assertQueued(result, 'Could not block this user. Please sign in again and retry.');
     }
-  }, [blockedIds, setFeed]);
+  }, [setFeedFor, feedScope, blocked]);
 
   const muteUser = useCallback(async (userId: string) => {
-    const hadMuted = mutedIds.has(userId);
+    const scope = feedScope();
+    const idScope = muted.begin();
+    const had = muted.valueRef.current.has(userId);
     const removed = feedRef.current.posts;
-    setMutedIds(prev => new Set([...prev, userId]));
-    setFeed(s => ({ ...s, posts: s.posts.filter(p => p.author.id !== userId) }));
+    muted.apply(idScope, prev => new Set([...prev, userId]));
+    setFeedFor(scope, s => ({ ...s, posts: s.posts.filter(p => p.author.id !== userId) }));
     const result = await offlineWrite('/api/users/mute', 'POST', { targetId: userId }, 'normal');
     if (!result.queued) {
-      if (!hadMuted) setMutedIds(prev => { const n = new Set(prev); n.delete(userId); return n; });
-      setFeed(s => {
+      if (!had) muted.apply(idScope, prev => { const n = new Set(prev); n.delete(userId); return n; });
+      setFeedFor(scope, s => {
         const have = new Set(s.posts.map(p => p.id));
         const restored = removed.filter(p => p.author.id === userId && !have.has(p.id));
         return { ...s, posts: [...s.posts, ...restored] };
       });
       assertQueued(result, 'Could not mute this user. Please sign in again and retry.');
     }
-  }, [mutedIds, setFeed]);
+  }, [setFeedFor, feedScope, muted]);
 
   const followUser = useCallback(async (userId: string, isPrivate: boolean) => {
     // Private accounts get a follow REQUEST — public accounts get instant follow
     const action = isPrivate ? 'follow-request' : 'follow';
     const owner = currentUserId;
     const life = lifeRef.current;
+    const scope = feedScope();
     // Optimistic "following" only for an instant follow; a request is pending.
     // The pre-write value is captured once per target, by the FIRST pending
     // follow: a second call would otherwise snapshot the optimistic state and
@@ -601,7 +683,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     }
     const setFollowing = (flags: ReadonlyArray<readonly [string, boolean | undefined]>, onlyIfOptimistic: boolean) => {
       const byId = new Map(flags);
-      setFeed(s => ({
+      setFeedFor(scope, s => ({
         ...s,
         posts: s.posts.map(p =>
           byId.has(p.id) && (!onlyIfOptimistic || p.author.isFollowing === true)
@@ -667,36 +749,66 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     );
     // Already refused: nothing left to release.
     if (!ended) releasers.current.add(release);
-  }, [currentUserId, setFeed]);
+  }, [currentUserId, setFeedFor, feedScope]);
 
   const markNotificationsRead = useCallback(async () => {
-    const before = notificationsRef.current;
-    setUnreadCount(0);
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+    const scope = notifState.begin();
+    // The read flag each notification had when it was marked. A refusal puts
+    // back only these; a notification that arrived during the await is not in
+    // the map and keeps its live state.
+    const was = new Map(notifState.valueRef.current.notifications.map(n => [n.id, n.isRead] as const));
+    notifState.apply(scope, v => ({ notifications: v.notifications.map(n => ({ ...n, isRead: true })), unreadCount: 0 }));
     const result = await offlineWrite('/api/notifications/read-all', 'POST', {}, 'normal');
     if (!result.queued) {
-      setNotifications(before.notifications);
-      setUnreadCount(before.unreadCount);
+      notifState.apply(scope, v => {
+        let reopened = 0;
+        const notifications = v.notifications.map(n => {
+          if (was.get(n.id) !== false) return n;
+          reopened++;
+          return { ...n, isRead: false };
+        });
+        return { notifications, unreadCount: v.unreadCount + reopened };
+      });
       assertQueued(result, 'Could not mark notifications as read. Please sign in again and retry.');
     }
-  }, []);
+  }, [notifState]);
 
   // ── Search ──────────────────────────────────────────────────────────────────
 
+  const setSearchQuery = useCallback((q: string | ((prev: string) => string)) => {
+    searchState.apply(searchState.begin(), v => ({ ...v, query: typeof q === 'function' ? q(v.query) : q }));
+  }, [searchState]);
+
+
+  // Only the latest search may apply its result or clear the loading flag; a
+  // user change kills the scope of any search still in flight.
   const search = useCallback(async (q: string) => {
-    if (!q.trim()) { setSearchResults([]); return; }
-    setSearchLoading(true);
+    const scope = searchState.begin();
+    // Signed out: nothing to search, and no token should be sent for nobody.
+    if (!scope.owner) return;
+    const seq = ++searchSeq.current;
+    if (!q.trim()) {
+      searchState.apply(scope, v => ({ ...v, results: [], loading: false }));
+      return;
+    }
+    searchState.apply(scope, v => ({ ...v, loading: true }));
     try {
       const res = await fetch(
-        `${API_BASE}/api/community/search?q=${encodeURIComponent(q)}&userId=${currentUserId}`,
+        `${API_BASE}/api/community/search?q=${encodeURIComponent(q)}&userId=${scope.owner}`,
         { headers: { Authorization: `Bearer ${await import('../lib/api').then(m => m.API.getToken())}` } }
       );
-      if (res.ok) { const d = await res.json(); setSearchResults(d.posts ?? []); }
-    } catch {} finally { setSearchLoading(false); }
-  }, [currentUserId]);
+      const d = res.ok ? await res.json() : null;
+      if (seq === searchSeq.current && d) searchState.apply(scope, v => ({ ...v, results: d.posts ?? [] }));
+    } catch {} finally {
+      if (seq === searchSeq.current) searchState.apply(scope, v => ({ ...v, loading: false }));
+    }
+  }, [searchState]);
 
-  // Load notifications once
+  // Load notifications for the signed-in user. A response that lands after the
+  // user changed is dropped; signed out, nothing is requested.
   useEffect(() => {
+    if (!currentUserId) return;
+    const scope = notifState.begin();
     const load = async () => {
       try {
         const res = await fetch(
@@ -705,13 +817,13 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         );
         if (res.ok) {
           const d = await res.json();
-          setNotifications(d.notifications ?? []);
-          setUnreadCount((d.notifications ?? []).filter((n: Notification) => !n.isRead).length);
+          const list: Notification[] = d.notifications ?? [];
+          notifState.apply(scope, () => ({ notifications: list, unreadCount: list.filter(n => !n.isRead).length }));
         }
       } catch {}
     };
-    if (currentUserId) load();
-  }, [currentUserId]);
+    load();
+  }, [currentUserId, notifState]);
 
   return {
     // Feed
@@ -761,8 +873,9 @@ export interface FailedDM {
 const NO_FAILED_DMS: FailedDM[] = [];
 
 export function useDMs(currentUserId: string) {
-  const [threads, setThreads] = useState<DMThread[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Threads belong to the signed-in user only: see useUserScoped.
+  const [{ threads, loading }, dm] = useUserScoped(currentUserId, EMPTY_THREADS);
+  const loadSeq = useRef(0);
   // Messages the server refused after they were queued. A composer should show
   // these as "not sent" (and may restore the text), never as delivered.
   // Tagged with the account it belongs to so another account never sees it.
@@ -786,15 +899,23 @@ export function useDMs(currentUserId: string) {
   }, [currentUserId]);
 
   const loadThreads = useCallback(async () => {
-    setLoading(true);
+    // Signed out: nothing to load, and no token should be sent for nobody.
+    const scope = dm.begin();
+    if (!scope.owner) return;
+    const seq = ++loadSeq.current;
+    dm.apply(scope, v => ({ ...v, loading: true }));
     try {
       const res = await fetch(
         `${API_BASE}/api/dms/threads`,
         { headers: { Authorization: `Bearer ${await import('../lib/api').then(m => m.API.getToken())}` } }
       );
-      if (res.ok) { const d = await res.json(); setThreads(d.threads ?? []); }
-    } catch {} finally { setLoading(false); }
-  }, []);
+      // Only the latest request of the owner it was issued for may apply.
+      const d = res.ok ? await res.json() : null;
+      if (seq === loadSeq.current && d) dm.apply(scope, v => ({ ...v, threads: d.threads ?? [] }));
+    } catch {} finally {
+      if (seq === loadSeq.current) dm.apply(scope, v => ({ ...v, loading: false }));
+    }
+  }, [dm]);
 
   const sendMessage = useCallback(async (recipientId: string, content: string) => {
     const life = lifeRef.current;
