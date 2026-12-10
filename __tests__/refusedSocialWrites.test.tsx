@@ -914,3 +914,197 @@ describe("load-more guard: error paths and generations", () => {
     expect(cursors()).toEqual([null, "c1"]);
   });
 });
+
+describe("feed races: user switch, refresh ordering, flags", () => {
+  const page = (ids: string[], next: string | null) => ({
+    ok: true,
+    json: async () => ({ posts: ids.map(i => post(i, `u${i}`)), next_cursor: next, has_more: next !== null }),
+  });
+  const q = (url: string) => new URL(String(url)).searchParams;
+  const ids = (r: any) => r.current.feed.posts.map((p: any) => p.id);
+  const feedCalls = () => fetchMock.mock.calls.filter(c => String(c[0]).includes("/api/community/feed"));
+  const gate = () => {
+    let open!: () => void;
+    const p = new Promise<void>(r => { open = r; });
+    return { p, open };
+  };
+  const flush = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
+
+  it("a load-more from user A that lands after switching to user B is dropped", async () => {
+    const held = gate();
+    fetchMock.mockImplementation(async (url: string) => {
+      const sp = q(url);
+      if (sp.get("userId") === "A") {
+        if (sp.get("cursor") === "cA") { await held.p; return page(["A-late"], null); }
+        return page(["A1"], "cA");
+      }
+      return page(["B1"], null);
+    });
+    const { result, rerender } = renderHook(({ u }: { u: string }) => useCommunity(u, "track"), { initialProps: { u: "A" } });
+    await waitFor(() => expect(ids(result)).toEqual(["A1"]));
+    await act(async () => { result.current.loadMore(); });       // A's page, held
+    rerender({ u: "B" });
+    await waitFor(() => expect(ids(result)).toEqual(["B1"]));
+    expect(feedCalls().some(c => q(c[0]).get("userId") === "B")).toBe(true);
+    await act(async () => { held.open(); await held.p; });
+    await flush();
+    expect(ids(result)).toEqual(["B1"]);
+    expect(result.current.feed.cursor).toBe(null);
+    expect(result.current.feed.loading).toBe(false);
+  });
+
+  it("switching user clears the old user's posts, cursor and flags at once", async () => {
+    const held = gate();
+    fetchMock.mockImplementation(async (url: string) => {
+      const sp = q(url);
+      if (sp.get("userId") === "B") { await held.p; return page(["B1"], null); }
+      return page(["A1"], "cA");
+    });
+    const { result, rerender } = renderHook(({ u }: { u: string }) => useCommunity(u, "track"), { initialProps: { u: "A" } });
+    await waitFor(() => expect(ids(result)).toEqual(["A1"]));
+    rerender({ u: "B" });
+    await waitFor(() => expect(result.current.feed.refreshing).toBe(true));
+    expect(ids(result)).toEqual([]);
+    expect(result.current.feed.cursor).toBe(null);
+    await act(async () => { held.open(); await held.p; });
+    await waitFor(() => expect(ids(result)).toEqual(["B1"]));
+  });
+
+  it("a slow refresh from an earlier mode does not overwrite a newer refresh", async () => {
+    const slow = gate();
+    fetchMock.mockImplementation(async (url: string) => {
+      if (q(url).get("mode") === "following") { await slow.p; return page(["follow1"], null); }
+      return page(["disc1"], null);
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));  // following refresh held
+    await act(async () => { result.current.setFeedMode("discover" as any); });
+    await waitFor(() => expect(ids(result)).toEqual(["disc1"]));
+    await act(async () => { slow.open(); await slow.p; });
+    await flush();
+    expect(ids(result)).toEqual(["disc1"]);
+    expect(result.current.feedMode).toBe("discover");
+    expect(result.current.feed.refreshing).toBe(false);
+  });
+
+  it("a refresh starting during a load-more keeps both flags accurate", async () => {
+    const lm = gate();
+    const rf = gate();
+    let phase = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      const c = q(url).get("cursor");
+      if (c === "c1") { await lm.p; return page(["b1"], null); }
+      if (phase === 1) { await rf.p; return page(["n1"], null); }
+      return page(["a1"], "c1");
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); });
+    expect(result.current.feed.loading).toBe(true);
+    phase = 1;
+    let refreshP!: Promise<void>;
+    await act(async () => { refreshP = result.current.refresh(); });
+    expect(result.current.feed.loading).toBe(true);     // not cleared by the refresh starting
+    expect(result.current.feed.refreshing).toBe(true);
+    await act(async () => { lm.open(); await lm.p; });
+    await flush();
+    expect(result.current.feed.refreshing).toBe(true);  // not cleared by the load-more settling
+    await act(async () => { rf.open(); await refreshP; });
+    expect(ids(result)).toEqual(["n1"]);
+    expect(result.current.feed.loading).toBe(false);
+    expect(result.current.feed.refreshing).toBe(false);
+  });
+
+  it("a failed refresh in a new mode still invalidates an in-flight load-more of the old mode", async () => {
+    const held = gate();
+    fetchMock.mockImplementation(async (url: string) => {
+      const sp = q(url);
+      if (sp.get("mode") === "discover") return { ok: false, status: 500, json: async () => ({}) };
+      if (sp.get("cursor") === "c1") { await held.p; return page(["old1"], "old-next"); }
+      return page(["a1"], "c1");
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); });
+    await act(async () => { result.current.setFeedMode("discover" as any); });
+    await waitFor(() => expect(result.current.feed.refreshing).toBe(false));
+    await act(async () => { held.open(); await held.p; });
+    await flush();
+    expect(ids(result)).toEqual([]);
+    expect(result.current.feed.cursor).toBe(null);
+  });
+
+  it("a failed refresh in the SAME mode keeps an in-flight load-more's valid page", async () => {
+    const held = gate();
+    let failRefresh = false;
+    fetchMock.mockImplementation(async (url: string) => {
+      const c = q(url).get("cursor");
+      if (c === "c1") { await held.p; return page(["b1"], null); }
+      if (failRefresh) return { ok: false, status: 500, json: async () => ({}) };
+      return page(["a1"], "c1");
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); });
+    failRefresh = true;
+    await act(async () => { await result.current.refresh(); });
+    expect(ids(result)).toEqual(["a1"]);
+    await act(async () => { held.open(); await held.p; });
+    await flush();
+    expect(ids(result)).toEqual(["a1", "b1"]);
+  });
+
+  describe("load-more guard ownership", () => {
+    const setup = async () => {
+      const l1 = gate();
+      const l2 = gate();
+      let phase = 0;
+      fetchMock.mockImplementation(async (url: string) => {
+        const c = q(url).get("cursor");
+        if (c === "c1") { await l1.p; return page(["old"], "x"); }
+        if (c === "n1") { await l2.p; return page(["m1"], "m-next"); }
+        return phase === 0 ? page(["a1"], "c1") : page(["n0"], "n1");
+      });
+      const hook = renderHook(() => useCommunity("me", "track"));
+      await waitFor(() => expect(ids(hook.result)).toEqual(["a1"]));
+      await act(async () => { hook.result.current.loadMore(); });          // L1, held
+      phase = 1;
+      await act(async () => { await hook.result.current.refresh(); });     // new generation
+      await act(async () => { hook.result.current.loadMore(); });          // L2, held
+      return { ...hook, l1, l2 };
+    };
+
+    it("a stale load-more settling does not release the guard of a newer one", async () => {
+      const { result, l1 } = await setup();
+      const before = feedCalls().length;
+      await act(async () => { l1.open(); await l1.p; });
+      await flush();
+      await act(async () => { result.current.loadMore(); });               // L3 must be blocked
+      expect(feedCalls().length).toBe(before);
+    });
+
+    it("a stale request does not clear the newer request's loading flag", async () => {
+      const { result, l1 } = await setup();
+      expect(result.current.feed.loading).toBe(true);
+      await act(async () => { l1.open(); await l1.p; });
+      await flush();
+      expect(ids(result)).toEqual(["n0"]);
+      expect(result.current.feed.loading).toBe(true);
+    });
+  });
+
+  it("a page of only duplicates whose cursor advanced does not stop pagination", async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      const c = q(url).get("cursor");
+      if (c === null) return page(["a1"], "c1");
+      if (c === "c1") return page(["a1"], "c2");   // nothing new, but the cursor moved
+      return page(["b1"], null);
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); });
+    await waitFor(() => expect(result.current.feed.cursor).toBe("c2"));
+    expect(result.current.feed.hasMore).toBe(true);
+    await act(async () => { result.current.loadMore(); });
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "b1"]));
+  });
+});

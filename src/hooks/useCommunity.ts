@@ -182,6 +182,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // feed was since replaced by a refresh or a feed-mode switch) no longer
   // blocks, so a load-more that never settles cannot wedge pagination.
   const loadingMore = useRef<{ gen: number } | null>(null);
+  // Token of the latest refresh issued, and of the one still in flight (if any).
+  const refreshSeq = useRef(0);
+  const refreshActive = useRef<number | null>(null);
   // Release per-write refusal watchers when the hook unmounts or the user changes.
   const releasers = useRef(new Set<() => void>());
   // Bumped when the hook unmounts or the user changes, so an operation that is
@@ -217,16 +220,30 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   const loadFeed = useCallback(async (refresh = false) => {
     const gen = feedGen.current;
     const mine = { gen };
-    if (!refresh) {
+    // Each refresh takes a token; only the latest one may apply its result, so
+    // a slow earlier refresh (another mode or user) cannot overwrite a newer one.
+    let seq = 0;
+    if (refresh) {
+      seq = ++refreshSeq.current;
+      refreshActive.current = seq;
+    } else {
       const inFlight = loadingMore.current;
       if (inFlight && inFlight.gen === gen) return;
       loadingMore.current = mine;
     }
-    // Do not clear `loading` that belongs to a newer load-more.
-    const stillLoading = (s: FeedState) => !refresh && loadingMore.current !== null && loadingMore.current !== mine ? s.loading : false;
-    // A refresh landing while this load-more is in flight replaces the feed;
-    // this page then belongs to the old feed and must be dropped.
-    setFeed(s => ({ ...s, loading: !refresh, refreshing: refresh }));
+    // Release only what this call owns, then read the flags from the refs: a
+    // refresh and a load-more each own their own flag, and a stale request
+    // never clears a flag that belongs to a newer one.
+    const release = () => {
+      if (loadingMore.current === mine) loadingMore.current = null;
+      if (refresh && refreshActive.current === seq) refreshActive.current = null;
+    };
+    const flags = () => ({
+      loading:    loadingMore.current !== null && loadingMore.current.gen === feedGen.current,
+      refreshing: refreshActive.current !== null,
+    });
+    const started = flags();
+    setFeed(s => ({ ...s, ...started }));
     try {
       const cursor = refresh ? null : feedRef.current.cursor;
       const params: Record<string, string> = {
@@ -245,13 +262,18 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       const data = await res.json();
       const newPosts: Post[] = (data.posts ?? []).filter((p: Post) => !blockedIds.has(p.author.id) && !mutedIds.has(p.author.id));
 
-      // Only a refresh replaces the feed. Load-more appends: the older posts
-      // keep their optimistic flags, so a late rollback must still apply.
-      if (!refresh && gen !== feedGen.current) {
-        setFeed(s => ({ ...s, loading: stillLoading(s) }));
+      release();
+      // Drop a result that belongs to an older refresh, user, mode or feed.
+      // Load-more appends, so only a replaced feed (gen) makes it stale: older
+      // posts keep their optimistic flags and a late rollback must still apply.
+      const stale = refresh ? seq !== refreshSeq.current : gen !== feedGen.current;
+      if (stale) {
+        const f = flags();
+        setFeed(s => ({ ...s, ...f }));
         return;
       }
       if (refresh) feedGen.current++;
+      const f = flags();
       setFeed(s => {
         const seen = new Set<string>(refresh ? [] : s.posts.map(p => p.id));
         // Drop posts already shown and duplicate ids inside the page itself.
@@ -261,17 +283,18 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
         // with would repeat forever on scroll-end: stop paginating.
         const stuck = !refresh && fresh.length === 0 && nextCursor === s.cursor;
         return {
-          posts:      refresh ? fresh : [...s.posts, ...fresh],
-          cursor:     nextCursor,
-          hasMore:    stuck ? false : (data.has_more ?? false),
-          loading:    false,
-          refreshing: false,
+          posts:   refresh ? fresh : [...s.posts, ...fresh],
+          cursor:  nextCursor,
+          hasMore: stuck ? false : (data.has_more ?? false),
+          ...f,
         };
       });
     } catch {
-      setFeed(s => ({ ...s, loading: stillLoading(s), refreshing: false }));
+      release();
+      const f = flags();
+      setFeed(s => ({ ...s, ...f }));
     } finally {
-      if (loadingMore.current === mine) loadingMore.current = null;
+      release();
     }
   }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds]);
 
@@ -284,7 +307,21 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
 
   // ── Reload when feed mode changes ───────────────────────────────────────────
 
-  useEffect(() => { loadFeed(true); }, [feedMode]);
+  // The feed belongs to one (user, mode). When either changes, invalidate every
+  // request in flight for the old one (generation and refresh token), clear the
+  // posts, cursor and flags, and load the new feed. A late page from the old
+  // user must never reach the new user's feed.
+  useEffect(() => {
+    feedGen.current++;
+    refreshSeq.current++;
+    refreshActive.current = null;
+    loadingMore.current = null;
+    const empty: FeedState = { posts: [], cursor: null, hasMore: true, loading: false, refreshing: false };
+    feedRef.current = empty;
+    setFeed(empty);
+    loadFeed(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedMode, currentUserId]);
 
   // ── Trending topics ─────────────────────────────────────────────────────────
 
