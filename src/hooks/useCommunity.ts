@@ -176,6 +176,9 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // late rollback never overwrites a value that came from the server after the
   // optimistic one. Load-more leaves earlier posts untouched.
   const feedGen = useRef(0);
+  // True while a load-more request is in flight: two calls in the same tick
+  // both pass the render-time `loading` guard and would reuse one cursor.
+  const loadingMore = useRef(false);
   // Release per-write refusal watchers when the hook unmounts or the user changes.
   const releasers = useRef(new Set<() => void>());
   // Bumped when the hook unmounts or the user changes, so an operation that is
@@ -186,6 +189,8 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     pending: number;
     refused: boolean;
     accepted: boolean;
+    /** A later write was released without a verdict: the server's state is unknown. */
+    released: boolean;
     gen: number;
     base: ReadonlyArray<readonly [string, boolean | undefined]>;
   }>());
@@ -207,6 +212,13 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // ── Load initial feed ───────────────────────────────────────────────────────
 
   const loadFeed = useCallback(async (refresh = false) => {
+    if (!refresh) {
+      if (loadingMore.current) return;
+      loadingMore.current = true;
+    }
+    // A refresh landing while this load-more is in flight replaces the feed;
+    // this page then belongs to the old feed and must be dropped.
+    const gen = feedGen.current;
     setFeed(s => ({ ...s, loading: !refresh, refreshing: refresh }));
     try {
       const cursor = refresh ? null : feedRef.current.cursor;
@@ -228,9 +240,13 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
 
       // Only a refresh replaces the feed. Load-more appends: the older posts
       // keep their optimistic flags, so a late rollback must still apply.
+      if (!refresh && gen !== feedGen.current) {
+        setFeed(s => ({ ...s, loading: false }));
+        return;
+      }
       if (refresh) feedGen.current++;
       setFeed(s => ({
-        posts:      refresh ? newPosts : [...s.posts, ...newPosts],
+        posts:      refresh ? newPosts : [...s.posts, ...newPosts.filter(n => !s.posts.some(p => p.id === n.id))],
         cursor:     data.next_cursor ?? null,
         hasMore:    data.has_more ?? false,
         loading:    false,
@@ -238,6 +254,8 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       }));
     } catch {
       setFeed(s => ({ ...s, loading: false, refreshing: false }));
+    } finally {
+      if (!refresh) loadingMore.current = false;
     }
   }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds]);
 
@@ -481,7 +499,7 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     let entry = isPrivate ? undefined : followPending.current.get(userId);
     if (!isPrivate && !entry) {
       entry = {
-        pending: 0, refused: false, accepted: false, gen: feedGen.current,
+        pending: 0, refused: false, accepted: false, released: false, gen: feedGen.current,
         base: feedRef.current.posts.filter(p => p.author.id === userId).map(p => [p.id, p.author.isFollowing] as const),
       };
       followPending.current.set(userId, entry);
@@ -509,11 +527,15 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
     // feed since (a server-driven value wins).
     const finish = (outcome: 'refused' | 'accepted' | 'released') => {
       if (!entry || followPending.current.get(userId) !== entry) return;
-      if (outcome === 'refused') entry.refused = true; else if (outcome === 'accepted') entry.accepted = true;
+      if (outcome === 'refused') entry.refused = true;
+      else if (outcome === 'accepted') entry.accepted = true;
+      else entry.released = true;
       entry.pending--;
       if (entry.pending > 0) return;
       followPending.current.delete(userId);
-      if (entry.refused && !entry.accepted && entry.gen === feedGen.current) setFollowing(entry.base, true);
+      // A released write may still be delivered later, so with one in the mix
+      // the outcome is unknown: keep the current state rather than roll back.
+      if (entry.refused && !entry.accepted && !entry.released && entry.gen === feedGen.current) setFollowing(entry.base, true);
     };
     if (entry) {
       entry.pending++;

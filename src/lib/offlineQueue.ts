@@ -878,7 +878,7 @@ export class OfflineQueueManager {
 
   /**
    * How the item left the queue. `accepted`: the server took it. `dropped`: it
-   * was given up or lost and the server did not apply it; watchers roll back
+   * was given up or lost and is not confirmed applied by the server; watchers roll back
    * (no toast). `refused`: a 403/404 refusal, which publishes to the item's
    * watchers itself (after the queue is saved) instead of settling them here.
    */

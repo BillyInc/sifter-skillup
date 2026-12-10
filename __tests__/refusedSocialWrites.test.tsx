@@ -688,3 +688,120 @@ describe("follow-up fixes to refused-write handling", () => {
     });
   });
 });
+
+describe("terminal outcome retention is bounded", () => {
+  it("replays recent outcomes but not ones past the 100-entry cap", () => {
+    const now = jest.spyOn(Date, "now");
+    now.mockReturnValue(9_000_000); // clock fixed: only the cap can evict
+    for (let i = 0; i <= 100; i++) publishWriteSettled(`t${i}`, "accepted");
+    const oldest = jest.fn();
+    const newest = jest.fn();
+    watchWriteRefusal("t0", jest.fn(), oldest);
+    watchWriteRefusal("t100", jest.fn(), newest);
+    expect(oldest).not.toHaveBeenCalled();
+    expect(newest).toHaveBeenCalledWith("accepted");
+    now.mockRestore();
+  });
+});
+
+describe("a released later follow does not roll back to the refused base", () => {
+  it("#1 refused, #2 evicted without a verdict: stays as is, no rollback", async () => {
+    const nf = require("@react-native-community/netinfo").default.fetch as jest.Mock;
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(result.current.feed.posts.length).toBe(2));
+    const flag = () => result.current.feed.posts.find((p: any) => p.id === "p1")!.author.isFollowing;
+    nf.mockResolvedValue({ isConnected: false });
+    await act(async () => {
+      await result.current.followUser("other", false);
+      await result.current.followUser("other", false);
+    });
+    const ids = (OfflineQueue as any).queue.map((i: any) => i.id);
+    expect(ids).toHaveLength(2);
+    // #1 is refused while #2 is still pending ...
+    act(() => publishWriteRefusal({ id: ids[0], endpoint: "/api/users/follow", status: 403 }));
+    expect(flag()).toBe(true);
+    // ... then #2's watcher is evicted by the cap (no verdict).
+    act(() => { for (let i = 0; i < MAX_WATCHERS; i++) watchWriteRefusal(`w${i}`, jest.fn()); });
+    expect(flag()).toBe(true);
+    // A later acceptance has nobody left to tell, and the state stays following.
+    act(() => publishWriteSettled(ids[1], "accepted"));
+    expect(flag()).toBe(true);
+  });
+});
+
+describe("feed pagination", () => {
+  const page = (ids: string[], next: string | null) => ({
+    ok: true,
+    json: async () => ({ posts: ids.map(i => post(i, `u${i}`)), next_cursor: next, has_more: next !== null }),
+  });
+  const cursors = () =>
+    fetchMock.mock.calls
+      .map(c => String(c[0]))
+      .filter(u => u.includes("/api/community/feed"))
+      .map(u => new URL(u).searchParams.get("cursor"));
+  const ids = (r: any) => r.current.feed.posts.map((p: any) => p.id);
+
+  it("each load-more uses the latest cursor and appends without duplicates", async () => {
+    const pages: Record<string, any> = {
+      "": page(["a1", "a2"], "c1"),
+      c1: page(["b1", "b2"], "c2"),
+      c2: page(["c1"], null),
+    };
+    fetchMock.mockImplementation(async (url: string) => pages[new URL(String(url)).searchParams.get("cursor") ?? ""]);
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "a2"]));
+    await act(async () => { result.current.loadMore(); });
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "a2", "b1", "b2"]));
+    await act(async () => { result.current.loadMore(); });
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "a2", "b1", "b2", "c1"]));
+    expect(cursors()).toEqual([null, "c1", "c2"]);
+    expect(new Set(ids(result)).size).toBe(5);
+  });
+
+  it("two loadMore calls in the same tick make one request and add no duplicate", async () => {
+    const pages: Record<string, any> = {
+      "": page(["a1"], "c1"),
+      c1: page(["b1"], null),
+    };
+    fetchMock.mockImplementation(async (url: string) => pages[new URL(String(url)).searchParams.get("cursor") ?? ""]);
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); result.current.loadMore(); });
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "b1"]));
+    expect(cursors()).toEqual([null, "c1"]);
+  });
+
+  it("a page already in the feed is not appended twice", async () => {
+    const pages: Record<string, any> = {
+      "": page(["a1", "a2"], "c1"),
+      c1: page(["a2", "b1"], null),
+    };
+    fetchMock.mockImplementation(async (url: string) => pages[new URL(String(url)).searchParams.get("cursor") ?? ""]);
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "a2"]));
+    await act(async () => { result.current.loadMore(); });
+    await waitFor(() => expect(ids(result)).toEqual(["a1", "a2", "b1"]));
+  });
+
+  it("a load-more still in flight when a refresh lands is dropped", async () => {
+    let releaseStale!: () => void;
+    const stale = new Promise<void>(r => { releaseStale = r; });
+    let refreshing = false; // flipped once the initial load is on screen
+    fetchMock.mockImplementation(async (url: string) => {
+      const c = new URL(String(url)).searchParams.get("cursor");
+      if (c === "c1") { await stale; return page(["old1", "old2"], "stale-next"); }
+      return !refreshing ? page(["a1"], "c1") : page(["n1", "n2"], "fresh-next");
+    });
+    const { result } = renderHook(() => useCommunity("me", "track"));
+    await waitFor(() => expect(ids(result)).toEqual(["a1"]));
+    await act(async () => { result.current.loadMore(); });       // in flight, held
+    refreshing = true;
+    await act(async () => { await result.current.refresh(); });  // replaces the feed
+    expect(ids(result)).toEqual(["n1", "n2"]);
+    await act(async () => { releaseStale(); await stale; });
+    await act(async () => { await Promise.resolve(); });
+    expect(ids(result)).toEqual(["n1", "n2"]);
+    expect(result.current.feed.cursor).toBe("fresh-next");
+    expect(result.current.feed.loading).toBe(false);
+  });
+});
