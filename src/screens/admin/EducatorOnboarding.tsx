@@ -155,10 +155,36 @@ export default function EducatorOnboarding({
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the educator stage key even when no draft existed and the
   // user has not edited anything yet (a slow draft GET + refresh must resume).
-  const [draftLoaded, setDraftLoaded] = useState(false);
+  // Records WHICH user's draft has been read, so "loaded" is derived at render
+  // time. A plain boolean reset inside the load effect would still read true in
+  // the patch effect of the same commit, writing the previous user's profile
+  // under the new user's draft before the new user's draft is read.
+  const [loadedFor, setLoadedFor] = useState<{ userId: string | undefined } | null>(null);
+  const draftLoaded = loadedFor !== null && loadedFor.userId === user?.id;
   const organisationChosenDuringLoad = useRef(false);
+  // The user the form state currently belongs to.
+  const formOwnerId = useRef(user?.id);
 
   useEffect(() => {
+    if (formOwnerId.current !== user?.id) {
+      // A different user on a mounted form: drop everything the previous user
+      // entered so it can never be written under, or shown to, the new user.
+      formOwnerId.current = user?.id;
+      setLoadedFor(null);
+      organisationChosenDuringLoad.current = false;
+      setStep(1);
+      setOrgType(undefined);
+      setOrgName("");
+      setOrgAddress("");
+      setOrgId(undefined);
+      setRole(undefined);
+      setWorkEmail("");
+      setRegistryCode("");
+      setAccessCode("");
+      setAccessGranted(false);
+      setAccessError(null);
+      setFinishError(null);
+    }
     let active = true;
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
@@ -181,7 +207,7 @@ export default function EducatorOnboarding({
           setAccessGranted(Boolean(saved.accessGranted));
         }
       }
-      setDraftLoaded(true);
+      setLoadedFor({ userId: user?.id });
     });
     return () => {
       active = false;
