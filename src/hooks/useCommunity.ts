@@ -176,9 +176,12 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // late rollback never overwrites a value that came from the server after the
   // optimistic one. Load-more leaves earlier posts untouched.
   const feedGen = useRef(0);
-  // True while a load-more request is in flight: two calls in the same tick
-  // both pass the render-time `loading` guard and would reuse one cursor.
-  const loadingMore = useRef(false);
+  // The load-more request in flight, tagged with the feed generation it was
+  // issued for: two calls in the same tick both pass the render-time `loading`
+  // guard and would reuse one cursor. A request from an older generation (the
+  // feed was since replaced by a refresh or a feed-mode switch) no longer
+  // blocks, so a load-more that never settles cannot wedge pagination.
+  const loadingMore = useRef<{ gen: number } | null>(null);
   // Release per-write refusal watchers when the hook unmounts or the user changes.
   const releasers = useRef(new Set<() => void>());
   // Bumped when the hook unmounts or the user changes, so an operation that is
@@ -212,13 +215,17 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
   // ── Load initial feed ───────────────────────────────────────────────────────
 
   const loadFeed = useCallback(async (refresh = false) => {
+    const gen = feedGen.current;
+    const mine = { gen };
     if (!refresh) {
-      if (loadingMore.current) return;
-      loadingMore.current = true;
+      const inFlight = loadingMore.current;
+      if (inFlight && inFlight.gen === gen) return;
+      loadingMore.current = mine;
     }
+    // Do not clear `loading` that belongs to a newer load-more.
+    const stillLoading = (s: FeedState) => !refresh && loadingMore.current !== null && loadingMore.current !== mine ? s.loading : false;
     // A refresh landing while this load-more is in flight replaces the feed;
     // this page then belongs to the old feed and must be dropped.
-    const gen = feedGen.current;
     setFeed(s => ({ ...s, loading: !refresh, refreshing: refresh }));
     try {
       const cursor = refresh ? null : feedRef.current.cursor;
@@ -241,21 +248,30 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       // Only a refresh replaces the feed. Load-more appends: the older posts
       // keep their optimistic flags, so a late rollback must still apply.
       if (!refresh && gen !== feedGen.current) {
-        setFeed(s => ({ ...s, loading: false }));
+        setFeed(s => ({ ...s, loading: stillLoading(s) }));
         return;
       }
       if (refresh) feedGen.current++;
-      setFeed(s => ({
-        posts:      refresh ? newPosts : [...s.posts, ...newPosts.filter(n => !s.posts.some(p => p.id === n.id))],
-        cursor:     data.next_cursor ?? null,
-        hasMore:    data.has_more ?? false,
-        loading:    false,
-        refreshing: false,
-      }));
+      setFeed(s => {
+        const seen = new Set<string>(refresh ? [] : s.posts.map(p => p.id));
+        // Drop posts already shown and duplicate ids inside the page itself.
+        const fresh = newPosts.filter(n => !seen.has(n.id) && (seen.add(n.id), true));
+        const nextCursor: string | null = data.next_cursor ?? null;
+        // A load-more that adds nothing and returns the cursor it was asked
+        // with would repeat forever on scroll-end: stop paginating.
+        const stuck = !refresh && fresh.length === 0 && nextCursor === s.cursor;
+        return {
+          posts:      refresh ? fresh : [...s.posts, ...fresh],
+          cursor:     nextCursor,
+          hasMore:    stuck ? false : (data.has_more ?? false),
+          loading:    false,
+          refreshing: false,
+        };
+      });
     } catch {
-      setFeed(s => ({ ...s, loading: false, refreshing: false }));
+      setFeed(s => ({ ...s, loading: stillLoading(s), refreshing: false }));
     } finally {
-      if (!refresh) loadingMore.current = false;
+      if (loadingMore.current === mine) loadingMore.current = null;
     }
   }, [feedMode, currentUserId, currentUserTrack, blockedIds, mutedIds]);
 
@@ -535,6 +551,8 @@ export function useCommunity(currentUserId: string, currentUserTrack?: string) {
       followPending.current.delete(userId);
       // A released write may still be delivered later, so with one in the mix
       // the outcome is unknown: keep the current state rather than roll back.
+      // When a follow's watcher is evicted (cap or TTL) the UI therefore
+      // self-heals only on the next feed refresh.
       if (entry.refused && !entry.accepted && !entry.released && entry.gen === feedGen.current) setFollowing(entry.base, true);
     };
     if (entry) {
