@@ -239,7 +239,7 @@ export default function OnboardingFlow({
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
       if (draft?.mode === "student") {
-        if (draft.step) setStep(draft.step);
+        if (!draft.studentProfile && draft.step) setStep(draft.step);
         if (draft.studentProfile) {
           const savedProfile = draft.studentProfile;
           const draftUserType = savedProfile.userType ?? initialPersona;
@@ -255,6 +255,9 @@ export default function OnboardingFlow({
                   initialPersona,
                 ));
           if (sameStage) {
+            // Step is restored only together with the same-stage profile, so a
+            // different stage never inherits another stage's step.
+            if (draft.step) setStep(draft.step);
             setSchoolCode(savedProfile.schoolCode ?? "");
             setSchoolCodeOpen(Boolean(savedProfile.schoolCode));
             setProfile((prev) => ({
@@ -280,11 +283,13 @@ export default function OnboardingFlow({
 
   useEffect(() => {
     if (!draftLoaded.current) return;
+    // When the stage key cannot be determined (e.g. senior_secondary with no
+    // ssClass) do not write a choice: the patch merges, so the previous key is
+    // kept instead of replacing it with one that can never resume.
+    const stageKey = onboardingDraftChoiceKey(profile, initialPersona);
     patchOnboardingDraft(user?.id, {
       mode: "student",
-      choice: (onboardingDraftChoiceKey(profile, initialPersona) ??
-        profile.userType ??
-        initialPersona) as UserType,
+      ...(stageKey ? { choice: stageKey as UserType } : {}),
       step,
       studentProfile: profile,
     }).catch(() => {});

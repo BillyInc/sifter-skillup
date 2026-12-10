@@ -8,6 +8,7 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import AccountTypeGate from "./AccountTypeGate";
 import OnboardingFlow from "@/screens/OnboardingFlow";
 
@@ -20,12 +21,17 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
     removeItem: async (k: string) => void mockStore.delete(k),
   },
 }));
+// mockServer.get: when set, the draft GET resolves only when the test says so.
+const mockServer: { get: Promise<any> | null } = { get: null };
+const mockAuth: { id: string | null } = { id: "u1" };
 jest.mock("@/lib/api", () => ({
-  request: jest.fn(async () => null),
+  request: jest.fn(async (_path: string, opts?: { method?: string }) =>
+    !opts?.method && mockServer.get ? mockServer.get : null,
+  ),
   API: { completeOnboarding: jest.fn() },
 }));
 jest.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: { id: "u1" }, refreshUser: jest.fn() }),
+  useAuth: () => ({ user: mockAuth.id ? { id: mockAuth.id } : null, refreshUser: jest.fn() }),
 }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("expo-router", () => ({
@@ -111,7 +117,11 @@ async function pickAndContinue(title: string) {
   await flush();
 }
 
-beforeEach(() => mockStore.clear());
+beforeEach(() => {
+  mockStore.clear();
+  mockServer.get = null;
+  mockAuth.id = "u1";
+});
 
 describe.each(STAGES)("draft round-trip: $title", (stage) => {
   it("saves the chooser key and resumes the same stage with entered values after a refresh", async () => {
@@ -198,14 +208,90 @@ describe("legacy draft saved under the old key", () => {
   });
 });
 
-describe("chooser re-select with an existing same-stage draft", () => {
-  it("keeps the draft when the same stage is picked again (legacy draft, no auto-resume path)", async () => {
-    // An unresumable legacy draft is not auto-restored; a stage picked from
-    // the chooser that matches a resumable draft must keep it. Simulate by
-    // mounting with no draft, saving one for SS1 behind the gate's back, then
-    // re-picking SS1.
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+const pick = (title: string, opener = "Select your user type") => {
+  fireEvent.press(screen.getByText(opener));
+  fireEvent.press(screen.getAllByText(title).slice(-1)[0]);
+};
+// Handler of the (mock) Continue button as captured by this render.
+const continueHandler = () => {
+  let n: any = screen.getByText("Continue");
+  while (n && typeof n.props.onPress !== "function") n = n.parent;
+  return n.props.onPress as () => void;
+};
+
+describe("Continue never waits on the network", () => {
+  it("opens the form while the draft GET is still pending, and saves the preset", async () => {
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
     render(<AccountTypeGate />);
     await flush();
+    await pickAndContinue("SS1 Student");
+    expect(screen.getByTestId("form").props.children).toBe("ss");
+    expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss1" });
+    expect(saved().choice).toBe("ss1_secondary");
+  });
+
+  it("a late draft for another stage does not hijack the stage already opened", async () => {
+    const gate = deferred<any>();
+    mockServer.get = gate.promise;
+    render(<AccountTypeGate />);
+    await flush();
+    await pickAndContinue("SS1 Student");
+    await act(async () => {
+      gate.resolve({
+        mode: "student", choice: "jamb", step: 2, updatedAt: "2999-01-01T00:00:00.000Z",
+        studentProfile: { userType: "jamb", ...FILLED },
+      });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getByTestId("form").props.children).toBe("ss");
+    expect(shownProfile().userType).toBe("senior_secondary");
+  });
+
+  it("uses the latest selection even from a handler captured before the change", async () => {
+    render(<AccountTypeGate />);
+    await flush();
+    pick("SS1 Student");
+    const staleOnPress = continueHandler();
+    pick("SS2 Student", "SS1 Student");
+    act(() => { staleOnPress(); });
+    expect(saved().choice).toBe("ss2_secondary"); // the gate's own write, before the flow mounts any effect
+    await flush();
+    expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+    expect(saved().choice).toBe("ss2_secondary");
+  });
+
+  it("repeated presses make one save", async () => {
+    render(<AccountTypeGate />);
+    await flush();
+    pick("SS1 Student");
+    const onPress = continueHandler();
+    const spy = jest.spyOn(AsyncStorage, "setItem");
+    spy.mockClear();
+    act(() => { onPress(); onPress(); onPress(); });
+    expect(spy).toHaveBeenCalledTimes(1); // synchronous: only the first press saved
+    await flush();
+    spy.mockRestore();
+  });
+
+  it("writes only for the current user, never the one that was signed in before", async () => {
+    const view = render(<AccountTypeGate />);
+    await flush();
+    pick("SS1 Student");
+    const onPress = continueHandler();
+    mockAuth.id = null; // sign-out before the (stale) handler runs
+    view.rerender(<AccountTypeGate />);
+    await act(async () => { onPress(); });
+    await flush();
+    expect(mockStore.get(KEY)).toBeUndefined(); // nothing under the old user id
+  });
+
+  it("does not apply the previous user's known draft to a different user", async () => {
     mockStore.set(
       KEY,
       JSON.stringify({
@@ -213,12 +299,23 @@ describe("chooser re-select with an existing same-stage draft", () => {
         studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
       }),
     );
+    const view = render(<AccountTypeGate />);
+    await flush();
+    expect(screen.getByTestId("form").props.children).toBe("ss"); // u1 resumed
+    mockAuth.id = "u2";
+    view.unmount();
+    render(<AccountTypeGate />);
+    await flush();
+    expect(screen.getByText("Select your user type")).toBeTruthy();
     await pickAndContinue("SS1 Student");
-    expect(shownProfile()).toMatchObject(FILLED);
-    expect(saved().studentProfile).toMatchObject(FILLED);
+    expect(shownProfile().preferredSchool).toBeUndefined();
+    expect(JSON.parse(mockStore.get("@levelup_onboarding_draft_v1:u2")!).choice).toBe("ss1_secondary");
+    expect(saved().studentProfile.preferredSchool).toBe("Probe School"); // u1 untouched
   });
+});
 
-  it("starts clean when a different stage is picked over an existing draft", async () => {
+describe("chooser with an existing draft for another stage", () => {
+  it("starts clean when a different stage is picked", async () => {
     render(<AccountTypeGate />);
     await flush();
     mockStore.set(
@@ -253,5 +350,53 @@ describe("OnboardingFlow itself", () => {
     const p = shownProfile();
     expect(p.ssClass).toBe("ss2");
     expect(p.preferredSchool).toBeUndefined();
+  });
+});
+
+describe("OnboardingFlow step order and unresolvable stage", () => {
+  it("does not take another stage's step (SS1 draft at step 3, SS2 opened)", async () => {
+    mockStore.set(
+      KEY,
+      JSON.stringify({
+        mode: "student", choice: "ss1_secondary", step: 3, updatedAt: "2026-01-01T00:00:00.000Z",
+        studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
+      }),
+    );
+    render(
+      <OnboardingFlow initialPersona="senior_secondary" initialProfile={{ userType: "senior_secondary", ssClass: "ss2" }} />,
+    );
+    await flush();
+    await flush();
+    expect(saved().step).toBe(1);
+  });
+
+  it("keeps the same-stage step", async () => {
+    mockStore.set(
+      KEY,
+      JSON.stringify({
+        mode: "student", choice: "ss1_secondary", step: 2, updatedAt: "2026-01-01T00:00:00.000Z",
+        studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
+      }),
+    );
+    render(
+      <OnboardingFlow initialPersona="senior_secondary" initialProfile={{ userType: "senior_secondary", ssClass: "ss1" }} />,
+    );
+    await flush();
+    await flush();
+    expect(saved().step).toBe(2);
+  });
+
+  it("does not write an unresumable choice key when ssClass is missing", async () => {
+    mockStore.set(
+      KEY,
+      JSON.stringify({
+        mode: "student", choice: "ss1_secondary", step: 1, updatedAt: "2026-01-01T00:00:00.000Z",
+        studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
+      }),
+    );
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={{ userType: "senior_secondary" }} />);
+    await flush();
+    await flush();
+    expect(saved().choice).not.toBe("senior_secondary");
   });
 });
