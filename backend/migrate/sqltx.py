@@ -24,7 +24,7 @@ _TOKEN = re.compile(
     | (?<![A-Za-z0-9_$])[eE]'[^'\\]*(?:(?:\\.|'')[^'\\]*)*'   # E'...' (backslash escapes)
     | '[^']*(?:''[^']*)*'                       # string literal
     | "[^"]*(?:""[^"]*)*"                       # quoted identifier
-    | (?P<tag>\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$).*?(?P=tag)   # dollar-quoted body ($a1$ ok)
+    | (?<![A-Za-z0-9_$])(?P<tag>\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$).*?(?P=tag)   # dollar-quoted body ($a1$ ok; not t$$ / a$b$)
     """,
     re.S | re.X,
 )

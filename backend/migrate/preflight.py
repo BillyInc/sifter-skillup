@@ -149,6 +149,9 @@ class _Op:
     effect: Effect
     check: bool = True  # False: a creator record only (inline CREATE TABLE constraint), not an effect
     inline: bool = False  # declared inside the entry's own CREATE TABLE ( ... )
+    rename: bool = (
+        False  # a drop that is the OLD name of a RENAME: the new name is not modelled
+    )
 
 
 # Statements that change nothing the catalog check could be asked about: transaction control
@@ -305,8 +308,12 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             rf"SET (?:LOCAL |SESSION )?SEARCH_PATH (?:TO|=) ({_W})", stmt, re.I
         )
         if m and m.group(1).lower() != "default":
-            schema = m.group(1).lower()  # the first listed schema, as the server uses it
-            if stmt[m.end() :].strip():  # ``TO a, b``: more than the recognised bare word
+            schema = m.group(
+                1
+            ).lower()  # the first listed schema, as the server uses it
+            if stmt[
+                m.end() :
+            ].strip():  # ``TO a, b``: more than the recognised bare word
                 unverified += 1
             continue
         if re.match(r"(?:SET|RESET)\b", stmt, re.I) and re.search(
@@ -388,22 +395,26 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             continue
         m = re.match(rf"ALTER SCHEMA ({_W}) RENAME TO ", stmt, re.I)
         if m:  # the name now belongs to nothing (or to a later CREATE SCHEMA)
-            ops.append(_Op("drop", _schema_effect(m.group(1))))
+            ops.append(_Op("drop", _schema_effect(m.group(1)), rename=True))
             continue
         m = re.match(rf"ALTER POLICY ({_W}) ON ({_N}) RENAME TO ", stmt, re.I)
         if m:
             s, t = _qualify(m.group(2), schema)
-            ops.append(_Op("drop", Effect("policy", s, m.group(1).lower(), t)))
+            ops.append(
+                _Op("drop", Effect("policy", s, m.group(1).lower(), t), rename=True)
+            )
             continue
         m = re.match(rf"ALTER TRIGGER ({_W}) ON ({_N}) RENAME TO ", stmt, re.I)
         if m:
             s, t = _qualify(m.group(2), schema)
-            ops.append(_Op("drop", Effect("trigger", s, m.group(1).lower(), t)))
+            ops.append(
+                _Op("drop", Effect("trigger", s, m.group(1).lower(), t), rename=True)
+            )
             continue
         m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ", stmt, re.I)
         if m:
             s, name = _qualify(m.group(1), schema)
-            ops.append(_Op("drop", Effect("index", s, name, "")))
+            ops.append(_Op("drop", Effect("index", s, name, ""), rename=True))
             continue
         m = re.match(rf"ALTER TABLE (?:IF EXISTS )?(?:ONLY )?({_N}) (.*)\Z", stmt, re.I)
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
@@ -431,7 +442,7 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         )
         if m:
             s, n = _qualify(m.group(1), schema)
-            ops.append(_Op("drop", Effect("view", s, n)))
+            ops.append(_Op("drop", Effect("view", s, n), rename=True))
             continue
         if up.startswith("DROP "):
             dropped, unread = _drop_ops(stmt, schema)
@@ -442,9 +453,13 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             unverified += 1
     # A DROP / RENAME leaves an end state (the object is absent) the catalog check never
     # asserts. It is modelled only by the re-create idiom: the same file creates the object.
+    # A RENAME is different: its NEW name is never emitted, checked or counted, so the old
+    # name being re-created in the file does not make it verified. Every rename counts.
     created = {_norm_key(op.effect) for op in ops if op.action == "create"}
     unverified += sum(
-        1 for op in ops if op.action == "drop" and _norm_key(op.effect) not in created
+        1
+        for op in ops
+        if op.action == "drop" and (op.rename or _norm_key(op.effect) not in created)
     )
     return ops, unverified
 
@@ -718,6 +733,16 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
             ops.extend(
                 _auto_constraint_ops(kind, detail, schema, table, names, column, None)
             )
+        # a NAMED column constraint (ADD COLUMN b int CONSTRAINT bc CHECK (...)): record the
+        # creator only (check=False); _analyse counts it as unverified like the unnamed ones
+        for named in re.finditer(rf"\bCONSTRAINT\s+({_W})\b", clause[m.end() :], re.I):
+            ops.append(
+                _Op(
+                    "create",
+                    Effect("constraint", schema, _ident(named.group(1)), table),
+                    check=False,
+                )
+            )
         return ops
     m = re.match(rf"ADD CONSTRAINT ({_W})", clause, re.I)
     if m:
@@ -746,12 +771,22 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
         return [_Op("drop", Effect("column", schema, _ident(m.group(1)), table))]
     m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ", clause, re.I)
     if m:  # the old name is gone: a later ADD CONSTRAINT of it is a new generation
-        return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
+        return [
+            _Op(
+                "drop",
+                Effect("constraint", schema, _ident(m.group(1)), table),
+                rename=True,
+            )
+        ]
     m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ", clause, re.I)
     if m and not re.match(r"RENAME TO ", clause, re.I):
-        return [_Op("drop", Effect("column", schema, m.group(1).lower(), table))]
+        return [
+            _Op(
+                "drop", Effect("column", schema, m.group(1).lower(), table), rename=True
+            )
+        ]
     if re.match(r"RENAME TO ", clause, re.I):
-        return [_Op("drop", Effect("table", schema, table))]
+        return [_Op("drop", Effect("table", schema, table), rename=True)]
     return []
 
 

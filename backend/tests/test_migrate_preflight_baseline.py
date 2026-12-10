@@ -2715,7 +2715,6 @@ def test_a_drop_or_rename_never_re_created_in_the_file_counts_as_unverified(
         "DROP SCHEMA IF EXISTS foo CASCADE; CREATE SCHEMA foo;",
         "ALTER TABLE skillup_dev.t DROP CONSTRAINT IF EXISTS c, ADD CONSTRAINT c CHECK (x > 0);",
         "ALTER TABLE skillup_dev.t DROP COLUMN y, ADD COLUMN y int;",
-        "ALTER TABLE skillup_dev.t RENAME TO t_old; CREATE TABLE skillup_dev.t (x int);",
     ],
 )
 def test_the_drop_and_re_create_idiom_stays_modelled(sql):
@@ -2742,15 +2741,12 @@ def test_an_unnamed_constraint_added_by_alter_table_is_unverified(sql):
 
 def test_named_alter_constraints_and_inline_create_table_constraints_stay_modelled():
     assert (
-        pf.count_data_statements("ALTER TABLE skillup_dev.t ADD CONSTRAINT x UNIQUE (a);")
-        == 0
-    )
-    assert (
         pf.count_data_statements(
-            "ALTER TABLE skillup_dev.t ADD COLUMN a int CONSTRAINT x UNIQUE;"
+            "ALTER TABLE skillup_dev.t ADD CONSTRAINT x UNIQUE (a);"
         )
         == 0
     )
+    # (a NAMED constraint in ADD COLUMN is counted: see test_a_named_column_constraint_*)
     assert (
         pf.count_data_statements(
             "CREATE TABLE skillup_dev.t (a int UNIQUE, b int, CHECK (b > 0), PRIMARY KEY (a));"
@@ -2800,3 +2796,195 @@ def test_dollar_in_an_identifier_is_part_of_the_name():
     assert pf.count_data_statements("CREATE INDEX i$1 ON skillup_dev.t$1 (a$b);") == 0
     ops = pf.extract_ops("CREATE INDEX i$1 ON skillup_dev.t$1 (a$b);")
     assert [(o.effect.name, o.effect.table) for o in ops] == [("i$1", "t$1")]
+
+
+# ------------------------------------------------ review 3: renames, `$` in names, named column constraints
+
+
+class AllButCatalog:
+    """A catalog in which every object exists except those listed in ``missing`` (labels)."""
+
+    def __init__(self, missing=()):
+        self.missing = set(missing)
+
+    def relation_kind(self, schema, name):
+        return None if f"{schema}.{name}" in self.missing else "r"
+
+    def column_exists(self, schema, table, column):
+        return f"{schema}.{table}.{column}" not in self.missing
+
+    def function_exists(self, schema, name):
+        return f"{schema}.{name}" not in self.missing
+
+    def policy_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" not in self.missing
+
+    def index_exists(self, schema, name):
+        return f"{schema}.{name}" not in self.missing
+
+    def constraint_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" not in self.missing
+
+    def trigger_exists(self, schema, table, name):
+        return f"{schema}.{table}.{name}" not in self.missing
+
+    def count_rows(self, effect):
+        return 10**9
+
+
+def baselinable(entry):
+    """The preflight definition of a baselinable entry (what the workflow records without an
+    acknowledgement): parsed, verdict present, no unverified data statement, no DO block, no
+    blind spot."""
+    return (
+        entry["verdict"] == pf.PRESENT
+        and entry["unverified_data_statements"] == 0
+        and entry["do_blocks"] == 0
+        and entry["blind_spots"] == 0
+        and not entry["unparsed"]
+    )
+
+
+def one_entry(tmp_path, sql, catalog):
+    root, manifest = mini(tmp_path, {"one.sql": sql})
+    (got,) = pf.build_report(manifest, root, catalog).document["entries"]
+    return got
+
+
+RENAME_FORMS = {
+    "view": (
+        "CREATE VIEW skillup_dev.v AS SELECT 1; ALTER VIEW skillup_dev.v RENAME TO w;",
+        {"skillup_dev.w"},
+    ),
+    "table": (
+        "CREATE TABLE skillup_dev.t (a int); ALTER TABLE skillup_dev.t RENAME TO t2;",
+        {"skillup_dev.t2"},
+    ),
+    "column": (
+        "ALTER TABLE skillup_dev.anchor ADD COLUMN a int; "
+        "ALTER TABLE skillup_dev.anchor RENAME COLUMN a TO b;",
+        {"skillup_dev.anchor.b"},
+    ),
+    "constraint": (
+        "ALTER TABLE skillup_dev.anchor ADD CONSTRAINT c CHECK (a > 0); "
+        "ALTER TABLE skillup_dev.anchor RENAME CONSTRAINT c TO c2;",
+        {"skillup_dev.anchor.c2"},
+    ),
+    "policy": (
+        "CREATE POLICY p ON skillup_dev.anchor USING (true); "
+        "ALTER POLICY p ON skillup_dev.anchor RENAME TO q;",
+        {"skillup_dev.anchor.q"},
+    ),
+    "trigger": (
+        "CREATE TRIGGER g BEFORE INSERT ON skillup_dev.anchor FOR EACH ROW "
+        "EXECUTE FUNCTION skillup_dev.f(); "
+        "ALTER TRIGGER g ON skillup_dev.anchor RENAME TO h;",
+        {"skillup_dev.anchor.h"},
+    ),
+    "index": (
+        "CREATE INDEX i ON skillup_dev.anchor (a); "
+        "ALTER INDEX skillup_dev.i RENAME TO j;",
+        {"skillup_dev.j"},
+    ),
+    "schema": (
+        "CREATE SCHEMA s; ALTER SCHEMA s RENAME TO s2;",
+        {"s2"},
+    ),
+}
+
+
+@pytest.mark.parametrize("form", sorted(RENAME_FORMS))
+def test_a_rename_is_never_absolved_by_the_old_name_being_created_in_the_file(
+    tmp_path, form
+):
+    """The new name is never emitted or checked, so the rename always counts as unverified
+    and the entry cannot be baselined even though every modelled effect exists."""
+    sql, target = RENAME_FORMS[form]
+    assert pf.count_data_statements(sql) >= 1, sql
+    got = one_entry(tmp_path, sql, AllButCatalog(missing=target))
+    assert got["unverified_data_statements"] >= 1, sql
+    assert not baselinable(got), sql
+
+
+def test_a_rename_clause_counts_once_and_the_drop_re_create_idiom_is_unchanged():
+    assert (
+        pf.count_data_statements(
+            "CREATE TABLE skillup_dev.t (a int); ALTER TABLE skillup_dev.t RENAME TO t2;"
+        )
+        == 1
+    )
+    # the rename-then-recreate idiom is also counted now: t_old is never checked
+    assert (
+        pf.count_data_statements(
+            "ALTER TABLE skillup_dev.t RENAME TO t_old; CREATE TABLE skillup_dev.t (x int);"
+        )
+        == 1
+    )
+    # plain drops re-created in the same file stay modelled (see the idiom test)
+    assert (
+        pf.count_data_statements(
+            "DROP TABLE IF EXISTS skillup_dev.t; CREATE TABLE skillup_dev.t (x int);"
+        )
+        == 0
+    )
+
+
+@pytest.mark.parametrize(
+    "sql, tables",
+    [
+        (
+            "CREATE TABLE skillup_dev.t$$ (a int); DROP TABLE skillup_dev.u; "
+            "CREATE TABLE skillup_dev.v$$ (a int);",
+            {"skillup_dev.t$$", "skillup_dev.v$$"},
+        ),
+        (
+            "CREATE TABLE skillup_dev.t (a$b$ int); DROP TABLE skillup_dev.u; "
+            "CREATE TABLE skillup_dev.v (a$b$ int);",
+            {"skillup_dev.t", "skillup_dev.v"},
+        ),
+    ],
+)
+def test_dollar_in_an_identifier_does_not_open_a_dollar_quote(sql, tables):
+    ops = pf.extract_ops(sql)
+    assert {op.effect.label for op in ops if op.effect.type == "table"} >= tables | {
+        "skillup_dev.u"
+    }
+    assert ("drop", "skillup_dev.u") in {(op.action, op.effect.label) for op in ops}
+    assert pf.count_data_statements(sql) == 1  # the unrelated DROP is not hidden
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "CREATE FUNCTION skillup_dev.f() RETURNS int LANGUAGE sql AS $$ SELECT 1; DROP TABLE x; $$;",
+        "CREATE FUNCTION skillup_dev.f() RETURNS int LANGUAGE sql AS $tag$ SELECT 1; DROP TABLE x; $tag$;",
+        "CREATE FUNCTION skillup_dev.f() RETURNS int LANGUAGE sql AS $a1$ SELECT 1; DROP TABLE x; $a1$;",
+    ],
+)
+def test_real_dollar_quoted_bodies_are_still_one_opaque_token(sql):
+    from migrate import sqltx
+
+    assert sqltx.mask(sql).count("DROP") == 0
+    assert pf.count_data_statements(sql) == 0
+    assert [o.effect.label for o in pf.extract_ops(sql)] == ["skillup_dev.f"]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "ALTER TABLE skillup_dev.t ADD COLUMN b int CONSTRAINT bc CHECK (b > 0);",
+        "ALTER TABLE skillup_dev.t ADD COLUMN b int CONSTRAINT bc UNIQUE;",
+        "ALTER TABLE skillup_dev.t ADD COLUMN b int CONSTRAINT bc REFERENCES skillup_dev.u (id);",
+        "ALTER TABLE IF EXISTS skillup_dev.t ADD COLUMN IF NOT EXISTS b int NOT NULL CONSTRAINT bc CHECK (b > 0);",
+    ],
+)
+def test_a_named_column_constraint_added_by_alter_table_is_unverified(tmp_path, sql):
+    ops = pf.extract_ops(sql)
+    assert (
+        "create",
+        "constraint",
+        "skillup_dev.t.bc",
+    ) in {(o.action, o.effect.type, o.effect.label) for o in ops}
+    assert pf.count_data_statements(sql) == 1, sql
+    got = one_entry(tmp_path, sql, AllButCatalog())
+    assert got["unverified_data_statements"] == 1 and not baselinable(got)
