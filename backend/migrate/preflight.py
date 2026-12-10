@@ -322,7 +322,7 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             or re.match(r"RESET\s+ALL\b", stmt, re.I)
         ):
             if re.match(r"RESET\b", stmt, re.I) or re.search(
-                r"\bTO\s+DEFAULT\b|\b=\s*DEFAULT\b", stmt, re.I
+                r"\bTO\s+DEFAULT\b|=\s*DEFAULT\b", stmt, re.I
             ):
                 # the path is back at the server default: the attributed schema from an
                 # earlier SET is stale, so fall back to the caller's default

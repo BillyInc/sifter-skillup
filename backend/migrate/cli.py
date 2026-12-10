@@ -163,6 +163,13 @@ def _require_checksums_match(raw: bytes, rows: Sequence[dict[str, Any]]) -> None
     if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
         return
     reviewed = {e["id"]: e.get("checksum") for e in document["entries"]}
+    missing = [r["id"] for r in rows if reviewed.get(r["id"]) is None]
+    if missing:
+        raise BaselineError(
+            "the preflight has no file checksum for: " + ", ".join(missing) + " "
+            "(a report written before checksums were recorded, or an entry it did not "
+            "cover): re-run preflight and review the new report"
+        )
     stale = [r["id"] for r in rows if reviewed.get(r["id"]) != r["checksum"]]
     if stale:
         raise BaselineError(

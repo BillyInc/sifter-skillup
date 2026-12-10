@@ -61,7 +61,13 @@ def test_a_relation_of_the_wrong_kind_is_not_evidence(effect_type, kind, expecte
 
 def test_reset_all_is_unverified_and_drops_the_stale_search_path():
     assert pf.count_data_statements("RESET ALL;") == 1
-    for reset in ("RESET ALL", "RESET search_path", "SET search_path TO DEFAULT"):
+    for reset in (
+        "RESET ALL",
+        "RESET search_path",
+        "SET search_path TO DEFAULT",
+        "SET search_path = DEFAULT",
+        "SET search_path=DEFAULT",
+    ):
         ops = pf.extract_ops(
             f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
         )
@@ -248,6 +254,23 @@ def test_offline_baseline_refuses_a_file_edited_after_the_preflight(tmp_path, ca
     argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
     assert run(mpath, root, None, *argv, "--entries", "migration_a") == 1
     assert "checksum mismatch" in capsys.readouterr().err and not out.exists()
+
+
+def test_offline_baseline_names_a_report_without_checksums_as_stale_not_as_a_mismatch(
+    tmp_path, capsys
+):
+    root, mpath, manifest = setup(tmp_path)
+    document = json.loads(pf.build_report(manifest, root, FakeCatalog(**FULL)).text)
+    for e in document["entries"]:
+        e.pop("checksum", None)
+    pre = tmp_path / "pre.json"
+    pre.write_text(json.dumps(document))
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 1
+    err = capsys.readouterr().err
+    assert "no file checksum" in err and "checksum mismatch" not in err
+    assert not out.exists()
 
 
 # ------------------------------------------------------------ CodeRabbit: real ones
