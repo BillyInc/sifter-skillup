@@ -23,7 +23,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
-import OnboardingFlow from "@/screens/OnboardingFlow";
+import OnboardingFlow, { onboardingDraftChoiceKey } from "@/screens/OnboardingFlow";
 import EducatorOnboarding from "@/screens/admin/EducatorOnboarding";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { useAuth } from "@/hooks/useAuth";
@@ -95,6 +95,24 @@ const PERSONAS: {
 
 const ALLOWED_CHOICES = new Set<Choice>(PERSONAS.map((p) => p.type));
 
+/**
+ * Chooser key of a saved draft, or null when it cannot be resumed.
+ * Current drafts store the chooser key directly. Drafts saved before the fix
+ * stored "senior_secondary" for SS1/SS2; those resolve through the profile's
+ * ssClass and are ignored (not guessed) when it is missing.
+ */
+function resolveDraftChoice(
+  draft: { choice?: string; studentProfile?: Partial<StartingPointProfile> } | null | undefined,
+): Choice | null {
+  if (!draft?.choice) return null;
+  if (ALLOWED_CHOICES.has(draft.choice as Choice)) return draft.choice as Choice;
+  if (draft.choice === "senior_secondary") {
+    const key = onboardingDraftChoiceKey(draft.studentProfile, "senior_secondary");
+    return key && ALLOWED_CHOICES.has(key as Choice) ? (key as Choice) : null;
+  }
+  return null;
+}
+
 export default function AccountTypeGate() {
   const { colors } = useTheme();
   const resp = useResponsive();
@@ -116,12 +134,11 @@ export default function AccountTypeGate() {
       return () => { active = false; };
     }
     getOnboardingDraft(user?.id).then((draft) => {
-      if (!active || !draft?.choice) return;
-      if (ALLOWED_CHOICES.has(draft.choice as Choice)) {
-        setChoice(draft.choice as Choice);
-        setFlowChoice(draft.choice as Choice);
-        setSelectedProfile(draft.studentProfile ?? null);
-      }
+      const resumed = resolveDraftChoice(draft);
+      if (!active || !resumed) return;
+      setChoice(resumed);
+      setFlowChoice(resumed);
+      setSelectedProfile(draft?.studentProfile ?? null);
     });
     return () => {
       active = false;
@@ -136,16 +153,30 @@ export default function AccountTypeGate() {
     setPickerOpen(false);
   };
 
-  const continueWithChoice = () => {
+  // Draft rule: re-selecting the stage that already has a saved draft keeps
+  // that draft (nothing is overwritten); selecting a DIFFERENT stage replaces
+  // it with that stage's clean preset.
+  const continueWithChoice = async () => {
     if (!choice) return;
-    setFlowChoice(choice);
-    saveOnboardingDraft({
+    let existing = null;
+    try {
+      existing = await getOnboardingDraft(user?.id);
+    } catch {
+      existing = null;
+    }
+    if (resolveDraftChoice(existing) === choice) {
+      setSelectedProfile(existing?.studentProfile ?? selectedProfile);
+      setFlowChoice(choice);
+      return;
+    }
+    void saveOnboardingDraft({
       userId: user?.id,
       mode: choice === "educator" ? "educator" : "student",
       choice,
       step: 1,
       studentProfile: selectedProfile ?? undefined,
     }).catch(() => {});
+    setFlowChoice(choice);
   };
 
   const backToChoices = () => {
@@ -237,7 +268,7 @@ export default function AccountTypeGate() {
 
         <SifterButton
           label="Continue"
-          onPress={continueWithChoice}
+          onPress={() => void continueWithChoice()}
           disabled={!choice}
           variant="track"
           color={colors.accentRole.action}
