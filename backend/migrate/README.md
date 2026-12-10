@@ -399,6 +399,11 @@ from the database or a secret.
 for seeds, the manifest's floor with `meets_floor`/`nonempty` booleans. It holds no row data, no
 exact row counts, no connection details and no timestamp, so two preflights of an unchanged
 database on the same commit hash identically. `preflight-sha` is the SHA-256 of that file.
+Each entry also carries `checksum`: the ledger checksum of its file(s) (the value `baseline` and
+`baseline-record` write), so `preflight-sha` is bound to the file contents: editing a migration after
+the review (even a comment) changes the sha. `baseline-record` also recomputes each checksum just
+before the ledger write and refuses on any difference from the reviewed report; offline `baseline`
+refuses when a structured preflight's `checksum` differs from the file now.
 
 **Entries the catalogue can never prove** (no strong effect; as of this change): `migration_subject_catalog`,
 `migration_school_faculty_filter_2026-09-09`, `migration_programme_domain_review_corrections_2026-09-18`,

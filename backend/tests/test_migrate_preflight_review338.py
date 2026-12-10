@@ -182,6 +182,74 @@ def test_a_failed_check_releases_its_savepoint_after_rolling_back(tmp_path):
     assert seq.count(pf._SAVEPOINT) == seq.count(pf._RELEASE)
 
 
+# ------------------------------------------------------------ 7. sha bound to file checksums
+
+
+def test_the_report_carries_the_checksum_that_baseline_writes(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    by_id = {e["id"]: e["checksum"] for e in report.document["entries"]}
+    for e in manifest.entries:
+        assert by_id[e.id] == mf.entry_checksum(e, root)
+
+
+def test_baseline_record_refuses_a_file_edited_after_the_review(
+    tmp_path,
+    sqlite_bootstrap,
+    capsys,  # noqa: F811
+):
+    root, mpath, manifest = setup(tmp_path)
+    sha = pf.build_report(manifest, root, FakeCatalog(**FULL)).sha256
+    # a comment-only edit: effects and statement counts are unchanged
+    path = tmp_path / "migration_a.sql"
+    path.write_text(path.read_text() + "-- edited after review\n")
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    argv = [
+        "baseline-record",
+        "--ids=migration_a",
+        "--operator=ana",
+        "--approval-ref=ticket-1",
+        f"--preflight-sha={sha}",
+        "--confirm=BASELINE LEDGER ONLY",
+    ]
+    assert run(mpath, root, ex, *argv) == 1
+    assert "does not hash" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+
+
+def test_baseline_record_refuses_when_a_checksum_drifts_before_the_write(
+    tmp_path,
+    sqlite_bootstrap,
+    capsys,
+    monkeypatch,  # noqa: F811
+):
+    from migrate import cli
+
+    real = cli.baseline_rows
+
+    def drifting(manifest, root, ids, sha, operator, reason=None):
+        out = real(manifest, root, ids, sha, operator, reason=reason)
+        return [{**r, "checksum": "0" * 64} for r in out]
+
+    monkeypatch.setattr(cli, "baseline_rows", drifting)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex) == 1
+    assert "no longer matches" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+
+
+def test_offline_baseline_refuses_a_file_edited_after_the_preflight(tmp_path, capsys):
+    root, mpath, manifest = setup(tmp_path)
+    pre = tmp_path / "pre.json"
+    pre.write_text(pf.build_report(manifest, root, FakeCatalog(**FULL)).text)
+    path = tmp_path / "migration_a.sql"
+    path.write_text(path.read_text() + "-- edited after review\n")
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 1
+    assert "checksum mismatch" in capsys.readouterr().err and not out.exists()
+
+
 # ------------------------------------------------------------ CodeRabbit: real ones
 
 

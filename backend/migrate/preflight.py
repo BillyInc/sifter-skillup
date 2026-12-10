@@ -1304,6 +1304,28 @@ def render(document: Mapping[str, Any]) -> Report:
     )
 
 
+def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
+    """Ledger checksum per entry id (and per ``[[unordered]]`` path), ``None`` if unreadable.
+
+    These are the exact values ``baseline`` / ``baseline-record`` write to the ledger, so
+    putting them in the report binds the reviewed ``preflight-sha`` to the file contents.
+    """
+    entries = list(manifest.entries) + [
+        mf.Entry(id=item.path, kind="schema", path=item.path)
+        for item in manifest.unordered
+    ]
+    out: dict[str, str | None] = {}
+    for entry in entries:
+        try:
+            out.setdefault(entry.id, mf.entry_checksum(entry, root))
+        except (
+            OSError,
+            EOFError,
+        ):  # FileNotFoundError/AmbiguousSourceError are OSErrors
+            out.setdefault(entry.id, None)
+    return out
+
+
 def build_report(
     manifest: mf.Manifest,
     root: Path,
@@ -1311,6 +1333,7 @@ def build_report(
     schema: str = "skillup_dev",
 ) -> Report:
     entries: list[dict[str, Any]] = []
+    checksums = entry_checksums(manifest, root)
     for analysed in analyse_manifest(manifest, root, schema):
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []
@@ -1339,6 +1362,7 @@ def build_report(
             {
                 "id": analysed.id,
                 "kind": analysed.kind,
+                "checksum": checksums.get(analysed.id),
                 "verdict": verdict,
                 "reason": reason,
                 "effects_checked": len(checked),

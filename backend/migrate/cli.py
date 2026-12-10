@@ -15,7 +15,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from . import apply as apply_mod
 from . import executor as ex_mod
@@ -157,6 +157,20 @@ def _require_present_if_structured(
     return raw
 
 
+def _require_checksums_match(raw: bytes, rows: Sequence[dict[str, Any]]) -> None:
+    """A structured preflight records each entry's file checksum: it must equal the row's."""
+    document = json.loads(raw.decode("utf-8"))
+    if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
+        return
+    reviewed = {e["id"]: e.get("checksum") for e in document["entries"]}
+    stale = [r["id"] for r in rows if reviewed.get(r["id"]) != r["checksum"]]
+    if stale:
+        raise BaselineError(
+            "the migration file(s) differ from the ones the preflight was run on "
+            "(checksum mismatch): " + ", ".join(stale)
+        )
+
+
 def cmd_baseline(args: argparse.Namespace) -> int:
     manifest, root = _load(args)
     out = Path(args.out)
@@ -174,6 +188,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             reason=args.reason,
             preflight_bytes=raw,  # hash the bytes that were validated
         )
+        _require_checksums_match(raw, rows)
     except BaselineError as exc:
         print(f"baseline refused: {exc}", file=sys.stderr)
         return 1
@@ -614,6 +629,7 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             )
             return 1
         kinds = {e.id: e.kind for e in manifest.entries}
+        reviewed = {e["id"]: e.get("checksum") for e in report.document["entries"]}
         rows: list[dict] = []
         for entry_id in ids:
             reason = (
@@ -624,6 +640,13 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             (row,) = baseline_rows(
                 manifest, root, [entry_id], args.preflight_sha, operator, reason=reason
             )
+            # The reviewed sha covers each entry's file checksum (report "checksum"): refuse
+            # if the checksum about to be written is not the one that was reviewed.
+            if row["checksum"] != reviewed.get(entry_id):
+                raise BaselineError(
+                    f"'{entry_id}': the migration file no longer matches the reviewed "
+                    "preflight (checksum differs); run preflight again and review it"
+                )
             rows.append({**row, "approval_ref": approval_ref})
         _write_baseline_rows(executor, args.schema, rows, "baseline", lock_held=True)
     except BaselineError as exc:
