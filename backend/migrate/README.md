@@ -257,18 +257,20 @@ aborting the transaction for every later check.
 
 | verdict | meaning |
 |---|---|
-| `present` | every detectable effect exists and at least one is *strong* evidence |
+| `present` | every detectable effect exists and at least one is *strong* evidence. **Advisory, name-level evidence only** (object names exist; definitions, column types and inline constraints are not compared): see "`present` is advisory" below |
 | `absent` | no strong effect exists |
 | `partial` | some effects exist, some do not, or a seed table has rows but fewer than its floor |
 | `unknown` | nothing detectable (data-only SQL, effects only inside `DO` blocks), a check could not run, or only weak evidence |
 
 Evidence rules, which only ever make a verdict less optimistic: an object created by more than
 one entry, a `CREATE OR REPLACE` view and any function are *weak* (they must exist but prove
-nothing alone, because the catalogue cannot compare a definition or body). Columns declared
-inline in a `CREATE TABLE` count as creators of that column (they are not extra checks on the
-creating entry), so an `ADD COLUMN IF NOT EXISTS` of the same column in another entry is weak
-too (12 such pairs exist today, for example `pass_required_codes`, created inline by
-`migration_career_pilot` and added again by `migration_school_subject_pass_conditions`). An object
+nothing alone, because the catalogue cannot compare a definition or body; so is a
+`CREATE OR REPLACE TRIGGER`). Columns declared inline in an entry's own `CREATE TABLE` are
+**checked for existence** (so an older table that lacks a column added later, such as
+`pass_required_codes` in `migration_career_pilot`, reads `partial`); a column that another entry
+also creates (inline or by `ADD COLUMN IF NOT EXISTS`) is shared and therefore weak in both
+(12 such pairs exist today). Inline *constraints* stay creator records only: they make a later
+`ADD CONSTRAINT` of the same name weak and are reported per entry as `inline_unchecked`. An object
 whose last operation anywhere in the ordered manifest is a `DROP`/`RENAME` is not expected; files
 over 8 MiB and part groups are not parsed (only their `verify_rows` count) and are reported
 `unparsed: true`.
@@ -282,6 +284,13 @@ Three more rules make an object *weak* or its entry never `present`:
   object would satisfy the check; an entry left with no strong effect reads `unknown`
   (`migration_career_item_relationships_item_type_widen_2026-10-22`,
   `migration_saved_resource_support.sql`, `migration_ss3_secondary_starting_point_patch.sql`).
+* **Renames and list drops are drops.** `ALTER TABLE [IF EXISTS] t RENAME CONSTRAINT c TO x`,
+  `ALTER POLICY p ON t RENAME TO ...`, `ALTER INDEX [IF EXISTS] i RENAME TO ...`,
+  `ALTER TRIGGER g ON t RENAME TO ...` and `ALTER SCHEMA s RENAME TO ...` count as drops of the
+  old name, and `DROP INDEX|FUNCTION|SCHEMA a, b, c` drops every name in the list, so the same
+  name created again afterwards is weak. A `DROP SCHEMA` or `ALTER SCHEMA ... RENAME` anywhere in
+  the manifest makes every object in that schema weak (and an object whose schema a later entry
+  drops, without re-creating it, is not expected).
 * **Unnamed constraints have names.** Column-level and table-level unnamed
   `CHECK`/`UNIQUE`/`PRIMARY KEY`/`REFERENCES`/`FOREIGN KEY` inside `CREATE TABLE` (and the
   unnamed ones added by `ALTER TABLE`) are recorded as creators under the name Postgres
@@ -314,9 +323,24 @@ Two further refusals of `present`, both reported as `unknown` with the reason in
   never `present` and cannot be baselined by the workflow. Run the reviewed replacement through
   `apply` (with its approval) or declare it by hand with the offline `baseline` commands.
 
+**`present` is advisory (known limit).** `present` is name-level evidence only: the object
+names exist; definitions, column types, defaults and inline constraints are not compared. So an
+OLDER generation of the same file reads `present` whenever all its names exist. Definition
+drift that the preflight cannot see, from this repository's own history:
+`migration_career_resources_v1` (a CHECK value list was widened later), `migration_role_tools`
+(a CHECK was rewritten), `migration_student_pipeline_live` (a view gained columns; view and
+function bodies are never compared). The residual risk is mitigated, not removed:
+inline columns of the entry's own `CREATE TABLE` are checked, and every `preflight`, `baseline-record` and
+workflow summary repeats "name-level evidence only". **Before naming an entry in
+`baseline_ids`, read its SQL file and confirm by hand that the database holds that file's
+current definitions** (CHECK lists, view/function bodies, column types, defaults); a full
+definition fingerprint is out of scope.
+
 **`present` means the detectable effects exist. It does not mean every statement ran.** Each entry
 reports `unverified_data_statements` (INSERT/UPDATE/DELETE/`DO`/SELECT statements the catalogue
-cannot see) and `do_blocks`. `baseline-record` refuses an entry whose `unverified_data_statements`
+cannot see, plus `GRANT`/`REVOKE`, `ENABLE|FORCE ROW LEVEL SECURITY`, `ALTER COLUMN ... SET
+DEFAULT|NOT NULL|TYPE`, `DROP DEFAULT|NOT NULL`, `ALTER VIEW ... SET (...)`, `COMMENT ON`,
+`OWNER TO` and `ALTER DEFAULT PRIVILEGES`: their effect is not an object name) and `do_blocks`. `baseline-record` refuses an entry whose `unverified_data_statements`
 is above zero, **or that was never parsed** (`unparsed`: a group of parts, a file over 8 MiB, a
 missing or unreadable file, so its data statements were never counted; for example
 `seed_career_pilot` and `seed_career_context_items_v1_parts`), unless the operator passes

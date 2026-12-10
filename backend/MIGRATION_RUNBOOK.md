@@ -1472,6 +1472,12 @@ Running it: Actions > Migrations > Run workflow (on `main`).
   or that has data statements cannot be baselined from the workflow, and neither can an entry
   whose only evidence is a constraint or policy that its own file drops and re-creates (README,
   "Preflight and baseline").
+- `present` is advisory, name-level evidence only (object names exist; definitions, column types
+  and inline constraints are not compared). An older generation of the same file reads
+  `present`. Known examples: `migration_career_resources_v1` (a widened CHECK value list),
+  `migration_role_tools` (a rewritten CHECK), `migration_student_pipeline_live` (new view columns).
+  Review the entry's SQL file by hand before naming it in `baseline_ids`; the preflight and
+  baseline output repeat this reminder.
 - Order for an existing database: preflight, review, baseline the named entries, status (only the
   three 2026-11-27 migrations should be pending, plus any entry the catalogue cannot prove: see the
   README), **take a backup (the runner takes none)**, apply dry run, apply with `plan_sha`.

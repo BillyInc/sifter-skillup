@@ -117,7 +117,12 @@ class FakeCatalog:
 
 FULL = dict(
     relations={"skillup_dev.a", "skillup_dev.b", "skillup_dev.taxonomy"},
-    columns={"skillup_dev.a.y"},
+    columns={
+        "skillup_dev.a.x",
+        "skillup_dev.a.y",
+        "skillup_dev.b.x",
+        "skillup_dev.taxonomy.x",
+    },
     indexes={"skillup_dev.idx_b_x"},
     counts={"skillup_dev.a": 5},
 )
@@ -132,11 +137,12 @@ def verdicts(tmp_path, catalog):
 
 
 def kinds(text):
-    """Checked effects only (inline CREATE TABLE columns are creator records: see below)."""
+    """Checked effects outside an entry's own CREATE TABLE ( ... ) body (inline columns are
+    checked too, but are asserted separately below)."""
     return sorted(
         (op.action, op.effect.type, op.effect.label)
         for op in pf.extract_ops(text)
-        if op.check
+        if op.check and not op.inline
     )
 
 
@@ -193,7 +199,10 @@ def test_unqualified_names_follow_set_search_path():
     ops = pf.extract_ops(
         "CREATE TABLE t1 (x int);\nSET search_path TO other, public;\nCREATE TABLE t2 (x int);"
     )
-    assert [op.effect.label for op in ops if op.check] == ["skillup_dev.t1", "other.t2"]
+    assert [op.effect.label for op in ops if op.check and not op.inline] == [
+        "skillup_dev.t1",
+        "other.t2",
+    ]
 
 
 def test_drops_and_renames_are_recorded():
@@ -240,10 +249,15 @@ def test_analysis_marks_shared_superseded_and_row_effects(tmp_path):
     one, two, seed = pf.analyse_manifest(manifest, root)
     assert {e.label: e.strength for e in one.effects} == {
         "skillup_dev.shared": "weak",
+        "skillup_dev.shared.x": "weak",  # inline columns are checked; shared stays weak
         "skillup_dev.only_one": "strong",
+        "skillup_dev.only_one.x": "strong",
     }
-    assert one.superseded == 1  # `gone` is dropped by a later entry
-    assert [e.label for e in two.effects] == ["skillup_dev.shared"]
+    assert one.superseded == 2  # `gone` and its column are dropped by a later entry
+    assert [e.label for e in two.effects] == [
+        "skillup_dev.shared",
+        "skillup_dev.shared.x",
+    ]
     assert [(e.type, e.min_rows) for e in seed.effects] == [("rows", 2)]
     assert seed.data_statements == 1
 
@@ -953,7 +967,7 @@ def test_runner_steps_use_the_documented_commands(wf):
 # ------------------------------------------------- review fixes: M1 inline columns / DO blocks
 
 
-def test_inline_create_table_columns_are_creator_records_not_checked_effects():
+def test_inline_columns_are_checked_and_inline_constraints_are_creator_records():
     ops = pf.extract_ops(
         "CREATE TABLE skillup_dev.t (id int PRIMARY KEY, note text DEFAULT 'a,b',\n"
         "  c numeric(10,2) CONSTRAINT c_pos CHECK (c > 0), UNIQUE (id, note),\n"
@@ -961,17 +975,19 @@ def test_inline_create_table_columns_are_creator_records_not_checked_effects():
     )
     creators = sorted((op.effect.type, op.effect.label) for op in ops if not op.check)
     assert creators == [
-        ("column", "skillup_dev.t.c"),
-        ("column", "skillup_dev.t.id"),
-        ("column", "skillup_dev.t.note"),
         ("constraint", "skillup_dev.t.c_pos"),
         ("constraint", "skillup_dev.t.t_fk"),
         # unnamed ones, under the names Postgres gives them
         ("constraint", "skillup_dev.t.t_id_note_key"),
         ("constraint", "skillup_dev.t.t_pkey"),
     ]
-    assert [(o.effect.type, o.effect.label) for o in ops if o.check] == [
-        ("table", "skillup_dev.t")
+    # the entry's own inline columns ARE checked (an older table without a later-added
+    # column must not read present); only inline constraints stay creator records
+    assert sorted((o.effect.type, o.effect.label) for o in ops if o.check) == [
+        ("column", "skillup_dev.t.c"),
+        ("column", "skillup_dev.t.id"),
+        ("column", "skillup_dev.t.note"),
+        ("table", "skillup_dev.t"),
     ]
     assert pf.extract_ops("CREATE TABLE skillup_dev.t AS SELECT 1 AS x;")[0].check
 
@@ -994,7 +1010,11 @@ def test_add_column_that_another_entry_creates_inline_is_weak_evidence(tmp_path)
         }
     )
     one, two = pf.analyse_manifest(manifest, root)
-    assert [e.label for e in one.effects] == ["skillup_dev.t"]  # no extra checks
+    assert {e.label: e.strength for e in one.effects} == {
+        "skillup_dev.t": "strong",
+        "skillup_dev.t.id": "strong",
+        "skillup_dev.t.extra": "weak",  # also added by migration_two: shared, so weak
+    }
     assert {e.label: e.strength for e in two.effects} == {
         "skillup_dev.t.extra": "weak",
         "skillup_dev.t.own": "strong",
@@ -1034,7 +1054,8 @@ def test_the_pass_conditions_repro_is_not_present_when_only_its_predecessors_ran
         }
     )
     cat = FakeCatalog(
-        relations={"skillup_dev.opts"}, columns={"skillup_dev.opts.pass_required_codes"}
+        relations={"skillup_dev.opts"},
+        columns={"skillup_dev.opts.id", "skillup_dev.opts.pass_required_codes"},
     )
     got = pf.build_report(manifest, root, cat)
     assert got.verdicts() == {
@@ -1186,10 +1207,10 @@ def test_every_add_column_that_coincides_with_another_files_inline_column_is_wea
         for op in pf.extract_ops(text):
             if op.effect.type == "column" and op.action == "create":
                 key = pf._norm_key(op.effect)
-                if op.check:
-                    added.append((ident, key))
-                else:
+                if op.inline:
                     inline.setdefault(key, set()).add(ident)
+                elif op.check:
+                    added.append((ident, key))
     analysed = {r.id: r for r in pf.analyse_manifest(manifest, backend)}
     coinciding = [(i, k) for i, k in added if inline.get(k, set()) - {i}]
     assert len(coinciding) >= 12  # the review found 12 such pairs
@@ -1236,7 +1257,9 @@ def test_replacement_and_row_deleting_kinds_are_never_present(tmp_path):
     )
     # an older generation of the seed (604 rows) satisfies the one-sided 578 floor
     cat = FakeCatalog(
-        relations={"skillup_dev.t", "skillup_dev.u"}, counts={"skillup_dev.t": 604}
+        relations={"skillup_dev.t", "skillup_dev.u"},
+        columns={"skillup_dev.t.x", "skillup_dev.u.x"},
+        counts={"skillup_dev.t": 604},
     )
     report = pf.build_report(manifest, root, cat)
     assert report.verdicts() == {
@@ -1354,8 +1377,8 @@ def test_a_failing_check_marks_only_that_check_unknown_and_keeps_the_rest(tmp_pa
     report = pf.run_preflight(manifest, root, ex)
     got = report.verdicts()
     assert got["migration_a"] == pf.UNKNOWN  # its column check failed
-    assert got["migration_b"] == pf.PRESENT  # later checks still ran
-    assert got["seed_s"] == pf.PRESENT
+    assert got["migration_b"] == pf.UNKNOWN  # so did its inline column's
+    assert got["seed_s"] == pf.PRESENT  # later (row) checks still ran
     sp = ex.savepoints
     assert sp.count(pf._ROLLBACK_TO) >= 1
     assert sp.count(pf._SAVEPOINT) == sp.count(pf._RELEASE) + sp.count(pf._ROLLBACK_TO)
@@ -1584,6 +1607,11 @@ WIDEN_FILES = {
 # what a real database holds after ONLY migration_rel ran (names read back from pg_constraint)
 AFTER_REL_ONLY = dict(
     relations={"skillup_dev.rel"},
+    columns={
+        "skillup_dev.rel.id",
+        "skillup_dev.rel.from_item_type",
+        "skillup_dev.rel.to_item_type",
+    },
     constraints={
         "skillup_dev.rel.rel_pkey",
         "skillup_dev.rel.rel_from_item_type_check",
@@ -2009,3 +2037,290 @@ def test_an_entry_with_a_blind_spot_is_never_present(tmp_path, sql):
     assert "never baselinable" in got.reasons()["m"]
     # ...but a missing strong effect is still reported as it is
     assert pf.build_report(manifest, root, FakeCatalog()).verdicts()["m"] == pf.ABSENT
+
+
+# ------------------------------------------- final round: B2 re-create idioms, B3 advisory
+
+RECREATE_IDIOMS = {
+    "rename_constraint": (
+        "ALTER TABLE IF EXISTS skillup_dev.t RENAME CONSTRAINT c TO c_old;\n"
+        "ALTER TABLE skillup_dev.t ADD CONSTRAINT c CHECK (x > 0);\n",
+        "constraint",
+    ),
+    "rename_policy": (
+        "ALTER POLICY p ON skillup_dev.t RENAME TO p_old;\n"
+        "CREATE POLICY p ON skillup_dev.t USING (true);\n",
+        "policy",
+    ),
+    "rename_index": (
+        "ALTER INDEX IF EXISTS skillup_dev.i RENAME TO i_old;\n"
+        "CREATE INDEX i ON skillup_dev.t (x);\n",
+        "index",
+    ),
+    "rename_trigger": (
+        "ALTER TRIGGER g ON skillup_dev.t RENAME TO g_old;\n"
+        "CREATE TRIGGER g BEFORE INSERT ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION f();\n",
+        "trigger",
+    ),
+    "drop_index_list": (
+        "DROP INDEX IF EXISTS skillup_dev.a, skillup_dev.i, skillup_dev.b;\n"
+        "CREATE INDEX i ON skillup_dev.t (x);\n",
+        "index",
+    ),
+    "drop_schema": (
+        "DROP SCHEMA IF EXISTS gen CASCADE;\nCREATE SCHEMA gen;\n"
+        "CREATE TABLE gen.q (x int);\nCREATE INDEX gi ON gen.q (x);\n",
+        "index",
+    ),
+    "rename_schema": (
+        "ALTER SCHEMA gen RENAME TO gen_old;\nCREATE SCHEMA gen;\n"
+        "CREATE TABLE gen.q (x int);\nCREATE INDEX gi ON gen.q (x);\n",
+        "index",
+    ),
+    "create_or_replace_trigger": (
+        "CREATE OR REPLACE TRIGGER g BEFORE INSERT ON skillup_dev.t "
+        "FOR EACH ROW EXECUTE FUNCTION f();\n",
+        "trigger",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", sorted(RECREATE_IDIOMS))
+def test_recreate_idioms_make_the_same_named_object_weak(tmp_path, name):
+    sql, kind = RECREATE_IDIOMS[name]
+    root, manifest = mini(tmp_path, {"b.sql": sql})
+    (b,) = pf.analyse_manifest(manifest, root)
+    objects = [e for e in b.effects if e.type == kind]
+    assert objects and all(e.strength == "weak" for e in objects), b.effects
+    # an all-weak entry can never read present, even on the most generous catalog
+    assert pf.build_report(manifest, root, EverythingExists()).verdicts()["b"] != (
+        pf.PRESENT
+    )
+
+
+def test_drop_lists_split_every_name_and_functions_with_arguments():
+    ops = pf.extract_ops(
+        "DROP INDEX CONCURRENTLY IF EXISTS a, s.b, c CASCADE;\n"
+        "DROP FUNCTION IF EXISTS f(int, text), g();\n"
+        "DROP SCHEMA IF EXISTS s1, s2 CASCADE;"
+    )
+    assert [(o.effect.type, o.effect.label) for o in ops] == [
+        ("index", "skillup_dev.a"),
+        ("index", "s.b"),
+        ("index", "skillup_dev.c"),
+        ("function", "skillup_dev.f"),
+        ("function", "skillup_dev.g"),
+        ("schema", "s1.s1"),
+        ("schema", "s2.s2"),
+    ]
+
+
+def test_a_later_entry_dropping_a_schema_supersedes_its_objects(tmp_path):
+    root, manifest = mini(
+        tmp_path,
+        {
+            "one.sql": "CREATE TABLE gen.q (x int);\nCREATE TABLE keep (x int);\n",
+            "two.sql": "DROP SCHEMA gen CASCADE;\n",
+        },
+    )
+    one, _ = pf.analyse_manifest(manifest, root)
+    assert [e.label for e in one.effects if e.type == "table"] == ["skillup_dev.keep"]
+    assert one.superseded >= 1
+
+
+def test_create_or_replace_trigger_is_weak_and_plain_trigger_strong():
+    ops = pf.extract_ops(
+        "CREATE OR REPLACE TRIGGER a BEFORE INSERT ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION f();\n"
+        "CREATE CONSTRAINT TRIGGER b AFTER INSERT ON skillup_dev.t FOR EACH ROW EXECUTE FUNCTION f();"
+    )
+    assert {o.effect.name: o.effect.strength for o in ops} == {
+        "a": "weak",
+        "b": "strong",
+    }
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "ALTER TABLE skillup_dev.t ENABLE ROW LEVEL SECURITY;",
+        "ALTER TABLE skillup_dev.t FORCE ROW LEVEL SECURITY;",
+        "GRANT SELECT ON skillup_dev.t TO anon;",
+        "REVOKE ALL ON skillup_dev.t FROM anon;",
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA skillup_dev GRANT SELECT ON TABLES TO anon;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c SET DEFAULT 1;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c DROP DEFAULT;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c SET NOT NULL;",
+        "ALTER TABLE skillup_dev.t ALTER c DROP NOT NULL;",
+        "ALTER TABLE skillup_dev.t ALTER COLUMN c TYPE text;",
+        "ALTER TABLE skillup_dev.t OWNER TO postgres;",
+        "ALTER VIEW skillup_dev.v SET (security_invoker = true);",
+        "COMMENT ON TABLE skillup_dev.t IS 'x';",
+    ],
+)
+def test_catalog_invisible_ddl_counts_as_unverified(sql):
+    assert pf.count_data_statements(sql) == 1
+
+
+def test_ordinary_ddl_is_not_counted_as_unverified():
+    assert (
+        pf.count_data_statements(
+            "CREATE TABLE skillup_dev.t (x int DEFAULT 1 NOT NULL);\n"
+            "ALTER TABLE skillup_dev.t ADD COLUMN y int DEFAULT 2;\n"
+            "CREATE POLICY p ON skillup_dev.t USING (true);\n"
+        )
+        == 0
+    )
+
+
+def test_unverified_ddl_forces_the_acknowledgement(tmp_path, sqlite_bootstrap, capsys):
+    files = dict(
+        FILES,
+        **{
+            "migration_b.sql": FILES["migration_b.sql"]
+            + "GRANT SELECT ON skillup_dev.b TO anon;\n"
+        },
+    )
+    root = make_root(tmp_path, files)
+    mpath = tmp_path / "manifest.toml"
+    mpath.write_text(MANIFEST)
+    manifest = mf.load_manifest(mpath)
+    sha = pf.build_report(manifest, root, FakeCatalog(**FULL)).sha256
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    args = [
+        "baseline-record", "--ids=migration_b", "--operator=ana",
+        "--approval-ref=t", f"--preflight-sha={sha}", f"--confirm={PHRASE}",
+    ]  # fmt: skip
+    assert run(mpath, root, ex, *args) == 1
+    assert "--ack-unverified" in capsys.readouterr().err
+
+
+def test_inline_unchecked_counts_inline_constraints_per_entry(tmp_path):
+    root, manifest = mini(
+        tmp_path,
+        {
+            "one.sql": "CREATE TABLE skillup_dev.t (id int PRIMARY KEY, a int CHECK (a > 0),\n"
+            "  CONSTRAINT t_u UNIQUE (id, a));\n"
+        },
+    )
+    (one,) = pf.analyse_manifest(manifest, root)
+    assert one.inline_unchecked == 3  # t_pkey, t_a_check, t_u
+    report = pf.build_report(manifest, root, FakeCatalog())
+    assert report.document["entries"][0]["inline_unchecked"] == 3
+
+
+def test_an_added_inline_column_missing_from_an_older_table_is_not_present(tmp_path):
+    """B3 mitigation: migration_career_pilot added pass_required_codes inline."""
+    root, manifest = mini(
+        tmp_path,
+        {"one.sql": "CREATE TABLE IF NOT EXISTS skillup_dev.t (id int, added text);\n"},
+    )
+    older = FakeCatalog(relations={"skillup_dev.t"}, columns={"skillup_dev.t.id"})
+    assert pf.build_report(manifest, root, older).verdicts()["one"] == pf.PARTIAL
+    newer = FakeCatalog(
+        relations={"skillup_dev.t"},
+        columns={"skillup_dev.t.id", "skillup_dev.t.added"},
+    )
+    assert pf.build_report(manifest, root, newer).verdicts()["one"] == pf.PRESENT
+
+
+def test_present_is_labelled_as_name_level_evidence_everywhere(
+    tmp_path, sqlite_bootstrap, capsys
+):
+    root, mpath, _ = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    for extra in ([], ["--summary-only"]):
+        assert run(mpath, root, ex, "preflight", *extra) == 0
+        out = capsys.readouterr().out
+        assert "name-level evidence only" in out and "review the entry's SQL" in out
+    report = pf.build_report(setup(tmp_path)[2], root, FakeCatalog(**FULL))
+    assert "name-level evidence only" in report.document["present_means"]
+    assert record(tmp_path, ex, ids="migration_b") == 0
+    assert "present is advisory" in capsys.readouterr().out
+
+
+def test_ci_log_never_names_the_entry_or_the_database_error(
+    tmp_path, sqlite_bootstrap, monkeypatch, capsys
+):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    ex = PgFake(FakeCatalog(**FULL))
+    ex.db.execute(
+        "INSERT INTO skillup_dev.schema_migrations (id, checksum, kind) VALUES ('migration_b', 'x', 'applied')"
+    )
+    assert record(tmp_path, ex, ids="migration_a,migration_b") == 1
+    err = capsys.readouterr().err
+    assert "rolled back" in err and "migration_b" not in err and "ledger" not in err
+
+    def boom(*a, **k):
+        raise ex_mod.ExecutorError('relation "secret_table" does not exist')
+
+    monkeypatch.setattr(cli, "_write_baseline_rows", boom)
+    ex2 = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex2, ids="migration_b") == 1
+    err = capsys.readouterr().err
+    assert "baseline failed" in err and "secret_table" not in err
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert record(tmp_path, ex2, ids="migration_b") == 1
+    assert "secret_table" in capsys.readouterr().err  # details stay available locally
+
+
+# ------------------------------------------------------------------ tokenizer gaps
+
+
+def test_tokenizer_handles_nested_comments_e_strings_and_digit_dollar_tags():
+    from migrate import sqltx
+
+    text = (
+        "SELECT 1; /* outer /* inner; */ still comment; */ SELECT 2;\n"
+        "SELECT E'it\\'s; quoted'; SELECT 'a''b;c';\n"
+        'DO $a1$ BEGIN PERFORM \'x\'; COMMIT; END $a1$; SELECT "q""r;";\n'
+        "SELECT 3;"
+    )
+    masked = sqltx.mask(text)
+    assert len(masked) == len(text)
+    assert masked.count(";") == 7  # only top-level semicolons survive
+    assert "still comment" not in masked and "quoted" not in masked
+    assert "PERFORM" not in masked and "r;" not in masked
+    assert sqltx.count_transaction_control(text) == (0, 0, 0)  # the COMMIT is a body
+    assert [text[a:b] for a, b in sqltx.quoted_identifier_spans(text)] == ['"q""r;"']
+    assert "SELECT 2" in sqltx.strip_comments(text)
+    assert "still comment" not in sqltx.strip_comments(text)
+
+
+def test_an_unterminated_block_comment_is_not_a_comment():
+    from migrate import sqltx
+
+    assert sqltx.mask("SELECT 1; /* open ; SELECT 2;").count(";") == 3
+
+
+def test_a_schema_dropped_by_another_entry_weakens_objects_created_before(tmp_path):
+    """Entry ``one`` made gen.q and its index; entry ``two`` drops and re-creates the schema:
+    whatever exists under those names may be a newer or older generation."""
+    root, manifest = mini(
+        tmp_path,
+        {
+            "one.sql": "CREATE SCHEMA gen;\nCREATE TABLE gen.q (x int);\n"
+            "CREATE INDEX gi ON gen.q (x);\n",
+            "two.sql": "DROP SCHEMA gen CASCADE;\nCREATE SCHEMA gen;\n",
+        },
+    )
+    one, _ = pf.analyse_manifest(manifest, root)
+    assert one.effects and all(e.strength == "weak" for e in one.effects), one.effects
+
+
+def test_objects_on_a_table_the_same_file_drops_and_recreates_are_weak(tmp_path):
+    root, manifest = mini(
+        tmp_path,
+        {
+            "b.sql": "DROP TABLE IF EXISTS skillup_dev.t CASCADE;\n"
+            "CREATE TABLE skillup_dev.t (x int);\n"
+            "CREATE INDEX i ON skillup_dev.t (x);\n"
+            "CREATE POLICY p ON skillup_dev.t USING (true);\n"
+        },
+    )
+    (b,) = pf.analyse_manifest(manifest, root)
+    assert {e.label: e.strength for e in b.effects} == {
+        "skillup_dev.t": "weak",
+        "skillup_dev.t.x": "weak",
+        "skillup_dev.i": "weak",
+        "skillup_dev.t.p": "weak",
+    }

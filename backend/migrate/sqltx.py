@@ -20,13 +20,47 @@ from dataclasses import dataclass
 _TOKEN = re.compile(
     r"""
       --[^\n]*                                  # line comment
-    | /\*.*?\*/                                 # block comment
+    | /\*                                       # block comment start (nesting: _scan)
+    | (?<![A-Za-z0-9_$])[eE]'[^'\\]*(?:(?:\\.|'')[^'\\]*)*'   # E'...' (backslash escapes)
     | '[^']*(?:''[^']*)*'                       # string literal
-    | "[^"]*"                                   # quoted identifier
-    | (?P<tag>\$[A-Za-z_]*\$).*?(?P=tag)        # dollar-quoted body
+    | "[^"]*(?:""[^"]*)*"                       # quoted identifier
+    | (?P<tag>\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$).*?(?P=tag)   # dollar-quoted body ($a1$ ok)
     """,
     re.S | re.X,
 )
+_COMMENT_EDGE = re.compile(r"/\*|\*/")
+
+
+def _block_comment_end(text: str, start: int) -> int | None:
+    """Index after the (nested) block comment opening at ``text[start]``; ``None`` if open."""
+    depth = 0
+    for edge in _COMMENT_EDGE.finditer(text, start):
+        depth += 1 if edge.group(0) == "/*" else -1
+        if depth == 0:
+            return edge.end()
+    return None
+
+
+def _scan(text: str) -> list[tuple[int, int]]:
+    """``(start, end)`` of every comment, string, quoted identifier and dollar body."""
+    spans: list[tuple[int, int]] = []
+    position = 0
+    while True:
+        match = _TOKEN.search(text, position)
+        if match is None:
+            return spans
+        if match.group(0) == "/*":
+            end = _block_comment_end(text, match.start())
+            if end is None:  # unterminated: not a comment (the server would reject it)
+                position = match.end()
+                continue
+            spans.append((match.start(), end))
+            position = end
+        else:
+            spans.append(match.span())
+            position = match.end()
+
+
 _FIRST_WORD = re.compile(r"\s*([A-Za-z]+)(?:\s+([A-Za-z]+))?")
 _OPEN = re.compile(r"(BEGIN|START\s+TRANSACTION)(\s+(WORK|TRANSACTION))?\Z", re.I)
 _CLOSE = re.compile(r"(COMMIT|END)(\s+(WORK|TRANSACTION))?\Z", re.I)
@@ -38,27 +72,33 @@ TX_KINDS = _BEGIN_KINDS | _COMMIT_KINDS | _ROLLBACK_KINDS | {"SAVEPOINT", "RELEA
 
 def mask(text: str) -> str:
     """Same-length text with every comment/string/quoted body replaced by spaces."""
-
-    def blank(match: re.Match[str]) -> str:
-        return re.sub(r"[^\n]", " ", match.group(0))
-
-    return _TOKEN.sub(blank, text)
+    out: list[str] = []
+    last = 0
+    for start, end in _scan(text):
+        out.append(text[last:start])
+        out.append(re.sub(r"[^\n]", " ", text[start:end]))
+        last = end
+    out.append(text[last:])
+    return "".join(out)
 
 
 def quoted_identifier_spans(text: str) -> list[tuple[int, int]]:
     """``(start, end)`` of every double-quoted identifier outside comments, strings and
     dollar-quoted bodies, in file order."""
-    return [m.span() for m in _TOKEN.finditer(text) if m.group(0).startswith('"')]
+    return [(a, b) for a, b in _scan(text) if text[a] == '"']
 
 
 def strip_comments(text: str) -> str:
     """Text with comments removed and strings/dollar bodies kept."""
-
-    def drop(match: re.Match[str]) -> str:
-        token = match.group(0)
-        return " " if token.startswith(("--", "/*")) else token
-
-    return _TOKEN.sub(drop, text)
+    out: list[str] = []
+    last = 0
+    for start, end in _scan(text):
+        out.append(text[last:start])
+        token = text[start:end]
+        out.append(" " if token.startswith(("--", "/*")) else token)
+        last = end
+    out.append(text[last:])
+    return "".join(out)
 
 
 @dataclass(frozen=True)

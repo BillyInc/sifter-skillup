@@ -42,6 +42,20 @@ Evidence rules (they only ever make a verdict *less* optimistic):
   deleting fixes) is never ``present``: ``verify_rows`` floors are one-sided, so an older
   generation of the same seed would satisfy them and the refreshed replacement would never
   run. They read ``unknown`` and cannot be baselined by the workflow;
+* ``present`` is advisory, name-level evidence only (``ADVISORY``). Known limit: an OLDER
+  generation of the same file reads ``present`` when its object names all exist, because
+  definitions are not compared. That covers CHECK value lists, view and function bodies, column
+  types, defaults and inline constraints (history: ``migration_career_resources_v1`` widened a
+  CHECK value list, ``migration_role_tools`` rewrote a CHECK, ``migration_student_pipeline_live``
+  added view columns). Inline columns of an entry's own ``CREATE TABLE`` ARE checked for
+  existence (that closes the added-column case); its inline constraints are not
+  (``inline_unchecked``). An operator reviews the file by hand before naming it in
+  ``baseline_ids``;
+* a ``DROP SCHEMA`` or ``ALTER SCHEMA ... RENAME`` anywhere in the manifest makes every
+  object in that schema weak (what exists under the name may be an older generation);
+* ``GRANT``/``REVOKE``, ``ENABLE ROW LEVEL SECURITY``, ``ALTER COLUMN ... SET DEFAULT/NOT
+  NULL/TYPE``, ``ALTER VIEW ... SET (...)``, ``COMMENT ON`` and ``OWNER TO`` are counted as
+  unverified statements, so they force ``--ack-unverified``;
 * the JSON report holds names, booleans and the manifest's own floors. It holds no row data
   and no exact row counts, so two preflights of an unchanged database hash identically.
 
@@ -64,6 +78,15 @@ from . import sqlio, sqltx
 from .executor import Executor, ExecutorError
 
 FORMAT = "migrate-preflight/1"
+# Printed beside every ``present`` verdict and by ``baseline-record``: what ``present`` means.
+ADVISORY = (
+    "name-level evidence only (object names exist; definitions, column types and "
+    "inline constraints are not compared)"
+)
+REVIEW_REMINDER = (
+    "present is advisory: review the entry's SQL file by hand before naming it in "
+    "baseline_ids (an older generation of the same file passes a name check)"
+)
 PRESENT, ABSENT, PARTIAL, UNKNOWN = "present", "absent", "partial", "unknown"
 VERDICTS = (PRESENT, ABSENT, PARTIAL, UNKNOWN)
 YES, NO, SOME, DONT_KNOW = "yes", "no", "partial", "unknown"
@@ -92,7 +115,7 @@ _W = r"[A-Za-z_][A-Za-z0-9_]*"
 class Effect:
     """One thing an entry leaves behind that a catalog query can see."""
 
-    type: str  # table | view | column | function | policy | index | constraint | trigger | rows
+    type: str  # table | view | column | function | policy | index | constraint | trigger | schema | rows
     schema: str
     name: str
     table: str = ""  # owning relation for column/policy/constraint/trigger
@@ -117,9 +140,8 @@ class Effect:
 class _Op:
     action: str  # create | drop
     effect: Effect
-    check: bool = (
-        True  # False: a creator record only (inline CREATE TABLE column), not an effect
-    )
+    check: bool = True  # False: a creator record only (inline CREATE TABLE constraint), not an effect
+    inline: bool = False  # declared inside the entry's own CREATE TABLE ( ... )
 
 
 # ``WITH`` covers data-modifying CTEs (``WITH x AS (...) INSERT/UPDATE/DELETE ...``).
@@ -128,12 +150,33 @@ _DATA_START = re.compile(
 )
 
 
+# DDL whose effect is not an object NAME: privileges, row security, defaults, nullability,
+# column types, view options, comments, ownership. The catalog check sees only names, so these
+# are counted with the data statements and force the explicit acknowledgement.
+_UNVERIFIED_DDL = re.compile(
+    r"(?:GRANT|REVOKE|COMMENT\s+ON)\b"
+    r"|ALTER\s+DEFAULT\s+PRIVILEGES\b"
+    r"|ALTER\s+(?:MATERIALIZED\s+)?VIEW\b.*?\b(?:SET|RESET)\s*\("
+    r"|ALTER\s+(?:MATERIALIZED\s+)?VIEW\b.*?\bOWNER\s+TO\b"
+    r"|ALTER\s+TABLE\b.*?(?:\b(?:ENABLE|DISABLE|NO\s+FORCE|FORCE)\s+ROW\s+LEVEL\s+SECURITY\b"
+    r"|\bOWNER\s+TO\b"
+    r"|\bALTER\s+(?:COLUMN\s+)?{w}\s+(?:SET\s+(?:DEFAULT|NOT\s+NULL|DATA\s+TYPE|STORAGE|STATISTICS)"
+    r"|DROP\s+(?:DEFAULT|NOT\s+NULL)|(?:SET\s+DATA\s+)?TYPE)\b)".format(w=_W),
+    re.I | re.S,
+)
+
+
 def count_data_statements(text: str) -> int:
-    """Statements whose effect is data (or dynamic SQL) and so cannot be seen in the catalog."""
+    """Statements whose effect is data, dynamic SQL, or DDL the catalog check cannot see.
+
+    That is ``INSERT``/``UPDATE``/``DO``/... and also ``GRANT``/``REVOKE``, ``ENABLE ROW LEVEL
+    SECURITY``, ``ALTER COLUMN ... SET DEFAULT/NOT NULL/TYPE``, ``ALTER VIEW ... SET (...)``,
+    ``COMMENT ON`` and ``OWNER TO``: object names alone do not show that these ran.
+    """
     count = 0
     for raw in sqltx.mask(text).split(";"):
-        stmt = raw.strip()
-        if stmt and _DATA_START.match(stmt):
+        stmt = " ".join(raw.split())
+        if stmt and (_DATA_START.match(stmt) or _UNVERIFIED_DDL.match(stmt)):
             count += 1
     return count
 
@@ -166,6 +209,12 @@ def _qualify(name: str, schema: str) -> tuple[str, str]:
         head, tail = name.split(".", 1)
         return _ident(head), _ident(tail)
     return schema, _ident(name)
+
+
+def _schema_effect(name: str) -> Effect:
+    """A schema as an object: ``schema`` is its own name (never checked, only analysed)."""
+    ident = _ident(name)
+    return Effect("schema", ident, ident)
 
 
 _DDL_HEAD = re.compile(r"\s*(?:CREATE|ALTER|DROP)\b", re.I)
@@ -274,13 +323,43 @@ def extract_ops(text: str, default_schema: str = "skillup_dev") -> list[_Op]:
             ops.append(_Op("create", Effect("index", s, m.group(1).lower(), t)))
             continue
         m = re.match(
-            rf"CREATE (?:OR REPLACE )?(?:CONSTRAINT )?TRIGGER ({_W}) .*? ON ({_N})",
+            rf"CREATE (OR REPLACE )?(?:CONSTRAINT )?TRIGGER ({_W}) .*? ON ({_N})",
             stmt,
             re.I,
         )
         if m:
+            s, t = _qualify(m.group(3), schema)
+            weak = (
+                "weak" if m.group(1) else "strong"
+            )  # OR REPLACE: the body is not compared
+            ops.append(
+                _Op(
+                    "create", Effect("trigger", s, m.group(2).lower(), t, strength=weak)
+                )
+            )
+            continue
+        m = re.match(rf"CREATE SCHEMA (?:IF NOT EXISTS )?({_W})", stmt, re.I)
+        if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES | {"authorization"}:
+            ops.append(_Op("create", _schema_effect(m.group(1)), check=False))
+            continue
+        m = re.match(rf"ALTER SCHEMA ({_W}) RENAME TO ", stmt, re.I)
+        if m:  # the name now belongs to nothing (or to a later CREATE SCHEMA)
+            ops.append(_Op("drop", _schema_effect(m.group(1))))
+            continue
+        m = re.match(rf"ALTER POLICY ({_W}) ON ({_N}) RENAME TO ", stmt, re.I)
+        if m:
             s, t = _qualify(m.group(2), schema)
-            ops.append(_Op("create", Effect("trigger", s, m.group(1).lower(), t)))
+            ops.append(_Op("drop", Effect("policy", s, m.group(1).lower(), t)))
+            continue
+        m = re.match(rf"ALTER TRIGGER ({_W}) ON ({_N}) RENAME TO ", stmt, re.I)
+        if m:
+            s, t = _qualify(m.group(2), schema)
+            ops.append(_Op("drop", Effect("trigger", s, m.group(1).lower(), t)))
+            continue
+        m = re.match(rf"ALTER INDEX (?:IF EXISTS )?({_N}) RENAME TO ", stmt, re.I)
+        if m:
+            s, name = _qualify(m.group(1), schema)
+            ops.append(_Op("drop", Effect("index", s, name, "")))
             continue
         m = re.match(rf"ALTER TABLE (?:IF EXISTS )?(?:ONLY )?({_N}) (.*)\Z", stmt, re.I)
         if m and m.group(1).lower() not in _KEYWORDS_NOT_NAMES:
@@ -501,10 +580,13 @@ def _table_level_auto(
 def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
     """Columns and constraints declared inside ``CREATE TABLE t ( ... )``.
 
-    Recorded as creator operations only (``check=False``): they make an ``ADD COLUMN IF NOT
-    EXISTS`` / ``ADD CONSTRAINT`` of the same name in another entry shared (weak) without adding
-    checks to the creating entry. Named constraints are recorded under their name; unnamed
-    ones (column-level and table-level) under the name Postgres generates (``_AutoNames``).
+    Columns are checked as effects of the creating entry (so an older generation of the table
+    that lacks a column added later does not read ``present``); a column shared with another
+    entry's ``ADD COLUMN IF NOT EXISTS`` is weak through the usual creator analysis. Constraints
+    are recorded as creator operations only (``check=False``, counted as ``inline_unchecked``):
+    they make an ``ADD CONSTRAINT`` of the same name in another entry shared (weak) without
+    adding checks. Named constraints are recorded under their name; unnamed ones (column-level
+    and table-level) under the name Postgres generates (``_AutoNames``).
     """
     rest = rest.strip()
     if not rest.startswith("("):
@@ -526,7 +608,7 @@ def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
     ]
     names = _AutoNames(table, named)
     ops = [
-        _Op("create", Effect("constraint", schema, n, table), check=False)
+        _Op("create", Effect("constraint", schema, n, table), check=False, inline=True)
         for n in named
     ]
     for item in items:
@@ -537,14 +619,14 @@ def _inline_create_ops(rest: str, schema: str, table: str) -> list[_Op]:
         if not col:
             continue
         column = _ident(col.group(1))
-        ops.append(_Op("create", Effect("column", schema, column, table), check=False))
+        ops.append(_Op("create", Effect("column", schema, column, table), inline=True))
         for kind, detail in _column_clauses(item[col.end() :]):
             ops.extend(
                 _auto_constraint_ops(
                     kind, detail, schema, table, names, column, columns
                 )
             )
-    return ops
+    return [replace(op, inline=True) for op in ops]
 
 
 def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
@@ -591,6 +673,9 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
     m = re.match(rf"DROP CONSTRAINT (?:IF EXISTS )?({_W})", clause, re.I)
     if m:
         return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
+    m = re.match(rf"RENAME CONSTRAINT ({_W}) TO ", clause, re.I)
+    if m:  # the old name is gone: a later ADD CONSTRAINT of it is a new generation
+        return [_Op("drop", Effect("constraint", schema, _ident(m.group(1)), table))]
     m = re.match(rf"RENAME (?:COLUMN )?({_W}) TO ", clause, re.I)
     if m and not re.match(r"RENAME TO ", clause, re.I):
         return [_Op("drop", Effect("column", schema, m.group(1).lower(), table))]
@@ -600,6 +685,7 @@ def _alter_clause_ops(clause: str, schema: str, table: str) -> list[_Op]:
 
 
 def _drop_ops(stmt: str, schema: str) -> list[_Op]:
+    """Drop operations; a comma list (``DROP INDEX a, b, c``) yields one per name."""
     ops: list[_Op] = []
     m = re.match(
         r"DROP (TABLE|VIEW|MATERIALIZED VIEW) (?:IF EXISTS )?(.*)\Z", stmt, re.I
@@ -611,14 +697,29 @@ def _drop_ops(stmt: str, schema: str) -> list[_Op]:
                 s, name = _qualify(n.group(0), schema)
                 ops.append(_Op("drop", Effect("table", s, name)))
         return ops
-    m = re.match(rf"DROP (?:FUNCTION|PROCEDURE) (?:IF EXISTS )?({_N})", stmt, re.I)
+    m = re.match(r"DROP (?:FUNCTION|PROCEDURE) (?:IF EXISTS )?(.*)\Z", stmt, re.I)
     if m:
-        s, name = _qualify(m.group(1), schema)
-        return [_Op("drop", Effect("function", s, name))]
-    m = re.match(rf"DROP INDEX (?:CONCURRENTLY )?(?:IF EXISTS )?({_N})", stmt, re.I)
+        for item in _split_top_level(m.group(1)):
+            n = re.match(_N, item)
+            if n:
+                s, name = _qualify(n.group(0), schema)
+                ops.append(_Op("drop", Effect("function", s, name)))
+        return ops
+    m = re.match(r"DROP INDEX (?:CONCURRENTLY )?(?:IF EXISTS )?(.*)\Z", stmt, re.I)
     if m:
-        s, name = _qualify(m.group(1), schema)
-        return [_Op("drop", Effect("index", s, name, ""))]
+        for item in _split_top_level(m.group(1)):
+            n = re.match(_N, item)
+            if n:
+                s, name = _qualify(n.group(0), schema)
+                ops.append(_Op("drop", Effect("index", s, name, "")))
+        return ops
+    m = re.match(r"DROP SCHEMA (?:IF EXISTS )?(.*)\Z", stmt, re.I)
+    if m:
+        for item in _split_top_level(m.group(1)):
+            n = re.match(_W, item)
+            if n:
+                ops.append(_Op("drop", _schema_effect(n.group(0))))
+        return ops
     m = re.match(rf"DROP (POLICY|TRIGGER) (?:IF EXISTS )?({_W}) ON ({_N})", stmt, re.I)
     if m:
         s, t = _qualify(m.group(3), schema)
@@ -644,6 +745,9 @@ class EntryEffects:
         False  # SQL never read (group, over the size cap, missing, directory)
     )
     blind_spots: list[str] = field(default_factory=list)  # see blind_spots()
+    inline_unchecked: int = (
+        0  # inline CREATE TABLE constraints: creator records, not checked
+    )
 
 
 def _norm_key(effect: Effect) -> tuple[str, ...]:
@@ -723,6 +827,13 @@ def analyse_manifest(
             if op.action == "create":
                 creators.setdefault(key, set()).add(result.id)
 
+    schema_dropped = {
+        key[1]
+        for result, ops in per_entry
+        for op in ops
+        if op.action == "drop" and (key := _norm_key(op.effect))[0] == "schema"
+    }
+
     def dropped_by_own_file(
         dropped: set[tuple[str, ...]], effect: Effect, key: tuple[str, ...]
     ) -> bool:
@@ -732,11 +843,16 @@ def analyse_manifest(
         return (
             bool(effect.table)
             and ("relation", effect.schema, "", effect.table) in dropped
-        )
+        ) or schema_key(effect) in dropped
+
+    def schema_key(effect: Effect) -> tuple[str, ...]:
+        return ("schema", effect.schema, "", effect.schema)
 
     def dead(effect: Effect) -> bool:
         if last_action.get(_norm_key(effect)) == "drop":
             return True
+        if last_action.get(schema_key(effect)) == "drop":
+            return True  # a later entry dropped or renamed away the whole schema
         if effect.table:
             return (
                 last_action.get(("relation", effect.schema, "", effect.table)) == "drop"
@@ -747,6 +863,8 @@ def analyse_manifest(
         seen: set[tuple[str, ...]] = set()
         dropped = {_norm_key(op.effect) for op in ops if op.action == "drop"}
         for op in ops:
+            if op.action == "create" and not op.check and op.inline:
+                result.inline_unchecked += 1
             if op.action != "create" or not op.check:
                 continue
             key = _norm_key(op.effect)
@@ -758,6 +876,10 @@ def analyse_manifest(
                 continue
             effect = op.effect
             weaken = len(creators.get(key, ())) > 1  # shared: proves nothing alone
+            if effect.schema in schema_dropped:
+                # some file drops/renames the whole schema (``DROP SCHEMA ... CASCADE`` then
+                # a re-create): what exists under that name may be an older generation
+                weaken = True
             if dropped_by_own_file(dropped, effect, key):
                 # DROP ... then re-create: an older definition under the same name would
                 # satisfy a name-only catalog check
@@ -1063,6 +1185,7 @@ def build_report(
                 "unverified_data_statements": analysed.data_statements,
                 "unparsed": analysed.unparsed,
                 "blind_spots": len(analysed.blind_spots),
+                "inline_unchecked": analysed.inline_unchecked,
                 "do_blocks": analysed.do_blocks,
                 "details": details,
             }
@@ -1072,6 +1195,7 @@ def build_report(
         "format": FORMAT,
         "schema": schema,
         "read_only": True,
+        "present_means": ADVISORY,
         "entry_count": len(entries),
         "verdict_counts": counts,
         "entries": entries,
@@ -1112,4 +1236,5 @@ def format_table(report: Report) -> str:
         lines.append(f"{e['verdict']:<8} {found:>9}  {e['id']}")
     counts = report.document["verdict_counts"]
     lines.append(", ".join(f"{k}: {counts[k]}" for k in VERDICTS))
+    lines.append(f"present = {ADVISORY}. {REVIEW_REMINDER}")
     return "\n".join(lines)

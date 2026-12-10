@@ -29,7 +29,10 @@
 #      readable, and per-object present/absent state is deployment information that the
 #      committed migration files do not reveal. For the per-entry verdicts run the same
 #      command with a read-only role from a trusted machine (README, "Onboarding").
-#   2. Review the verdicts. Only `present` entries can be baselined.
+#   2. Review the verdicts. Only `present` entries can be baselined, but `present` is
+#      advisory: name-level evidence only (object names exist; definitions, column types and
+#      inline constraints are not compared), so an older generation of the same file reads
+#      `present`. Read each entry's SQL file by hand before naming it in baseline_ids.
 #   3. mode=baseline with baseline_ids (explicit, comma separated; no `all`), operator,
 #      approval_ref, confirm_baseline (the fixed phrase below) and preflight_sha (from step 1).
 #      A first job (`baseline-validate`: no environment, no secret) rejects a malformed
@@ -242,6 +245,8 @@ jobs:
           {
             echo '### Preflight'
             printf '%s\n' "$out" | grep -E '^preflight-sha: [0-9a-f]{64}$' || true
+            echo
+            echo "Every \`present\` verdict is name-level evidence only (object names exist; definitions, column types and inline constraints are not compared). Review the entry's SQL file by hand before naming it in baseline_ids."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Runs BEFORE the approval gate: no environment, no secret, no database. A malformed

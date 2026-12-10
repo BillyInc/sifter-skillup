@@ -396,6 +396,10 @@ def _write_baseline_rows(
         executor.commit()
     except Exception as exc:  # noqa: BLE001
         executor.rollback()
+        if _in_ci():  # a public log: no entry id, no database error text
+            raise _WriteFailed(
+                f"{label} rolled back; nothing was recorded (detail is not printed in CI)"
+            ) from None
         raise _WriteFailed(f"{label} rolled back: {exc}") from None
     if not lock_held:  # the caller that took the lock releases it
         executor.advisory_unlock(ex_mod.ADVISORY_LOCK_KEY)
@@ -425,6 +429,7 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     if args.summary_only:
         counts = report.document["verdict_counts"]
         print(", ".join(f"{k}: {counts[k]}" for k in pf_mod.VERDICTS))
+        print(f"present = {pf_mod.ADVISORY}. {pf_mod.REVIEW_REMINDER}")
     else:
         print(pf_mod.format_table(report))
     print(f"preflight-sha: {report.sha256}")
@@ -592,7 +597,14 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
         print(str(exc), file=sys.stderr)
         return 1
     except ex_mod.ExecutorError as exc:
-        print(f"baseline failed: {exc}", file=sys.stderr)
+        if _in_ci():  # a public log: database error text can name objects and roles
+            print(
+                "baseline failed: a database error stopped the run; nothing was "
+                "recorded (detail is not printed in CI)",
+                file=sys.stderr,
+            )
+        else:
+            print(f"baseline failed: {exc}", file=sys.stderr)
         return 1
     finally:
         if locked:
@@ -602,6 +614,7 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
                 pass  # closing the session releases it
         executor.close()
     print(f"recorded {len(rows)} baseline row(s): {', '.join(ids)}")
+    print(f"note: {pf_mod.REVIEW_REMINDER}")
     return 0
 
 

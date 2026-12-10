@@ -13,20 +13,27 @@ re-create idiom, ...). This module has no such dependency:
   successfully run reads ``present``. Unordered files are never applied, so none of them may
   ever read ``present``.
 
-It skips by itself when no PostgreSQL server binaries or no ``psycopg`` are available.
+Outside GitHub Actions it skips (loudly: see ``MISSING``) when no PostgreSQL server binaries or
+no ``psycopg`` are available. With ``GITHUB_ACTIONS=true`` a missing binary or driver FAILS
+the module: a silent skip there would make the oracle vanish from CI unnoticed. The cluster is
+removed on normal exit, on SIGTERM/SIGINT and at interpreter exit (``atexit``); a SIGKILL cannot
+be intercepted and leaves a ``pfpg*`` directory under /dev/shm (or the temp dir) behind.
 ``PREFLIGHT_SWEEP_REPORT=<path>`` writes the full sweep result as JSON for review.
 """
 
 from __future__ import annotations
 
+import atexit
 import glob
 import gzip
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 
 import pytest
@@ -58,10 +65,20 @@ try:
 except ImportError:  # pragma: no cover
     HAVE_DRIVER = False
 
-pytestmark = pytest.mark.skipif(
-    PG_BIN is None or not HAVE_DRIVER,
-    reason="needs PostgreSQL server binaries (initdb, pg_ctl, psql) and psycopg",
+IN_CI = os.environ.get("GITHUB_ACTIONS", "").lower() == "true"
+MISSING = (
+    "needs PostgreSQL server binaries (initdb, pg_ctl, psql) and psycopg: "
+    f"binaries {'found' if PG_BIN else 'MISSING'}, psycopg {'found' if HAVE_DRIVER else 'MISSING'}"
+    if PG_BIN is None or not HAVE_DRIVER
+    else ""
 )
+if MISSING and not IN_CI:
+    warnings.warn(
+        f"REAL-POSTGRES PREFLIGHT ORACLE SKIPPED: {MISSING}",
+        RuntimeWarning,
+        stacklevel=1,
+    )
+    pytestmark = pytest.mark.skip(reason=f"REAL-POSTGRES ORACLE NOT RUN: {MISSING}")
 
 STUBS = """
 CREATE SCHEMA IF NOT EXISTS skillup_dev;
@@ -102,6 +119,24 @@ class Cluster:
             shutil.chown(self.dir, user="postgres")
         self.data = self.dir / "data"
         self.sock = self.dir / "s"
+        self._stopped = False
+        atexit.register(self.stop)  # also covers a failed start and an unhandled error
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:  # main thread only; a timeout wrapper's SIGTERM must not leak the cluster
+                previous = signal.getsignal(sig)
+                signal.signal(sig, self._on_signal(previous))
+            except ValueError:  # pragma: no cover - not the main thread
+                pass
+
+    def _on_signal(self, previous):
+        def handler(signum, frame):
+            self.stop()
+            if callable(previous):
+                previous(signum, frame)
+            else:
+                raise SystemExit(128 + signum)
+
+        return handler
 
     def _run(self, argv: list[str], **kw) -> subprocess.CompletedProcess:
         if self.root:
@@ -157,10 +192,20 @@ class Cluster:
             )
 
     def stop(self) -> None:
-        assert PG_BIN is not None
-        self._run(
-            [str(PG_BIN / "pg_ctl"), "-D", str(self.data), "-m", "immediate", "stop"]
-        )
+        if self._stopped or PG_BIN is None:
+            return
+        self._stopped = True
+        if (self.data / "postmaster.pid").exists():
+            self._run(
+                [
+                    str(PG_BIN / "pg_ctl"),
+                    "-D",
+                    str(self.data),
+                    "-m",
+                    "immediate",
+                    "stop",
+                ]
+            )
         shutil.rmtree(self.dir, ignore_errors=True)
 
     def new_database(self, name: str) -> str:
@@ -335,6 +380,8 @@ def sweep(
 
 @pytest.fixture(scope="module")
 def cluster():
+    if MISSING:  # only reachable in CI: outside it the module is skipped above
+        pytest.fail(f"real-PostgreSQL oracle cannot run in CI: {MISSING}")
     c = Cluster()
     try:
         c.start()
@@ -478,3 +525,143 @@ def test_real_postgres_ss3_patch_does_not_read_present_on_the_previous_generatio
     finally:
         executor.close()
     assert report.verdicts()["ss3"] != pf.PRESENT
+
+
+# ------------------------------------------------ final round: re-create idioms on a real server
+#
+# Each case: a PREVIOUS generation of the objects exists outside the manifest (a database
+# onboarded from hand-applied SQL), the manifest entry ``b`` is the NEXT generation and never
+# ran. It re-creates the same names through an idiom the parser must treat as a drop. A real
+# server proves (1) the idiom is valid SQL on that database and (2) ``b`` must not read present.
+
+PREV_T = (
+    "CREATE TABLE skillup_dev.t (x int, CONSTRAINT c CHECK (x > 0));\n"
+    "CREATE INDEX i ON skillup_dev.t (x);\n"
+    "CREATE INDEX a ON skillup_dev.t (x);\nCREATE INDEX b ON skillup_dev.t (x);\n"
+    "ALTER TABLE skillup_dev.t ENABLE ROW LEVEL SECURITY;\n"
+    "CREATE POLICY p ON skillup_dev.t USING (true);\n"
+    "CREATE FUNCTION skillup_dev.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
+    "RETURN NEW; END $$;\n"
+    "CREATE TRIGGER g BEFORE INSERT ON skillup_dev.t FOR EACH ROW "
+    "EXECUTE FUNCTION skillup_dev.f();\n"
+)
+PREV_GEN_SCHEMA = (
+    "CREATE SCHEMA gen;\nCREATE TABLE gen.q (x int);\nCREATE INDEX gi ON gen.q (x);\n"
+)
+RECREATE_CASES = {
+    "rename_constraint": (
+        PREV_T,
+        "ALTER TABLE IF EXISTS skillup_dev.t RENAME CONSTRAINT c TO c_old;\n"
+        "ALTER TABLE skillup_dev.t ADD CONSTRAINT c CHECK (x > 1);\n",
+    ),
+    "rename_policy": (
+        PREV_T,
+        "ALTER POLICY p ON skillup_dev.t RENAME TO p_old;\n"
+        "CREATE POLICY p ON skillup_dev.t USING (x > 0);\n",
+    ),
+    "rename_index": (
+        PREV_T,
+        "ALTER INDEX IF EXISTS skillup_dev.i RENAME TO i_old;\n"
+        "CREATE INDEX i ON skillup_dev.t (x, x);\n",
+    ),
+    "rename_trigger": (
+        PREV_T,
+        "ALTER TRIGGER g ON skillup_dev.t RENAME TO g_old;\n"
+        "CREATE TRIGGER g BEFORE UPDATE ON skillup_dev.t FOR EACH ROW "
+        "EXECUTE FUNCTION skillup_dev.f();\n",
+    ),
+    "create_or_replace_trigger": (
+        PREV_T,
+        "CREATE OR REPLACE TRIGGER g BEFORE UPDATE ON skillup_dev.t FOR EACH ROW "
+        "EXECUTE FUNCTION skillup_dev.f();\n",
+    ),
+    "drop_index_list": (
+        PREV_T,
+        "DROP INDEX IF EXISTS skillup_dev.a, skillup_dev.i, skillup_dev.b;\n"
+        "CREATE INDEX i ON skillup_dev.t (x, x);\n",
+    ),
+    "drop_schema_cascade": (
+        PREV_GEN_SCHEMA,
+        "DROP SCHEMA IF EXISTS gen CASCADE;\nCREATE SCHEMA gen;\n"
+        "CREATE TABLE gen.q (x int);\nCREATE INDEX gi ON gen.q (x, x);\n",
+    ),
+    "rename_schema": (
+        PREV_GEN_SCHEMA,
+        "ALTER SCHEMA gen RENAME TO gen_old;\nCREATE SCHEMA gen;\n"
+        "CREATE TABLE gen.q (x int);\nCREATE INDEX gi ON gen.q (x, x);\n",
+    ),
+    # M2: objects on a table the file drops and re-creates (table clause of the own-file rule)
+    "drop_table_then_recreate_with_index": (
+        PREV_T,
+        "DROP TABLE IF EXISTS skillup_dev.t CASCADE;\n"
+        "CREATE TABLE skillup_dev.t (x int);\n"
+        "CREATE INDEX i ON skillup_dev.t (x, x);\n",
+    ),
+    # M5: a quoted identifier the parser cannot read; the readable half exists already
+    "quoted_identifier_ddl": (
+        "CREATE TABLE skillup_dev.t2 (id int);\n",
+        "CREATE TABLE IF NOT EXISTS skillup_dev.t2 (id int);\n"
+        'ALTER TABLE skillup_dev.t2 ADD COLUMN "Mixed" int;\n',
+    ),
+    # B3 mitigation: a column added to the entry's own CREATE TABLE since the older generation
+    "added_inline_column": (
+        "CREATE TABLE skillup_dev.t3 (id int);\n",
+        "CREATE TABLE IF NOT EXISTS skillup_dev.t3 (id int, added text);\n",
+    ),
+}
+
+
+def _entry_verdict(cluster, tmp_path, name, prev_sql, files, ran=()):
+    """Verdict of every entry of ``files`` after ``prev_sql`` and the ``ran`` files applied."""
+    for fname, text in files.items():
+        (tmp_path / fname).write_text(text)
+    url = cluster.new_database(name)
+    cluster.psql(name, prev_sql, check=True)
+    for fname in ran:
+        cluster.psql(name, files[fname], check=True, single_transaction=True)
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": f.removesuffix(".sql"), "kind": "schema", "path": f}
+                for f in files
+            ]
+        }
+    )
+    executor = ex_mod.PsycopgExecutor(url)
+    try:
+        return pf.run_preflight(manifest, tmp_path, executor).verdicts()
+    finally:
+        executor.close()
+
+
+@pytest.mark.parametrize("case", sorted(RECREATE_CASES))
+def test_real_postgres_recreate_idioms_never_read_present_when_the_file_never_ran(
+    cluster, tmp_path, case
+):
+    prev, b_sql = RECREATE_CASES[case]
+    ok = f"{case}_ok"  # the idiom is valid SQL on exactly this previous state
+    cluster.new_database(ok)
+    cluster.psql(ok, prev, check=True)
+    cluster.psql(ok, b_sql, check=True, single_transaction=True)
+    got = _entry_verdict(cluster, tmp_path, case, prev, {"b.sql": b_sql})
+    assert got["b"] != pf.PRESENT, (case, got)
+
+
+def test_real_postgres_wildcard_constraint_creator_weakens_a_same_name_add(
+    cluster, tmp_path
+):
+    """M3: entry ``a`` auto-names a CHECK the parser cannot derive; ``b`` adds that name."""
+    files = {
+        "a.sql": "ALTER TABLE skillup_dev.t ADD COLUMN x int CHECK (x > 0);\n",
+        "b.sql": "ALTER TABLE skillup_dev.t ADD CONSTRAINT t_x_check "
+        "CHECK (x > 0 AND x < 9);\n",
+    }
+    got = _entry_verdict(
+        cluster,
+        tmp_path,
+        "wildcard",
+        "CREATE TABLE skillup_dev.t (id int);\n",
+        files,
+        ran=["a.sql"],  # only a ran: t_x_check exists, from a, in a's generation
+    )
+    assert got["b"] != pf.PRESENT, got
