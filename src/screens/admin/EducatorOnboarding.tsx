@@ -152,7 +152,10 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
-  const draftLoaded = useRef(false);
+  // State (not a ref) so the patch effect below runs once the draft has been
+  // read, writing the educator stage key even when no draft existed and the
+  // user has not edited anything yet (a slow draft GET + refresh must resume).
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const organisationChosenDuringLoad = useRef(false);
 
   useEffect(() => {
@@ -178,7 +181,7 @@ export default function EducatorOnboarding({
           setAccessGranted(Boolean(saved.accessGranted));
         }
       }
-      draftLoaded.current = true;
+      setDraftLoaded(true);
     });
     return () => {
       active = false;
@@ -186,7 +189,7 @@ export default function EducatorOnboarding({
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
     patchOnboardingDraft(user?.id, {
       mode: "educator",
       choice: "educator",
@@ -203,7 +206,7 @@ export default function EducatorOnboarding({
         accessGranted,
       },
     }).catch(() => {});
-  }, [accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+  }, [draftLoaded, accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
 
   const back = () => setStep((s) => Math.max(1, s - 1));
 

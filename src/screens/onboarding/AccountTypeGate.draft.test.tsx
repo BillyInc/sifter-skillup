@@ -529,4 +529,51 @@ describe("OnboardingFlow step order and unresolvable stage", () => {
     await flush();
     expect(saved().choice).not.toBe("senior_secondary");
   });
+
+  it("never writes an undefined choice: the previous resumable key is kept (a)", async () => {
+    mockStore.set(
+      KEY,
+      JSON.stringify({
+        mode: "student", choice: "ss1_secondary", step: 1, updatedAt: "2026-01-01T00:00:00.000Z",
+        studentProfile: { userType: "senior_secondary", ssClass: "ss1", ...FILLED },
+      }),
+    );
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={{ userType: "senior_secondary" }} />);
+    await flush();
+    await flush();
+    expect(saved().choice).toBe("ss1_secondary"); // not erased by an undefined stage key
+    expect(puts().length).toBeGreaterThan(0);
+    for (const [, o] of puts()) {
+      expect(JSON.parse(o.body).choice).toBe("ss1_secondary");
+    }
+  });
+
+  it("restores the step when a same-stage draft has no profile (b)", async () => {
+    mockStore.set(
+      KEY,
+      JSON.stringify({ mode: "student", choice: "ss1_secondary", step: 3, updatedAt: "2026-01-01T00:00:00.000Z" }),
+    );
+    render(
+      <OnboardingFlow initialPersona="senior_secondary" initialProfile={{ userType: "senior_secondary", ssClass: "ss1" }} />,
+    );
+    await flush();
+    await flush();
+    expect(saved().step).toBe(3);
+    expect(saved().choice).toBe("ss1_secondary");
+  });
+});
+
+describe("?restart=1 marks the draft settled (c)", () => {
+  it("Continue after restart saves the preset immediately, with the draft GET still pending", async () => {
+    mockParams.restart = "1";
+    mockServer.get = new Promise(() => {}); // a GET that never settles
+    render(<AccountTypeGate />);
+    await flush();
+    pick("SS2 Student");
+    act(() => { continueHandler()(); });
+    // Synchronous gate write: nothing was left to load after the restart.
+    expect(saved().choice).toBe("ss2_secondary");
+    expect(saved().studentProfile).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
+    await flush();
+  });
 });
