@@ -1,9 +1,14 @@
 import React from "react";
+import { Platform } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 
 const mockSearchJambProgrammes = jest.fn();
+const mockSearchAdmissionSchools = jest.fn();
 
-jest.mock("@/lib/careerData", () => ({ careerData: { searchJambProgrammes: (...args: unknown[]) => mockSearchJambProgrammes(...args) } }));
+jest.mock("@/lib/careerData", () => ({ careerData: {
+  searchJambProgrammes: (...args: unknown[]) => mockSearchJambProgrammes(...args),
+  searchAdmissionSchools: (...args: unknown[]) => mockSearchAdmissionSchools(...args),
+} }));
 jest.mock("@/theme", () => ({
   Brand: { primary: "#f80" },
   FontSize: { xs: 10, sm: 12 },
@@ -20,7 +25,14 @@ jest.mock("./primitives", () => ({
   SearchField: (props: any) => {
     const ReactActual = jest.requireActual("react");
     const { TextInput } = jest.requireActual("react-native");
-    return ReactActual.createElement(TextInput, { accessibilityLabel: props.label, value: props.value, onChangeText: props.onChangeText, placeholder: props.placeholder });
+    return ReactActual.createElement(TextInput, {
+      accessibilityLabel: props.label,
+      value: props.value,
+      onChangeText: props.onChangeText,
+      placeholder: props.placeholder,
+      onKeyPress: props.onKeyPress,
+      ...(props.combobox ? { role: "combobox", "aria-expanded": props.combobox.expanded, "aria-controls": props.combobox.listId, "aria-activedescendant": props.combobox.activeId } : {}),
+    });
   },
 }));
 
@@ -86,5 +98,127 @@ describe("LiveAdmissionSearchField programme matching", () => {
     expect(onSelect).toHaveBeenLastCalledWith({ id: "", name: "I want to study nursing" });
     await waitFor(() => expect((ui.getByLabelText("Programme") as any).props.value).toBe("I want to study nursing"));
     await waitFor(() => expect(ui.getByText(/JAMB lists more than one programme under/)).toBeTruthy());
+  });
+});
+
+describe("LiveAdmissionSearchField accessibility", () => {
+  const schools = [
+    { id: "s1", name: "Alpha University", institutionType: "university", city: "Lagos", state: "Lagos", country: "Nigeria" },
+    { id: "s2", name: "Beta University", institutionType: "university" },
+  ];
+  const renderSchool = (props: Record<string, unknown> = {}) => {
+    const onSelect = jest.fn();
+    const ui = render(<LiveAdmissionSearchField label="Your university" value="" onSelect={onSelect} placeholder="Search your university" kind="school" institutionType="university" {...props} />);
+    return { ui, onSelect };
+  };
+  const key = (node: any, name: string) => {
+    const preventDefault = jest.fn();
+    fireEvent(node, "keyPress", { nativeEvent: { key: name }, preventDefault });
+    return preventDefault;
+  };
+  const search = async (ui: any, text = "alp") => {
+    fireEvent.changeText(ui.getByLabelText("Your university"), text);
+    await waitFor(() => expect(ui.getAllByRole("option").length).toBeGreaterThan(0));
+  };
+
+  beforeEach(() => {
+    mockSearchAdmissionSchools.mockReset();
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", data: schools, meta: {} });
+    mockSearchJambProgrammes.mockReset();
+    jest.replaceProperty(Platform, "OS", "web");
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("exposes school suggestions as a labelled listbox of named options and announces the count", async () => {
+    const { ui } = renderSchool();
+    await search(ui);
+    const listbox = ui.getByLabelText("Your university suggestions");
+    expect(listbox.props.role).toBe("listbox");
+    expect(ui.getByRole("option", { name: "Alpha University, Lagos, Lagos, Nigeria" })).toBeTruthy();
+    // No address data: the visible fallback text is part of the name.
+    expect(ui.getByRole("option", { name: "Beta University, Address not listed" })).toBeTruthy();
+    const status = ui.getByText("2 results available");
+    expect(status.props.accessibilityLiveRegion).toBe("polite");
+    expect(status.props["aria-live"]).toBe("polite");
+    const input = ui.getByLabelText("Your university");
+    expect(input.props.role).toBe("combobox");
+    expect(input.props["aria-expanded"]).toBe(true);
+    expect(input.props["aria-controls"]).toBe(listbox.props.nativeID);
+  });
+
+  it("moves aria-activedescendant with the arrow keys and selects the active option with Enter", async () => {
+    const { ui, onSelect } = renderSchool();
+    await search(ui);
+    const input = ui.getByLabelText("Your university");
+    expect(input.props["aria-activedescendant"]).toBeUndefined();
+
+    expect(key(input, "ArrowDown")).toHaveBeenCalled();
+    const first = ui.getByRole("option", { name: /Alpha University/ });
+    expect(input.props["aria-activedescendant"]).toBe(first.props.nativeID);
+    expect(ui.getByRole("option", { name: /Alpha University/, selected: true })).toBeTruthy();
+
+    key(input, "ArrowDown");
+    const second = ui.getByRole("option", { name: /Beta University/ });
+    expect(ui.getByLabelText("Your university").props["aria-activedescendant"]).toBe(second.props.nativeID);
+    key(input, "ArrowDown"); // wraps
+    expect(ui.getByLabelText("Your university").props["aria-activedescendant"]).toBe(first.props.nativeID);
+    key(input, "ArrowUp"); // wraps back
+    expect(ui.getByLabelText("Your university").props["aria-activedescendant"]).toBe(second.props.nativeID);
+
+    expect(key(input, "Enter")).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "s2", name: "Beta University" }));
+    await waitFor(() => expect(ui.queryAllByRole("option")).toHaveLength(0));
+  });
+
+  it("leaves Enter alone until an option is active and closes the list on Escape", async () => {
+    const { ui, onSelect } = renderSchool();
+    await search(ui);
+    const input = ui.getByLabelText("Your university");
+    onSelect.mockClear();
+    expect(key(input, "Enter")).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    key(input, "Escape");
+    await waitFor(() => expect(ui.queryAllByRole("option")).toHaveLength(0));
+    expect(ui.getByLabelText("Your university").props["aria-expanded"]).toBe(false);
+  });
+
+  it("selects an option on press and with Space", async () => {
+    const { ui, onSelect } = renderSchool();
+    await search(ui);
+    const preventDefault = jest.fn();
+    fireEvent(ui.getByRole("option", { name: /Alpha University/ }), "keyDown", { key: " ", preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "s1" }));
+  });
+
+  it("announces no results and search errors in the polite region", async () => {
+    mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
+    const { ui } = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your university"), "zzz");
+    await waitFor(() => expect(ui.getByText(/^No results\. We could not find this institution/)).toBeTruthy());
+
+    mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "unavailable", data: null, meta: { notice: "Search is down." } });
+    fireEvent.changeText(ui.getByLabelText("Your university"), "yyy");
+    await waitFor(() => expect(ui.getAllByText("Search is down.").length).toBeGreaterThan(0));
+    expect(ui.getAllByText("Search is down.").some((n) => n.props["aria-live"] === "polite")).toBe(true);
+  });
+
+  it("gives each programme choice button its own name and announces the count", async () => {
+    mockSearchJambProgrammes.mockResolvedValue({
+      status: "real",
+      data: [{ id: "a", jambName: "Nursing Science" }, { id: "b", jambName: "Community Nursing" }],
+      meta: {},
+    });
+    const onSelect = jest.fn();
+    const ui = render(<LiveAdmissionSearchField label="Programme" value="" onSelect={onSelect} placeholder="Search" kind="programme" />);
+    fireEvent.changeText(ui.getByLabelText("Programme"), "nursing");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Choose Community Nursing" })).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Choose Nursing Science" })).toBeTruthy();
+    expect(ui.getByText("2 results available").props["aria-live"]).toBe("polite");
+    // Buttons inside rows: no listbox/option roles and no combobox on this input.
+    expect(ui.queryAllByRole("option")).toHaveLength(0);
+    expect(ui.getByLabelText("Programme").props.role).toBeUndefined();
+    fireEvent.press(ui.getByRole("button", { name: "Choose Community Nursing" }));
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "b" }));
   });
 });

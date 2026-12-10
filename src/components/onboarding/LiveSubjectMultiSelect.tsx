@@ -15,6 +15,7 @@ import {
   subjectStreamLabels,
 } from "@/lib/subjectCatalogOrdering";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { LiveStatus, SpacePressable, a11yState } from "./a11y";
 import { SearchField } from "./primitives";
 
 /** Maximum O-level subjects accepted by the early programme matcher. */
@@ -107,6 +108,18 @@ export function LiveSubjectMultiSelect({
       : `${selected.length}/${maxSelected}`;
 
   const overLimit = selected.length > maxSelected;
+  const shownSubjects = streamScoped && stream ? inStreamSubjects : visibleSubjects;
+  const trimmedQuery = query.trim();
+  // Polite announcements. A limit notice replaces the running count so the
+  // learner hears why the last choice did not register.
+  const selectionStatus =
+    selectionNotice ?? `${selected.length} of ${maxSelected} subjects selected`;
+  const resultsStatus =
+    showSearch && trimmedQuery.length > 0 && !loading
+      ? shownSubjects.length === 0
+        ? `No subjects match ${trimmedQuery}`
+        : `${shownSubjects.length} ${shownSubjects.length === 1 ? "subject matches" : "subjects match"} ${trimmedQuery}`
+      : "";
 
   useEffect(() => {
     if (!fixedSubjects.length) return;
@@ -203,6 +216,8 @@ export function LiveSubjectMultiSelect({
 
   return (
     <View style={{ gap: Spacing.sm }}>
+      <LiveStatus message={selectionStatus} />
+      <LiveStatus message={resultsStatus} />
       {showSearch ? (
         <SearchField
           label={`${label} (${countLabel})`}
@@ -232,7 +247,7 @@ export function LiveSubjectMultiSelect({
       {streamScoped && stream ? (
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityState={{ expanded: showOutsideStream }}
+          {...a11yState({ expanded: showOutsideStream })}
           onPress={() => setShowOutsideStream((current) => !current)}
           style={[styles.outsideToggle, { borderColor: colors.borderRole.subtle }]}
         >
@@ -246,13 +261,23 @@ export function LiveSubjectMultiSelect({
           tag row is kept only where it adds information: search can hide a chosen
           subject from the grid, and core / outside-stream subjects carry labels. */}
       {selected.length && (showSearch || fixedSet.size > 0 || (streamScoped && stream)) ? (
-        <View style={styles.wrap}>
+        <View
+          role="group"
+          accessibilityLabel="Selected subjects"
+          style={styles.wrap}
+        >
           {selected.map((subject) => (
-            <TouchableOpacity
+            <SpacePressable
               key={subject}
-              activeOpacity={0.75}
+              pressedOpacity={0.75}
               onPress={() => toggle(subject)}
               disabled={fixedSet.has(subject.toLowerCase())}
+              accessibilityRole="button"
+              accessibilityLabel={
+                fixedSet.has(subject.toLowerCase())
+                  ? `${subject}, core subject`
+                  : `Remove ${subject}`
+              }
               style={[
                 styles.selectedChip,
                 {
@@ -281,7 +306,7 @@ export function LiveSubjectMultiSelect({
               {streamScoped && stream && !fixedSet.has(subject.toLowerCase()) && isOutsideCurrentStream(subject) ? (
                   <Text style={[styles.outsideLabel, { color: colors.textRole.inverse }]}>Outside your stream</Text>
               ) : null}
-            </TouchableOpacity>
+            </SpacePressable>
           ))}
         </View>
       ) : null}
@@ -289,18 +314,31 @@ export function LiveSubjectMultiSelect({
       {loading ? <ActivityIndicator size="small" color={Brand.primary} /> : null}
 
       {streamScoped && stream ? <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Subjects in {streamLabel(stream)}</Text> : null}
-      <View style={styles.wrap}>
-        {(streamScoped && stream ? inStreamSubjects : visibleSubjects).map((subject) => {
+      <View
+        role="group"
+        accessibilityLabel={streamScoped && stream ? `Subjects in ${streamLabel(stream)}` : `${label} options`}
+        style={styles.wrap}
+      >
+        {shownSubjects.map((subject) => {
           const active = selected.some(
             (s) => s.toLowerCase() === subject.name.toLowerCase(),
           );
           const categoryLabel = subjectCategoryLabel(subject.category);
           const streamLabels = subjectStreamLabels(subject.streamTags);
           return (
-            <TouchableOpacity
+            <SpacePressable
               key={subject.id}
-              activeOpacity={0.8}
               onPress={() => toggle(subject.name)}
+              accessibilityRole="checkbox"
+              accessibilityLabel={
+                fixedSet.has(subject.name.toLowerCase())
+                  ? `${subject.name}, core subject`
+                  : subject.name
+              }
+              {...a11yState({
+                checked: active,
+                disabled: fixedSet.has(subject.name.toLowerCase()) || undefined,
+              })}
               style={[
                 styles.option,
                 {
@@ -329,7 +367,7 @@ export function LiveSubjectMultiSelect({
                   {streamLabels.length ? `Stream tags: ${streamLabels.join(", ")}` : ""}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </SpacePressable>
           );
         })}
         {!loading && showSearch && query.trim().length >= 2 && filteredSubjects.length === 0 ? (
@@ -342,18 +380,20 @@ export function LiveSubjectMultiSelect({
       {streamScoped && stream && showOutsideStream ? (
         <>
           <Text style={[styles.listHeading, { color: colors.textRole.secondary }]}>Outside your stream</Text>
-          <View style={styles.wrap}>
+          <View role="group" accessibilityLabel="Subjects outside your stream" style={styles.wrap}>
             {outsideStreamSubjects.map((subject) => {
               const active = selected.some((s) => s.toLowerCase() === subject.name.toLowerCase());
-              return <TouchableOpacity
+              return <SpacePressable
                 key={subject.id}
-                activeOpacity={0.8}
                 onPress={() => toggle(subject.name)}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`${subject.name}, outside your stream`}
+                {...a11yState({ checked: active })}
                 style={[styles.option, { backgroundColor: active ? colors.accentRole.action : colors.surface.raised, borderColor: active ? colors.accentRole.action : colors.borderRole.subtle }]}
               >
                 <Text style={[styles.optionText, { color: active ? colors.textRole.inverse : colors.textRole.primary }]}>{subject.name}</Text>
                 <Text style={[styles.optionMeta, { color: active ? colors.textRole.inverse : colors.textMuted }]}>Outside your stream</Text>
-              </TouchableOpacity>;
+              </SpacePressable>;
             })}
           </View>
         </>

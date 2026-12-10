@@ -9,6 +9,7 @@ import {
 
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { listboxRole, LiveStatus, SpacePressable, a11yState } from "./a11y";
 import { SearchField } from "./primitives";
 
 export type AdmissionSuggestion = {
@@ -64,6 +65,8 @@ export function LiveAdmissionSearchField({
   const [searchNotice, setSearchNotice] = React.useState<string | null>(null);
   const [registering, setRegistering] = React.useState(false);
   const [registerError, setRegisterError] = React.useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
   const onSelectRef = React.useRef(onSelect);
   const selected = Boolean(selectedId && value.trim());
@@ -142,6 +145,40 @@ export function LiveAdmissionSearchField({
     };
   }, [query, kind, institutionType, schoolId, selected]);
 
+  React.useEffect(() => {
+    setActiveIndex(-1);
+  }, [results, open]);
+
+  const choose = (r: AdmissionSuggestion) => {
+    setQuery(r.name);
+    onSelect(r);
+    setOpen(false);
+    setResults([]);
+  };
+
+  // Combobox keyboard model for the school typeahead (web). Focus stays in the
+  // input; arrow keys move aria-activedescendant through the options.
+  const onInputKeyPress = (event: any) => {
+    if (kind !== "school") return;
+    const key = event?.nativeEvent?.key;
+    const listOpen = open && results.length > 0;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      if (!results.length) return;
+      event.preventDefault?.();
+      setOpen(true);
+      setActiveIndex((current) => {
+        if (key === "ArrowDown") return current + 1 >= results.length ? 0 : current + 1;
+        return current <= 0 ? results.length - 1 : current - 1;
+      });
+    } else if (key === "Enter" && listOpen && activeIndex >= 0 && results[activeIndex]) {
+      event.preventDefault?.();
+      choose(results[activeIndex]);
+    } else if (key === "Escape" && listOpen) {
+      event.preventDefault?.();
+      setOpen(false);
+    }
+  };
+
   const registerTypedInstitution = async () => {
     const name = query.trim();
     if (!name || !institutionType || registering) return;
@@ -164,8 +201,35 @@ export function LiveAdmissionSearchField({
     setRegisterError(state.meta?.notice ?? "We could not add that institution right now.");
   };
 
+  const searchedLongEnough = query.trim().length >= 2;
+  const showResults = open && results.length > 0;
+  const showError = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "unavailable";
+  const showEmpty = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "real";
+  const errorMessage =
+    kind === "programme"
+      ? "Could not load programmes. Try again."
+      : searchNotice ?? "We could not check this right now. Please try again.";
+  const emptyMessage =
+    kind === "programme"
+      ? "No programme with that name is listed for this university yet. Try another name."
+      : allowRegister
+        ? "We could not find this institution yet. Add its name so other people can select it later."
+        : "We could not find this institution. Choose one from the results above.";
+  // One polite announcement for the results area: count, no results, or error.
+  const statusMessage = loading || selected
+    ? ""
+    : showResults
+      ? `${results.length} ${results.length === 1 ? "result" : "results"} available`
+      : showError
+        ? errorMessage
+        : showEmpty
+          ? registerError ?? `No results. ${emptyMessage}`
+          : "";
+  const isSchoolCombobox = kind === "school";
+
   return (
     <View style={{ gap: 6 }}>
+      <LiveStatus message={statusMessage} />
       {selected ? (
         <View style={[styles.selectedField, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
           <View style={styles.selectedCopy}>
@@ -197,6 +261,16 @@ export function LiveAdmissionSearchField({
             onSelect({ id: "", name: v });
           }}
           placeholder={placeholder}
+          onKeyPress={onInputKeyPress}
+          combobox={
+            isSchoolCombobox
+              ? {
+                  expanded: showResults,
+                  listId,
+                  activeId: showResults && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined,
+                }
+              : undefined
+          }
         />
       )}
       {helperText ? (
@@ -204,9 +278,12 @@ export function LiveAdmissionSearchField({
           {helperText}
         </Text>
       ) : null}
-      {loading ? <ActivityIndicator size="small" color={Brand.primary} /> : null}
-      {open && results.length ? (
+      {loading ? <ActivityIndicator size="small" color={Brand.primary} accessibilityLabel="Searching" /> : null}
+      {showResults ? (
         <View
+          nativeID={listId}
+          role={isSchoolCombobox ? listboxRole() : "group"}
+          accessibilityLabel={`${label} suggestions`}
           style={[
             styles.suggestions,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -219,7 +296,7 @@ export function LiveAdmissionSearchField({
               </Text>
             </View>
           ) : null}
-          {results.map((r) => kind === "programme" ? (
+          {results.map((r, index) => kind === "programme" ? (
             <View key={r.id} style={styles.suggestion}>
               <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
               <Text numberOfLines={2} style={[styles.suggestionMeta, { color: colors.textMuted }]}>
@@ -227,6 +304,7 @@ export function LiveAdmissionSearchField({
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={`Choose ${r.name}`}
                 onPress={() => {
                   programmeQueryBeforeSelection.current = query.trim();
                   setQuery(r.name);
@@ -240,16 +318,15 @@ export function LiveAdmissionSearchField({
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity
+            <SpacePressable
               key={r.id}
-              activeOpacity={0.7}
-              onPress={() => {
-                setQuery(r.name);
-                onSelect(r);
-                setOpen(false);
-                setResults([]);
-              }}
-              style={styles.suggestion}
+              nativeID={`${listId}-option-${index}`}
+              pressedOpacity={0.7}
+              role="option"
+              accessibilityLabel={[r.name, [r.address, r.city, r.state, r.country].filter(Boolean).join(", ") || "Address not listed"].join(", ")}
+              {...a11yState({ selected: index === activeIndex })}
+              onPress={() => choose(r)}
+              style={[styles.suggestion, index === activeIndex ? { backgroundColor: colors.surface.subtle } : null]}
             >
               <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
               {kind === "school" ? (
@@ -257,31 +334,30 @@ export function LiveAdmissionSearchField({
                   {[r.address, r.city, r.state, r.country].filter(Boolean).join(", ") || "Address not listed"}
                 </Text>
               ) : null}
-            </TouchableOpacity>
+            </SpacePressable>
           ))}
         </View>
       ) : null}
-      {open && !loading && query.trim().length >= 2 && results.length === 0 && searchStatus === "unavailable" ? (
+      {showError ? (
         <View
           style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}
         >
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-          {kind === "programme" ? "Could not load programmes. Try again." : searchNotice ?? "We could not check this right now. Please try again."}
+            {errorMessage}
           </Text>
         </View>
       ) : null}
-      {open && !loading && query.trim().length >= 2 && results.length === 0 && searchStatus === "real" ? (
+      {showEmpty ? (
         <View style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-            {kind === "programme"
-              ? "No programme with that name is listed for this university yet. Try another name."
-              : allowRegister
-                ? "We could not find this institution yet. Add its name so other people can select it later."
-                : "We could not find this institution. Choose one from the results above."}
+            {emptyMessage}
           </Text>
           {kind === "school" && allowRegister ? (
             <TouchableOpacity
               activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={registering ? "Adding school" : "Add this school"}
+              {...a11yState({ disabled: registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8), busy: registering })}
               disabled={registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8)}
               onPress={registerTypedInstitution}
               style={[styles.registerButton, { backgroundColor: Brand.primary }]}
