@@ -168,9 +168,90 @@ describe("LiveAdmissionSearchField messages and retry", () => {
     await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
     fireEvent.press(ui.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(ui.getByRole("button", { name: "Trying again" })).toBeTruthy());
-    expect(ui.getByRole("button", { name: "Trying again" }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(ui.getByRole("button", { name: "Trying again" }).props.accessibilityState).toEqual(expect.objectContaining({ busy: true }));
     release({ status: "unavailable", data: null, meta: {} });
     await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+  });
+
+  it("offers Add this school only for names the backend accepts (2 or more characters)", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ui = renderSchool({ allowRegister: true });
+    fireEvent.changeText(ui.getByLabelText("Your school"), "z");
+    await waitFor(() => expect(ui.getAllByText("We could not find this school. Check the spelling or try a shorter name.").length).toBeGreaterThan(0));
+    expect(ui.queryByRole("button", { name: "Add this school" })).toBeNull();
+    expect(ui.queryByText(/Add its name/)).toBeNull();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "zz");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Add this school" })).toBeTruthy());
+    expect(ui.getAllByText(/We could not find this school yet\. Add its name/).length).toBeGreaterThan(0);
+    // Whitespace does not count towards the length.
+    fireEvent.changeText(ui.getByLabelText("Your school"), "z  ");
+    await waitFor(() => expect(ui.queryByRole("button", { name: "Add this school" })).toBeNull());
+  });
+
+  it.each([
+    ["tutorial_centre", "tutorial centre", "tutorial centres"],
+    ["jamb_cafe", "CBT centre", "CBT centres"],
+  ])("names a %s as a %s in the miss and failure messages", async (type, noun, plural) => {
+    mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
+    const ui = renderSchool({ institutionType: type });
+    fireEvent.changeText(ui.getByLabelText("Your school"), "zz");
+    await waitFor(() => expect(ui.getAllByText(`We could not find this ${noun}. Check the spelling or try a shorter name.`).length).toBeGreaterThan(0));
+    mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} });
+    fireEvent.changeText(ui.getByLabelText("Your school"), "zzy");
+    await waitFor(() => expect(ui.getAllByText(`We could not search ${plural} right now.`).length).toBeGreaterThan(0));
+    expect(mockSearchAdmissionSchools).toHaveBeenLastCalledWith("zzy", type);
+  });
+
+  it("announces the retry politely without repeating the query, and ignores presses while it runs", async () => {
+    let release: (v: unknown) => void = () => {};
+    mockSearchAdmissionSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "secretname");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+    fireEvent.press(ui.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(ui.getByRole("button", { name: "Trying again" })).toBeTruthy());
+    await waitFor(() => expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(2));
+    const live = ui.getAllByText("Trying again.").find((n) => n.props["aria-live"] === "polite");
+    expect(live).toBeTruthy();
+    expect(JSON.stringify(live!.props.children)).not.toMatch(/secretname/);
+    // Not natively disabled (that would drop keyboard focus), and presses are ignored.
+    expect(ui.getByRole("button", { name: "Trying again" }).props.disabled).not.toBe(true);
+    fireEvent.press(ui.getByRole("button", { name: "Trying again" }));
+    fireEvent.press(ui.getByRole("button", { name: "Trying again" }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(2);
+    release({ status: "unavailable", data: null, meta: {} });
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+  });
+
+  it("drops the retry state when the query changes", async () => {
+    mockSearchAdmissionSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "alp");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+    fireEvent.press(ui.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(ui.getByRole("button", { name: "Trying again" })).toBeTruthy());
+    await waitFor(() => expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(2));
+    fireEvent.changeText(ui.getByLabelText("Your school"), "alph");
+    await waitFor(() => expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(3));
+    expect(ui.queryByRole("button", { name: "Trying again" })).toBeNull();
+    expect(ui.queryByText("Trying again.")).toBeNull();
+  });
+
+  it("hides the visible Searching text from assistive technology (the spinner carries the name)", async () => {
+    mockSearchAdmissionSchools.mockReturnValue(new Promise(() => {}));
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "alp");
+    const hidden = { includeHiddenElements: true };
+    await waitFor(() => expect(ui.getByText("Searching…", hidden)).toBeTruthy());
+    expect(ui.queryByText("Searching…")).toBeNull();
+    expect(ui.getByText("Searching…", hidden).props["aria-hidden"]).toBe(true);
+    expect(ui.getByText("Searching…", hidden).props.importantForAccessibility).toBe("no");
   });
 
   it("words the programme messages by where the programmes come from", async () => {
@@ -340,6 +421,26 @@ describe("LiveAdmissionSearchField on native", () => {
       expect("tabIndex" in option.props).toBe(false);
       expect(option.props.tabIndex).toBeUndefined();
       expect(option.props.focusable).not.toBe(false);
+    }
+  });
+
+  it.each(["android", "ios"] as const)("never calls scrollIntoView on %s, even where a document-like global exists", async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const scrollIntoView = jest.fn();
+    const getElementById = jest.fn(() => ({ scrollIntoView, firstElementChild: { scrollIntoView } }));
+    (global as any).document = { getElementById };
+    try {
+      mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "real", data: schools, meta: {} });
+      const ui = render(<LiveAdmissionSearchField label="Your university" value="" onSelect={jest.fn()} placeholder="Search your university" kind="school" institutionType="university" />);
+      fireEvent.changeText(ui.getByLabelText("Your university"), "alp");
+      await waitFor(() => expect(ui.getAllByRole("option")).toHaveLength(2));
+      mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} });
+      fireEvent.changeText(ui.getByLabelText("Your university"), "alpx");
+      await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+      expect(getElementById).not.toHaveBeenCalled();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      delete (global as any).document;
     }
   });
 

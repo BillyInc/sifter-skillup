@@ -83,6 +83,9 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
   );
 });
 
+/** Shortest institution name /schools/register accepts. */
+const MIN_REGISTER_NAME_LENGTH = 2;
+
 function programmeSearchTerm(value: string): string {
   return value.trim().replace(/^(?:I\s+want\s+to\s+study|I\s+want\s+to\s+do|I\s+am\s+considering)\s+/i, "").trim();
 }
@@ -140,6 +143,10 @@ export function LiveAdmissionSearchField({
   // Bumped by "Try again" so the same query is searched again after a failure.
   const [retryCount, setRetryCount] = React.useState(0);
   const [retrying, setRetrying] = React.useState(false);
+  // Set when the learner presses Try again, so focus can be put back once the
+  // retry settles (web; see the effect below).
+  const retryFocusRequest = React.useRef(false);
+  const rootRef = React.useRef<any>(null);
   const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
   const searchTerm = kind === "programme" ? programmeSearchTerm(query) : query.trim();
@@ -158,6 +165,13 @@ export function LiveAdmissionSearchField({
   React.useEffect(() => {
     setQuery(value);
   }, [value]);
+
+  // A different query is a different search: a retry in flight for the old one
+  // must not leave the new one looking busy.
+  React.useEffect(() => {
+    setRetrying(false);
+    retryFocusRequest.current = false;
+  }, [searchTerm]);
 
   React.useEffect(() => {
     const q = searchTerm;
@@ -283,7 +297,8 @@ export function LiveAdmissionSearchField({
 
   const registerTypedInstitution = async () => {
     const name = query.trim();
-    if (!name || !institutionType || registering) return;
+    // The backend rejects names under 2 characters.
+    if (name.length < MIN_REGISTER_NAME_LENGTH || !institutionType || registering) return;
     if (registerAddressRequired && (registerAddress ?? "").trim().length < 8) {
       setRegisterError("Enter the full organisation address before adding it.");
       return;
@@ -323,14 +338,18 @@ export function LiveAdmissionSearchField({
       ? schoolId
         ? "No programme with that name is listed for this university yet. Try another name."
         : "No JAMB programme matches that name. Try a shorter or different name."
-      : allowRegister
+      : allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH
         ? `We could not find this ${noun} yet. Add its name so other people can select it later.`
         : `We could not find this ${noun}. Check the spelling or try a shorter name.`;
   // One polite announcement for the results area: count, no results, or error
   // (silent while a search is in flight).
-  const statusMessage = loading || selected
+  const statusMessage = selected
     ? ""
-    : showResults
+    : retrying
+      ? "Trying again."
+      : loading
+        ? ""
+        : showResults
       ? `${results.length} ${results.length === 1 ? "result" : "results"} available`
       : showError
         ? `${errorMessage} Try again.`
@@ -338,6 +357,20 @@ export function LiveAdmissionSearchField({
           ? registerError ?? `No results. ${emptyMessage}`
           : "";
   const statusPanelId = `${listId}-status`;
+  const canRegister = kind === "school" && allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH;
+
+  // The Try again button disappears when the retry succeeds, which would drop
+  // keyboard focus to the page. Put it in the search input instead (web). When
+  // the retry fails again the same button is still mounted and keeps focus.
+  React.useEffect(() => {
+    if (retrying || !retryFocusRequest.current) return;
+    retryFocusRequest.current = false;
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (showError) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    rootRef.current?.querySelector?.("input")?.focus?.();
+  }, [retrying, showError]);
 
   // Typing on a phone leaves the results below the fold, so the field seems to
   // do nothing. Bring what appeared into view (web only; "nearest" moves nothing
@@ -355,7 +388,7 @@ export function LiveAdmissionSearchField({
   const isSchoolCombobox = kind === "school";
 
   return (
-    <View style={{ gap: 6 }}>
+    <View ref={rootRef} style={{ gap: 6 }}>
       <LiveStatus message={statusMessage} />
       {selected ? (
         <View style={[styles.selectedField, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
@@ -481,9 +514,13 @@ export function LiveAdmissionSearchField({
             activeOpacity={0.75}
             accessibilityRole="button"
             accessibilityLabel={retrying ? "Trying again" : "Try again"}
-            {...a11yState({ disabled: retrying, busy: retrying })}
-            disabled={retrying}
+            // Busy, not disabled: react-native-web turns disabled (and aria-disabled)
+            // into a native `disabled` button, which drops keyboard focus to the
+            // page. It stays focusable and ignores presses while busy.
+            {...a11yState({ busy: retrying })}
             onPress={() => {
+              if (retrying) return;
+              retryFocusRequest.current = true;
               setRetrying(true);
               setRetryCount((n) => n + 1);
             }}
@@ -498,7 +535,7 @@ export function LiveAdmissionSearchField({
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
             {emptyMessage}
           </Text>
-          {kind === "school" && allowRegister ? (
+          {canRegister ? (
             <TouchableOpacity
               activeOpacity={0.75}
               accessibilityRole="button"

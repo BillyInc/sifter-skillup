@@ -419,6 +419,98 @@ describe("focus after a learner's own selection (web)", () => {
   });
 });
 
+describe("Try again keeps keyboard focus (web)", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+  const tryAgain = (c: ParentNode) =>
+    qa(c, '[role="button"]').find((b) => /^Try(ing)? again$/.test(b.getAttribute("aria-label") ?? ""))!;
+  const focused = () => document.activeElement as HTMLElement | null;
+
+  it("stays on the button while the retry runs and when it fails again, and is never natively disabled", async () => {
+    let release: (v: unknown) => void = () => {};
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    expect(focused()).toBe(button);
+    click(button);
+    await flush(10);
+    // Same element, busy but focusable and focused, announced politely.
+    const busy = tryAgain(m.container);
+    expect(busy).toBe(button);
+    expect(busy.getAttribute("aria-label")).toBe("Trying again");
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect(busy.hasAttribute("disabled")).toBe(false);
+    expect((busy as HTMLButtonElement).disabled).toBe(false);
+    expect(busy.tabIndex).toBeGreaterThanOrEqual(0);
+    expect(focused()).toBe(button);
+    expect(ctx.status().textContent).toBe("Trying again.");
+    release({ status: "unavailable", data: null, meta: {} });
+    await flush(250);
+    expect(tryAgain(m.container)).toBe(button);
+    expect(button.getAttribute("aria-label")).toBe("Try again");
+    expect(focused()).toBe(button);
+    expect(ctx.status().textContent).toBe("We could not search universities right now. Try again.");
+  });
+
+  it("moves focus to the search input when the retry succeeds and the button goes away", async () => {
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: schools(3), meta: {} });
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    click(button);
+    await flush(250);
+    expect(ctx.options()).toHaveLength(3);
+    expect(tryAgain(m.container)).toBeUndefined();
+    expect(focused()).toBe(ctx.input());
+    expect(ctx.status().textContent).toBe("3 results available");
+  });
+
+  it("does not take focus from the learner when a retry settles elsewhere", async () => {
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: schools(3), meta: {} });
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    click(button);
+    act(() => outside.focus());
+    await flush(250);
+    expect(focused()).toBe(outside);
+    outside.remove();
+  });
+});
+
+describe("Add this school needs a name of 2 or more characters (web)", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+  const add = (c: ParentNode) => qa(c, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Add this school");
+
+  it("hides Add after a 1-character miss, keeps the explanation, and shows Add from 2 characters", async () => {
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ctx = setup({ allowRegister: true });
+    m = ctx.m;
+    await search(ctx, "z");
+    expect(add(m.container)).toBeUndefined();
+    expect(ctx.status().textContent).toBe("No results. We could not find this university. Check the spelling or try a shorter name.");
+    await search(ctx, "zz");
+    expect(add(m.container)).toBeTruthy();
+    expect(ctx.status().textContent).toMatch(/Add its name/);
+  });
+});
+
 describe("keyboard cue colours and forced-colors fallback", () => {
   let m: Mounted;
   afterEach(() => m?.unmount());
