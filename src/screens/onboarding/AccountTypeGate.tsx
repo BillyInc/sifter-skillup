@@ -132,6 +132,21 @@ export default function AccountTypeGate() {
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
 
+  // The chooser state belongs to the user who made it. When the signed-in user
+  // changes (another tab signed in as someone else, or this one signed out),
+  // the previous user's opened form must not stay on screen: reset to the
+  // chooser during render, before the next user's first commit. A user arriving
+  // where nobody was signed in keeps what was chosen.
+  const [stateOwner, setStateOwner] = useState<string | undefined>(user?.id);
+  if (stateOwner !== user?.id) {
+    setStateOwner(user?.id);
+    if (stateOwner) {
+      setChoice(null);
+      setFlowChoice(null);
+      setSelectedProfile(null);
+    }
+  }
+
   // Latest values for the click path (no stale closures). Continue never
   // waits on the network. draftSettledRef is true once the mount load for the
   // current user has finished (or there is nothing to load).
@@ -141,9 +156,18 @@ export default function AccountTypeGate() {
   const draftSettledRef = useRef(false);
   const continueLockRef = useRef(false);
 
+  const loadedForRef = useRef<string | undefined>(user?.id);
   useEffect(() => {
     let active = true;
     draftSettledRef.current = false;
+    if (loadedForRef.current !== user?.id) {
+      // A different user: nothing chosen by the previous one carries over.
+      if (loadedForRef.current) {
+        choiceRef.current = null;
+        continueLockRef.current = false;
+      }
+      loadedForRef.current = user?.id;
+    }
     if (params.restart === "1") {
       void clearOnboardingDraft(user?.id);
       choiceRef.current = null;
@@ -224,6 +248,7 @@ export default function AccountTypeGate() {
     const persona = PERSONAS.find((p) => p.type === flowChoice);
     return (
       <OnboardingFlow
+        key={user?.id ?? "anonymous"}
         initialPersona={(persona?.userType ?? flowChoice) as UserType}
         initialProfile={selectedProfile ?? persona?.preset}
         onBackToChoices={backToChoices}

@@ -142,7 +142,7 @@ describe("OnboardingFlow school typeahead draft writes", () => {
     expect(stored("u1").studentProfile.secondarySchoolName).toBe("Ibadan Grammar"); // local copy kept
   });
 
-  it("even without the lifecycle, the first user's flushed write carries the first user's token only", async () => {
+  it("even without the lifecycle, the first user's flushed write is never sent under another token", async () => {
     const view = render(flowFor("u1"));
     await advance(0); await advance(0);
     request().mockClear();
@@ -151,8 +151,11 @@ describe("OnboardingFlow school typeahead draft writes", () => {
     mockAuth.id = "u2";
     view.rerender(flowFor("u2"));
     await advance(SERVER_DRAFT_DEBOUNCE_MS * 2);
+    // The stored token is no longer the one u1's form was opened under: the
+    // flush on unmount is skipped (it used to be re-sent pinned to tok-a), and
+    // u1's local copy is kept for their next session.
     const carrying = puts().filter(([, o]) => String(o.body).includes("Ibadan Grammar"));
-    expect(carrying).toHaveLength(1);
-    expect(carrying[0][1].headers).toEqual({ Authorization: "Bearer tok-a" });
+    expect(carrying).toHaveLength(0);
+    expect(stored("u1").studentProfile.secondarySchoolName).toBe("Ibadan Grammar");
   });
 });

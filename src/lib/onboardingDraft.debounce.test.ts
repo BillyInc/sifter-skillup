@@ -119,11 +119,18 @@ describe("debounced server draft write", () => {
     expect(putBodies().map((b) => b.studentProfile.secondarySchoolName)).toEqual(["One", "Two"]);
   });
 
-  it("the write is pinned to the token current when the learner typed", async () => {
+  it("the write carries the token current when the learner typed", async () => {
+    await type("u1", "Abc");
+    await jest.advanceTimersByTimeAsync(SERVER_DRAFT_DEBOUNCE_MS);
+    expect(puts()[0][1].headers).toEqual({ Authorization: "Bearer tok-a" });
+  });
+
+  it("a write typed under one token is skipped (not re-sent) once another session's token is stored", async () => {
     await type("u1", "Abc");
     mockToken = "tok-b"; // another account signs in before the timer fires
     await jest.advanceTimersByTimeAsync(SERVER_DRAFT_DEBOUNCE_MS);
-    expect(puts()[0][1].headers).toEqual({ Authorization: "Bearer tok-a" });
+    expect(puts()).toHaveLength(0);
+    expect(local("u1").studentProfile.secondarySchoolName).toBe("Abc");
   });
 
   it("a write typed while signed out (no token) is never sent", async () => {
