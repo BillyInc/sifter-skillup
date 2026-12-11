@@ -106,6 +106,51 @@ describe("subject picker on the web DOM", () => {
     expect(seen).toEqual(["2 subjects match"]);
   });
 
+  it("holds the results announcement while a search is in flight and announces once it completes", async () => {
+    m = mount(<Host initial={["Biology"]} />);
+    await flush(250);
+    const results = qa(m.container, '[role="status"]')[1];
+    let release: (v: unknown) => void = () => {};
+    mockGetSubjects.mockReturnValue(new Promise((r) => (release = r)));
+    type(q(m.container, "input") as HTMLInputElement, "phy");
+    // Past the debounce and past the announce delay, request still pending.
+    await flush(RESULTS_ANNOUNCE_DELAY_MS + 300);
+    expect(results.textContent).toBe("");
+    release({ status: "real", data: catalogue, meta: {} });
+    await flush(RESULTS_ANNOUNCE_DELAY_MS + 300);
+    expect(results.textContent).toBe("3 subjects match");
+  });
+
+  describe("the limit notice and the running count", () => {
+    const six = ["English Language", "Mathematics", "Biology", "Chemistry", "Physics", "Physical Education"];
+    const status = (c: ParentNode) => qa(c, '[role="status"]')[0];
+    const warning = (c: ParentNode) => qa(c, "div").find((n) => /^You can choose up to 6 subjects here/.test(n.textContent ?? "") && n.children.length === 0);
+
+    it("replaces the count with the limit message at the cap, then announces the count and clears the warning when a subject is removed", async () => {
+      m = mount(<Host initial={six} />);
+      await flush(250);
+      expect(status(m.container).textContent).toBe("6 of 6 subjects selected");
+      expect(warning(m.container)).toBeUndefined();
+      click(qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Geography")!);
+      expect(status(m.container).textContent).toBe("You can choose up to 6 subjects here. Remove one before adding another.");
+      expect(warning(m.container)).toBeTruthy();
+      click(byLabel(m.container, "Remove Physics"));
+      expect(status(m.container).textContent).toBe("5 of 6 subjects selected");
+      expect(warning(m.container)).toBeUndefined();
+      expect(m.container.textContent).not.toMatch(/Remove one before adding another/);
+    });
+
+    it("also clears the limit notice when a subject is unchecked in the grid", async () => {
+      m = mount(<Host initial={six} />);
+      await flush(250);
+      click(qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Geography")!);
+      expect(warning(m.container)).toBeTruthy();
+      click(qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Biology")!);
+      expect(status(m.container).textContent).toBe("5 of 6 subjects selected");
+      expect(warning(m.container)).toBeUndefined();
+    });
+  });
+
   describe("removing a chip with the keyboard", () => {
     const remove = (name: string) => {
       const chip = byLabel(m.container, `Remove ${name}`);

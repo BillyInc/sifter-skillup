@@ -222,3 +222,36 @@ describe("LiveSubjectMultiSelect accessibility", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe("LiveSubjectMultiSelect tab stops", () => {
+  beforeEach(() => {
+    mockGetSubjects.mockReset();
+    mockGetSubjects.mockResolvedValue({ status: "real", data: catalogue, meta: {} });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  // tabIndex maps to `focusable` on native; keep it web-only everywhere.
+  const tabIndexes = (node: any, found: unknown[] = []): unknown[] => {
+    if (!node || typeof node !== "object") return found;
+    if (node.props && "tabIndex" in node.props) found.push(node.props.tabIndex);
+    (node.children ?? []).forEach((child: unknown) => tabIndexes(child, found));
+    return found;
+  };
+  const renderPicker = () =>
+    render(<LiveSubjectMultiSelect label="O-level subjects" value={["Biology"]} onChange={jest.fn()} minSelected={1} maxSelected={6} />);
+
+  it.each(["android", "ios"] as const)("sends no tabIndex to any element on %s", async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const ui = renderPicker();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Remove Biology" })).toBeTruthy();
+    expect(tabIndexes(ui.toJSON())).toEqual([]);
+  });
+
+  it("keeps the two groups out of the Tab order on web (they are only programmatic focus targets)", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const ui = renderPicker();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(tabIndexes(ui.toJSON())).toEqual([-1, -1]);
+  });
+});

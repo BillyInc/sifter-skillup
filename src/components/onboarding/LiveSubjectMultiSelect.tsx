@@ -16,7 +16,7 @@ import {
   subjectStreamLabels,
 } from "@/lib/subjectCatalogOrdering";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import { LiveStatus, SpacePressable, a11yState } from "./a11y";
+import { LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
 /** Quiet period before a changed search-result count is announced. */
@@ -238,6 +238,9 @@ export function LiveSubjectMultiSelect({
       (s) => s.toLowerCase() === subjectName.toLowerCase(),
     );
     if (exists) {
+      // Drop the limit notice so the live region goes back to the running count
+      // (announcing the removal) and the visible warning no longer applies.
+      setSelectionNotice(null);
       onChange(selected.filter((s) => s.toLowerCase() !== subjectName.toLowerCase()));
       return;
     }
@@ -307,7 +310,7 @@ export function LiveSubjectMultiSelect({
           ref={chipGroupRef}
           role="group"
           accessibilityLabel="Selected subjects"
-          {...({ tabIndex: -1 } as object)}
+          {...webNoTabStop()}
           style={styles.wrap}
         >
           {selected.map((subject) => (
@@ -366,7 +369,7 @@ export function LiveSubjectMultiSelect({
         ref={optionsGroupRef}
         role="group"
         accessibilityLabel={streamScoped && stream ? `Subjects in ${streamLabel(stream)}` : `${label} options`}
-        {...({ tabIndex: -1 } as object)}
+        {...webNoTabStop()}
         style={styles.wrap}
       >
         {shownSubjects.map((subject) => {

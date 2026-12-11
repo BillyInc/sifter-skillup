@@ -10,9 +10,9 @@ import React from "react";
 jest.mock("react-native", () => jest.requireActual("react-native-web"));
 jest.mock("../careerIntelligence/ComingSoon", () => ({ LockedPill: () => null }));
 
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { OptionCard, SearchField } from "./primitives";
-import { LiveStatus, SpacePressable, a11yState } from "./a11y";
+import { LiveStatus, SpacePressable, a11yState, listboxRole, visuallyHiddenStyle, webNoTabStop } from "./a11y";
 import { key, mount, q } from "./domTestHarness";
 
 describe("a11yState web mirrors", () => {
@@ -163,5 +163,19 @@ describe("SearchField combobox attributes on web", () => {
     expect(input.hasAttribute("role")).toBe(false);
     expect(input.getAttribute("aria-label")).toBe("School");
     m.unmount();
+  });
+});
+
+describe("web-only helpers on the web platform", () => {
+  it("webNoTabStop removes the element from the Tab order", () => {
+    expect(webNoTabStop()).toEqual({ tabIndex: -1 });
+    const m = mount(<View nativeID="v" role="group" {...webNoTabStop()} />);
+    expect(q(m.container, "#v")!.getAttribute("tabindex")).toBe("-1");
+    m.unmount();
+  });
+
+  it("listboxRole is the real listbox role and the hidden status style keeps web opacity 0", () => {
+    expect(listboxRole()).toBe("listbox");
+    expect(StyleSheet.flatten(visuallyHiddenStyle())).toMatchObject({ opacity: 0, width: 1, height: 1 });
   });
 });

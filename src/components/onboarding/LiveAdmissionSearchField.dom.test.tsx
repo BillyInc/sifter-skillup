@@ -5,7 +5,7 @@
  * typeahead: the combobox ARIA wiring, active-option cue and scrolling, the
  * index reset, announcements and the cost of moving the active option.
  */
-import React from "react";
+import React, { act } from "react";
 
 let mockTextRenders = 0;
 jest.mock("react-native", () => {
@@ -32,7 +32,55 @@ jest.mock("@/lib/careerData", () => ({
 }));
 
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
+import { useTheme } from "@/theme";
 import { click, flush, key, mount, q, qa, type, type Mounted } from "./domTestHarness";
+
+/** A parent that applies the selection, as OnboardingFlow does. */
+function Controlled({ onSelect, ...rest }: { onSelect?: (item: any) => void } & Record<string, unknown>) {
+  const [value, setValue] = React.useState("");
+  const [selectedId, setSelectedId] = React.useState<string | undefined>();
+  return (
+    <LiveAdmissionSearchField
+      label="Your university"
+      placeholder="Search your university"
+      kind="school"
+      institutionType="university"
+      value={value}
+      selectedId={selectedId}
+      onSelect={(item: any) => {
+        onSelect?.(item);
+        setValue(item.name);
+        setSelectedId(item.id || undefined);
+      }}
+      {...rest}
+    />
+  );
+}
+const changeButton = (c: ParentNode, label = "Change your university") =>
+  qa(c, "[aria-label]").find((n) => n.getAttribute("aria-label") === label);
+
+function hex(color: string): [number, number, number] {
+  const m = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!m) throw new Error(`expected a 6-digit hex token, got ${color}`);
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgb(css: string): [number, number, number] {
+  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(css);
+  if (!m) throw new Error(`expected rgb(), got ${css}`);
+  return [+m[1], +m[2], +m[3]];
+}
+const luminance = ([r, g, b]: [number, number, number]) => {
+  const f = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const contrast = (a: [number, number, number], b: [number, number, number]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const schools = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `s${i}`, name: `School ${i}`, institutionType: "university", city: "Teststad" }));
@@ -253,5 +301,176 @@ describe("programme suggestions on the web DOM", () => {
     expect(buttons).toHaveLength(2);
     expect(buttons.every((b) => b.getAttribute("tabindex") !== "-1")).toBe(true);
     ctx.m.unmount();
+  });
+});
+
+
+describe("focus after a learner's own selection (web)", () => {
+  let m: Mounted;
+  afterEach(() => {
+    jest.restoreAllMocks();
+    m?.unmount();
+  });
+  const focused = () => document.activeElement as HTMLElement | null;
+
+  it("moves focus to the Change button after Enter selects the active option", async () => {
+    m = mount(<Controlled />);
+    const input = q(m.container, "input") as HTMLInputElement;
+    act(() => input.focus());
+    type(input, "sch");
+    await flush(250);
+    key(input, "ArrowDown");
+    key(input, "ArrowDown");
+    key(input, "Enter");
+    await flush(10);
+    expect(q(m.container, "input")).toBeNull(); // the "selected" view replaced the field
+    const change = changeButton(m.container)!;
+    expect(change).toBeTruthy();
+    expect(focused()).toBe(change);
+  });
+
+  it("moves focus to the Change button after a mouse selection", async () => {
+    m = mount(<Controlled />);
+    type(q(m.container, "input") as HTMLInputElement, "sch");
+    await flush(250);
+    click(qa(m.container, '[role="option"]')[3]);
+    await flush(10);
+    expect(focused()).toBe(changeButton(m.container));
+    expect(focused()).not.toBe(document.body);
+  });
+
+  it("moves focus to the Change button after a programme row is chosen", async () => {
+    mockSearchProgrammes.mockResolvedValue({
+      status: "real",
+      data: [{ id: "p1", jambName: "STUB Programme A" }, { id: "p2", jambName: "STUB Programme B" }],
+      meta: {},
+    });
+    m = mount(<Controlled kind="programme" label="Programme" placeholder="Search programmes" institutionType={undefined} />);
+    type(q(m.container, "input") as HTMLInputElement, "stub");
+    await flush(250);
+    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Programme B")!;
+    click(choose);
+    await flush(10);
+    expect(focused()).toBe(changeButton(m.container, "Change programme"));
+  });
+
+  it("moves focus to the Change button after a school is added", async () => {
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    mockRegister.mockResolvedValue({ status: "real", data: { id: "new1", name: "STUB Added School" }, meta: {} });
+    m = mount(<Controlled allowRegister />);
+    type(q(m.container, "input") as HTMLInputElement, "nowhere");
+    await flush(250);
+    const add = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Add this school")!;
+    click(add);
+    await flush(10);
+    expect(focused()).toBe(changeButton(m.container));
+  });
+
+  it("does not take focus when a single programme is auto-selected while the learner is typing", async () => {
+    mockSearchProgrammes.mockResolvedValue({ status: "real", data: [{ id: "only", jambName: "STUB Only Programme" }], meta: {} });
+    m = mount(<Controlled kind="programme" label="Programme" placeholder="Search programmes" institutionType={undefined} />);
+    type(q(m.container, "input") as HTMLInputElement, "stub only");
+    await flush(250);
+    const change = changeButton(m.container, "Change programme");
+    expect(change).toBeTruthy(); // it did auto-select
+    expect(focused()).not.toBe(change);
+  });
+
+  it("does not move focus when the parent never applies the selection, nor on a later selection set by the parent", async () => {
+    const { m: mm, input, onSelect } = setup();
+    m = mm;
+    act(() => input().focus());
+    type(input(), "sch");
+    await flush(250);
+    click(qa(m.container, '[role="option"]')[0]);
+    await flush(10);
+    expect(onSelect).toHaveBeenCalled();
+    expect(changeButton(m.container)).toBeUndefined();
+    // Later the parent applies a selection of its own (e.g. a restored draft)
+    // more than a second after the click: that must not steal focus.
+    const realNow = Date.now();
+    jest.spyOn(Date, "now").mockReturnValue(realNow + 1500);
+    m.rerender(
+      <LiveAdmissionSearchField label="Your university" value="School 0" selectedId="s0" onSelect={onSelect} placeholder="Search your university" kind="school" institutionType="university" />,
+    );
+    await flush(10);
+    const change = changeButton(m.container)!;
+    expect(change).toBeTruthy();
+    expect(focused()).not.toBe(change);
+  });
+});
+
+describe("keyboard cue colours and forced-colors fallback", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+
+  function Probe({ onColors }: { onColors: (c: any) => void }) {
+    onColors(useTheme().colors);
+    return null;
+  }
+
+  it("draws the active-row cue in the action token, at least 3:1 against both the white list and the row tint", async () => {
+    let colors: any;
+    const ctx = setup();
+    m = ctx.m;
+    m.rerender(
+      <>
+        <Probe onColors={(c) => (colors = c)} />
+        <LiveAdmissionSearchField label="Your university" value="" onSelect={ctx.onSelect} placeholder="Search your university" kind="school" institutionType="university" />
+      </>,
+    );
+    type(ctx.input(), "sch");
+    await flush(250);
+    key(ctx.input(), "ArrowDown");
+    const row = ctx.options()[0];
+    const cue = qa(row, '[aria-hidden="true"]')[0];
+    const style = getComputedStyle(cue);
+    const painted = rgb(style.borderLeftColor);
+    expect(painted).toEqual(hex(colors.accentRole.action)); // not the row tint (mutant A3)
+    expect(painted).not.toEqual(hex(colors.surface.subtle));
+    expect(contrast(painted, hex(colors.card))).toBeGreaterThanOrEqual(3);
+    expect(contrast(painted, hex(colors.surface.subtle))).toBeGreaterThanOrEqual(3);
+    // The cue is a 4px border, which Windows High Contrast (forced-colors) still
+    // draws; a background fill would be replaced by the canvas colour.
+    expect(style.borderLeftWidth).toBe("4px");
+    expect(style.borderLeftStyle).toBe("solid");
+  });
+});
+
+describe("result-list lifecycle", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+
+  it("resets the active option when the results are replaced without any typing (prop change re-runs the search)", async () => {
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx);
+    key(ctx.input(), "ArrowDown");
+    key(ctx.input(), "ArrowDown");
+    expect(ctx.input().getAttribute("aria-activedescendant")).toBe(ctx.options()[1].id);
+    mockSearchSchools.mockResolvedValue({ status: "real", data: schools(5), meta: {} });
+    m.rerender(
+      <LiveAdmissionSearchField label="Your university" value="" onSelect={ctx.onSelect} placeholder="Search your university" kind="school" institutionType="polytechnic" />,
+    );
+    await flush(250);
+    expect(ctx.options()).toHaveLength(5);
+    expect(ctx.input().hasAttribute("aria-activedescendant")).toBe(false);
+    expect(ctx.options().every((o) => o.getAttribute("aria-selected") === "false")).toBe(true);
+  });
+
+  it("stays silent while a search is in flight and announces the new count when it completes", async () => {
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx);
+    expect(ctx.status().textContent).toBe("8 results available");
+    let release: (v: unknown) => void = () => {};
+    mockSearchSchools.mockReturnValue(new Promise((r) => (release = r)));
+    type(ctx.input(), "scho");
+    await flush(250); // debounce elapsed, request pending, old list still on screen
+    expect(ctx.options()).toHaveLength(8);
+    expect(ctx.status().textContent).toBe("");
+    release({ status: "real", data: schools(3), meta: {} });
+    await flush(50);
+    expect(ctx.status().textContent).toBe("3 results available");
   });
 });

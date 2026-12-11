@@ -24,6 +24,16 @@ type PressableStyle = StyleProp<ViewStyle>;
  */
 export const listboxRole = () => (Platform.OS === "web" ? "listbox" : "list") as "list";
 
+/**
+ * `tabIndex: -1` takes a control out of the Tab order on web. It must never be
+ * sent on native: React Native maps `tabIndex` onto `focusable` (View.js:
+ * `focusable={tabIndex !== undefined ? !tabIndex : focusable}`), so `-1` makes a
+ * Pressable `focusable={false}` and Android drops its click accessibility
+ * action (TalkBack, Switch Access and hardware keyboards can no longer press it).
+ * Resolved at render so the platform check is not frozen at import time.
+ */
+export const webNoTabStop = (): object | null => (Platform.OS === "web" ? { tabIndex: -1 } : null);
+
 export type A11yState = {
   checked?: boolean;
   selected?: boolean;

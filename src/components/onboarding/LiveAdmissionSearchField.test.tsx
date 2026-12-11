@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 
 const mockSearchJambProgrammes = jest.fn();
@@ -222,3 +222,61 @@ describe("LiveAdmissionSearchField accessibility", () => {
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "b" }));
   });
 });
+
+describe("LiveAdmissionSearchField on native", () => {
+  const schools = [
+    { id: "s1", name: "Alpha University", institutionType: "university" },
+    { id: "s2", name: "Beta University", institutionType: "university" },
+  ];
+  beforeEach(() => {
+    mockSearchAdmissionSchools.mockReset();
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", data: schools, meta: {} });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  // React Native maps `tabIndex` onto `focusable` (View.js), so `tabIndex: -1`
+  // would make an option `focusable={false}` and Android would drop its click
+  // accessibility action (TalkBack, Switch Access, hardware keyboards).
+  it.each(["android", "ios"] as const)("does not send tabIndex to the option rows on %s and keeps them focusable", async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const ui = render(<LiveAdmissionSearchField label="Your university" value="" onSelect={jest.fn()} placeholder="Search your university" kind="school" institutionType="university" />);
+    fireEvent.changeText(ui.getByLabelText("Your university"), "alp");
+    await waitFor(() => expect(ui.getAllByRole("option")).toHaveLength(2));
+    for (const option of ui.getAllByRole("option")) {
+      expect("tabIndex" in option.props).toBe(false);
+      expect(option.props.tabIndex).toBeUndefined();
+      expect(option.props.focusable).not.toBe(false);
+    }
+  });
+
+  it("still sends tabIndex -1 to the option rows on web (arrow-key model, not Tab)", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const ui = render(<LiveAdmissionSearchField label="Your university" value="" onSelect={jest.fn()} placeholder="Search your university" kind="school" institutionType="university" />);
+    fireEvent.changeText(ui.getByLabelText("Your university"), "alp");
+    await waitFor(() => expect(ui.getAllByRole("option")).toHaveLength(2));
+    expect(ui.getAllByRole("option").every((o) => o.props.tabIndex === -1)).toBe(true);
+  });
+
+  it.each(["android", "ios"] as const)("does not call focus() on the Change button after a selection on %s (programmatic focus is web only)", async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const focus = jest.spyOn((View as any).prototype, "focus");
+    function Controlled() {
+      const [value, setValue] = React.useState("");
+      const [selectedId, setSelectedId] = React.useState<string | undefined>();
+      return (
+        <LiveAdmissionSearchField
+          label="Your university" placeholder="Search your university" kind="school" institutionType="university"
+          value={value} selectedId={selectedId}
+          onSelect={(item) => { setValue(item.name); setSelectedId(item.id || undefined); }}
+        />
+      );
+    }
+    const ui = render(<Controlled />);
+    fireEvent.changeText(ui.getByLabelText("Your university"), "alp");
+    await waitFor(() => expect(ui.getAllByRole("option")).toHaveLength(2));
+    fireEvent.press(ui.getAllByRole("option")[0]);
+    await waitFor(() => expect(ui.getByLabelText("Change your university")).toBeTruthy());
+    expect(focus).not.toHaveBeenCalled();
+  });
+});
+

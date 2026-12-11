@@ -10,7 +10,7 @@ import {
 
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import { listboxRole, LiveStatus, SpacePressable, a11yState } from "./a11y";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
 export type AdmissionSuggestion = {
@@ -59,7 +59,7 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
       pressedOpacity={0.7}
       role="option"
       // Options are reached with the arrow keys (aria-activedescendant), not Tab.
-      {...({ tabIndex: -1 } as object)}
+      {...webNoTabStop()}
       accessibilityLabel={[item.name, address || "Address not listed"].join(", ")}
       {...a11yState({ selected: active })}
       onPress={() => onChoose(item)}
@@ -67,10 +67,13 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
     >
       {active ? (
         // Non-text cue (WCAG 1.4.11): the row tint alone is about 1.1:1 on the white list.
+        // It is a 4px left *border*, not a background fill: Windows High Contrast
+        // (forced-colors) replaces background colours but still draws borders, so
+        // the cue stays visible there. Same pixels as a filled bar otherwise.
         <View
           aria-hidden
           importantForAccessibility="no"
-          style={[styles.activeCue, { backgroundColor: activeCue }]}
+          style={[styles.activeCue, { borderLeftColor: activeCue }]}
         />
       ) : null}
       <Text style={[styles.suggestionText, { color: textColor }]}>{item.name}</Text>
@@ -122,6 +125,11 @@ export function LiveAdmissionSearchField({
   const [activeIndex, setActiveIndex] = React.useState(-1);
   const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
+  // A learner's own selection replaces the input with the "selected" view, which
+  // would drop keyboard focus to the page. Remember the request and focus the
+  // Change button once that view is mounted (web; see the effect below).
+  const changeButtonRef = React.useRef<any>(null);
+  const focusChangeRequest = React.useRef<number | null>(null);
   const onSelectRef = React.useRef(onSelect);
   const selected = Boolean(selectedId && value.trim());
 
@@ -199,6 +207,15 @@ export function LiveAdmissionSearchField({
     };
   }, [query, kind, institutionType, schoolId, selected]);
 
+  React.useEffect(() => {
+    const requestedAt = focusChangeRequest.current;
+    if (!selected || requestedAt === null) return;
+    focusChangeRequest.current = null;
+    // Ignore a request the parent never applied (stale after a second).
+    if (Platform.OS !== "web" || Date.now() - requestedAt > 1000) return;
+    changeButtonRef.current?.focus?.();
+  }, [selected]);
+
   // A new result list invalidates the active option. This must not depend on
   // `open`: ArrowDown after Escape sets open and the first index together, and a
   // reset keyed on `open` would undo it.
@@ -214,6 +231,7 @@ export function LiveAdmissionSearchField({
   }, [activeIndex, listId]);
 
   const choose = (r: AdmissionSuggestion) => {
+    focusChangeRequest.current = Date.now();
     setQuery(r.name);
     onSelect(r);
     setOpen(false);
@@ -261,6 +279,7 @@ export function LiveAdmissionSearchField({
     setRegistering(false);
     if (state.status === "real" && state.data) {
       const item = state.data as AdmissionSuggestion;
+      focusChangeRequest.current = Date.now();
       setQuery(item.name);
       setResults([]);
       setOpen(false);
@@ -306,6 +325,7 @@ export function LiveAdmissionSearchField({
             <Text style={[styles.selectedValue, { color: colors.text }]}>{value}</Text>
           </View>
           <TouchableOpacity
+            ref={changeButtonRef}
             accessibilityRole="button"
             accessibilityLabel={`Change ${label.toLowerCase()}`}
             onPress={() => {
@@ -376,6 +396,7 @@ export function LiveAdmissionSearchField({
                 accessibilityRole="button"
                 accessibilityLabel={`Choose ${r.name}`}
                 onPress={() => {
+                  focusChangeRequest.current = Date.now();
                   programmeQueryBeforeSelection.current = query.trim();
                   setQuery(r.name);
                   onSelect(r);
@@ -447,7 +468,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
-  activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, pointerEvents: "none" },
+  activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, borderLeftWidth: 4, pointerEvents: "none" },
   suggestionText: { fontSize: 16, fontWeight: "700" },
   variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
   variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },
