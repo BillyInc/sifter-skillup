@@ -1,0 +1,114 @@
+import React from "react";
+import { Platform } from "react-native";
+import { fireEvent, render, within } from "@testing-library/react-native";
+import { OptionCard, SearchField, SelectField } from "./primitives";
+
+const streams = [
+  { label: "Science", value: "science" },
+  { label: "Commercial", value: "commercial" },
+];
+
+describe("SelectField accessibility", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("is a named button whose name carries the label and current value, with expanded state", () => {
+    const ui = render(<SelectField label="Your subject stream" placeholder="Choose your stream" options={streams} onSelect={jest.fn()} />);
+    const trigger = ui.getByRole("button", { name: "Your subject stream: Choose your stream", expanded: false });
+    fireEvent.press(trigger);
+    expect(ui.getByRole("button", { name: "Your subject stream: Choose your stream", expanded: true })).toBeTruthy();
+  });
+
+  it("uses the selected value in the name and hides the chevron glyph from assistive tech", () => {
+    const ui = render(<SelectField label="Your subject stream" value="science" options={streams} onSelect={jest.fn()} />);
+    const trigger = ui.getByRole("button", { name: "Your subject stream: Science" });
+    const chevron = within(trigger).getByText("v", { includeHiddenElements: true });
+    expect(chevron.props["aria-hidden"]).toBe(true);
+    expect(chevron.props.importantForAccessibility).toBe("no-hide-descendants");
+  });
+
+  it("is not expandable and says why when the options are not available yet", () => {
+    const onSelect = jest.fn();
+    const ui = render(<SelectField label="Faculty" comingSoon options={streams} onSelect={onSelect} />);
+    const trigger = ui.getByRole("button", { name: "Faculty: available once your institution data is added", disabled: true });
+    fireEvent.press(trigger);
+    expect(ui.queryAllByRole("option")).toHaveLength(0);
+  });
+
+  it("lists options as a labelled listbox with selected state and selects one", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const onSelect = jest.fn();
+    const ui = render(<SelectField label="Your subject stream" value="science" options={streams} onSelect={onSelect} />);
+    fireEvent.press(ui.getByRole("button", { name: /Your subject stream/ }));
+    expect(ui.getAllByLabelText("Your subject stream", { includeHiddenElements: true }).some((n) => n.props.role === "listbox")).toBe(true);
+    expect(ui.getByRole("option", { name: "Science", selected: true })).toBeTruthy();
+    expect(ui.getByRole("option", { name: "Commercial", selected: false })).toBeTruthy();
+    fireEvent.press(ui.getByRole("option", { name: "Commercial" }));
+    expect(onSelect).toHaveBeenCalledWith("commercial");
+  });
+
+  it("selects an option with Space on web and closes the list", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const onSelect = jest.fn();
+    const ui = render(<SelectField label="Your subject stream" options={streams} onSelect={onSelect} />);
+    fireEvent.press(ui.getByRole("button", { name: /Your subject stream/ }));
+    const preventDefault = jest.fn();
+    fireEvent(ui.getByRole("option", { name: "Commercial" }), "keyDown", { key: " ", preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledWith("commercial");
+    expect(ui.queryAllByRole("option")).toHaveLength(0);
+  });
+
+  it("names the option search and announces how many options match", () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ label: `Option ${i}`, value: `v${i}` }));
+    const ui = render(<SelectField label="Programme" options={many} onSelect={jest.fn()} />);
+    fireEvent.press(ui.getByRole("button", { name: /Programme/ }));
+    fireEvent.changeText(ui.getByLabelText("Search Programme"), "Option 1");
+    expect(ui.getByText("1 option matches").props["aria-live"]).toBe("polite");
+    fireEvent.changeText(ui.getByLabelText("Search Programme"), "nothing");
+    expect(ui.getAllByText("No matching options").length).toBeGreaterThan(0);
+  });
+});
+
+describe("SearchField accessibility", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("names the input from the visible label, then the placeholder", () => {
+    const ui = render(<SearchField label="Your secondary school" value="" onChangeText={jest.fn()} placeholder="Search or type your school name" />);
+    expect(ui.getByLabelText("Your secondary school")).toBeTruthy();
+    ui.rerender(<SearchField value="" onChangeText={jest.fn()} placeholder="Search or type your school name" />);
+    expect(ui.getByLabelText("Search or type your school name")).toBeTruthy();
+    ui.rerender(<SearchField label="Visible" accessibilityLabel="Override" value="" onChangeText={jest.fn()} />);
+    expect(ui.getByLabelText("Override")).toBeTruthy();
+  });
+
+  it("hides the 'Search' icon word from assistive tech", () => {
+    const ui = render(<SearchField label="School" value="" onChangeText={jest.fn()} />);
+    expect(ui.getByText("Search", { includeHiddenElements: true }).props["aria-hidden"]).toBe(true);
+  });
+
+  it("exposes combobox attributes on web only and forwards key presses", () => {
+    const onKeyPress = jest.fn();
+    const combobox = { expanded: true, listId: "list-1", activeId: "list-1-option-0" };
+    const native = render(<SearchField label="School" value="" onChangeText={jest.fn()} combobox={combobox} />);
+    expect(native.getByLabelText("School").props.role).toBeUndefined();
+    native.unmount();
+
+    jest.replaceProperty(Platform, "OS", "web");
+    const ui = render(<SearchField label="School" value="" onChangeText={jest.fn()} onKeyPress={onKeyPress} combobox={combobox} />);
+    const input = ui.getByLabelText("School");
+    expect(input.props.role).toBe("combobox");
+    expect(input.props["aria-expanded"]).toBe(true);
+    expect(input.props["aria-controls"]).toBe("list-1");
+    expect(input.props["aria-activedescendant"]).toBe("list-1-option-0");
+    expect(input.props["aria-autocomplete"]).toBe("list");
+    fireEvent(input, "keyPress", { nativeEvent: { key: "ArrowDown" } });
+    expect(onKeyPress).toHaveBeenCalled();
+  });
+});
+
+describe("OptionCard", () => {
+  it("reports its radio checked state", () => {
+    const ui = render(<OptionCard icon="A" title="Pick me" selected onPress={jest.fn()} />);
+    expect(ui.getByRole("radio", { name: "Pick me", checked: true })).toBeTruthy();
+  });
+});

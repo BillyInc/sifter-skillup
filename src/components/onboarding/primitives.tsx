@@ -15,10 +15,12 @@ import {
   ScrollView,
   Switch,
   Platform,
+  type TextInputProps,
   type ViewStyle,
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
+import { listboxRole, LiveStatus, SpacePressable, a11yState } from "./a11y";
 
 export interface ChoiceOption {
   label: string;
@@ -98,11 +100,11 @@ export function OptionCard({
   const { colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <SpacePressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: Boolean(selected) }}
+      {...a11yState({ checked: Boolean(selected) })}
       accessibilityLabel={accessibilityLabel ?? title}
-      activeOpacity={0.85}
+      pressedOpacity={0.85}
       onPress={onPress}
       style={[
         styles.optionCard,
@@ -151,7 +153,7 @@ export function OptionCard({
           Selected
         </Text>
       ) : null}
-    </TouchableOpacity>
+    </SpacePressable>
   );
 }
 
@@ -306,6 +308,13 @@ export function SelectField({
       <TouchableOpacity
         activeOpacity={comingSoon ? 1 : 0.85}
         onPress={() => !comingSoon && setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label ? `${label}: ` : ""}${
+          comingSoon
+            ? "available once your institution data is added"
+            : selectedLabel ?? placeholder
+        }`}
+        {...a11yState({ expanded: open, disabled: Boolean(comingSoon) })}
         style={[
           styles.select,
           {
@@ -333,7 +342,14 @@ export function SelectField({
         {comingSoon ? (
           <LockedPill label="Live soon" />
         ) : (
-          <Text style={[styles.chevron, { color: colors.textRole.muted }]}>v</Text>
+          <Text
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[styles.chevron, { color: colors.textRole.muted }]}
+          >
+            v
+          </Text>
         )}
       </TouchableOpacity>
       {hint ? (
@@ -348,9 +364,25 @@ export function SelectField({
         </Text>
       ) : null}
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={close}>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+        // react-native-web renders the modal as role="dialog"; name it. Native
+        // ignores the extra prop.
+        {...({ "aria-label": label ?? "Select" } as object)}
+      >
+        <TouchableOpacity
+          accessible={false}
+          focusable={false}
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={close}
+        >
           <TouchableOpacity
+            accessible={false}
+            focusable={false}
             activeOpacity={1}
             style={[
               styles.modalSheet,
@@ -374,6 +406,7 @@ export function SelectField({
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search options"
+                accessibilityLabel={`Search ${label ?? "options"}`}
                 placeholderTextColor={colors.textRole.placeholder}
                 style={[
                   styles.modalSearch,
@@ -387,10 +420,26 @@ export function SelectField({
                 autoCorrect={false}
               />
             ) : null}
-            <ScrollView style={{ maxHeight: 360 }}>
+            <LiveStatus
+              message={
+                !normalizedQuery
+                  ? ""
+                  : filteredOptions.length === 0
+                    ? "No matching options"
+                    : `${filteredOptions.length} ${filteredOptions.length === 1 ? "option matches" : "options match"}`
+              }
+            />
+            <ScrollView
+              style={{ maxHeight: 360 }}
+              role={listboxRole()}
+              accessibilityLabel={label ?? "Options"}
+            >
               {filteredOptions.map((o) => (
-                <TouchableOpacity
+                <SpacePressable
                   key={o.value}
+                  role="option"
+                  accessibilityLabel={o.label}
+                  {...a11yState({ selected: value === o.value })}
                   style={[
                     styles.modalRow,
                     { borderBottomColor: colors.borderRole.subtle },
@@ -420,7 +469,7 @@ export function SelectField({
                       Selected
                     </Text>
                   ) : null}
-                </TouchableOpacity>
+                </SpacePressable>
               ))}
               {filteredOptions.length === 0 ? (
                 <Text
@@ -447,14 +496,35 @@ export function SearchField({
   onChangeText,
   placeholder = "Search...",
   comingSoon,
+  accessibilityLabel,
+  onKeyPress,
+  combobox,
 }: {
   label?: string;
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   comingSoon?: boolean;
+  /** Overrides the accessible name. Defaults to the visible label, then the placeholder. */
+  accessibilityLabel?: string;
+  onKeyPress?: TextInputProps["onKeyPress"];
+  /**
+   * Exposes the field as a combobox that controls a listbox (web only). The
+   * parent owns the listbox and the ids.
+   */
+  combobox?: { expanded: boolean; listId?: string; activeId?: string };
 }) {
   const { colors } = useTheme();
+  const comboProps =
+    combobox && Platform.OS === "web"
+      ? ({
+          role: "combobox",
+          "aria-expanded": combobox.expanded,
+          "aria-controls": combobox.expanded ? combobox.listId : undefined,
+          "aria-activedescendant": combobox.activeId,
+          "aria-autocomplete": "list",
+        } as object)
+      : null;
 
   return (
     <View style={{ gap: 6 }}>
@@ -479,6 +549,9 @@ export function SearchField({
         ]}
       >
         <Text
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           style={[
             styles.searchIcon,
             { color: colors.textRole.muted },
@@ -495,9 +568,12 @@ export function SearchField({
           ]}
           value={value}
           onChangeText={onChangeText}
+          onKeyPress={onKeyPress}
           placeholder={placeholder}
           placeholderTextColor={colors.textRole.placeholder}
           editable={!comingSoon}
+          accessibilityLabel={accessibilityLabel ?? label ?? placeholder}
+          {...comboProps}
            autoCorrect={false}
          />
          {value ? (

@@ -1,6 +1,7 @@
 import React from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -9,6 +10,7 @@ import {
 
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
 export type AdmissionSuggestion = {
@@ -23,6 +25,62 @@ export type AdmissionSuggestion = {
   country?: string | null;
   distinction?: string | null;
 };
+
+/**
+ * One school option. Memoised on primitive props so moving the active option
+ * with the arrow keys re-renders only the two rows whose `active` flag changed,
+ * not every row of a long result list.
+ */
+const SchoolOptionRow = React.memo(function SchoolOptionRow({
+  item,
+  index,
+  listId,
+  active,
+  onChoose,
+  textColor,
+  mutedColor,
+  activeBackground,
+  activeCue,
+}: {
+  item: AdmissionSuggestion;
+  index: number;
+  listId: string;
+  active: boolean;
+  onChoose: (item: AdmissionSuggestion) => void;
+  textColor: string;
+  mutedColor: string;
+  activeBackground: string;
+  activeCue: string;
+}) {
+  const address = [item.address, item.city, item.state, item.country].filter(Boolean).join(", ");
+  return (
+    <SpacePressable
+      nativeID={`${listId}-option-${index}`}
+      pressedOpacity={0.7}
+      role="option"
+      // Options are reached with the arrow keys (aria-activedescendant), not Tab.
+      {...webNoTabStop()}
+      accessibilityLabel={[item.name, address || "Address not listed"].join(", ")}
+      {...a11yState({ selected: active })}
+      onPress={() => onChoose(item)}
+      style={[styles.suggestion, active ? { backgroundColor: activeBackground } : null]}
+    >
+      {active ? (
+        // Non-text cue (WCAG 1.4.11): the row tint alone is about 1.1:1 on the white list.
+        // It is a 4px left *border*, not a background fill: Windows High Contrast
+        // (forced-colors) replaces background colours but still draws borders, so
+        // the cue stays visible there. Same pixels as a filled bar otherwise.
+        <View
+          aria-hidden
+          importantForAccessibility="no"
+          style={[styles.activeCue, { borderLeftColor: activeCue }]}
+        />
+      ) : null}
+      <Text style={[styles.suggestionText, { color: textColor }]}>{item.name}</Text>
+      <Text style={[styles.suggestionMeta, { color: mutedColor }]}>{address || "Address not listed"}</Text>
+    </SpacePressable>
+  );
+});
 
 function programmeSearchTerm(value: string): string {
   return value.trim().replace(/^(?:I\s+want\s+to\s+study|I\s+want\s+to\s+do|I\s+am\s+considering)\s+/i, "").trim();
@@ -64,7 +122,14 @@ export function LiveAdmissionSearchField({
   const [searchNotice, setSearchNotice] = React.useState<string | null>(null);
   const [registering, setRegistering] = React.useState(false);
   const [registerError, setRegisterError] = React.useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
+  // A learner's own selection replaces the input with the "selected" view, which
+  // would drop keyboard focus to the page. Remember the request and focus the
+  // Change button once that view is mounted (web; see the effect below).
+  const changeButtonRef = React.useRef<any>(null);
+  const focusChangeRequest = React.useRef<number | null>(null);
   const onSelectRef = React.useRef(onSelect);
   const selected = Boolean(selectedId && value.trim());
 
@@ -142,6 +207,65 @@ export function LiveAdmissionSearchField({
     };
   }, [query, kind, institutionType, schoolId, selected]);
 
+  React.useEffect(() => {
+    const requestedAt = focusChangeRequest.current;
+    if (!selected || requestedAt === null) return;
+    focusChangeRequest.current = null;
+    // Ignore a request the parent never applied (stale after a second).
+    if (Platform.OS !== "web" || Date.now() - requestedAt > 1000) return;
+    changeButtonRef.current?.focus?.();
+  }, [selected]);
+
+  // A new result list invalidates the active option. This must not depend on
+  // `open`: ArrowDown after Escape sets open and the first index together, and a
+  // reset keyed on `open` would undo it.
+  React.useEffect(() => {
+    setActiveIndex(-1);
+  }, [results]);
+
+  // Keep the active option on screen for keyboard users (web only; no-op where
+  // the DOM or scrollIntoView is unavailable, e.g. native and jsdom).
+  React.useEffect(() => {
+    if (Platform.OS !== "web" || activeIndex < 0 || typeof document === "undefined") return;
+    document.getElementById(`${listId}-option-${activeIndex}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeIndex, listId]);
+
+  const choose = (r: AdmissionSuggestion) => {
+    focusChangeRequest.current = Date.now();
+    setQuery(r.name);
+    onSelect(r);
+    setOpen(false);
+    setResults([]);
+  };
+  // Stable identity for the memoised rows; always calls the latest `choose`.
+  const chooseRef = React.useRef(choose);
+  chooseRef.current = choose;
+  const onChooseOption = React.useCallback((r: AdmissionSuggestion) => chooseRef.current(r), []);
+
+  // Combobox keyboard model for the school typeahead (web). Focus stays in the
+  // input; arrow keys move aria-activedescendant through the options.
+  const onInputKeyPress = (event: any) => {
+    if (kind !== "school") return;
+    const key = event?.nativeEvent?.key;
+    const listOpen = open && results.length > 0;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      if (!results.length) return;
+      event.preventDefault?.();
+      setOpen(true);
+      setActiveIndex((current) => {
+        if (key === "ArrowDown") return current + 1 >= results.length ? 0 : current + 1;
+        return current <= 0 ? results.length - 1 : current - 1;
+      });
+    } else if (key === "Enter" && listOpen && activeIndex >= 0 && results[activeIndex]) {
+      event.preventDefault?.();
+      choose(results[activeIndex]);
+    } else if (key === "Escape" && listOpen) {
+      event.preventDefault?.();
+      setOpen(false);
+      setActiveIndex(-1);
+    }
+  };
+
   const registerTypedInstitution = async () => {
     const name = query.trim();
     if (!name || !institutionType || registering) return;
@@ -155,6 +279,7 @@ export function LiveAdmissionSearchField({
     setRegistering(false);
     if (state.status === "real" && state.data) {
       const item = state.data as AdmissionSuggestion;
+      focusChangeRequest.current = Date.now();
       setQuery(item.name);
       setResults([]);
       setOpen(false);
@@ -164,8 +289,35 @@ export function LiveAdmissionSearchField({
     setRegisterError(state.meta?.notice ?? "We could not add that institution right now.");
   };
 
+  const searchedLongEnough = query.trim().length >= 2;
+  const showResults = open && results.length > 0;
+  const showError = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "unavailable";
+  const showEmpty = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "real";
+  const errorMessage =
+    kind === "programme"
+      ? "Could not load programmes. Try again."
+      : searchNotice ?? "We could not check this right now. Please try again.";
+  const emptyMessage =
+    kind === "programme"
+      ? "No programme with that name is listed for this university yet. Try another name."
+      : allowRegister
+        ? "We could not find this institution yet. Add its name so other people can select it later."
+        : "We could not find this institution. Choose one from the results above.";
+  // One polite announcement for the results area: count, no results, or error.
+  const statusMessage = loading || selected
+    ? ""
+    : showResults
+      ? `${results.length} ${results.length === 1 ? "result" : "results"} available`
+      : showError
+        ? errorMessage
+        : showEmpty
+          ? registerError ?? `No results. ${emptyMessage}`
+          : "";
+  const isSchoolCombobox = kind === "school";
+
   return (
     <View style={{ gap: 6 }}>
+      <LiveStatus message={statusMessage} />
       {selected ? (
         <View style={[styles.selectedField, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
           <View style={styles.selectedCopy}>
@@ -173,6 +325,7 @@ export function LiveAdmissionSearchField({
             <Text style={[styles.selectedValue, { color: colors.text }]}>{value}</Text>
           </View>
           <TouchableOpacity
+            ref={changeButtonRef}
             accessibilityRole="button"
             accessibilityLabel={`Change ${label.toLowerCase()}`}
             onPress={() => {
@@ -194,9 +347,20 @@ export function LiveAdmissionSearchField({
           onChangeText={(v) => {
             setQuery(v);
             setOpen(true);
+            setActiveIndex(-1);
             onSelect({ id: "", name: v });
           }}
           placeholder={placeholder}
+          onKeyPress={onInputKeyPress}
+          combobox={
+            isSchoolCombobox
+              ? {
+                  expanded: showResults,
+                  listId,
+                  activeId: showResults && activeIndex >= 0 ? `${listId}-option-${activeIndex}` : undefined,
+                }
+              : undefined
+          }
         />
       )}
       {helperText ? (
@@ -204,9 +368,12 @@ export function LiveAdmissionSearchField({
           {helperText}
         </Text>
       ) : null}
-      {loading ? <ActivityIndicator size="small" color={Brand.primary} /> : null}
-      {open && results.length ? (
+      {loading ? <ActivityIndicator size="small" color={Brand.primary} accessibilityLabel="Searching" /> : null}
+      {showResults ? (
         <View
+          nativeID={listId}
+          role={isSchoolCombobox ? listboxRole() : "group"}
+          accessibilityLabel={`${label} suggestions`}
           style={[
             styles.suggestions,
             { backgroundColor: colors.card, borderColor: colors.border },
@@ -219,7 +386,7 @@ export function LiveAdmissionSearchField({
               </Text>
             </View>
           ) : null}
-          {results.map((r) => kind === "programme" ? (
+          {results.map((r, index) => kind === "programme" ? (
             <View key={r.id} style={styles.suggestion}>
               <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
               <Text numberOfLines={2} style={[styles.suggestionMeta, { color: colors.textMuted }]}>
@@ -227,7 +394,9 @@ export function LiveAdmissionSearchField({
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={`Choose ${r.name}`}
                 onPress={() => {
+                  focusChangeRequest.current = Date.now();
                   programmeQueryBeforeSelection.current = query.trim();
                   setQuery(r.name);
                   onSelect(r);
@@ -240,48 +409,41 @@ export function LiveAdmissionSearchField({
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity
+            <SchoolOptionRow
               key={r.id}
-              activeOpacity={0.7}
-              onPress={() => {
-                setQuery(r.name);
-                onSelect(r);
-                setOpen(false);
-                setResults([]);
-              }}
-              style={styles.suggestion}
-            >
-              <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
-              {kind === "school" ? (
-                <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-                  {[r.address, r.city, r.state, r.country].filter(Boolean).join(", ") || "Address not listed"}
-                </Text>
-              ) : null}
-            </TouchableOpacity>
+              item={r}
+              index={index}
+              listId={listId}
+              active={index === activeIndex}
+              onChoose={onChooseOption}
+              textColor={colors.text}
+              mutedColor={colors.textMuted}
+              activeBackground={colors.surface.subtle}
+              activeCue={colors.accentRole.action}
+            />
           ))}
         </View>
       ) : null}
-      {open && !loading && query.trim().length >= 2 && results.length === 0 && searchStatus === "unavailable" ? (
+      {showError ? (
         <View
           style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}
         >
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-          {kind === "programme" ? "Could not load programmes. Try again." : searchNotice ?? "We could not check this right now. Please try again."}
+            {errorMessage}
           </Text>
         </View>
       ) : null}
-      {open && !loading && query.trim().length >= 2 && results.length === 0 && searchStatus === "real" ? (
+      {showEmpty ? (
         <View style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-            {kind === "programme"
-              ? "No programme with that name is listed for this university yet. Try another name."
-              : allowRegister
-                ? "We could not find this institution yet. Add its name so other people can select it later."
-                : "We could not find this institution. Choose one from the results above."}
+            {emptyMessage}
           </Text>
           {kind === "school" && allowRegister ? (
             <TouchableOpacity
               activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={registering ? "Adding school" : "Add this school"}
+              {...a11yState({ disabled: registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8), busy: registering })}
               disabled={registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8)}
               onPress={registerTypedInstitution}
               style={[styles.registerButton, { backgroundColor: Brand.primary }]}
@@ -306,6 +468,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
+  activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, borderLeftWidth: 4, pointerEvents: "none" },
   suggestionText: { fontSize: 16, fontWeight: "700" },
   variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
   variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },

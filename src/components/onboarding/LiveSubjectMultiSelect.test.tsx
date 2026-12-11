@@ -1,4 +1,5 @@
 import React from "react";
+import { Platform } from "react-native";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 
 const mockGetSubjects = jest.fn();
@@ -108,5 +109,149 @@ describe("LiveSubjectMultiSelect selected summary", () => {
       <LiveSubjectMultiSelect label="O-level subjects" value={["Biology"]} onChange={jest.fn()} minSelected={1} maxSelected={6} />,
     );
     await waitFor(() => expect(ui.getByText("Biology x")).toBeTruthy());
+  });
+});
+
+describe("LiveSubjectMultiSelect accessibility", () => {
+  const renderGrid = (props: Record<string, unknown> = {}) => {
+    const onChange = jest.fn();
+    const ui = render(
+      <LiveSubjectMultiSelect label="O-level subjects" value={["Biology"]} onChange={onChange} minSelected={1} maxSelected={6} {...props} />,
+    );
+    return { ui, onChange };
+  };
+  const pressKey = (node: any, key: string, extra: Record<string, unknown> = {}) => {
+    const preventDefault = jest.fn();
+    fireEvent(node, "keyDown", { key, preventDefault, ...extra });
+    return preventDefault;
+  };
+
+  beforeEach(() => {
+    mockGetSubjects.mockReset();
+    mockGetSubjects.mockResolvedValue({ status: "real", data: catalogue, meta: {} });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("exposes each subject as a named checkbox with its checked state", async () => {
+    const { ui } = renderGrid();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(ui.getByRole("checkbox", { name: "Biology", checked: true })).toBeTruthy();
+    expect(ui.getByRole("checkbox", { name: "Economics", checked: false })).toBeTruthy();
+    // The accessible name is the subject, not its group / stream-tag caption.
+    expect(ui.getAllByRole("checkbox").every((c) => !/Stream tags/.test(String(c.props.accessibilityLabel)))).toBe(true);
+    expect(ui.getByLabelText("Selected subjects").props.role).toBe("group");
+    expect(ui.getByLabelText("O-level subjects options").props.role).toBe("group");
+  });
+
+  it("marks fixed core subjects as checked and not removable", async () => {
+    const { ui } = renderGrid({ value: [], fixedSubjects: ["English Language"] });
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(ui.getAllByRole("checkbox", { name: "English Language, core subject", checked: true }).length).toBeGreaterThan(0);
+    expect(ui.queryByRole("button", { name: "Remove English Language" })).toBeNull();
+  });
+
+  it("toggles on press and removes through a 'Remove <subject>' button", async () => {
+    const { ui, onChange } = renderGrid();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    fireEvent.press(ui.getByRole("checkbox", { name: "Economics" }));
+    expect(onChange).toHaveBeenLastCalledWith(["Biology", "Economics"]);
+    fireEvent.press(ui.getByRole("button", { name: "Remove Biology" }));
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("announces the selected count politely and the limit message when the cap is hit", async () => {
+    const { ui, onChange } = renderGrid({ value: ["Biology", "Economics"], maxSelected: 2 });
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "History" })).toBeTruthy());
+    const status = ui.getByText("2 of 2 subjects selected");
+    expect(status.props.accessibilityLiveRegion).toBe("polite");
+    expect(status.props["aria-live"]).toBe("polite");
+    fireEvent.press(ui.getByRole("checkbox", { name: "History" }));
+    expect(onChange).not.toHaveBeenCalled();
+    const limit = "You can choose up to 2 subjects here. Remove one before adding another.";
+    // Shown on screen and announced by the polite region (not only visible text).
+    expect(ui.getAllByText(limit).some((n) => n.props["aria-live"] === "polite")).toBe(true);
+    expect(ui.getAllByText(limit).some((n) => n.props["aria-live"] !== "polite")).toBe(true);
+  });
+
+  it("announces only how many subjects match a search (never the typed text), after a pause", async () => {
+    const { ui } = renderGrid();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    fireEvent.changeText(ui.getByLabelText("O-level subjects (1/6)"), "bio");
+    await waitFor(() => expect(ui.getByText("1 subject matches")).toBeTruthy(), { timeout: 3000 });
+    expect(ui.getByText("1 subject matches").props["aria-live"]).toBe("polite");
+    expect(ui.queryByText("1 subject matches bio")).toBeNull();
+    fireEvent.changeText(ui.getByLabelText("O-level subjects (1/6)"), "zzz");
+    await waitFor(() => expect(ui.getByText("No subjects match")).toBeTruthy(), { timeout: 3000 });
+  });
+
+  describe("on web", () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, "OS", "web");
+    });
+
+    it("activates a checkbox with Space (and prevents page scroll) as well as Enter", async () => {
+      const { ui, onChange } = renderGrid();
+      await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+      const chip = ui.getByRole("checkbox", { name: "Economics" });
+      const preventDefault = pressKey(chip, " ");
+      expect(preventDefault).toHaveBeenCalled();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith(["Biology", "Economics"]);
+      // Enter is handled by react-native-web's own press handling, so it must not be handled twice here.
+      pressKey(chip, "Enter");
+      expect(onChange).toHaveBeenCalledTimes(1);
+      // Held-down Space must not toggle repeatedly.
+      pressKey(chip, " ", { repeat: true });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      pressKey(chip, "a");
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves Space on the 'Remove' button to the platform so it is not toggled twice", async () => {
+      const { ui, onChange } = renderGrid();
+      await waitFor(() => expect(ui.getByRole("button", { name: "Remove Biology" })).toBeTruthy());
+      pressKey(ui.getByRole("button", { name: "Remove Biology" }), " ");
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
+  it("does not add its own Space handling off web", async () => {
+    const { ui, onChange } = renderGrid();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    pressKey(ui.getByRole("checkbox", { name: "Economics" }), " ");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("LiveSubjectMultiSelect tab stops", () => {
+  beforeEach(() => {
+    mockGetSubjects.mockReset();
+    mockGetSubjects.mockResolvedValue({ status: "real", data: catalogue, meta: {} });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  // tabIndex maps to `focusable` on native; keep it web-only everywhere.
+  const tabIndexes = (node: any, found: unknown[] = []): unknown[] => {
+    if (!node || typeof node !== "object") return found;
+    if (node.props && "tabIndex" in node.props) found.push(node.props.tabIndex);
+    (node.children ?? []).forEach((child: unknown) => tabIndexes(child, found));
+    return found;
+  };
+  const renderPicker = () =>
+    render(<LiveSubjectMultiSelect label="O-level subjects" value={["Biology"]} onChange={jest.fn()} minSelected={1} maxSelected={6} />);
+
+  it.each(["android", "ios"] as const)("sends no tabIndex to any element on %s", async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    const ui = renderPicker();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Remove Biology" })).toBeTruthy();
+    expect(tabIndexes(ui.toJSON())).toEqual([]);
+  });
+
+  it("keeps the two groups out of the Tab order on web (they are only programmatic focus targets)", async () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    const ui = renderPicker();
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
+    expect(tabIndexes(ui.toJSON())).toEqual([-1, -1]);
   });
 });
