@@ -4,10 +4,12 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 
 const mockSearchJambProgrammes = jest.fn();
 const mockSearchAdmissionSchools = jest.fn();
+const mockSearchSchoolProgrammes = jest.fn();
 
 jest.mock("@/lib/careerData", () => ({ careerData: {
   searchJambProgrammes: (...args: unknown[]) => mockSearchJambProgrammes(...args),
   searchAdmissionSchools: (...args: unknown[]) => mockSearchAdmissionSchools(...args),
+  getSchoolProgrammes: (...args: unknown[]) => mockSearchSchoolProgrammes(...args),
 } }));
 jest.mock("@/theme", () => ({
   Brand: { primary: "#f80" },
@@ -69,7 +71,7 @@ describe("LiveAdmissionSearchField programme matching", () => {
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "nursing-community", name: "Community Health Nursing" }));
   });
 
-  it("selects a single returned identity and restores the typed words when changed", async () => {
+  it("offers a single returned identity as a choice instead of selecting it, then restores the typed words when changed", async () => {
     mockSearchJambProgrammes.mockResolvedValueOnce({ status: "real", data: [{ id: "nursing-one", jambName: "Nursing/Nursing Science" }], meta: {} });
     const onSelect = jest.fn();
     function ControlledProgrammeSearch() {
@@ -91,13 +93,105 @@ describe("LiveAdmissionSearchField programme matching", () => {
     const ui = render(<ControlledProgrammeSearch />);
     fireEvent.changeText(ui.getByLabelText("Programme"), "I want to study nursing");
 
+    await waitFor(() => expect(ui.getByLabelText("Choose Nursing/Nursing Science")).toBeTruthy());
+    // Still a typing field: nothing was chosen for the learner.
+    expect(ui.queryByLabelText("Change programme")).toBeNull();
+    expect((ui.getByLabelText("Programme") as any).props.value).toBe("I want to study nursing");
+    expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: "nursing-one" }));
+
+    fireEvent.press(ui.getByLabelText("Choose Nursing/Nursing Science"));
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "nursing-one", name: "Nursing/Nursing Science" }));
     await waitFor(() => expect(ui.getByLabelText("Change programme")).toBeTruthy());
-    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "nursing-one", name: "Nursing/Nursing Science" }));
     expect(ui.getByText("Nursing/Nursing Science")).toBeTruthy();
     fireEvent.press(ui.getByLabelText("Change programme"));
     expect(onSelect).toHaveBeenLastCalledWith({ id: "", name: "I want to study nursing" });
     await waitFor(() => expect((ui.getByLabelText("Programme") as any).props.value).toBe("I want to study nursing"));
     await waitFor(() => expect(ui.getByText(/JAMB lists more than one programme under/)).toBeTruthy());
+  });
+});
+
+describe("LiveAdmissionSearchField messages and retry", () => {
+  beforeEach(() => {
+    mockSearchAdmissionSchools.mockReset();
+    mockSearchJambProgrammes.mockReset();
+    mockSearchSchoolProgrammes.mockReset();
+  });
+  const renderSchool = (props: Record<string, unknown> = {}) =>
+    render(<LiveAdmissionSearchField label="Your school" value="" onSelect={jest.fn()} placeholder="Search" kind="school" institutionType="secondary_school" {...props} />);
+
+  it("explains a miss after a single character", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "z");
+    await waitFor(() => expect(ui.getAllByText("We could not find this school. Check the spelling or try a shorter name.").length).toBeGreaterThan(0));
+    expect(mockSearchAdmissionSchools).toHaveBeenCalledWith("z", "secondary_school");
+  });
+
+  it("never points at results that are not there, and names the kind of place", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ui = renderSchool({ institutionType: "university" });
+    fireEvent.changeText(ui.getByLabelText("Your school"), "zz");
+    await waitFor(() => expect(ui.getAllByText(/We could not find this university\./).length).toBeGreaterThan(0));
+    expect(ui.queryByText(/results above/)).toBeNull();
+  });
+
+  it("says schools, not universities, when a secondary-school search fails", async () => {
+    mockSearchAdmissionSchools.mockResolvedValue({ status: "unavailable", data: null, meta: { notice: "University search is temporarily unavailable. Please try again." } });
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "ab");
+    await waitFor(() => expect(ui.getAllByText("We could not search schools right now.").length).toBeGreaterThan(0));
+    expect(ui.queryByText(/University search/)).toBeNull();
+  });
+
+  it("retries the same query from a Try again button and shows the results on success", async () => {
+    mockSearchAdmissionSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: [{ id: "s1", name: "Alpha School", institutionType: "secondary_school" }], meta: {} });
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "alp");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+    expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(1);
+    fireEvent.press(ui.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(ui.getByText("Alpha School")).toBeTruthy());
+    expect(mockSearchAdmissionSchools).toHaveBeenCalledTimes(2);
+    expect(mockSearchAdmissionSchools).toHaveBeenLastCalledWith("alp", "secondary_school");
+    expect(ui.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("keeps the failure visible and the button busy while the retry is in flight", async () => {
+    let release: (v: unknown) => void = () => {};
+    mockSearchAdmissionSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    const ui = renderSchool();
+    fireEvent.changeText(ui.getByLabelText("Your school"), "alp");
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+    fireEvent.press(ui.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(ui.getByRole("button", { name: "Trying again" })).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Trying again" }).props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    release({ status: "unavailable", data: null, meta: {} });
+    await waitFor(() => expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy());
+  });
+
+  it("words the programme messages by where the programmes come from", async () => {
+    mockSearchJambProgrammes.mockResolvedValue({ status: "real", data: [], meta: {} });
+    mockSearchSchoolProgrammes.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const jamb = render(<LiveAdmissionSearchField label="Programme" value="" onSelect={jest.fn()} placeholder="Search" kind="programme" />);
+    fireEvent.changeText(jamb.getByLabelText("Programme"), "x");
+    await waitFor(() => expect(jamb.getAllByText("No JAMB programme matches that name. Try a shorter or different name.").length).toBeGreaterThan(0));
+    expect(jamb.queryByText(/for this university/)).toBeNull();
+    const uni = render(<LiveAdmissionSearchField label="Programme" value="" onSelect={jest.fn()} placeholder="Search" kind="programme" schoolId="u1" />);
+    fireEvent.changeText(uni.getByLabelText("Programme"), "x");
+    await waitFor(() => expect(uni.getAllByText(/is listed for this university yet/).length).toBeGreaterThan(0));
+    expect(mockSearchSchoolProgrammes).toHaveBeenCalledWith("u1", "x");
+  });
+
+  it("says programmes, with a Try again button, when a programme search fails", async () => {
+    mockSearchJambProgrammes.mockResolvedValue({ status: "unavailable", data: null, meta: {} });
+    const ui = render(<LiveAdmissionSearchField label="Programme" value="" onSelect={jest.fn()} placeholder="Search" kind="programme" />);
+    fireEvent.changeText(ui.getByLabelText("Programme"), "law");
+    await waitFor(() => expect(ui.getByText("We could not load programmes right now.")).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
 
@@ -195,12 +289,12 @@ describe("LiveAdmissionSearchField accessibility", () => {
     mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
     const { ui } = renderSchool();
     fireEvent.changeText(ui.getByLabelText("Your university"), "zzz");
-    await waitFor(() => expect(ui.getByText(/^No results\. We could not find this institution/)).toBeTruthy());
+    await waitFor(() => expect(ui.getByText(/^No results\. We could not find this university/)).toBeTruthy());
 
     mockSearchAdmissionSchools.mockResolvedValueOnce({ status: "unavailable", data: null, meta: { notice: "Search is down." } });
     fireEvent.changeText(ui.getByLabelText("Your university"), "yyy");
-    await waitFor(() => expect(ui.getAllByText("Search is down.").length).toBeGreaterThan(0));
-    expect(ui.getAllByText("Search is down.").some((n) => n.props["aria-live"] === "polite")).toBe(true);
+    await waitFor(() => expect(ui.getAllByText(/^We could not search universities right now\. Try again\.$/).length).toBeGreaterThan(0));
+    expect(ui.getAllByText(/^We could not search universities right now\. Try again\.$/).some((n) => n.props["aria-live"] === "polite")).toBe(true);
   });
 
   it("gives each programme choice button its own name and announces the count", async () => {
