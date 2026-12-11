@@ -246,7 +246,6 @@ supporting-system requirements below.
 | `src/screens/SignUpScreen.tsx` | Partial: `75:2` | legal, validation, resend/expiry, network, focus, and redirect variants |
 | `src/screens/onboarding/AccountTypeGate.tsx` | Partial: `76:2` | canonical six-choice gate, selected/error/loading states |
 | `src/screens/OnboardingFlow.tsx` | Partial: `76:2` | complete SS1/SS2/SS3/JAMB/undergraduate/educator transitions |
-| `src/screens/OnboardingScreen.tsx` | Partial/legacy | redirect or explicit compatibility treatment |
 | `src/screens/ExploreScreen.tsx` | Partial: `28:3`, `28:5` | skill match, admin context, search/error/empty/offline variants |
 | `src/screens/careerIntelligence/DomainDetailScreen.tsx` | Partial: `28:4` | subgroup/role/resources/save/report/note/state variants |
 

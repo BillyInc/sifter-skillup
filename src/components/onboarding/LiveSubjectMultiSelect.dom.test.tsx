@@ -190,4 +190,44 @@ describe("subject picker on the web DOM", () => {
       expect(activeLabel()).toBe("Selected subjects");
     });
   });
+
+  describe("compact chips", () => {
+    const long = "Ladies Garment Construction and Finishing";
+    const longCatalogue = [
+      { id: "lgcf", name: long, category: "technical", streamTags: ["art"] },
+      { id: "math", name: "Mathematics", category: "general", streamTags: ["science", "commercial", "art"] },
+    ];
+
+    it("never lets a chip outgrow its container or drop below a 44px target, and wraps the label", async () => {
+      mockGetSubjects.mockResolvedValue({ status: "real", data: longCatalogue, meta: {} });
+      m = mount(<Host initial={[long]} />);
+      await flush(250);
+      const option = qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === long)!;
+      const remove = byLabel(m.container, `Remove ${long}`);
+      for (const chip of [option, remove]) {
+        const style = getComputedStyle(chip);
+        expect(style.maxWidth).toBe("100%");
+        expect(parseFloat(style.minHeight)).toBeGreaterThanOrEqual(44);
+        expect(chip.textContent).not.toMatch(/Subject group|Stream tags/);
+        const text = qa(chip, "[dir]").find((n) => n.textContent === long)!;
+        expect(text).toBeTruthy();
+        expect(getComputedStyle(text.parentElement!).flexShrink).toBe("1");
+      }
+    });
+
+    it("marks the chosen state with a hidden check glyph and exposes it only through aria-checked", async () => {
+      mockGetSubjects.mockResolvedValue({ status: "real", data: longCatalogue, meta: {} });
+      m = mount(<Host initial={["Mathematics"]} />);
+      await flush(250);
+      const checked = qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Mathematics")!;
+      const unchecked = qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === long)!;
+      expect(checked.getAttribute("aria-checked")).toBe("true");
+      expect(qa(checked, '[aria-hidden="true"]').length).toBeGreaterThan(0);
+      expect(qa(unchecked, '[aria-hidden="true"]')).toHaveLength(0);
+      // The glyph never reaches the accessible name.
+      expect(checked.getAttribute("aria-label")).toBe("Mathematics");
+      // A selected chip has a thicker border than an unselected one (visible without colour).
+      expect(parseFloat(getComputedStyle(checked).borderTopWidth)).toBeGreaterThan(parseFloat(getComputedStyle(unchecked).borderTopWidth));
+    });
+  });
 });
