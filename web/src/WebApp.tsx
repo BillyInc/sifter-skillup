@@ -8,6 +8,7 @@ import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
+import { adminReturnTo, useWebRouteGate } from "./adminRouteGate";
 import { adminAudienceForProfile } from "../../src/lib/adminAudience";
 import type { EducatorProfile } from "../../src/types/institution";
 import { AdminShell } from "../../src/screens/admin/AdminShell";
@@ -213,9 +214,15 @@ function WebRouterApp() {
   // `/` is the public landing entry only for signed-out visitors. A refresh
   // by an authenticated user should reopen the workspace, not the marketing
   // entry or a route-loading dead end.
-  if (path === "/" && user && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (path === "/" && user && !isGuest) return <RoleGatedWebApp user={user} path="/home" />;
   if (path === "/") return <AuthEntry initialMode="welcome" />;
-  if (user && isPublic && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (user && isPublic && !isGuest) {
+    // A signed-out deep link to an admin route carries return_to; take the
+    // user straight there (the admin gate still decides whether they may stay).
+    const returnTo = adminReturnTo(window.location.search);
+    if (returnTo) return <PostSignInRedirect href={returnTo} />;
+    return <RoleGatedWebApp user={user} path="/home" />;
+  }
   if (user && isPublic && isGuest) return <AuthEntry initialMode={routeMode()} />;
   if (!user && !isPublic) {
     go(`/?mode=login&return_to=${encodeURIComponent(location)}`, true);
@@ -224,6 +231,28 @@ function WebRouterApp() {
 
   if (!user) return <AuthEntry initialMode={routeMode()} />;
 
+  return <RoleGatedWebApp user={user} path={path} />;
+}
+
+function PostSignInRedirect({ href }: { href: string }) {
+  useEffect(() => { go(href, true); }, [href]);
+  return <div className="loading">Opening your workspace…</div>;
+}
+
+// Holds the admin shell (and every admin data fetch) back until the account's
+// role is known, then redirects accounts that do not belong on the route.
+// Keyed by user so a switched account never reuses the previous account's gate.
+function RoleGatedWebApp({ user, path }: { user: WebUser; path: string }) {
+  return <RoleGate key={user.id} user={user} path={path} />;
+}
+
+function RoleGate({ user, path }: { user: WebUser; path: string }) {
+  const gate = useWebRouteGate(user, path);
+  const redirectHref = gate.status === "redirect" ? gate.href : null;
+  useEffect(() => {
+    if (redirectHref) go(redirectHref, true);
+  }, [redirectHref]);
+  if (gate.status !== "allow") return <div className="loading" role="status">Opening your workspace…</div>;
   return <AuthenticatedWebApp user={user} path={path} />;
 }
 
@@ -256,7 +285,9 @@ export function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   const change = (next: AuthMode) => {
     setMode(next);
     const path = next === "welcome" ? "/" : next === "login" ? "/login" : next === "signup" ? "/signup" : "/forgot-password";
-    go(path);
+    // Keep a pending admin return_to while moving between the auth screens.
+    const returnTo = adminReturnTo(window.location.search);
+    go(returnTo ? `${path}?return_to=${encodeURIComponent(returnTo)}` : path);
   };
 
   return (
@@ -346,7 +377,7 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
     if (!isValidEmail(normalizedEmail)) return fail({ "login-email": "Enter a valid email address, such as name@example.com." });
     if (!password) return fail({ "login-password": "Enter your password." });
     setBusy(true);
-    try { await signInEmail(normalizedEmail, password); go("/home", true); }
+    try { await signInEmail(normalizedEmail, password); go(adminReturnTo(window.location.search) ?? "/home", true); }
     catch (e) { setErrors({ form: friendlyLoginError(e) }); }
     finally { setBusy(false); }
   }
