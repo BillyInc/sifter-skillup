@@ -214,7 +214,10 @@ export default function AccountTypeGate() {
     void clearOnboardingDraft(user?.id);
   };
 
-  if (flowChoice === "educator") return <EducatorOnboarding onBackToChoices={backToChoices} />;
+  // Keyed by user so a user change remounts the form: its first commit is then
+  // empty, instead of briefly showing the previous user's fields until the
+  // reset effect runs.
+  if (flowChoice === "educator") return <EducatorOnboarding key={user?.id ?? "anonymous"} onBackToChoices={backToChoices} />;
   if (flowChoice) {
     const persona = PERSONAS.find((p) => p.type === flowChoice);
     return (
