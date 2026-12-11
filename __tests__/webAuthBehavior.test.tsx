@@ -24,7 +24,8 @@ jest.mock("../src/screens/admin/AdminShell", () => ({ AdminShell: () => null }))
 import { AuthEntry } from "../web/src/WebApp";
 import { LegalDialog } from "../web/src/LegalDialog";
 import { ApiError } from "../src/lib/errors";
-import { SignupLinkNotice, clearSignupLinkNotice } from "../web/src/signupLinkNotice";
+import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "../web/src/signupLinkNotice";
+import { describeLinkFailure } from "../src/lib/signupFeedback";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -242,16 +243,17 @@ describe("web sign-up: Name to show and code failures", () => {
     });
     await submitSignup({ "signup-school-code": "ZZZ-1", "signup-claim-code": "CLAIM-9" });
     expect(mockSignUpEmail).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem("sifter_signup_link_notice_v1")).not.toMatch(/ZZZ-1|CLAIM-9/);
     const notice = document.createElement("div");
     document.body.appendChild(notice);
     const noticeRoot = createRoot(notice);
     const open = jest.fn();
-    act(() => noticeRoot.render(<SignupLinkNotice onOpenMySchool={open} />));
+    act(() => noticeRoot.render(<SignupLinkNotice userId="u1" onOpenMySchool={open} />));
     const alert = notice.querySelector("[role='alert']")!;
     expect(alert.textContent).toMatch(/school code/);
     expect(alert.textContent).toMatch(/claim code/);
     expect(alert.textContent).not.toMatch(/No school matches|Could not claim|ZZZ-1|CLAIM-9/);
-    act(() => { (alert.querySelector("button.secondary") as HTMLElement).click(); });
+    act(() => { (alert.querySelector("a.secondary") as HTMLElement).click(); });
     expect(open).toHaveBeenCalled();
     expect(notice.querySelector("[role='alert']")).toBeNull();
     act(() => noticeRoot.unmount());
@@ -261,6 +263,117 @@ describe("web sign-up: Name to show and code failures", () => {
   it("shows no notice when the codes work", async () => {
     await submitSignup({ "signup-school-code": "OK-1" });
     expect(window.sessionStorage.getItem("sifter_signup_link_notice_v1") ?? "[]").toBe("[]");
+  });
+});
+
+describe("web sign-up: send-code failure", () => {
+  async function sendCodeWith(error: unknown) {
+    mockRequest.mockRejectedValue(error);
+    renderAuth("signup");
+    setValue($("#signup-first-name"), "Ada");
+    setValue($("#signup-last-name"), "Obi");
+    setValue($("#signup-dob"), "2008-04-02");
+    setValue($("#signup-email"), "ada@example.com");
+    setValue($("#signup-password"), "secret123");
+    setValue($("#signup-confirm-password"), "secret123");
+    await act(async () => { $("form[aria-label='Create your account'] .action-row button.secondary").click(); });
+    return ($("form[aria-label='Create your account']").previousElementSibling as HTMLElement).textContent ?? "";
+  }
+  it("never shows the raw server text", async () => {
+    const text = await sendCodeWith(new ApiError('smtp relation "skillup_dev.email_codes" failed at 10.0.0.4', 500));
+    expect(text).toMatch(/could not send the verification code/i);
+    expect(document.body.textContent).not.toMatch(/smtp|skillup_dev|10\.0\.0\.4/);
+  });
+  it("keeps the throttling and network distinctions in fixed words", async () => {
+    expect(await sendCodeWith(new ApiError("Please wait 42 seconds", 429))).toMatch(/Too many attempts/);
+    expect(await sendCodeWith(new Error("Failed to fetch"))).toMatch(/could not reach the service/i);
+  });
+});
+
+describe("signup link notice: shared-device privacy and behaviour", () => {
+  const KEY = "sifter_signup_link_notice_v1";
+  let noticeHost: HTMLDivElement;
+  let noticeRoot: Root;
+  const open = jest.fn();
+  const showNotice = (userId: string) => act(() => noticeRoot.render(<SignupLinkNotice userId={userId} onOpenMySchool={open} />));
+  const alertEl = () => noticeHost.querySelector("[role='alert']") as HTMLElement | null;
+  const school = describeLinkFailure("school", new ApiError("No school matches that code.", 404));
+  beforeEach(() => {
+    clearSignupLinkNotice(); window.sessionStorage.clear(); open.mockReset();
+    noticeHost = document.createElement("div"); document.body.appendChild(noticeHost); noticeRoot = createRoot(noticeHost);
+  });
+  afterEach(() => { act(() => noticeRoot.unmount()); noticeHost.remove(); });
+
+  it("Dismiss clears the notice and its storage without navigating", () => {
+    addSignupLinkNotice(school);
+    showNotice("u1");
+    expect(alertEl()).not.toBeNull();
+    act(() => { (noticeHost.querySelector("button.text-button") as HTMLElement).click(); });
+    expect(alertEl()).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBe("[]");
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("stores only {kind, message} per notice, never a code", () => {
+    addSignupLinkNotice(describeLinkFailure("school", new ApiError("code ZZZ-1 rejected", 404)));
+    addSignupLinkNotice(describeLinkFailure("claim", new ApiError("code CLAIM-9 rejected", 400)));
+    const stored = JSON.parse(window.sessionStorage.getItem(KEY)!);
+    expect(stored).toHaveLength(2);
+    stored.forEach((item: object) => expect(Object.keys(item).sort()).toEqual(["kind", "message"]));
+    expect(JSON.stringify(stored)).not.toMatch(/ZZZ-1|CLAIM-9|rejected/);
+  });
+
+  it("is a real link that navigates in-app, but leaves modified clicks to the browser", () => {
+    addSignupLinkNotice(school);
+    showNotice("u1");
+    const link = alertEl()!.querySelector("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/settings/my-school");
+    expect(link.textContent).toBe("Open My school");
+    act(() => { link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true })); });
+    expect(open).not.toHaveBeenCalled();
+    expect(alertEl()).not.toBeNull();
+    act(() => { link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); });
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(alertEl()).toBeNull();
+  });
+
+  it("moves focus to the notice when it appears", () => {
+    showNotice("u1");
+    expect(alertEl()).toBeNull();
+    act(() => addSignupLinkNotice(school));
+    expect(alertEl()!.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(alertEl());
+  });
+
+  it("is not shown to a different user who signs in in the same tab, and is gone for the first user too", () => {
+    addSignupLinkNotice(school);
+    showNotice("user-a");
+    expect(alertEl()).not.toBeNull();
+    showNotice("user-b");
+    expect(alertEl()).toBeNull();
+    expect(window.sessionStorage.getItem(KEY)).toBe("[]");
+    expect(window.sessionStorage.getItem("sifter_signup_link_notice_owner_v1")).toBeNull();
+    showNotice("user-a");
+    expect(alertEl()).toBeNull();
+  });
+
+  it("is not shown to a second user even when it was written for the first and the tab reloaded", () => {
+    addSignupLinkNotice(school);
+    showNotice("user-a");
+    act(() => noticeRoot.unmount());
+    noticeRoot = createRoot(noticeHost);
+    showNotice("user-b");
+    expect(alertEl()).toBeNull();
+  });
+
+  it("is cleared when a new sign-up starts", async () => {
+    addSignupLinkNotice(school);
+    showNotice("user-a");
+    expect(alertEl()).not.toBeNull();
+    await submitSignup();
+    expect(mockSignUpEmail).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(KEY)).toBe("[]");
+    expect(alertEl()).toBeNull();
   });
 });
 
@@ -428,7 +541,8 @@ describe("web auth form announcements", () => {
     $("#signup-password").focus();
     await act(async () => { sendCodeButton().click(); });
     const alert = $("[role='alert']");
-    expect(alert.textContent).toBe("Email service unavailable");
+    expect(alert.textContent).toBe("We could not send the verification code. Check your email address and try again.");
+    expect(document.body.textContent).not.toMatch(/Email service unavailable/);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView.mock.contexts[0]).toBe(alert);
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest", behavior: "smooth" });

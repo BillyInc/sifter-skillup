@@ -33,12 +33,39 @@ describe("web sign-up: optional Name to show", () => {
     expect(app).toContain('id="signup-display-name" label="Name to show" optional');
     expect(app).toContain("display_name: name.ok ? name.value : undefined");
     expect(app).toContain('"signup-last-name", "signup-display-name"');
-    expect(app).toContain("maxLength={DISPLAY_NAME_MAX}");
+    expect(app).toContain("maxLength={DISPLAY_NAME_MAX * 2}");
   });
   it("sends the server's current legal versions rather than a stale copy", () => {
     expect(read("web/src/WebApp.tsx")).not.toMatch(/const (TERMS|PRIVACY)_VERSION = "/);
     expect(TERMS_VERSION).toBe("2026-10-29.1");
     expect(PRIVACY_VERSION).toBe("2026-10-29.1");
+  });
+});
+
+describe("client display-name checks follow the API's character rules", () => {
+  const ok = (input: string) => checkDisplayName(input).ok;
+  it("counts code points, so astral letters are not falsely blocked", () => {
+    expect(ok("\u{10400}".repeat(30))).toBe(true);
+    expect(ok("\u{10400}".repeat(31))).toBe(false);
+    expect(ok("\u{10400}")).toBe(false);
+    expect(ok("\u{10400}\u{10401}")).toBe(true);
+  });
+  it("allows 4 digits and blocks 5, in any script", () => {
+    expect(ok("Ada 1234")).toBe(true);
+    expect(ok("Ada 12345")).toBe(false);
+    expect(ok("Ada 1 2 3 4 5")).toBe(false);
+    expect(ok("Ada \u0661\u0662\u0663\u0664")).toBe(true);
+    expect(ok("Ada \u0661\u0662\u0663\u0664\u0665")).toBe(false);
+  });
+  it("judges a dot-then-letters like the API's Unicode word boundary", () => {
+    expect(ok("A.bc\u00e9")).toBe(true);
+    expect(ok("A.bc")).toBe(false);
+    expect(ok("A.bc d")).toBe(false);
+    expect(ok("Mr.ab")).toBe(false);
+  });
+  it("still allows names with tone marks and apostrophes", () => {
+    expect(ok("\u1ecc\u0300l\u00e1d\u00e9j\u00ec")).toBe(true);
+    expect(ok("O\u2019Neil-Smith")).toBe(true);
   });
 });
 
@@ -68,7 +95,7 @@ describe("school and claim code failures after sign-up are reported", () => {
     expect(app).not.toContain(".catch(() => undefined)");
     expect(app).toContain('addSignupLinkNotice(describeLinkFailure("school", e))');
     expect(app).toContain('addSignupLinkNotice(describeLinkFailure("claim", e))');
-    expect(app).toContain("<SignupLinkNotice onOpenMySchool");
+    expect(app).toContain("<SignupLinkNotice userId={user.id} onOpenMySchool");
   });
   it("renders as an alert with a way to retry", () => {
     const notice = read("web/src/signupLinkNotice.tsx");

@@ -21,13 +21,16 @@ export type DisplayNameCheck = { ok: true; value: string | undefined } | { ok: f
 export function checkDisplayName(input: string): DisplayNameCheck {
   const value = input.normalize("NFKC").replace(/\s+/g, " ").trim();
   if (!value) return { ok: true, value: undefined };
-  if (value.length < DISPLAY_NAME_MIN || value.length > DISPLAY_NAME_MAX) {
+  // The API counts characters (code points), not UTF-16 units, so an astral letter counts once.
+  const length = [...value].length;
+  if (length < DISPLAY_NAME_MIN || length > DISPLAY_NAME_MAX) {
     return { ok: false, error: `Use ${DISPLAY_NAME_MIN} to ${DISPLAY_NAME_MAX} characters, or leave this blank.` };
   }
-  if (/(https?:|www\.|\.[a-z]{2,}\b|:\/\/|@)/i.test(value)) {
+  // The API's `\b` is Unicode-aware, so "A.bcé" is not a link there; (?![\p{L}\p{N}_]) is the same boundary.
+  if (/(https?:|www\.|\.[a-z]{2,}(?![\p{L}\p{N}_])|:\/\/|@)/iu.test(value)) {
     return { ok: false, error: "Do not use an email address, link or contact details." };
   }
-  if ((value.match(/\d/g) ?? []).length >= 5) {
+  if ((value.match(/\p{Nd}/gu) ?? []).length >= 5) {
     return { ok: false, error: "Do not use a phone number or a long run of digits." };
   }
   if (!/^[\p{L}\p{N}\p{M} '’.-]+$/u.test(value)) {
@@ -70,6 +73,19 @@ export function describeSignupFailure(error: unknown): SignupFailure {
     return { message: "We could not reach the service. Check your connection and try again. Nothing has been lost." };
   }
   return { message: "We could not create your account. Check your details and try again." };
+}
+
+/** Failure of the "send email code" request: a fixed message, never the server's text. */
+export function describeCodeRequestFailure(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  const status = (error as { status?: number } | null)?.status;
+  if (status === 429 || /must wait|too many/i.test(message)) {
+    return "Too many attempts from this device. Wait a little while and try again.";
+  }
+  if (/failed to fetch|network|timed out|took too long|abort/i.test(message)) {
+    return "We could not reach the service. Check your connection and try again. Nothing has been lost.";
+  }
+  return "We could not send the verification code. Check your email address and try again.";
 }
 
 export type LinkKind = "school" | "claim";

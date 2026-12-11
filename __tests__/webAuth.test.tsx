@@ -11,6 +11,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { render, waitFor, act, cleanup } from "@testing-library/react-native";
 
 import { WebAuthProvider, useAuth } from "../web/src/webAuth";
+import { addSignupLinkNotice, clearSignupLinkNotice, peekSignupLinkNotices } from "../web/src/signupLinkNotice";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
 import { getSavedSessionProfile } from "../src/lib/sessionProfile";
@@ -154,6 +155,21 @@ describe("web sign-out and deletion", () => {
     expect(await AsyncStorage.getItem(PROFILE_KEY)).toBeNull();
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
     expect(mockCalls).toContain("clearToken");
+  });
+
+  it("signOut and deleteAccount drop the stored sign-up link notice so the next person on this device never sees it", async () => {
+    const notice = { kind: "school" as const, message: "We could not use that school code." };
+    await signedInWithData();
+    addSignupLinkNotice(notice);
+    expect(peekSignupLinkNotices()).toEqual([notice]);
+    await act(async () => { await auth.signOut(); });
+    expect(peekSignupLinkNotices()).toEqual([]);
+
+    await signedInWithData();
+    addSignupLinkNotice(notice);
+    await act(async () => { await auth.deleteAccount(); });
+    expect(peekSignupLinkNotices()).toEqual([]);
+    clearSignupLinkNotice();
   });
 
   it("signOut with preserveLocalUserState keeps the unsent writes and learner data", async () => {

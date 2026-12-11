@@ -149,4 +149,4 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 [data-focus-scope="onboarding"] [data-focus-field] input:focus-visible { outline: none; }
 [data-focus-scope="onboarding"] [data-focus-field]:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 /* === end onboarding focus ring === */
-.link-notice { display: grid; gap: 10px; margin: 16px 0; }.link-notice p { margin: 0; }.link-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }.link-notice-actions button { min-height: 44px; }
+.link-notice { display: grid; gap: 10px; margin: 16px 0; }.link-notice p { margin: 0; }.link-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }.link-notice-actions button, .link-notice-actions a { min-height: 44px; }.link-notice:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }.link-notice-actions a.secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
