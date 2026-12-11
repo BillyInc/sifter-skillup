@@ -42,7 +42,7 @@ describe("SS1/SS2 form", () => {
   it("names what is missing, then confirms when complete, in the same element", () => {
     const { m, helper, button } = check(
       <SeniorSecondaryExploreSetupForm value={{ userType: "senior_secondary", ssClass: "ss1" }} onChange={noop} onContinue={noop} />,
-      "To continue, add your school, your subject stream and 5 subjects or a programme.",
+      "To continue, add your school and your subject stream. For subjects, add 5 subjects or a programme, or choose \u201CI\u2019ll add my subjects later\u201D.",
     );
     m.rerender(
       <SeniorSecondaryExploreSetupForm
@@ -190,6 +190,141 @@ describe("ContinueHelper announces only a change of what is missing", () => {
     expect(getComputedStyle(region(m.container)).position).toBe("absolute");
     m.rerender(<ContinueHelper missing={[]} />);
     expect(visible(m.container)).toBe(text);
+    m.unmount();
+  });
+});
+
+const laterToggle = (c: ParentNode) => q(c, '[role="button"][aria-label="I\u2019ll add my subjects later"]');
+
+describe("I\u2019ll add my subjects later (DOM)", () => {
+  const ss1 = { userType: "senior_secondary", ssClass: "ss1", secondarySchoolId: "s", stream: "art" } as const;
+
+  it("SS1/SS2: enables Continue without 5 subjects, keeps what was entered, and can be undone", () => {
+    const onContinue = jest.fn();
+    const form = (value: object) => <SeniorSecondaryExploreSetupForm value={{ ...ss1, ...value } as never} onChange={noop} onContinue={onContinue} />;
+    const m = mount(form({ olevelSubjects: ["English Language", "Mathematics"] }));
+    const helper = q(m.container, `#${CONTINUE_HELPER_ID}`)!;
+    const toggle = laterToggle(m.container)!;
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(helper.textContent).toBe("To continue, add 3 more subjects or a programme, or choose \u201CI\u2019ll add my subjects later\u201D.");
+    expect(isEnabled(continueButton(m.container))).toBe(false);
+    expect(pressed(m, onContinue)).toBe(false);
+
+    click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(helper.textContent).toBe("Everything needed is filled in. Subjects can be added later.");
+    expect(q(m.container, '[role="status"]')!.textContent).toBe("Everything needed is filled in. Subjects can be added later.");
+    expect(isEnabled(continueButton(m.container))).toBe(true);
+    expect(pressed(m, onContinue)).toBe(true);
+
+    click(toggle); // undo
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(isEnabled(continueButton(m.container))).toBe(false);
+    m.unmount();
+  });
+
+  it("SS1/SS2: still needs the class, school and stream; the toggle never skips those", () => {
+    const m = mount(<SeniorSecondaryExploreSetupForm value={{ userType: "senior_secondary", ssClass: "ss1" } as never} onChange={noop} onContinue={noop} />);
+    click(laterToggle(m.container)!);
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("To continue, add your school and your subject stream.");
+    expect(isEnabled(continueButton(m.container))).toBe(false);
+    m.unmount();
+  });
+
+  it("SS1/SS2: no toggle once a programme is chosen or five subjects are entered", () => {
+    const m = mount(<SeniorSecondaryExploreSetupForm value={{ ...ss1, intendedJambProgrammeId: "p" } as never} onChange={noop} onContinue={noop} />);
+    expect(laterToggle(m.container)).toBeNull();
+    m.rerender(<SeniorSecondaryExploreSetupForm value={{ ...ss1, olevelSubjects: ["a", "b", "c", "d", "e"] } as never} onChange={noop} onContinue={noop} />);
+    expect(laterToggle(m.container)).toBeNull();
+    m.unmount();
+  });
+
+  it("the toggle resets when the requirement is met and returns unpressed if it reappears", () => {
+    const form = (value: object) => <SeniorSecondaryExploreSetupForm value={{ ...ss1, ...value } as never} onChange={noop} onContinue={noop} />;
+    const m = mount(form({}));
+    click(laterToggle(m.container)!);
+    expect(laterToggle(m.container)!.getAttribute("aria-pressed")).toBe("true");
+    m.rerender(form({ intendedJambProgrammeId: "p" }));
+    expect(laterToggle(m.container)).toBeNull();
+    m.rerender(form({}));
+    expect(laterToggle(m.container)!.getAttribute("aria-pressed")).toBe("false");
+    m.unmount();
+  });
+
+  it("unsure door: enables Continue with zero or partial subjects and needs no stream", () => {
+    const onContinue = jest.fn();
+    const form = (value: object) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", ssDoor: "unsure", ...value } as never} onChange={noop} onContinue={onContinue} />;
+    const m = mount(form({}));
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe(
+      "To continue, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, or choose \u201CI\u2019ll add my subjects later\u201D.",
+    );
+    click(laterToggle(m.container)!);
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("Everything needed is filled in. Subjects can be added later.");
+    expect(pressed(m, onContinue)).toBe(true);
+    m.rerender(form({ stream: "science", olevelSubjects: ["a", "b", "c"], jambSubjects: ["x"] }));
+    expect(pressed(m, onContinue)).toBe(true); // partial lists are saved as they are
+    m.unmount();
+  });
+
+  it("unsure door: switching door removes the toggle and the deferral", () => {
+    const form = (value: object) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", ...value } as never} onChange={noop} onContinue={noop} />;
+    const m = mount(form({ ssDoor: "unsure" }));
+    click(laterToggle(m.container)!);
+    m.rerender(form({ ssDoor: "know_what" }));
+    expect(laterToggle(m.container)).toBeNull();
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("To continue, add your programme.");
+    m.rerender(form({ ssDoor: "unsure" }));
+    expect(laterToggle(m.container)!.getAttribute("aria-pressed")).toBe("false");
+    expect(isEnabled(continueButton(m.container))).toBe(false);
+    m.unmount();
+  });
+
+  it("is a 44 px button that stays in the Tab order", () => {
+    const m = mount(<SeniorSecondaryExploreSetupForm value={{ ...ss1 } as never} onChange={noop} onContinue={noop} />);
+    const toggle = laterToggle(m.container)!;
+    expect(parseFloat(getComputedStyle(toggle).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(toggle.getAttribute("tabindex")).not.toBe("-1");
+    expect(toggle.getAttribute("role")).toBe("button");
+    expect(toggle.hasAttribute("disabled")).toBe(false);
+    m.unmount();
+  });
+
+  it("leaving the unsure door clears its subjects and grades; same-door press and entering it do not", () => {
+    const onChange = jest.fn();
+    const base = { userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", olevelSubjects: ["English Language", "Mathematics", "Biology"], olevelGrades: { Biology: "B3" }, jambSubjects: ["x"] };
+    const door = (m: ReturnType<typeof mount>, title: string) => qa(m.container, '[role="radio"], [role="button"]').find((el) => el.textContent?.includes(title))!;
+    const m = mount(<JambSetupForm value={{ ...base, ssDoor: "unsure" } as never} onChange={onChange} onContinue={noop} />);
+    click(door(m, "I know the programme, not the university"));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ ssDoor: "know_what", jambSubjects: [], olevelSubjects: [], olevelGrades: undefined }));
+    onChange.mockClear();
+    click(door(m, "I don\u2019t know the programme yet")); // already selected
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
+    m.rerender(<JambSetupForm value={{ ...base, ssDoor: "know_what" } as never} onChange={onChange} onContinue={noop} />);
+    onChange.mockClear();
+    click(door(m, "I know the programme and the university")); // between the programme doors
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelGrades");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
+    onChange.mockClear();
+    click(door(m, "I don\u2019t know the programme yet")); // entering unsure: its pickers are visible
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    m.unmount();
+  });
+
+  it("the optional subject check stays open when moving between the two programme doors, and closes on leaving the unsure door", () => {
+    const form = (ssDoor: string) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", ssDoor } as never} onChange={noop} onContinue={noop} />;
+    const hasSubjectCheck = (m: ReturnType<typeof mount>) => /Hide optional subject check/.test(m.container.textContent ?? "");
+    const m = mount(form("know_what"));
+    expect(hasSubjectCheck(m)).toBe(false);
+    click(qa(m.container, "div").find((el) => el.textContent === "Check my subjects against this programme")!);
+    expect(hasSubjectCheck(m)).toBe(true);
+    m.rerender(form("know_where"));
+    expect(hasSubjectCheck(m)).toBe(true);
+    m.rerender(form("unsure"));
+    m.rerender(form("know_what"));
+    expect(hasSubjectCheck(m)).toBe(false);
     m.unmount();
   });
 });

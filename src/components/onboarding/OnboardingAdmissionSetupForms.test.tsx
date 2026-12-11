@@ -1,5 +1,5 @@
 import React from "react";
-import { render } from "@testing-library/react-native";
+import { render, fireEvent } from "@testing-library/react-native";
 
 jest.mock("@/theme", () => ({
   Brand: { primary: "#f80" },
@@ -50,6 +50,17 @@ jest.mock("./LiveSubjectMultiSelect", () => ({
   MAX_OLEVEL_SUBJECTS: 6,
 }));
 jest.mock("../LocalLegalNotice", () => () => null);
+jest.mock("./SubjectsLaterToggle", () => ({
+  SubjectsLaterToggle: ({ selected, onToggle }: any) => {
+    const ReactActual = jest.requireActual("react");
+    const { Text, TouchableOpacity } = jest.requireActual("react-native");
+    return ReactActual.createElement(
+      TouchableOpacity,
+      { accessibilityRole: "button", accessibilityLabel: "later", accessibilityState: { selected }, onPress: onToggle },
+      ReactActual.createElement(Text, null, "later"),
+    );
+  },
+}));
 
 import { JambSetupForm } from "./JambSetupForm";
 import { SeniorSecondaryExploreSetupForm } from "./SeniorSecondaryExploreSetupForm";
@@ -100,5 +111,29 @@ describe("admission onboarding setup forms", () => {
     expect(ui.getByLabelText("Preferred university")).toBeTruthy();
     expect(ui.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(false);
     expect(ui.queryByLabelText(/Your WAEC\/NECO subjects/)).toBeNull();
+  });
+
+  it("offers \u201CI\u2019ll add my subjects later\u201D on the SS1/SS2 form and the unsure door only", () => {
+    const onContinue = jest.fn();
+    const ss = { ssClass: "ss1", userType: "senior_secondary", secondarySchoolId: "s", stream: "science", olevelSubjects: ["English Language", "Mathematics"] } as any;
+    const ui = render(<SeniorSecondaryExploreSetupForm value={ss} onChange={jest.fn()} onContinue={onContinue} />);
+    expect(ui.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(ui.getByLabelText("later"));
+    expect(ui.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(false);
+    expect(ui.getAllByText("Everything needed is filled in. Subjects can be added later.").length).toBeGreaterThan(0);
+    // A chosen programme (or five subjects) makes the choice unnecessary.
+    ui.rerender(<SeniorSecondaryExploreSetupForm value={{ ...ss, intendedJambProgrammeId: "p" }} onChange={jest.fn()} onContinue={onContinue} />);
+    expect(ui.queryByLabelText("later")).toBeNull();
+
+    const jamb = (door: string, extra: object = {}) => (
+      <JambSetupForm value={{ userType: "ss3_secondary", secondarySchoolId: "s", ssDoor: door, ...extra } as any} onChange={jest.fn()} onContinue={onContinue} />
+    );
+    const un = render(jamb("unsure"));
+    expect(un.getByLabelText("later")).toBeTruthy();
+    expect(un.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(un.getByLabelText("later"));
+    expect(un.getByRole("button", { name: "Continue" }).props.accessibilityState.disabled).toBe(false);
+    expect(render(jamb("know_what", { intendedJambProgrammeId: "p" })).queryByLabelText("later")).toBeNull();
+    expect(render(jamb("know_where", { intendedJambProgrammeId: "p", preferredSchoolId: "u" })).queryByLabelText("later")).toBeNull();
   });
 });

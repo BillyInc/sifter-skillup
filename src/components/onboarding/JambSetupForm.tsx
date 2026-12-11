@@ -6,7 +6,7 @@
  * know_what -> programme only
  * unsure -> strongest subjects -> eligible programmes once data is live
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
@@ -30,7 +30,14 @@ import type {
 import { OlevelGradePicker } from "./OlevelGradePicker";
 import { UTME_SCORE_COPY, pruneGrades } from "../../lib/olevelGrades";
 import LocalLegalNotice from "../LocalLegalNotice";
-import { CONTINUE_HELPER_ID, ContinueHelper, jambMissing } from "./continueHelper";
+import {
+  CONTINUE_HELPER_ID,
+  ContinueHelper,
+  SUBJECTS_LATER_READY_TEXT,
+  jambMissing,
+  jambSubjectsShort,
+} from "./continueHelper";
+import { SubjectsLaterToggle } from "./SubjectsLaterToggle";
 
 const DOORS: {
   value: SsDoor;
@@ -66,13 +73,28 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
   const isSs3Student = value.userType === "ss3_secondary";
   const isJambCandidate = value.userType === "jamb";
   const [showSubjectCheck, setShowSubjectCheck] = useState(door === "unsure");
+  const previousDoor = useRef(door);
   useEffect(() => {
-    setShowSubjectCheck(door === "unsure");
+    // The optional subject check stays as the student left it when moving
+    // between the two programme doors; the unsure door always shows it, and
+    // leaving that door hides it.
+    if (door === "unsure") setShowSubjectCheck(true);
+    else if (previousDoor.current === "unsure" || previousDoor.current === undefined) setShowSubjectCheck(false);
+    previousDoor.current = door;
   }, [door]);
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
     : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
-  const missing = jambMissing(value);
+  // "I'll add my subjects later" is local to this form; nothing is stored.
+  // It only applies on the "I don't know the programme yet" door while its
+  // subject requirement is unmet.
+  const subjectsShort = jambSubjectsShort(value) && hasBaseInstitution;
+  const [subjectsLater, setSubjectsLater] = useState(false);
+  useEffect(() => {
+    if (!subjectsShort) setSubjectsLater(false);
+  }, [subjectsShort]);
+  const deferred = subjectsLater && subjectsShort;
+  const missing = jambMissing(value, { subjectsLater: deferred });
 
   return (
     <View style={{ gap: Spacing.xl }}>
@@ -156,7 +178,13 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
             onPress={() =>
               onChange({
                 ssDoor: d.value,
-                jambSubjects: [],
+                // Subjects entered on the "I don't know the programme yet" door
+                // are hidden once the student leaves it, so they must not stay
+                // behind and be saved unseen. Moving between the two programme
+                // doors keeps anything typed in the optional subject check.
+                ...(door === "unsure" && d.value !== "unsure"
+                  ? { olevelSubjects: [], olevelGrades: undefined, jambSubjects: [] }
+                  : {}),
                 intendedProgramme: undefined,
                 intendedJambProgrammeId: undefined,
                 preferredSchool: undefined,
@@ -325,7 +353,15 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
-        <ContinueHelper missing={missing} />
+        <ContinueHelper
+          missing={missing}
+          canDefer={subjectsShort && !deferred}
+          deferStream
+          readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
+        />
+        {subjectsShort ? (
+          <SubjectsLaterToggle selected={deferred} onToggle={() => setSubjectsLater((v) => !v)} />
+        ) : null}
         <SifterButton
           label="Continue"
           onPress={onContinue}
