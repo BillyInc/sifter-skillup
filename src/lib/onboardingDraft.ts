@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile, UserType } from "../types/onboarding";
 import type { EducatorProfile } from "../types/institution";
 import { API, request } from "./api";
+import { tokenSubject } from "./tokenSubject";
 
 export type OnboardingDraft = {
   userId?: string;
@@ -48,6 +49,89 @@ function pinToken(): PinnedToken {
     return undefined;
   }
 }
+/**
+ * Network writes are bound to the user the draft belongs to. Two browser tabs
+ * share one stored token: if another account signs in, this tab's form still
+ * holds the previous user's text, and `request` would attach the NEW token to
+ * it. Every draft request therefore goes through here first and is skipped
+ * unless the token about to be sent belongs to `userId`:
+ *  - a token whose subject can be read must name that user;
+ *  - a token whose subject cannot be read (opaque, or a claim-less token)
+ *    proves nothing, so it must be the very token this user's form was opened
+ *    under (`bindOnboardingDraftOwner`, called when the form mounts; bound
+ *    lazily by the first draft call otherwise).
+ * Only the skip decision reads the unverified claim; the server still
+ * authenticates the token. A skip leaves the local copy, keyed by `userId`,
+ * untouched. Returns null to skip, otherwise the Authorization header to send
+ * (the exact token that was checked, so it cannot change between check and
+ * send).
+ */
+const boundTokens = new Map<string, string>();
+
+function tokenBelongsTo(userId: string, token: string): boolean {
+  const subject = tokenSubject(token);
+  if (subject) {
+    const same = subject === String(userId);
+    if (same) boundTokens.set(userId, token); // a refreshed token of the same user
+    return same;
+  }
+  const bound = boundTokens.get(userId);
+  if (bound === undefined) {
+    boundTokens.set(userId, token); // first sight of an unreadable token: bind it
+    return true;
+  }
+  return bound === token;
+}
+
+/**
+ * Record the session this user's form was opened under. getOnboardingDraft
+ * does it, and every form reads its draft when it mounts, so the binding
+ * happens at mount; it is exported for a caller that writes without reading.
+ */
+export async function bindOnboardingDraftOwner(userId?: string | null): Promise<void> {
+  if (!userId || typeof API?.getToken !== "function") return;
+  try {
+    const token = await API.getToken();
+    if (token && !boundTokens.has(userId) && tokenBelongsTo(userId, token)) boundTokens.set(userId, token);
+  } catch {
+    // best-effort: the first draft call binds lazily
+  }
+}
+
+async function draftRequestHeaders(
+  userId: string,
+  pinned?: PinnedToken,
+): Promise<Record<string, string> | undefined | null> {
+  if (typeof API?.getToken !== "function") return undefined; // no token reader: unchanged
+  let current: string | null = null;
+  try {
+    current = await API.getToken();
+  } catch {
+    current = null;
+  }
+  let sent = current;
+  if (pinned) {
+    sent = await pinned.catch(() => null);
+    if (!sent) return null; // edited while signed out: nothing may be sent
+  }
+  if (!sent) return null; // no session: there is no account to write to
+  for (const token of new Set([current, sent])) {
+    if (token && !tokenBelongsTo(userId, token)) return null;
+  }
+  return { Authorization: `Bearer ${sent}` };
+}
+
+/** True while the stored token still belongs to `userId`. */
+async function storedTokenIsFor(userId: string): Promise<boolean> {
+  if (typeof API?.getToken !== "function") return true;
+  try {
+    const token = await API.getToken();
+    return !token || tokenBelongsTo(userId, token);
+  } catch {
+    return true;
+  }
+}
+
 // Bumped by every cancel: an async patch/save that started before a wipe must
 // not schedule a write or resurrect the local copy once the wipe has run.
 let wipeEpoch = 0;
@@ -55,6 +139,10 @@ let wipeEpoch = 0;
 /** Drop the pending server write for one user, or for everyone when omitted. */
 export function cancelPendingOnboardingDraft(userId?: string | null): void {
   wipeEpoch += 1;
+  // A full wipe (sign-in, sign-out) ends every binding. A wipe of one user's
+  // draft (clear) keeps it: its DELETE must still be checked against the
+  // session that user's form was opened under.
+  if (!userId) boundTokens.clear();
   discardPendingOnboardingDraft(userId);
 }
 
@@ -110,12 +198,8 @@ function queueServerWrite(userId: string, draft: OnboardingDraft, pinned?: Pinne
   const next = previous
     .catch(() => undefined)
     .then(async () => {
-      let headers: Record<string, string> | undefined;
-      if (pinned) {
-        const token = await pinned.catch(() => null);
-        if (!token) return; // edited while signed out: nothing may be sent
-        headers = { Authorization: `Bearer ${token}` };
-      }
+      const headers = await draftRequestHeaders(userId, pinned);
+      if (!headers && typeof API?.getToken === "function") return; // not this user's session
       await request(`/api/users/onboarding-draft`, {
         method: "PUT",
         timeoutMs: 5000,
@@ -144,11 +228,17 @@ async function getLocalOnboardingDraft(userId?: string | null): Promise<Onboardi
 export async function getOnboardingDraft(
   userId?: string | null,
 ): Promise<OnboardingDraft | null> {
+  await bindOnboardingDraftOwner(userId);
   const local = await getLocalOnboardingDraft(userId);
   if (!userId) return local;
 
   try {
-    const remote = await request<OnboardingDraft | null>("/api/users/onboarding-draft");
+    const headers = await draftRequestHeaders(userId);
+    // Another account's token is stored: its server draft is not this user's,
+    // and must not be copied under this user's local key either.
+    if (!headers && typeof API?.getToken === "function") return local;
+    const remote = await request<OnboardingDraft | null>("/api/users/onboarding-draft", headers ? { headers } : {});
+    if (!(await storedTokenIsFor(userId))) return local;
     if (remote && (!local || String(remote.updatedAt ?? "") >= String(local.updatedAt ?? ""))) {
       await AsyncStorage.setItem(keyFor(userId), JSON.stringify(remote));
       return remote;
@@ -228,7 +318,15 @@ export async function clearOnboardingDraft(userId?: string | null): Promise<void
     const previous = serverWrites.get(userId) ?? Promise.resolve();
     const deletion = previous
       .catch(() => undefined)
-      .then(() => request(`/api/users/onboarding-draft`, { method: "DELETE", timeoutMs: 5000 }))
+      .then(async () => {
+        const headers = await draftRequestHeaders(userId);
+        if (!headers && typeof API?.getToken === "function") return; // not this user's session
+        await request(`/api/users/onboarding-draft`, {
+          method: "DELETE",
+          timeoutMs: 5000,
+          ...(headers ? { headers } : {}),
+        });
+      })
       .then(() => undefined);
     serverWrites.set(userId, deletion);
     await deletion.catch(() => undefined);
