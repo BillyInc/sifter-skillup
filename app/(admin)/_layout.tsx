@@ -3,7 +3,7 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
 import { useAuth } from "@/hooks/useAuth";
-import { isAdminAccount, needsLegacyTypeSelection, useEffectiveAccountType } from "../../src/lib/accountType";
+import { adminRouteDecision, useEffectiveAccountType } from "../../src/lib/accountType";
 import { Colors } from "../../src/theme";
 
 // The institutional / administrator side is its own stack, separate from the
@@ -14,24 +14,15 @@ export default function AdminStack() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
-  const redirectHref = loading || (user && !hydrated)
-    ? null
-    : !user
-      ? "/(auth)/sign-in"
-      : needsLegacyTypeSelection(user)
-        ? "/(auth)/onboarding?restart=1"
-      : user.auth_provider !== "guest" && (!user.onboarding_completed || accountType === "pending")
-        ? "/(auth)/onboarding"
-        : !isAdminAccount(accountType) && user?.is_internal_staff !== true
-          ? "/(tabs)/home"
-          : null;
+  const decision = adminRouteDecision({ user, loading, hydrated, accountType });
+  const redirectHref = decision.kind === "redirect" ? decision.href : null;
 
   useEffect(() => {
     if (!redirectHref) return;
     router.replace(redirectHref as never);
   }, [redirectHref, router]);
 
-  if (loading || (user && !hydrated) || redirectHref) {
+  if (decision.kind !== "allow") {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: Colors.bg }}>
         <ActivityIndicator color={Colors.accent} />
