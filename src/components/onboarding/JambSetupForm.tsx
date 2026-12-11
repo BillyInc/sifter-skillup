@@ -33,25 +33,21 @@ import LocalLegalNotice from "../LocalLegalNotice";
 
 const DOORS: {
   value: SsDoor;
-  icon: string;
   title: string;
   subtitle: string;
 }[] = [
   {
     value: "unsure",
-    icon: "A",
     title: "I don’t know the programme yet",
     subtitle: "Use your O-level and UTME subjects to narrow the options",
   },
   {
     value: "know_what",
-    icon: "B",
     title: "I know the programme, not the university",
     subtitle: "See universities, official programme names and requirements",
   },
   {
     value: "know_where",
-    icon: "C",
     title: "I know the programme and the university",
     subtitle: "Check the programme at a specific university",
   },
@@ -162,7 +158,6 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
         {DOORS.map((d) => (
           <OptionCard
             key={d.value}
-            icon={d.icon}
             title={d.title}
             subtitle={d.subtitle}
             selected={door === d.value}

@@ -824,11 +824,6 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   return <PersistentLearningPlanDockProvider>{shell}</PersistentLearningPlanDockProvider>;
 }
 
-function PersonaChooser({ onChoose }: { onChoose: (value: string) => void }) {
-  const choices = [{ value: "senior_secondary", label: "SS1 or SS2 student", body: "Explore from your class, stream and subjects." }, { value: "ss3_secondary", label: "SS3 student", body: "Prepare for the next programme and university decision." }, { value: "jamb", label: "JAMB candidate", body: "Match UTME and O-level choices to programmes." }, { value: "student", label: "Current undergraduate", body: "Connect your current programme to domains and roles." }];
-  return <section className="web-panel onboarding-panel"><p className="eyebrow">Set up your guidance</p><h1>Where are you starting from?</h1><p className="muted">This changes the questions and results you see. You can return and change it later.</p><div className="persona-grid">{choices.map((choice) => <button className="persona-card" key={choice.value} onClick={() => onChoose(choice.value)}><strong>{choice.label}</strong><span>{choice.body}</span><b>Continue →</b></button>)}</div></section>;
-}
-
 function RouteLoading() { return <div className="web-panel"><p className="muted">Loading Sifter LevelUp…</p></div>; }
 function LegacyAdmissionRedirect({ jambName, admin }: { jambName: string; admin?: boolean }) {
   useEffect(() => {

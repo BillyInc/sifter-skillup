@@ -5,6 +5,7 @@
  * they render an honest "Live soon" state instead of an empty dropdown.
  */
 import React, { useState } from "react";
+import { Feather } from "@expo/vector-icons";
 import {
   View,
   Text,
@@ -91,7 +92,7 @@ export function OptionCard({
   accessibilityLabel,
   onPress,
 }: {
-  icon: string;
+  icon?: React.ComponentProps<typeof Feather>["name"];
   title: string;
   subtitle?: string;
   selected?: boolean;
@@ -118,9 +119,11 @@ export function OptionCard({
         },
       ]}
     >
-      <Text style={[styles.optionIcon, { color: colors.textRole.primary }]}>
-        {icon}
-      </Text>
+      {icon ? (
+        <View style={styles.optionIcon}>
+          <Feather name={icon} size={20} color={colors.textRole.primary} />
+        </View>
+      ) : null}
       <View style={{ flex: 1 }}>
         <Text
           style={[
@@ -343,14 +346,13 @@ export function SelectField({
         {comingSoon ? (
           <LockedPill label="Live soon" />
         ) : (
-          <Text
+          <View
             aria-hidden
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={[styles.chevron, { color: colors.textRole.muted }]}
           >
-            v
-          </Text>
+            <Feather name="chevron-down" size={18} color={colors.textRole.muted} />
+          </View>
         )}
       </TouchableOpacity>
       {hint ? (
@@ -551,18 +553,13 @@ export function SearchField({
           },
         ]}
       >
-        <Text
+        <View
           aria-hidden
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.searchIcon,
-            { color: colors.textRole.muted },
-            CompassFonts.bodyBold,
-          ]}
         >
-          Search
-        </Text>
+          <Feather name="search" size={16} color={colors.textRole.muted} />
+        </View>
         <TextInput
           style={[
             styles.searchInput,
@@ -662,7 +659,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     padding: Spacing.lg,
   },
-  optionIcon: { fontSize: FontSize.md, fontWeight: "900", minWidth: 36 },
+  optionIcon: { minWidth: 36 },
   optionTitle: { fontSize: FontSize.lg },
   optionSub: {
     fontSize: FontSize.sm,
@@ -693,7 +690,6 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   selectText: { flex: 1, fontSize: FontSize.md },
-  chevron: { fontSize: FontSize.md, fontWeight: "900" },
   hint: { fontSize: FontSize.xs },
   modalOverlay: {
     flex: 1,
@@ -745,7 +741,6 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     minHeight: 48,
   },
-  searchIcon: { fontSize: FontSize.xs },
   // The input itself is the tap target for the whole row, so it fills the
   // 44px minimum rather than collapsing to its text line.
   searchInput: { flex: 1, fontSize: FontSize.md, minHeight: TOUCH_TARGET_MIN },

@@ -27,7 +27,6 @@ import {
   patchOnboardingDraft,
 } from "@/lib/onboardingDraft";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
-import { Stepper } from "@/components/onboarding/primitives";
 import { onboardingFocusScope } from "@/components/onboarding/a11y";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorSecondaryExploreSetupForm";
@@ -520,7 +519,6 @@ export default function OnboardingFlow({
             <Text style={styles.choiceBackText}>Back to user selection</Text>
           </TouchableOpacity>
         ) : null}
-        <Stepper step={step} total={1} />
 
       {schoolCodeOpen ? (
         <View style={[styles.schoolCodeCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>

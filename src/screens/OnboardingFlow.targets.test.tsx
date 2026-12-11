@@ -23,7 +23,6 @@ jest.mock("@/lib/startingPoint", () => ({ saveStartingPoint: jest.fn(async () =>
 jest.mock("@/lib/careerData", () => ({ careerData: {} }));
 jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: {} }));
 jest.mock("@/lib/postAuthRedirect", () => ({ setPendingPostAuthRedirect: jest.fn() }));
-jest.mock("@/components/onboarding/primitives", () => ({ Stepper: () => null }));
 jest.mock("@/components/onboarding/SeniorSecondaryExploreSetupForm", () => ({ SeniorSecondaryExploreSetupForm: () => null }));
 jest.mock("@/components/onboarding/JambSetupForm", () => ({ JambSetupForm: () => null }));
 jest.mock("@/components/onboarding/CurrentStudentSetupForm", () => ({ CurrentStudentSetupForm: () => null }));
@@ -32,6 +31,12 @@ const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.p
 
 beforeEach(() => {
   render(<OnboardingFlow initialPersona="senior_secondary" onBackToChoices={() => {}} />);
+});
+
+describe("OnboardingFlow progress", () => {
+  it("does not render a meaningless single-step 'Step 1 of 1' stepper", () => {
+    expect(screen.queryByText(/Step \d+ of \d+/)).toBeNull();
+  });
 });
 
 describe("OnboardingFlow control sizes", () => {

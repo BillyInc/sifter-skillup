@@ -48,7 +48,6 @@ jest.mock("@/lib/careerData", () => ({ careerData: {} }));
 jest.mock("@/lib/provisioningData", () => ({ studentAccountApi: {} }));
 const mockSetPending = jest.fn();
 jest.mock("@/lib/postAuthRedirect", () => ({ setPendingPostAuthRedirect: (...a: unknown[]) => mockSetPending(...a) }));
-jest.mock("@/components/onboarding/primitives", () => ({ Stepper: () => null }));
 jest.mock("@/components/onboarding/SeniorSecondaryExploreSetupForm", () => ({
   SeniorSecondaryExploreSetupForm: ({ value, onChange, onContinue }: any) => {
     const { Text, TouchableOpacity, View } = jest.requireActual("react-native");
