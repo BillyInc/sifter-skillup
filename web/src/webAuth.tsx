@@ -6,6 +6,7 @@ import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepar
 import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
+import { clearSignupLinkNotice } from "./signupLinkNotice";
 
 export type WebUser = {
   id: string;
@@ -176,6 +177,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       await beginSignOut(options);
       await API.clearToken();
       await completeSignOut({ userId: user?.id, preserveLocalUserState: options.preserveLocalUserState });
+      clearSignupLinkNotice();
       setUser(null);
     },
     deleteAccount: async () => {
@@ -186,6 +188,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
         await beginSignOut();
         await API.clearToken();
         await completeSignOut({ userId: user?.id });
+        clearSignupLinkNotice();
         setUser(null);
       }
     },

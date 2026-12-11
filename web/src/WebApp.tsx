@@ -14,13 +14,16 @@ import { AdminShell } from "../../src/screens/admin/AdminShell";
 import { LevelUpWebWordmark } from "../../src/components/brand/LevelUpWebWordmark";
 import { PersistentLearningPlanDockProvider } from "../../src/components/careerIntelligence/PersistentLearningPlanDock";
 import { Search } from "lucide-react";
-import { getDisplayName } from "../../src/lib/displayName";
+import { getDisplayName, DISPLAY_NAME_MAX } from "../../src/lib/displayName";
 import Avatar from "../../src/components/account/Avatar";
 import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
 import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
+import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
+import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
+import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -33,8 +36,6 @@ const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
 ];
 
 const TOKEN_KEY = "sifter_auth_token_v2";
-const TERMS_VERSION = "2026-08-14";
-const PRIVACY_VERSION = "2026-08-14";
 
 const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralDashboardScreen"));
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
@@ -367,11 +368,11 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
 
 function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
   const { signUpEmail } = useAuth();
-  const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
+  const [form, setForm] = useState({ firstName: "", middleName: "", displayName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
   const [sent, setSent] = useState(false); const [errors, setErrors] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
   const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
-  const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
+  const ORDER = ["signup-first-name", "signup-last-name", "signup-display-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
   const [announcement, announce] = useFormAnnouncer();
   const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" });
   const today = new Date().toISOString().slice(0, 10);
@@ -379,6 +380,8 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     const next: FieldErrors = {};
     if (!form.firstName.trim()) next["signup-first-name"] = "Enter your first name.";
     if (!form.lastName.trim()) next["signup-last-name"] = "Enter your last name.";
+    const name = checkDisplayName(form.displayName);
+    if (!name.ok) next["signup-display-name"] = name.error;
     if (!form.dateOfBirth) next["signup-dob"] = "Enter your date of birth.";
     else if (form.dateOfBirth < "1900-01-01" || form.dateOfBirth > today) next["signup-dob"] = "Enter a valid date of birth.";
     if (!isValidEmail(form.email.trim())) next["signup-email"] = "Enter a valid email address, such as name@example.com.";
@@ -393,7 +396,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
     try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); }
-    catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not send the verification code." }); }
+    catch (e) { setErrors({ form: describeCodeRequestFailure(e) }); }
     finally { setBusy(false); }
   }
   async function submit(event: FormEvent) {
@@ -405,7 +408,22 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     if (!termsAccepted || !privacyAccepted) next["signup-terms"] = "Read and explicitly accept both documents before creating your account.";
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
-    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch(() => undefined); } if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch(() => undefined); } go("/onboarding", true); } catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not create your account." }); } finally { setBusy(false); }
+    // A new sign-up starts: whatever notice an earlier account left on this device is not this person's.
+    clearSignupLinkNotice();
+    const name = checkDisplayName(form.displayName);
+    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), display_name: name.ok ? name.value : undefined, date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); }
+    catch (e) {
+      const failure = describeSignupFailure(e);
+      if (failure.field) fail({ [failure.field]: failure.message }); else setErrors({ form: failure.message });
+      setBusy(false);
+      return;
+    }
+    // The account now exists and the form is about to unmount, so a failed school or claim code is
+    // reported by the signed-in app (SignupLinkNotice) instead of being dropped.
+    if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("school", e))); }
+    if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("claim", e))); }
+    go("/onboarding", true);
+    setBusy(false);
   }
   const requiredAccepted = termsAccepted && privacyAccepted;
   return <>
@@ -418,6 +436,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
         <WebField id="signup-last-name" label="Last name" autoComplete="family-name" autoCapitalize="words" required value={form.lastName} error={errors["signup-last-name"]} onChange={update("lastName", "signup-last-name")} />
       </div>
       <WebField id="signup-middle-name" label="Middle name" optional autoComplete="additional-name" autoCapitalize="words" value={form.middleName} onChange={update("middleName", "signup-middle-name")} />
+      <WebField id="signup-display-name" label="Name to show" optional autoComplete="nickname" autoCapitalize="words" maxLength={DISPLAY_NAME_MAX * 2} value={form.displayName} hint="This is the name you will see in the app. It is not your legal name, so you can use a nickname or just your first name. Do not use an email address or phone number. You can skip this and change it later in Settings." error={errors["signup-display-name"]} onChange={update("displayName", "signup-display-name")} />
       <WebField id="signup-dob" label="Date of birth" type="date" autoComplete="bday" min="1900-01-01" max={today} required value={form.dateOfBirth} hint="Used for account safety and age-appropriate guidance." error={errors["signup-dob"]} onChange={update("dateOfBirth", "signup-dob")} />
       <WebField id="signup-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={form.email} error={errors["signup-email"]} onChange={update("email", "signup-email")} />
       <WebPasswordField id="signup-password" label="Password" autoComplete="new-password" minLength={8} required value={form.password} hint="At least 8 characters." error={errors["signup-password"]} onChange={update("password", "signup-password")} />
@@ -831,7 +850,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         {searchOpen ? <GlobalSearchDropdown query={globalQuery} intent={searchIntent} onIntentChange={setSearchIntent} loading={searchLoading} result={searchPayload} onSelect={openSearchResult} onClose={() => setSearchOpen(false)} /> : null}
         </div>}
       </header>}
-      <div className="platform-content" id="main-content" tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
+      <div className="platform-content" id="main-content" tabIndex={-1}><SignupLinkNotice userId={user.id} onOpenMySchool={() => go("/settings/my-school")} /><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
     </section>
   </main>;
   return <PersistentLearningPlanDockProvider>{shell}</PersistentLearningPlanDockProvider>;
