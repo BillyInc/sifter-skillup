@@ -2,8 +2,9 @@
  * @jest-environment jsdom
  *
  * Browser-level checks (react-native-web) that each setup form explains a
- * disabled Continue: the helper names what is missing, is a polite status
- * region, and is tied to the button with aria-describedby.
+ * disabled Continue: the helper names what is missing and is tied to the button
+ * with aria-describedby. Its polite announcement is a separate hidden region
+ * that speaks only when the set of missing categories changes.
  */
 import React from "react";
 
@@ -18,8 +19,8 @@ jest.mock("@/lib/careerData", () => ({ careerData: {} }));
 import { SeniorSecondaryExploreSetupForm } from "./SeniorSecondaryExploreSetupForm";
 import { CurrentStudentSetupForm } from "./CurrentStudentSetupForm";
 import { JambSetupForm } from "./JambSetupForm";
-import { CONTINUE_HELPER_ID } from "./continueHelper";
-import { mount, q } from "./domTestHarness";
+import { CONTINUE_HELPER_ID, ContinueHelper } from "./continueHelper";
+import { click, mount, q, qa } from "./domTestHarness";
 
 const noop = () => undefined;
 
@@ -28,8 +29,9 @@ function check(el: React.ReactElement, missingText: string | RegExp) {
   const helper = q(m.container, `#${CONTINUE_HELPER_ID}`)!;
   const button = q(m.container, '[role="button"][aria-label="Continue"]')!;
   expect(helper).not.toBeNull();
-  expect(helper.getAttribute("role")).toBe("status");
-  expect(helper.getAttribute("aria-live")).toBe("polite");
+  // The visible sentence changes on every tap, so it is not itself live.
+  expect(helper.getAttribute("role")).toBeNull();
+  expect(helper.getAttribute("aria-live")).toBeNull();
   expect(button.getAttribute("aria-describedby")).toBe(CONTINUE_HELPER_ID);
   expect(button.getAttribute("aria-disabled")).toBe("true");
   expect(helper.textContent).toMatch(missingText);
@@ -81,6 +83,113 @@ describe("SS3 / JAMB form", () => {
       <JambSetupForm value={{ userType: "jamb" }} onChange={noop} onContinue={noop} />,
       "To continue, add how you are preparing and what you want to find out first.",
     );
+    m.unmount();
+  });
+});
+
+const continueButton = (c: ParentNode) => q(c, '[role="button"][aria-label="Continue"]')!;
+const isEnabled = (b: HTMLElement) => b.getAttribute("aria-disabled") !== "true";
+
+/** Presses Continue and reports whether the form let it through. */
+function pressed(m: ReturnType<typeof mount>, onContinue: jest.Mock) {
+  onContinue.mockClear();
+  click(continueButton(m.container));
+  return onContinue.mock.calls.length === 1;
+}
+
+describe("Continue is enabled exactly when nothing is missing (DOM)", () => {
+  const jambDone = { ssDoor: "know_what", intendedJambProgrammeId: "p", intendedProgramme: "Sociology" } as const;
+
+  it("undergraduate: needs both the university and the programme", () => {
+    const onContinue = jest.fn();
+    const form = (value: object) => <CurrentStudentSetupForm value={{ userType: "student", ...value } as never} onChange={noop} onContinue={onContinue} />;
+    const m = mount(form({ preferredSchoolId: "u" }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // school alone
+    expect(pressed(m, onContinue)).toBe(false);
+    m.rerender(form({ intendedJambProgrammeId: "p" }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // programme alone
+    m.rerender(form({ preferredSchoolId: "u", intendedJambProgrammeId: "p" }));
+    expect(isEnabled(continueButton(m.container))).toBe(true);
+    expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("Everything needed is filled in.");
+    expect(pressed(m, onContinue)).toBe(true);
+    m.unmount();
+  });
+
+  it("SS3: needs the school and an answered question, not just one of them", () => {
+    const onContinue = jest.fn();
+    const form = (value: object) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", ...value } as never} onChange={noop} onContinue={onContinue} />;
+    const m = mount(form({ secondarySchoolId: "s" }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // base institution but no answer yet
+    expect(pressed(m, onContinue)).toBe(false);
+    m.rerender(form({ ...jambDone }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // answered but no school
+    m.rerender(form({ secondarySchoolId: "s", ...jambDone }));
+    expect(isEnabled(continueButton(m.container))).toBe(true);
+    expect(pressed(m, onContinue)).toBe(true);
+    m.unmount();
+  });
+
+  it("JAMB: self-taught and tutorial-centre routes enable it; an unfinished tutorial-centre route does not", () => {
+    const onContinue = jest.fn();
+    const form = (value: object) => <JambSetupForm value={{ userType: "jamb", ...value } as never} onChange={noop} onContinue={onContinue} />;
+    const m = mount(form({ jambPrepMode: "self_taught" }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // base institution ok, no answer yet
+    m.rerender(form({ jambPrepMode: "self_taught", ...jambDone }));
+    expect(isEnabled(continueButton(m.container))).toBe(true);
+    expect(pressed(m, onContinue)).toBe(true);
+    m.rerender(form({ jambPrepMode: "tutorial_centre", ...jambDone }));
+    expect(isEnabled(continueButton(m.container))).toBe(false); // centre not chosen
+    m.rerender(form({ jambPrepMode: "tutorial_centre", tutorialCentreId: "t", ...jambDone }));
+    expect(isEnabled(continueButton(m.container))).toBe(true);
+    m.unmount();
+  });
+});
+
+describe("ContinueHelper announces only a change of what is missing", () => {
+  const region = (c: ParentNode) => qa(c, '[role="status"]')[0];
+  const visible = (c: ParentNode) => q(c, `#${CONTINUE_HELPER_ID}`)!;
+
+  it("stays silent while only the N-more count changes, and speaks when a category appears or disappears", () => {
+    const m = mount(<ContinueHelper missing={["your school", "3 more O-level subjects"]} />);
+    const live = region(m.container);
+    expect(live.getAttribute("aria-live")).toBe("polite");
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(live.textContent ?? "")).observe(live, { childList: true, characterData: true, subtree: true });
+    const initial = live.textContent;
+    expect(initial).toBe("To continue, add your school and O-level subjects.");
+
+    m.rerender(<ContinueHelper missing={["your school", "2 more O-level subjects"]} />);
+    m.rerender(<ContinueHelper missing={["your school", "1 more O-level subject"]} />);
+    expect(visible(m.container).textContent).toBe("To continue, add your school and 1 more O-level subject.");
+    return Promise.resolve().then(() => {
+      expect(live.textContent).toBe(initial);
+      expect(seen).toEqual([]); // the visible count moved, the announcement did not
+
+      m.rerender(<ContinueHelper missing={["1 more O-level subject"]} />); // school done
+      expect(live.textContent).toBe("To continue, add O-level subjects.");
+      m.rerender(<ContinueHelper missing={[]} readyText="All set." />); // ready
+      expect(live.textContent).toBe("All set.");
+      m.rerender(<ContinueHelper missing={["your school"]} readyText="All set." />);
+      expect(live.textContent).toBe("To continue, add your school.");
+      m.unmount();
+    });
+  });
+
+  it("treats '5 subjects or a programme' and '2 more subjects or a programme' as one category", () => {
+    const m = mount(<ContinueHelper missing={["5 subjects or a programme"]} />);
+    const live = region(m.container);
+    const first = live.textContent;
+    m.rerender(<ContinueHelper missing={["1 more subject or a programme"]} />);
+    expect(live.textContent).toBe(first);
+    m.unmount();
+  });
+
+  it("does not move the layout: the live region is out of flow and the visible text keeps its node", () => {
+    const m = mount(<ContinueHelper missing={["your school"]} />);
+    const text = visible(m.container);
+    expect(getComputedStyle(region(m.container)).position).toBe("absolute");
+    m.rerender(<ContinueHelper missing={[]} />);
+    expect(visible(m.container)).toBe(text);
     m.unmount();
   });
 });

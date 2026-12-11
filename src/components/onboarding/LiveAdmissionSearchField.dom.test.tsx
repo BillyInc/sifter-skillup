@@ -474,6 +474,48 @@ describe("Try again keeps keyboard focus (web)", () => {
     expect(ctx.status().textContent).toBe("3 results available");
   });
 
+  it("does not focus the search input after a touch retry (focus was never on the button)", async () => {
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: schools(3), meta: {} });
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    // A tap does not focus the button, so focus is on the page (BODY).
+    act(() => (document.activeElement as HTMLElement | null)?.blur?.());
+    expect(focused()).toBe(document.body);
+    click(button);
+    await flush(250);
+    expect(ctx.options()).toHaveLength(3);
+    expect(tryAgain(m.container)).toBeUndefined();
+    expect(focused()).toBe(document.body); // raising the soft keyboard unasked is worse than losing focus
+    expect(focused()).not.toBe(ctx.input());
+  });
+
+  it("forgets a pending focus request when the query changes, so the new search never takes focus", async () => {
+    let release: (v: unknown) => void = () => {};
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise((r) => (release = r))) // the retry for "alp", still in flight
+      .mockResolvedValue({ status: "real", data: schools(3), meta: {} }); // the new query "alph"
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    click(button); // keyboard retry: a focus request is now pending
+    await flush(250); // past the search debounce: the retry request is in flight
+    expect(tryAgain(m.container).getAttribute("aria-label")).toBe("Trying again");
+    await search(ctx, "alph"); // a different query; the old retry is abandoned
+    expect(ctx.options()).toHaveLength(3);
+    expect(tryAgain(m.container)).toBeUndefined();
+    release({ status: "unavailable", data: null, meta: {} }); // late result of the abandoned retry
+    await flush(250);
+    expect(focused()).toBe(document.body);
+    expect(focused()).not.toBe(ctx.input());
+  });
+
   it("does not take focus from the learner when a retry settles elsewhere", async () => {
     mockSearchSchools
       .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })

@@ -13,6 +13,7 @@ jest.mock("../careerIntelligence/ComingSoon", () => ({ LockedPill: () => null })
 const mockGetSubjects = jest.fn();
 jest.mock("@/lib/careerData", () => ({ careerData: { getSubjects: (...a: unknown[]) => mockGetSubjects(...a) } }));
 
+import { Feather } from "@expo/vector-icons";
 import { LiveSubjectMultiSelect, RESULTS_ANNOUNCE_DELAY_MS } from "./LiveSubjectMultiSelect";
 import { click, flush, key, mount, q, qa, type, type Mounted } from "./domTestHarness";
 
@@ -228,6 +229,60 @@ describe("subject picker on the web DOM", () => {
       expect(checked.getAttribute("aria-label")).toBe("Mathematics");
       // A selected chip has a thicker border than an unselected one (visible without colour).
       expect(parseFloat(getComputedStyle(checked).borderTopWidth)).toBeGreaterThan(parseFloat(getComputedStyle(unchecked).borderTopWidth));
+    });
+
+    // The Feather glyph is drawn from a font: its text content is the private-use
+    // code point of the icon, which is what tells a check from a cross in the DOM.
+    const glyphOf = (el: HTMLElement) => {
+      const hidden = qa(el, '[aria-hidden="true"]');
+      return hidden.length === 1 ? hidden[0].textContent : hidden.map((h) => h.textContent);
+    };
+    const CHECK = String.fromCodePoint((Feather.glyphMap as Record<string, number>).check);
+    const CROSS = String.fromCodePoint((Feather.glyphMap as Record<string, number>).x);
+
+    it("draws a check on a chosen option and a cross on a removable tag, and none on an unchosen option or a core subject", async () => {
+      mockGetSubjects.mockResolvedValue({ status: "real", data: catalogue, meta: {} });
+      m = mount(<Host initial={["English Language", "Mathematics"]} fixedSubjects={["English Language"]} />);
+      await flush(250);
+      expect(CHECK).not.toBe(CROSS);
+      const option = (name: string, core = false) =>
+        qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === (core ? `${name}, core subject` : name))!;
+      expect(glyphOf(option("Mathematics"))).toBe(CHECK);
+      expect(glyphOf(option("English Language", true))).toBe(CHECK); // a core subject is chosen too
+      expect(qa(option("Biology"), '[aria-hidden="true"]')).toHaveLength(0);
+      expect(glyphOf(byLabel(m.container, "Remove Mathematics"))).toBe(CROSS);
+      // A core subject's tag cannot be removed, so it carries no cross.
+      const coreTag = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "English Language, core subject")!;
+      expect(coreTag).toBeTruthy();
+      expect(qa(coreTag, '[aria-hidden="true"]')).toHaveLength(0);
+      expect(qa(m.container, '[aria-label="Remove English Language"]')).toHaveLength(0);
+      // The glyphs stay out of every accessible name.
+      for (const el of [option("Mathematics"), byLabel(m.container, "Remove Mathematics")]) {
+        expect(el.getAttribute("aria-label")).not.toContain(CHECK);
+        expect(el.getAttribute("aria-label")).not.toContain(CROSS);
+      }
+    });
+
+    it("choosing a chip never changes its box: border plus padding is the same chosen and unchosen", async () => {
+      mockGetSubjects.mockResolvedValue({ status: "real", data: catalogue, meta: {} });
+      m = mount(<Host initial={["Mathematics"]} />);
+      await flush(250);
+      const box = (el: HTMLElement) => {
+        const st = getComputedStyle(el);
+        const n = (v: string) => parseFloat(v) || 0;
+        return {
+          vertical: n(st.borderTopWidth) + n(st.paddingTop) + n(st.paddingBottom) + n(st.borderBottomWidth),
+          horizontal: n(st.borderLeftWidth) + n(st.paddingLeft) + n(st.paddingRight) + n(st.borderRightWidth),
+          minHeight: n(st.minHeight),
+        };
+      };
+      const chosen = qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Mathematics")!;
+      const idle = qa(m.container, '[role="checkbox"]').find((c) => c.getAttribute("aria-label") === "Biology")!;
+      expect(parseFloat(getComputedStyle(chosen).borderTopWidth)).toBe(2);
+      expect(parseFloat(getComputedStyle(idle).borderTopWidth)).toBe(1);
+      expect(box(chosen)).toEqual(box(idle));
+      // The tag form of a chosen chip has the same box as the chosen option.
+      expect(box(byLabel(m.container, "Remove Mathematics"))).toEqual(box(chosen));
     });
   });
 });

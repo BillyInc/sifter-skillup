@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { fireEvent, render, within } from "@testing-library/react-native";
 import { OptionCard, SearchField, SelectField } from "./primitives";
 
@@ -112,6 +112,24 @@ describe("OptionCard", () => {
   it("reports its radio checked state", () => {
     const ui = render(<OptionCard title="Pick me" selected onPress={jest.fn()} />);
     expect(ui.getByRole("radio", { name: "Pick me", checked: true })).toBeTruthy();
+  });
+
+  it("native: never sends tabIndex or aria-describedby (a tabIndex of -1 would make it unfocusable)", () => {
+    const ui = render(<OptionCard title="Pick me" subtitle="Why" tabStop={false} onPress={jest.fn()} />);
+    const radio = ui.getByRole("radio", { name: "Pick me" });
+    expect(radio.props.tabIndex).toBeUndefined();
+    expect(radio.props["aria-describedby"]).toBeUndefined();
+    expect(radio.props.focusable).not.toBe(false);
+  });
+
+  it("keeps the same border-plus-padding box whether or not it is selected", () => {
+    const flat = (node: any) => StyleSheet.flatten(node.props.style);
+    const ui = render(<OptionCard title="Pick me" onPress={jest.fn()} />);
+    const idle = flat(ui.getByRole("radio", { name: "Pick me" }));
+    ui.rerender(<OptionCard title="Pick me" selected onPress={jest.fn()} />);
+    const chosen = flat(ui.getByRole("radio", { name: "Pick me", checked: true }));
+    expect(chosen.borderWidth).toBeGreaterThan(idle.borderWidth);
+    expect(chosen.borderWidth + chosen.padding).toBe(idle.borderWidth + idle.padding);
   });
 
   it("renders no placeholder glyph when no icon is given, and a real icon when one is", () => {

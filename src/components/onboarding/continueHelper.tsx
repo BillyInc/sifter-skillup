@@ -6,9 +6,10 @@
  * Each `*Missing` function returns the plain-language items still needed; an
  * empty list means Continue is enabled.
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Text } from "react-native";
 import { useTheme, FontSize } from "../../theme";
+import { LiveStatus } from "./a11y";
 import type { StartingPointProfile } from "../../types/onboarding";
 
 type Profile = Partial<StartingPointProfile>;
@@ -100,10 +101,20 @@ export function undergraduateMissing(value: Profile): string[] {
 /** DOM id the Continue button points at with aria-describedby. */
 export const CONTINUE_HELPER_ID = "continue-helper";
 
+/** A missing item without its count: "2 more subjects or a programme" -> "subjects or a programme". */
+function category(item: string): string {
+  return item.replace(/^\d+ (more )?/, "").replace(/\bsubjects?\b/, "subjects");
+}
+
 /**
- * Always mounted so the polite live region is registered before its text
- * changes and the Continue button does not move when it appears. When nothing
- * is missing it says so, which also announces that Continue is ready.
+ * The visible sentence is not a live region: it changes on every subject tap
+ * (the "N more" count), which doubled the picker's own announcement. A separate
+ * hidden polite region says it again only when the set of missing categories
+ * changes, or when the form becomes ready; its text carries no count, so it
+ * cannot go stale between announcements.
+ *
+ * Both are always mounted so the live region is registered before its text
+ * changes; the hidden one is absolutely positioned, so nothing shifts.
  */
 export function ContinueHelper({
   missing,
@@ -115,21 +126,30 @@ export function ContinueHelper({
   id?: string;
 }) {
   const { colors } = useTheme();
+  const categories = missing.map(category);
+  const key = categories.join("|");
+  const message = categories.length ? missingSentence(categories) : readyText;
+  const [announced, setAnnounced] = useState(message);
+  useEffect(() => {
+    setAnnounced(message);
+    // Only a change of categories (key) or readiness may announce.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return (
-    <Text
-      nativeID={id}
-      accessibilityLiveRegion="polite"
-      aria-live="polite"
-      role="status"
-      style={{
-        color: colors.textRole.secondary,
-        fontSize: FontSize.md,
-        lineHeight: FontSize.md * 1.45,
-        minHeight: FontSize.md * 1.45,
-        fontWeight: "600",
-      }}
-    >
-      {missing.length ? missingSentence(missing) : readyText}
-    </Text>
+    <>
+      <Text
+        nativeID={id}
+        style={{
+          color: colors.textRole.secondary,
+          fontSize: FontSize.md,
+          lineHeight: FontSize.md * 1.45,
+          minHeight: FontSize.md * 1.45,
+          fontWeight: "600",
+        }}
+      >
+        {missing.length ? missingSentence(missing) : readyText}
+      </Text>
+      <LiveStatus message={announced} />
+    </>
   );
 }
