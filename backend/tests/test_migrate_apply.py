@@ -176,7 +176,7 @@ def ids(ex):
     return [
         r[0]
         for r in ex.query(
-            "SELECT id FROM skillup_dev.schema_migrations ORDER BY applied_at, id"
+            "SELECT id FROM skillup_dev.schema_migrations ORDER BY id"
         )
     ]
 

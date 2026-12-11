@@ -53,7 +53,9 @@ describe("LiveSubjectMultiSelect stream scoping", () => {
     fireEvent.press(ui.getByText("Show subjects outside my stream"));
     expect(ui.getByText("Economics")).toBeTruthy();
     expect(ui.getByText("History")).toBeTruthy();
-    expect(ui.getAllByText("Outside your stream").length).toBeGreaterThan(0);
+    // The section heading says it once; chips do not repeat it as a caption, but their name does.
+    expect(ui.getAllByText("Outside your stream")).toHaveLength(1);
+    expect(ui.getByRole("checkbox", { name: "Economics, outside your stream" })).toBeTruthy();
   });
 
   it("drops subjects not tagged for a changed stream and keeps cross-listed subjects", async () => {
@@ -101,14 +103,18 @@ describe("LiveSubjectMultiSelect selected summary", () => {
     );
     await waitFor(() => expect(ui.getAllByText("Biology").length).toBeGreaterThan(0));
     expect(ui.getAllByText("Biology")).toHaveLength(1);
-    expect(ui.queryByText("Biology x")).toBeNull();
+    expect(ui.queryByRole("button", { name: "Remove Biology" })).toBeNull();
   });
 
   it("keeps the removable tag row when search can hide a chosen subject", async () => {
     const ui = render(
       <LiveSubjectMultiSelect label="O-level subjects" value={["Biology"]} onChange={jest.fn()} minSelected={1} maxSelected={6} />,
     );
-    await waitFor(() => expect(ui.getByText("Biology x")).toBeTruthy());
+    await waitFor(() => expect(ui.getAllByText("Biology")).toHaveLength(2));
+    expect(ui.getByRole("button", { name: "Remove Biology" })).toBeTruthy();
+    // The chip shows the name only; the remove cue is a hidden glyph, not an "x" in the text.
+    expect(ui.getAllByText("Biology")).toHaveLength(2);
+    expect(ui.queryByText("Biology x")).toBeNull();
   });
 });
 
@@ -253,5 +259,40 @@ describe("LiveSubjectMultiSelect tab stops", () => {
     const ui = renderPicker();
     await waitFor(() => expect(ui.getByRole("checkbox", { name: "Economics" })).toBeTruthy());
     expect(tabIndexes(ui.toJSON())).toEqual([-1, -1]);
+  });
+});
+
+describe("LiveSubjectMultiSelect compact chips", () => {
+  // Names, groups and stream tags copied from the live catalogue seed
+  // (backend/seed_subject_catalog.sql); the longest name there is 41 characters.
+  const real = [
+    { id: "lgcf", name: "Ladies Garment Construction and Finishing", category: "technical", streamTags: ["art"] },
+    { id: "bcfs", name: "Basic Catering and Food Services", category: "technical", streamTags: ["art", "commercial"] },
+    { id: "crs", name: "Christian Religious Studies", category: "art", streamTags: ["art"] },
+    { id: "math", name: "Mathematics", category: "general", streamTags: ["science", "commercial", "art"] },
+  ];
+  beforeEach(() => {
+    mockGetSubjects.mockReset();
+    mockGetSubjects.mockResolvedValue({ status: "real", data: real, meta: {} });
+  });
+
+  it("shows only the subject name on each chip, with the full name as its accessible name", async () => {
+    const ui = render(
+      <LiveSubjectMultiSelect label="O-level subjects" value={[]} onChange={jest.fn()} minSelected={1} maxSelected={6} />,
+    );
+    await waitFor(() => expect(ui.getByRole("checkbox", { name: "Ladies Garment Construction and Finishing" })).toBeTruthy());
+    expect(ui.queryByText(/Subject group/)).toBeNull();
+    expect(ui.queryByText(/Stream tags/)).toBeNull();
+    expect(ui.queryByText(/Technical\/vocational/)).toBeNull();
+    expect(ui.getByText("Ladies Garment Construction and Finishing")).toBeTruthy();
+  });
+
+  it("keeps the count visible and flags a chosen subject that is outside the stream", async () => {
+    const ui = render(
+      <LiveSubjectMultiSelect label="O-level subjects" value={["Christian Religious Studies"]} onChange={jest.fn()} stream="science" streamScoped showSearch={false} minSelected={1} maxSelected={6} />,
+    );
+    expect(ui.getByText("O-level subjects (1/6)")).toBeTruthy();
+    await waitFor(() => expect(ui.getByText("Outside your stream")).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Remove Christian Religious Studies" })).toBeTruthy();
   });
 });

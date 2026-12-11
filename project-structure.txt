@@ -16,7 +16,7 @@ SifterSkillUp/                   ← Expo project root
     │   └── storage.ts           ← AsyncStorage helpers
     ├── screens/
     │   ├── AuthScreen.tsx       ← Login / guest
-    │   ├── OnboardingScreen.tsx ← First run flow
+    │   ├── OnboardingFlow.tsx   ← First run flow
     │   ├── IslandMapScreen.tsx  ← Main map (scrollable island list)
     │   ├── LessonScreen.tsx     ← Duolingo question flow ← CORE
     │   ├── ProfileScreen.tsx    ← XP, streak, character
