@@ -158,3 +158,117 @@ describe("OnboardingBackGuard on web", () => {
     m.unmount();
   });
 });
+
+// jsdom marks every dispatched event untrusted and the flag cannot be
+// redefined, so a real Back is simulated by calling the guard's own popstate
+// listener with a trusted event.
+let popstateListener: ((event: PopStateEvent) => void) | undefined;
+function captureGuardListener() {
+  const add = window.addEventListener.bind(window);
+  jest.spyOn(window, "addEventListener").mockImplementation(((type: string, listener: EventListenerOrEventListenerObject, options?: unknown) => {
+    if (type === "popstate") popstateListener = listener as (event: PopStateEvent) => void;
+    return add(type, listener, options as AddEventListenerOptions);
+  }) as typeof window.addEventListener);
+}
+function trustedPopState() {
+  act(() => {
+    popstateListener!({ isTrusted: true } as PopStateEvent);
+  });
+}
+
+describe("OnboardingBackGuard restoring flag timer", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it("clears the restoring flag after 500 ms when history.go(1) fires no popstate, so the next Back is guarded", () => {
+    jest.useFakeTimers();
+    // No forward entry to return to: go(1) does nothing and no event follows.
+    const go = jest.spyOn(window.history, "go").mockImplementation(() => undefined);
+    captureGuardListener();
+    const m = mount(<OnboardingBackGuard />);
+
+    trustedPopState();
+    expect(go).toHaveBeenCalledWith(1);
+    expect(dialogOpen()).toBe(true);
+    click(qa(document.body, "button").find((b) => b.textContent === "Continue onboarding")!);
+    expect(dialogOpen()).toBe(false);
+
+    act(() => {
+      jest.advanceTimersByTime(499);
+    });
+    expect(jest.getTimerCount()).toBe(1);
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(jest.getTimerCount()).toBe(0);
+
+    // Without the timer this Back would be taken for the restore echo and swallowed.
+    trustedPopState();
+    expect(dialogOpen()).toBe(true);
+    expect(go).toHaveBeenCalledTimes(2);
+    m.unmount();
+  });
+
+  it("swallows only the restore echo, and cancels the pending timer when it arrives", () => {
+    jest.useFakeTimers();
+    jest.spyOn(window.history, "go").mockImplementation(() => undefined);
+    captureGuardListener();
+    const m = mount(<OnboardingBackGuard />);
+
+    trustedPopState();
+    expect(jest.getTimerCount()).toBe(1);
+    trustedPopState(); // the echo from history.go(1)
+    expect(jest.getTimerCount()).toBe(0);
+    m.unmount();
+  });
+
+  it("clears the pending timer on unmount", () => {
+    jest.useFakeTimers();
+    jest.spyOn(window.history, "go").mockImplementation(() => undefined);
+    const clear = jest.spyOn(globalThis, "clearTimeout");
+    captureGuardListener();
+    const m = mount(<OnboardingBackGuard />);
+
+    trustedPopState();
+    expect(jest.getTimerCount()).toBe(1);
+    m.unmount();
+    expect(clear).toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+});
+
+describe("OnboardingBackGuard per-document guard id", () => {
+  const guardId = () => (window.history.state as { onboardingGuard?: unknown } | null)?.onboardingGuard;
+
+  it("pushes exactly one new guard entry when the stored entry carries another document's marker (reload)", () => {
+    // After a refresh the entry state survives but the marker is from the
+    // previous document, so it must not be trusted as this document's guard.
+    window.history.replaceState({ idx: 1, onboardingGuard: "marker-from-previous-document" }, "", "/onboarding");
+    const before = window.history.length;
+
+    const m = mount(<OnboardingBackGuard />);
+    expect(window.history.length).toBe(before + 1);
+    expect(guardId()).not.toBe("marker-from-previous-document");
+    expect(typeof guardId()).toBe("string");
+    expect(window.history.state).toMatchObject({ idx: 1 });
+    const current = guardId();
+    m.unmount();
+
+    // A later step in the same document reuses that entry.
+    const again = mount(<OnboardingBackGuard />);
+    expect(window.history.length).toBe(before + 1);
+    expect(guardId()).toBe(current);
+    again.unmount();
+  });
+
+  it("also replaces the legacy boolean marker with a single new entry", () => {
+    window.history.replaceState({ idx: 1, onboardingGuard: true }, "", "/onboarding");
+    const before = window.history.length;
+    const m = mount(<OnboardingBackGuard />);
+    expect(window.history.length).toBe(before + 1);
+    expect(typeof guardId()).toBe("string");
+    m.unmount();
+  });
+});

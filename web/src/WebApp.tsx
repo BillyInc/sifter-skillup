@@ -798,8 +798,8 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       <div className="onboarding-bar-account">
         <Avatar user={user} size={28} />
         <span className="onboarding-bar-name">{getDisplayName(user) || user.email || "Account"}</span>
-        {/* Same "continue later" sign-out as the leave dialog: it keeps this device's setup draft for the same account. */}
-        <button className="text-button" onClick={() => { void signOut({ preserveLocalUserState: true }).then(() => go("/", true)); }}>Sign out</button>
+        {/* An explicit Sign out is a full sign-out, as in the sidebar: it clears this device's setup draft (school, grades, access code). Only the leave dialog's "Continue later" keeps it. */}
+        <button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button>
       </div>
     </header> : !focusedGuidance ? <aside className="platform-sidebar">
       <a className="brand" href="/home" onClick={(event) => { event.preventDefault(); go("/home"); }} aria-label="LevelUp home">

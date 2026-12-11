@@ -25,10 +25,13 @@ describe("web onboarding focused layout", () => {
     expect(web).toMatch(/const showPlatformBack = !isAdminRoute && !isOnboardingWorkspace &&/);
   });
 
-  it("keeps Sign out reachable and keeps the same-account setup draft when signing out", () => {
+  it("keeps Sign out reachable and makes it a full sign-out that clears the setup draft", () => {
     const bar = web.slice(web.indexOf('<header className="onboarding-bar"'), web.indexOf("</header>", web.indexOf('<header className="onboarding-bar"')));
     expect(bar).toContain("Sign out");
-    expect(bar).toContain("signOut({ preserveLocalUserState: true })");
+    // Same call as the sidebar's Sign out: no preserveLocalUserState, so the
+    // draft (school, grades, access code) is cleared on a shared device.
+    expect(bar).toContain("void signOut().then(() => go(\"/\", true))");
+    expect(bar).not.toContain("preserveLocalUserState");
     // No app navigation inside the bar.
     expect(bar).not.toContain("PLATFORM_NAV");
     expect(bar).not.toContain("global-search");
