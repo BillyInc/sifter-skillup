@@ -1,11 +1,23 @@
-import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, Text, TouchableOpacity, TextInput, ActivityIndicator } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  AccessibilityInfo,
+  Platform,
+  findNodeHandle,
+} from "react-native";
 import { useRouter } from "expo-router";
 
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useAuth } from "@/hooks/useAuth";
 import { API } from "@/lib/api";
+import { ApiError } from "@/lib/errors";
 import { saveStartingPoint } from "@/lib/startingPoint";
 import { careerData } from "@/lib/careerData";
 import { pruneGrades } from "@/lib/olevelGrades";
@@ -209,6 +221,67 @@ export function onboardingDraftChoiceKey(
   return userType;
 }
 
+/**
+ * Plain, user-facing copy for a failed finish. Never includes the server's
+ * response text: only the kind of failure decides the wording.
+ */
+export const FINISH_ERROR_NETWORK =
+  "We couldn't save your details. Check your connection and try again.";
+export const FINISH_ERROR_SERVER =
+  "We couldn't save your details right now. Please try again in a moment.";
+// 401: the session is no longer valid. There is no in-place sign-in action
+// here (the auth layout bounces a still-signed-in user off the sign-in route,
+// and signing out would discard the draft), so the copy does not promise one.
+export const FINISH_ERROR_SESSION =
+  "Your session has expired, so your details were not saved. Try again, and if it keeps happening, sign out and sign back in.";
+// 403: the server understood the request and refused it (permission or
+// device), which is not the same as an ended session.
+export const FINISH_ERROR_FORBIDDEN =
+  "Your details were not saved because this account or device isn't permitted to complete this step right now. Please try again in a moment.";
+// The account was completed but opening the next screen failed.
+export const FINISH_ERROR_NAVIGATION =
+  "Your details were saved, but we couldn't open the next screen. Try again.";
+
+/** Upper bound on the best-effort profile refresh after a successful finish. */
+export const REFRESH_USER_TIMEOUT_MS = 6000;
+
+export function finishErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return FINISH_ERROR_SESSION;
+    if (error.status === 403) return FINISH_ERROR_FORBIDDEN;
+    return FINISH_ERROR_SERVER;
+  }
+  // No server response at all: offline, DNS, or a request timeout.
+  return FINISH_ERROR_NETWORK;
+}
+
+/** Bounded wait: resolves when the promise settles or after `ms`, never rejects. */
+function settleWithin(promise: Promise<unknown>, ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    promise.then(
+      () => { clearTimeout(timer); resolve(); },
+      () => { clearTimeout(timer); resolve(); },
+    );
+  });
+}
+
+// Web: DOM focus. Native: move screen-reader focus. Both are best effort.
+function focusRetryButton(node: unknown) {
+  if (!node) return;
+  const webNode = node as { focus?: () => void };
+  if (Platform.OS === "web" && typeof webNode.focus === "function") {
+    webNode.focus();
+    return;
+  }
+  try {
+    const handle = findNodeHandle(node as never);
+    if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+  } catch {
+    // A renderer without native view handles cannot move native focus.
+  }
+}
+
 export default function OnboardingFlow({
   initialPersona,
   initialProfile,
@@ -228,6 +301,17 @@ export default function OnboardingFlow({
     ...(initialProfile ?? {}),
   });
   const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState<{ message: string; retryLabel: string } | null>(null);
+  const retryRef = useRef<View | null>(null);
+  // Set once the account is completed server-side so a Retry after a failed
+  // navigation does not repeat the save.
+  const completedProfileRef = useRef<StartingPointProfile | null>(null);
+  // Synchronous in-flight guard: `finishing` state only updates after a render,
+  // so two presses in the same tick would otherwise both start a request.
+  const finishInFlight = useRef(false);
+  // Fixed for the whole attempt (kept across Retry) so a retry re-submits the
+  // same payload; cleared on success.
+  const completedAtRef = useRef<string | null>(null);
   const [schoolCode, setSchoolCode] = useState("");
   const [schoolCodeOpen, setSchoolCodeOpen] = useState(Boolean(initialProfile?.schoolCode));
   const [schoolCodeBusy, setSchoolCodeBusy] = useState(false);
@@ -300,13 +384,38 @@ export default function OnboardingFlow({
   const patch = (p: Partial<StartingPointProfile>) =>
     setProfile((prev) => ({ ...prev, ...p }));
 
+  // Pressing Retry unmounts the button (the error is cleared), which drops
+  // focus to the page body. When an error (re)appears, put focus on Retry.
+  useEffect(() => {
+    if (finishError) focusRetryButton(retryRef.current);
+  }, [finishError]);
+
+  const openNextScreen = (full: StartingPointProfile) => {
+    try {
+      router.replace(nextHrefForStartingPoint(full) as never);
+    } catch {
+      // The account is already completed: release the form and offer a retry
+      // that only repeats the navigation.
+      finishInFlight.current = false;
+      setFinishing(false);
+      setFinishError({ message: FINISH_ERROR_NAVIGATION, retryLabel: "Try opening the next screen again" });
+    }
+  };
+
   const finish = async () => {
-    if (finishing) return;
+    if (finishInFlight.current) return;
+    finishInFlight.current = true;
+    setFinishError(null);
     setFinishing(true);
+    if (completedProfileRef.current) {
+      openNextScreen(completedProfileRef.current);
+      return;
+    }
+    completedAtRef.current ??= new Date().toISOString();
     const full: StartingPointProfile = {
       userType: profile.userType ?? initialPersona ?? "student",
       ...profile,
-      completedAt: new Date().toISOString(),
+      completedAt: completedAtRef.current,
     };
     try {
       await saveStartingPoint(full, user?.id);
@@ -324,18 +433,44 @@ export default function OnboardingFlow({
       // programme/university decision may continue in Discovery and must not
       // keep the account trapped behind the onboarding guard.
       await API.completeOnboarding({ account_type: "student" });
+    } catch (error) {
+      // Not saved: stay on the final step with the form and draft untouched
+      // and let the user retry. Navigation happens only on success.
+      finishInFlight.current = false;
+      setFinishing(false);
+      setFinishError({ message: finishErrorMessage(error), retryLabel: "Retry saving your details" });
+      return;
+    }
+    // The account is now completed server-side; nothing below may report a
+    // failure or block navigation.
+    completedProfileRef.current = full;
+    // Each step is independent and best effort: one failing must not skip the
+    // others or turn a completed account into an error.
+    try {
       // AuthLayout sees the completed account during refreshUser and may
       // redirect immediately. Queue the journey destination first so that
       // completing onboarding never falls back to generic Home.
       setPendingPostAuthRedirect(nextHrefForStartingPoint(full), user?.id);
-      await refreshUser();
-      if (!needsAdmissionResolution(full)) {
-        await clearOnboardingDraft(user?.id);
-      }
-    } finally {
-      setFinishing(false);
-      router.replace(nextHrefForStartingPoint(full) as never);
+    } catch {
+      // Falls back to the direct navigation below.
     }
+    // The refresh has no timeout of its own (it can wait out the network read
+    // timeout), and the locked overlay must not stay up for that long.
+    await settleWithin(
+      Promise.resolve().then(() => refreshUser()),
+      REFRESH_USER_TIMEOUT_MS,
+    );
+    if (!needsAdmissionResolution(full)) {
+      try {
+        await clearOnboardingDraft(user?.id);
+      } catch {
+        // The draft is cleared on the next completed visit.
+      }
+    }
+    completedAtRef.current = null;
+    finishInFlight.current = false;
+    setFinishing(false);
+    openNextScreen(full);
   };
 
   const linkSchool = async () => {
@@ -437,6 +572,31 @@ export default function OnboardingFlow({
             <CurrentStudentSetupForm {...setupProps} />
           ) : null}
         </View>
+        {finishError ? (
+          <View
+            style={[styles.finishError, { borderColor: colors.accentRole.danger, backgroundColor: colors.surface.subtle }]}
+          >
+            {/* The alert is the message alone: marking the container
+                accessible would swallow the Retry button on native. */}
+            <Text
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              style={[styles.finishErrorText, { color: colors.textRole.primary }]}
+            >
+              {finishError.message}
+            </Text>
+            <TouchableOpacity
+              ref={retryRef}
+              onPress={finish}
+              disabled={finishing}
+              accessibilityRole="button"
+              accessibilityLabel={finishError.retryLabel}
+              style={[styles.finishRetry, { borderColor: colors.accentRole.danger }]}
+            >
+              <Text style={[styles.finishRetryText, { color: colors.textRole.primary }]}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </ScrollView>
       {finishing ? (
         <View style={styles.finishingOverlay} accessibilityRole="progressbar">
@@ -477,6 +637,19 @@ const styles = StyleSheet.create({
   schoolCodeRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
   schoolCodeInput: { flex: 1, minHeight: 46, borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
   schoolCodeButton: { minHeight: 46, minWidth: 72, borderRadius: Radius.sm, alignItems: "center", justifyContent: "center" },
+  finishError: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
+  finishErrorText: { fontSize: FontSize.sm, lineHeight: 20, fontWeight: "600" },
+  finishRetry: {
+    alignSelf: "flex-start",
+    minHeight: 44,
+    minWidth: 88,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  finishRetryText: { fontSize: FontSize.sm, fontWeight: "800" },
   finishingOverlay: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
