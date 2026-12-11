@@ -96,3 +96,47 @@ describe('useWebRouteGate', () => {
     await waitFor(() => expect(result.current).toEqual({ status: 'allow' }));
   });
 });
+
+describe('WebApp wiring (source pins so a bulk-merge revert fails)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const src: string = require('fs').readFileSync(require('path').join(__dirname, '../web/src/WebApp.tsx'), 'utf8');
+  const body = (name: string) => {
+    const start = src.indexOf(`function ${name}(`);
+    expect(start).toBeGreaterThan(-1);
+    const next = src.indexOf('\nfunction ', start + 1);
+    const exp = src.indexOf('\nexport function ', start + 1);
+    return src.slice(start, Math.min(...[next, exp].filter((n) => n > -1), src.length));
+  };
+  it('routes every authenticated path through the role gate', () => {
+    const router = body('WebRouterApp');
+    expect(router).not.toMatch(/<AuthenticatedWebApp\b/);
+    expect(router.match(/<RoleGatedWebApp user=\{user\} path=/g)?.length).toBe(3);
+    expect(router).toMatch(/return <RoleGatedWebApp user=\{user\} path=\{path\} \/>/);
+    expect(src.match(/<AuthenticatedWebApp\b/g)?.length).toBe(1); // only inside RoleGate
+  });
+  it('mounts the shell only when the gate allows, and keys the gate by user', () => {
+    expect(body('RoleGatedWebApp')).toMatch(/<RoleGate key=\{user\.id\} user=\{user\} path=\{path\} \/>/);
+    const gate = body('RoleGate');
+    expect(gate).toMatch(/useWebRouteGate\(user, path\)/);
+    expect(gate).toMatch(/if \(gate\.status !== "allow"\) return <div className="loading"/);
+    expect(gate).toMatch(/if \(redirectHref\) go\(redirectHref, true\)/);
+    expect(gate.indexOf('gate.status !== "allow"')).toBeLessThan(gate.indexOf('<AuthenticatedWebApp'));
+  });
+  it('carries an admin return_to through sign-in and the auth screens', () => {
+    expect(body('Login')).toMatch(/go\(adminReturnTo\(window\.location\.search\) \?\? "\/home", true\)/);
+    const entry = body('AuthEntry');
+    expect(entry).toMatch(/adminReturnTo\(window\.location\.search\)/);
+    expect(entry).toMatch(/\?return_to=\$\{encodeURIComponent\(returnTo\)\}/);
+    expect(body('WebRouterApp')).toMatch(/adminReturnTo\(window\.location\.search\)[\s\S]*<PostSignInRedirect href=\{returnTo\} \/>/);
+  });
+  it('uses one admin-path predicate (no raw startsWith("/admin") checks)', () => {
+    expect(src).not.toMatch(/startsWith\("\/admin"\)/);
+    expect(src).not.toMatch(/startsWith\("\/admin\/"\)/);
+    expect(src).toMatch(/isAdminWebPath\(path\)/);
+  });
+  it('caps return_to length', () => {
+    const q = (v: string) => `?return_to=${encodeURIComponent(v)}`;
+    expect(adminReturnTo(q(`/admin/students?x=${'a'.repeat(600)}`))).toBeNull();
+    expect(adminReturnTo(q('/admin/students?x=1'))).toBe('/admin/students?x=1');
+  });
+});

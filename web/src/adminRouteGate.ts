@@ -38,9 +38,11 @@ export function webHrefFor(href: string): string {
  * (other origins, protocol-relative or backslash tricks, student routes) is
  * ignored. Whether the account may actually open it is decided by the gate.
  */
+const MAX_RETURN_TO = 512;
+
 export function adminReturnTo(search: string): string | null {
   const raw = new URLSearchParams(search).get("return_to");
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
+  if (!raw || raw.length > MAX_RETURN_TO || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
   const target = webHrefFor(raw);
   const pathOnly = target.split(/[?#]/)[0];
   return isAdminWebPath(pathOnly) ? target : null;

@@ -8,7 +8,7 @@ import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
-import { adminReturnTo, useWebRouteGate } from "./adminRouteGate";
+import { adminReturnTo, isAdminWebPath, useWebRouteGate } from "./adminRouteGate";
 import { adminAudienceForProfile } from "../../src/lib/adminAudience";
 import type { EducatorProfile } from "../../src/types/institution";
 import { AdminShell } from "../../src/screens/admin/AdminShell";
@@ -627,7 +627,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   const guidanceEntry = query.get("guidance_entry");
   const [adminProfile, setAdminProfile] = useState<EducatorProfile | null>(null);
   useEffect(() => {
-    if (!path.startsWith("/admin")) return;
+    if (!isAdminWebPath(path)) return;
     let active = true;
     getEducatorProfile(user.id).then((profile) => {
       if (active) setAdminProfile(profile);
@@ -642,7 +642,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       ? path.replace(/^\/admin\/workspace-explore/, "/explore")
       : path;
   const isAdminExplore = path.startsWith("/admin/explore") || path.startsWith("/admin/workspace-explore");
-  const isAdminRoute = path.startsWith("/admin");
+  const isAdminRoute = isAdminWebPath(path);
   const isRootPlatformRoute = path === "/" || path === "/home" || path === "/explore" || path === "/build" || path === "/explore/pathways/entrepreneurship" || path === "/opportunities" || path === "/myworld" || path === "/profile";
   // These detail screens render their own contextual back link (DetailScaffold:
   // "Back to programme", "Back to student guidance", ...), so the shell's generic
@@ -666,11 +666,11 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   function content() {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
     if (route === "/onboarding") return <Suspense fallback={<RouteLoading />}><AccountTypeGate /></Suspense>;
-    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={path.startsWith("/admin") ? adminAudienceForProfile(adminProfile) : undefined} adminType={path.startsWith("/admin") ? adminProfile?.organizationType : undefined} />;
+    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={isAdminRoute ? adminAudienceForProfile(adminProfile) : undefined} adminType={isAdminRoute ? adminProfile?.organizationType : undefined} />;
     if (route === "/build") return <DomainExplorerScreen intent="build" />;
     if (route === "/explore/admission") return <AdmissionBrowseScreen />;
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
-    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={path.startsWith("/admin/")} />;
+    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
     if (route === "/explore/domains") return <DomainExplorerScreen />;
     if (route === "/explore/compare") return <ProgrammeCompareScreen />;
     if (route === "/explore/skills-matcher" && !isAdminRoute) return <SkillsMatcherScreen studentView />;
