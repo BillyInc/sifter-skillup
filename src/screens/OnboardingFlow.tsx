@@ -44,6 +44,7 @@ import {
   guidanceContextQuery,
   type GuidanceRouteContext,
 } from "@/lib/guidanceRouteContext";
+import { subjectReadiness } from "@/lib/homeStage";
 
 function guidanceHref(
   path: string,
@@ -71,6 +72,25 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
     focused: true,
   };
 
+  // The student chose to add their subjects later (or left them below the
+  // matcher's minimum). That is derived from the saved lists only. With no
+  // programme there is nothing to preview, so open the programme door instead
+  // of an empty subject matcher. Partial lists are "not enough to match" and
+  // are never carried into the route as match input.
+  const readiness = subjectReadiness(profile).status;
+  const subjectsDeferred = readiness === "none" || readiness === "partial";
+  const programmeDoorHref = guidanceHref(
+    "/(tabs)/explore/admission",
+    ["mode=programme", "entry=programme_search"],
+    {
+      ...baseContext,
+      subjectMatchOlevel: undefined,
+      subjectMatchUtme: undefined,
+      journeyMode: "programme_preview",
+      resumeStage: "programme_preview",
+    },
+  );
+
   if (profile.userType === "senior_secondary") {
     if (programmeId) {
       // The onboarding search already resolved the national JAMB identity.
@@ -83,6 +103,7 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
         resumeStage: "programme_preview",
       });
     }
+    if (subjectsDeferred) return programmeDoorHref;
     if (olevelSubjects) {
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
@@ -102,6 +123,7 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
 
   if (profile.userType === "jamb" || profile.userType === "ss3_secondary") {
     if (profile.ssDoor === "unsure") {
+      if (subjectsDeferred) return programmeDoorHref;
       return guidanceHref("/(tabs)/explore/admission", [
         "mode=subjects",
       ], {

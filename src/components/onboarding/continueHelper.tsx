@@ -22,9 +22,38 @@ export function joinMissing(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** Sentence for a non-empty list; empty string when nothing is missing. */
-export function missingSentence(items: string[]): string {
-  return items.length ? `To continue, add ${joinMissing(items)}.` : "";
+/** Label of the secondary action that defers the subject question. */
+export const SUBJECTS_LATER_LABEL = "I\u2019ll add my subjects later";
+
+/** Shown instead of "Everything needed is filled in." once subjects are deferred. */
+export const SUBJECTS_LATER_READY_TEXT = "Everything needed is filled in. Subjects can be added later.";
+
+/**
+ * A missing item that is the subject requirement (the only one a student can
+ * defer). "your subject stream" is a different field and is not deferrable.
+ */
+export const isSubjectItem = (item: string, opts?: { deferStream?: boolean }): boolean =>
+  /\bsubjects?\b(?! stream)/.test(item) || (Boolean(opts?.deferStream) && item === "your subject stream");
+
+/**
+ * Sentence for a non-empty list; empty string when nothing is missing. When a
+ * subject item is listed and can be deferred, the sentence says so, so it
+ * never presents the subjects as a hard requirement. `deferStream` is for the
+ * SS3 / UTME unsure door, where the stream only gates the subject pickers and
+ * is therefore not asked for once the subjects are deferred.
+ */
+export function missingSentence(
+  items: string[],
+  opts?: { canDefer?: boolean; deferStream?: boolean },
+): string {
+  if (!items.length) return "";
+  if (!opts?.canDefer) return `To continue, add ${joinMissing(items)}.`;
+  const core = items.filter((i) => !isSubjectItem(i, opts));
+  const subjectPart = items.filter((i) => isSubjectItem(i, opts));
+  if (!subjectPart.length) return `To continue, add ${joinMissing(core)}.`;
+  const later = `or choose \u201C${SUBJECTS_LATER_LABEL}\u201D`;
+  if (!core.length) return `To continue, add ${joinMissing(subjectPart)}, ${later}.`;
+  return `To continue, add ${joinMissing(core)}. For subjects, add ${joinMissing(subjectPart)}, ${later}.`;
 }
 
 /** Choosing a stage on the first screen. */
@@ -32,14 +61,31 @@ export function stageMissing(choice: string | null | undefined): string[] {
   return choice ? [] : ["your starting point"];
 }
 
-/** SS1 / SS2 explore setup. */
-export function seniorSecondaryMissing(value: Profile): string[] {
+/** True when the SS1 / SS2 subject requirement is unmet (so it can be deferred). */
+export function seniorSecondarySubjectsShort(value: Profile): boolean {
+  return (value.olevelSubjects?.length ?? 0) < 5 && !value.intendedJambProgrammeId;
+}
+
+/** True when the SS3 / JAMB "I don't know the programme yet" subject requirement is unmet. */
+export function jambSubjectsShort(value: Profile): boolean {
+  return (
+    value.ssDoor === "unsure" &&
+    ((value.olevelSubjects?.length ?? 0) < 5 || (value.jambSubjects?.length ?? 0) < 4)
+  );
+}
+
+/**
+ * SS1 / SS2 explore setup. `subjectsLater` is the student's explicit choice to
+ * add subjects after setup: the subject requirement is then not listed, and
+ * whatever subjects were entered are saved as they are.
+ */
+export function seniorSecondaryMissing(value: Profile, opts?: { subjectsLater?: boolean }): string[] {
   const missing: string[] = [];
   if (!value.ssClass) missing.push("your class");
   if (!value.secondarySchoolId) missing.push("your school");
   if (!value.stream) missing.push("your subject stream");
   const subjects = value.olevelSubjects?.length ?? 0;
-  if (subjects < 5 && !value.intendedJambProgrammeId) {
+  if (!opts?.subjectsLater && subjects < 5 && !value.intendedJambProgrammeId) {
     const more = 5 - subjects;
     missing.push(
       subjects === 0
@@ -50,8 +96,12 @@ export function seniorSecondaryMissing(value: Profile): string[] {
   return missing;
 }
 
-/** SS3 and JAMB admission setup (three doors). */
-export function jambMissing(value: Profile): string[] {
+/**
+ * SS3 and JAMB admission setup (three doors). With `subjectsLater` the
+ * "I don't know the programme yet" door no longer needs its subject stream or
+ * either subject list (the stream only gates the subject pickers there).
+ */
+export function jambMissing(value: Profile, opts?: { subjectsLater?: boolean }): string[] {
   const missing: string[] = [];
   const isSs3 = value.userType === "ss3_secondary";
   if (isSs3) {
@@ -72,6 +122,7 @@ export function jambMissing(value: Profile): string[] {
     if (!value.preferredSchoolId) missing.push("your preferred university");
   } else {
     // door === "unsure"
+    if (opts?.subjectsLater) return missing;
     const olevel = value.olevelSubjects?.length ?? 0;
     const utme = value.jambSubjects?.length ?? 0;
     const olevelShort = olevel < 5;
@@ -120,15 +171,21 @@ export function ContinueHelper({
   missing,
   readyText = "Everything needed is filled in.",
   id = CONTINUE_HELPER_ID,
+  canDefer = false,
+  deferStream = false,
 }: {
   missing: string[];
   readyText?: string;
   id?: string;
+  /** The form offers "I'll add my subjects later": say so next to a missing subject item. */
+  canDefer?: boolean;
+  /** The stream is only needed for the subject lists (SS3 / UTME unsure door). */
+  deferStream?: boolean;
 }) {
   const { colors } = useTheme();
   const categories = missing.map(category);
-  const key = categories.join("|");
-  const message = categories.length ? missingSentence(categories) : readyText;
+  const key = `${categories.join("|")}|${canDefer}|${deferStream}|${readyText}`;
+  const message = categories.length ? missingSentence(categories, { canDefer, deferStream }) : readyText;
   const [announced, setAnnounced] = useState(message);
   useEffect(() => {
     setAnnounced(message);
@@ -147,7 +204,7 @@ export function ContinueHelper({
           fontWeight: "600",
         }}
       >
-        {missing.length ? missingSentence(missing) : readyText}
+        {missing.length ? missingSentence(missing, { canDefer, deferStream }) : readyText}
       </Text>
       <LiveStatus message={announced} />
     </>

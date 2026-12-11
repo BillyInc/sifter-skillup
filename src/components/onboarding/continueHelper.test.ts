@@ -5,10 +5,13 @@
  * same enabled/disabled answer as the list being empty.
  */
 import {
+  isSubjectItem,
   jambMissing,
+  jambSubjectsShort,
   joinMissing,
   missingSentence,
   seniorSecondaryMissing,
+  seniorSecondarySubjectsShort,
   stageMissing,
   undergraduateMissing,
 } from "./continueHelper";
@@ -148,5 +151,105 @@ describe("helper text contrast", () => {
     for (const surface of [palette.surface.base, palette.surface.raised, palette.surface.subtle]) {
       expect(contrastRatio(palette.textRole.secondary, surface)).toBeGreaterThanOrEqual(AA_NORMAL_TEXT);
     }
+  });
+});
+
+describe("I\u2019ll add my subjects later", () => {
+  const later = { subjectsLater: true };
+  const subjectItems = (items: string[]) => items.filter((i) => isSubjectItem(i));
+
+  it("without the choice nothing changes", () => {
+    for (const v of combos({ ssClass: [undefined, "ss1"], secondarySchoolId: [undefined, "s"], stream: [undefined, "art"], olevelSubjects: [undefined, subjects(5)] })) {
+      expect(seniorSecondaryMissing(v, { subjectsLater: false })).toEqual(seniorSecondaryMissing(v));
+      expect(jambMissing({ userType: "jamb", ssDoor: "unsure", ...v }, { subjectsLater: false })).toEqual(jambMissing({ userType: "jamb", ssDoor: "unsure", ...v }));
+    }
+  });
+
+  it("SS1/SS2: drops only the subject requirement, for every combination", () => {
+    let n = 0;
+    for (const v of combos({
+      ssClass: [undefined, "ss1", "ss2"],
+      secondarySchoolId: [undefined, "sch"],
+      stream: [undefined, "science"],
+      olevelSubjects: [undefined, subjects(0), subjects(2), subjects(4), subjects(5)],
+      intendedJambProgrammeId: [undefined, "p1"],
+    })) {
+      const deferred = seniorSecondaryMissing(v, later);
+      expect(subjectItems(deferred)).toEqual([]);
+      // Everything that is not a subject item is still required.
+      expect(deferred).toEqual(seniorSecondaryMissing(v).filter((i) => !isSubjectItem(i)));
+      expect(deferred.length > 0).toBe(!v.ssClass || !v.secondarySchoolId || !v.stream);
+      n++;
+    }
+    expect(n).toBe(3 * 2 * 2 * 5 * 2);
+  });
+
+  it("SS1/SS2: subjectsShort mirrors the subject rule", () => {
+    expect(seniorSecondarySubjectsShort({ olevelSubjects: subjects(4) })).toBe(true);
+    expect(seniorSecondarySubjectsShort({ olevelSubjects: subjects(5) })).toBe(false);
+    expect(seniorSecondarySubjectsShort({ olevelSubjects: subjects(1), intendedJambProgrammeId: "p" })).toBe(false);
+    expect(seniorSecondarySubjectsShort({})).toBe(true);
+  });
+
+  it("unsure door: drops the stream and both subject lists, but never the school or the door", () => {
+    const base = { userType: "jamb", jambPrepMode: "self_taught", ssDoor: "unsure" } as const;
+    expect(jambMissing(base, later)).toEqual([]);
+    expect(jambMissing({ ...base, olevelSubjects: subjects(2), jambSubjects: subjects(1) }, later)).toEqual([]);
+    expect(jambMissing({ userType: "ss3_secondary", ssDoor: "unsure" }, later)).toEqual(["your school"]);
+    expect(jambMissing({ userType: "jamb", ssDoor: "unsure" }, later)).toEqual(["how you are preparing"]);
+    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught" }, later)).toEqual(["what you want to find out first"]);
+  });
+
+  it("the choice does not relax the programme doors", () => {
+    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught", ssDoor: "know_what" }, later)).toEqual(["your programme"]);
+    expect(jambMissing({ userType: "jamb", jambPrepMode: "self_taught", ssDoor: "know_where", intendedJambProgrammeId: "p" }, later)).toEqual([
+      "your preferred university",
+    ]);
+  });
+
+  it("jambSubjectsShort applies to the unsure door only", () => {
+    expect(jambSubjectsShort({ ssDoor: "unsure" })).toBe(true);
+    expect(jambSubjectsShort({ ssDoor: "unsure", olevelSubjects: subjects(5), jambSubjects: subjects(3) })).toBe(true);
+    expect(jambSubjectsShort({ ssDoor: "unsure", olevelSubjects: subjects(5), jambSubjects: subjects(4) })).toBe(false);
+    expect(jambSubjectsShort({ ssDoor: "know_what" })).toBe(false);
+    expect(jambSubjectsShort({})).toBe(false);
+  });
+
+  it("recognises the subject requirement but not the subject stream", () => {
+    expect(isSubjectItem("5 subjects or a programme")).toBe(true);
+    expect(isSubjectItem("2 more subjects or a programme")).toBe(true);
+    expect(isSubjectItem("1 more subject or a programme")).toBe(true);
+    expect(isSubjectItem("5 more O-level subjects")).toBe(true);
+    expect(isSubjectItem("4 more UTME subjects")).toBe(true);
+    expect(isSubjectItem("your subject stream")).toBe(false);
+    expect(isSubjectItem("your school")).toBe(false);
+  });
+
+  it("the sentence offers the choice next to a subject item and never calls it required", () => {
+    const l = "or choose \u201CI\u2019ll add my subjects later\u201D";
+    expect(missingSentence(["5 subjects or a programme"], { canDefer: true })).toBe(`To continue, add 5 subjects or a programme, ${l}.`);
+    expect(missingSentence(["your school", "5 subjects or a programme"], { canDefer: true })).toBe(
+      `To continue, add your school. For subjects, add 5 subjects or a programme, ${l}.`,
+    );
+    expect(missingSentence(["your school", "your subject stream"], { canDefer: true })).toBe("To continue, add your school and your subject stream.");
+    // Without the option (e.g. an undeferrable form) the old sentence is kept.
+    expect(missingSentence(["5 subjects or a programme"])).toBe("To continue, add 5 subjects or a programme.");
+  });
+
+  it("deferStream (unsure door) treats the stream as part of the deferrable subject requirement", () => {
+    const l = "or choose \u201CI\u2019ll add my subjects later\u201D";
+    const items = ["your subject stream", "5 more O-level subjects", "4 more UTME subjects"];
+    expect(missingSentence(items, { canDefer: true, deferStream: true })).toBe(
+      `To continue, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, ${l}.`,
+    );
+    expect(missingSentence(["your school", ...items], { canDefer: true, deferStream: true })).toBe(
+      `To continue, add your school. For subjects, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, ${l}.`,
+    );
+    // The SS1/SS2 form still needs its stream.
+    expect(missingSentence(["your subject stream", "5 subjects or a programme"], { canDefer: true })).toBe(
+      `To continue, add your subject stream. For subjects, add 5 subjects or a programme, ${l}.`,
+    );
+    expect(isSubjectItem("your subject stream", { deferStream: true })).toBe(true);
+    expect(isSubjectItem("your subject stream")).toBe(false);
   });
 });
