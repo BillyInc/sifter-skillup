@@ -17,6 +17,7 @@ import {
 } from "../../lib/waecSubjects";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
+import { CONTINUE_HELPER_ID, ContinueHelper, seniorSecondaryMissing } from "./continueHelper";
 
 export function SeniorSecondaryExploreSetupForm({
   value,
@@ -27,8 +28,7 @@ export function SeniorSecondaryExploreSetupForm({
   const ssClass = value.ssClass;
   const stream = value.stream as SchoolStream | undefined;
   const hasSchool = Boolean(value.secondarySchoolId);
-  const selectedSubjects = value.olevelSubjects ?? [];
-  const hasProgramme = Boolean(value.intendedJambProgrammeId);
+  const missing = seniorSecondaryMissing(value);
   const classLabel =
     ssClass === "ss2" ? "SS2" : ssClass === "ss1" ? "SS1" : "Secondary student";
 
@@ -129,20 +129,19 @@ export function SeniorSecondaryExploreSetupForm({
         </View>
       ) : null}
 
+      <View style={{ gap: Spacing.sm }}>
+      <ContinueHelper missing={missing} />
       <SifterButton
         label="Continue"
         onPress={onContinue}
-        disabled={
-          !ssClass ||
-          !hasSchool ||
-          !stream ||
-          (selectedSubjects.length < 5 && !hasProgramme)
-        }
+        disabled={missing.length > 0}
+        describedBy={CONTINUE_HELPER_ID}
         variant="track"
         color={Brand.primary}
         size="lg"
         fullWidth
       />
+      </View>
     </View>
   );
 }

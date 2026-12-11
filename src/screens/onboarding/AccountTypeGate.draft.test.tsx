@@ -56,7 +56,14 @@ jest.mock("@/components/ui", () => ({
     );
   },
 }));
-jest.mock("@/components/onboarding/primitives", () => ({ Stepper: () => null }));
+jest.mock("@/components/onboarding/primitives", () => ({
+  Stepper: () => null,
+  OptionCard: ({ title, onPress }: any) => {
+    const { Text, TouchableOpacity } = jest.requireActual("react-native");
+    const R = jest.requireActual("react");
+    return R.createElement(TouchableOpacity, { onPress }, R.createElement(Text, null, title));
+  },
+}));
 function mockProbe(name: string) {
   return ({ value, onChange }: any) => {
     const { Text, TouchableOpacity, View } = jest.requireActual("react-native");
@@ -119,7 +126,6 @@ const saved = () => JSON.parse(mockStore.get(KEY) ?? "null");
 const shownProfile = () => JSON.parse(screen.getByTestId("profile").props.children);
 
 async function pickAndContinue(title: string) {
-  fireEvent.press(screen.getByText("Select your user type"));
   fireEvent.press(screen.getByText(title));
   fireEvent.press(screen.getByText("Continue"));
   await flush();
@@ -146,7 +152,7 @@ describe.each(STAGES)("draft round-trip: $title", (stage) => {
 
     render(<AccountTypeGate />); // refresh
     await flush();
-    expect(screen.queryByText("Select your user type")).toBeNull();
+    expect(screen.queryByText("Choose your starting point")).toBeNull();
     expect(screen.getByTestId("form").props.children).toBe(stage.form);
     const p = shownProfile();
     expect(p.userType).toBe(stage.userType);
@@ -207,14 +213,14 @@ describe("legacy draft saved under the old key", () => {
     );
     render(<AccountTypeGate />);
     await flush();
-    expect(screen.getByText("Select your user type")).toBeTruthy();
+    expect(screen.getByText("Choose your starting point")).toBeTruthy();
   });
 
   it("is ignored safely when the stored draft has no profile at all", async () => {
     mockStore.set(KEY, JSON.stringify({ mode: "student", choice: "senior_secondary", updatedAt: "x" }));
     render(<AccountTypeGate />);
     await flush();
-    expect(screen.getByText("Select your user type")).toBeTruthy();
+    expect(screen.getByText("Choose your starting point")).toBeTruthy();
   });
 });
 
@@ -223,8 +229,7 @@ function deferred<T>() {
   const promise = new Promise<T>((r) => { resolve = r; });
   return { promise, resolve };
 }
-const pick = (title: string, opener = "Select your user type") => {
-  fireEvent.press(screen.getByText(opener));
+const pick = (title: string) => {
   fireEvent.press(screen.getAllByText(title).slice(-1)[0]);
 };
 // Handler of the (mock) Continue button as captured by this render.
@@ -342,7 +347,7 @@ describe("Continue never waits on the network", () => {
     await flush();
     pick("SS1 Student");
     const staleOnPress = continueHandler();
-    pick("SS2 Student", "SS1 Student");
+    pick("SS2 Student");
     act(() => { staleOnPress(); });
     expect(saved().choice).toBe("ss2_secondary"); // the gate's own write, before the flow mounts any effect
     await flush();
@@ -390,7 +395,7 @@ describe("Continue never waits on the network", () => {
     view.unmount();
     render(<AccountTypeGate />);
     await flush();
-    expect(screen.getByText("Select your user type")).toBeTruthy();
+    expect(screen.getByText("Choose your starting point")).toBeTruthy();
     await pickAndContinue("SS1 Student");
     expect(shownProfile().preferredSchool).toBeUndefined();
     expect(JSON.parse(mockStore.get("@levelup_onboarding_draft_v1:u2")!).choice).toBe("ss1_secondary");
@@ -406,7 +411,7 @@ describe("Continue lock is released by Back and by ?restart=1", () => {
     expect(screen.getByTestId("form")).toBeTruthy();
     fireEvent.press(screen.getByText("Back to user selection"));
     await flush();
-    expect(screen.getByText("Select your user type")).toBeTruthy();
+    expect(screen.getByText("Choose your starting point")).toBeTruthy();
     await pickAndContinue("SS2 Student");
     expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
   });
@@ -419,7 +424,7 @@ describe("Continue lock is released by Back and by ?restart=1", () => {
     mockParams.restart = "1";
     view.rerender(<AccountTypeGate />);
     await flush();
-    expect(screen.getByText("Select your user type")).toBeTruthy();
+    expect(screen.getByText("Choose your starting point")).toBeTruthy();
     await pickAndContinue("SS2 Student");
     expect(shownProfile()).toMatchObject({ userType: "senior_secondary", ssClass: "ss2" });
     expect(saved().choice).toBe("ss2_secondary"); // restart: nothing to wait for, preset saved

@@ -30,6 +30,7 @@ import type {
 import { OlevelGradePicker } from "./OlevelGradePicker";
 import { UTME_SCORE_COPY, pruneGrades } from "../../lib/olevelGrades";
 import LocalLegalNotice from "../LocalLegalNotice";
+import { CONTINUE_HELPER_ID, ContinueHelper, jambMissing } from "./continueHelper";
 
 const DOORS: {
   value: SsDoor;
@@ -61,7 +62,6 @@ const JAMB_PREP_MODES: ChoiceOption[] = [
 export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
   const { colors } = useTheme();
   const door = value.ssDoor;
-  const selectedSubjects = value.jambSubjects ?? [];
   const selectedOlevelSubjects = value.olevelSubjects ?? [];
   const isSs3Student = value.userType === "ss3_secondary";
   const isJambCandidate = value.userType === "jamb";
@@ -72,15 +72,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
     : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
-  const hasOlevelSubjects = selectedOlevelSubjects.length >= 5;
-  const hasDoorFields =
-    door === "unsure"
-      ? hasOlevelSubjects && selectedSubjects.length >= 4
-      : door === "know_what"
-        ? Boolean(value.intendedJambProgrammeId)
-        : door === "know_where"
-          ? Boolean(value.intendedJambProgrammeId && value.preferredSchoolId)
-          : false;
+  const missing = jambMissing(value);
 
   return (
     <View style={{ gap: Spacing.xl }}>
@@ -332,15 +324,19 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
         </>
       ) : null}
 
-      <SifterButton
-        label="Continue"
-        onPress={onContinue}
-        disabled={!hasBaseInstitution || !hasDoorFields}
-        variant="track"
-        color={Brand.primary}
-        size="lg"
-        fullWidth
-      />
+      <View style={{ gap: Spacing.sm }}>
+        <ContinueHelper missing={missing} />
+        <SifterButton
+          label="Continue"
+          onPress={onContinue}
+          disabled={missing.length > 0}
+          describedBy={CONTINUE_HELPER_ID}
+          variant="track"
+          color={Brand.primary}
+          size="lg"
+          fullWidth
+        />
+      </View>
     </View>
   );
 }
