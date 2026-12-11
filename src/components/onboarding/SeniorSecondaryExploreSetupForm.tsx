@@ -4,7 +4,7 @@
  * This is pre-JAMB guidance. The form evolves as the student chooses class,
  * stream and goal, instead of showing every possible question at once.
  */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
@@ -17,7 +17,14 @@ import {
 } from "../../lib/waecSubjects";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
-import { CONTINUE_HELPER_ID, ContinueHelper, seniorSecondaryMissing } from "./continueHelper";
+import {
+  CONTINUE_HELPER_ID,
+  ContinueHelper,
+  SUBJECTS_LATER_READY_TEXT,
+  seniorSecondaryMissing,
+  seniorSecondarySubjectsShort,
+} from "./continueHelper";
+import { SubjectsLaterToggle } from "./SubjectsLaterToggle";
 
 export function SeniorSecondaryExploreSetupForm({
   value,
@@ -28,7 +35,15 @@ export function SeniorSecondaryExploreSetupForm({
   const ssClass = value.ssClass;
   const stream = value.stream as SchoolStream | undefined;
   const hasSchool = Boolean(value.secondarySchoolId);
-  const missing = seniorSecondaryMissing(value);
+  // "I'll add my subjects later" is local to this form; nothing is stored.
+  // It only applies while the subject requirement is actually unmet.
+  const subjectsShort = seniorSecondarySubjectsShort(value);
+  const [subjectsLater, setSubjectsLater] = useState(false);
+  useEffect(() => {
+    if (!subjectsShort) setSubjectsLater(false);
+  }, [subjectsShort]);
+  const deferred = subjectsLater && subjectsShort;
+  const missing = seniorSecondaryMissing(value, { subjectsLater: deferred });
   const classLabel =
     ssClass === "ss2" ? "SS2" : ssClass === "ss1" ? "SS1" : "Secondary student";
 
@@ -130,7 +145,14 @@ export function SeniorSecondaryExploreSetupForm({
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
-        <ContinueHelper missing={missing} />
+        <ContinueHelper
+          missing={missing}
+          canDefer={subjectsShort && !deferred}
+          readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
+        />
+        {subjectsShort ? (
+          <SubjectsLaterToggle selected={deferred} onToggle={() => setSubjectsLater((v) => !v)} />
+        ) : null}
         <SifterButton
           label="Continue"
           onPress={onContinue}

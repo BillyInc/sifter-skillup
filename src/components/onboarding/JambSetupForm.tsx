@@ -30,7 +30,14 @@ import type {
 import { OlevelGradePicker } from "./OlevelGradePicker";
 import { UTME_SCORE_COPY, pruneGrades } from "../../lib/olevelGrades";
 import LocalLegalNotice from "../LocalLegalNotice";
-import { CONTINUE_HELPER_ID, ContinueHelper, jambMissing } from "./continueHelper";
+import {
+  CONTINUE_HELPER_ID,
+  ContinueHelper,
+  SUBJECTS_LATER_READY_TEXT,
+  jambMissing,
+  jambSubjectsShort,
+} from "./continueHelper";
+import { SubjectsLaterToggle } from "./SubjectsLaterToggle";
 
 const DOORS: {
   value: SsDoor;
@@ -72,7 +79,16 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
     : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
-  const missing = jambMissing(value);
+  // "I'll add my subjects later" is local to this form; nothing is stored.
+  // It only applies on the "I don't know the programme yet" door while its
+  // subject requirement is unmet.
+  const subjectsShort = jambSubjectsShort(value) && hasBaseInstitution;
+  const [subjectsLater, setSubjectsLater] = useState(false);
+  useEffect(() => {
+    if (!subjectsShort) setSubjectsLater(false);
+  }, [subjectsShort]);
+  const deferred = subjectsLater && subjectsShort;
+  const missing = jambMissing(value, { subjectsLater: deferred });
 
   return (
     <View style={{ gap: Spacing.xl }}>
@@ -157,6 +173,9 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
               onChange({
                 ssDoor: d.value,
                 jambSubjects: [],
+                // A different door must not keep O-level subjects entered under
+                // the previous one (they would be saved without being seen).
+                ...(d.value !== door ? { olevelSubjects: [], olevelGrades: undefined } : {}),
                 intendedProgramme: undefined,
                 intendedJambProgrammeId: undefined,
                 preferredSchool: undefined,
@@ -325,7 +344,14 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
-        <ContinueHelper missing={missing} />
+        <ContinueHelper
+          missing={missing}
+          canDefer={subjectsShort && !deferred}
+          readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
+        />
+        {subjectsShort ? (
+          <SubjectsLaterToggle selected={deferred} onToggle={() => setSubjectsLater((v) => !v)} />
+        ) : null}
         <SifterButton
           label="Continue"
           onPress={onContinue}

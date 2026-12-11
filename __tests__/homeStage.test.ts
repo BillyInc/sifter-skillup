@@ -5,6 +5,9 @@ import {
   undergraduateProgramme,
   undergraduateJambProgrammeId,
   groupProgrammeConnections,
+  subjectReadiness,
+  subjectNotice,
+  subjectsEditorHref,
 } from "../src/lib/homeStage";
 import type { StartingPointProfile } from "../src/types/onboarding";
 
@@ -134,5 +137,83 @@ describe("undergraduateJambProgrammeId", () => {
     expect(undergraduateJambProgrammeId(p({ intendedProgrammeId: "ccmas-1" }))).toBeNull();
     expect(undergraduateJambProgrammeId(null)).toBeNull();
     expect(undergraduateJambProgrammeId(p({}), "  ")).toBeNull();
+  });
+});
+
+describe("subjectReadiness (derived from the saved lists only)", () => {
+  const n = (k: number) => Array.from({ length: k }, (_, i) => `S${i}`);
+  it("is not applicable outside the subject-matching stages", () => {
+    expect(subjectReadiness(null).status).toBe("not_applicable");
+    expect(subjectReadiness(p({ userType: "student" })).status).toBe("not_applicable");
+    expect(subjectReadiness(p({ userType: "graduate" })).status).toBe("not_applicable");
+  });
+  it("SS1/SS2 needs 5 O-level subjects and nothing else", () => {
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: n(5) })).status).toBe("ready");
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: n(9) })).status).toBe("ready");
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: n(4) })).status).toBe("partial");
+    expect(subjectReadiness(p({ userType: "senior_secondary" })).status).toBe("none");
+  });
+  it("SS3 and UTME need 5 O-level and 4 UTME subjects", () => {
+    for (const userType of ["ss3_secondary", "jamb"] as const) {
+      expect(subjectReadiness(p({ userType, olevelSubjects: n(5), jambSubjects: n(4) })).status).toBe("ready");
+      expect(subjectReadiness(p({ userType, olevelSubjects: n(5), jambSubjects: n(3) })).status).toBe("partial");
+      expect(subjectReadiness(p({ userType, olevelSubjects: n(4), jambSubjects: n(4) })).status).toBe("partial");
+      expect(subjectReadiness(p({ userType })).status).toBe("none");
+    }
+  });
+  it("English and Mathematics, added for everyone, are not subjects the student added", () => {
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics"] })).status).toBe("none");
+    expect(
+      subjectReadiness(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics"], jambSubjects: ["English Language"] })).status,
+    ).toBe("none");
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics", "Biology"] })).status).toBe("partial");
+  });
+  it("reports the saved counts and the minimum", () => {
+    expect(subjectReadiness(p({ userType: "jamb", olevelSubjects: n(3), jambSubjects: n(2) }))).toEqual({
+      status: "partial",
+      olevel: { have: 3, need: 5 },
+      utme: { have: 2, need: 4 },
+    });
+  });
+});
+
+describe("subjectNotice copy", () => {
+  it("none: the agreed reduced-guidance wording, with no claim about English and Mathematics or any match", () => {
+    const notice = subjectNotice(subjectReadiness(p({ userType: "senior_secondary" })))!;
+    expect(notice.title).toBe("No subjects added yet");
+    expect(notice.body).toBe("Programme and university requirements are still available. Add your subjects to see possible matches.");
+    expect(notice.action).toBe("Add subjects");
+    expect(`${notice.title} ${notice.body}`).not.toMatch(/English|Mathematics|you chose|qualif|%|score|rank/i);
+  });
+  it("partial: says it is not enough to match and states the saved counts", () => {
+    const notice = subjectNotice(subjectReadiness(p({ userType: "jamb", olevelSubjects: ["a", "b", "c"], jambSubjects: ["x"] })))!;
+    expect(notice.title).toBe("Not enough subjects to match yet");
+    expect(notice.body).toContain("3 O-level subjects (5 needed) and 1 UTME subject (4 needed)");
+    expect(notice.action).toBe("Add or edit subjects");
+  });
+  it("is null when subjects are enough or not used", () => {
+    expect(subjectNotice({ status: "ready" })).toBeNull();
+    expect(subjectNotice({ status: "not_applicable" })).toBeNull();
+  });
+});
+
+describe("subjectsEditorHref", () => {
+  it("opens the existing matcher in subject mode with the saved subjects as an editable starting point", () => {
+    const href = subjectsEditorHref(p({ userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics"] }));
+    expect(href).toBe(
+      "/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=senior_secondary&class_name=ss1&stream=art&exam_type=olevel&olevel_subjects=English%20Language%2CMathematics",
+    );
+  });
+  it("uses both exams for SS3 and UTME and leaves empty lists out", () => {
+    const href = subjectsEditorHref(p({ userType: "jamb" }));
+    expect(href).toBe("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined");
+  });
+});
+
+describe("subjectReason does not attribute the automatically added subjects to the student", () => {
+  it("is null when only English and Mathematics are saved, and unchanged once the student chose others", () => {
+    expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics"] }))).toBeNull();
+    expect(subjectReason(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics"], jambSubjects: ["English Language"] }))).toBeNull();
+    expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["Biology", "Chemistry"] }))).toBe("Because you selected Biology and Chemistry");
   });
 });
