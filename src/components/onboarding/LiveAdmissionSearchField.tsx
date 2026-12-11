@@ -83,8 +83,25 @@ const SchoolOptionRow = React.memo(function SchoolOptionRow({
   );
 });
 
+/** Shortest institution name /schools/register accepts. */
+const MIN_REGISTER_NAME_LENGTH = 2;
+
 function programmeSearchTerm(value: string): string {
   return value.trim().replace(/^(?:I\s+want\s+to\s+study|I\s+want\s+to\s+do|I\s+am\s+considering)\s+/i, "").trim();
+}
+
+/** Plain-language name for the kind of place a school search looks up. */
+function institutionNoun(institutionType?: string): string {
+  switch (institutionType) {
+    case "secondary_school":
+      return "school";
+    case "tutorial_centre":
+      return "tutorial centre";
+    case "jamb_cafe":
+      return "CBT centre";
+    default:
+      return "university";
+  }
 }
 
 export function LiveAdmissionSearchField({
@@ -120,12 +137,19 @@ export function LiveAdmissionSearchField({
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [searchStatus, setSearchStatus] = React.useState<"real" | "unavailable" | null>(null);
-  const [searchNotice, setSearchNotice] = React.useState<string | null>(null);
   const [registering, setRegistering] = React.useState(false);
   const [registerError, setRegisterError] = React.useState<string | null>(null);
   const [activeIndex, setActiveIndex] = React.useState(-1);
+  // Bumped by "Try again" so the same query is searched again after a failure.
+  const [retryCount, setRetryCount] = React.useState(0);
+  const [retrying, setRetrying] = React.useState(false);
+  // Set when the learner presses Try again, so focus can be put back once the
+  // retry settles (web; see the effect below).
+  const retryFocusRequest = React.useRef(false);
+  const rootRef = React.useRef<any>(null);
   const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
+  const searchTerm = kind === "programme" ? programmeSearchTerm(query) : query.trim();
   // A learner's own selection replaces the input with the "selected" view, which
   // would drop keyboard focus to the page. Remember the request and focus the
   // Change button once that view is mounted (web; see the effect below).
@@ -142,8 +166,15 @@ export function LiveAdmissionSearchField({
     setQuery(value);
   }, [value]);
 
+  // A different query is a different search: a retry in flight for the old one
+  // must not leave the new one looking busy.
   React.useEffect(() => {
-    const q = kind === "programme" ? programmeSearchTerm(query) : query.trim();
+    setRetrying(false);
+    retryFocusRequest.current = false;
+  }, [searchTerm]);
+
+  React.useEffect(() => {
+    const q = searchTerm;
     if (selected) {
       setResults([]);
       setLoading(false);
@@ -157,7 +188,7 @@ export function LiveAdmissionSearchField({
       setResults([]);
       setLoading(false);
       setSearchStatus(null);
-      setSearchNotice(null);
+      setRetrying(false);
       return;
     }
     let active = true;
@@ -171,8 +202,8 @@ export function LiveAdmissionSearchField({
           : await careerData.searchAdmissionSchools(q, institutionType);
       if (!active) return;
       setLoading(false);
+      setRetrying(false);
       setSearchStatus(state.status === "real" ? "real" : "unavailable");
-      setSearchNotice(state.meta?.notice ?? null);
       const nextResults: AdmissionSuggestion[] =
         state.status === "real" && Array.isArray(state.data)
           ? state.data.map((r: any) => ({
@@ -193,20 +224,17 @@ export function LiveAdmissionSearchField({
               distinction: r.distinction ?? r.overview ?? r.requirementSummary ?? null,
             }))
           : [];
+      // A single programme match is offered like any other result. Selecting it
+      // for the learner would swap the input for the "selected" view while they
+      // are still typing, dropping keyboard focus and locking in a programme
+      // they did not choose.
       setResults(nextResults);
-      if (kind === "programme" && nextResults.length === 1) {
-        const onlyProgramme = nextResults[0];
-        programmeQueryBeforeSelection.current = query.trim();
-        setQuery(onlyProgramme.name);
-        setOpen(false);
-        onSelectRef.current(onlyProgramme);
-      }
     }, 150);
     return () => {
       active = false;
       clearTimeout(t);
     };
-  }, [query, kind, institutionType, schoolId, selected]);
+  }, [searchTerm, kind, institutionType, schoolId, selected, retryCount]);
 
   React.useEffect(() => {
     const requestedAt = focusChangeRequest.current;
@@ -269,7 +297,8 @@ export function LiveAdmissionSearchField({
 
   const registerTypedInstitution = async () => {
     const name = query.trim();
-    if (!name || !institutionType || registering) return;
+    // The backend rejects names under 2 characters.
+    if (name.length < MIN_REGISTER_NAME_LENGTH || !institutionType || registering) return;
     if (registerAddressRequired && (registerAddress ?? "").trim().length < 8) {
       setRegisterError("Enter the full organisation address before adding it.");
       return;
@@ -290,34 +319,76 @@ export function LiveAdmissionSearchField({
     setRegisterError(state.meta?.notice ?? "We could not add that institution right now.");
   };
 
-  const searchedLongEnough = query.trim().length >= 2;
+  // Messages follow the same threshold as the search itself (1 character), so a
+  // one-letter miss is explained instead of leaving a silent, empty field.
+  const searched = searchTerm.length >= 1;
   const showResults = open && results.length > 0;
-  const showError = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "unavailable";
-  const showEmpty = open && !loading && searchedLongEnough && results.length === 0 && searchStatus === "real";
+  const noResults = open && searched && results.length === 0;
+  // While retrying, the error stays mounted so the Try again button (and the
+  // keyboard focus on it) is not swapped for a spinner.
+  const showError = noResults && searchStatus === "unavailable" && (retrying || !loading);
+  const showEmpty = noResults && !loading && searchStatus === "real";
+  const noun = institutionNoun(institutionType);
   const errorMessage =
     kind === "programme"
-      ? "Could not load programmes. Try again."
-      : searchNotice ?? "We could not check this right now. Please try again.";
+      ? "We could not load programmes right now."
+      : `We could not search ${noun === "university" ? "universities" : `${noun}s`} right now.`;
   const emptyMessage =
     kind === "programme"
-      ? "No programme with that name is listed for this university yet. Try another name."
-      : allowRegister
-        ? "We could not find this institution yet. Add its name so other people can select it later."
-        : "We could not find this institution. Choose one from the results above.";
-  // One polite announcement for the results area: count, no results, or error.
-  const statusMessage = loading || selected
+      ? schoolId
+        ? "No programme with that name is listed for this university yet. Try another name."
+        : "No JAMB programme matches that name. Try a shorter or different name."
+      : allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH
+        ? `We could not find this ${noun} yet. Add its name so other people can select it later.`
+        : `We could not find this ${noun}. Check the spelling or try a shorter name.`;
+  // One polite announcement for the results area: count, no results, or error
+  // (silent while a search is in flight).
+  const statusMessage = selected
     ? ""
-    : showResults
+    : retrying
+      ? "Trying again."
+      : loading
+        ? ""
+        : showResults
       ? `${results.length} ${results.length === 1 ? "result" : "results"} available`
       : showError
-        ? errorMessage
+        ? `${errorMessage} Try again.`
         : showEmpty
           ? registerError ?? `No results. ${emptyMessage}`
           : "";
+  const statusPanelId = `${listId}-status`;
+  const canRegister = kind === "school" && allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH;
+
+  // The Try again button disappears when the retry succeeds, which would drop
+  // keyboard focus to the page. Put it in the search input instead (web). When
+  // the retry fails again the same button is still mounted and keeps focus.
+  React.useEffect(() => {
+    if (retrying || !retryFocusRequest.current) return;
+    retryFocusRequest.current = false;
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (showError) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    rootRef.current?.querySelector?.("input")?.focus?.();
+  }, [retrying, showError]);
+
+  // Typing on a phone leaves the results below the fold, so the field seems to
+  // do nothing. Bring what appeared into view (web only; "nearest" moves nothing
+  // when it is already visible). It never moves focus.
+  React.useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    if (!showResults && !showError && !showEmpty) return;
+    const panel = document.getElementById(showResults ? listId : statusPanelId);
+    // A long result list only needs its first row on screen; the short message
+    // panels (with their Try again / Add this school button) are shown whole.
+    const target = showResults ? ((panel?.firstElementChild as HTMLElement | null) ?? panel) : panel;
+    target?.scrollIntoView?.({ block: "nearest" });
+  }, [showResults, showError, showEmpty, results, listId, statusPanelId]);
+
   const isSchoolCombobox = kind === "school";
 
   return (
-    <View style={{ gap: 6 }}>
+    <View ref={rootRef} style={{ gap: 6 }}>
       <LiveStatus message={statusMessage} />
       {selected ? (
         <View style={[styles.selectedField, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
@@ -369,7 +440,13 @@ export function LiveAdmissionSearchField({
           {helperText}
         </Text>
       ) : null}
-      {loading ? <ActivityIndicator size="small" color={Brand.primary} accessibilityLabel="Searching" /> : null}
+      {loading ? (
+        <View style={styles.searching}>
+          <ActivityIndicator size="small" color={Brand.primary} accessibilityLabel="Searching" />
+          {/* Visible cue for sighted users; the indicator already carries the name. */}
+          <Text aria-hidden importantForAccessibility="no" style={[styles.suggestionMeta, styles.searchingText, { color: colors.textMuted }]}>Searching…</Text>
+        </View>
+      ) : null}
       {showResults ? (
         <View
           nativeID={listId}
@@ -427,19 +504,38 @@ export function LiveAdmissionSearchField({
       ) : null}
       {showError ? (
         <View
+          nativeID={statusPanelId}
           style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}
         >
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
             {errorMessage}
           </Text>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={retrying ? "Trying again" : "Try again"}
+            // Busy, not disabled: react-native-web turns disabled (and aria-disabled)
+            // into a native `disabled` button, which drops keyboard focus to the
+            // page. It stays focusable and ignores presses while busy.
+            {...a11yState({ busy: retrying })}
+            onPress={() => {
+              if (retrying) return;
+              retryFocusRequest.current = true;
+              setRetrying(true);
+              setRetryCount((n) => n + 1);
+            }}
+            style={styles.retryButton}
+          >
+            <Text style={[styles.chooseText, { color: colors.accentRole.action }]}>{retrying ? "Trying again…" : "Try again"}</Text>
+          </TouchableOpacity>
         </View>
       ) : null}
       {showEmpty ? (
-        <View style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}>
+        <View nativeID={statusPanelId} style={[styles.empty, { borderColor: colors.border, backgroundColor: colors.card }]}>
           <Text style={[styles.suggestionMeta, { color: colors.textMuted }]}>
             {emptyMessage}
           </Text>
-          {kind === "school" && allowRegister ? (
+          {canRegister ? (
             <TouchableOpacity
               activeOpacity={0.75}
               accessibilityRole="button"
@@ -474,6 +570,9 @@ const styles = StyleSheet.create({
   variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
   variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },
   chooseButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
+  retryButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10 },
+  searching: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  searchingText: { marginTop: 0 },
   chooseText: { fontSize: FontSize.sm, fontWeight: "800" },
   suggestionMeta: { fontSize: 14, lineHeight: 19, marginTop: 2 },
   helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4 },

@@ -174,12 +174,14 @@ describe("school combobox on the web DOM", () => {
     ctx = setup();
     m = ctx.m;
     await search(ctx);
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    // Showing the results scrolls their first row into view (covered below);
+    // arrow keys then add one scroll each.
+    const afterSearch = scrollIntoView.mock.calls.length;
     key(ctx.input(), "ArrowDown");
     key(ctx.input(), "ArrowDown");
-    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenCalledTimes(afterSearch + 2);
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" });
-    expect(scrollIntoView.mock.instances[1]).toBe(ctx.options()[1]);
+    expect(scrollIntoView.mock.instances[afterSearch + 1]).toBe(ctx.options()[1]);
   });
 
   it("does not throw where scrollIntoView does not exist", async () => {
@@ -366,14 +368,31 @@ describe("focus after a learner's own selection (web)", () => {
     expect(focused()).toBe(changeButton(m.container));
   });
 
-  it("does not take focus when a single programme is auto-selected while the learner is typing", async () => {
+  it("keeps the same input, and the focus in it, when a single programme matches while the learner types", async () => {
     mockSearchProgrammes.mockResolvedValue({ status: "real", data: [{ id: "only", jambName: "STUB Only Programme" }], meta: {} });
-    m = mount(<Controlled kind="programme" label="Programme" placeholder="Search programmes" institutionType={undefined} />);
-    type(q(m.container, "input") as HTMLInputElement, "stub only");
+    const onSelect = jest.fn();
+    m = mount(<Controlled kind="programme" label="Programme" placeholder="Search programmes" institutionType={undefined} onSelect={onSelect} />);
+    const input = q(m.container, "input") as HTMLInputElement;
+    act(() => input.focus());
+    type(input, "stub only");
     await flush(250);
-    const change = changeButton(m.container, "Change programme");
-    expect(change).toBeTruthy(); // it did auto-select
-    expect(focused()).not.toBe(change);
+    // Not auto-selected: the field is still the typing field and still focused.
+    expect(changeButton(m.container, "Change programme")).toBeUndefined();
+    expect(q(m.container, "input")).toBe(input);
+    expect(focused()).toBe(input);
+    expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: "only" }));
+    // The match is offered as an explicit choice.
+    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Only Programme")!;
+    expect(choose).toBeTruthy();
+    // The learner can keep typing without losing the input.
+    type(input, "stub only p");
+    await flush(250);
+    expect(q(m.container, "input")).toBe(input);
+    expect(focused()).toBe(input);
+    click(qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Only Programme")!);
+    await flush(10);
+    expect(changeButton(m.container, "Change programme")).toBeTruthy();
+    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "only" }));
   });
 
   it("does not move focus when the parent never applies the selection, nor on a later selection set by the parent", async () => {
@@ -397,6 +416,98 @@ describe("focus after a learner's own selection (web)", () => {
     const change = changeButton(m.container)!;
     expect(change).toBeTruthy();
     expect(focused()).not.toBe(change);
+  });
+});
+
+describe("Try again keeps keyboard focus (web)", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+  const tryAgain = (c: ParentNode) =>
+    qa(c, '[role="button"]').find((b) => /^Try(ing)? again$/.test(b.getAttribute("aria-label") ?? ""))!;
+  const focused = () => document.activeElement as HTMLElement | null;
+
+  it("stays on the button while the retry runs and when it fails again, and is never natively disabled", async () => {
+    let release: (v: unknown) => void = () => {};
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockReturnValueOnce(new Promise((r) => (release = r)));
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    expect(focused()).toBe(button);
+    click(button);
+    await flush(10);
+    // Same element, busy but focusable and focused, announced politely.
+    const busy = tryAgain(m.container);
+    expect(busy).toBe(button);
+    expect(busy.getAttribute("aria-label")).toBe("Trying again");
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect(busy.hasAttribute("disabled")).toBe(false);
+    expect((busy as HTMLButtonElement).disabled).toBe(false);
+    expect(busy.tabIndex).toBeGreaterThanOrEqual(0);
+    expect(focused()).toBe(button);
+    expect(ctx.status().textContent).toBe("Trying again.");
+    release({ status: "unavailable", data: null, meta: {} });
+    await flush(250);
+    expect(tryAgain(m.container)).toBe(button);
+    expect(button.getAttribute("aria-label")).toBe("Try again");
+    expect(focused()).toBe(button);
+    expect(ctx.status().textContent).toBe("We could not search universities right now. Try again.");
+  });
+
+  it("moves focus to the search input when the retry succeeds and the button goes away", async () => {
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: schools(3), meta: {} });
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    click(button);
+    await flush(250);
+    expect(ctx.options()).toHaveLength(3);
+    expect(tryAgain(m.container)).toBeUndefined();
+    expect(focused()).toBe(ctx.input());
+    expect(ctx.status().textContent).toBe("3 results available");
+  });
+
+  it("does not take focus from the learner when a retry settles elsewhere", async () => {
+    mockSearchSchools
+      .mockResolvedValueOnce({ status: "unavailable", data: null, meta: {} })
+      .mockResolvedValueOnce({ status: "real", data: schools(3), meta: {} });
+    const outside = document.createElement("button");
+    document.body.appendChild(outside);
+    const ctx = setup();
+    m = ctx.m;
+    await search(ctx, "alp");
+    const button = tryAgain(m.container);
+    act(() => button.focus());
+    click(button);
+    act(() => outside.focus());
+    await flush(250);
+    expect(focused()).toBe(outside);
+    outside.remove();
+  });
+});
+
+describe("Add this school needs a name of 2 or more characters (web)", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+  const add = (c: ParentNode) => qa(c, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Add this school");
+
+  it("hides Add after a 1-character miss, keeps the explanation, and shows Add from 2 characters", async () => {
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ctx = setup({ allowRegister: true });
+    m = ctx.m;
+    await search(ctx, "z");
+    expect(add(m.container)).toBeUndefined();
+    expect(ctx.status().textContent).toBe("No results. We could not find this university. Check the spelling or try a shorter name.");
+    await search(ctx, "zz");
+    expect(add(m.container)).toBeTruthy();
+    expect(ctx.status().textContent).toMatch(/Add its name/);
   });
 });
 
@@ -472,5 +583,47 @@ describe("result-list lifecycle", () => {
     release({ status: "real", data: schools(3), meta: {} });
     await flush(50);
     expect(ctx.status().textContent).toBe("3 results available");
+  });
+});
+
+describe("results brought into view while typing (web)", () => {
+  let m: Mounted;
+  afterEach(() => m?.unmount());
+
+  it("scrolls the first result row into view without moving focus", async () => {
+    const ctx = setup();
+    m = ctx.m;
+    act(() => ctx.input().focus());
+    type(ctx.input(), "sch");
+    await flush(250);
+    const list = q(m.container, '[role="listbox"]')!;
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollIntoView.mock.contexts.some((el: Element) => el === list.firstElementChild)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(document.activeElement).toBe(ctx.input());
+  });
+
+  it("scrolls a no-results message and a search error into view", async () => {
+    mockSearchSchools.mockResolvedValue({ status: "real", data: [], meta: {} });
+    const ctx = setup();
+    m = ctx.m;
+    type(ctx.input(), "zz");
+    await flush(250);
+    expect(scrollIntoView).toHaveBeenCalled();
+    scrollIntoView.mockClear();
+    mockSearchSchools.mockResolvedValue({ status: "unavailable", data: null, meta: {} });
+    type(ctx.input(), "zzy");
+    await flush(250);
+    expect(ctx.status().textContent).toBe("We could not search universities right now. Try again.");
+    // The whole message panel is brought in, so its Try again button is visible too.
+    const scrolled = scrollIntoView.mock.contexts as Element[];
+    expect(scrolled.some((el) => /We could not search/.test(el.textContent ?? "") && el.querySelector('[aria-label="Try again"]'))).toBe(true);
+  });
+
+  it("does not scroll when there is nothing to show", async () => {
+    const ctx = setup();
+    m = ctx.m;
+    await flush(50);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });
