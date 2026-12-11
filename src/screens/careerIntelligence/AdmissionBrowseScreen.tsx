@@ -11,7 +11,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
 import { useBrowseScroll } from "@/hooks/useBrowseScroll";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Platform,
+  findNodeHandle,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,7 +27,12 @@ import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
 import { API } from "@/lib/api";
 import { getStartingPoint, saveStartingPoint } from "@/lib/startingPoint";
-import { clearOnboardingDraft } from "@/lib/onboardingDraft";
+import {
+  FINISH_ERROR_SESSION_CHANGED,
+  SessionChangedError,
+  checkedWriteHeaders,
+  clearOnboardingDraft,
+} from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
@@ -296,6 +304,24 @@ export default function AdmissionBrowseScreen() {
   const [selectedAdmissionSchool, setSelectedAdmissionSchool] = useState<JambProgrammeSchool | null>(null);
   const [domains, setDomains] = useState<JambDomainResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Another tab signed in as a different account: a write was withheld. Kept
+  // apart from `notice` so later notices cannot overwrite it.
+  const [sessionChangedMessage, setSessionChangedMessage] = useState<string | null>(null);
+  const sessionChangedRef = useRef<Text | null>(null);
+  useEffect(() => {
+    const node = sessionChangedRef.current as unknown as { focus?: () => void } | null;
+    if (!sessionChangedMessage || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [sessionChangedMessage]);
   const [selectedSubjectMatch, setSelectedSubjectMatch] = useState<SubjectProgrammeMatch | null>(null);
   const [subjectMatchStatus, setSubjectMatchStatus] = useState<SubjectMatchStatus>("idle");
   const [subjectMatchAttempted, setSubjectMatchAttempted] = useState(false);
@@ -628,6 +654,7 @@ export default function AdmissionBrowseScreen() {
     setLoading(true);
     setSubjectMatchAttempted(true);
     setNotice(null);
+    setSessionChangedMessage(null);
     setSelected(null);
     const gradesForMatch = earlySecondary || subjectExamType === "utme" ? {} : pruneGrades(olevelGrades, olevelSubjects);
     if (
@@ -635,8 +662,23 @@ export default function AdmissionBrowseScreen() {
       (!sameGrades(gradesForMatch, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
     ) {
       // Changed grades become a NEW saved version (older versions are kept).
+      // Checked against THIS screen's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing, and
+      // does not go on to look up programmes with these subjects.
+      let gradeHeaders: Record<string, string> | undefined;
+      try {
+        gradeHeaders = await checkedWriteHeaders(user?.id);
+      } catch (error) {
+        if (!(error instanceof SessionChangedError)) throw error;
+        setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+        setLoading(false);
+        return;
+      }
       savedGradesRef.current = { grades: gradesForMatch, body: olevelExamBody };
-      careerData.saveSubjectGrades(olevelExamBody, gradesForMatch).catch(() => {});
+      (gradeHeaders
+        ? careerData.saveSubjectGrades(olevelExamBody, gradesForMatch, gradeHeaders)
+        : careerData.saveSubjectGrades(olevelExamBody, gradesForMatch)
+      ).catch(() => {});
     }
     try {
       const state = await careerData.getProgrammesBySubjects(
@@ -787,7 +829,7 @@ export default function AdmissionBrowseScreen() {
         chosenSchool,
         offerings,
       };
-      void provisioningData.saveGuidancePath(guidanceStudentId, {
+      const resumePath = {
         academicContext: {
           class: contextClass || undefined,
           stream: stream || undefined,
@@ -795,7 +837,16 @@ export default function AdmissionBrowseScreen() {
         subjects: { olevel: olevelSubjects, utme: subjects },
         discoveryDoor: mode,
         resume,
-      }).catch(() => undefined);
+      };
+      void (async () => {
+        // Checked when the timer fires, against THIS screen's user.
+        const resumeHeaders = await checkedWriteHeaders(user?.id);
+        await (resumeHeaders
+          ? provisioningData.saveGuidancePath(guidanceStudentId, resumePath, resumeHeaders)
+          : provisioningData.saveGuidancePath(guidanceStudentId, resumePath));
+      })().catch((error) => {
+        if (error instanceof SessionChangedError) setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+      });
     }, 350);
     return () => clearTimeout(timer);
   }, [
@@ -821,6 +872,7 @@ export default function AdmissionBrowseScreen() {
     offerings,
     olevelSubjects,
     subjects,
+    user?.id,
   ]);
 
   if (isAdminExplore && !learnerAudience) {
@@ -994,7 +1046,7 @@ export default function AdmissionBrowseScreen() {
     candidate: Candidate,
     school: JambProgrammeSchool,
     validation?: { status: SubjectMatchStatus; match: SubjectProgrammeMatch | null },
-  ) => {
+  ): Promise<"session_changed" | void> => {
     const id = candidate.jambProgrammeId || candidate.id;
     if (!id) return;
     const validationStatus = validation?.status ?? subjectMatchStatus;
@@ -1091,10 +1143,10 @@ export default function AdmissionBrowseScreen() {
           status: "complete",
           stage: "domains",
         };
-        await provisioningData.saveGuidancePath(
-          guidanceStudentId,
-          nextPath,
-        );
+        const pathHeaders = await checkedWriteHeaders(user?.id);
+        await (pathHeaders
+          ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, pathHeaders)
+          : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         invalidateGuidancePathCache();
       } else if (!sessionOnlyGuidance) {
         const existing = await getStartingPoint(user?.id);
@@ -1111,17 +1163,25 @@ export default function AdmissionBrowseScreen() {
           olevelSubjects,
           completedAt: new Date().toISOString(),
         };
-        await saveStartingPoint(updated, user?.id);
+        // Each write below is checked against THIS screen's user and sent with
+        // exactly the token that was checked (SessionChangedError sends nothing).
+        await saveStartingPoint(updated, user?.id, await checkedWriteHeaders(user?.id));
         const currentPath = await careerData.getGuidancePath();
         const existingPath = currentPath.status === "real" && currentPath.data
           ? currentPath.data.path
           : {};
-        await careerData.saveGuidancePath({
-          source: "onboarding",
+        const savePathHeaders = await checkedWriteHeaders(user?.id);
+        const savePathInput = {
+          source: "onboarding" as const,
           path: appendProgrammeChoice(existingPath, selectedPath),
-        });
+        };
+        await (savePathHeaders
+          ? careerData.saveGuidancePath(savePathInput, savePathHeaders)
+          : careerData.saveGuidancePath(savePathInput));
         invalidateGuidancePathCache();
-        await API.completeOnboarding({ account_type: "student" });
+        const completeHeaders = await checkedWriteHeaders(user?.id);
+        if (completeHeaders) await API.completeOnboarding({ account_type: "student" }, completeHeaders);
+        else await API.completeOnboarding({ account_type: "student" });
         await refreshUser();
         await clearOnboardingDraft(user?.id);
       }
@@ -1129,8 +1189,14 @@ export default function AdmissionBrowseScreen() {
         guidanceCompleteRef.current = true;
         setGuidanceComplete(true);
       }
-    } catch {
-      // Do not block browsing if profile finalization is temporarily unavailable.
+    } catch (error) {
+      // Do not block browsing if profile finalization is temporarily
+      // unavailable. A changed session is different: nothing more was sent,
+      // so say so rather than navigating on as if the choice were saved.
+      if (error instanceof SessionChangedError) {
+        setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+        return "session_changed";
+      }
     } finally {
       if (guidanceStudentId) finalizingGuidanceRef.current = false;
     }
@@ -1141,7 +1207,7 @@ export default function AdmissionBrowseScreen() {
   // student sees the school-aware overview and requirements in one flow.
   const openUniversityDetails = async (school: JambProgrammeSchool) => {
     if (!selected) return;
-    await finalizeAdmissionChoice(selected, school);
+    if ((await finalizeAdmissionChoice(selected, school)) === "session_changed") return;
     exploreNav.programme(router, selected.jambProgrammeId || selected.id, {
       jambProgrammeId: selected.jambProgrammeId || selected.id,
       schoolId: school.schoolId,
@@ -1584,6 +1650,20 @@ export default function AdmissionBrowseScreen() {
           ) : null}
         </View>
       )
+      ) : null}
+
+      {sessionChangedMessage ? (
+        <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
+          <Text
+            ref={sessionChangedRef}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="assertive"
+            {...({ focusable: true, tabIndex: -1 } as object)}
+            style={[styles.noticeText, { color: colors.text }]}
+          >
+            {sessionChangedMessage}
+          </Text>
+        </View>
       ) : null}
 
       {notice ? (
