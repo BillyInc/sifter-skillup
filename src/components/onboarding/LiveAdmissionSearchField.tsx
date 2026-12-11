@@ -11,6 +11,7 @@ import {
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+import { flushOnboardingDraft } from "@/lib/onboardingDraft";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
@@ -423,6 +424,8 @@ export function LiveAdmissionSearchField({
             onSelect({ id: "", name: v });
           }}
           placeholder={placeholder}
+          // Typing only writes the local draft; leaving the field sends it.
+          onBlur={() => { void flushOnboardingDraft().catch(() => {}); }}
           onKeyPress={onInputKeyPress}
           combobox={
             isSchoolCombobox
