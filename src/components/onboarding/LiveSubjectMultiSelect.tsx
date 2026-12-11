@@ -8,14 +8,15 @@ import {
   View,
 } from "react-native";
 
+import { Feather } from "@expo/vector-icons";
+
 import { careerData, type SubjectCatalogItem } from "@/lib/careerData";
 import {
   normalizeSubjectStream,
   orderSubjectCatalogItems,
-  subjectCategoryLabel,
-  subjectStreamLabels,
 } from "@/lib/subjectCatalogOrdering";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
@@ -24,6 +25,46 @@ export const RESULTS_ANNOUNCE_DELAY_MS = 600;
 
 /** Maximum O-level subjects accepted by the early programme matcher. */
 export const MAX_OLEVEL_SUBJECTS = 6;
+
+/** Decorative glyph: the chip's own accessible name and state carry the meaning. */
+function ChipGlyph({ name, color }: { name: "check" | "x"; color: string }) {
+  return (
+    <View
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.glyph}
+    >
+      <Feather name={name} size={16} color={color} />
+    </View>
+  );
+}
+
+/**
+ * Chip surface. A chosen chip is a light tint with a thicker accent border and a
+ * check mark rather than a solid orange block, so a full grid stays calm and the
+ * state survives forced-colors mode, where fills are dropped but borders and
+ * glyphs are kept. The padding gives back the extra border pixel so choosing a
+ * chip never moves its neighbours.
+ */
+function chipSurface(
+  colors: ReturnType<typeof useTheme>["colors"],
+  state: "idle" | "chosen" | "core",
+) {
+  const chosen = state === "chosen";
+  return {
+    backgroundColor:
+      state === "core"
+        ? colors.surface.subtle
+        : chosen
+          ? `${colors.accentRole.action}1F`
+          : colors.surface.raised,
+    borderColor: chosen ? colors.accentRole.action : colors.borderRole.control,
+    borderWidth: chosen ? 2 : 1,
+    paddingHorizontal: Spacing.md - (chosen ? 1 : 0),
+    paddingVertical: 9 - (chosen ? 1 : 0),
+  };
+}
 
 export function LiveSubjectMultiSelect({
   label,
@@ -330,33 +371,22 @@ export function LiveSubjectMultiSelect({
                   : `Remove ${subject}`
               }
               style={[
-                styles.selectedChip,
-                {
-                  backgroundColor: fixedSet.has(subject.toLowerCase())
-                    ? colors.surface.subtle
-                    : colors.accentRole.action,
-                  borderColor: fixedSet.has(subject.toLowerCase())
-                    ? colors.borderRole.subtle
-                    : colors.accentRole.action,
-                },
+                styles.chip,
+                chipSurface(colors, fixedSet.has(subject.toLowerCase()) ? "core" : "chosen"),
               ]}
             >
-              <Text
-                style={[
-                  styles.selectedText,
-                  {
-                    color: fixedSet.has(subject.toLowerCase())
-                      ? colors.textRole.primary
-                      : colors.textRole.inverse,
-                  },
-                ]}
-              >
-                {subject}
-                {fixedSet.has(subject.toLowerCase()) ? " (core)" : " x"}
-              </Text>
-              {streamScoped && stream && !fixedSet.has(subject.toLowerCase()) && isOutsideCurrentStream(subject) ? (
-                  <Text style={[styles.outsideLabel, { color: colors.textRole.inverse }]}>Outside your stream</Text>
-              ) : null}
+              <View style={styles.chipText}>
+                <Text style={[styles.selectedText, { color: colors.textRole.primary }]}>
+                  {subject}
+                  {fixedSet.has(subject.toLowerCase()) ? " (core)" : ""}
+                </Text>
+                {streamScoped && stream && !fixedSet.has(subject.toLowerCase()) && isOutsideCurrentStream(subject) ? (
+                  <Text style={[styles.outsideLabel, { color: colors.textRole.secondary }]}>Outside your stream</Text>
+                ) : null}
+              </View>
+              {fixedSet.has(subject.toLowerCase()) ? null : (
+                <ChipGlyph name="x" color={colors.accentRole.action} />
+              )}
             </SpacePressable>
           ))}
         </View>
@@ -376,8 +406,6 @@ export function LiveSubjectMultiSelect({
           const active = selected.some(
             (s) => s.toLowerCase() === subject.name.toLowerCase(),
           );
-          const categoryLabel = subjectCategoryLabel(subject.category);
-          const streamLabels = subjectStreamLabels(subject.streamTags);
           return (
             <SpacePressable
               key={subject.id}
@@ -395,34 +423,12 @@ export function LiveSubjectMultiSelect({
                 checked: active,
                 disabled: fixedSet.has(subject.name.toLowerCase()) || undefined,
               })}
-              style={[
-                styles.option,
-                {
-                  backgroundColor: active ? colors.accentRole.action : colors.surface.raised,
-                  borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
-                },
-              ]}
+              style={[styles.chip, chipSurface(colors, fixedSet.has(subject.name.toLowerCase()) ? "core" : active ? "chosen" : "idle")]}
             >
-              <Text
-                style={[
-                  styles.optionText,
-                  { color: active ? colors.textRole.inverse : colors.textRole.primary },
-                ]}
-              >
-                {subject.name}
-              </Text>
-              {categoryLabel || streamLabels.length ? (
-                <Text
-                  style={[
-                    styles.optionMeta,
-                    { color: active ? colors.textRole.inverse : colors.textMuted },
-                  ]}
-                >
-                  {categoryLabel ? `Subject group: ${categoryLabel}` : ""}
-                  {categoryLabel && streamLabels.length ? " · " : ""}
-                  {streamLabels.length ? `Stream tags: ${streamLabels.join(", ")}` : ""}
-                </Text>
-              ) : null}
+              {active ? <ChipGlyph name="check" color={colors.accentRole.action} /> : null}
+              <View style={styles.chipText}>
+                <Text style={[styles.optionText, { color: colors.textRole.primary }]}>{subject.name}</Text>
+              </View>
             </SpacePressable>
           );
         })}
@@ -445,10 +451,12 @@ export function LiveSubjectMultiSelect({
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${subject.name}, outside your stream`}
                 {...a11yState({ checked: active })}
-                style={[styles.option, { backgroundColor: active ? colors.accentRole.action : colors.surface.raised, borderColor: active ? colors.accentRole.action : colors.borderRole.subtle }]}
+                style={[styles.chip, chipSurface(colors, active ? "chosen" : "idle")]}
               >
-                <Text style={[styles.optionText, { color: active ? colors.textRole.inverse : colors.textRole.primary }]}>{subject.name}</Text>
-                <Text style={[styles.optionMeta, { color: active ? colors.textRole.inverse : colors.textMuted }]}>Outside your stream</Text>
+                {active ? <ChipGlyph name="check" color={colors.accentRole.action} /> : null}
+                <View style={styles.chipText}>
+                  <Text style={[styles.optionText, { color: colors.textRole.primary }]}>{subject.name}</Text>
+                </View>
               </SpacePressable>;
             })}
           </View>
@@ -470,32 +478,28 @@ const styles = StyleSheet.create({
   helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
   warning: { fontSize: FontSize.xs, fontWeight: "700" },
   listHeading: { fontSize: FontSize.xs, fontWeight: "800", marginTop: Spacing.xs },
-  outsideToggle: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
+  outsideToggle: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
   outsideToggleText: { fontSize: FontSize.sm, fontWeight: "800" },
-  outsideLabel: { fontSize: 10, fontWeight: "700", marginTop: 2 },
+  outsideLabel: { fontSize: 11, fontWeight: "600", marginTop: 2 },
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.sm,
   },
-  option: {
-    borderWidth: 1,
+  // One chip shape for every subject chip. It never grows past its container
+  // (maxWidth) and its label wraps instead of clipping; the surface colour and
+  // border width come from `chipSurface`.
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    maxWidth: "100%",
+    minHeight: TOUCH_TARGET_MIN,
     borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 9,
-    minHeight: 44,
-    justifyContent: "center",
   },
+  chipText: { flexShrink: 1, minWidth: 0 },
+  glyph: { alignItems: "center", justifyContent: "center" },
   optionText: { fontSize: FontSize.sm, fontWeight: "700" },
-  optionMeta: { fontSize: 10, fontWeight: "600", marginTop: 2 },
-  selectedChip: {
-    borderWidth: 1,
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: 9,
-    minHeight: 44,
-    justifyContent: "center",
-  },
   selectedText: { fontSize: FontSize.sm, fontWeight: "800" },
 });
 
