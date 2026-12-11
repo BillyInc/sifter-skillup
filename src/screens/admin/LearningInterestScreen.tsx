@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { AdminShell } from "./AdminShell";
+import { a11yToggle } from "@/components/onboarding/a11y";
 import { API } from "@/lib/api";
 import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
 import { useAuth } from "@/hooks/useAuth";
@@ -30,6 +31,70 @@ function filterKey(option: LearningInterestFilterOption): string {
 function filterLabel(type: string): string {
   if (type === "affiliation_school") return "Affiliated school";
   return type.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+// One column list drives the results table header AND every row, so a header can
+// never sit over another column's values. Widths are defined once, here.
+type SelectionMetricKey = "currently_selected_learners" | "current_contexts" | "learners" | "additions" | "removals" | "selected_contexts";
+const SELECTION_METRICS: readonly { key: SelectionMetricKey; label: string }[] = [
+  { key: "currently_selected_learners", label: "Selected now" },
+  { key: "current_contexts", label: "Active contexts now" },
+  { key: "learners", label: "Recent learners" },
+  { key: "additions", label: "Adds" },
+  { key: "removals", label: "Removes" },
+  { key: "selected_contexts", label: "Recent route patterns" },
+];
+// Order of the stats on the narrow-layout cards (unchanged).
+const CARD_METRIC_KEYS: readonly SelectionMetricKey[] = ["currently_selected_learners", "learners", "additions", "removals", "current_contexts", "selected_contexts"];
+type ColumnKind = "choice" | "type" | "number" | "context";
+const TABLE_COLUMNS: readonly { id: string; kind: ColumnKind; label: string; metric?: SelectionMetricKey }[] = [
+  { id: "choice", kind: "choice", label: "Choice" },
+  { id: "type", kind: "type", label: "Type" },
+  ...SELECTION_METRICS.map((metric) => ({ id: metric.key, kind: "number" as const, label: metric.label, metric: metric.key })),
+  { id: "context", kind: "context", label: "Route context" },
+];
+const NUMBER_COLUMN_WIDTH = 80;
+const CHOICE_COLUMN_MIN = 180;
+const CONTEXT_COLUMN_MIN = 160;
+const COLUMN_BOX: Record<ColumnKind, object> = {
+  choice: { flexGrow: 1, flexShrink: 0, flexBasis: CHOICE_COLUMN_MIN, minWidth: CHOICE_COLUMN_MIN, maxWidth: 360 },
+  type: { width: 112, flexGrow: 0, flexShrink: 0 },
+  number: { width: NUMBER_COLUMN_WIDTH, flexGrow: 0, flexShrink: 0 },
+  context: { flexGrow: 1.4, flexShrink: 0, flexBasis: CONTEXT_COLUMN_MIN, minWidth: CONTEXT_COLUMN_MIN },
+};
+const TABLE_MIN_WIDTH = CHOICE_COLUMN_MIN + 112 + 6 * NUMBER_COLUMN_WIDTH + CONTEXT_COLUMN_MIN + (TABLE_COLUMNS.length - 1) * Spacing.sm;
+
+// Table semantics are web-only: react-native-web renders them as role="table" etc.,
+// and native keeps its plain views (these roles are not all in React Native's union).
+const tableRole = (role: "table" | "row" | "columnheader" | "cell" | "rowheader"): object | null =>
+  Platform.OS === "web" ? { role } : null;
+
+function SelectionsTable({ rows, colors }: { rows: LearningInterestSelection[]; colors: ReturnType<typeof useTheme>["colors"] }) {
+  const sticky: object | null = Platform.OS === "web" ? { position: "sticky", left: 0, zIndex: 1, backgroundColor: colors.surface.raised } : null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator accessibilityLabel="Scrollable learning choices table" testID="learning-interest-selection-table" contentContainerStyle={styles.tableScroll}>
+      <View style={styles.tableBox} {...tableRole("table")} accessibilityLabel="Learning choices selected now and recently">
+        <View style={[styles.tableHeader, { borderBottomColor: colors.borderRole.subtle }]} {...tableRole("row")}>
+          {TABLE_COLUMNS.map((column) => (
+            <View key={column.id} testID={`learning-interest-th-${column.id}`} style={[COLUMN_BOX[column.kind], column.kind === "choice" ? sticky : null, column.kind === "number" ? styles.cellEnd : null]} {...tableRole("columnheader")}>
+              <Text style={[styles.tableHead, { color: colors.textRole.secondary }, column.kind === "number" ? styles.cellTextEnd : null]}>{column.label}</Text>
+            </View>
+          ))}
+        </View>
+        {rows.map((row) => (
+          <View key={`${row.entity_type}:${row.entity_id}`} testID="learning-interest-selection-row" style={[styles.tableRow, { borderBottomColor: colors.borderRole.subtle }]} {...tableRole("row")}>
+            {TABLE_COLUMNS.map((column) => {
+              const box = [COLUMN_BOX[column.kind], column.kind === "choice" ? sticky : null, column.kind === "number" ? styles.cellEnd : null];
+              if (column.kind === "choice") return <View key={column.id} testID={`learning-interest-td-${column.id}`} style={box} {...tableRole("rowheader")}><Text style={[styles.rowText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{row.entity_label}</Text></View>;
+              if (column.kind === "type") return <View key={column.id} testID={`learning-interest-td-${column.id}`} style={box} {...tableRole("cell")}><Text style={[styles.tableText, styles.capitalize, { color: colors.textRole.secondary }]}>{filterLabel(row.entity_type)}</Text></View>;
+              if (column.kind === "number") return <View key={column.id} testID={`learning-interest-td-${column.id}`} style={box} {...tableRole("cell")}><Text style={[styles.tableText, styles.cellTextEnd, { color: colors.textRole.primary }]}>{row[column.metric as SelectionMetricKey].toLocaleString()}</Text></View>;
+              return <View key={column.id} testID={`learning-interest-td-${column.id}`} style={box} {...tableRole("cell")}><Text style={[styles.tableText, { color: colors.textRole.secondary }]}>{row.latest_context || "Multiple learning routes"}</Text></View>;
+            })}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
 }
 
 function periodComparison(current: number | null, previous: number | null | undefined): string | null {
@@ -78,7 +143,7 @@ export function LearningInterestScreen() {
   // a 1360px viewport; switch to cards before those columns are squeezed.
   const compactLayout = width < 1360;
   // Interactive targets: 44px on touch-width screens, 32px on desktop.
-  const touchMin = width < 900 ? 44 : 32;
+  const touchMin = 44;
   const [guideOpen, setGuideOpen] = useState(false);
   const platformScope = user?.is_internal_staff === true;
   const [days, setDays] = useState<number>(30);
@@ -216,10 +281,13 @@ export function LearningInterestScreen() {
     ? "Platform-wide, opt-in learning choices. Use this to prioritize routes, items and tools learners actually add."
     : "Aggregate choices from students affiliated with your institution who opted in to analytics. Individual student paths are not shown.";
 
+  // Filter chip: a toggle button. Selected state is programmatic (aria-pressed on web,
+  // accessibilityState on native) and visible without colour: a check glyph and a
+  // thicker border, which survive forced-colors where fills are dropped.
   const chip = (label: string, selected: boolean, onPress: () => void) => (
-    <TouchableOpacity key={label} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}
-      style={[styles.chip, { minHeight: touchMin, borderColor: selected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected ? colors.accentRole.action : colors.surface.raised }]}>
-      <Text style={[styles.chipText, CompassFonts.bodySemibold, { color: selected ? colors.textRole.inverse : colors.textRole.primary }]}>{label}</Text>
+    <TouchableOpacity key={label} onPress={onPress} accessibilityRole="button" {...a11yToggle(selected)}
+      style={[styles.chip, selected ? styles.chipSelected : null, { minHeight: 44, borderColor: selected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected ? colors.accentRole.action : colors.surface.raised }]}>
+      <Text style={[styles.chipText, CompassFonts.bodySemibold, { color: selected ? colors.textRole.inverse : colors.textRole.primary }]}>{selected ? <Text accessible={false} aria-hidden>{"\u2713 "}</Text> : null}{label}</Text>
     </TouchableOpacity>
   );
 
@@ -322,14 +390,14 @@ export function LearningInterestScreen() {
 
           <View style={[styles.panel, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <View style={styles.panelHeading}><View><Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learning choices selected now and recently</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 100 choices. Search by name to inspect a specific choice, including one outside this ranked preview.</Text></View></View>
-          {!compactLayout ? <View style={[styles.tableHeader, { borderBottomColor: colors.borderRole.subtle }]}><Text style={[styles.tableHead, { color: colors.textRole.secondary }]}>Choice</Text><Text style={[styles.tableHead, styles.typeColumn, { color: colors.textRole.secondary }]}>Type</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Selected now</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Active contexts now</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Recent learners</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Adds</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Removes</Text><Text style={[styles.numberColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Recent route patterns</Text><Text style={[styles.contextColumn, styles.tableHead, { color: colors.textRole.secondary }]}>Route context</Text></View> : null}
-          {data.top_selections.length ? data.top_selections.map((row: LearningInterestSelection) => compactLayout
-            ? <View key={`${row.entity_type}:${row.entity_id}`} testID="learning-interest-selection-card" style={[styles.selectionCard, { borderColor: colors.borderRole.subtle }]}>
+          {data.top_selections.length ? (compactLayout
+            ? data.top_selections.map((row: LearningInterestSelection) => <View key={`${row.entity_type}:${row.entity_id}`} testID="learning-interest-selection-card" style={[styles.selectionCard, { borderColor: colors.borderRole.subtle }]}>
                 <View style={styles.selectionCardHeader}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{row.entity_label}</Text><Text style={[styles.typeTag, { color: colors.textRole.secondary, borderColor: colors.borderRole.subtle }]}>{filterLabel(row.entity_type)}</Text></View>
-                <View style={styles.selectionStats}>{[["Selected now", row.currently_selected_learners], ["Recent learners", row.learners], ["Adds", row.additions], ["Removes", row.removals], ["Active contexts now", row.current_contexts], ["Recent route patterns", row.selected_contexts]].map(([label, value]) => <View key={String(label)} style={styles.selectionStat}><Text style={[styles.help, { color: colors.textRole.secondary }]}>{label}</Text><Text style={[styles.tableText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{Number(value).toLocaleString()}</Text></View>)}</View>
+                <View style={styles.selectionStats}>{CARD_METRIC_KEYS.map((key) => SELECTION_METRICS.find((metric) => metric.key === key)!).map((metric) => <View key={metric.key} style={styles.selectionStat}><Text style={[styles.help, { color: colors.textRole.secondary }]}>{metric.label}</Text><Text style={[styles.tableText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{Number(row[metric.key]).toLocaleString()}</Text></View>)}</View>
                 <Text style={[styles.help, { color: colors.textRole.secondary }]}>{row.latest_context || "Multiple learning routes"}</Text>
-              </View>
-            : <View key={`${row.entity_type}:${row.entity_id}`} style={[styles.tableRow, { borderBottomColor: colors.borderRole.subtle }]}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{row.entity_label}</Text><Text style={[styles.typeColumn, styles.tableText, { color: colors.textRole.secondary }]}>{filterLabel(row.entity_type)}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.currently_selected_learners.toLocaleString()}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.current_contexts.toLocaleString()}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.learners.toLocaleString()}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.additions.toLocaleString()}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.removals.toLocaleString()}</Text><Text style={[styles.numberColumn, styles.tableText, { color: colors.textRole.primary }]}>{row.selected_contexts.toLocaleString()}</Text><Text style={[styles.contextColumn, styles.tableText, { color: colors.textRole.secondary }]}>{row.latest_context || "Multiple learning routes"}</Text></View>) : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No currently selected choices or recent activity match these filters.</Text>}
+              </View>)
+            : <SelectionsTable rows={data.top_selections} colors={colors} />)
+            : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No currently selected choices or recent activity match these filters.</Text>}
         </View>
 
         <View style={[styles.panel, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
@@ -368,15 +436,17 @@ const styles = StyleSheet.create({
   export: { minHeight: 42, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
   filterBlock: { gap: Spacing.xs }, sectionTitle: { fontSize: FontSize.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   inlineState: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, schoolScope: { fontSize: FontSize.sm },
-  chip: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, chipText: { fontSize: FontSize.sm },
+  chip: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
   input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 42, fontSize: FontSize.sm },
   selectedFilter: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, searchResults: { borderWidth: 1, borderRadius: Radius.md, overflow: "hidden", maxHeight: 360 }, searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, padding: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, searchResultCopy: { flex: 1, gap: 2 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md }, metric: { flexGrow: 1, flexBasis: 230, minWidth: 210, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs }, metricCompact: { flexBasis: 180, minWidth: 170, padding: Spacing.md },
   metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
   panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" },
-  tableHeader: { flexDirection: "row", gap: Spacing.sm, paddingBottom: Spacing.sm, borderBottomWidth: 1 }, tableHead: { fontSize: FontSize.xs, fontWeight: "700" }, tableRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  // The scroll content is never narrower than the table (so it scrolls instead of squeezing columns) and never narrower than the panel (so it fills a wide one).
+  tableScroll: { minWidth: "100%", width: TABLE_MIN_WIDTH }, tableBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: TABLE_MIN_WIDTH }, cellEnd: { alignItems: "flex-end" }, cellTextEnd: { textAlign: "right" }, capitalize: { textTransform: "capitalize" }, rowText: { fontSize: FontSize.sm },
+  tableHeader: { flexDirection: "row", alignItems: "flex-end", gap: Spacing.sm, paddingBottom: Spacing.sm, borderBottomWidth: 1 }, tableHead: { fontSize: FontSize.xs, fontWeight: "700" }, tableRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
   selectionCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm }, selectionCardHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm }, selectionStats: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm }, selectionStat: { flexGrow: 1, flexBasis: 64, gap: 2 }, typeTag: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 2, fontSize: FontSize.xs, textTransform: "capitalize" },
-  rowName: { flex: 1, fontSize: FontSize.sm }, tableText: { fontSize: FontSize.sm }, typeColumn: { width: 115, textTransform: "capitalize" }, contextColumn: { flex: 1.4, minWidth: 180 }, numberColumn: { width: 66, textAlign: "right" }, routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, empty: { fontSize: FontSize.sm, paddingVertical: Spacing.md },
+  rowName: { flex: 1, fontSize: FontSize.sm }, tableText: { fontSize: FontSize.sm }, routeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.md, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, empty: { fontSize: FontSize.sm, paddingVertical: Spacing.md },
   state: { minHeight: 150, justifyContent: "center", alignItems: "center", gap: Spacing.md }, notice: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.sm },
   chartLegend: { flexDirection: "row", gap: Spacing.lg, flexWrap: "wrap" }, legendRow: { flexDirection: "row", alignItems: "center", gap: Spacing.xs }, legendSwatch: { width: 14, height: 14, borderWidth: 2, borderRadius: 3 }, barRemoved: { backgroundColor: "transparent", borderWidth: 2, borderBottomWidth: 0 }, guideToggle: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: Spacing.xs, alignSelf: "flex-start" }, guideBody: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.lg, gap: Spacing.sm }, guideHeading: { fontSize: FontSize.sm }, guideText: { fontSize: FontSize.sm, lineHeight: 21 }, legendItem: { fontSize: FontSize.xs }, chart: { height: 176, flexDirection: "row", alignItems: "flex-end", gap: 4, paddingHorizontal: Spacing.xs, flexGrow: 1 }, chartScroll: { width: "100%" }, barColumn: { minWidth: 48, flexGrow: 1, flexBasis: 48, maxWidth: 160, flexShrink: 0, height: "100%", justifyContent: "flex-end", alignItems: "center", gap: 4 }, chartValues: { flexDirection: "row", gap: 10 }, barPair: { height: 116, flexDirection: "row", alignItems: "flex-end", gap: 4 }, bar: { width: 16, minHeight: 4, borderTopLeftRadius: 3, borderTopRightRadius: 3 }, barDate: { fontSize: 10 }, barValue: { fontSize: FontSize.xs }, footnote: { fontSize: FontSize.xs, lineHeight: 18, maxWidth: 1100 },
 });

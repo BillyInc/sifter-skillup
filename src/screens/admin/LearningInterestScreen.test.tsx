@@ -1,5 +1,5 @@
 import React from "react";
-import { Dimensions } from "react-native";
+import { Dimensions, Platform } from "react-native";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { API } from "@/lib/api";
@@ -404,7 +404,7 @@ describe("LearningInterestScreen", () => {
     expect(screen.getByLabelText("10/26: 7 additions and 3 removals")).toBeTruthy();
   });
 
-  it("gives filter chips a touch-sized target on narrow screens and a 32px target on desktop", async () => {
+  it("gives filter chips a 44px target on narrow screens and on desktop", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
     const heights = async (width: number) => {
       jest.spyOn(Dimensions, "get").mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
@@ -416,6 +416,104 @@ describe("LearningInterestScreen", () => {
       return flat.minHeight as number;
     };
     expect(await heights(390)).toBe(44);
-    expect(await heights(1440)).toBe(32);
+    expect(await heights(1440)).toBe(44);
+  });
+
+  describe("selected state of the filter chips", () => {
+    const chipOf = (label: string) => {
+      let node: any = screen.getByText(new RegExp(`^(\\u2713 )?${label}$`));
+      while (node && node.props.accessibilityRole !== "button") node = node.parent;
+      return node;
+    };
+    // aria-pressed is a react-native-web prop: the host View mock drops it, so read it from the element that sets it.
+    const pressedOf = (label: string) => {
+      let node: any = chipOf(label);
+      while (node && !("aria-pressed" in node.props)) node = node.parent;
+      return node?.props["aria-pressed"];
+    };
+    const flatStyle = (node: any) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
+
+    it("exposes selected through accessibilityState on native, with no web-only prop", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await screen.findByText("7 days");
+      expect(chipOf("7 days").props.accessibilityState).toEqual({ selected: false });
+      expect(pressedOf("7 days")).toBeUndefined();
+      expect(chipOf("30 days").props.accessibilityState).toEqual({ selected: true });
+      expect(pressedOf("30 days")).toBeUndefined();
+    });
+
+    it("sets aria-pressed on web and moves it when another chip is chosen", async () => {
+      const os = jest.replaceProperty(Platform, "OS", "web");
+      try {
+        (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await screen.findByText("7 days");
+        expect(pressedOf("7 days")).toBe(false);
+        expect(pressedOf("30 days")).toBe(true);
+        fireEvent.press(chipOf("7 days"));
+        await waitFor(() => expect(pressedOf("7 days")).toBe(true));
+        expect(pressedOf("30 days")).toBe(false);
+        expect(pressedOf("All choices")).toBe(true);
+      } finally {
+        os.restore();
+      }
+    });
+
+    it("shows the selected chip without relying on fill: a check glyph and a thicker border", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await screen.findByText("7 days");
+      expect(within(chipOf("30 days")).getByText("\u2713", { includeHiddenElements: true })).toBeTruthy();
+      expect(within(chipOf("7 days")).queryByText("\u2713", { includeHiddenElements: true })).toBeNull();
+      expect(flatStyle(chipOf("30 days")).borderWidth).toBeGreaterThan(flatStyle(chipOf("7 days")).borderWidth);
+    });
+  });
+
+  describe("results table", () => {
+    const columnIds = ["choice", "type", "currently_selected_learners", "current_contexts", "learners", "additions", "removals", "selected_contexts", "context"];
+    const sizing = (node: any) => {
+      const style = Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
+      const { width, flexBasis, flexGrow, flexShrink, minWidth, maxWidth } = style;
+      return { width, flexBasis, flexGrow, flexShrink, minWidth, maxWidth };
+    };
+
+    it("gives every header cell the same width style as the value cells under it", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+      render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await screen.findByTestId("learning-interest-selection-table");
+      for (const id of columnIds) {
+        const head = screen.getByTestId(`learning-interest-th-${id}`);
+        const cell = screen.getByTestId(`learning-interest-td-${id}`);
+        expect(sizing(head)).toEqual(sizing(cell));
+      }
+      // Header text and the value cell stay in the same order, with every numeric column a fixed width.
+      const heads = screen.getAllByTestId(/^learning-interest-th-/).map((node) => node.props.testID);
+      expect(heads).toEqual(columnIds.map((id) => `learning-interest-th-${id}`));
+      expect(sizing(screen.getByTestId("learning-interest-th-currently_selected_learners")).width).toBe(80);
+      expect(within(screen.getByTestId("learning-interest-th-currently_selected_learners")).getByText("Selected now")).toBeTruthy();
+      expect(within(screen.getByTestId("learning-interest-td-currently_selected_learners")).getByText("15")).toBeTruthy();
+    });
+
+    it("scrolls horizontally instead of squeezing columns, and carries table roles on web only", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const scroller = await screen.findByTestId("learning-interest-selection-table");
+      expect(scroller.props.horizontal).toBe(true);
+      expect(screen.getByTestId("learning-interest-th-choice").props.role).toBeUndefined();
+      native.unmount();
+      const os = jest.replaceProperty(Platform, "OS", "web");
+      try {
+        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await screen.findByTestId("learning-interest-selection-table");
+        expect(screen.getByTestId("learning-interest-th-choice").props.role).toBe("columnheader");
+        expect(screen.getByTestId("learning-interest-td-choice").props.role).toBe("rowheader");
+        expect(screen.getByTestId("learning-interest-td-additions").props.role).toBe("cell");
+      } finally {
+        os.restore();
+      }
+    });
   });
 });

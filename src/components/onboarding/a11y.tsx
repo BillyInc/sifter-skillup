@@ -113,6 +113,21 @@ export function a11yState(state: A11yState) {
   };
 }
 
+/**
+ * State for a toggle button (a filter chip that is either on or off, exposed as
+ * role="button"). On web that is `aria-pressed`, which is what screen readers
+ * announce as "pressed / not pressed"; `aria-selected` is not valid on a button.
+ * Native has no `aria-pressed` in React Native, so it keeps `accessibilityState`
+ * only (TalkBack/VoiceOver announce "selected"). The web-only prop is gated like
+ * `webNoTabStop`, resolved at render.
+ */
+export function a11yToggle(selected: boolean) {
+  return {
+    accessibilityState: { selected },
+    ...(Platform.OS === "web" ? { "aria-pressed": selected } : null),
+  };
+}
+
 const isSpaceKey = (key: unknown) => key === " " || key === "Spacebar";
 
 /**
