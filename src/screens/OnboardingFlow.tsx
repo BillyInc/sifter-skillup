@@ -28,6 +28,8 @@ import {
 } from "@/lib/onboardingDraft";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { Stepper } from "@/components/onboarding/primitives";
+import { onboardingFocusScope } from "@/components/onboarding/a11y";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorSecondaryExploreSetupForm";
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
@@ -495,7 +497,7 @@ export default function OnboardingFlow({
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surface.base }}>
+    <View {...onboardingFocusScope()} style={{ flex: 1, backgroundColor: colors.surface.base }}>
       <ScrollView
         pointerEvents={finishing ? "none" : "auto"}
         style={{ flex: 1, backgroundColor: colors.surface.base }}
@@ -512,6 +514,7 @@ export default function OnboardingFlow({
           <TouchableOpacity
             activeOpacity={0.78}
             onPress={onBackToChoices}
+            accessibilityRole="button"
             style={styles.choiceBack}
           >
             <Text style={styles.choiceBackText}>Back to user selection</Text>
@@ -530,7 +533,7 @@ export default function OnboardingFlow({
               onPress={() => setSchoolCodeOpen(false)}
               accessibilityRole="button"
               accessibilityLabel="Hide school code"
-              hitSlop={8}
+              style={styles.schoolCodeCloseButton}
             >
               <Text style={[styles.schoolCodeClose, { color: colors.textRole.muted }]}>×</Text>
             </TouchableOpacity>
@@ -618,7 +621,8 @@ const styles = StyleSheet.create({
   },
   choiceBack: {
     alignSelf: "flex-start",
-    paddingVertical: Spacing.xs,
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingHorizontal: Spacing.sm,
   },
   choiceBackText: {
@@ -631,7 +635,8 @@ const styles = StyleSheet.create({
   schoolCodeTitle: { fontSize: FontSize.md, fontWeight: "800" },
   schoolCodeHint: { fontSize: FontSize.xs, lineHeight: 17 },
   schoolCodeClose: { fontSize: 24, lineHeight: 24 },
-  schoolCodeCollapsed: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  schoolCodeCloseButton: { minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center" },
+  schoolCodeCollapsed: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   schoolCodeCollapsedText: { fontSize: FontSize.sm, fontWeight: "700" },
   schoolCodeReveal: { fontSize: FontSize.sm, fontWeight: "800" },
   schoolCodeRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },

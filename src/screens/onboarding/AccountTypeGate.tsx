@@ -23,6 +23,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+import { onboardingFocusScope } from "@/components/onboarding/a11y";
 import OnboardingFlow, { onboardingDraftChoiceKey } from "@/screens/OnboardingFlow";
 import EducatorOnboarding from "@/screens/admin/EducatorOnboarding";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
@@ -233,6 +235,7 @@ export default function AccountTypeGate() {
 
   return (
     <ScrollView
+      {...onboardingFocusScope()}
       style={{ flex: 1, backgroundColor: colors.surface.base }}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
@@ -321,6 +324,7 @@ export default function AccountTypeGate() {
           <TouchableOpacity
             activeOpacity={1}
             onPress={() => undefined}
+            {...onboardingFocusScope()}
             style={[styles.modalSheet, { backgroundColor: colors.surface.raised }]}
           >
             <View style={styles.modalHeader}>
@@ -336,7 +340,7 @@ export default function AccountTypeGate() {
                 accessibilityRole="button"
                 accessibilityLabel="Close user type choices"
                 onPress={() => setPickerOpen(false)}
-                hitSlop={10}
+                style={styles.modalClose}
               >
                 <Feather name="x" size={20} color={colors.textRole.muted} />
               </TouchableOpacity>
@@ -443,6 +447,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     gap: Spacing.md,
   },
+  modalClose: { minWidth: TOUCH_TARGET_MIN, minHeight: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center" },
   modalHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
   modalTitle: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.2 },
   modalSub: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45, marginTop: 4 },

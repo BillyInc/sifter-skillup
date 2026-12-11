@@ -20,7 +20,8 @@ import {
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
-import { listboxRole, LiveStatus, SpacePressable, a11yState } from "./a11y";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, focusFieldBox, onboardingFocusScope } from "./a11y";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 export interface ChoiceOption {
   label: string;
@@ -384,6 +385,7 @@ export function SelectField({
             accessible={false}
             focusable={false}
             activeOpacity={1}
+            {...onboardingFocusScope()}
             style={[
               styles.modalSheet,
               {
@@ -540,6 +542,7 @@ export function SearchField({
         </Text>
       ) : null}
       <View
+        {...focusFieldBox()}
         style={[
           styles.search,
           {
@@ -642,7 +645,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: Spacing.md,
   },
-  stepBack: { minWidth: 64 },
+  stepBack: { minWidth: 64, minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
   stepBackText: { fontSize: FontSize.md },
   stepLabel: { fontSize: FontSize.sm },
   stepDots: {
@@ -722,6 +725,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Spacing.md,
     paddingVertical: 13,
+    minHeight: TOUCH_TARGET_MIN,
     borderBottomWidth: 1,
   },
   modalRowText: { flex: 1, fontSize: FontSize.md },
@@ -738,12 +742,14 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
-    paddingVertical: 11,
+    paddingVertical: 0,
     minHeight: 48,
   },
   searchIcon: { fontSize: FontSize.xs },
-  searchInput: { flex: 1, fontSize: FontSize.md },
-  clearInputButton: { paddingHorizontal: Spacing.xs, paddingVertical: 8 },
+  // The input itself is the tap target for the whole row, so it fills the
+  // 44px minimum rather than collapsing to its text line.
+  searchInput: { flex: 1, fontSize: FontSize.md, minHeight: TOUCH_TARGET_MIN },
+  clearInputButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.xs },
   clearInputText: { fontSize: FontSize.xs, fontWeight: "700" },
   toggleRow: {
     flexDirection: "row",

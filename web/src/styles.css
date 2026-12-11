@@ -136,3 +136,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .persona-card:hover { transform: none; }
 }
 /* === end sign-in accessibility === */
+
+/* === onboarding focus ring ===
+   One ring for every focusable control inside an onboarding screen or modal
+   (marked with data-focus-scope="onboarding"). Its colour is the light-theme
+   borderRole.focus token (#C2410C, 5.18:1 on white); a test keeps the two in
+   step. Outline only, never box-shadow or background, so it also survives
+   forced-colors (Windows High Contrast), which keeps outlines and drops shadows.
+   A text input inside a bordered box (data-focus-field) rings the box instead of
+   itself, so a focused field shows one ring, not a ring inside a border. */
+:root { --focus-ring: #c2410c; }
+[data-focus-scope="onboarding"] :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+[data-focus-scope="onboarding"] [data-focus-field] input:focus-visible { outline: none; }
+[data-focus-scope="onboarding"] [data-focus-field]:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+/* === end onboarding focus ring === */

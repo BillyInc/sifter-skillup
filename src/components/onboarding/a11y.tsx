@@ -34,6 +34,24 @@ export const listboxRole = () => (Platform.OS === "web" ? "listbox" : "list") as
  */
 export const webNoTabStop = (): object | null => (Platform.OS === "web" ? { tabIndex: -1 } : null);
 
+/**
+ * Web focus ring. Marks a subtree whose focusable controls share the single
+ * ring defined in `web/src/styles.css` (`[data-focus-scope="onboarding"]`). Put
+ * it on the root of every onboarding screen and on the content of each modal,
+ * which react-native-web portals out of the screen root. Native has no DOM and
+ * draws its own focus, so nothing is sent there.
+ */
+export const onboardingFocusScope = (): object | null =>
+  Platform.OS === "web" ? { dataSet: { focusScope: "onboarding" } } : null;
+
+/**
+ * Marks a bordered box that wraps a text input. The ring is drawn on the box,
+ * not on the input inside it, so a focused field shows one ring rather than a
+ * ring inside a border (web only, like `onboardingFocusScope`).
+ */
+export const focusFieldBox = (): object | null =>
+  Platform.OS === "web" ? { dataSet: { focusField: "" } } : null;
+
 export type A11yState = {
   checked?: boolean;
   selected?: boolean;

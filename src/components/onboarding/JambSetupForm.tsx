@@ -10,6 +10,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "./LiveSubjectMultiSelect";
 import {
@@ -361,6 +362,8 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: FontSize.sm, fontWeight: "800" },
   subjectCheckButton: {
     alignSelf: "flex-start",
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: Spacing.md,
