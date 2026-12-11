@@ -47,7 +47,17 @@ describe("admin shell wiring", () => {
   const shell = read("src/screens/admin/AdminShell.tsx");
 
   it("uses isAdminHomePath to hide Back on home", () => {
-    expect(shell).toMatch(/const isHome = isAdminHomePath\(pathname, audience\)/);
+    expect(shell).toMatch(/isAdminHomePath\(pathname, audience\)/);
+  });
+
+  it("keeps Back / Exit guidance on the home path during a focused-guidance session", () => {
+    expect(shell).toMatch(/const isHome = !focusedGuidance && isAdminHomePath\(pathname, audience\)/);
+  });
+
+  it("sizes the web Back and the sign-out dialog buttons to 44px at every width", () => {
+    const css = read("web/src/styles.css");
+    expect(css).toMatch(/\.web-admin-back, \.web-admin-menu, \.web-admin-close \{ min-height: 44px; padding: 0 11px;/);
+    expect(css).toMatch(/\.web-admin-modal button \{ min-height: 44px;/);
   });
 
   it("no longer offers Delete account in the sidebar or the shell, only Sign out", () => {

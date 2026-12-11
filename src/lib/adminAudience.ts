@@ -94,9 +94,9 @@ export function isAdminHomePath(
 
 /**
  * Staff-facing name for an institution type. Raw enum values such as
- * `secondary_school` are record keys, not copy. Names match the organisation
- * choices in EducatorOnboarding. An unrecognised value is spelled out rather
- * than shown with underscores.
+ * `secondary_school` are record keys, not copy. These are plain-language names
+ * for the known keys. An unrecognised value is spelled out rather than shown
+ * with underscores.
  */
 const INSTITUTION_TYPE_LABELS: Record<string, string> = {
   secondary_school: "Secondary school",

@@ -201,7 +201,9 @@ export function AdminShell({
   })();
   // Home means the audience's home route ITSELF, not anything pushed on top of
   // it (and not Explore, which advisory audiences open from Guidance).
-  const isHome = isAdminHomePath(pathname, audience);
+  // A focused-guidance session on the home path (?guided=1) still needs its
+  // "Exit guidance" button: the sidebar is collapsed there, so it is the only way out.
+  const isHome = !focusedGuidance && isAdminHomePath(pathname, audience);
   const goBack = () => {
     if (focusedGuidance && guidanceEntry?.startsWith("/")) {
       router.replace(guidanceEntry as never);
