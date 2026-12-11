@@ -24,6 +24,7 @@ jest.mock("../src/screens/admin/AdminShell", () => ({ AdminShell: () => null }))
 import { AuthEntry } from "../web/src/WebApp";
 import { LegalDialog } from "../web/src/LegalDialog";
 import { ApiError } from "../src/lib/errors";
+import { SignupLinkNotice, clearSignupLinkNotice } from "../web/src/signupLinkNotice";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -136,8 +137,8 @@ describe("web sign-in behaviour", () => {
       middle_name: undefined,
       last_name: "Obi",
       date_of_birth: "2008-04-02",
-      terms_version: "2026-08-14",
-      privacy_version: "2026-08-14",
+      terms_version: "2026-10-29.1",
+      privacy_version: "2026-10-29.1",
       analytics_consent: false,
     });
   });
@@ -162,6 +163,104 @@ describe("web sign-in behaviour", () => {
     expect($("#signup-privacy").getAttribute("aria-describedby")).toBe("signup-terms-error");
     // Terms are accepted, so that button must not point at the consent error.
     expect($("#signup-terms").hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
+async function submitSignup(extra: Record<string, string> = {}) {
+  renderAuth("signup");
+  setValue($("#signup-first-name"), "Ada");
+  setValue($("#signup-last-name"), "Obi");
+  setValue($("#signup-dob"), "2008-04-02");
+  setValue($("#signup-email"), "ada@example.com");
+  setValue($("#signup-password"), "secret123");
+  setValue($("#signup-confirm-password"), "secret123");
+  Object.entries(extra).forEach(([id, value]) => setValue($(`#${id}`), value));
+  click($("#signup-terms"));
+  click(acceptButton());
+  click(acceptButton());
+  await act(async () => { $("form[aria-label='Create your account'] .action-row button.secondary").click(); });
+  setValue($("#signup-code"), "123456");
+  await act(async () => { $("form[aria-label='Create your account'] button.primary").click(); });
+}
+
+describe("web sign-up: Name to show and code failures", () => {
+  beforeEach(() => { clearSignupLinkNotice(); window.sessionStorage.clear(); });
+
+  it("offers an optional Name to show with privacy guidance and sends it as display_name", async () => {
+    renderAuth("signup");
+    const field = $("#signup-display-name") as HTMLInputElement;
+    expect($("label[for='signup-display-name']").textContent).toMatch(/Name to show\s*\(optional\)/);
+    expect(field.hasAttribute("required")).toBe(false);
+    expect($("#signup-display-name-hint").textContent).toMatch(/not your legal name/);
+    expect($("#signup-display-name-hint").textContent).toMatch(/Do not use an email address or phone number/);
+    await submitSignup({ "signup-display-name": "  Ada  " });
+    expect(mockSignUpEmail.mock.calls[0][2].display_name).toBe("Ada");
+  });
+
+  it("omits display_name when left blank", async () => {
+    await submitSignup();
+    expect(mockSignUpEmail.mock.calls[0][2].display_name).toBeUndefined();
+  });
+
+  it("focuses an invalid Name to show before sending anything", async () => {
+    renderAuth("signup");
+    setValue($("#signup-first-name"), "Ada");
+    setValue($("#signup-last-name"), "Obi");
+    setValue($("#signup-display-name"), "ada@example.com");
+    setValue($("#signup-dob"), "2008-04-02");
+    setValue($("#signup-email"), "ada@example.com");
+    setValue($("#signup-password"), "secret123");
+    setValue($("#signup-confirm-password"), "secret123");
+    await act(async () => { $("form[aria-label='Create your account'] .action-row button.secondary").click(); });
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe($("#signup-display-name"));
+    expect($("#signup-display-name").getAttribute("aria-invalid")).toBe("true");
+    expect($("#signup-display-name-error").textContent).toMatch(/contact details/);
+  });
+
+  it("puts a server-rejected name on the field, in our words, and focuses it", async () => {
+    mockSignUpEmail.mockRejectedValue(new ApiError("Please choose a different name.", 400));
+    await submitSignup({ "signup-display-name": "Ada" });
+    expect(document.activeElement).toBe($("#signup-display-name"));
+    expect($("#signup-display-name-error").textContent).toMatch(/different name to show/);
+  });
+
+  it("shows an unknown server failure as a safe alert without the raw text", async () => {
+    mockSignUpEmail.mockRejectedValue(new ApiError('relation "skillup_dev.users" does not exist', 500));
+    await submitSignup();
+    const alert = $("form[aria-label='Create your account']").previousElementSibling as HTMLElement;
+    expect(alert.getAttribute("role")).toBe("alert");
+    expect(alert.textContent).toMatch(/could not create your account/i);
+    expect(document.body.textContent).not.toMatch(/skillup_dev/);
+  });
+
+  it("reports a failed school code and claim code instead of swallowing them, with no raw text or code", async () => {
+    mockRequest.mockImplementation(async (path: string) => {
+      if (path.endsWith("/affiliate")) throw new ApiError("No school matches that code.", 404);
+      if (path.endsWith("/claim")) throw new ApiError("Could not claim the account.", 500);
+      return {};
+    });
+    await submitSignup({ "signup-school-code": "ZZZ-1", "signup-claim-code": "CLAIM-9" });
+    expect(mockSignUpEmail).toHaveBeenCalledTimes(1);
+    const notice = document.createElement("div");
+    document.body.appendChild(notice);
+    const noticeRoot = createRoot(notice);
+    const open = jest.fn();
+    act(() => noticeRoot.render(<SignupLinkNotice onOpenMySchool={open} />));
+    const alert = notice.querySelector("[role='alert']")!;
+    expect(alert.textContent).toMatch(/school code/);
+    expect(alert.textContent).toMatch(/claim code/);
+    expect(alert.textContent).not.toMatch(/No school matches|Could not claim|ZZZ-1|CLAIM-9/);
+    act(() => { (alert.querySelector("button.secondary") as HTMLElement).click(); });
+    expect(open).toHaveBeenCalled();
+    expect(notice.querySelector("[role='alert']")).toBeNull();
+    act(() => noticeRoot.unmount());
+    notice.remove();
+  });
+
+  it("shows no notice when the codes work", async () => {
+    await submitSignup({ "signup-school-code": "OK-1" });
+    expect(window.sessionStorage.getItem("sifter_signup_link_notice_v1") ?? "[]").toBe("[]");
   });
 });
 
