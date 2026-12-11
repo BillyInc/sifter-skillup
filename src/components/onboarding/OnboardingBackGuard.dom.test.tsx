@@ -28,8 +28,8 @@ jest.mock("@/hooks/useAuth", () => ({
   }),
 }));
 jest.mock("../ui", () => ({
-  SifterButton: ({ label, onPress }: { label: string; onPress: () => void }) => (
-    <button type="button" onClick={onPress}>{label}</button>
+  SifterButton: ({ label, onPress, buttonRef }: { label: string; onPress: () => void; buttonRef?: React.Ref<HTMLButtonElement> }) => (
+    <button type="button" ref={buttonRef} onClick={onPress}>{label}</button>
   ),
 }));
 
@@ -101,6 +101,14 @@ describe("OnboardingBackGuard on web", () => {
     expect(window.location.pathname).toBe("/onboarding");
     expect(window.history.state).toEqual(guardState);
     expect(buttonLabels()).toEqual(["Delete account", "Continue later", "Continue onboarding"]);
+    m.unmount();
+  });
+
+  it("puts initial focus on the safe Continue onboarding action, not Delete account", async () => {
+    const m = mount(<OnboardingBackGuard />);
+    await pressBack();
+    expect(dialogOpen()).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Continue onboarding");
     m.unmount();
   });
 

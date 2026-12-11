@@ -37,6 +37,7 @@ import {
   SearchField,
 } from "@/components/onboarding/primitives";
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
+import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
 const ADMIN_ACCESS_REQUEST_EMAIL =
@@ -372,6 +373,7 @@ export default function EducatorOnboarding({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
+      <OnboardingBackGuard />
       <Stepper step={step} total={4} onBack={step > 1 ? back : onBackToChoices} />
 
       {/* Step 1: Your organisation */}

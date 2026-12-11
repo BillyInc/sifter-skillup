@@ -16,6 +16,7 @@ import { saveOnboardingDraft, getOnboardingDraft } from "../src/lib/onboardingDr
 import { DEVICE_OWNER_KEY, recordDeviceOwner } from "../src/lib/deviceOwner";
 import { saveSessionProfile } from "../src/lib/sessionProfile";
 import * as api from "../src/lib/api";
+import * as offlineStorage from "../src/lib/offlineStorage";
 
 jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
@@ -29,6 +30,7 @@ jest.mock("../src/lib/api", () => ({
 
 const DRAFT_KEY = (id: string) => `@levelup_onboarding_draft_v1:${id}`;
 const mockRequest = api.request as unknown as jest.Mock;
+const switchLocalUser = jest.spyOn(offlineStorage, "switchLocalUser");
 
 async function seed(userId: string) {
   await saveSessionProfile({ id: userId, auth_provider: "email" });
@@ -51,6 +53,7 @@ async function signOut(userId: string, options: { preserveLocalUserState?: boole
 beforeEach(async () => {
   await AsyncStorage.clear();
   mockRequest.mockClear();
+  switchLocalUser.mockClear();
 });
 
 describe("onboarding bar Sign out (explicit full sign-out)", () => {
@@ -66,6 +69,13 @@ describe("onboarding bar Sign out (explicit full sign-out)", () => {
     expect(await getOnboardingDraft("u1")).toBeNull();
     // The server copy is deleted too, as on main's /onboarding sidebar Sign out.
     expect(mockRequest).toHaveBeenCalledWith("/api/users/onboarding-draft", expect.objectContaining({ method: "DELETE" }));
+  });
+
+  it("switches local progress to the signed-out user, so the next account starts clean", async () => {
+    await seed("u1");
+    await signOut("u1");
+    expect(switchLocalUser).toHaveBeenCalledTimes(1);
+    expect(switchLocalUser).toHaveBeenCalledWith("__signed_out__");
   });
 
   it("leaves no AsyncStorage key that mentions the user's draft", async () => {
@@ -84,5 +94,7 @@ describe("Continue later (preserveLocalUserState)", () => {
     expect(await AsyncStorage.getItem(DRAFT_KEY("u1"))).not.toBeNull();
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("u1");
     expect(mockRequest).not.toHaveBeenCalledWith("/api/users/onboarding-draft", expect.objectContaining({ method: "DELETE" }));
+    // The signed-out-user switch belongs to the full wipe only.
+    expect(switchLocalUser).not.toHaveBeenCalled();
   });
 });

@@ -37,6 +37,7 @@ export function OnboardingBackGuard() {
   const { colors } = useTheme();
   const [showModal, setShowModal] = useState(false);
   const pendingPop = useRef<(() => void) | null>(null);
+  const continueButtonRef = useRef<any>(null);
 
   const canGuard =
     !!user &&
@@ -108,6 +109,14 @@ export function OnboardingBackGuard() {
     return () => unsubscribe();
   }, [canGuard, navigation]);
 
+  // Initial focus goes to the safe action, never to the destructive one. The
+  // web Modal's own focus trap focuses the first control (Delete account) when
+  // it mounts; this effect runs after the Modal's own, so it has the last word.
+  useEffect(() => {
+    if (!showModal || Platform.OS !== "web") return;
+    continueButtonRef.current?.focus?.();
+  }, [showModal]);
+
   const handleContinueLater = useCallback(async () => {
     setShowModal(false);
     try {
@@ -177,6 +186,7 @@ export function OnboardingBackGuard() {
             />
             <SifterButton
               label="Continue onboarding"
+              buttonRef={continueButtonRef}
               onPress={handleContinue}
               variant="track"
               color={Brand.primary}
