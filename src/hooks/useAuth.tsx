@@ -30,6 +30,7 @@ import {
 import { PrivyStarknetBootstrap } from '../components/auth/PrivyStarknetBootstrap';
 import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
+import { isSessionExpiredError } from '../lib/accountDeletion';
 
 export interface UserProfile {
   id: string;
@@ -501,13 +502,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function deleteAccount() {
     try {
       await API.deleteMe();
-    } finally {
-      sessionEpoch.current++;
-      await beginSignOut();
-      await API.clearToken();
-      await completeSignOut({ userId: user?.id });
-      setUser(null);
+    } catch (error) {
+      // The account still exists: stay signed in and let the caller show the
+      // failure. Only a 401 means the session itself is dead, which ends it
+      // like any other expired session (local learner state is kept).
+      if (isSessionExpiredError(error)) {
+        sessionEpoch.current++;
+        await beginSignOut({ preserveLocalUserState: true });
+        await API.clearToken();
+        await completeSignOut({ userId: user?.id, preserveLocalUserState: true });
+        setUser(null);
+      }
+      throw error;
     }
+    sessionEpoch.current++;
+    await beginSignOut();
+    await API.clearToken();
+    await completeSignOut({ userId: user?.id });
+    setUser(null);
   }
 
   async function refreshUser() {

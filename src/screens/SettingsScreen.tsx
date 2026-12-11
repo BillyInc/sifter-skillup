@@ -4,6 +4,8 @@ import { Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpaci
 import { useRouter } from 'expo-router';
 import { CompassFonts, FontSize, Radius, Shadow, Spacing, useTheme, webContainer } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { AccountActionError } from "@/components/account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import { API } from '@/lib/api';
 import { isAdminAccount } from '@/lib/accountType';
 import AvatarPicker from '@/components/account/AvatarPicker';
@@ -51,6 +53,7 @@ export default function SettingsScreen() {
   const { user, signOut, deleteAccount, refreshUser } = useAuth();
   const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [legalPage, setLegalPage] = useState<'terms' | 'privacy' | null>(null);
   const [mfaStatus, setMfaStatus] = useState('recommended');
   const [mfaCode, setMfaCode] = useState('');
@@ -59,6 +62,7 @@ export default function SettingsScreen() {
   const [mfaBusy, setMfaBusy] = useState(false);
   const isGuest = user?.auth_provider === 'guest';
   const isAdmin = isAdminAccount(user?.account_type);
+  useEffect(() => setActionError(null), [accountAction]);
   useEffect(() => {
     if (!isAdmin) return;
     API.getAdminMfa().then((state) => setMfaStatus(state.status)).catch(() => {});
@@ -67,11 +71,22 @@ export default function SettingsScreen() {
   const handleAccountAction = async () => {
     if (!accountAction || actionBusy) return;
     setActionBusy(true);
+    setActionError(null);
     try {
       if (accountAction === 'sign-out') await signOut();
       else await deleteAccount();
       setAccountAction(null);
       router.replace('/(auth)/sign-in');
+    } catch (error) {
+      if (accountAction !== 'delete') throw error;
+      if (isSessionExpiredError(error)) {
+        // The session is already gone; deleteAccount ended it. Sign in again to retry.
+        setAccountAction(null);
+        router.replace('/(auth)/sign-in');
+      } else {
+        // Nothing was deleted and the user is still signed in: say so and allow a retry.
+        setActionError(deleteAccountFailureMessage(error));
+      }
     } finally {
       setActionBusy(false);
     }
@@ -314,12 +329,13 @@ export default function SettingsScreen() {
                 ? 'Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends.'
                 : 'You will need to log in again to continue.'}
             </Text>
+            {actionError ? <AccountActionError message={actionError} /> : null}
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
                 <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={handleAccountAction} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.accentRole.danger, backgroundColor: colors.accentRole.danger, flex: 1, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.linkBtnText, { color: '#fff' }, CompassFonts.bodyBold]}>{accountAction === 'delete' ? 'Delete account' : 'Sign out'}</Text>
+                <Text style={[styles.linkBtnText, { color: '#fff' }, CompassFonts.bodyBold]}>{accountAction === 'delete' ? (actionError ? 'Try again' : 'Delete account') : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
           </View>

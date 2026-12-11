@@ -21,6 +21,8 @@ import { useTheme, Spacing, Radius, FontSize, Brand } from "../../theme";
 import { useAuth } from "@/hooks/useAuth";
 import { SifterButton } from "../ui";
 import { onboardingFocusScope } from "./a11y";
+import { AccountActionError } from "../account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 
 /**
  * Marks the history entry this document pushed for the guard. It is new on
@@ -41,6 +43,9 @@ export function OnboardingBackGuard() {
   const { signOut, deleteAccount, user } = useAuth();
   const { colors } = useTheme();
   const [showModal, setShowModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteInFlight = useRef(false);
   const pendingPop = useRef<(() => void) | null>(null);
   const continueButtonRef = useRef<any>(null);
 
@@ -149,15 +154,31 @@ export function OnboardingBackGuard() {
   }, [signOut]);
 
   const handleDeleteAccount = useCallback(async () => {
-    setShowModal(false);
+    if (deleteInFlight.current) return;
+    deleteInFlight.current = true;
+    setDeleting(true);
+    setDeleteError(null);
     try {
       await deleteAccount();
-    } catch {
-      // deleteAccount clears the local session in its finally block.
+      setShowModal(false);
+    } catch (error) {
+      if (isSessionExpiredError(error)) {
+        // deleteAccount already ended the dead session; the auth layout takes over.
+        setShowModal(false);
+      } else {
+        // Nothing was deleted and the user is still signed in: keep the dialog
+        // open with an accurate message; the same button retries.
+        setDeleteError(deleteAccountFailureMessage(error));
+      }
+    } finally {
+      deleteInFlight.current = false;
+      setDeleting(false);
     }
   }, [deleteAccount]);
 
   const handleContinue = useCallback(() => {
+    if (deleteInFlight.current) return;
+    setDeleteError(null);
     setShowModal(false);
     pendingPop.current = null;
   }, []);
@@ -189,10 +210,12 @@ export function OnboardingBackGuard() {
             Going back will leave onboarding. You can continue later with this
             account, or delete the account and start again.
           </Text>
+          {deleteError ? <AccountActionError message={deleteError} /> : null}
 
           <View style={styles.actions}>
             <SifterButton
-              label="Delete account"
+              label={deleteError ? "Try again" : "Delete account"}
+              disabled={deleting}
               onPress={handleDeleteAccount}
               variant="ghost"
               size="md"
@@ -200,6 +223,7 @@ export function OnboardingBackGuard() {
             />
             <SifterButton
               label="Continue later"
+              disabled={deleting}
               onPress={handleContinueLater}
               variant="ghost"
               size="md"
@@ -208,6 +232,7 @@ export function OnboardingBackGuard() {
             <SifterButton
               label="Continue onboarding"
               buttonRef={continueButtonRef}
+              disabled={deleting}
               onPress={handleContinue}
               variant="track"
               color={Brand.primary}

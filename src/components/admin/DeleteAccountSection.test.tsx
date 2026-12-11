@@ -46,4 +46,87 @@ describe("DeleteAccountSection", () => {
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
     expect(clearAdminResume).toHaveBeenCalledWith("u1");
   });
+
+  describe("when deletion fails", () => {
+    const unhandled = jest.fn();
+    beforeEach(() => {
+      unhandled.mockClear();
+      process.on("unhandledRejection", unhandled);
+    });
+    afterEach(() => {
+      process.off("unhandledRejection", unhandled);
+    });
+    const openAndConfirm = async () => {
+      wrap();
+      fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Confirm delete account" }));
+      });
+    };
+
+    it("stays signed in with the dialog open, shows an accurate alert and does not claim deletion", async () => {
+      mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }));
+      await openAndConfirm();
+      const alert = await screen.findByRole("alert");
+      expect(alert.props.children).toMatch(/has not been deleted and you are still signed in/);
+      expect(screen.getByText("Delete this account?")).toBeTruthy();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(clearAdminResume).not.toHaveBeenCalled();
+      expect(screen.queryByText(/has been deleted/i)).toBeNull();
+      await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+      expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it("says the server could not be reached on a network failure", async () => {
+      mockDeleteAccount.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+      await openAndConfirm();
+      expect((await screen.findByRole("alert")).props.children).toMatch(/couldn't reach the server/);
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it("offers Try again, which re-runs the deletion and then signs out as before", async () => {
+      mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
+      await openAndConfirm();
+      await screen.findByRole("alert");
+      const retry = screen.getByRole("button", { name: "Confirm delete account" });
+      expect(screen.getByText("Try again")).toBeTruthy();
+      await act(async () => { fireEvent.press(retry); });
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
+      expect(clearAdminResume).toHaveBeenCalledWith("u1");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText("Delete this account?")).toBeNull();
+    });
+
+    it("clears the error when the dialog is cancelled and reopened", async () => {
+      mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
+      await openAndConfirm();
+      await screen.findByRole("alert");
+      fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText("Try again")).toBeNull();
+    });
+
+    it("still ignores a double tap while the failing request is in flight", async () => {
+      let reject!: (e: unknown) => void;
+      mockDeleteAccount.mockImplementationOnce(() => new Promise((_, r) => { reject = r; }));
+      wrap();
+      fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+      const confirm = screen.getByRole("button", { name: "Confirm delete account" });
+      await act(async () => { fireEvent.press(confirm); fireEvent.press(confirm); });
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
+      await act(async () => { reject(Object.assign(new Error("x"), { status: 500 })); });
+      await screen.findByRole("alert");
+    });
+
+    it("on a 401 (session already ended) goes to sign-in without an error", async () => {
+      mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+      await openAndConfirm();
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));
+      expect(clearAdminResume).toHaveBeenCalledWith("u1");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText("Delete this account?")).toBeNull();
+    });
+  });
 });

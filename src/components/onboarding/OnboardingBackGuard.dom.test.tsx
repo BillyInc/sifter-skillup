@@ -157,6 +157,46 @@ describe("OnboardingBackGuard on web", () => {
     spy.mockRestore();
   });
 
+  describe("Delete account", () => {
+    const labelled = (label: string) => qa(document.body, "button").find((b) => b.textContent === label)!;
+    const alertEl = () => document.body.querySelector<HTMLElement>('[role="alert"]');
+
+    it("on failure keeps the dialog open, focuses an accurate alert and retries with Try again", async () => {
+      const unhandled = jest.fn();
+      process.on("unhandledRejection", unhandled);
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 })).mockResolvedValueOnce(undefined);
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      expect(dialogOpen()).toBe(true);
+      expect(alertEl()?.textContent).toMatch(/has not been deleted and you are still signed in/);
+      expect(document.activeElement).toBe(alertEl());
+      expect(buttonLabels()).toEqual(["Try again", "Continue later", "Continue onboarding"]);
+      expect(mockSignOut).not.toHaveBeenCalled();
+
+      click(labelled("Try again"));
+      await flush(50);
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
+      expect(dialogOpen()).toBe(false);
+      expect(alertEl()).toBeNull();
+      expect(unhandled).not.toHaveBeenCalled();
+      process.off("unhandledRejection", unhandled);
+      m.unmount();
+    });
+
+    it("on a 401 the dead session is already ended, so the dialog closes without an error", async () => {
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      expect(dialogOpen()).toBe(false);
+      expect(alertEl()).toBeNull();
+      m.unmount();
+    });
+  });
+
   it("Continue later signs out keeping this device's draft", async () => {
     const m = mount(<OnboardingBackGuard />);
     await pressBack();

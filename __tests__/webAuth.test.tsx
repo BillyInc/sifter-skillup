@@ -190,6 +190,27 @@ describe("web sign-out and deletion", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
   });
 
+  it("deleteAccount that fails keeps the session and local data; a 401 ends the session but keeps local data", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    mockCalls.length = 0;
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("boom"), { status: 500 }));
+    let caught: unknown;
+    await act(async () => { await auth.deleteAccount().catch((e: unknown) => { caught = e; }); });
+    expect(caught).toMatchObject({ status: 500 });
+    expect(auth.user?.id).toBe("u1");
+    expect(mockCalls).not.toContain("clearToken");
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user).toBeNull();
+    expect(mockCalls).toContain("clearToken");
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+  });
+
   it("a refreshUser still in flight cannot bring the profile back after sign-out", async () => {
     await signedInWithData();
     let release!: (p: unknown) => void;

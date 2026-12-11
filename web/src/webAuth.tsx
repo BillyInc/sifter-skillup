@@ -7,6 +7,7 @@ import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
 import { clearSignupLinkNotice } from "./signupLinkNotice";
+import { isSessionExpiredError } from "../../src/lib/accountDeletion";
 
 export type WebUser = {
   id: string;
@@ -183,14 +184,25 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     deleteAccount: async () => {
       try {
         await API.deleteMe();
-      } finally {
-        sessionEpoch.current++;
-        await beginSignOut();
-        await API.clearToken();
-        await completeSignOut({ userId: user?.id });
-        clearSignupLinkNotice();
-        setUser(null);
+      } catch (error) {
+        // Failed deletion: the account still exists, so stay signed in and let
+        // the caller show it. A 401 means the session itself is dead.
+        if (isSessionExpiredError(error)) {
+          sessionEpoch.current++;
+          await beginSignOut({ preserveLocalUserState: true });
+          await API.clearToken();
+          await completeSignOut({ userId: user?.id, preserveLocalUserState: true });
+          clearSignupLinkNotice();
+          setUser(null);
+        }
+        throw error;
       }
+      sessionEpoch.current++;
+      await beginSignOut();
+      await API.clearToken();
+      await completeSignOut({ userId: user?.id });
+      clearSignupLinkNotice();
+      setUser(null);
     },
     refreshUser: async () => {
       const epoch = sessionEpoch.current;
