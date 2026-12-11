@@ -224,7 +224,7 @@ export default function AdminExplorePage({
             placeholder="Search programmes, universities, domains, areas, roles or tools"
             placeholderTextColor={colors.textRole.placeholder}
             returnKeyType="search"
-            accessibilityLabel="Search the admin catalogue"
+            accessibilityLabel="Search programmes, universities, domains, areas, roles or tools"
             style={[styles.searchInput, { color: colors.textRole.primary }]}
           />
           {query ? <TouchableOpacity onPress={() => setQuery("")} accessibilityRole="button"><Text style={{ color: colors.accentRole.action }}>Clear</Text></TouchableOpacity> : null}

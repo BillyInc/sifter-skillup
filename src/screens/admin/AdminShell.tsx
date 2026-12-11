@@ -40,14 +40,14 @@ import { adminNav, getAdminNavGroups } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
-import { ADMIN_EXPLORE_SEGMENT } from "@/lib/exploreNav";
 import {
   adminAudienceForProfile,
   adminAudienceLabel,
+  isAdminHomePath,
   type AdminAudience,
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
-import { clearAdminResume, saveAdminResume } from "@/lib/adminResume";
+import { saveAdminResume } from "@/lib/adminResume";
 
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
@@ -125,9 +125,9 @@ export function AdminShell({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<Record<string, string | string[]>>();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut } = useAuth();
   const [profile, setProfile] = useState<EducatorProfile | null>(null);
-  const [accountAction, setAccountAction] = useState<"sign-out" | "delete" | null>(null);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [adminSearch, setAdminSearch] = useState("");
 
@@ -136,16 +136,10 @@ export function AdminShell({
   const audience = adminAudienceForProfile(profile);
   const navGroups = navGroupsFor(audience, profile, user?.is_internal_staff === true);
   // Universities land on the dashboard; advisory organisations land on
-  // Explore (adminHomeForProfile). This drives whether the Back button shows.
-  //
-  // Key and URL segment are tracked separately because they stopped being the
-  // same string: the admin Explore stack lives at /workspace-explore (the plain
-  // /explore path collides with the student stack) while its nav key is still
-  // "explore". One `homeMatch` compared against both would always be wrong for
-  // one of them.
+  // Guidance (adminHomeForProfile). homeKey is the nav row highlighted when no
+  // path segment matches; Back visibility is decided separately by
+  // isAdminHomePath so it can tell a home page from a child page.
   const homeKey = audience === "university" ? "dashboard" : "explore";
-  const homeSegment =
-    audience === "university" ? "dashboard" : ADMIN_EXPLORE_SEGMENT;
   const readParam = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
   const focusedGuidance = readParam(searchParams?.guided) === "1"
     || readParam(searchParams?.focus) === "guidance"
@@ -197,7 +191,6 @@ export function AdminShell({
   // id — keying on it alone left the whole stack with no highlighted nav row
   // and, worse, made isHome true on a detail screen, hiding the Back button.
   const segments = (pathname ?? "").split("/").filter(Boolean);
-  const lastSegment = segments[segments.length - 1] ?? "";
   const activeKey = (() => {
     for (const group of navGroups) {
       for (const item of group.items) {
@@ -206,13 +199,9 @@ export function AdminShell({
     }
     return homeKey;
   })();
-  // Home means the home route ITSELF, not anything pushed on top of it.
-  const isHome = activeKey === homeKey && (
-    lastSegment === homeSegment
-    // Keep old Vite/admin bookmarks usable while the canonical segment is
-    // /workspace-explore.
-    || (homeSegment === ADMIN_EXPLORE_SEGMENT && lastSegment === "explore")
-  );
+  // Home means the audience's home route ITSELF, not anything pushed on top of
+  // it (and not Explore, which advisory audiences open from Guidance).
+  const isHome = isAdminHomePath(pathname, audience);
   const goBack = () => {
     if (focusedGuidance && guidanceEntry?.startsWith("/")) {
       router.replace(guidanceEntry as never);
@@ -241,29 +230,15 @@ export function AdminShell({
     adminNav.explore(router as Nav, query);
   };
 
-  const completeSignOut = async () => {
-    await signOut();
-    router.replace("/(auth)/sign-in" as never);
-  };
-
-  const completeDelete = async () => {
-    try {
-      await deleteAccount();
-    } finally {
-      await clearAdminResume(user?.id);
-      router.replace("/(auth)/sign-in" as never);
-    }
-  };
-
-  const confirmAccountAction = (action: "sign-out" | "delete") => setAccountAction(action);
-
-  const runAccountAction = async () => {
-    if (!accountAction || actionBusy) return;
+  // Sign out is the only account action in the shell. Account deletion lives on
+  // Profile + team (DeleteAccountSection), away from the primary navigation.
+  const runSignOut = async () => {
+    if (!signOutOpen || actionBusy) return;
     setActionBusy(true);
     try {
-      if (accountAction === "delete") await completeDelete();
-      else await completeSignOut();
-      setAccountAction(null);
+      await signOut();
+      router.replace("/(auth)/sign-in" as never);
+      setSignOutOpen(false);
     } finally {
       setActionBusy(false);
     }
@@ -277,8 +252,7 @@ export function AdminShell({
       onNavigate={navigate}
       onClose={() => setDrawerOpen(false)}
       showClose={!wide}
-      onSignOut={() => confirmAccountAction("sign-out")}
-      onDeleteAccount={() => confirmAccountAction("delete")}
+      onSignOut={() => setSignOutOpen(true)}
     />
   );
 
@@ -306,12 +280,11 @@ export function AdminShell({
         onDrawerClose={() => setDrawerOpen(false)}
         onNavigate={navigate}
         onBack={goBack}
-        onSignOut={() => confirmAccountAction("sign-out")}
-        onDeleteAccount={() => confirmAccountAction("delete")}
-        accountAction={accountAction}
+        onSignOut={() => setSignOutOpen(true)}
+        signOutOpen={signOutOpen}
         actionBusy={actionBusy}
-        onCancelAction={() => setAccountAction(null)}
-        onRunAction={() => void runAccountAction()}
+        onCancelAction={() => setSignOutOpen(false)}
+        onRunAction={() => void runSignOut()}
         adminSearch={adminSearch}
         onAdminSearchChange={setAdminSearch}
         onAdminSearchSubmit={submitAdminSearch}
@@ -392,10 +365,10 @@ export function AdminShell({
               value={adminSearch}
               onChangeText={setAdminSearch}
               onSubmitEditing={submitAdminSearch}
-              placeholder="Search the admin catalogue…"
+              placeholder="Search programmes, universities, domains, roles or tools…"
               placeholderTextColor={colors.textRole.placeholder}
               returnKeyType="search"
-              accessibilityLabel="Search the admin catalogue"
+              accessibilityLabel="Search the Explore catalogue"
               style={[styles.adminSearchInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
             />
             <TouchableOpacity onPress={submitAdminSearch} accessibilityRole="button" style={[styles.adminSearchButton, { backgroundColor: colors.accentRole.action }]}>
@@ -420,23 +393,21 @@ export function AdminShell({
       {!wide && drawerOpen ? (
         <Drawer onClose={() => setDrawerOpen(false)}>{Nav}</Drawer>
       ) : null}
-      <Modal visible={accountAction !== null} transparent animationType="fade" onRequestClose={() => setAccountAction(null)}>
+      <Modal visible={signOutOpen} transparent animationType="fade" onRequestClose={() => setSignOutOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.modalTitle, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
-              {accountAction === "delete" ? "Delete this account?" : "Sign out?"}
+              Sign out?
             </Text>
             <Text style={[styles.modalBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-              {accountAction === "delete"
-                ? "Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends."
-                : "You will need to sign in again to continue."}
+              You will need to sign in again to continue.
             </Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runAccountAction} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: "#fff" }]}>{accountAction === "delete" ? "Delete account" : "Sign out"}</Text>
+              <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+                <Text style={[styles.modalButtonText, { color: "#fff" }]}>Sign out</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -464,8 +435,7 @@ function WebAdminShell({
   onNavigate,
   onBack,
   onSignOut,
-  onDeleteAccount,
-  accountAction,
+  signOutOpen,
   actionBusy,
   onCancelAction,
   onRunAction,
@@ -490,8 +460,7 @@ function WebAdminShell({
   onNavigate: (item: AdminNavItem) => void;
   onBack: () => void;
   onSignOut: () => void;
-  onDeleteAccount: () => void;
-  accountAction: "sign-out" | "delete" | null;
+  signOutOpen: boolean;
   actionBusy: boolean;
   onCancelAction: () => void;
   onRunAction: () => void;
@@ -536,7 +505,6 @@ function WebAdminShell({
       {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
-        <button className="danger" onClick={onDeleteAccount}>Delete account</button>
       </div>
     </div>
   );
@@ -560,8 +528,8 @@ function WebAdminShell({
               <input
                 value={adminSearch}
                 onChange={(event) => onAdminSearchChange(event.target.value)}
-                placeholder="Search the admin catalogue…"
-                aria-label="Search the admin catalogue"
+                placeholder="Search programmes, universities, domains, roles or tools…"
+                aria-label="Search the Explore catalogue"
               />
               <button type="submit">Search</button>
             </form>
@@ -571,7 +539,7 @@ function WebAdminShell({
         {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `Route context: ${guidancePathLabel}. ` : ""}Navigation is collapsed while you work. Your target and resume context remain attached to this route.</span></div> : null}
         <main className="web-admin-content" id="main-content" tabIndex={-1}>{children}</main>
       </section>
-      {accountAction ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">{accountAction === "delete" ? "Delete this account?" : "Sign out?"}</h2><p>{accountAction === "delete" ? "Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately." : "You will need to sign in again to continue."}</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>{accountAction === "delete" ? "Delete account" : "Sign out"}</button></div></section></div> : null}
+      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
     </div>
   );
 }
@@ -605,7 +573,6 @@ function NavList({
   onClose,
   showClose,
   onSignOut,
-  onDeleteAccount,
 }: {
   activeKey: string;
   audience: AdminAudience;
@@ -614,7 +581,6 @@ function NavList({
   onClose: () => void;
   showClose: boolean;
   onSignOut: () => void;
-  onDeleteAccount: () => void;
 }) {
   const { colors } = useTheme();
   return (
@@ -701,9 +667,6 @@ function NavList({
           <TouchableOpacity onPress={onSignOut} style={styles.accountRow}>
             <Text style={[styles.accountText, { color: colors.textRole.secondary }]}>Sign out</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onDeleteAccount} style={styles.accountRow}>
-            <Text style={[styles.accountText, { color: colors.accentRole.danger }]}>Delete account</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>
@@ -784,7 +747,7 @@ const styles = StyleSheet.create({
   menuBtn: { paddingVertical: 2, paddingHorizontal: 2 },
   menuIcon: { fontSize: 22 },
   backBtn: {
-    minHeight: 34,
+    minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
@@ -801,8 +764,8 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.lg },
   actions: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   adminSearchRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  adminSearchInput: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
-  adminSearchButton: { minHeight: 42, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, alignItems: "center", justifyContent: "center" },
+  adminSearchInput: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, fontSize: FontSize.sm },
+  adminSearchButton: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, alignItems: "center", justifyContent: "center" },
 
   // Brand
   brand: {

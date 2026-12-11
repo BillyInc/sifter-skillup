@@ -18,7 +18,8 @@ describe("admin selected-state accessibility wiring", () => {
   it("keeps the selected nav item and chip visible in forced-colors, not only by fill", () => {
     const css = read("web/src/styles.css");
     expect(css).toMatch(/@media \(forced-colors: active\) \{[^@]*\.web-admin-nav-group button\[aria-current="page"\] \{[^}]*border: 3px solid Highlight/);
-    expect(css).toMatch(/\.web-admin-shell \[role="button"\]\[aria-pressed="true"\] \{ border-color: Highlight/);
+    // The chip sets borderColor inline, which beats a stylesheet rule; only !important makes the Highlight colour apply.
+    expect(css).toMatch(/\.web-admin-shell \[role="button"\]\[aria-pressed="true"\] \{ border-color: Highlight !important; \}/);
   });
 
   it("uses the single onboarding focus ring across the admin shell", () => {

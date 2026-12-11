@@ -103,7 +103,7 @@ describe("LearningInterestScreen", () => {
     ] });
     render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
     await waitFor(() => expect(API.getLearningInterestAnalytics).toHaveBeenCalledWith(expect.objectContaining({ scope: "school", school_id: "school-1" })));
-    expect(screen.getByText("School One · secondary_school")).toBeTruthy();
+    expect(screen.getByText("School One · Secondary school")).toBeTruthy();
   });
 
   it("explains that analytics setup is pending and offers a retry", async () => {
@@ -125,13 +125,13 @@ describe("LearningInterestScreen", () => {
     ] });
     render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
 
-    fireEvent.press(await screen.findByRole("button", { name: "School One · secondary_school" }));
+    fireEvent.press(await screen.findByRole("button", { name: "School One · Secondary school" }));
     await screen.findByLabelText("Learners with choices selected now: 21");
     let finishSchoolRefresh!: (value: typeof sample) => void;
     (API.getLearningInterestAnalytics as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => {
       finishSchoolRefresh = resolve;
     }));
-    const schoolChoice = await screen.findByRole("button", { name: "School Two · university" });
+    const schoolChoice = await screen.findByRole("button", { name: "School Two · University" });
     fireEvent.press(schoolChoice);
     expect(await screen.findByText("Loading aggregate learning choices…")).toBeTruthy();
     expect(screen.queryByLabelText("Learners with choices selected now: 21")).toBeNull();
@@ -401,7 +401,28 @@ describe("LearningInterestScreen", () => {
     expect(screen.getByText("− Removed choices (outlined bar, right)")).toBeTruthy();
     expect(screen.getByText("+7")).toBeTruthy();
     expect(screen.getByText("−3")).toBeTruthy();
-    expect(screen.getByLabelText("10/26: 7 additions and 3 removals")).toBeTruthy();
+    expect(screen.getByLabelText("26 Oct: 7 additions and 3 removals")).toBeTruthy();
+    expect(screen.queryByLabelText(/10\/26/)).toBeNull();
+  });
+
+  it("words the route-pattern count as 'all N' when everything is shown, and 'X of N' otherwise", async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+    (API.getLearningInterestAnalytics as jest.Mock).mockResolvedValue({ ...sample, route_combinations_total: 1 });
+    const first = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    expect(await screen.findByText("Showing all 1 route pattern added in this time window.")).toBeTruthy();
+    expect(screen.queryByText(/Showing up to 50 of/)).toBeNull();
+    first.unmount();
+    (API.getLearningInterestAnalytics as jest.Mock).mockResolvedValue({ ...sample, route_combinations_total: 62 });
+    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    expect(await screen.findByText("Showing 1 of 62 route patterns added in this time window.")).toBeTruthy();
+  });
+
+  it("labels chart days with a spelled-out month, never a bare 10/26", async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await screen.findByText("Selection activity over time");
+    fireEvent.press(screen.getByText("7 days"));
+    expect(await screen.findByLabelText("27 Oct: 7 additions and 3 removals")).toBeTruthy();
   });
 
   it("gives filter chips a 44px target on narrow screens and on desktop", async () => {
@@ -417,6 +438,30 @@ describe("LearningInterestScreen", () => {
     };
     expect(await heights(390)).toBe(44);
     expect(await heights(1440)).toBe(44);
+  });
+
+  it("sizes the export button, filter inputs and clear button to the same 44px as the chips", async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+    (API.getLearningInterestFilterOptions as jest.Mock).mockResolvedValue({ options: [
+      { filter_type: "programme", filter_id: "sociology-id", filter_label: "Sociology", learners: 12 },
+    ] });
+    const os = jest.replaceProperty(Platform, "OS", "web"); // the export button is web-only
+    render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+    await screen.findByText("Learning choices selected now and recently");
+    const flat = (node: any) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
+    const heightOf = (node: any) => {
+      for (let n = node; n; n = n.parent) {
+        const h = flat(n).minHeight;
+        if (h) return h;
+      }
+      return undefined;
+    };
+    expect(heightOf(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"))).toBe(44);
+    expect(heightOf(screen.getByText("Download aggregate CSV"))).toBe(44);
+    fireEvent.changeText(screen.getByPlaceholderText("For example, Sociology, Social Sciences, Python, Lagos or school name"), "Sociology");
+    fireEvent.press(await screen.findByRole("button", { name: "Select Programme filter: Sociology" }));
+    expect(heightOf(screen.getByLabelText("Clear all filters"))).toBe(44);
+    os.restore();
   });
 
   describe("selected state of the filter chips", () => {
@@ -494,6 +539,54 @@ describe("LearningInterestScreen", () => {
       expect(sizing(screen.getByTestId("learning-interest-th-currently_selected_learners")).width).toBe(80);
       expect(within(screen.getByTestId("learning-interest-th-currently_selected_learners")).getByText("Selected now")).toBeTruthy();
       expect(within(screen.getByTestId("learning-interest-td-currently_selected_learners")).getByText("15")).toBeTruthy();
+    });
+
+    it("makes the table and chart scrollers keyboard-reachable labelled regions on web only", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      const nativeTable = await screen.findByTestId("learning-interest-selection-table");
+      expect(nativeTable.props.role).toBeUndefined();
+      expect(nativeTable.props.tabIndex).toBeUndefined();
+      native.unmount();
+      const os = jest.replaceProperty(Platform, "OS", "web");
+      try {
+        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        const table = await screen.findByTestId("learning-interest-selection-table");
+        expect(table.props.role).toBe("region");
+        expect(table.props.tabIndex).toBe(0);
+        expect(table.props["aria-label"]).toBe("Scrollable learning choices table");
+        const chart = screen.getByLabelText("Scrollable selection activity chart");
+        expect(chart.props.role).toBe("region");
+        expect(chart.props.tabIndex).toBe(0);
+      } finally {
+        os.restore();
+      }
+    });
+
+    it("draws a separator on the sticky first column on web, in the header and every row", async () => {
+      (useAuth as jest.Mock).mockReturnValue({ user: { is_internal_staff: true } });
+      jest.spyOn(Dimensions, "get").mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+      const flat = (node: any) => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
+      const native = render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+      await screen.findByTestId("learning-interest-selection-table");
+      expect(flat(screen.getByTestId("learning-interest-td-choice")).position).toBeUndefined();
+      expect(flat(screen.getByTestId("learning-interest-td-choice")).borderRightWidth).toBeUndefined();
+      native.unmount();
+      const os = jest.replaceProperty(Platform, "OS", "web");
+      try {
+        render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+        await screen.findByTestId("learning-interest-selection-table");
+        for (const id of ["th", "td"]) {
+          const style = flat(screen.getByTestId(`learning-interest-${id}-choice`));
+          expect(style.position).toBe("sticky");
+          expect(style.borderRightWidth).toBe(1);
+          expect(style.borderRightColor).toBeTruthy();
+        }
+        expect(flat(screen.getByTestId("learning-interest-td-type")).borderRightWidth).toBeUndefined();
+      } finally {
+        os.restore();
+      }
     });
 
     it("scrolls horizontally instead of squeezing columns, and carries table roles on web only", async () => {
