@@ -150,6 +150,7 @@ export default function EducatorOnboarding({
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
   const finishErrorRef = useRef<Text | null>(null);
+  const accessErrorRef = useRef<Text | null>(null);
   // Announce and focus a failed finish so keyboard and screen-reader users land on it.
   useEffect(() => {
     const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
@@ -165,6 +166,20 @@ export default function EducatorOnboarding({
       // best effort
     }
   }, [finishError]);
+  useEffect(() => {
+    const node = accessErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!accessError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [accessError]);
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the educator stage key even when no draft existed and the
   // user has not edited anything yet (a slow draft GET + refresh must resume).
@@ -314,17 +329,26 @@ export default function EducatorOnboarding({
     setCheckingAccess(true);
     setAccessError(null);
     try {
-      await adminData.validateAdminAccessCode({
+      // Checked against THIS form's user; the exact checked token is sent. A
+      // stale tab whose stored token is another account's sends nothing.
+      const accessHeaders = await checkedWriteHeaders(user?.id);
+      const accessPayload = {
         code,
         organizationType: orgType,
         organizationName: orgName.trim(),
-      });
+      };
+      if (accessHeaders) await adminData.validateAdminAccessCode(accessPayload, accessHeaders);
+      else await adminData.validateAdminAccessCode(accessPayload);
       setAccessCode(code);
       setAccessGranted(true);
       setStep(3);
     } catch (e) {
       setAccessGranted(false);
-      setAccessError((e as Error)?.message ?? "Invalid or expired admin access code.");
+      setAccessError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Invalid or expired admin access code."),
+      );
     } finally {
       setCheckingAccess(false);
     }
@@ -525,7 +549,13 @@ export default function EducatorOnboarding({
           />
 
           {accessError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={accessErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {accessError}
             </Text>
           ) : null}

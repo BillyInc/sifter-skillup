@@ -348,6 +348,10 @@ export default function OnboardingFlow({
   const [schoolCodeOpen, setSchoolCodeOpen] = useState(Boolean(initialProfile?.schoolCode));
   const [schoolCodeBusy, setSchoolCodeBusy] = useState(false);
   const [schoolCodeMessage, setSchoolCodeMessage] = useState<string | null>(null);
+  // Separate from the success hint so a failed link is announced as an alert
+  // and takes focus.
+  const [schoolCodeError, setSchoolCodeError] = useState<string | null>(null);
+  const schoolCodeErrorRef = useRef<Text | null>(null);
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the stage key and profile even when no draft existed.
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -440,6 +444,9 @@ export default function OnboardingFlow({
   useEffect(() => {
     if (finishError) focusRetryButton(retryRef.current);
   }, [finishError]);
+  useEffect(() => {
+    if (schoolCodeError) focusRetryButton(schoolCodeErrorRef.current);
+  }, [schoolCodeError]);
 
   const openNextScreen = (full: StartingPointProfile) => {
     try {
@@ -538,11 +545,21 @@ export default function OnboardingFlow({
     if (!code || schoolCodeBusy) return;
     setSchoolCodeBusy(true);
     setSchoolCodeMessage(null);
+    setSchoolCodeError(null);
     try {
-      const result = await studentAccountApi.affiliate(code);
+      // Checked against THIS form's user; the exact checked token is sent. A
+      // stale tab whose stored token is another account's sends nothing.
+      const linkHeaders = await checkedWriteHeaders(user?.id);
+      const result = linkHeaders
+        ? await studentAccountApi.affiliate(code, linkHeaders)
+        : await studentAccountApi.affiliate(code);
       setSchoolCodeMessage(`Linked to ${result.schoolName ?? "your school"}.`);
     } catch (e) {
-      setSchoolCodeMessage((e as Error)?.message ?? "That school code could not be linked yet.");
+      setSchoolCodeError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "That school code could not be linked yet."),
+      );
     } finally {
       setSchoolCodeBusy(false);
     }
@@ -598,7 +615,7 @@ export default function OnboardingFlow({
           <View style={styles.schoolCodeRow}>
             <TextInput
               value={schoolCode}
-              onChangeText={(value) => { const next = value.toUpperCase(); setSchoolCode(next); patch({ schoolCode: next }); setSchoolCodeMessage(null); }}
+              onChangeText={(value) => { const next = value.toUpperCase(); setSchoolCode(next); patch({ schoolCode: next }); setSchoolCodeMessage(null); setSchoolCodeError(null); }}
               autoCapitalize="characters"
               placeholder="SCHOOL-XXXXXXXX"
               placeholderTextColor={colors.textRole.muted}
@@ -609,6 +626,17 @@ export default function OnboardingFlow({
             </TouchableOpacity>
           </View>
           {schoolCodeMessage ? <Text style={[styles.schoolCodeHint, { color: colors.accentRole.success }]}>{schoolCodeMessage}</Text> : null}
+          {schoolCodeError ? (
+            <Text
+              ref={schoolCodeErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.schoolCodeHint, { color: colors.accentRole.danger }]}
+            >
+              {schoolCodeError}
+            </Text>
+          ) : null}
         </View>
       ) : (
         <TouchableOpacity
