@@ -891,11 +891,11 @@ export const careerData = {
   async saveGuidancePath(input: {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
-  }): Promise<DataState<GuidanceReportPath>> {
+  }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
     try {
       const result = await request<DataState<GuidanceReportPath>>(
         `/api/student/guidance-path`,
-        { method: "PUT", body: JSON.stringify(input) },
+        { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
       );
       if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
       return result;

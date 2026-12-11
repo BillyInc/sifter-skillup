@@ -174,7 +174,7 @@ export const adminData = {
     code: string;
     organizationType?: string;
     organizationName?: string;
-  }): Promise<{ accepted: boolean; accessTier: "owner_code"; notice?: string }> {
+  }, headers?: Record<string, string>): Promise<{ accepted: boolean; accessTier: "owner_code"; notice?: string }> {
     try {
       return await request<{ accepted: boolean; accessTier: "owner_code"; notice?: string }>(
         `/api/institutions/access-code/validate`,
@@ -185,6 +185,7 @@ export const adminData = {
             organization_type: payload.organizationType,
             organization_name: payload.organizationName,
           }),
+          ...(headers ? { headers } : {}),
         },
       );
     } catch (error) {
