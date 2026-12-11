@@ -124,5 +124,11 @@ async def post_score_indication(
         # The score is never part of this call, so the exception text cannot carry it.
         log.error("student score indication lookup failed", error=type(exc).__name__)
         return ResponseModel(data=_response("coming_soon", not_available("unavailable")))
-    result = score_indication(payload.utme_score, rows)
+    try:
+        result = score_indication(payload.utme_score, rows)
+    except Exception as exc:  # noqa: BLE001
+        # The logger runs with diagnose=True, which prints frame variables (the
+        # score) for a traceback. Log only the exception class, never exc_info.
+        log.error("student score indication comparison failed", error=type(exc).__name__)
+        return ResponseModel(data=_response("coming_soon", not_available("unavailable")))
     return ResponseModel(data=_response("real", result))

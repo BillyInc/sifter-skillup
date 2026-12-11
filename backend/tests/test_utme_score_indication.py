@@ -357,3 +357,30 @@ def test_boundary_scores_are_accepted_by_the_route(real, score, state):
 
 def test_bool_score_is_rejected_by_the_route(real):
     assert raw(real, "true").status_code == 422
+
+
+@pytest.mark.parametrize("bad_data", [{"year": 2025, "jamb_cutoff": 250}, 12345, "rows"])
+def test_unexpected_failure_after_validation_never_leaks_the_score(real, monkeypatch, capsys, bad_data):
+    from loguru import logger as loguru_logger
+
+    class Weird(_Db):
+        def table(self, name):
+            q = _Q(self)
+            q.execute = lambda: _Res(bad_data)
+            return q
+
+    weird = Weird([row()])
+    monkeypatch.setattr(route, "_svc", lambda: weird)
+    sunk = []
+    sink_id = loguru_logger.add(lambda m: sunk.append(str(m)), level="DEBUG", diagnose=True, backtrace=True)
+    try:
+        r = raw(real, "377")
+    finally:
+        loguru_logger.remove(sink_id)
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["status"] == "coming_soon"
+    assert data["data"]["state"] == svc.NOT_AVAILABLE and data["data"]["reason"] == "unavailable"
+    out = capsys.readouterr()
+    haystack = " ".join(sunk + [out.out, out.err, r.text])
+    assert not re.search(r"\b377\b", haystack)
