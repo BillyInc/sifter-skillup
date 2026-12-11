@@ -72,6 +72,47 @@ export function adminHomeForProfile(profile?: EducatorProfile | null): string {
     : "/(admin)/guidance";
 }
 
+/**
+ * True only on the audience's own home page, where Back has nowhere to go.
+ *
+ * Advisory audiences land on Guidance (adminHomeForProfile), not Explore, so
+ * Guidance is their home. A student's guidance workspace also ends in
+ * `/guidance` (`/students/<id>/guidance`) but is a child page, so a path under
+ * `students` is never home. Matches on trailing segments so
+ * it holds for both the native path (`/guidance`) and the web path
+ * (`/admin/guidance`).
+ */
+export function isAdminHomePath(
+  pathname: string | null | undefined,
+  audience: AdminAudience,
+): boolean {
+  const segments = (pathname ?? "").split("/").filter(Boolean);
+  const last = segments[segments.length - 1];
+  const homeSegment = audience === "university" ? "dashboard" : "guidance";
+  return last === homeSegment && !segments.includes("students");
+}
+
+/**
+ * Staff-facing name for an institution type. Raw enum values such as
+ * `secondary_school` are record keys, not copy. These are plain-language names
+ * for the known keys. An unrecognised value is spelled out rather than shown
+ * with underscores.
+ */
+const INSTITUTION_TYPE_LABELS: Record<string, string> = {
+  secondary_school: "Secondary school",
+  university: "University",
+  tutorial_centre: "Tutorial centre",
+  jamb_cafe: "JAMB café",
+};
+
+export function institutionTypeLabel(type: string | null | undefined): string {
+  const key = (type ?? "").trim();
+  if (!key) return "";
+  if (INSTITUTION_TYPE_LABELS[key]) return INSTITUTION_TYPE_LABELS[key];
+  const spaced = key.replace(/_/g, " ").toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 export function adminAudienceLabel(audience: AdminAudience): string {
   return audience === "university" ? "University admin" : "School guidance";
 }

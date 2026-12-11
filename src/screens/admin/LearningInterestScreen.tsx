@@ -5,9 +5,13 @@ import { a11yToggle } from "@/components/onboarding/a11y";
 import { API } from "@/lib/api";
 import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
 import { useAuth } from "@/hooks/useAuth";
+import { institutionTypeLabel } from "@/lib/adminAudience";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption, LearningInterestSelection } from "@/types/learningAnalytics";
 
+// One interactive-control height for every control on this screen (chips, the
+// export button, the filter inputs, clear/remove buttons).
+const TARGET_MIN = 44;
 const WINDOWS = [7, 30, 90, 365] as const;
 const TYPES = [
   ["all", "All choices"], ["programme", "Programmes"], ["institution", "Institutions"],
@@ -69,14 +73,27 @@ const TABLE_MIN_WIDTH = CHOICE_COLUMN_MIN + 112 + 6 * NUMBER_COLUMN_WIDTH + CONT
 const tableRole = (role: "table" | "row" | "columnheader" | "cell" | "rowheader"): object | null =>
   Platform.OS === "web" ? { role } : null;
 
+// A horizontally scrolling area must be reachable and operable from the
+// keyboard: on web it is a labelled region with a tab stop, so arrow keys scroll
+// it. Native keeps its own scroll gestures (and must not receive tabIndex, which
+// React Native maps onto `focusable`).
+const scrollRegion = (label: string): object | null =>
+  Platform.OS === "web" ? { role: "region", "aria-label": label, tabIndex: 0 } : null;
+
 function SelectionsTable({ rows, colors }: { rows: LearningInterestSelection[]; colors: ReturnType<typeof useTheme>["colors"] }) {
-  const sticky: object | null = Platform.OS === "web" ? { position: "sticky", left: 0, zIndex: 1, backgroundColor: colors.surface.raised } : null;
+  // The first column stays pinned while the rest scrolls under it. Its right edge is a
+  // 1px border (a border, not a shadow, so forced-colors keeps it) that runs the full
+  // height of the header and of each row: the cell stretches over the row's own
+  // vertical padding with a matching negative margin, so the edge is one unbroken line.
+  const pinned = { position: "sticky", left: 0, zIndex: 1, backgroundColor: colors.surface.raised, borderRightWidth: 1, borderRightColor: colors.borderRole.subtle, paddingRight: Spacing.sm, alignSelf: "stretch" };
+  const stickyHead: object | null = Platform.OS === "web" ? { ...pinned, marginBottom: -Spacing.sm, paddingBottom: Spacing.sm } : null;
+  const sticky: object | null = Platform.OS === "web" ? { ...pinned, marginVertical: -Spacing.md, paddingVertical: Spacing.md } : null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator accessibilityLabel="Scrollable learning choices table" testID="learning-interest-selection-table" contentContainerStyle={styles.tableScroll}>
+    <ScrollView horizontal showsHorizontalScrollIndicator accessibilityLabel="Scrollable learning choices table" {...scrollRegion("Scrollable learning choices table")} testID="learning-interest-selection-table" contentContainerStyle={styles.tableScroll}>
       <View style={styles.tableBox} {...tableRole("table")} accessibilityLabel="Learning choices selected now and recently">
         <View style={[styles.tableHeader, { borderBottomColor: colors.borderRole.subtle }]} {...tableRole("row")}>
           {TABLE_COLUMNS.map((column) => (
-            <View key={column.id} testID={`learning-interest-th-${column.id}`} style={[COLUMN_BOX[column.kind], column.kind === "choice" ? sticky : null, column.kind === "number" ? styles.cellEnd : null]} {...tableRole("columnheader")}>
+            <View key={column.id} testID={`learning-interest-th-${column.id}`} style={[COLUMN_BOX[column.kind], column.kind === "choice" ? stickyHead : null, column.kind === "number" ? styles.cellEnd : null]} {...tableRole("columnheader")}>
               <Text style={[styles.tableHead, { color: colors.textRole.secondary }, column.kind === "number" ? styles.cellTextEnd : null]}>{column.label}</Text>
             </View>
           ))}
@@ -108,8 +125,15 @@ function periodComparison(current: number | null, previous: number | null | unde
   return `${direction}${magnitude} (${percent > 0 ? "+" : ""}${percent}%) vs previous period`;
 }
 
+// "11/9" reads as 11 September or 9 November depending on the reader, so day
+// labels spell the month: "9 Nov". Dates are the API's UTC calendar days.
+const DAY_LABEL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+function dayLabel(date: Date, fallback = ""): string {
+  return Number.isNaN(date.getTime()) ? fallback : DAY_LABEL.format(date);
+}
+
 function chartBuckets(rows: LearningInterestAnalytics["daily_activity"], days: number) {
-  if (days <= 7) return rows.map((row) => ({ key: row.day, label: row.day.slice(5), additions: row.additions, removals: row.removals }));
+  if (days <= 7) return rows.map((row) => ({ key: row.day, label: dayLabel(new Date(`${row.day}T00:00:00Z`), row.day), additions: row.additions, removals: row.removals }));
   const monthly = days > 90;
   const buckets = new Map<string, { key: string; label: string; additions: number; removals: number }>();
   for (const row of rows) {
@@ -124,7 +148,7 @@ function chartBuckets(rows: LearningInterestAnalytics["daily_activity"], days: n
       const mondayOffset = (date.getUTCDay() + 6) % 7;
       date.setUTCDate(date.getUTCDate() - mondayOffset);
       key = date.toISOString().slice(0, 10);
-      label = `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
+      label = dayLabel(date);
     }
     const bucket = buckets.get(key) ?? { key, label, additions: 0, removals: 0 };
     bucket.additions += row.additions ?? 0;
@@ -142,8 +166,6 @@ export function LearningInterestScreen() {
   // the page gutters leave roughly 935px for the nine-column table only above
   // a 1360px viewport; switch to cards before those columns are squeezed.
   const compactLayout = width < 1360;
-  // Interactive targets: 44px on touch-width screens, 32px on desktop.
-  const touchMin = 44;
   const [guideOpen, setGuideOpen] = useState(false);
   const platformScope = user?.is_internal_staff === true;
   const [days, setDays] = useState<number>(30);
@@ -286,7 +308,7 @@ export function LearningInterestScreen() {
   // thicker border, which survive forced-colors where fills are dropped.
   const chip = (label: string, selected: boolean, onPress: () => void) => (
     <TouchableOpacity key={label} onPress={onPress} accessibilityRole="button" {...a11yToggle(selected)}
-      style={[styles.chip, selected ? styles.chipSelected : null, { minHeight: 44, borderColor: selected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected ? colors.accentRole.action : colors.surface.raised }]}>
+      style={[styles.chip, selected ? styles.chipSelected : null, { minHeight: TARGET_MIN, borderColor: selected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: selected ? colors.accentRole.action : colors.surface.raised }]}>
       <Text style={[styles.chipText, CompassFonts.bodySemibold, { color: selected ? colors.textRole.inverse : colors.textRole.primary }]}>{selected ? <Text accessible={false} aria-hidden>{"\u2713 "}</Text> : null}{label}</Text>
     </TouchableOpacity>
   );
@@ -335,7 +357,7 @@ export function LearningInterestScreen() {
         <Text style={[styles.help, { color: colors.textRole.secondary }]}>Choose which verified institution’s opted-in learner choices to view. Access is checked by the server.</Text>
         {schoolLoading ? <View style={styles.inlineState}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>Loading your institution access…</Text></View>
           : schoolError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{schoolError}</Text>
-            : schoolOptions.length > 1 ? <View style={styles.chips}>{schoolOptions.map((school) => chip(`${school.school_name} · ${school.institution_type}`, schoolId === school.school_id, () => {
+            : schoolOptions.length > 1 ? <View style={styles.chips}>{schoolOptions.map((school) => chip(`${school.school_name} · ${institutionTypeLabel(school.institution_type)}`, schoolId === school.school_id, () => {
               if (schoolId !== school.school_id) {
                 setData(null);
                 setError("");
@@ -346,7 +368,7 @@ export function LearningInterestScreen() {
               setFilterSearch("");
               setFilterOptions([]);
             }))}</View>
-              : schoolOptions.length === 1 ? <Text style={[styles.schoolScope, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{schoolOptions[0].school_name} · {schoolOptions[0].institution_type}</Text>
+              : schoolOptions.length === 1 ? <Text style={[styles.schoolScope, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{schoolOptions[0].school_name} · {institutionTypeLabel(schoolOptions[0].institution_type)}</Text>
                 : <Text style={[styles.help, { color: colors.textRole.secondary }]}>No verified institution analytics access is available for this account.</Text>}
       </View> : null}
 
@@ -382,8 +404,8 @@ export function LearningInterestScreen() {
           setFilterOptions([]);
           setFilterSearchError("");
         }} editable={platformScope || Boolean(schoolId)} placeholder="For example, Sociology, Social Sciences, Python, Lagos or school name" placeholderTextColor={colors.textRole.placeholder} style={[styles.input, { borderColor: colors.borderRole.subtle, color: colors.textRole.primary, opacity: !platformScope && !schoolId ? 0.55 : 1 }]} />
-        {selectedFilters.length ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all filters" style={{ minHeight: touchMin, justifyContent: "center", alignSelf: "flex-start" }} onPress={() => setSelectedFilters([])}><Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>Clear all filters</Text></TouchableOpacity> : null}
-        {selectedFilters.length ? <View style={styles.chips}>{selectedFilters.map((option) => <TouchableOpacity key={`${filterKey(option)}:${option.filter_id}`} accessibilityRole="button" accessibilityLabel={`Remove ${option.filter_label} filter`} onPress={() => setSelectedFilters((current) => current.filter((item) => !(filterKey(item) === filterKey(option) && item.filter_id === option.filter_id)))} style={[styles.selectedFilter, { minHeight: touchMin, justifyContent: "center", borderColor: colors.accentRole.action, backgroundColor: colors.surface.raised }]}><Text style={[styles.chipText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{filterLabel(option.filter_type)}: {option.filter_label} ×</Text></TouchableOpacity>)}</View> : null}
+        {selectedFilters.length ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear all filters" style={{ minHeight: TARGET_MIN, justifyContent: "center", alignSelf: "flex-start" }} onPress={() => setSelectedFilters([])}><Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>Clear all filters</Text></TouchableOpacity> : null}
+        {selectedFilters.length ? <View style={styles.chips}>{selectedFilters.map((option) => <TouchableOpacity key={`${filterKey(option)}:${option.filter_id}`} accessibilityRole="button" accessibilityLabel={`Remove ${option.filter_label} filter`} onPress={() => setSelectedFilters((current) => current.filter((item) => !(filterKey(item) === filterKey(option) && item.filter_id === option.filter_id)))} style={[styles.selectedFilter, { minHeight: TARGET_MIN, justifyContent: "center", borderColor: colors.accentRole.action, backgroundColor: colors.surface.raised }]}><Text style={[styles.chipText, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{filterLabel(option.filter_type)}: {option.filter_label} ×</Text></TouchableOpacity>)}</View> : null}
         {filterSearchLoading ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>Searching available filters…</Text> : filterSearch.trim().length >= 2 && !filterSearchError ? <View style={[styles.searchResults, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>{filterOptions.length ? filterOptions.map((option) => <TouchableOpacity key={`${option.filter_type}:${option.filter_id}`} accessibilityRole="button" accessibilityLabel={`Select ${filterLabel(option.filter_type)} filter: ${option.filter_label}`} onPress={() => selectFilterOption(option)} style={[styles.searchResult, { borderBottomColor: colors.borderRole.subtle }]}><View style={styles.searchResultCopy}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{option.filter_label}</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>{filterLabel(option.filter_type)} · {option.learners.toLocaleString()} {option.learners === 1 ? "learner" : "learners"} with current selection or recent activity</Text></View><Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>Add filter</Text></TouchableOpacity>) : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No matching current selections or recent activity found.</Text>}</View> : null}
         {filterSearchError ? <Text accessibilityRole="alert" style={[styles.help, { color: colors.textRole.secondary }]}>{filterSearchError}</Text> : null}
       </View>
@@ -409,7 +431,7 @@ export function LearningInterestScreen() {
         <View style={[styles.panel, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Recent route patterns attached to choices</Text>
           <Text style={[styles.help, { color: colors.textRole.secondary }]}>Context for recent additions in the selected window. See “How to read this”.</Text>
-          {data.route_combinations_total ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 50 of {data.route_combinations_total.toLocaleString()} route patterns added in this time window.</Text> : null}
+          {data.route_combinations_total ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>{data.top_routes.length >= data.route_combinations_total ? `Showing all ${data.route_combinations_total.toLocaleString()} route ${data.route_combinations_total === 1 ? "pattern" : "patterns"} added in this time window.` : `Showing ${data.top_routes.length.toLocaleString()} of ${data.route_combinations_total.toLocaleString()} route patterns added in this time window.`}</Text> : null}
           {data.top_routes.length ? data.top_routes.map((route) => <View key={route.route_key} style={[styles.routeRow, { borderBottomColor: colors.borderRole.subtle }]}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{route.route_label}</Text><Text style={[styles.tableText, { color: colors.textRole.secondary }]}>{route.learners.toLocaleString()} learners</Text><Text style={[styles.tableText, { color: colors.textRole.secondary }]}>{route.additions.toLocaleString()} additions</Text></View>) : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No selection contexts were attached to choices during this period with these filters.</Text>}
         </View>
 
@@ -420,7 +442,7 @@ export function LearningInterestScreen() {
             <View style={styles.legendRow}><View style={[styles.legendSwatch, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]} /><Text style={[styles.legendItem, CompassFonts.body, { color: colors.textRole.primary }]}>+ Added choices (filled bar, left)</Text></View>
             <View style={styles.legendRow}><View style={[styles.legendSwatch, { backgroundColor: "transparent", borderColor: colors.textRole.secondary }]} /><Text style={[styles.legendItem, CompassFonts.body, { color: colors.textRole.primary }]}>− Removed choices (outlined bar, right)</Text></View>
           </View>
-          {activityBuckets.length ? <ScrollView horizontal accessibilityLabel="Scrollable selection activity chart" showsHorizontalScrollIndicator contentContainerStyle={[styles.chart, { minWidth: Math.max(320, activityBuckets.length * 52) }]} style={styles.chartScroll}>{activityBuckets.map((row) => <View key={row.key} accessible accessibilityRole="image" accessibilityLabel={`${row.label}: ${row.additions} additions and ${row.removals} removals`} style={styles.barColumn}><View style={styles.chartValues}><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>+{row.additions}</Text><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>−{row.removals}</Text></View><View style={styles.barPair}><View style={[styles.bar, { height: row.additions ? Math.max(4, Math.round((row.additions / maxDaily) * 110)) : 0, backgroundColor: colors.accentRole.action }]} /><View style={[styles.bar, styles.barRemoved, { height: row.removals ? Math.max(4, Math.round((row.removals / maxDaily) * 110)) : 0, borderColor: colors.textRole.secondary }]} /></View><Text style={[styles.barDate, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}</Text></View>)}</ScrollView> : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No activity in this period.</Text>}
+          {activityBuckets.length ? <ScrollView horizontal accessibilityLabel="Scrollable selection activity chart" {...scrollRegion("Scrollable selection activity chart")} showsHorizontalScrollIndicator contentContainerStyle={[styles.chart, { minWidth: Math.max(320, activityBuckets.length * 52) }]} style={styles.chartScroll}>{activityBuckets.map((row) => <View key={row.key} accessible accessibilityRole="image" accessibilityLabel={`${row.label}: ${row.additions} additions and ${row.removals} removals`} style={styles.barColumn}><View style={styles.chartValues}><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>+{row.additions}</Text><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>−{row.removals}</Text></View><View style={styles.barPair}><View style={[styles.bar, { height: row.additions ? Math.max(4, Math.round((row.additions / maxDaily) * 110)) : 0, backgroundColor: colors.accentRole.action }]} /><View style={[styles.bar, styles.barRemoved, { height: row.removals ? Math.max(4, Math.round((row.removals / maxDaily) * 110)) : 0, borderColor: colors.textRole.secondary }]} /></View><Text style={[styles.barDate, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}</Text></View>)}</ScrollView> : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No activity in this period.</Text>}
         </View>
       </> : null}
       
@@ -433,11 +455,11 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: Spacing.lg, flexWrap: "wrap" },
   headingCopy: { flex: 1, minWidth: 280, gap: Spacing.xs },
   title: { fontSize: FontSize.xxl }, subtitle: { fontSize: FontSize.md, lineHeight: 23, maxWidth: 900 },
-  export: { minHeight: 42, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
+  export: { minHeight: TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
   filterBlock: { gap: Spacing.xs }, sectionTitle: { fontSize: FontSize.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   inlineState: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, schoolScope: { fontSize: FontSize.sm },
   chip: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
-  input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: 42, fontSize: FontSize.sm },
+  input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: TARGET_MIN, fontSize: FontSize.sm },
   selectedFilter: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, searchResults: { borderWidth: 1, borderRadius: Radius.md, overflow: "hidden", maxHeight: 360 }, searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, padding: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, searchResultCopy: { flex: 1, gap: 2 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md }, metric: { flexGrow: 1, flexBasis: 230, minWidth: 210, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs }, metricCompact: { flexBasis: 180, minWidth: 170, padding: Spacing.md },
   metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
