@@ -11,7 +11,7 @@
  * correct admin workspace. Access code is not proof; verification stays pending.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { AccessibilityInfo, Linking, Platform, findNodeHandle, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, Spacing, FontSize, webContainer } from "@/theme";
 import { SifterButton } from "@/components/ui";
@@ -22,7 +22,7 @@ import { setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
-import { clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
 import type {
   AccountType,
   OrganizationType,
@@ -149,6 +149,22 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const finishErrorRef = useRef<Text | null>(null);
+  // Announce and focus a failed finish so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!finishError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [finishError]);
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the educator stage key even when no draft existed and the
   // user has not edited anything yet (a slow draft GET + refresh must resume).
@@ -350,7 +366,12 @@ export default function EducatorOnboarding({
 
     try {
       // The backend must create a real workspace; coming_soon is treated as failure.
-      const verification = await adminData.submitVerification(profile);
+      // Checked against THIS form's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing.
+      const verifyHeaders = await checkedWriteHeaders(user?.id);
+      const verification = verifyHeaders
+        ? await adminData.submitVerification(profile, verifyHeaders)
+        : await adminData.submitVerification(profile);
       if (verification.status !== "real" || !verification.data) {
         throw new Error(
           verification.meta?.notice ??
@@ -361,14 +382,20 @@ export default function EducatorOnboarding({
       // avoid accidentally selecting another active membership for this owner.
       profile.organizationId = verification.data.id;
       profile.organizationType = verification.data.type as OrganizationType;
-      await API.completeOnboarding({ account_type: accountType });
+      const completeHeaders = await checkedWriteHeaders(user?.id);
+      if (completeHeaders) await API.completeOnboarding({ account_type: accountType }, completeHeaders);
+      else await API.completeOnboarding({ account_type: accountType });
       await refreshUser();
       await saveEducatorProfile(profile, user?.id);
       await setLocalAccountType(accountType, user?.id);
       await clearOnboardingDraft(user?.id);
       router.replace(adminHomeForProfile(profile) as any);
     } catch (e) {
-      setFinishError((e as Error)?.message ?? "Could not finish admin onboarding.");
+      setFinishError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Could not finish admin onboarding."),
+      );
     } finally {
       setFinishing(false);
     }
@@ -636,7 +663,13 @@ export default function EducatorOnboarding({
           </View>
 
           {finishError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={finishErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {finishError}
             </Text>
           ) : null}

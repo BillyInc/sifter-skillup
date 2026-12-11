@@ -121,6 +121,50 @@ async function draftRequestHeaders(
   return { Authorization: `Bearer ${sent}` };
 }
 
+/**
+ * Thrown when the token about to be sent for a profile write does not belong
+ * to the user whose form is open (another tab signed in as someone else).
+ * Carries no token, user id, or form data.
+ */
+export const FINISH_ERROR_SESSION_CHANGED =
+  "Your session changed in another tab, so we paused before saving anything else. Reload this page and sign in again to continue.";
+
+export class SessionChangedError extends Error {
+  constructor() {
+    super("session_changed");
+    this.name = "SessionChangedError";
+  }
+}
+
+/**
+ * Call sites MUST evaluate this themselves (`await checkedWriteHeaders(id)`)
+ * and pass the result in: careerData.saveStartingPoint and
+ * saveSubjectGrades swallow errors, so a check moved inside them would never
+ * block anything and the guard would be silently disabled.
+ *
+ * The same subject check the draft requests use, for the writes that finish
+ * onboarding (starting point, grades, completing the account, creating the
+ * workspace). Returns the Authorization header for the exact token that was
+ * checked (pass it as `headers` so it cannot change between check and send),
+ * or undefined when there is nothing to check against (no user id, no token
+ * reader, or no stored token: the request then behaves exactly as before).
+ * Throws SessionChangedError when the stored token belongs to someone else.
+ */
+export async function checkedWriteHeaders(
+  userId?: string | null,
+): Promise<Record<string, string> | undefined> {
+  if (!userId || typeof API?.getToken !== "function") return undefined;
+  let token: string | null = null;
+  try {
+    token = await API.getToken();
+  } catch {
+    token = null;
+  }
+  if (!token) return undefined;
+  if (!tokenBelongsTo(userId, token)) throw new SessionChangedError();
+  return { Authorization: `Bearer ${token}` };
+}
+
 /** True while the stored token still belongs to `userId`. */
 async function storedTokenIsFor(userId: string): Promise<boolean> {
   if (typeof API?.getToken !== "function") return true;

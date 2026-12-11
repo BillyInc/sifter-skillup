@@ -145,6 +145,7 @@ export const adminData = {
   /** Submit / refresh a verification claim (email domain, document, CAC…). */
   async submitVerification(
     payload: Partial<EducatorProfile>,
+    headers?: Record<string, string>,
   ): Promise<DataState<Organization>> {
     try {
       return fromApi(await request<Organization | DataState<Organization>>(`/api/institutions/verify`, {
@@ -156,6 +157,7 @@ export const adminData = {
           state: payload.organizationState,
           country: payload.organizationCountry,
         }),
+        ...(headers ? { headers } : {}),
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not create the admin workspace.";
