@@ -22,7 +22,7 @@ import { setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
-import { clearOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
 import type {
   AccountType,
   OrganizationType,
@@ -159,6 +159,7 @@ export default function EducatorOnboarding({
   const [loadedFor, setLoadedFor] = useState<{ userId: string | undefined } | null>(null);
   const draftLoaded = loadedFor !== null && loadedFor.userId === user?.id;
   const organisationChosenDuringLoad = useRef(false);
+  const lastDraftStep = useRef<number | null>(null);
   // The user the form state currently belongs to.
   const formOwnerId = useRef(user?.id);
 
@@ -213,6 +214,8 @@ export default function EducatorOnboarding({
 
   useEffect(() => {
     if (!draftLoaded) return;
+    const immediate = lastDraftStep.current !== step;
+    lastDraftStep.current = step;
     patchOnboardingDraft(user?.id, {
       mode: "educator",
       choice: "educator",
@@ -228,8 +231,15 @@ export default function EducatorOnboarding({
         accessCode,
         accessGranted,
       },
-    }).catch(() => {});
+    }, { immediate }).catch(() => {});
   }, [draftLoaded, accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+
+  // Leaving sends whatever is pending; sign-out and user switch cancel it first.
+  const draftOwnerRef = useRef(user?.id);
+  draftOwnerRef.current = user?.id;
+  useEffect(() => () => { void flushOnboardingDraft(draftOwnerRef.current).catch(() => {}); }, []);
+  // The form no longer belongs to the previous user once the id changes.
+  useEffect(() => () => discardPendingOnboardingDraft(user?.id), [user?.id]);
 
   const back = () => setStep((s) => Math.max(1, s - 1));
 

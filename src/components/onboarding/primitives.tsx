@@ -502,11 +502,13 @@ export function SearchField({
   comingSoon,
   accessibilityLabel,
   onKeyPress,
+  onBlur,
   combobox,
 }: {
   label?: string;
   value: string;
   onChangeText: (v: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   comingSoon?: boolean;
   /** Overrides the accessible name. Defaults to the visible label, then the placeholder. */
@@ -569,6 +571,7 @@ export function SearchField({
           value={value}
           onChangeText={onChangeText}
           onKeyPress={onKeyPress}
+          onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor={colors.textRole.placeholder}
           editable={!comingSoon}
