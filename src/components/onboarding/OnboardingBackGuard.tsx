@@ -18,6 +18,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useTheme, Spacing, Radius, FontSize, Brand } from "../../theme";
 import { useAuth } from "@/hooks/useAuth";
 import { SifterButton } from "../ui";
+import { onboardingFocusScope } from "./a11y";
 
 export function OnboardingBackGuard() {
   const navigation = useNavigation();
@@ -112,6 +113,7 @@ export function OnboardingBackGuard() {
     >
       <View style={styles.overlay}>
         <View
+          {...onboardingFocusScope()}
           style={[
             styles.dialog,
             {

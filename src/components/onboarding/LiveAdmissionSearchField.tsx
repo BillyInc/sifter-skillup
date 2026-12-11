@@ -10,6 +10,7 @@ import {
 
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
@@ -472,13 +473,14 @@ const styles = StyleSheet.create({
   suggestionText: { fontSize: 16, fontWeight: "700" },
   variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
   variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },
-  chooseButton: { minHeight: 44, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
+  chooseButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
   chooseText: { fontSize: FontSize.sm, fontWeight: "800" },
   suggestionMeta: { fontSize: 14, lineHeight: 19, marginTop: 2 },
   helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4 },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
-  registerButton: { alignSelf: "flex-start", borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  registerButtonText: { color: "#0F172A", fontSize: FontSize.sm, fontWeight: "800" },
+  registerButton: { alignSelf: "flex-start", minHeight: TOUCH_TARGET_MIN, justifyContent: "center", borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  // White on Brand.primary (#C2410C) is 5.18:1; the dark label it had was 3.45:1.
+  registerButtonText: { color: Brand.onPrimary, fontSize: FontSize.sm, fontWeight: "800" },
   selectedField: {
     minHeight: 58,
     borderWidth: 1,
@@ -492,7 +494,7 @@ const styles = StyleSheet.create({
   selectedCopy: { flex: 1, gap: 2 },
   selectedLabel: { fontSize: FontSize.xs, fontWeight: "700" },
   selectedValue: { fontSize: FontSize.sm, fontWeight: "800" },
-  changeButton: { paddingVertical: Spacing.xs, paddingHorizontal: Spacing.xs },
+  changeButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.sm },
   changeText: { fontSize: FontSize.sm, fontWeight: "800" },
 });
 
