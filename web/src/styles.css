@@ -149,3 +149,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 [data-focus-scope="onboarding"] [data-focus-field] input:focus-visible { outline: none; }
 [data-focus-scope="onboarding"] [data-focus-field]:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 /* === end onboarding focus ring === */
+
+/* === Focused onboarding layout (web). Account setup hides the app navigation and catalogue search;
+   only the brand, the signed-in name and Sign out remain. Targets stay at 44px. === */
+.platform-shell.is-onboarding-workspace .platform-main { margin-left: 0; }
+.onboarding-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px clamp(18px, 4vw, 54px); border-bottom: 1px solid #e2e8f0; background: #fff; }
+.onboarding-bar-brand { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.onboarding-bar-account { display: flex; align-items: center; gap: 8px; min-width: 0; color: #475569; font-size: 13px; }
+.onboarding-bar-name { min-width: 0; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onboarding-bar-account .text-button { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; }
+@media (max-width: 520px) { .onboarding-bar-name { display: none; } }
+/* === end focused onboarding layout === */

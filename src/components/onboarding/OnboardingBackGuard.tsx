@@ -20,6 +20,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { SifterButton } from "../ui";
 import { onboardingFocusScope } from "./a11y";
 
+/**
+ * Marks the history entry this document pushed for the guard. It is new on
+ * every page load, so after a refresh (when the stored entry state survives but
+ * the entry below it may belong to another page) the guard pushes a fresh one.
+ */
+const GUARD_ENTRY_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+function isGuardEntry(state: unknown): boolean {
+  return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
+}
+
 export function OnboardingBackGuard() {
   const navigation = useNavigation();
   const { signOut, deleteAccount, user } = useAuth();
@@ -31,9 +42,11 @@ export function OnboardingBackGuard() {
     !!user &&
     user.auth_provider !== "guest";
 
-  // Android hardware back.
+  // Android hardware back. iOS has no back button and react-native-web's
+  // BackHandler only logs "not supported on web", so register on Android only;
+  // browser Back is handled by the popstate guard below.
   useEffect(() => {
-    if (!canGuard) return;
+    if (!canGuard || Platform.OS !== "android") return;
 
     const handler = BackHandler.addEventListener("hardwareBackPress", () => {
       setShowModal(true);
@@ -46,20 +59,37 @@ export function OnboardingBackGuard() {
   // Browser Back/Forward must pause onboarding and ask what to do next.
   useEffect(() => {
     if (!canGuard || Platform.OS !== "web" || typeof window === "undefined") return;
-    const currentUrl = window.location.href;
+    // Put one guard entry above the real one so Back always has an in-app page
+    // to land on. The chooser and the setup form each mount a guard, so skip
+    // the push when the current entry is already this document's guard entry; otherwise every step would stack another entry.
+    if (!isGuardEntry(window.history.state)) {
+      window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: GUARD_ENTRY_ID }, "", window.location.href);
+    }
     let restoring = false;
-    window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: true }, "", currentUrl);
-    const onPopState = () => {
+    let restoringTimer: ReturnType<typeof setTimeout> | undefined;
+    const onPopState = (event: PopStateEvent) => {
+      // The web shell dispatches a synthetic popstate after its own
+      // pushState/replaceState so the router re-reads the URL. That is not
+      // Back or Forward: treating it as one would open the dialog on a normal
+      // in-app navigation and swallow the next real Back.
+      if (!event.isTrusted) return;
       if (restoring) {
         restoring = false;
+        if (restoringTimer) clearTimeout(restoringTimer);
         return;
       }
       restoring = true;
+      // If there was no forward entry to return to, no event follows; do not
+      // let the flag swallow the next real Back.
+      restoringTimer = setTimeout(() => { restoring = false; }, 500);
       window.history.go(1);
       setShowModal(true);
     };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      if (restoringTimer) clearTimeout(restoringTimer);
+    };
   }, [canGuard]);
 
   // React Navigation pop intercept for native stacks and router actions.

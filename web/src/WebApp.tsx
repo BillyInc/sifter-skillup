@@ -606,7 +606,12 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // SettingsScreen renders its own "Back to Profile" link.
     || path === "/settings"
   );
-  const showPlatformBack = !isAdminRoute && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
+  // Account setup is a short, single-purpose task: the global navigation,
+  // catalogue search and shell Back would only pull the person out of it. On
+  // this route the shell shrinks to the brand, who is signed in and Sign out.
+  // Leaving by Back is handled by OnboardingBackGuard, which asks first.
+  const isOnboardingWorkspace = !isAdminRoute && route === "/onboarding";
+  const showPlatformBack = !isAdminRoute && !isOnboardingWorkspace && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
 
   function content() {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
@@ -786,9 +791,17 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // student platform shell on Vite: that produced two competing navigation
     // systems and made browser admin pages look like student pages.
     <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
-  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}`}>
+  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}${isOnboardingWorkspace ? " is-onboarding-workspace" : ""}`}>
     {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
-    {!focusedGuidance ? <aside className="platform-sidebar">
+    {isOnboardingWorkspace ? <header className="onboarding-bar" data-focus-scope="onboarding">
+      <span className="onboarding-bar-brand"><LevelUpWebWordmark variant="light" width={124} height={34} /></span>
+      <div className="onboarding-bar-account">
+        <Avatar user={user} size={28} />
+        <span className="onboarding-bar-name">{getDisplayName(user) || user.email || "Account"}</span>
+        {/* An explicit Sign out is a full sign-out, as in the sidebar: it clears this device's setup draft (school, grades, access code). Only the leave dialog's "Continue later" keeps it. */}
+        <button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button>
+      </div>
+    </header> : !focusedGuidance ? <aside className="platform-sidebar">
       <a className="brand" href="/home" onClick={(event) => { event.preventDefault(); go("/home"); }} aria-label="LevelUp home">
         <LevelUpWebWordmark variant="light" width={188} height={50} />
       </a>
@@ -801,7 +814,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       <div className="platform-sidebar-account"><div className="platform-sidebar-identity"><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></div><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
     </aside> : null}
     <section className="platform-main">
-      <header className="platform-toolbar">
+      {isOnboardingWorkspace ? null : <header className="platform-toolbar">
         {showPlatformBack ? <button className="platform-back" onClick={() => {
           // Focused guidance is a task workspace entered from Home. If an
           // older saved link has no explicit entry path, its safe destination
@@ -817,7 +830,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         </form>
         {searchOpen ? <GlobalSearchDropdown query={globalQuery} intent={searchIntent} onIntentChange={setSearchIntent} loading={searchLoading} result={searchPayload} onSelect={openSearchResult} onClose={() => setSearchOpen(false)} /> : null}
         </div>}
-      </header>
+      </header>}
       <div className="platform-content" id="main-content" tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
     </section>
   </main>;
