@@ -577,9 +577,12 @@ export const careerData = {
     }
   },
 
-  async getSubjectGrades(): Promise<DataState<SubjectGradesView>> {
+  async getSubjectGrades(headers?: Record<string, string>): Promise<DataState<SubjectGradesView>> {
     try {
-      return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`);
+      return await request<DataState<SubjectGradesView>>(
+        `/api/student/subject-grades`,
+        headers ? { headers } : undefined,
+      );
     } catch {
       return comingSoon<SubjectGradesView>("Saved grades are temporarily unavailable.");
     }
