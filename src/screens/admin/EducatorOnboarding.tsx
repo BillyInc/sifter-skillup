@@ -11,7 +11,7 @@
  * correct admin workspace. Access code is not proof; verification stays pending.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { AccessibilityInfo, Linking, Platform, findNodeHandle, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, Spacing, FontSize, webContainer } from "@/theme";
 import { SifterButton } from "@/components/ui";
@@ -149,6 +149,22 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  const finishErrorRef = useRef<Text | null>(null);
+  // Announce and focus a failed finish so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!finishError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [finishError]);
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the educator stage key even when no draft existed and the
   // user has not edited anything yet (a slow draft GET + refresh must resume).
@@ -647,7 +663,13 @@ export default function EducatorOnboarding({
           </View>
 
           {finishError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={finishErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {finishError}
             </Text>
           ) : null}

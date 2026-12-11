@@ -134,7 +134,10 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(JSON.stringify(mockSeen)).not.toContain(jwt("u2"));
     expect(JSON.stringify(mockSeen)).not.toContain("Private Probe University");
     expect(screen.getByText(FINISH_ERROR_SESSION_CHANGED)).toBeTruthy();
-    expect(FINISH_ERROR_SESSION_CHANGED).not.toMatch(/u1|u2|Bearer|eyJ|Probe/);
+    expect(FINISH_ERROR_SESSION_CHANGED).not.toMatch(/u1|u2|Bearer|eyJ|Probe|nothing was saved|answers are still/i);
+    const alert = screen.getByRole("alert");
+    expect(alert.props.accessibilityLiveRegion).toBe("assertive");
+    expect(alert.props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(mockReplace).not.toHaveBeenCalled();
     expect(mockButtons["Open my workspace"].loading).toBe(false);
     expect(mockButtons["Open my workspace"].disabled).toBe(false); // answers kept, can retry
@@ -194,5 +197,32 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(first).toHaveLength(1);
     expect(first[0].auth).toBe(`Bearer ${jwt("u1")}`);
     expect(JSON.stringify(mockSeen)).not.toContain(jwt("u2"));
+  });
+
+  describe("focus moves to the error alert", () => {
+    const rn = jest.requireActual("react-native");
+    afterEach(() => {
+      jest.restoreAllMocks();
+      rn.Platform.OS = "ios";
+    });
+
+    it("native: moves accessibility focus", async () => {
+      jest.spyOn(rn, "findNodeHandle").mockReturnValue(7);
+      const native = jest.spyOn(rn.AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
+      await openTabA();
+      mockStoredToken = jwt("u2");
+      await finish();
+      expect(native).toHaveBeenCalledWith(7);
+    });
+
+    it("web: calls focus() on the alert", async () => {
+      rn.Platform.OS = "web";
+      const focus = jest.spyOn(rn.Text.prototype, "focus").mockImplementation(() => {});
+      jest.spyOn(rn.AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
+      await openTabA();
+      mockStoredToken = jwt("u2");
+      await finish();
+      expect(focus).toHaveBeenCalled();
+    });
   });
 });

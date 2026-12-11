@@ -12,6 +12,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import OnboardingFlow, { FINISH_ERROR_SESSION_CHANGED } from "@/screens/OnboardingFlow";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
+import { careerData } from "@/lib/careerData";
 import type { StartingPointProfile } from "@/types/onboarding";
 
 const mockStore = new Map<string, string>();
@@ -144,7 +145,7 @@ describe("student finish with another account's token stored (stale tab)", () =>
     expect(JSON.stringify(mockSeen)).not.toContain("A-private");
     expect(screen.getByText(FINISH_ERROR_SESSION_CHANGED)).toBeTruthy();
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(FINISH_ERROR_SESSION_CHANGED).not.toMatch(/u1|u2|Bearer|eyJ|A-private/);
+    expect(FINISH_ERROR_SESSION_CHANGED).not.toMatch(/u1|u2|Bearer|eyJ|A-private|nothing was saved|answers are still/i);
     expect(mockReplace).not.toHaveBeenCalled();
     expect(screen.queryByText("Opening your guidance")).toBeNull();
     expect(shown()).toMatchObject({ ...FILLED, stream: "art" }); // local answers kept
@@ -234,5 +235,21 @@ describe("student finish with another account's token stored (stale tab)", () =>
     expect(first).toHaveLength(1);
     expect(first[0].auth).toBe(`Bearer ${jwt("u1")}`);
     expect(JSON.stringify(mockSeen)).not.toContain(jwt("u2"));
+  });
+
+  // careerData.saveStartingPoint swallows every request error, so the check must
+  // be evaluated at the call site and handed in: a check moved inside it could
+  // never block anything. Pin both facts.
+  it("the starting point write receives the checked token from the call site, and careerData itself swallows request errors", async () => {
+    const spy = jest.spyOn(careerData, "saveStartingPoint");
+    await openTabAFor(FILLED);
+    await press();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][1]).toEqual({ Authorization: `Bearer ${jwt("u1")}` });
+    spy.mockRestore();
+
+    const { request } = jest.requireMock("@/lib/api");
+    request.mockRejectedValueOnce(new Error("boom"));
+    await expect(careerData.saveStartingPoint(FILLED as StartingPointProfile)).resolves.toBeDefined();
   });
 });

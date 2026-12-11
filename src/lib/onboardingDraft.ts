@@ -127,7 +127,7 @@ async function draftRequestHeaders(
  * Carries no token, user id, or form data.
  */
 export const FINISH_ERROR_SESSION_CHANGED =
-  "Your session changed in another tab, so nothing was saved. Your answers are still here. Reload this page or sign in again, then finish.";
+  "Your session changed in another tab, so we paused before saving anything else. Reload this page and sign in again to continue.";
 
 export class SessionChangedError extends Error {
   constructor() {
@@ -137,6 +137,11 @@ export class SessionChangedError extends Error {
 }
 
 /**
+ * Call sites MUST evaluate this themselves (`await checkedWriteHeaders(id)`)
+ * and pass the result in: careerData.saveStartingPoint and
+ * saveSubjectGrades swallow errors, so a check moved inside them would never
+ * block anything and the guard would be silently disabled.
+ *
  * The same subject check the draft requests use, for the writes that finish
  * onboarding (starting point, grades, completing the account, creating the
  * workspace). Returns the Authorization header for the exact token that was
