@@ -4,7 +4,7 @@
  * The first onboarding screen shows the real stages as visible, selectable
  * radio cards (no dropdown), and explains a disabled Continue.
  */
-import React from "react";
+import React, { act } from "react";
 
 jest.mock("react-native", () => jest.requireActual("react-native-web"));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}) }));
@@ -21,7 +21,7 @@ jest.mock("@/lib/onboardingDraft", () => ({
 }));
 
 import AccountTypeGate from "./AccountTypeGate";
-import { click, flush, mount, qa, q } from "@/components/onboarding/domTestHarness";
+import { click, flush, key, mount, qa, q } from "@/components/onboarding/domTestHarness";
 
 const radios = (c: HTMLElement) => qa(c, '[role="radio"]');
 
@@ -50,7 +50,7 @@ it("explains the disabled Continue, then enables it once a stage is chosen", asy
   const helper = q(m.container, "#continue-helper")!;
   const button = q(m.container, '[role="button"][aria-label="Continue"]')!;
   expect(helper.textContent).toBe("To continue, add your starting point.");
-  expect(helper.getAttribute("aria-live")).toBe("polite");
+  expect(helper.getAttribute("aria-live")).toBeNull(); // the announcement is a separate hidden region
   expect(button.getAttribute("aria-describedby")).toBe("continue-helper");
   expect(button.getAttribute("aria-disabled")).toBe("true");
 
@@ -77,4 +77,145 @@ it("choosing educator still opens the educator flow after Continue", async () =>
   await flush();
   expect(q(m.container, "#educator")).not.toBeNull();
   m.unmount();
+});
+
+describe("radio group keyboard model (web)", () => {
+  const focused = () => document.activeElement as HTMLElement | null;
+  const names = (c: HTMLElement) => radios(c).map((r) => r.getAttribute("aria-label"));
+  const checked = (c: HTMLElement) => radios(c).filter((r) => r.getAttribute("aria-checked") === "true").map((r) => r.getAttribute("aria-label"));
+  const tabStops = (c: HTMLElement) => radios(c).filter((r) => r.tabIndex >= 0).map((r) => r.getAttribute("aria-label"));
+
+  it("is one Tab stop: the first card while nothing is chosen, then the chosen card", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    expect(tabStops(m.container)).toEqual(["SS1 Student"]);
+    click(radios(m.container)[3]);
+    await flush();
+    expect(tabStops(m.container)).toEqual(["JAMB Candidate"]);
+    click(radios(m.container)[5]); // the educator card is part of the same group
+    await flush();
+    expect(tabStops(m.container)).toEqual(["Educator / Institution"]);
+    m.unmount();
+  });
+
+  it("moves focus and the choice with the arrow keys, wrapping at both ends", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const first = radios(m.container)[0];
+    act(() => first.focus());
+    const down = key(first, "ArrowDown");
+    expect(down.defaultPrevented).toBe(true);
+    await flush();
+    expect(focused()).toBe(radios(m.container)[1]);
+    expect(checked(m.container)).toEqual(["SS2 Student"]);
+    expect(tabStops(m.container)).toEqual(["SS2 Student"]);
+
+    key(focused()!, "ArrowRight");
+    await flush();
+    expect(checked(m.container)).toEqual(["SS3 Student"]);
+    key(focused()!, "ArrowUp");
+    await flush();
+    expect(checked(m.container)).toEqual(["SS2 Student"]);
+    key(focused()!, "ArrowLeft");
+    await flush();
+    expect(checked(m.container)).toEqual(["SS1 Student"]);
+    key(focused()!, "ArrowUp"); // wraps to the last card
+    await flush();
+    expect(checked(m.container)).toEqual(["Educator / Institution"]);
+    expect(focused()).toBe(radios(m.container)[5]);
+    key(focused()!, "ArrowDown"); // and back to the first
+    await flush();
+    expect(checked(m.container)).toEqual([names(m.container)[0]]);
+    m.unmount();
+  });
+
+  it("Home and End jump to the first and last card", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    act(() => radios(m.container)[2].focus());
+    key(focused()!, "End");
+    await flush();
+    expect(checked(m.container)).toEqual(["Educator / Institution"]);
+    key(focused()!, "Home");
+    await flush();
+    expect(checked(m.container)).toEqual(["SS1 Student"]);
+    m.unmount();
+  });
+
+  it("leaves other keys and modified arrows to the browser, and keeps Space choosing", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const second = radios(m.container)[1];
+    act(() => second.focus());
+    expect(key(second, "a").defaultPrevented).toBe(false);
+    expect(key(second, "ArrowDown", { altKey: true }).defaultPrevented).toBe(false);
+    expect(key(second, "ArrowDown", { shiftKey: true }).defaultPrevented).toBe(false);
+    expect(checked(m.container)).toEqual([]);
+    expect(key(second, " ").defaultPrevented).toBe(true);
+    await flush();
+    expect(checked(m.container)).toEqual(["SS2 Student"]);
+    m.unmount();
+  });
+
+  it("arrow keys pressed elsewhere in the page (Continue) do nothing to the group", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const button = q(m.container, '[role="button"][aria-label="Continue"]')!;
+    key(button, "ArrowDown");
+    await flush();
+    expect(checked(m.container)).toEqual([]);
+    m.unmount();
+  });
+
+  it("each card is named by its title and described by its subtitle, without repeating it in the name", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const ss1 = radios(m.container)[0];
+    expect(ss1.getAttribute("aria-label")).toBe("SS1 Student");
+    const id = ss1.getAttribute("aria-describedby")!;
+    expect(id).toBeTruthy();
+    const description = m.container.querySelector(`[id="${id}"]`)!;
+    expect(description.textContent).toBe("Start broad: school, stream and early subject guidance");
+    expect(ss1.contains(description)).toBe(true);
+    // Every card has its own, distinct description.
+    const ids = radios(m.container).map((r) => r.getAttribute("aria-describedby"));
+    expect(new Set(ids).size).toBe(6);
+    expect(ids.every(Boolean)).toBe(true);
+    m.unmount();
+  });
+
+  it("choosing a card does not change its outer box (border + padding stay constant)", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const box = (el: HTMLElement) => {
+      const st = getComputedStyle(el);
+      return {
+        h: parseFloat(st.borderTopWidth) + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + parseFloat(st.borderBottomWidth),
+        w: parseFloat(st.borderLeftWidth) + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) + parseFloat(st.borderRightWidth),
+      };
+    };
+    const before = box(radios(m.container)[0]);
+    const idle = getComputedStyle(radios(m.container)[0]);
+    expect(parseFloat(idle.borderTopWidth)).toBe(1);
+    click(radios(m.container)[0]);
+    await flush();
+    const chosen = radios(m.container)[0];
+    expect(parseFloat(getComputedStyle(chosen).borderTopWidth)).toBe(2); // still visibly thicker
+    expect(box(chosen)).toEqual(before);
+    m.unmount();
+  });
+  it("always lays out the 'Selected' label (hidden from assistive tech until chosen) so the subtitle never re-wraps", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    const label = (r: HTMLElement) => qa(r, '[aria-hidden="true"]').find((n) => n.textContent === "Selected")!;
+    const first = radios(m.container)[0];
+    expect(label(first)).toBeTruthy(); // present while idle, so it already takes its width
+    expect(getComputedStyle(label(first)).opacity).toBe("0");
+    click(first);
+    await flush();
+    expect(getComputedStyle(label(radios(m.container)[0])).opacity).toBe("1");
+    // The radio is still named by its title only; the label never reaches the name.
+    expect(radios(m.container)[0].getAttribute("aria-label")).toBe("SS1 Student");
+    m.unmount();
+  });
 });

@@ -21,7 +21,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
-import { onboardingFocusScope } from "@/components/onboarding/a11y";
+import { onboardingFocusScope, radioGroupKeys } from "@/components/onboarding/a11y";
 import { OptionCard } from "@/components/onboarding/primitives";
 import {
   CONTINUE_HELPER_ID,
@@ -234,6 +234,9 @@ export default function AccountTypeGate() {
   const studentPersonas = PERSONAS.filter((p) => p.type !== "educator");
   const educatorPersona = PERSONAS.find((p) => p.type === "educator");
   const missing = stageMissing(choice);
+  // Roving tabindex (web): the chosen card is the group's one Tab stop, or the
+  // first card while nothing is chosen. Arrow keys move between the cards.
+  const tabStopType = choice ?? studentPersonas[0]?.type;
 
   const renderCard = (p: (typeof PERSONAS)[number]) => (
     <OptionCard
@@ -242,6 +245,7 @@ export default function AccountTypeGate() {
       title={p.title}
       subtitle={p.subtitle}
       selected={choice === p.type}
+      tabStop={p.type === tabStopType}
       onPress={() => choose(p.type)}
     />
   );
@@ -273,6 +277,7 @@ export default function AccountTypeGate() {
           role="radiogroup"
           accessibilityRole="radiogroup"
           accessibilityLabel="I am joining as"
+          {...radioGroupKeys()}
           style={styles.cards}
         >
           {studentPersonas.map(renderCard)}

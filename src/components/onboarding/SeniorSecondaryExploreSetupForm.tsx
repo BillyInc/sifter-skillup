@@ -130,17 +130,17 @@ export function SeniorSecondaryExploreSetupForm({
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
-      <ContinueHelper missing={missing} />
-      <SifterButton
-        label="Continue"
-        onPress={onContinue}
-        disabled={missing.length > 0}
-        describedBy={CONTINUE_HELPER_ID}
-        variant="track"
-        color={Brand.primary}
-        size="lg"
-        fullWidth
-      />
+        <ContinueHelper missing={missing} />
+        <SifterButton
+          label="Continue"
+          onPress={onContinue}
+          disabled={missing.length > 0}
+          describedBy={CONTINUE_HELPER_ID}
+          variant="track"
+          color={Brand.primary}
+          size="lg"
+          fullWidth
+        />
       </View>
     </View>
   );
