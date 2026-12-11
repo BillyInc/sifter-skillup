@@ -7,6 +7,7 @@ admission outcome.
 """
 
 import json
+import re
 
 import pytest
 from fastapi import FastAPI
@@ -67,6 +68,34 @@ def test_newest_verified_year_wins_and_unverified_newer_year_is_ignored():
             row(year=2026, jamb_cutoff=999, verified_at=None)]
     out = svc.score_indication(255, rows)
     assert out["published"]["year"] == 2025 and out["state"] == svc.BELOW
+
+
+def test_label_text_is_tied_to_each_state():
+    above = svc.score_indication(250, [row()])
+    below = svc.score_indication(249, [row()])
+    na = svc.score_indication(250, [])
+    assert (above["state"], above["label"]) == (svc.AT_OR_ABOVE, "At or above the published minimum")
+    assert (below["state"], below["label"]) == (svc.BELOW, "Below the published minimum")
+    assert (na["state"], na["label"]) == (svc.NOT_AVAILABLE, "Not available")
+    assert "is at or above the published minimum" in above["note"]
+    assert "is below the published minimum" in below["note"]
+    assert "not available in this app" in na["note"]
+
+
+def test_bool_cutoff_is_not_a_cutoff():
+    assert svc.score_indication(399, [row(jamb_cutoff=True)])["state"] == svc.NOT_AVAILABLE
+
+
+def test_cycle_wording_follows_the_migration_year_convention():
+    note = svc.score_indication(300, [row(year=2025)])["note"]
+    assert "2025/26 admission cycle" in note and "2025 cycle" not in note
+    assert "2099/00 admission cycle" in svc.score_indication(300, [row(year=2099)])["note"]
+
+
+@pytest.mark.parametrize("score,state", [(0, svc.BELOW), (400, svc.AT_OR_ABOVE)])
+def test_boundary_scores_are_accepted_by_the_rules(score, state):
+    assert svc.is_valid_utme_score(score)
+    assert svc.score_indication(score, [row()])["state"] == state
 
 
 def test_wording_is_an_indication_and_never_an_outcome():
@@ -252,3 +281,79 @@ def test_the_query_asks_only_for_verified_utme_rows_of_this_offering(monkeypatch
                          json={"utme_score": 260, "school_id": SCHOOL, "jamb_programme_id": PROG})
     assert ("school_id", SCHOOL) in seen and ("jamb_programme_id", PROG) in seen
     assert ("form", "UTME") in seen and ("not_is", "verified_at", "null") in seen
+
+
+# ── real app routing: 422 must not echo the score ───────────
+
+@pytest.fixture
+def real(monkeypatch):
+    import main
+
+    fake = _Db([row()])
+    monkeypatch.setattr(route, "_svc", lambda: fake)
+    main.app.dependency_overrides[Auth.get_current_user] = lambda: {"id": "u1"}
+    c = TestClient(main.app)
+    c.fake = fake
+    yield c
+    main.app.dependency_overrides.pop(Auth.get_current_user, None)
+
+
+def raw(c, score_json, **extra):
+    body = '{"utme_score": %s, "school_id": "%s", "jamb_programme_id": "%s"}' % (score_json, SCHOOL, PROG)
+    return c.post("/api/student/score-indication", content=body, headers={"content-type": "application/json"})
+
+
+@pytest.mark.parametrize("token,needle", [
+    ("377777", "377777"),
+    ("250.5", r"250\.5"),
+    ("250.0", r"250\.0"),
+    ('"abc4242"', "abc4242"),
+    ('"250"', "250"),
+    ("true", "true"),
+    ("null", "null"),
+    ("NaN", "nan"),
+    ("Infinity", r"\binf\b"),
+    ("-Infinity", r"\binf\b"),
+    ("-9183", "9183"),
+])
+def test_invalid_score_422_does_not_echo_or_log_the_value(real, caplog, capsys, token, needle):
+    from loguru import logger as loguru_logger
+
+    sunk = []
+    sink_id = loguru_logger.add(lambda m: sunk.append(str(m)), level="DEBUG")
+    caplog.set_level("DEBUG")
+    try:
+        r = raw(real, token)
+    finally:
+        loguru_logger.remove(sink_id)
+    assert r.status_code == 422
+    assert real.fake.calls == []
+    body = r.json()
+    assert body["detail"] and all(set(e) == {"type", "loc", "msg"} for e in body["detail"])
+    assert not re.search(needle, r.text.lower())  # value absent from the body
+    out = capsys.readouterr()
+    haystack = " ".join(sunk + [rec.getMessage() for rec in caplog.records] + [out.out, out.err]).lower()
+    assert not re.search(needle, haystack)
+
+
+def test_the_no_echo_handling_is_scoped_to_this_route(real):
+    # Another route on the same app keeps FastAPI's default 422 shape.
+    r = real.post("/api/student/subject-grades", json={"exam_body": 4242})
+    assert r.status_code == 422
+    assert any("input" in e for e in r.json()["detail"])
+
+
+def test_extra_field_422_does_not_echo_its_value(real):
+    r = real.post("/api/student/score-indication", json={
+        "utme_score": 260, "school_id": SCHOOL, "jamb_programme_id": PROG, "aggregate": 88123})
+    assert r.status_code == 422 and "88123" not in r.text
+
+
+@pytest.mark.parametrize("score,state", [(0, svc.BELOW), (400, svc.AT_OR_ABOVE)])
+def test_boundary_scores_are_accepted_by_the_route(real, score, state):
+    r = raw(real, str(score))
+    assert r.status_code == 200 and r.json()["data"]["data"]["state"] == state
+
+
+def test_bool_score_is_rejected_by_the_route(real):
+    assert raw(real, "true").status_code == 422

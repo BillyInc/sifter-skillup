@@ -95,6 +95,8 @@ def score_indication(score: int, cutoff_rows: list[Mapping[str, Any]]) -> dict:
         return not_available()
     cutoff = int(row["jamb_cutoff"])
     year = int(row["year"])
+    # Migration: year 2025 = the 2025/26 admission cycle.
+    cycle = f"{year}/{(year + 1) % 100:02d}"
     at_or_above = score >= cutoff
     verdict = (
         "at or above" if at_or_above else "below"
@@ -105,7 +107,7 @@ def score_indication(score: int, cutoff_rows: list[Mapping[str, Any]]) -> dict:
         "label": "At or above the published minimum" if at_or_above else "Below the published minimum",
         "note": (
             f"Your score is {verdict} the published minimum UTME score (cut-off) for this "
-            f"programme at this university in the {year} cycle. {INDICATION_DISCLAIMER}"
+            f"programme at this university in the {cycle} admission cycle. {INDICATION_DISCLAIMER}"
         ),
         "published": {
             "jambCutoff": cutoff,

@@ -15,9 +15,12 @@
 # ============================================================
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from auth import Auth
@@ -31,7 +34,40 @@ from services.utme_score import (
     score_indication,
 )
 
-router = APIRouter(prefix="/api/student", tags=["student-score-indication"])
+
+
+class _NoEchoValidationRoute(APIRoute):
+    """Return a 422 that never carries the submitted value.
+
+    FastAPI's default 422 body copies each offending value into ``input`` (and
+    pydantic's ``hide_input_in_errors`` does not reach it), so the UTME score
+    would be echoed. For this route only, keep ``type``/``loc``/``msg`` and drop
+    ``input``/``ctx``. Other routes keep FastAPI's default error shape. A
+    non-finite float (NaN/Infinity) is also answered here as an ordinary 422
+    instead of failing while the default handler serialises it.
+    """
+
+    def get_route_handler(self) -> Callable:
+        original = super().get_route_handler()
+
+        async def handler(request: Request) -> Response:
+            try:
+                return await original(request)
+            except RequestValidationError as exc:
+                detail = [
+                    {"type": e.get("type"), "loc": list(e.get("loc", ())), "msg": e.get("msg")}
+                    for e in exc.errors()
+                ]
+                return JSONResponse(status_code=422, content={"detail": detail})
+
+        return handler
+
+
+router = APIRouter(
+    prefix="/api/student",
+    tags=["student-score-indication"],
+    route_class=_NoEchoValidationRoute,
+)
 
 _SCHEMA = "skillup_dev"
 _TABLE = "programme_school_cutoff"
@@ -39,7 +75,7 @@ _MAX_ROWS = 10
 
 
 class ScoreIndicationIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     # repr is suppressed so a stray debug print of the model cannot leak it.
     utme_score: StrictInt = Field(..., ge=UTME_SCORE_MIN, le=UTME_SCORE_MAX, repr=False)
