@@ -46,7 +46,11 @@ jest.mock("@/components/LocalLegalNotice", () => () => null);
 jest.mock("@/components/onboarding/LiveAdmissionSearchField", () => ({ LiveAdmissionSearchField: () => null }));
 jest.mock("@/components/onboarding/primitives", () => ({
   Stepper: () => null,
-  OptionCard: () => null,
+  OptionCard: ({ title, onPress }: any) => {
+    const { Text, TouchableOpacity } = jest.requireActual("react-native");
+    const R = jest.requireActual("react");
+    return R.createElement(TouchableOpacity, { onPress }, R.createElement(Text, null, title));
+  },
   ChoiceChips: () => null,
   SearchField: () => null,
 }));
@@ -85,7 +89,6 @@ describe("educator stage draft with a slow draft GET", () => {
     mockServer.get = gate.promise;
     const first = render(<AccountTypeGate />);
     await flush();
-    fireEvent.press(screen.getByText("Select your user type"));
     fireEvent.press(screen.getAllByText("Educator / Institution").slice(-1)[0]);
     fireEvent.press(screen.getByText("Continue"));
     await flush();
@@ -103,7 +106,7 @@ describe("educator stage draft with a slow draft GET", () => {
     mockServer.get = null;
     render(<AccountTypeGate />); // refresh, still no edit
     await flush();
-    expect(screen.queryByText("Select your user type")).toBeNull();
+    expect(screen.queryByText("Choose your starting point")).toBeNull();
   });
 
   it("restores the educator draft and the write count settles (no loop)", async () => {
@@ -139,7 +142,6 @@ describe("educator stage draft with a slow draft GET", () => {
     );
     render(<AccountTypeGate />);
     await flush();
-    fireEvent.press(screen.getByText("Select your user type"));
     fireEvent.press(screen.getAllByText("Educator / Institution").slice(-1)[0]);
     fireEvent.press(screen.getByText("Continue"));
     await flush();

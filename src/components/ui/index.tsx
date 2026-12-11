@@ -175,11 +175,16 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
   /** Ref to the pressable, so a caller can restore focus to it. */
   buttonRef?: React.Ref<any>;
+  /**
+   * DOM id of text that explains the button (for example why it is disabled).
+   * Sent as `aria-describedby`, which react-native-web renders; native ignores it.
+   */
+  describedBy?: string;
 }
 
 export function SifterButton({
   label, onPress, variant = 'primary', color,
-  loading, disabled, icon, size = 'md', fullWidth = true, style, buttonRef,
+  loading, disabled, icon, size = 'md', fullWidth = true, style, buttonRef, describedBy,
 }: ButtonProps) {
   const { colors } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
@@ -223,6 +228,7 @@ export function SifterButton({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: Boolean(loading || disabled) }}
+        {...(describedBy ? { 'aria-describedby': describedBy } : null)}
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
