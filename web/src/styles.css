@@ -161,3 +161,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .onboarding-bar-account .text-button { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; }
 @media (max-width: 520px) { .onboarding-bar-name { display: none; } }
 /* === end focused onboarding layout === */
+
+/* === admin selected state and focus (fix/admin-table-chips-a11y) ===
+   Selection is programmatic (aria-pressed on filter chips, aria-current="page" on
+   the active nav item) and must not depend on fill colour: forced-colors drops
+   backgrounds, so the selected chip keeps its thick border and check glyph (set in
+   the screen) and the active nav item gets a thicker system-colour border.
+   One focus ring across the admin shell, the same ring as the onboarding screens. */
+.web-admin-shell :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .web-admin-nav-group button[aria-current="page"] { padding: 7px 8px; border: 3px solid Highlight; font-weight: 900; }
+  .web-admin-shell [role="button"][aria-pressed="true"] { border-color: Highlight; }
+}
+/* === end admin selected state and focus === */

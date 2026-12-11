@@ -526,7 +526,7 @@ function WebAdminShell({
           <section key={group.title} className="web-admin-nav-group">
             <p>{group.title}</p>
             {group.items.map((item) => (
-              <button key={item.key} className={item.key === activeKey ? "active" : ""} onClick={() => onNavigate(item)}>
+              <button key={item.key} className={item.key === activeKey ? "active" : ""} aria-current={item.key === activeKey ? "page" : undefined} onClick={() => onNavigate(item)}>
                 <span aria-hidden="true" className="web-admin-nav-icon"><GlyphIcon glyph={item.icon} size={16} color="currentColor" /></span><span>{item.label}</span>{item.locked ? <small>Locked</small> : null}
               </button>
             ))}
@@ -659,6 +659,8 @@ function NavList({
                 <TouchableOpacity
                   key={item.key}
                   onPress={() => onNavigate(item)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   activeOpacity={0.75}
                     style={[
                       styles.navRow,

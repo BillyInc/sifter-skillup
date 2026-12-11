@@ -13,6 +13,8 @@ import {
   Modal,
   BackHandler,
   Platform,
+  AccessibilityInfo,
+  findNodeHandle,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme, Spacing, Radius, FontSize, Brand } from "../../theme";
@@ -30,6 +32,9 @@ const GUARD_ENTRY_ID = `${Date.now().toString(36)}-${Math.random().toString(36).
 function isGuardEntry(state: unknown): boolean {
   return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
 }
+
+/** Wait for the native Modal content to be presented before moving screen-reader focus. */
+export const NATIVE_FOCUS_DELAY_MS = 150;
 
 export function OnboardingBackGuard() {
   const navigation = useNavigation();
@@ -112,9 +117,25 @@ export function OnboardingBackGuard() {
   // Initial focus goes to the safe action, never to the destructive one. The
   // web Modal's own focus trap focuses the first control (Delete account) when
   // it mounts; this effect runs after the Modal's own, so it has the last word.
+  // Native has no DOM focus: a screen reader starts on the first control, which
+  // is also Delete account, so its accessibility focus is moved to the safe
+  // action once the modal content is in the window (a short delay; setting it
+  // on the same frame the Modal mounts is ignored on iOS).
   useEffect(() => {
-    if (!showModal || Platform.OS !== "web") return;
-    continueButtonRef.current?.focus?.();
+    if (!showModal) return;
+    if (Platform.OS === "web") {
+      continueButtonRef.current?.focus?.();
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        const handle = findNodeHandle(continueButtonRef.current);
+        if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+      } catch {
+        // A renderer without native view handles cannot move native focus.
+      }
+    }, NATIVE_FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
   }, [showModal]);
 
   const handleContinueLater = useCallback(async () => {

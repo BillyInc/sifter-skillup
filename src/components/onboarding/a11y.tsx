@@ -35,6 +35,40 @@ export const listboxRole = () => (Platform.OS === "web" ? "listbox" : "list") as
 export const webNoTabStop = (): object | null => (Platform.OS === "web" ? { tabIndex: -1 } : null);
 
 /**
+ * Arrow-key model for a `radiogroup` (web only; native has no DOM and screen
+ * readers there drive each radio through their own gestures).
+ *
+ * Put the result on the group. It handles Arrow keys (wrapping) and Home/End on
+ * the radio that has focus: focus moves to the target radio and it is chosen,
+ * as in the ARIA radio pattern. Space and Enter are left to the radio itself.
+ * Pair it with `webNoTabStop()` on every radio except the checked one (or the
+ * first, when none is checked) so the group is one Tab stop.
+ */
+export function handleRadioGroupKeyDown(event: any) {
+  if (event?.altKey || event?.ctrlKey || event?.metaKey || event?.shiftKey) return;
+  const key = event?.key;
+  const group = event?.currentTarget;
+  if (!group?.querySelectorAll) return;
+  const radios = (Array.from(group.querySelectorAll('[role="radio"]')) as HTMLElement[]).filter(
+    (el) => el.getAttribute("aria-disabled") !== "true",
+  );
+  const from = radios.indexOf(event.target);
+  if (from < 0 || radios.length < 2) return; // only when a radio itself has focus
+  let to: number;
+  if (key === "ArrowDown" || key === "ArrowRight") to = (from + 1) % radios.length;
+  else if (key === "ArrowUp" || key === "ArrowLeft") to = (from - 1 + radios.length) % radios.length;
+  else if (key === "Home") to = 0;
+  else if (key === "End") to = radios.length - 1;
+  else return;
+  event.preventDefault?.();
+  radios[to].focus();
+  radios[to].click();
+}
+
+export const radioGroupKeys = (): object | null =>
+  Platform.OS === "web" ? { onKeyDown: handleRadioGroupKeyDown } : null;
+
+/**
  * Web focus ring. Marks a subtree whose focusable controls share the single
  * ring defined in `web/src/styles.css` (`[data-focus-scope="onboarding"]`). Put
  * it on the root of every onboarding screen and on the content of each modal,
@@ -76,6 +110,21 @@ export function a11yState(state: A11yState) {
     "aria-expanded": clean.expanded,
     "aria-disabled": clean.disabled,
     "aria-busy": clean.busy,
+  };
+}
+
+/**
+ * State for a toggle button (a filter chip that is either on or off, exposed as
+ * role="button"). On web that is `aria-pressed`, which is what screen readers
+ * announce as "pressed / not pressed"; `aria-selected` is not valid on a button.
+ * Native has no `aria-pressed` in React Native, so it keeps `accessibilityState`
+ * only (TalkBack/VoiceOver announce "selected"). The web-only prop is gated like
+ * `webNoTabStop`, resolved at render.
+ */
+export function a11yToggle(selected: boolean) {
+  return {
+    accessibilityState: { selected },
+    ...(Platform.OS === "web" ? { "aria-pressed": selected } : null),
   };
 }
 

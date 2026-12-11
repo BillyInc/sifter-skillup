@@ -11,6 +11,7 @@ import {
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
+import { flushOnboardingDraft } from "@/lib/onboardingDraft";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
@@ -145,7 +146,11 @@ export function LiveAdmissionSearchField({
   const [retrying, setRetrying] = React.useState(false);
   // Set when the learner presses Try again, so focus can be put back once the
   // retry settles (web; see the effect below).
+  // Only requested when the Try again button itself had keyboard focus: a touch
+  // press leaves focus on the page, and focusing the input would raise the
+  // soft keyboard unasked.
   const retryFocusRequest = React.useRef(false);
+  const retryButtonRef = React.useRef<any>(null);
   const rootRef = React.useRef<any>(null);
   const listId = `admission-${React.useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const programmeQueryBeforeSelection = React.useRef("");
@@ -423,6 +428,8 @@ export function LiveAdmissionSearchField({
             onSelect({ id: "", name: v });
           }}
           placeholder={placeholder}
+          // Typing only writes the local draft; leaving the field sends it.
+          onBlur={() => { void flushOnboardingDraft().catch(() => {}); }}
           onKeyPress={onInputKeyPress}
           combobox={
             isSchoolCombobox
@@ -512,6 +519,7 @@ export function LiveAdmissionSearchField({
           </Text>
           <TouchableOpacity
             activeOpacity={0.75}
+            ref={retryButtonRef}
             accessibilityRole="button"
             accessibilityLabel={retrying ? "Trying again" : "Try again"}
             // Busy, not disabled: react-native-web turns disabled (and aria-disabled)
@@ -520,7 +528,11 @@ export function LiveAdmissionSearchField({
             {...a11yState({ busy: retrying })}
             onPress={() => {
               if (retrying) return;
-              retryFocusRequest.current = true;
+              retryFocusRequest.current =
+                Platform.OS === "web" &&
+                typeof document !== "undefined" &&
+                !!retryButtonRef.current &&
+                document.activeElement === retryButtonRef.current;
               setRetrying(true);
               setRetryCount((n) => n + 1);
             }}

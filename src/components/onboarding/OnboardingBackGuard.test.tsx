@@ -5,7 +5,7 @@
  * press opens the leave dialog instead of leaving the screen.
  */
 import React from "react";
-import { BackHandler, Platform } from "react-native";
+import { AccessibilityInfo, BackHandler, Platform } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 
 jest.mock("@react-navigation/native", () => ({
@@ -16,7 +16,7 @@ jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: mockUser, signOut: jest.fn(), deleteAccount: jest.fn() }),
 }));
 
-import { OnboardingBackGuard } from "./OnboardingBackGuard";
+import { NATIVE_FOCUS_DELAY_MS, OnboardingBackGuard } from "./OnboardingBackGuard";
 
 function withPlatform(os: "android" | "ios", run: () => void) {
   const restore = jest.replaceProperty(Platform, "OS", os);
@@ -76,5 +76,83 @@ describe("OnboardingBackGuard hardware back", () => {
       render(<OnboardingBackGuard />);
     });
     expect(add).not.toHaveBeenCalled();
+  });
+});
+
+describe("OnboardingBackGuard native screen-reader focus", () => {
+  const rn = jest.requireActual("react-native");
+  let press: (() => boolean | null | undefined) | undefined;
+  let setFocus: jest.SpyInstance;
+  let handle: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockUser = { id: "u1", auth_provider: "email" };
+    jest.spyOn(BackHandler, "addEventListener").mockImplementation(((_e: string, cb: () => boolean) => {
+      press = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    handle = jest.spyOn(rn, "findNodeHandle").mockReturnValue(42);
+    setFocus = jest.spyOn(AccessibilityInfo, "setAccessibilityFocus").mockImplementation(() => {});
+    // The jest setup may already replace this method with a shared mock whose
+    // call history survives restoreAllMocks.
+    setFocus.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const open = () => {
+    let view!: ReturnType<typeof render>;
+    withPlatform("android", () => {
+      view = render(<OnboardingBackGuard />);
+    });
+    act(() => {
+      press!();
+    });
+    return view;
+  };
+
+  it("moves accessibility focus to Continue onboarding, not Delete account, once the dialog is presented", () => {
+    const view = open();
+    expect(view.getByText("Leave onboarding?")).toBeTruthy();
+    expect(setFocus).not.toHaveBeenCalled(); // not on the same frame the Modal mounts
+    withPlatform("android", () => {
+      act(() => {
+        jest.advanceTimersByTime(NATIVE_FOCUS_DELAY_MS);
+      });
+    });
+    expect(handle).toHaveBeenCalledTimes(1);
+    expect(setFocus).toHaveBeenCalledTimes(1);
+    expect(setFocus).toHaveBeenCalledWith(42);
+    // The node handed to findNodeHandle is the Continue onboarding button.
+    const node = handle.mock.calls[0][0];
+    expect(node.props.accessibilityLabel).toBe("Continue onboarding");
+    view.unmount();
+  });
+
+  it("does nothing when the dialog closes before the delay, and nothing while it is closed", () => {
+    const view = open();
+    fireEvent.press(view.getByText("Continue onboarding"));
+    withPlatform("android", () => {
+      act(() => {
+        jest.advanceTimersByTime(NATIVE_FOCUS_DELAY_MS * 3);
+      });
+    });
+    expect(setFocus).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it("survives a missing native handle", () => {
+    handle.mockReturnValue(null);
+    const view = open();
+    withPlatform("android", () => {
+      act(() => {
+        jest.advanceTimersByTime(NATIVE_FOCUS_DELAY_MS);
+      });
+    });
+    expect(setFocus).not.toHaveBeenCalled();
+    view.unmount();
   });
 });

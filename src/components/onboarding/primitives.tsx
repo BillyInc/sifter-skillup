@@ -4,7 +4,7 @@
  * Selectors that depend on CCMAS/NCE/IBASS data accept a `comingSoon` flag so
  * they render an honest "Live soon" state instead of an empty dropdown.
  */
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
   View,
@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
-import { listboxRole, LiveStatus, SpacePressable, a11yState, focusFieldBox, onboardingFocusScope } from "./a11y";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 export interface ChoiceOption {
@@ -91,6 +91,7 @@ export function OptionCard({
   selected,
   accessibilityLabel,
   onPress,
+  tabStop,
 }: {
   icon?: React.ComponentProps<typeof Feather>["name"];
   title: string;
@@ -98,14 +99,25 @@ export function OptionCard({
   selected?: boolean;
   accessibilityLabel?: string;
   onPress: () => void;
+  /**
+   * Roving tabindex for a radiogroup that handles arrow keys (web only): pass
+   * `false` for every card except the checked one, so the group is one Tab stop.
+   * Left undefined, the card keeps its normal tab stop.
+   */
+  tabStop?: boolean;
 }) {
   const { colors } = useTheme();
+  const subtitleId = useId();
 
   return (
     <SpacePressable
       accessibilityRole="radio"
       {...a11yState({ checked: Boolean(selected) })}
       accessibilityLabel={accessibilityLabel ?? title}
+      // The label is the title; the subtitle is its description (web), so it is
+      // read once, after the name and state, rather than as part of the name.
+      {...(subtitle && Platform.OS === "web" ? { "aria-describedby": subtitleId } : null)}
+      {...(tabStop === false ? webNoTabStop() : null)}
       pressedOpacity={0.85}
       onPress={onPress}
       style={[
@@ -116,6 +128,9 @@ export function OptionCard({
             ? colors.accentRole.action
             : colors.borderRole.subtle,
           borderWidth: selected ? 2 : 1,
+          // The thicker selected border takes its extra pixel from the padding,
+          // so choosing a card never changes its box (or moves Continue).
+          padding: Spacing.lg - (selected ? 1 : 0),
         },
       ]}
     >
@@ -136,6 +151,7 @@ export function OptionCard({
         </Text>
         {subtitle ? (
           <Text
+            nativeID={subtitleId}
             style={[
               styles.optionSub,
               { color: colors.textRole.muted },
@@ -146,17 +162,22 @@ export function OptionCard({
           </Text>
         ) : null}
       </View>
-      {selected ? (
-        <Text
-          style={[
-            styles.optionCheck,
-            { color: colors.accentRole.action },
-            CompassFonts.bodyBold,
-          ]}
-        >
-          Selected
-        </Text>
-      ) : null}
+      {/* Always laid out, only shown when chosen: if it appeared on selection it
+          would narrow the text column and could wrap the subtitle onto another
+          line, moving everything below the card. The state itself reaches
+          assistive tech through the radio's checked state, not this text. */}
+      <Text
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          styles.optionCheck,
+          { color: colors.accentRole.action, opacity: selected ? 1 : 0 },
+          CompassFonts.bodyBold,
+        ]}
+      >
+        Selected
+      </Text>
     </SpacePressable>
   );
 }
@@ -502,11 +523,13 @@ export function SearchField({
   comingSoon,
   accessibilityLabel,
   onKeyPress,
+  onBlur,
   combobox,
 }: {
   label?: string;
   value: string;
   onChangeText: (v: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   comingSoon?: boolean;
   /** Overrides the accessible name. Defaults to the visible label, then the placeholder. */
@@ -569,6 +592,7 @@ export function SearchField({
           value={value}
           onChangeText={onChangeText}
           onKeyPress={onKeyPress}
+          onBlur={onBlur}
           placeholder={placeholder}
           placeholderTextColor={colors.textRole.placeholder}
           editable={!comingSoon}

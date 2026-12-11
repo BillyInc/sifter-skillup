@@ -23,6 +23,8 @@ import { careerData } from "@/lib/careerData";
 import { pruneGrades } from "@/lib/olevelGrades";
 import {
   clearOnboardingDraft,
+  discardPendingOnboardingDraft,
+  flushOnboardingDraft,
   getOnboardingDraft,
   patchOnboardingDraft,
 } from "@/lib/onboardingDraft";
@@ -320,6 +322,7 @@ export default function OnboardingFlow({
   // State (not a ref) so the patch effect below runs once the draft has been
   // read, writing the stage key and profile even when no draft existed.
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const lastDraftWriteKey = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -374,13 +377,31 @@ export default function OnboardingFlow({
     // ssClass) do not write a choice: the patch merges, so the previous key is
     // kept instead of replacing it with one that can never resume.
     const stageKey = onboardingDraftChoiceKey(profile, initialPersona);
-    patchOnboardingDraft(user?.id, {
-      mode: "student",
-      ...(stageKey ? { choice: stageKey as UserType } : {}),
-      step,
-      studentProfile: profile,
-    }).catch(() => {});
+    // Typing patches the draft on every keystroke: the local copy is written
+    // at once, the server PUT is debounced. The first write after the load and a
+    // step or stage change are commit points and go out immediately.
+    const writeKey = `${user?.id ?? ""}|${stageKey ?? ""}|${step}`;
+    const immediate = lastDraftWriteKey.current !== writeKey;
+    lastDraftWriteKey.current = writeKey;
+    patchOnboardingDraft(
+      user?.id,
+      {
+        mode: "student",
+        ...(stageKey ? { choice: stageKey as UserType } : {}),
+        step,
+        studentProfile: profile,
+      },
+      { immediate },
+    ).catch(() => {});
   }, [draftLoaded, initialPersona, profile, step, user?.id]);
+
+  // Leaving (Back, Continue later, a user-keyed remount): send what is pending.
+  // A sign-out or user switch has already cancelled it, so nothing is sent then.
+  const draftOwnerRef = useRef(user?.id);
+  draftOwnerRef.current = user?.id;
+  useEffect(() => () => { void flushOnboardingDraft(draftOwnerRef.current).catch(() => {}); }, []);
+  // The form no longer belongs to the previous user once the id changes.
+  useEffect(() => () => discardPendingOnboardingDraft(user?.id), [user?.id]);
 
   const patch = (p: Partial<StartingPointProfile>) =>
     setProfile((prev) => ({ ...prev, ...p }));
