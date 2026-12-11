@@ -126,12 +126,12 @@ describe("SpacePressable on web", () => {
 describe("OptionCard (radio) on web", () => {
   it("is a radio whose aria-checked follows selection and that Space activates", () => {
     const onPress = jest.fn();
-    const m = mount(<OptionCard icon="x" title="Student" selected={false} onPress={onPress} />);
+    const m = mount(<OptionCard title="Student" selected={false} onPress={onPress} />);
     const radio = q(m.container, '[role="radio"]')!;
     expect(radio.getAttribute("aria-checked")).toBe("false");
     expect(key(radio, " ").defaultPrevented).toBe(true);
     expect(onPress).toHaveBeenCalledTimes(1);
-    m.rerender(<OptionCard icon="x" title="Student" selected onPress={onPress} />);
+    m.rerender(<OptionCard title="Student" selected onPress={onPress} />);
     expect(q(m.container, '[role="radio"]')!.getAttribute("aria-checked")).toBe("true");
     m.unmount();
   });

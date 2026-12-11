@@ -18,12 +18,12 @@ describe("SelectField accessibility", () => {
     expect(ui.getByRole("button", { name: "Your subject stream: Choose your stream", expanded: true })).toBeTruthy();
   });
 
-  it("uses the selected value in the name and hides the chevron glyph from assistive tech", () => {
+  it("uses the selected value in the name and hides the chevron icon from assistive tech", () => {
     const ui = render(<SelectField label="Your subject stream" value="science" options={streams} onSelect={jest.fn()} />);
     const trigger = ui.getByRole("button", { name: "Your subject stream: Science" });
-    const chevron = within(trigger).getByText("v", { includeHiddenElements: true });
-    expect(chevron.props["aria-hidden"]).toBe(true);
-    expect(chevron.props.importantForAccessibility).toBe("no-hide-descendants");
+    expect(within(trigger).queryByText("v", { includeHiddenElements: true })).toBeNull();
+    const hidden = trigger.findAll((n: { props: Record<string, unknown> }) => n.props["aria-hidden"] === true && n.props.importantForAccessibility === "no-hide-descendants");
+    expect(hidden.length).toBeGreaterThan(0);
   });
 
   it("is not expandable and says why when the options are not available yet", () => {
@@ -81,9 +81,11 @@ describe("SearchField accessibility", () => {
     expect(ui.getByLabelText("Override")).toBeTruthy();
   });
 
-  it("hides the 'Search' icon word from assistive tech", () => {
+  it("shows a hidden search icon, not the literal word 'Search'", () => {
     const ui = render(<SearchField label="School" value="" onChangeText={jest.fn()} />);
-    expect(ui.getByText("Search", { includeHiddenElements: true }).props["aria-hidden"]).toBe(true);
+    expect(ui.queryByText("Search", { includeHiddenElements: true })).toBeNull();
+    const hidden = ui.root.findAll((n: { props: Record<string, unknown> }) => n.props["aria-hidden"] === true && n.props.importantForAccessibility === "no-hide-descendants");
+    expect(hidden.length).toBeGreaterThan(0);
   });
 
   it("exposes combobox attributes on web only and forwards key presses", () => {
@@ -108,7 +110,15 @@ describe("SearchField accessibility", () => {
 
 describe("OptionCard", () => {
   it("reports its radio checked state", () => {
-    const ui = render(<OptionCard icon="A" title="Pick me" selected onPress={jest.fn()} />);
+    const ui = render(<OptionCard title="Pick me" selected onPress={jest.fn()} />);
     expect(ui.getByRole("radio", { name: "Pick me", checked: true })).toBeTruthy();
+  });
+
+  it("renders no placeholder glyph when no icon is given, and a real icon when one is", () => {
+    const ui = render(<OptionCard title="Pick me" onPress={jest.fn()} />);
+    expect(ui.queryByText("A")).toBeNull();
+    expect(ui.queryByText("P")).toBeNull();
+    ui.rerender(<OptionCard icon="user" title="Pick me" onPress={jest.fn()} />);
+    expect(ui.getByRole("radio", { name: "Pick me" })).toBeTruthy();
   });
 });

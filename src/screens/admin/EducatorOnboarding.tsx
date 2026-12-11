@@ -54,25 +54,21 @@ const SHOW_DEVELOPER_ACCESS =
 // Organisation types.
 const ORGS: {
   type: OrganizationType;
-  icon: string;
   title: string;
   subtitle: string;
 }[] = [
   {
     type: "secondary_school",
-    icon: "S",
     title: "Secondary school",
     subtitle: "Guide SS1 to SS3 students through subjects and programme choices",
   },
   {
     type: "university",
-    icon: "U",
     title: "University",
     subtitle: "Guide students using your university's programmes and requirements",
   },
   {
     type: "tutorial_centre",
-    icon: "T",
     title: "Tutorial centre / JAMB lesson provider",
     subtitle:
       "Support students preparing for JAMB and university applications",
@@ -392,7 +388,6 @@ export default function EducatorOnboarding({
           {ORGS.map((o) => (
             <OptionCard
               key={o.type}
-              icon={o.title.slice(0, 1)}
               title={o.title}
               subtitle={o.subtitle}
               selected={orgType === o.type}
