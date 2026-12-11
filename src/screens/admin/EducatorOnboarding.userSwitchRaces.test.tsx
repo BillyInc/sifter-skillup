@@ -36,6 +36,7 @@ jest.mock("@/lib/educatorProfile", () => ({ saveEducatorProfile: jest.fn() }));
 jest.mock("@/lib/accountType", () => ({ setLocalAccountType: jest.fn() }));
 jest.mock("@/lib/adminData", () => ({ adminData: {} }));
 jest.mock("@/lib/adminAudience", () => ({ adminHomeForProfile: jest.fn() }));
+jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
 jest.mock("@/components/LocalLegalNotice", () => () => null);
 jest.mock("@/components/onboarding/LiveAdmissionSearchField", () => ({ LiveAdmissionSearchField: () => null }));
 jest.mock("@/components/onboarding/primitives", () => ({
