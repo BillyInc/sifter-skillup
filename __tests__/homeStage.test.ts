@@ -155,21 +155,21 @@ describe("subjectReadiness (derived from the saved lists only)", () => {
   });
   it("SS3 and UTME need 5 O-level and 4 UTME subjects", () => {
     for (const userType of ["ss3_secondary", "jamb"] as const) {
-      expect(subjectReadiness(p({ userType, olevelSubjects: n(5), jambSubjects: n(4) })).status).toBe("ready");
-      expect(subjectReadiness(p({ userType, olevelSubjects: n(5), jambSubjects: n(3) })).status).toBe("partial");
-      expect(subjectReadiness(p({ userType, olevelSubjects: n(4), jambSubjects: n(4) })).status).toBe("partial");
-      expect(subjectReadiness(p({ userType })).status).toBe("none");
+      expect(subjectReadiness(p({ userType, ssDoor: "unsure", olevelSubjects: n(5), jambSubjects: n(4) })).status).toBe("ready");
+      expect(subjectReadiness(p({ userType, ssDoor: "unsure", olevelSubjects: n(5), jambSubjects: n(3) })).status).toBe("partial");
+      expect(subjectReadiness(p({ userType, ssDoor: "unsure", olevelSubjects: n(4), jambSubjects: n(4) })).status).toBe("partial");
+      expect(subjectReadiness(p({ userType, ssDoor: "unsure" })).status).toBe("none");
     }
   });
   it("English and Mathematics, added for everyone, are not subjects the student added", () => {
     expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics"] })).status).toBe("none");
     expect(
-      subjectReadiness(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics"], jambSubjects: ["English Language"] })).status,
+      subjectReadiness(p({ userType: "jamb", ssDoor: "unsure", olevelSubjects: ["English Language", "Mathematics"], jambSubjects: ["English Language"] })).status,
     ).toBe("none");
     expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics", "Biology"] })).status).toBe("partial");
   });
   it("reports the saved counts and the minimum", () => {
-    expect(subjectReadiness(p({ userType: "jamb", olevelSubjects: n(3), jambSubjects: n(2) }))).toEqual({
+    expect(subjectReadiness(p({ userType: "jamb", ssDoor: "unsure", olevelSubjects: n(3), jambSubjects: n(2) }))).toEqual({
       status: "partial",
       olevel: { have: 3, need: 5 },
       utme: { have: 2, need: 4 },
@@ -186,7 +186,7 @@ describe("subjectNotice copy", () => {
     expect(`${notice.title} ${notice.body}`).not.toMatch(/English|Mathematics|you chose|qualif|%|score|rank/i);
   });
   it("partial: says it is not enough to match and states the saved counts", () => {
-    const notice = subjectNotice(subjectReadiness(p({ userType: "jamb", olevelSubjects: ["a", "b", "c"], jambSubjects: ["x"] })))!;
+    const notice = subjectNotice(subjectReadiness(p({ userType: "jamb", ssDoor: "unsure", olevelSubjects: ["a", "b", "c"], jambSubjects: ["x"] })))!;
     expect(notice.title).toBe("Not enough subjects to match yet");
     expect(notice.body).toContain("3 O-level subjects (5 needed) and 1 UTME subject (4 needed)");
     expect(notice.action).toBe("Add or edit subjects");
@@ -198,22 +198,34 @@ describe("subjectNotice copy", () => {
 });
 
 describe("subjectsEditorHref", () => {
-  it("opens the existing matcher in subject mode with the saved subjects as an editable starting point", () => {
-    const href = subjectsEditorHref(p({ userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics"] }));
-    expect(href).toBe(
-      "/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=senior_secondary&class_name=ss1&stream=art&exam_type=olevel&olevel_subjects=English%20Language%2CMathematics",
-    );
-  });
-  it("uses both exams for SS3 and UTME and leaves empty lists out", () => {
-    const href = subjectsEditorHref(p({ userType: "jamb" }));
-    expect(href).toBe("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined");
+  it("opens the existing matcher in subject mode and never carries subject lists", () => {
+    const href = subjectsEditorHref(p({ userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art"] }));
+    expect(href).toBe("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=senior_secondary&class_name=ss1&stream=art&exam_type=olevel");
+    const both = subjectsEditorHref(p({ userType: "jamb", olevelSubjects: ["Biology"], jambSubjects: ["Physics"] }));
+    expect(both).toBe("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined");
+    expect(`${href}${both}`).not.toMatch(/olevel_subjects|[?&]subjects=|English|Biology|Physics/);
   });
 });
 
 describe("subjectReason does not attribute the automatically added subjects to the student", () => {
-  it("is null when only English and Mathematics are saved, and unchanged once the student chose others", () => {
+  it("lists only subjects beyond English and Mathematics, and is null when there are none", () => {
     expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics"] }))).toBeNull();
     expect(subjectReason(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics"], jambSubjects: ["English Language"] }))).toBeNull();
+    expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["English Language", "Mathematics", "Biology"] }))).toBe("Because you selected Biology");
     expect(subjectReason(p({ userType: "senior_secondary", olevelSubjects: ["Biology", "Chemistry"] }))).toBe("Because you selected Biology and Chemistry");
+    expect(subjectReason(p({ userType: "jamb", olevelSubjects: ["English Language", "Mathematics", "Biology", "Chemistry"], jambSubjects: ["English Language", "Physics"] }))).toBe(
+      "Because you selected 2 O-level and 1 UTME subjects",
+    );
+  });
+});
+
+describe("the notice only applies to students who were gated on subjects", () => {
+  it("SS3/UTME programme doors, and profiles with no door, are not applicable", () => {
+    for (const ssDoor of ["know_what", "know_where", undefined] as const) {
+      expect(subjectReadiness(p({ userType: "jamb", ssDoor })).status).toBe("not_applicable");
+      expect(subjectReadiness(p({ userType: "ss3_secondary", ssDoor, olevelSubjects: ["Biology"] })).status).toBe("not_applicable");
+    }
+    expect(subjectReadiness(p({ userType: "jamb", ssDoor: "unsure" })).status).toBe("none");
+    expect(subjectReadiness(p({ userType: "senior_secondary" })).status).toBe("none");
   });
 });

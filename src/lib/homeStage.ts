@@ -132,11 +132,12 @@ export function subjectReason(
   p: StartingPointProfile | null | undefined,
 ): string | null {
   if (!p) return null;
-  // English and Mathematics are added for everyone; a profile holding only
-  // those has not selected any subjects, so there is nothing to attribute.
-  if (subjectReadiness(p).status === "none") return null;
-  const olevel = (p.olevelSubjects ?? []).filter(Boolean);
-  const utme = (p.jambSubjects ?? []).filter(Boolean);
+  // English and Mathematics are added for everyone, so they are never
+  // attributed to the student's own selection; only subjects beyond them count.
+  const chosen = (list?: readonly string[]) =>
+    cleanList(list).filter((s) => !FIXED_SUBJECTS.has(s.toLowerCase()));
+  const olevel = chosen(p.olevelSubjects);
+  const utme = chosen(p.jambSubjects);
   if (olevel.length && utme.length) {
     return `Because you selected ${olevel.length} O-level and ${utme.length} UTME subjects`;
   }
@@ -185,6 +186,10 @@ export function subjectReadiness(p: StartingPointProfile | null | undefined): Su
   if (!p) return { status: "not_applicable" };
   const needsUtme = p.userType === "ss3_secondary" || p.userType === "jamb";
   if (p.userType !== "senior_secondary" && !needsUtme) return { status: "not_applicable" };
+  // Only students who were gated on subjects: SS1/SS2, and the SS3 / UTME
+  // "I don't know the programme yet" door. Programme-door students were never
+  // asked for subjects, so they get no reduced-guidance state.
+  if (needsUtme && p.ssDoor !== "unsure") return { status: "not_applicable" };
   const olevel = cleanList(p.olevelSubjects);
   const utme = cleanList(p.jambSubjects);
   const olevelCount: SubjectCount = { have: olevel.length, need: MIN_OLEVEL_SUBJECTS };
@@ -236,14 +241,13 @@ export function subjectNotice(readiness: SubjectReadiness): SubjectNotice | null
 }
 
 /**
- * Link to the existing subject matcher in subject mode. Saved subjects are
- * passed so the student edits them rather than starting again; the matcher
- * still needs the minimum counts before it matches anything.
+ * Link to the existing subject matcher in subject mode. It carries no subject
+ * lists: saved subjects can belong to a minor and a partial list must not be
+ * written into a URL. The matcher reads the saved profile itself (under a
+ * checked token) to seed its pickers.
  */
 export function subjectsEditorHref(p: StartingPointProfile): string {
   const needsUtme = p.userType === "ss3_secondary" || p.userType === "jamb";
-  const olevel = cleanList(p.olevelSubjects);
-  const utme = cleanList(p.jambSubjects);
   const query = [
     "mode=subjects",
     "entry=subject_match",
@@ -251,8 +255,6 @@ export function subjectsEditorHref(p: StartingPointProfile): string {
     p.ssClass ? `class_name=${encodeURIComponent(p.ssClass)}` : "",
     p.stream ? `stream=${encodeURIComponent(p.stream)}` : "",
     `exam_type=${needsUtme ? "combined" : "olevel"}`,
-    olevel.length ? `olevel_subjects=${encodeURIComponent(olevel.join(","))}` : "",
-    needsUtme && utme.length ? `subjects=${encodeURIComponent(utme.join(","))}` : "",
   ].filter(Boolean);
   return `/(tabs)/explore/admission?${query.join("&")}`;
 }

@@ -447,22 +447,43 @@ export default function AdmissionBrowseScreen() {
   // appears for someone who chose "I'll add my subjects later" and for anyone
   // else in the same state. Never shown to admins, guests or undergraduates.
   const [savedStartingPoint, setSavedStartingPoint] = useState<StartingPointProfile | null>(null);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const userId = user?.id;
   useEffect(() => {
-    if (!user || isAdminExplore || undergraduateContext) {
+    if (!userId || isAdminExplore || undergraduateContext) {
       setSavedStartingPoint(null);
       return;
     }
     let alive = true;
     (async () => {
       try {
-        const saved = await getStartingPoint(user.id);
-        if (alive) setSavedStartingPoint(saved ?? null);
-      } catch {
+        // A read under the stored token would return another account's saved
+        // subjects in a stale tab: send the checked token, or nothing.
+        const headers = await checkedWriteHeaders(userId);
+        const saved = (await getStartingPoint(userId, headers)) ?? null;
+        if (!alive) return;
+        setSavedStartingPoint(saved);
+        // Seed the subject pickers from the saved profile (never from the URL)
+        // when this screen opens in subject mode with nothing entered. A
+        // partial list only fills the pickers; it is not a match input.
+        const readiness = subjectReadiness(saved);
+        if (saved && modeRef.current === "subjects" && readiness.status !== "not_applicable") {
+          const clean = (list?: string[]) => (list ?? []).map((item) => item.trim()).filter(Boolean).join(", ");
+          setOlevelSubjectText((prev) => prev || clean(saved.olevelSubjects));
+          if (saved.userType === "ss3_secondary" || saved.userType === "jamb") {
+            setSubjectText((prev) => prev || clean(saved.jambSubjects));
+          }
+        }
+      } catch (error) {
+        // SessionChangedError (stale tab) or any failure: show nothing.
+        void error;
         if (alive) setSavedStartingPoint(null);
       }
     })();
     return () => { alive = false; };
-  }, [isAdminExplore, undergraduateContext, user]);
+  }, [isAdminExplore, undergraduateContext, userId]);
+
   // The screen keeps its mode and subject lists in state that is read from the
   // route once, so navigating to this same route with new params would not
   // change what is shown. Switch the state here and keep the URL in step.

@@ -543,10 +543,13 @@ export const CAREER_DATA_LIVE = {
 // ─── Read API ─────────────────────────────────────────────────
 export const careerData = {
   // ─── Student live pipeline ─────────────────────────────────
-  async getStartingPoint(): Promise<DataState<StartingPointProfile | null>> {
+  async getStartingPoint(
+    headers?: Record<string, string>,
+  ): Promise<DataState<StartingPointProfile | null>> {
     try {
       return await request<DataState<StartingPointProfile | null>>(
         `/api/student/starting-point`,
+        headers ? { headers } : undefined,
       );
     } catch {
       return comingSoon<StartingPointProfile | null>(

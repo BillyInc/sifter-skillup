@@ -156,7 +156,7 @@ describe("helper text contrast", () => {
 
 describe("I\u2019ll add my subjects later", () => {
   const later = { subjectsLater: true };
-  const subjectItems = (items: string[]) => items.filter(isSubjectItem);
+  const subjectItems = (items: string[]) => items.filter((i) => isSubjectItem(i));
 
   it("without the choice nothing changes", () => {
     for (const v of combos({ ssClass: [undefined, "ss1"], secondarySchoolId: [undefined, "s"], stream: [undefined, "art"], olevelSubjects: [undefined, subjects(5)] })) {
@@ -234,5 +234,22 @@ describe("I\u2019ll add my subjects later", () => {
     expect(missingSentence(["your school", "your subject stream"], { canDefer: true })).toBe("To continue, add your school and your subject stream.");
     // Without the option (e.g. an undeferrable form) the old sentence is kept.
     expect(missingSentence(["5 subjects or a programme"])).toBe("To continue, add 5 subjects or a programme.");
+  });
+
+  it("deferStream (unsure door) treats the stream as part of the deferrable subject requirement", () => {
+    const l = "or choose \u201CI\u2019ll add my subjects later\u201D";
+    const items = ["your subject stream", "5 more O-level subjects", "4 more UTME subjects"];
+    expect(missingSentence(items, { canDefer: true, deferStream: true })).toBe(
+      `To continue, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, ${l}.`,
+    );
+    expect(missingSentence(["your school", ...items], { canDefer: true, deferStream: true })).toBe(
+      `To continue, add your school. For subjects, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, ${l}.`,
+    );
+    // The SS1/SS2 form still needs its stream.
+    expect(missingSentence(["your subject stream", "5 subjects or a programme"], { canDefer: true })).toBe(
+      `To continue, add your subject stream. For subjects, add 5 subjects or a programme, ${l}.`,
+    );
+    expect(isSubjectItem("your subject stream", { deferStream: true })).toBe(true);
+    expect(isSubjectItem("your subject stream")).toBe(false);
   });
 });

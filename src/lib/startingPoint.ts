@@ -16,9 +16,12 @@ function keyFor(userId?: string | null): string {
   return userId ? `${KEY}:${userId}` : KEY;
 }
 
-export async function getStartingPoint(userId?: string | null): Promise<StartingPointProfile | null> {
+export async function getStartingPoint(
+  userId?: string | null,
+  headers?: Record<string, string>,
+): Promise<StartingPointProfile | null> {
   try {
-    const server = await careerData.getStartingPoint();
+    const server = await (headers ? careerData.getStartingPoint(headers) : careerData.getStartingPoint());
     if (server.status === "real" && server.data) {
       await AsyncStorage.setItem(keyFor(userId), JSON.stringify(server.data));
       return server.data;

@@ -32,18 +32,24 @@ export const SUBJECTS_LATER_READY_TEXT = "Everything needed is filled in. Subjec
  * A missing item that is the subject requirement (the only one a student can
  * defer). "your subject stream" is a different field and is not deferrable.
  */
-export const isSubjectItem = (item: string): boolean => /\bsubjects?\b(?! stream)/.test(item);
+export const isSubjectItem = (item: string, opts?: { deferStream?: boolean }): boolean =>
+  /\bsubjects?\b(?! stream)/.test(item) || (Boolean(opts?.deferStream) && item === "your subject stream");
 
 /**
  * Sentence for a non-empty list; empty string when nothing is missing. When a
  * subject item is listed and can be deferred, the sentence says so, so it
- * never presents the subjects as a hard requirement.
+ * never presents the subjects as a hard requirement. `deferStream` is for the
+ * SS3 / UTME unsure door, where the stream only gates the subject pickers and
+ * is therefore not asked for once the subjects are deferred.
  */
-export function missingSentence(items: string[], opts?: { canDefer?: boolean }): string {
+export function missingSentence(
+  items: string[],
+  opts?: { canDefer?: boolean; deferStream?: boolean },
+): string {
   if (!items.length) return "";
   if (!opts?.canDefer) return `To continue, add ${joinMissing(items)}.`;
-  const core = items.filter((i) => !isSubjectItem(i));
-  const subjectPart = items.filter(isSubjectItem);
+  const core = items.filter((i) => !isSubjectItem(i, opts));
+  const subjectPart = items.filter((i) => isSubjectItem(i, opts));
   if (!subjectPart.length) return `To continue, add ${joinMissing(core)}.`;
   const later = `or choose \u201C${SUBJECTS_LATER_LABEL}\u201D`;
   if (!core.length) return `To continue, add ${joinMissing(subjectPart)}, ${later}.`;
@@ -166,17 +172,20 @@ export function ContinueHelper({
   readyText = "Everything needed is filled in.",
   id = CONTINUE_HELPER_ID,
   canDefer = false,
+  deferStream = false,
 }: {
   missing: string[];
   readyText?: string;
   id?: string;
   /** The form offers "I'll add my subjects later": say so next to a missing subject item. */
   canDefer?: boolean;
+  /** The stream is only needed for the subject lists (SS3 / UTME unsure door). */
+  deferStream?: boolean;
 }) {
   const { colors } = useTheme();
   const categories = missing.map(category);
-  const key = `${categories.join("|")}|${canDefer}|${readyText}`;
-  const message = categories.length ? missingSentence(categories, { canDefer }) : readyText;
+  const key = `${categories.join("|")}|${canDefer}|${deferStream}|${readyText}`;
+  const message = categories.length ? missingSentence(categories, { canDefer, deferStream }) : readyText;
   const [announced, setAnnounced] = useState(message);
   useEffect(() => {
     setAnnounced(message);
@@ -195,7 +204,7 @@ export function ContinueHelper({
           fontWeight: "600",
         }}
       >
-        {missing.length ? missingSentence(missing, { canDefer }) : readyText}
+        {missing.length ? missingSentence(missing, { canDefer, deferStream }) : readyText}
       </Text>
       <LiveStatus message={announced} />
     </>

@@ -6,7 +6,7 @@
  * know_what -> programme only
  * unsure -> strongest subjects -> eligible programmes once data is live
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
@@ -73,8 +73,14 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
   const isSs3Student = value.userType === "ss3_secondary";
   const isJambCandidate = value.userType === "jamb";
   const [showSubjectCheck, setShowSubjectCheck] = useState(door === "unsure");
+  const previousDoor = useRef(door);
   useEffect(() => {
-    setShowSubjectCheck(door === "unsure");
+    // The optional subject check stays as the student left it when moving
+    // between the two programme doors; the unsure door always shows it, and
+    // leaving that door hides it.
+    if (door === "unsure") setShowSubjectCheck(true);
+    else if (previousDoor.current === "unsure" || previousDoor.current === undefined) setShowSubjectCheck(false);
+    previousDoor.current = door;
   }, [door]);
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
@@ -172,10 +178,13 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
             onPress={() =>
               onChange({
                 ssDoor: d.value,
-                jambSubjects: [],
-                // A different door must not keep O-level subjects entered under
-                // the previous one (they would be saved without being seen).
-                ...(d.value !== door ? { olevelSubjects: [], olevelGrades: undefined } : {}),
+                // Subjects entered on the "I don't know the programme yet" door
+                // are hidden once the student leaves it, so they must not stay
+                // behind and be saved unseen. Moving between the two programme
+                // doors keeps anything typed in the optional subject check.
+                ...(door === "unsure" && d.value !== "unsure"
+                  ? { olevelSubjects: [], olevelGrades: undefined, jambSubjects: [] }
+                  : {}),
                 intendedProgramme: undefined,
                 intendedJambProgrammeId: undefined,
                 preferredSchool: undefined,
@@ -347,6 +356,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
         <ContinueHelper
           missing={missing}
           canDefer={subjectsShort && !deferred}
+          deferStream
           readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
         />
         {subjectsShort ? (

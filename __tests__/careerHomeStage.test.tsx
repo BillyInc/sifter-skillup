@@ -216,19 +216,20 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(screen.queryByText(/Because you selected/)).toBeNull();
     });
 
-    it("a partial list is not enough to match and is passed to the matcher only to be edited", async () => {
-      mockStarting = { userType: "jamb", olevelSubjects: ["English Language", "Mathematics", "Biology"], jambSubjects: ["Use of English"] };
+    it("a partial list is not enough to match; the matcher is opened without the lists in the URL", async () => {
+      mockStarting = { userType: "jamb", ssDoor: "unsure", olevelSubjects: ["English Language", "Mathematics", "Biology"], jambSubjects: ["Use of English"] };
       renderHome();
       await screen.findByTestId("stage-home");
       expect(screen.getByText("Not enough subjects to match yet")).toBeTruthy();
       expect(screen.getByText(/3 O-level subjects \(5 needed\) and 1 UTME subject \(4 needed\)/)).toBeTruthy();
       fireEvent.press(screen.getByTestId("home-subject-notice-action"));
-      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined&olevel_subjects=English%20Language%2CMathematics%2CBiology&subjects=Use%20of%20English"));
+      expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined");
     });
 
     it("enough subjects hide the notice and keep a plain Add or edit subjects entry", async () => {
       mockStarting = {
         userType: "ss3_secondary",
+        ssDoor: "unsure",
         olevelSubjects: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics"],
         jambSubjects: ["Use of English", "Biology", "Chemistry", "Physics"],
       };
@@ -246,6 +247,22 @@ describe("CareerHomeScreen stage-aware Home", () => {
       await screen.findByTestId("home-programme");
       expect(screen.queryByTestId("home-subject-notice")).toBeNull();
       expect(screen.queryByTestId("home-edit-subjects")).toBeNull();
+    });
+
+    it("students who chose a programme door were never asked for subjects: no notice and no edit link", async () => {
+      mockStarting = { userType: "jamb", ssDoor: "know_what", intendedJambProgrammeId: "J1", intendedProgramme: "Law" };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.queryByTestId("home-subject-notice")).toBeNull();
+      expect(screen.queryByText("No subjects added yet")).toBeNull();
+      expect(screen.queryByTestId("home-edit-subjects")).toBeNull();
+    });
+
+    it("the Home reason lists only subjects beyond the automatic ones", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1", olevelSubjects: ["English Language", "Mathematics", "Biology"] };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.getByText("Because you selected Biology")).toBeTruthy();
     });
   });
 });

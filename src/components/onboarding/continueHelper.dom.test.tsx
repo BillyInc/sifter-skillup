@@ -257,7 +257,7 @@ describe("I\u2019ll add my subjects later (DOM)", () => {
     const form = (value: object) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", ssDoor: "unsure", ...value } as never} onChange={noop} onContinue={onContinue} />;
     const m = mount(form({}));
     expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe(
-      "To continue, add your subject stream. For subjects, add 5 more O-level subjects and 4 more UTME subjects, or choose \u201CI\u2019ll add my subjects later\u201D.",
+      "To continue, add your subject stream, 5 more O-level subjects and 4 more UTME subjects, or choose \u201CI\u2019ll add my subjects later\u201D.",
     );
     click(laterToggle(m.container)!);
     expect(q(m.container, `#${CONTINUE_HELPER_ID}`)!.textContent).toBe("Everything needed is filled in. Subjects can be added later.");
@@ -290,18 +290,41 @@ describe("I\u2019ll add my subjects later (DOM)", () => {
     m.unmount();
   });
 
-  it("changing the door clears O-level subjects and grades; pressing the same door again does not", () => {
+  it("leaving the unsure door clears its subjects and grades; same-door press and entering it do not", () => {
     const onChange = jest.fn();
-    const value = { userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", ssDoor: "unsure", stream: "science", olevelSubjects: ["English Language", "Mathematics", "Biology"], olevelGrades: { Biology: "B3" }, jambSubjects: ["x"] } as never;
-    const m = mount(<JambSetupForm value={value} onChange={onChange} onContinue={noop} />);
-    const door = (title: string) => qa(m.container, '[role="radio"], [role="button"]').find((el) => el.textContent?.includes(title))!;
-    click(door("I know the programme, not the university"));
+    const base = { userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", olevelSubjects: ["English Language", "Mathematics", "Biology"], olevelGrades: { Biology: "B3" }, jambSubjects: ["x"] };
+    const door = (m: ReturnType<typeof mount>, title: string) => qa(m.container, '[role="radio"], [role="button"]').find((el) => el.textContent?.includes(title))!;
+    const m = mount(<JambSetupForm value={{ ...base, ssDoor: "unsure" } as never} onChange={onChange} onContinue={noop} />);
+    click(door(m, "I know the programme, not the university"));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ ssDoor: "know_what", jambSubjects: [], olevelSubjects: [], olevelGrades: undefined }));
-    click(door("I don\u2019t know the programme yet"));
-    expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ ssDoor: "know_what" }));
     onChange.mockClear();
-    click(door("I don\u2019t know the programme yet")); // already selected
+    click(door(m, "I don\u2019t know the programme yet")); // already selected
     expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
+    m.rerender(<JambSetupForm value={{ ...base, ssDoor: "know_what" } as never} onChange={onChange} onContinue={noop} />);
+    onChange.mockClear();
+    click(door(m, "I know the programme and the university")); // between the programme doors
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelGrades");
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
+    onChange.mockClear();
+    click(door(m, "I don\u2019t know the programme yet")); // entering unsure: its pickers are visible
+    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    m.unmount();
+  });
+
+  it("the optional subject check stays open when moving between the two programme doors, and closes on leaving the unsure door", () => {
+    const form = (ssDoor: string) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", ssDoor } as never} onChange={noop} onContinue={noop} />;
+    const hasSubjectCheck = (m: ReturnType<typeof mount>) => /Hide optional subject check/.test(m.container.textContent ?? "");
+    const m = mount(form("know_what"));
+    expect(hasSubjectCheck(m)).toBe(false);
+    click(qa(m.container, "div").find((el) => el.textContent === "Check my subjects against this programme")!);
+    expect(hasSubjectCheck(m)).toBe(true);
+    m.rerender(form("know_where"));
+    expect(hasSubjectCheck(m)).toBe(true);
+    m.rerender(form("unsure"));
+    m.rerender(form("know_what"));
+    expect(hasSubjectCheck(m)).toBe(false);
     m.unmount();
   });
 });
