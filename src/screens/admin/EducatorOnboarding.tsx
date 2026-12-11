@@ -22,7 +22,7 @@ import { setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
-import { clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
 import type {
   AccountType,
   OrganizationType,
@@ -350,7 +350,12 @@ export default function EducatorOnboarding({
 
     try {
       // The backend must create a real workspace; coming_soon is treated as failure.
-      const verification = await adminData.submitVerification(profile);
+      // Checked against THIS form's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing.
+      const verifyHeaders = await checkedWriteHeaders(user?.id);
+      const verification = verifyHeaders
+        ? await adminData.submitVerification(profile, verifyHeaders)
+        : await adminData.submitVerification(profile);
       if (verification.status !== "real" || !verification.data) {
         throw new Error(
           verification.meta?.notice ??
@@ -361,14 +366,20 @@ export default function EducatorOnboarding({
       // avoid accidentally selecting another active membership for this owner.
       profile.organizationId = verification.data.id;
       profile.organizationType = verification.data.type as OrganizationType;
-      await API.completeOnboarding({ account_type: accountType });
+      const completeHeaders = await checkedWriteHeaders(user?.id);
+      if (completeHeaders) await API.completeOnboarding({ account_type: accountType }, completeHeaders);
+      else await API.completeOnboarding({ account_type: accountType });
       await refreshUser();
       await saveEducatorProfile(profile, user?.id);
       await setLocalAccountType(accountType, user?.id);
       await clearOnboardingDraft(user?.id);
       router.replace(adminHomeForProfile(profile) as any);
     } catch (e) {
-      setFinishError((e as Error)?.message ?? "Could not finish admin onboarding.");
+      setFinishError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Could not finish admin onboarding."),
+      );
     } finally {
       setFinishing(false);
     }

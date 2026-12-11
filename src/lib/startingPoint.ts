@@ -37,9 +37,10 @@ export async function getStartingPoint(userId?: string | null): Promise<Starting
 export async function saveStartingPoint(
   profile: StartingPointProfile,
   userId?: string | null,
+  headers?: Record<string, string>,
 ): Promise<void> {
   try {
-    await careerData.saveStartingPoint(profile);
+    await (headers ? careerData.saveStartingPoint(profile, headers) : careerData.saveStartingPoint(profile));
   } catch {
     // Local persistence below is the offline fallback.
   }

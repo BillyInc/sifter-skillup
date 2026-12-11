@@ -419,9 +419,13 @@ export const API = {
     request<void>('/api/game/last-position', { method: 'DELETE' }),
 
   // Onboarding
-  completeOnboarding: (data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' }) =>
+  completeOnboarding: (
+    data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' },
+    headers?: Record<string, string>,
+  ) =>
     request<UserProfile>('/api/users/onboarding-complete', {
       method: 'POST', body: JSON.stringify(data),
+      ...(headers ? { headers } : {}),
     }),
 
   // Interview Mode

@@ -557,6 +557,7 @@ export const careerData = {
 
   async saveStartingPoint(
     profile: StartingPointProfile,
+    headers?: Record<string, string>,
   ): Promise<DataState<StartingPointProfile>> {
     try {
       // Grades live only in the versioned grade-set store, never in the
@@ -564,7 +565,7 @@ export const careerData = {
       const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
       return await request<DataState<StartingPointProfile>>(
         `/api/student/starting-point`,
-        { method: "POST", body: JSON.stringify(rest) },
+        { method: "POST", body: JSON.stringify(rest), ...(headers ? { headers } : {}) },
       );
     } catch {
       return comingSoon<StartingPointProfile>(
@@ -585,11 +586,13 @@ export const careerData = {
   async saveSubjectGrades(
     examBody: "waec" | "neco" | "other",
     grades: Record<string, string>,
+    headers?: Record<string, string>,
   ): Promise<DataState<SubjectGradesView>> {
     try {
       return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`, {
         method: "POST",
         body: JSON.stringify({ exam_body: examBody, grades }),
+        ...(headers ? { headers } : {}),
       });
     } catch {
       return comingSoon<SubjectGradesView>("Could not save your grades. Please try again.");

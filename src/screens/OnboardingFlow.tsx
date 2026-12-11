@@ -22,6 +22,9 @@ import { saveStartingPoint } from "@/lib/startingPoint";
 import { careerData } from "@/lib/careerData";
 import { pruneGrades } from "@/lib/olevelGrades";
 import {
+  FINISH_ERROR_SESSION_CHANGED,
+  SessionChangedError,
+  checkedWriteHeaders,
   clearOnboardingDraft,
   discardPendingOnboardingDraft,
   flushOnboardingDraft,
@@ -241,6 +244,9 @@ export const FINISH_ERROR_SESSION =
 // device), which is not the same as an ended session.
 export const FINISH_ERROR_FORBIDDEN =
   "Your details were not saved because this account or device isn't permitted to complete this step right now. Please try again in a moment.";
+// Another tab signed in as a different account, so this form's user no longer
+// matches the stored session. Nothing was sent; the answers are still here.
+export { FINISH_ERROR_SESSION_CHANGED };
 // The account was completed but opening the next screen failed.
 export const FINISH_ERROR_NAVIGATION =
   "Your details were saved, but we couldn't open the next screen. Try again.";
@@ -249,6 +255,7 @@ export const FINISH_ERROR_NAVIGATION =
 export const REFRESH_USER_TIMEOUT_MS = 6000;
 
 export function finishErrorMessage(error: unknown): string {
+  if (error instanceof SessionChangedError) return FINISH_ERROR_SESSION_CHANGED;
   if (error instanceof ApiError) {
     if (error.status === 401) return FINISH_ERROR_SESSION;
     if (error.status === 403) return FINISH_ERROR_FORBIDDEN;
@@ -440,7 +447,10 @@ export default function OnboardingFlow({
       completedAt: completedAtRef.current,
     };
     try {
-      await saveStartingPoint(full, user?.id);
+      // Every write below is checked against THIS form's user and sent with
+      // exactly the token that was checked: a stale tab whose stored token now
+      // belongs to someone else sends nothing (SessionChangedError).
+      await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
       // Optional self-reported O-level grades go to the versioned grade store
       // (a new version; earlier versions are kept). Best effort: never blocks.
       const gradeSubjects = full.olevelSubjects ?? [];
@@ -449,12 +459,18 @@ export default function OnboardingFlow({
         (full.userType === "jamb" || full.userType === "ss3_secondary") &&
         Object.keys(grades).length
       ) {
-        careerData.saveSubjectGrades(full.olevelExamBody ?? "waec", grades).catch(() => {});
+        const gradeHeaders = await checkedWriteHeaders(user?.id);
+        const saved = gradeHeaders
+          ? careerData.saveSubjectGrades(full.olevelExamBody ?? "waec", grades, gradeHeaders)
+          : careerData.saveSubjectGrades(full.olevelExamBody ?? "waec", grades);
+        saved.catch(() => {});
       }
       // Initial guidance setup is complete once this form is saved. The
       // programme/university decision may continue in Discovery and must not
       // keep the account trapped behind the onboarding guard.
-      await API.completeOnboarding({ account_type: "student" });
+      const completeHeaders = await checkedWriteHeaders(user?.id);
+      if (completeHeaders) await API.completeOnboarding({ account_type: "student" }, completeHeaders);
+      else await API.completeOnboarding({ account_type: "student" });
     } catch (error) {
       // Not saved: stay on the final step with the form and draft untouched
       // and let the user retry. Navigation happens only on success.
