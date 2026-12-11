@@ -124,4 +124,34 @@ describe("educator stage draft with a slow draft GET", () => {
     await flush();
     expect(puts()).toHaveLength(settled);
   });
+
+  it("slow GET with an educator draft held only on the server: Continue during the GET keeps the restored values, one write, no overwrite", async () => {
+    // A real 3 s GET: the educator form is already open and untouched when it lands.
+    mockServer.get = new Promise((r) =>
+      setTimeout(
+        () =>
+          r({
+            mode: "educator", choice: "educator", step: 2, updatedAt: "2026-01-01T00:00:00.000Z",
+            educatorProfile: { organizationType: "university", organizationName: "Server Uni", accessGranted: false },
+          }),
+        3000,
+      ),
+    );
+    render(<AccountTypeGate />);
+    await flush();
+    fireEvent.press(screen.getByText("Select your user type"));
+    fireEvent.press(screen.getAllByText("Educator / Institution").slice(-1)[0]);
+    fireEvent.press(screen.getByText("Continue"));
+    await flush();
+    expect(mockStore.get(KEY)).toBeUndefined(); // nothing written while the GET is pending
+    expect(puts()).toHaveLength(0);
+
+    await act(async () => { await new Promise((r) => setTimeout(r, 3100)); });
+    await flush();
+    await flush();
+    expect(saved().step).toBe(2);
+    expect(saved().educatorProfile.organizationName).toBe("Server Uni");
+    expect(puts()).toHaveLength(1); // exactly one write
+    expect(JSON.parse(puts()[0][1].body).educatorProfile.organizationName).toBe("Server Uni");
+  });
 });
