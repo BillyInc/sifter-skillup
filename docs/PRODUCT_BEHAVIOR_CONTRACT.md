@@ -716,10 +716,9 @@ screen-specific values:
   appear; implemented/partial; Figma `76:2` covers gate/picker but not all
   state variants.
 
-#### `OnboardingFlow`, `OnboardingScreen`, and `SeniorSecondaryExploreSetupForm`
+#### `OnboardingFlow` and `SeniorSecondaryExploreSetupForm`
 
 - Route/evidence: `app/(auth)/onboarding.tsx:1`; `src/screens/OnboardingFlow.tsx:88`;
-  `src/screens/OnboardingScreen.tsx:179`;
   `src/components/onboarding/SeniorSecondaryExploreSetupForm.tsx`.
 - Persona/entry/purpose: SS1, SS2, or SS3 student completes class-specific
   school, stream, subjects, intent, and programme guidance setup.
@@ -1758,16 +1757,13 @@ can change what the user sees or does is specified before Figma implementation.
 - Acceptance/status/Figma: commerce remains outside core career journey;
   implemented/state-gated; Figma missing.
 
-#### `OnboardingScreen`, `NotificationSettingsScreen`, and helper-only screen exports
+#### `NotificationSettingsScreen` and helper-only screen exports
 
-- Route/evidence: `src/screens/OnboardingScreen.tsx:179`,
-  `NotificationSettingsScreen.tsx:40`; `src/screens/auth/authShared.tsx:41-325`,
+- Route/evidence: `NotificationSettingsScreen.tsx:40`; `src/screens/auth/authShared.tsx:41-325`,
   `src/screens/admin/StatCard.tsx:33`, `AdminExploreIntro.tsx:14`.
-- Persona/entry/purpose: `OnboardingScreen` is a legacy/intro wrapper if reached;
-  notification screen manages preferences; `authShared`, `StatCard`, and
+- Persona/entry/purpose: notification screen manages preferences; `authShared`, `StatCard`, and
   `AdminExploreIntro` are reusable/helper exports rather than standalone routes.
-- UI/components/actions/states/data: OnboardingScreen must route to the current
-  account gate rather than create a second onboarding path; notifications use
+- UI/components/actions/states/data: notifications use
   toggle pending/success/error; helper exports inherit their consumer contracts.
 - Persistence/permissions/feedback: notification preferences require auth and
   backend confirmation; helper components have no independent persistence.
