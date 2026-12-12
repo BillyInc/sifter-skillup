@@ -152,13 +152,18 @@ function makeLocalDraft(
 export function StudentProvisioningScreen({
   initialMode = "school",
   initialTab = "add",
+  onTabChange,
 }: {
   initialMode?: "school" | "jamb";
   initialTab?: Tab;
+  /** Lets a route mirror the visible tab into its URL. */
+  onTabChange?: (tab: Tab) => void;
 }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>(initialTab);
+  // Follow the route when it changes (link, Back/Forward, edited URL).
+  useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [organizationType, setOrganizationType] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<string | undefined>();
   const [organizationContextReady, setOrganizationContextReady] = useState(false);
@@ -200,7 +205,7 @@ export function StudentProvisioningScreen({
           {(["add", "roster"] as Tab[]).map((t) => (
             <TouchableOpacity
               key={t}
-              onPress={() => setTab(t)}
+              onPress={() => { setTab(t); onTabChange?.(t); }}
               style={[
                 styles.tab,
                 tab === t && { borderBottomColor: colors.text, borderBottomWidth: 2 },
