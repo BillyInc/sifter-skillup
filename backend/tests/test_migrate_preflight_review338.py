@@ -312,3 +312,35 @@ def test_the_real_postgres_helper_drops_libpq_variables(monkeypatch):
     monkeypatch.setenv("PGSERVICE", "prod")
     env = real._libpq_free_env()
     assert not any(k.startswith("PG") for k in env)
+
+
+# ------------------------------------------------------------ report hashing is memoised
+
+
+def test_report_hashing_of_a_large_seed_is_memoised_but_not_when_it_changes(
+    tmp_path, monkeypatch
+):
+    big = tmp_path / "seed_big.sql"
+    big.write_text("-- " + "x" * (pf._HASH_CACHE_MIN_BYTES + 10) + "\n")
+    calls = []
+    real = pf.sqlio.sha256_file
+
+    def counting(path):
+        calls.append(path)
+        return real(path)
+
+    monkeypatch.setattr(pf.sqlio, "sha256_file", counting)
+    pf._HASH_CACHE.clear()
+    first = pf._report_sha256_file(big)
+    assert pf._report_sha256_file(big) == first and len(calls) == 1
+    big.write_text(big.read_text() + "-- edited\n")  # size changes: new key, re-hashed
+    assert pf._report_sha256_file(big) != first and len(calls) == 2
+
+
+def test_report_hashing_of_a_small_file_is_never_cached(tmp_path, monkeypatch):
+    small = tmp_path / "m.sql"
+    small.write_text("select 1;\n")
+    pf._HASH_CACHE.clear()
+    first = pf._report_sha256_file(small)
+    small.write_text("select 2;\n")  # same size and possibly the same mtime
+    assert pf._report_sha256_file(small) != first and not pf._HASH_CACHE

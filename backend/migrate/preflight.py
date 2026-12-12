@@ -1304,6 +1304,24 @@ def render(document: Mapping[str, Any]) -> Report:
     )
 
 
+_HASH_CACHE: dict[tuple[str, int, int], str] = {}
+# Below this size a hash is cheap and an edit that keeps size and mtime is plausible in a
+# test, so only the large seed transports are memoised.
+_HASH_CACHE_MIN_BYTES = 1 << 20
+
+
+def _report_sha256_file(path: Path) -> str:
+    """``sqlio.sha256_file`` memoised per process for large files, keyed on path, size
+    and mtime. Report building only: the ledger write path always re-hashes the file."""
+    st = path.stat()
+    if st.st_size < _HASH_CACHE_MIN_BYTES:
+        return sqlio.sha256_file(path)
+    key = (str(path.resolve()), st.st_size, st.st_mtime_ns)
+    if key not in _HASH_CACHE:
+        _HASH_CACHE[key] = sqlio.sha256_file(path)
+    return _HASH_CACHE[key]
+
+
 def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
     """Ledger checksum per entry id (and per ``[[unordered]]`` path), ``None`` if unreadable.
 
@@ -1317,7 +1335,9 @@ def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
     out: dict[str, str | None] = {}
     for entry in entries:
         try:
-            out.setdefault(entry.id, mf.entry_checksum(entry, root))
+            out.setdefault(
+                entry.id, mf.entry_checksum(entry, root, hasher=_report_sha256_file)
+            )
         except (
             OSError,
             EOFError,
