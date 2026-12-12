@@ -70,6 +70,23 @@ export function usePathname() {
   return path;
 }
 
+/**
+ * Query string -> params, keeping the FIRST value of a repeated key (as native
+ * and parseStudentsRouteParams do). Own-property checks and definitions are
+ * deliberate: `key in params` is true for inherited names, so a query key such
+ * as `constructor` or `__proto__` was dropped, and a plain assignment to
+ * `__proto__` would set the prototype instead of creating a parameter.
+ */
+export function firstValueParams(search: string): Record<string, string> {
+  const params: Record<string, string> = {};
+  new URLSearchParams(search).forEach((value, key) => {
+    if (!Object.prototype.hasOwnProperty.call(params, key)) {
+      Object.defineProperty(params, key, { value, writable: true, enumerable: true, configurable: true });
+    }
+  });
+  return params;
+}
+
 export function useLocalSearchParams<T extends Record<string, string | string[] | undefined> = Record<string, string | string[] | undefined>>() {
   const [location, setLocation] = useState(currentLocation);
   useEffect(() => {
@@ -78,11 +95,7 @@ export function useLocalSearchParams<T extends Record<string, string | string[] 
     return () => window.removeEventListener("popstate", update);
   }, []);
   return useMemo(() => {
-    // A repeated key keeps its FIRST value, as on native and in parseStudentsRouteParams.
-    const params: Record<string, string> = {};
-    new URLSearchParams(location.split("?")[1] ?? "").forEach((value, key) => {
-      if (!(key in params)) params[key] = value;
-    });
+    const params = firstValueParams(location.split("?")[1] ?? "");
     const pathname = location.split("?")[0];
     const segments = pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment));
     const setPathParam = (key: string, marker: string) => {

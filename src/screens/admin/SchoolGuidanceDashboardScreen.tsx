@@ -41,7 +41,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
@@ -127,11 +127,9 @@ export function SchoolGuidanceDashboardScreen() {
 
   const providerOnly = Boolean(profile?.providerSessionOnly);
   const learnerNoun = providerOnly ? "Sessions" : "Students";
-  // NOT "General dashboard". An advisory organisation's home is Explore (see
-  // adminHomeForProfile) — this is one view among several, and calling it a
-  // general dashboard is what made it read as a second, worse copy of the
-  // catalogue. It is the cohort: who your students are, in aggregate.
-  const title = providerOnly ? "Guidance sessions" : "Cohort";
+  // The heading is the Home nav label so the row and the page agree; the cohort
+  // content below (who your students are, in aggregate) says what the page is.
+  const title = ADMIN_NAV_LABELS.home;
   const orgName =
     (summary.status === "real" ? summary.data?.institutionName : null) ||
     profile?.organizationName ||

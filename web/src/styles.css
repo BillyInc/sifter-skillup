@@ -180,3 +180,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .web-admin-shell [role="button"][aria-pressed="true"] { border-color: Highlight !important; }
 }
 /* === end admin selected state and focus === */
+
+/* The drawer exists only while the sidebar is hidden (<= 900px); never expose both navs. */
+@media (min-width: 901px) { .web-admin-drawer-layer { display: none; } }

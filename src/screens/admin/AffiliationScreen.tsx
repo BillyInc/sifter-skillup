@@ -26,6 +26,7 @@ import { adminData } from "@/lib/adminData";
 import type { DataState } from "../../types/career";
 import type { AffiliationStats, Organization } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const PRIVACY_POINTS = [
   {
@@ -98,7 +99,7 @@ export function AffiliationScreen() {
   };
 
   return (
-    <AdminShell title="Referrals" eyebrow="School code and referrals">
+    <AdminShell title={ADMIN_NAV_LABELS.referrals} eyebrow="School code and referrals">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

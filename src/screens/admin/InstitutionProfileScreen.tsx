@@ -37,6 +37,7 @@ import { ComingSoonPanel } from "./ComingSoonPanel";
 import { SectionLabel } from "@/components/careerIntelligence";
 import { DeleteAccountSection } from "@/components/admin/DeleteAccountSection";
 import { institutionTypeLabel } from "@/lib/adminAudience";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const ROLE_OPTIONS: { value: OrgRole; label: string; body: string }[] = [
   {
@@ -131,7 +132,7 @@ export function InstitutionProfileScreen() {
   };
 
   return (
-    <AdminShell title="Profile + team" eyebrow="Organisation workspace">
+    <AdminShell title={ADMIN_NAV_LABELS.profileTeam} eyebrow="Organisation workspace">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.surface.base }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

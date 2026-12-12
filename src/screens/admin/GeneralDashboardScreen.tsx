@@ -42,7 +42,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { comingSoon, type DataState } from "../../types/career";
@@ -181,7 +181,7 @@ export function GeneralDashboardScreen() {
 
   return (
     <AdminShell
-      title="General dashboard"
+      title={ADMIN_NAV_LABELS.home}
       eyebrow={orgName}
     >
       <ScrollView

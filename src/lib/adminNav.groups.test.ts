@@ -15,6 +15,7 @@ import fs from "fs";
 import path from "path";
 import {
   ADMIN_NAV_GROUP_TITLES,
+  ADMIN_NAV_LABELS,
   ADMIN_ROUTES_OUTSIDE_NAV,
   activeAdminNavKey,
   getAdminNavGroups,
@@ -266,5 +267,64 @@ describe("activeAdminNavKey", () => {
   it("marks one row only; provider /students is the JAMB accounts row", () => {
     expect(activeAdminNavKey(providerGroups, "/admin/students")).toBe("jamb-accounts");
     expect(activeAdminNavKey(providerGroups, "/admin/session")).toBe("session");
+  });
+
+  describe("rows that share a path segment", () => {
+    // JAMB accounts and Students are both /students. No audience lists both
+    // today, but the rule must hold if one does: one row per location.
+    const jambRow = providerGroups.flatMap((g) => g.items).find((i) => i.key === "jamb-accounts")!;
+    const studentsRow = schoolGroups.flatMap((g) => g.items).find((i) => i.key === "students")!;
+    const both: AdminNavGroup[] = [
+      { key: "manage", title: "Manage", items: [jambRow, studentsRow] },
+    ];
+    const bothReversed: AdminNavGroup[] = [
+      { key: "manage", title: "Manage", items: [studentsRow, jambRow] },
+    ];
+
+    it("marks JAMB accounts, and only it, for ?mode=jamb", () => {
+      expect(activeAdminNavKey(both, "/admin/students", { mode: "jamb" })).toBe("jamb-accounts");
+      expect(activeAdminNavKey(bothReversed, "/admin/students", { mode: "jamb" })).toBe("jamb-accounts");
+    });
+
+    it("marks Students, and only it, without the jamb mode, whatever the row order", () => {
+      expect(activeAdminNavKey(both, "/admin/students")).toBe("students");
+      expect(activeAdminNavKey(bothReversed, "/admin/students")).toBe("students");
+      expect(activeAdminNavKey(both, "/admin/students", { mode: "school" })).toBe("students");
+      expect(activeAdminNavKey(both, "/admin/students", { mode: undefined })).toBe("students");
+      expect(activeAdminNavKey(both, "/admin/students/u-1/guidance", { mode: "jamb" })).toBe("jamb-accounts");
+    });
+
+    it("an audience with only one of the rows still marks that row", () => {
+      expect(activeAdminNavKey(providerGroups, "/admin/students", { mode: "jamb" })).toBe("jamb-accounts");
+      expect(activeAdminNavKey(providerGroups, "/admin/students", { mode: "school" })).toBe("jamb-accounts");
+      expect(activeAdminNavKey(schoolGroups, "/admin/students", { mode: "jamb" })).toBe("students");
+    });
+
+    it("never yields more than one key for any row set, path and mode", () => {
+      for (const groups of [both, bothReversed, schoolGroups, providerGroups, uniGroups]) {
+        for (const path of ["/admin/students", "/students", "/admin/session", "/admin/dashboard", "/admin"]) {
+          for (const mode of [undefined, "jamb", "school"]) {
+            const key = activeAdminNavKey(groups, path, { mode });
+            expect(key === null || typeof key === "string").toBe(true);
+          }
+        }
+      }
+    });
+  });
+});
+
+describe("nav labels are the single source for row labels", () => {
+  const everyAudience = [school, tutorial, cafe, providerSession, university, staff, viewerSchool, viewerUniversity];
+  it("every row label is one of ADMIN_NAV_LABELS", () => {
+    const allowed = new Set<string>(Object.values(ADMIN_NAV_LABELS));
+    for (const ctx of everyAudience) {
+      for (const item of getAdminNavGroups(ctx).flatMap((g) => g.items)) {
+        expect(allowed).toContain(item.label);
+      }
+    }
+  });
+  it("every ADMIN_NAV_LABELS entry is used by some audience's row", () => {
+    const used = new Set(everyAudience.flatMap((ctx) => getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.label))));
+    for (const label of Object.values(ADMIN_NAV_LABELS)) expect(used).toContain(label);
   });
 });

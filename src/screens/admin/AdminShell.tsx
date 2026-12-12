@@ -59,6 +59,30 @@ import { AdminWebNav } from "./AdminWebNav";
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
 
+/**
+ * The web admin shell swaps the sidebar for a drawer at this width. It mirrors
+ * the stylesheet's `@media (max-width: 900px)` exactly, so the drawer is
+ * mounted only while the sidebar is hidden. Without matchMedia (tests, SSR) the
+ * viewport counts as narrow, which is the previous behaviour.
+ */
+const NARROW_QUERY = "(max-width: 900px)";
+function useNarrowViewport(): boolean {
+  const read = () =>
+    typeof window === "undefined" || typeof window.matchMedia !== "function"
+      ? true
+      : window.matchMedia(NARROW_QUERY).matches;
+  const [narrow, setNarrow] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(NARROW_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return narrow;
+}
+
 function adminResumeLabel(path: string) {
   if (path.includes("/students/")) return "Student guidance";
   if (path === "/students" || path.endsWith("/students")) return "Student account creation and roster";
@@ -178,7 +202,7 @@ export function AdminShell({
   // is a nested stack (/explore/domain/D001) and a student's guidance page ends
   // in /guidance. A page that is no row's destination (a child step such as the
   // expert dossier) marks no row current rather than a wrong one.
-  const activeKey = activeAdminNavKey(navGroups, pathname);
+  const activeKey = activeAdminNavKey(navGroups, pathname, { mode: readParam(searchParams?.mode) });
   // Home means the audience's home route ITSELF, not anything pushed on top of
   // it (and not Explore, which advisory audiences open from Guidance).
   // A focused-guidance session on the home path (?guided=1) still needs its
@@ -452,7 +476,23 @@ function WebAdminShell({
 }) {
   const workspaceName = profile?.organizationName || adminAudienceLabel(audience);
   const drawerRef = useRef<HTMLElement | null>(null);
-  const drawerActive = drawerOpen && !focusedGuidance;
+  const narrow = useNarrowViewport();
+  const drawerActive = drawerOpen && narrow && !focusedGuidance;
+  // The drawer state survives a resize. Widening past the breakpoint shows the
+  // sidebar, so close the drawer: only one navigation landmark is ever exposed.
+  useEffect(() => {
+    if (drawerOpen && !narrow) onDrawerClose();
+  }, [drawerOpen, narrow, onDrawerClose]);
+  // The page's heading is the document title, so a tab, history entry or screen
+  // reader announcement names the page the same way the nav row and h1 do.
+  const heading = focusedGuidance ? "Guidance workspace" : title;
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${heading} | Sifter LevelUp`;
+    return () => {
+      document.title = previous;
+    };
+  }, [heading]);
   // Escape closes the mobile drawer, Tab stays inside it, and focus returns to
   // the menu button that opened it.
   useEscapeToClose(drawerActive, onDrawerClose, () => drawerRef.current);
@@ -472,9 +512,9 @@ function WebAdminShell({
           style={{ width: 214, height: 56, flexShrink: 0 }}
         />
         <span className="web-admin-brand-context"><small>{workspaceName}</small></span>
-        {drawerOpen ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
+        {idPrefix === "drawer" ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
       </div>
-      <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} />
+      <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label={idPrefix === "drawer" ? "Administrator navigation menu" : "Administrator navigation"} />
       {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
@@ -485,8 +525,8 @@ function WebAdminShell({
   return (
     <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`}>
       {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
-      {!focusedGuidance ? <aside className="web-admin-sidebar">{renderNav("sidebar")}</aside> : null}
-      {drawerOpen && !focusedGuidance ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
+      {!focusedGuidance ? <aside className="web-admin-sidebar" aria-label="Administrator sidebar">{renderNav("sidebar")}</aside> : null}
+      {drawerActive ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
       <section className="web-admin-main">
         <header className="web-admin-header">
           <button className="web-admin-menu" onClick={onDrawerOpen} aria-label="Open navigation"><GlyphIcon glyph="☰" size={20} color="currentColor" /></button>
@@ -494,7 +534,7 @@ function WebAdminShell({
           <div className="web-admin-heading">
             {focusedGuidance ? <><span className="web-admin-guidance-brand-full"><Image source={{ uri: "/brand/levelup-lockup-light.png" }} accessibilityLabel="LevelUp" accessible resizeMode="contain" style={{ width: 132, height: 35, flexShrink: 0 }} /></span><span className="web-admin-guidance-brand-compact"><Image source={{ uri: "/brand/levelup-icon-light.png" }} accessibilityLabel="LevelUp icon" accessible resizeMode="contain" style={{ width: 34, height: 34, flexShrink: 0 }} /></span></> : null}
             {eyebrow ? <span>{eyebrow}</span> : null}
-            <h1>{focusedGuidance ? "Guidance workspace" : title}</h1>
+            <h1>{heading}</h1>
           </div>
           {!focusedGuidance ? (
             <form className="web-admin-global-search" onSubmit={(event) => { event.preventDefault(); onAdminSearchSubmit(); }}>

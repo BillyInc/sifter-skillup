@@ -42,6 +42,7 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { StaggerReveal } from "@/components/animations/StaggerReveal";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const STATUS_META: Record<
   VerificationStatus,
@@ -231,7 +232,7 @@ export function VerificationScreen() {
   };
 
   return (
-    <AdminShell title="Verification" eyebrow="Identity assurance">
+    <AdminShell title={ADMIN_NAV_LABELS.verification} eyebrow="Identity assurance">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
