@@ -36,7 +36,13 @@ import {
   CompassFonts,
   Shadow,
 } from "@/theme";
-import { adminNav, getAdminNavGroups } from "@/lib/adminNav";
+import {
+  activeAdminNavKey,
+  adminNav,
+  getAdminNavGroups,
+  type AdminNavGroup,
+  type AdminNavItem,
+} from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
@@ -48,6 +54,7 @@ import {
 } from "@/lib/adminAudience";
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
+import { AdminWebNav } from "./AdminWebNav";
 
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
@@ -70,38 +77,22 @@ function adminResumeLabel(path: string) {
 // an unrelated type alias here.
 type Nav = Parameters<(typeof adminNav)["dashboard"]>[0];
 
-interface AdminNavItem {
-  key: string;
-  label: string;
-  icon: string;
-  go: (nav: Nav) => void;
-  /** Matches the trailing path segment to mark the row active. */
-  match: string;
-  /** Privacy-locked (consent-gated) — rendered with a lock glyph. */
-  locked?: boolean;
-}
-
 /**
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the
- * single source of truth for admin navigation.
- *
- * This file previously carried its OWN inline copy of the whole nav tree and
- * never called getAdminNavGroups, so that exported function was dead code and
- * the two definitions had already drifted apart (different group titles,
- * different membership). Editing adminNav.ts had no effect on what users
- * actually saw. One definition now, shaped by audience there.
+ * single source of truth for admin navigation: groups (Home / Manage /
+ * Intelligence / Explore / Settings), their order, and which rows an audience
+ * sees. Nothing here adds, hides or reorders rows.
  */
 function navGroupsFor(
-  audience: AdminAudience,
   profile: EducatorProfile | null,
   isInternalStaff: boolean,
-): { title: string; items: AdminNavItem[] }[] {
+): AdminNavGroup[] {
   return getAdminNavGroups({
     organizationType: profile?.organizationType,
     providerSessionOnly: profile?.providerSessionOnly,
     role: profile?.role,
     isInternalStaff,
-  }) as { title: string; items: AdminNavItem[] }[];
+  });
 }
 
 export interface AdminShellProps {
@@ -134,12 +125,9 @@ export function AdminShell({
   const wide = Platform.OS === "web" && width >= WIDE_BREAKPOINT;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const audience = adminAudienceForProfile(profile);
-  const navGroups = navGroupsFor(audience, profile, user?.is_internal_staff === true);
-  // Universities land on the dashboard; advisory organisations land on
-  // Guidance (adminHomeForProfile). homeKey is the nav row highlighted when no
-  // path segment matches; Back visibility is decided separately by
-  // isAdminHomePath so it can tell a home page from a child page.
-  const homeKey = audience === "university" ? "dashboard" : "explore";
+  const navGroups = navGroupsFor(profile, user?.is_internal_staff === true);
+  // Back visibility is decided by isAdminHomePath so it can tell a home page
+  // from a child page; the current nav row by activeAdminNavKey.
   const readParam = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
   const focusedGuidance = readParam(searchParams?.guided) === "1"
     || readParam(searchParams?.focus) === "guidance"
@@ -186,19 +174,11 @@ export function AdminShell({
     };
   }, [user?.id]);
 
-  // Match against EVERY path segment, not just the last one. Explore is a
-  // nested stack now (/explore/domain/D001), so the last segment is often an
-  // id — keying on it alone left the whole stack with no highlighted nav row
-  // and, worse, made isHome true on a detail screen, hiding the Back button.
-  const segments = (pathname ?? "").split("/").filter(Boolean);
-  const activeKey = (() => {
-    for (const group of navGroups) {
-      for (const item of group.items) {
-        if (segments.includes(item.match)) return item.key;
-      }
-    }
-    return homeKey;
-  })();
+  // The current row comes from the path, not the last segment alone: Explore
+  // is a nested stack (/explore/domain/D001) and a student's guidance page ends
+  // in /guidance. A page that is no row's destination (a child step such as the
+  // expert dossier) marks no row current rather than a wrong one.
+  const activeKey = activeAdminNavKey(navGroups, pathname);
   // Home means the audience's home route ITSELF, not anything pushed on top of
   // it (and not Explore, which advisory audiences open from Guidance).
   // A focused-guidance session on the home path (?guided=1) still needs its
@@ -451,8 +431,8 @@ function WebAdminShell({
   children: ReactNode;
   audience: AdminAudience;
   profile: EducatorProfile | null;
-  groups: { title: string; items: AdminNavItem[] }[];
-  activeKey: string;
+  groups: AdminNavGroup[];
+  activeKey: string | null;
   focusedGuidance: boolean;
   guidancePathLabel: string;
   isHome: boolean;
@@ -479,7 +459,9 @@ function WebAdminShell({
   useEffect(() => {
     if (drawerActive) drawerRef.current?.focus();
   }, [drawerActive]);
-  const nav = (
+  // The sidebar and the drawer both render this tree, so each instance gets its
+  // own id prefix: the group labels are referenced by aria-labelledby.
+  const renderNav = (idPrefix: string) => (
     <div className="web-admin-nav-inner">
       <div className="web-admin-brand">
         <Image
@@ -492,18 +474,7 @@ function WebAdminShell({
         <span className="web-admin-brand-context"><small>{workspaceName}</small></span>
         {drawerOpen ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
       </div>
-      <nav className="web-admin-nav" aria-label="Administrator navigation">
-        {groups.map((group) => (
-          <section key={group.title} className="web-admin-nav-group">
-            <p>{group.title}</p>
-            {group.items.map((item) => (
-              <button key={item.key} className={item.key === activeKey ? "active" : ""} aria-current={item.key === activeKey ? "page" : undefined} onClick={() => onNavigate(item)}>
-                <span aria-hidden="true" className="web-admin-nav-icon"><GlyphIcon glyph={item.icon} size={16} color="currentColor" /></span><span>{item.label}</span>{item.locked ? <small>Locked</small> : null}
-              </button>
-            ))}
-          </section>
-        ))}
-      </nav>
+      <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} />
       {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
@@ -514,8 +485,8 @@ function WebAdminShell({
   return (
     <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`}>
       {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
-      {!focusedGuidance ? <aside className="web-admin-sidebar">{nav}</aside> : null}
-      {drawerOpen && !focusedGuidance ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{nav}</aside></div> : null}
+      {!focusedGuidance ? <aside className="web-admin-sidebar">{renderNav("sidebar")}</aside> : null}
+      {drawerOpen && !focusedGuidance ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
       <section className="web-admin-main">
         <header className="web-admin-header">
           <button className="web-admin-menu" onClick={onDrawerOpen} aria-label="Open navigation"><GlyphIcon glyph="☰" size={20} color="currentColor" /></button>
@@ -576,9 +547,9 @@ function NavList({
   showClose,
   onSignOut,
 }: {
-  activeKey: string;
+  activeKey: string | null;
   audience: AdminAudience;
-  groups: { title: string; items: AdminNavItem[] }[];
+  groups: AdminNavGroup[];
   onNavigate: (item: AdminNavItem) => void;
   onClose: () => void;
   showClose: boolean;
@@ -617,8 +588,8 @@ function NavList({
         showsVerticalScrollIndicator={false}
       >
         {groups.map((group) => (
-          <View key={group.title} style={styles.navGroup}>
-            <Text style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
+          <View key={group.key} style={styles.navGroup}>
+            <Text accessibilityRole="header" style={[styles.groupTitle, CompassFonts.bodySemibold, { color: colors.textMuted }]}>
               {group.title.toUpperCase()}
             </Text>
             {group.items.map((item) => {

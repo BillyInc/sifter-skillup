@@ -5,9 +5,11 @@ const read = (rel: string) => fs.readFileSync(path.join(__dirname, "..", rel), "
 
 describe("admin selected-state accessibility wiring", () => {
   it("marks the active web admin nav item with aria-current=page and no other", () => {
-    const shell = read("src/screens/admin/AdminShell.tsx");
-    expect(shell).toMatch(/className=\{item\.key === activeKey \? "active" : ""\} aria-current=\{item\.key === activeKey \? "page" : undefined\}/);
-    expect(shell.match(/aria-current/g)).toHaveLength(1);
+    // The nav tree lives in AdminWebNav, shared by the sidebar and the drawer.
+    const nav = read("src/screens/admin/AdminWebNav.tsx");
+    expect(nav).toMatch(/className=\{item\.key === activeKey \? "active" : ""\} aria-current=\{item\.key === activeKey \? "page" : undefined\}/);
+    expect(nav.match(/aria-current/g)).toHaveLength(1);
+    expect(read("src/screens/admin/AdminShell.tsx")).not.toMatch(/aria-current/);
   });
 
   it("marks the active native admin nav row as selected", () => {
