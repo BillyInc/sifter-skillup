@@ -75,6 +75,17 @@ describe("debounced server draft write", () => {
     expect(putBodies()[0].step).toBe(2);
   });
 
+  it("waits the full debounce after the LAST keystroke: nothing at 1 ms short, one PUT at the boundary", async () => {
+    await type("u1", "Ib");
+    await jest.advanceTimersByTimeAsync(SERVER_DRAFT_DEBOUNCE_MS - 1);
+    await type("u1", "Ibadan"); // restarts the window
+    await jest.advanceTimersByTimeAsync(SERVER_DRAFT_DEBOUNCE_MS - 1);
+    expect(puts()).toHaveLength(0);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(puts()).toHaveLength(1);
+    expect(putBodies()[0].studentProfile.secondarySchoolName).toBe("Ibadan");
+  });
+
   it("sends the same payload as before (an unregistered name is persisted as typed)", async () => {
     await type("u1", "My Unlisted School");
     await jest.advanceTimersByTimeAsync(SERVER_DRAFT_DEBOUNCE_MS);
