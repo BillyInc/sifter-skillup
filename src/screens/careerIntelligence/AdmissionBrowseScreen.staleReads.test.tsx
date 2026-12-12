@@ -7,7 +7,7 @@
  * the next one. The REAL request() runs with a stubbed fetch.
  */
 import React from "react";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
@@ -33,10 +33,15 @@ jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCach
 jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => ({ CareerDisclaimer: () => null }));
 jest.mock("@/components/careerIntelligence/GradeCheckNote", () => ({ GradeCheckNote: () => null }));
 jest.mock("@/components/onboarding/LiveSubjectMultiSelect", () => ({
-  LiveSubjectMultiSelect: ({ examType, value }: { examType: string; value?: string[] }) => {
-    const { Text } = jest.requireActual("react-native");
+  LiveSubjectMultiSelect: ({ examType, value, onChange }: { examType: string; value?: string[]; onChange: (v: string[]) => void }) => {
+    const { Text, TouchableOpacity, View } = jest.requireActual("react-native");
     const R = jest.requireActual("react");
-    return R.createElement(Text, { testID: `picker-${examType}` }, (value ?? []).join(","));
+    return R.createElement(
+      View,
+      null,
+      R.createElement(Text, { testID: `picker-${examType}` }, (value ?? []).join(",")),
+      R.createElement(TouchableOpacity, { testID: `type-${examType}`, onPress: () => onChange(["Typed One", "Typed Two"]) }),
+    );
   },
   MAX_OLEVEL_SUBJECTS: 6,
 }));
@@ -275,5 +280,147 @@ describe("seeding is all-or-nothing from one source", () => {
     await settle();
     expect(text("picker-utme")).toBe("Physics");
     expect(text("picker-olevel")).toBe("");
+  });
+});
+
+describe("a same-user context flip keeps what the student typed (only a real user change resets)", () => {
+  it("picker text typed after seeding survives an undergraduateContext flip and back", async () => {
+    mockParams = { mode: "subjects", entry: "subject_match", user_type: "jamb", class_name: "ss3", stream: "art", exam_type: "combined" };
+    harness.responses.push(["/api/student/subject-grades", empty], ["/api/student/starting-point", real(u1Profile)]);
+    const view = render(ui());
+    await settle();
+    expect(text("picker-olevel")).toBe("English Language,Mathematics,Art,Government,Literature");
+    fireEvent.press(screen.getByTestId("type-olevel"));
+    fireEvent.press(screen.getByTestId("type-utme"));
+    expect(text("picker-olevel")).toBe("Typed One,Typed Two");
+    mockParams = { ...mockParams, journey_mode: "undergraduate_programmes" };
+    view.rerender(ui());
+    await settle();
+    mockParams = { ...mockParams, journey_mode: "" };
+    view.rerender(ui());
+    await settle();
+    expect(text("picker-olevel")).toBe("Typed One,Typed Two");
+    expect(text("picker-utme")).toBe("Typed One,Typed Two");
+  });
+});
+
+describe("a read that resolves AFTER a user switch is dropped", () => {
+  const u2Profile = { ...u1Profile, olevelSubjects: ["Biology", "Chemistry", "Physics", "Economics", "Civic Education"], jambSubjects: ["Biology", "Chemistry", "Physics", "English Language"] };
+  /** Responses are decided when the request is made; delivery waits for `release`. */
+  const holdReads = (only?: string) => {
+    const state = { on: true, release: () => {} };
+    const gate = new Promise<void>((r) => { state.release = r; });
+    const orig = global.fetch;
+    global.fetch = (async (url: string, init?: RequestInit) => {
+      const res = await orig(url, init);
+      if (state.on && (only ? String(url).includes(only) : String(url).includes("/api/student/starting-point") || String(url).includes("/api/student/subject-grades"))) await gate;
+      return res;
+    }) as typeof fetch;
+    return state;
+  };
+
+  it("an old profile read cannot set the notice or seed the pickers of the next account", async () => {
+    mockParams = { mode: "subjects", entry: "subject_match", user_type: "jamb", class_name: "ss3", stream: "art", exam_type: "combined" };
+    harness.responses.push(["/api/student/subject-grades", empty], ["/api/student/starting-point", real(u1Profile)]);
+    const held = holdReads();
+    const view = render(ui());
+    await flush();
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    harness.responses = [["/api/student/subject-grades", empty], ["/api/student/starting-point", real(u2Profile)]];
+    held.on = false;
+    view.rerender(ui());
+    await settle();
+    expect(text("picker-olevel")).toBe("Biology,Chemistry,Physics,Economics,Civic Education");
+    held.release(); // u1's reads now arrive
+    await settle();
+    expect(text("picker-olevel")).toBe("Biology,Chemistry,Physics,Economics,Civic Education");
+    expect(text("picker-utme")).toBe("Biology,Chemistry,Physics,English Language");
+  });
+
+  it("an old profile read cannot bring back the previous account's notice", async () => {
+    mockParams = { mode: "programme", entry: "programme_search", user_type: "senior_secondary", class_name: "ss1", stream: "art", journey_mode: "programme_preview" };
+    harness.responses.push(["/api/student/starting-point", real({ userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Biology"] })]);
+    const held = holdReads();
+    const view = render(ui());
+    await flush();
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    harness.responses = [["/api/student/starting-point", real({ userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: [] })]];
+    held.on = false;
+    view.rerender(ui());
+    await settle();
+    expect(screen.getByText("No subjects added yet")).toBeTruthy();
+    held.release();
+    await settle();
+    expect(screen.getByText("No subjects added yet")).toBeTruthy();
+    expect(screen.queryByText(/Not enough subjects/)).toBeNull();
+  });
+
+  it("an old grades read cannot set the next account's grades", async () => {
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", olevel_subjects: FIVE };
+    harness.responses.push(["/api/student/subject-grades", real(u1Grades)]);
+    const held = holdReads();
+    const view = render(ui());
+    await flush();
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    harness.responses = [["/api/student/subject-grades", empty], ["/api/student/starting-point", real(null)]];
+    held.on = false;
+    view.rerender(ui());
+    await settle();
+    expect(text("grade-picker")).toBe("");
+    held.release();
+    await settle();
+    expect(text("grade-picker")).toBe("");
+  });
+
+  it("an old grades read that finds nothing does not go on to its fallback read", async () => {
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", journey_mode: "undergraduate_programmes", olevel_subjects: FIVE };
+    harness.responses.push(["/api/student/subject-grades", empty], ["/api/student/starting-point", real({ ...u1Profile, olevelGrades: { Mathematics: "A1" } })]);
+    const held = holdReads();
+    const view = render(ui());
+    await flush();
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    held.on = false;
+    harness.seen.length = 0;
+    view.rerender(ui());
+    await settle();
+    held.release();
+    await settle();
+    // Only u2's own reads exist: u1's effect must not start a fallback read afterwards.
+    expect(reads("/api/student/starting-point").filter((r) => r.auth === `Bearer ${jwt("u1")}`)).toHaveLength(0);
+    expect(reads("/api/student/starting-point")).toHaveLength(1);
+  });
+
+  it("an old fallback read (after an empty grades read) cannot set the next account's grades", async () => {
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", journey_mode: "undergraduate_programmes", olevel_subjects: FIVE };
+    harness.responses.push(["/api/student/subject-grades", empty], ["/api/student/starting-point", real({ ...u1Profile, olevelGrades: { Mathematics: "A1" } })]);
+    const held = holdReads("/api/student/starting-point");
+    const view = render(ui());
+    await flush();
+    await flush();
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    harness.responses = [["/api/student/subject-grades", empty], ["/api/student/starting-point", real(null)]];
+    held.on = false;
+    view.rerender(ui());
+    await settle();
+    held.release();
+    await settle();
+    expect(text("grade-picker")).toBe("");
+  });
+
+  it("switching while the token check is still pending sends nothing for the old account", async () => {
+    mockParams = { mode: "subjects", exam_type: "olevel", user_type: "jamb", journey_mode: "undergraduate_programmes", olevel_subjects: FIVE };
+    harness.responses.push(["/api/student/subject-grades", real(u1Grades)]);
+    const view = render(ui()); // u1's effect is awaiting its token check
+    mockUserId = "u2";
+    harness.token = jwt("u2");
+    harness.seen.length = 0;
+    view.rerender(ui());
+    await settle();
+    expect(savedReads().filter((r) => r.auth === `Bearer ${jwt("u1")}`)).toHaveLength(0);
   });
 });

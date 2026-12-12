@@ -457,14 +457,20 @@ export default function AdmissionBrowseScreen() {
   // What this account's saved profile put into the pickers, so a user switch in
   // a tab that stays mounted can take it back out.
   const seededSubjectsRef = useRef({ olevel: false, utme: false });
+  const subjectsUserRef = useRef(userId);
   useEffect(() => {
     // Whatever the previous account left behind (the notice and the picker
     // text it seeded) must not show while this account's read is pending or if
-    // it fails.
+    // it fails. Only a real user change resets: a same-user context flip keeps
+    // what the student typed.
+    const userChanged = subjectsUserRef.current !== userId;
+    subjectsUserRef.current = userId;
     setSavedStartingPoint(null);
-    if (seededSubjectsRef.current.olevel) setOlevelSubjectText("");
-    if (seededSubjectsRef.current.utme) setSubjectText("");
-    seededSubjectsRef.current = { olevel: false, utme: false };
+    if (userChanged) {
+      if (seededSubjectsRef.current.olevel) setOlevelSubjectText("");
+      if (seededSubjectsRef.current.utme) setSubjectText("");
+      seededSubjectsRef.current = { olevel: false, utme: false };
+    }
     if (!userId || isAdminExplore || undergraduateContext) return;
     let alive = true;
     (async () => {
@@ -573,10 +579,14 @@ export default function AdmissionBrowseScreen() {
   // Load the student's current saved grades (grades are optional; skip silently
   // when the store is unavailable or empty). Falls back to the on-device copy.
   const gradesSeededRef = useRef(false);
+  const gradesUserRef = useRef(userId);
   useEffect(() => {
     // Grades this effect loaded for a previous account must not stay on screen
     // (or count as "saved") after a user switch in a tab that stays mounted.
-    if (gradesSeededRef.current) {
+    // Same-user re-runs (context flips) keep what the student typed.
+    const gradesUserChanged = gradesUserRef.current !== userId;
+    gradesUserRef.current = userId;
+    if (gradesUserChanged && gradesSeededRef.current) {
       gradesSeededRef.current = false;
       savedGradesRef.current = { grades: {}, body: "waec" };
       setOlevelGrades({});
@@ -1263,7 +1273,8 @@ export default function AdmissionBrowseScreen() {
           : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         invalidateGuidancePathCache();
       } else if (!sessionOnlyGuidance) {
-        const existing = await getStartingPoint(user?.id);
+        // Checked read: in a stale tab this would cache another account's profile under this key.
+        const existing = await getStartingPoint(user?.id, await checkedWriteHeaders(user?.id));
         const updated = {
           userType: existing?.userType ?? "jamb",
           ...(existing ?? {}),
