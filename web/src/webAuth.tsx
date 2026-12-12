@@ -94,11 +94,11 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
   // Bumped by every sign-in/out/delete so a restore or refresh that was still
   // waiting on getMe() cannot bring a stale profile back afterwards.
   const sessionEpoch = useRef(0);
-  // Id of the user whose last DELETE /api/users/me failed without ending the session.
-  const deleteFailedFor = useRef<string | null>(null);
-  const clearDeleteAttempt = useCallback(() => { deleteFailedFor.current = null; }, []);
+  // True after a DELETE /api/users/me failed without ending the session; reset per dialog, user and sign-in/out.
+  const deleteAttemptFailed = useRef(false);
+  const clearDeleteAttempt = useCallback(() => { deleteAttemptFailed.current = false; }, []);
   // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
-  useEffect(() => { deleteFailedFor.current = null; }, [user?.id]);
+  useEffect(() => { deleteAttemptFailed.current = false; }, [user?.id]);
 
   async function restoreSession() {
     const epoch = sessionEpoch.current;
@@ -181,7 +181,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     signInEmail: async (email, password) => { const data = await API.authLogin(email, password); sessionEpoch.current++; await persistAuth(data, setUser); },
     signUpEmail: async (email, password, profile = {}) => { const data = await API.authSignup(email, password, profile); sessionEpoch.current++; await persistAuth(data, setUser); },
     signOut: async (options = {}) => {
-      deleteFailedFor.current = null;
+      deleteAttemptFailed.current = false;
       sessionEpoch.current++;
       await beginSignOut(options);
       await API.clearToken();
@@ -191,7 +191,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     },
     clearDeleteAttempt,
     deleteAccount: async () => {
-      const attemptedBefore = deleteFailedFor.current !== null && deleteFailedFor.current === user?.id;
+      const attemptedBefore = deleteAttemptFailed.current;
       try {
         await API.deleteMe();
       } catch (error) {
@@ -207,14 +207,14 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           await API.clearToken();
           await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
           clearSignupLinkNotice();
-          deleteFailedFor.current = null;
+          deleteAttemptFailed.current = false;
           setUser(null);
         } else {
-          deleteFailedFor.current = user?.id ?? null;
+          deleteAttemptFailed.current = true;
         }
         throw error;
       }
-      deleteFailedFor.current = null;
+      deleteAttemptFailed.current = false;
       sessionEpoch.current++;
       await beginSignOut();
       await API.clearToken();

@@ -180,11 +180,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // was already waiting on getMe() when one of those happened must not save
   // its (now stale) profile or publish its user afterwards.
   const sessionEpoch = useRef(0);
-  // Id of the user whose last DELETE /api/users/me failed without ending the session.
-  const deleteFailedFor = useRef<string | null>(null);
-  const clearDeleteAttempt = useCallback(() => { deleteFailedFor.current = null; }, []);
+  // True after a DELETE /api/users/me failed without ending the session; reset per dialog, user and sign-in/out.
+  const deleteAttemptFailed = useRef(false);
+  const clearDeleteAttempt = useCallback(() => { deleteAttemptFailed.current = false; }, []);
   // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
-  useEffect(() => { deleteFailedFor.current = null; }, [user?.id]);
+  useEffect(() => { deleteAttemptFailed.current = false; }, [user?.id]);
   // Guest-creation throttle state: single in-flight attempt, server cooldown,
   // and consecutive 429 count (drives backoff when Retry-After is missing).
   const guestInFlight = useRef<Promise<void> | null>(null);
@@ -496,7 +496,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
-    deleteFailedFor.current = null;
+    deleteAttemptFailed.current = false;
     sessionEpoch.current++;
     await beginSignOut(options);
     await API.clearToken();
@@ -508,7 +508,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function deleteAccount() {
-    const attemptedBefore = deleteFailedFor.current !== null && deleteFailedFor.current === user?.id;
+    const attemptedBefore = deleteAttemptFailed.current;
     try {
       await API.deleteMe();
     } catch (error) {
@@ -523,14 +523,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
         await API.clearToken();
         await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
-        deleteFailedFor.current = null;
+        deleteAttemptFailed.current = false;
         setUser(null);
       } else {
-        deleteFailedFor.current = user?.id ?? null;
+        deleteAttemptFailed.current = true;
       }
       throw error;
     }
-    deleteFailedFor.current = null;
+    deleteAttemptFailed.current = false;
     sessionEpoch.current++;
     await beginSignOut();
     await API.clearToken();
