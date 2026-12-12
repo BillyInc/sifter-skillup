@@ -1,0 +1,132 @@
+import {
+  countDisplay,
+  definitionText,
+  LEARNER_INTEREST_DEFINITIONS,
+  ratioDisplay,
+  ratioSpeech,
+  STUDENT_KPI_DEFINITIONS,
+  studentKpis,
+} from "./kpiDenominators";
+
+const opts = { noun: "opted-in learners", noDataText: "No learners have opted in yet" };
+
+describe("ratioDisplay", () => {
+  it("writes X of Y with a rounded percentage", () => {
+    expect(ratioDisplay(3, 12, opts)).toEqual({ kind: "ratio", value: "3", detail: "of 12 opted-in learners (25%)" });
+    expect(ratioDisplay(0, 12, opts).detail).toBe("of 12 opted-in learners (0%)");
+    expect(ratioDisplay(12, 12, opts).detail).toBe("of 12 opted-in learners (100%)");
+    expect(ratioDisplay(1, 3, opts).detail).toBe("of 3 opted-in learners (33%)");
+  });
+
+  it("shows exact small-cohort counts without suppression", () => {
+    expect(ratioDisplay(1, 1, opts).detail).toBe("of 1 opted-in learners (100%)");
+    expect(ratioDisplay(1, 2, opts).value).toBe("1");
+  });
+
+  it("never prints a percentage of zero", () => {
+    const zero = ratioDisplay(0, 0, opts);
+    expect(zero).toEqual({ kind: "no_data", value: "—", detail: "No learners have opted in yet" });
+    expect(`${zero.value}${zero.detail}`).not.toMatch(/NaN|Infinity|%/);
+  });
+
+  it("uses a default no-data sentence", () => {
+    expect(ratioDisplay(0, 0, { noun: "x" }).detail).toBe("No data yet");
+  });
+
+  it("does not claim a ratio when the numerator exceeds the total", () => {
+    const over = ratioDisplay(5, 3, opts);
+    expect(over.kind).toBe("exceeds");
+    expect(over.value).toBe("5");
+    expect(over.detail).not.toMatch(/%|of 3 opted/);
+    expect(over.detail).toMatch(/More than the 3/);
+    expect(ratioDisplay(2, 0, opts).kind).toBe("exceeds");
+  });
+
+  it("reports unknown instead of zero when a value is missing", () => {
+    expect(ratioDisplay(null, 5, opts).kind).toBe("unavailable");
+    expect(ratioDisplay(undefined, 5, opts).value).toBe("—");
+    expect(ratioDisplay(4, null, opts)).toEqual({ kind: "no_total", value: "4", detail: "Total opted-in learners not available" });
+    expect(ratioDisplay(4, undefined, opts).kind).toBe("no_total");
+  });
+
+  it.each([NaN, Infinity, -1, "7" as unknown as number])("treats %p as not available", (bad) => {
+    expect(ratioDisplay(bad, 10, opts).kind).toBe("unavailable");
+    expect(ratioDisplay(3, bad, opts).kind).toBe("no_total");
+  });
+
+  it("formats large numbers with separators", () => {
+    expect(ratioDisplay(1200, 15000, { noun: "students" }).detail).toBe("of 15,000 students (8%)");
+  });
+});
+
+describe("countDisplay and speech", () => {
+  it("handles zero and missing counts", () => {
+    expect(countDisplay(0, "None yet")).toEqual({ kind: "no_data", value: "—", detail: "None yet" });
+    expect(countDisplay(null).kind).toBe("unavailable");
+    expect(countDisplay(12)).toEqual({ kind: "ratio", value: "12", detail: "" });
+  });
+
+  it("reads naturally to a screen reader", () => {
+    expect(ratioSpeech("Claimed accounts", ratioDisplay(3, 12, { noun: "accounts you added" }))).toBe(
+      "Claimed accounts: 3 of 12 accounts you added (25%)",
+    );
+    expect(ratioSpeech("Claimed accounts", ratioDisplay(0, 0, { noun: "x", noDataText: "No accounts yet" }))).toBe(
+      "Claimed accounts: No accounts yet",
+    );
+  });
+});
+
+describe("studentKpis", () => {
+  it("pairs each numerator with its denominator and names the window", () => {
+    const k = studentKpis({ totalAffiliated: 20, provisionedByYou: 8, claimedCount: 6, activeInWindow: 5, activeWindowDays: 30 });
+    expect(k.claimed.detail).toBe("of 8 accounts you added (75%)");
+    expect(k.signedIn.detail).toBe("of 20 students (25%) in the last 30 days");
+    expect(k.windowDays).toBe(30);
+  });
+
+  it("is honest for an older server that does not send the new fields", () => {
+    const k = studentKpis({ totalAffiliated: 20, provisionedByYou: 8 });
+    expect(k.claimed.kind).toBe("unavailable");
+    expect(k.signedIn.kind).toBe("unavailable");
+    expect(k.signedIn.detail).toBe("Not available right now");
+  });
+
+  it("shows No data yet for a cohort with no accounts you added", () => {
+    const k = studentKpis({ totalAffiliated: 4, provisionedByYou: 0, claimedCount: 0, activeInWindow: 2, activeWindowDays: 30 });
+    expect(k.claimed).toEqual({ kind: "no_data", value: "—", detail: "You have not added any accounts yet" });
+    expect(k.signedIn.detail).toBe("of 4 students (50%) in the last 30 days");
+  });
+
+  it("does not attach a window to an empty cohort", () => {
+    const k = studentKpis({ totalAffiliated: 0, provisionedByYou: 0, claimedCount: 0, activeInWindow: 0, activeWindowDays: 30 });
+    expect(k.signedIn.detail).toBe("No students have joined yet");
+  });
+});
+
+describe("definitions", () => {
+  const all = [...Object.values(LEARNER_INTEREST_DEFINITIONS), ...Object.values(STUDENT_KPI_DEFINITIONS)];
+
+  it("every definition says what is counted and what it is not", () => {
+    for (const d of all) {
+      expect(d.title.length).toBeGreaterThan(3);
+      expect(d.counts.length).toBeGreaterThan(40);
+      expect(d.notes).toMatch(/\bnot\b/i);
+    }
+  });
+
+  it("never implies growth, intent, targets or benchmarks", () => {
+    const forbidden = /\b(grow|growth|trend|increase|decrease|target|benchmark|goal|on track|better|worse|improv|intend|intent to|will enrol)/i;
+    for (const d of all) {
+      // "a plan to enrol" and "a forecast" appear only in negated "Not ..." sentences.
+      const positive = d.counts;
+      expect(positive).not.toMatch(forbidden);
+    }
+    expect(definitionText(LEARNER_INTEREST_DEFINITIONS.selectedNow)).toMatch(/not completion, not a plan to enrol, and not a forecast/);
+  });
+
+  it("states the window and its limits", () => {
+    expect(LEARNER_INTEREST_DEFINITIONS.affiliated.counts).toMatch(/does not change with the time window/);
+    expect(LEARNER_INTEREST_DEFINITIONS.added.counts).toMatch(/during the selected window/);
+    expect(STUDENT_KPI_DEFINITIONS.signedIn.notes).toMatch(/latest sign-in/);
+  });
+});

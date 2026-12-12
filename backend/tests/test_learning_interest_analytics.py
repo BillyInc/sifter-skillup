@@ -290,7 +290,7 @@ def test_school_dashboard_affiliation_filter_cannot_widen_verified_school_scope(
     result = asyncio.run(analytics.school_learning_interest(
         days=30, affiliation_school_id=other_school, current_user={"id": "school-admin"},
     ))
-    assert result.data == {"scope": "school"}
+    assert result.data["scope"] == "school"
     assert captured["school_id"] == own_school
     assert captured["affiliation_school_id"] == str(other_school)
 
@@ -510,3 +510,196 @@ def test_school_options_expose_only_the_callers_verified_scopes(monkeypatch):
     monkeypatch.setattr(analytics.Auth, "require_admin", staticmethod(allow_admin))
     result = asyncio.run(analytics.learning_interest_school_options(current_user={"id": "school-admin"}))
     assert result.data == {"schools": own_schools}
+
+
+# --- KPI denominators (additive affiliated_learners / opted_in_learners) ---
+
+CURRENT_CONSENT = {"legalAcceptance": {
+    "termsVersion": "2026-10-29.1", "privacyVersion": "2026-10-29.1", "analyticsConsent": True}}
+STALE_CONSENT = {"legalAcceptance": {
+    "termsVersion": "2026-10-27.1", "privacyVersion": "2026-10-27.1", "analyticsConsent": True}}
+WITHDRAWN = {"legalAcceptance": {
+    "termsVersion": "2026-10-29.1", "privacyVersion": "2026-10-29.1", "analyticsConsent": False}}
+
+
+class _FakeQuery:
+    def __init__(self, rows, log, table):
+        self._rows, self._log, self._table = rows, log, table
+        self._filters, self._range = [], None
+
+    def select(self, *_a, **_k):
+        return self
+
+    def eq(self, column, value):
+        self._filters.append(("eq", column, value))
+        return self
+
+    def in_(self, column, values):
+        self._filters.append(("in", column, list(values)))
+        return self
+
+    def range(self, start, end):
+        self._range = (start, end)
+        return self
+
+    def execute(self):
+        rows = list(self._rows)
+        for kind, column, value in self._filters:
+            rows = [r for r in rows if (r.get(column) == value if kind == "eq" else r.get(column) in value)]
+        if self._range:
+            rows = rows[self._range[0]:self._range[1] + 1]
+        self._log.append((self._table, tuple(self._filters)))
+        return MagicMock(data=rows)
+
+
+class _FakeService:
+    def __init__(self, affiliations, users):
+        self.affiliations, self.users, self.log = affiliations, users, []
+
+    def schema(self, _name):
+        return self
+
+    def table(self, name):
+        rows = self.affiliations if name == "student_affiliations" else self.users
+        return _FakeQuery(rows, self.log, name)
+
+
+def _cohort(school_id, ids):
+    return [{"student_id": i, "school_id": school_id} for i in ids]
+
+
+def test_denominators_count_affiliated_and_only_current_opt_ins(monkeypatch):
+    users = [
+        {"id": "u1", "settings": CURRENT_CONSENT},
+        {"id": "u2", "settings": CURRENT_CONSENT},
+        {"id": "u3", "settings": WITHDRAWN},          # consent withdrawn: excluded from opted-in
+        {"id": "u4", "settings": STALE_CONSENT},       # old legal version: excluded from opted-in
+        {"id": "u5", "settings": None},                # never chose
+        {"id": "u6", "settings": CURRENT_CONSENT, "is_deleted": True},  # deleted: in neither
+        {"id": "other", "settings": CURRENT_CONSENT},  # affiliated elsewhere only
+    ]
+    svc = _FakeService(_cohort("school-a", ["u1", "u2", "u3", "u4", "u5", "u6"]) + _cohort("school-b", ["other"]), users)
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("school-a", None) == {"affiliated_learners": 5, "opted_in_learners": 2}
+
+
+def test_denominators_are_exact_for_a_single_learner_cohort(monkeypatch):
+    svc = _FakeService(_cohort("tiny", ["u1"]), [{"id": "u1", "settings": CURRENT_CONSENT}])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("tiny", None) == {"affiliated_learners": 1, "opted_in_learners": 1}
+
+
+def test_empty_cohort_is_a_real_zero_not_unknown(monkeypatch):
+    svc = _FakeService([], [])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("empty", None) == {"affiliated_learners": 0, "opted_in_learners": 0}
+
+
+def test_affiliation_facet_narrows_to_learners_in_both_schools(monkeypatch):
+    users = [{"id": f"u{i}", "settings": CURRENT_CONSENT} for i in range(1, 5)]
+    svc = _FakeService(_cohort("school-a", ["u1", "u2", "u3"]) + _cohort("school-b", ["u2", "u3", "u4"]), users)
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("school-a", "school-b") == {"affiliated_learners": 2, "opted_in_learners": 2}
+    # Platform staff filtering by one affiliated school get that school's cohort.
+    assert analytics._learner_denominators(None, "school-b") == {"affiliated_learners": 3, "opted_in_learners": 3}
+
+
+def test_platform_scope_without_a_school_is_not_computed(monkeypatch):
+    svc = _FakeService(_cohort("school-a", ["u1"]), [{"id": "u1", "settings": CURRENT_CONSENT}])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators(None, None) == {"affiliated_learners": None, "opted_in_learners": None}
+    assert svc.log == []  # nothing was read
+
+
+def test_denominators_are_unknown_not_zero_when_a_read_fails(monkeypatch):
+    class Boom:
+        def schema(self, _n):
+            raise RuntimeError("provider down")
+
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: Boom())
+    assert analytics._learner_denominators("school-a", None) == {"affiliated_learners": None, "opted_in_learners": None}
+
+
+def test_denominators_are_unknown_when_the_cohort_exceeds_the_safety_bound(monkeypatch):
+    monkeypatch.setattr(analytics, "_DENOMINATOR_MAX_LEARNERS", 1500)
+    svc = _FakeService(_cohort("big", [f"u{i}" for i in range(1600)]), [])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("big", None) == {"affiliated_learners": None, "opted_in_learners": None}
+
+
+def test_denominator_pagination_reads_every_page(monkeypatch):
+    ids = [f"u{i}" for i in range(2500)]
+    svc = _FakeService(_cohort("school-a", ids), [{"id": i, "settings": CURRENT_CONSENT} for i in ids])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("school-a", None) == {"affiliated_learners": 2500, "opted_in_learners": 2500}
+
+
+def test_school_endpoint_adds_denominators_for_the_validated_school_only(monkeypatch):
+    own_school = str(uuid4())
+    monkeypatch.setattr(analytics, "_verified_school_id", lambda _u, requested=None: own_school)
+    seen = {}
+
+    async def fake_aggregate(**kwargs):
+        return {"scope": "school", "learners_who_added": 3}
+
+    def fake_denoms(school_id, affiliation_school_id):
+        seen["args"] = (school_id, affiliation_school_id)
+        return {"affiliated_learners": 10, "opted_in_learners": 4}
+
+    monkeypatch.setattr(analytics, "_aggregate", fake_aggregate)
+    monkeypatch.setattr(analytics, "_learner_denominators", fake_denoms)
+    result = asyncio.run(analytics.school_learning_interest(days=30, current_user={"id": "admin"}))
+    # Existing keys untouched, new keys added, scope is the server-validated school.
+    assert result.data == {"scope": "school", "learners_who_added": 3,
+                           "affiliated_learners": 10, "opted_in_learners": 4}
+    assert seen["args"] == (own_school, None)
+
+
+def test_school_endpoint_rejects_an_unowned_school_before_reading_denominators(monkeypatch):
+    monkeypatch.setattr(analytics, "_verified_school_memberships", lambda _u: [
+        {"school_id": "school-a", "school_name": "A", "institution_type": "secondary_school"}])
+    called = []
+    monkeypatch.setattr(analytics, "_learner_denominators", lambda *a: called.append(a) or {})
+    try:
+        asyncio.run(analytics.school_learning_interest(
+            days=30, school_id=uuid4(), current_user={"id": "admin"}))
+    except HTTPException as exc:
+        assert exc.status_code == 403
+    else:
+        raise AssertionError("an unowned school must be rejected")
+    assert called == []
+
+
+def test_multi_school_admin_without_a_choice_gets_no_denominators(monkeypatch):
+    monkeypatch.setattr(analytics, "_verified_school_memberships", lambda _u: [
+        {"school_id": "school-a", "school_name": "A", "institution_type": "secondary_school"},
+        {"school_id": "school-b", "school_name": "B", "institution_type": "university"}])
+    called = []
+    monkeypatch.setattr(analytics, "_learner_denominators", lambda *a: called.append(a) or {})
+    try:
+        asyncio.run(analytics.school_learning_interest(days=30, current_user={"id": "admin"}))
+    except HTTPException as exc:
+        assert exc.status_code == 422
+    else:
+        raise AssertionError("must choose an institution")
+    assert called == []
+
+
+def test_platform_endpoint_passes_only_the_affiliation_facet(monkeypatch):
+    school = uuid4()
+    seen = {}
+
+    async def fake_aggregate(**kwargs):
+        return {"scope": "platform"}
+
+    monkeypatch.setattr(analytics, "_aggregate", fake_aggregate)
+    monkeypatch.setattr(analytics, "_learner_denominators",
+                        lambda s, a: seen.setdefault("args", (s, a)) and {"affiliated_learners": 7, "opted_in_learners": 2})
+    result = asyncio.run(analytics.platform_learning_interest(
+        days=30, affiliation_school_id=school, current_user={"id": "staff"}))
+    assert seen["args"] == (None, str(school))
+    assert result.data["affiliated_learners"] == 7
+
+
+def test_with_denominators_keeps_non_dict_payload_unchanged():
+    assert analytics._with_learner_denominators(None, "s", None) is None

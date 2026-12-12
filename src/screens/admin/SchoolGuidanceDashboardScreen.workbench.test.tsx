@@ -79,4 +79,36 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
     await waitFor(() => expect(screen.getByText("Pick up where you left off")).toBeTruthy());
     expect(screen.queryByText("Attention needed")).toBeNull();
   });
+
+  describe("student KPI denominators", () => {
+    it("shows claimed and signed-in as X of Y with the window, and opens the definitions", async () => {
+      (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({
+        status: "real",
+        data: { ...students, claimedCount: 4, activeInWindow: 6, activeWindowDays: 30 },
+      });
+      render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      expect(await screen.findByText("of 7 accounts you added (57%)")).toBeTruthy();
+      expect(screen.getByText("of 12 students (50%) in the last 30 days")).toBeTruthy();
+      expect(screen.queryByText(/Only the latest sign-in is recorded/)).toBeNull();
+      fireEvent.press(screen.getByRole("button", { name: "What \u201CSigned in recently\u201D means" }));
+      expect(screen.getByText(/Only the latest sign-in is recorded/)).toBeTruthy();
+      expect(screen.getByText(/Accounts you created that have not been claimed are never counted/)).toBeTruthy();
+    });
+
+    it("is honest when the server does not send the new counts", async () => {
+      render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      await screen.findByText("Claimed accounts");
+      expect(screen.getAllByText("Not available right now").length).toBe(2);
+    });
+
+    it("says there is nothing to compare when no accounts were added", async () => {
+      (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({
+        status: "real",
+        data: { ...students, provisionedByYou: 0, selfSignedUp: 12, claimedCount: 0, activeInWindow: 0, activeWindowDays: 30 },
+      });
+      render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+      expect(await screen.findByText("You have not added any accounts yet")).toBeTruthy();
+      expect(screen.getByText("of 12 students (0%) in the last 30 days")).toBeTruthy();
+    });
+  });
 });

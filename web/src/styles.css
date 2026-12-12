@@ -180,3 +180,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .web-admin-shell [role="button"][aria-pressed="true"] { border-color: Highlight !important; }
 }
 /* === end admin selected state and focus === */
+
+/* === KPI definition disclosure (admin metrics) ===
+   The "i" trigger is a bordered circle, not a filled one, so it survives
+   forced-colors. Expanded is a thicker border (set in the component) and takes
+   the system Highlight colour here; inline colours need !important to lose. */
+@media (forced-colors: active) {
+  .web-admin-shell [data-metric-definition][aria-expanded="true"] > div { border-color: Highlight !important; }
+  .web-admin-shell [role="note"] { border: 1px solid CanvasText !important; }
+}
+/* === end KPI definition disclosure === */
