@@ -40,7 +40,7 @@ const TOKEN_KEY = "sifter_auth_token_v2";
 
 const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralDashboardScreen"));
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
-const AdminStudentsScreen = lazy(() => import("../../src/screens/admin/StudentProvisioningScreen"));
+const AdminStudentsScreen = lazy(() => import("../../app/(admin)/students"));
 const AdminVerifyScreen = lazy(() => import("../../src/screens/admin/VerificationScreen"));
 const AdminSkillsGapScreen = lazy(() => import("../../src/screens/admin/SkillsGapScreen"));
 const AdminGuidanceStartScreen = lazy(() => import("../../src/screens/admin/GuidanceStartScreen"));
