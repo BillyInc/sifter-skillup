@@ -474,6 +474,7 @@ export default function EducatorOnboarding({
                  kind="school"
                   institutionType={orgType}
                   allowRegister={orgType !== "university"}
+                  userId={user?.id}
                   registerAddress={orgAddress}
                   registerAddressRequired
                  helperText={orgType === "university"

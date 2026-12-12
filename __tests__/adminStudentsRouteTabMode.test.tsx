@@ -50,6 +50,11 @@ describe("/admin/students ?tab and ?mode", () => {
     render(<StudentsRoute />);
     expect(last()).toMatchObject({ initialTab: "add", initialMode: "school" });
   });
+  it("takes the FIRST value of a repeated key on the web path, like native", () => {
+    open("/admin/students?tab=roster&tab=add&mode=jamb&mode=school");
+    render(<StudentsRoute />);
+    expect(last()).toMatchObject({ initialTab: "roster", initialMode: "jamb" });
+  });
   it("passes only the allow-listed props to the screen", () => {
     open("/admin/students?tab=roster&id=x&return_to=%2F%2Fevil&q=1");
     render(<StudentsRoute />);
@@ -123,6 +128,6 @@ describe("web wiring (source pins so a bulk-merge revert fails)", () => {
   });
   it("lets the screen follow the route and report tab switches", () => {
     expect(screen).toMatch(/useEffect\(\(\) => \{ setTab\(initialTab\); \}, \[initialTab\]\)/);
-    expect(screen).toMatch(/onPress=\{\(\) => \{ setTab\(t\); onTabChange\?\.\(t\); \}\}/);
+    expect(screen).toMatch(/<StudentsTabBar tab=\{tab\} onSelect=\{\(t\) => \{ setTab\(t\); onTabChange\?\.\(t\); \}\} \/>/);
   });
 });

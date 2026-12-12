@@ -78,7 +78,11 @@ export function useLocalSearchParams<T extends Record<string, string | string[] 
     return () => window.removeEventListener("popstate", update);
   }, []);
   return useMemo(() => {
-    const params = Object.fromEntries(new URLSearchParams(location.split("?")[1] ?? "").entries());
+    // A repeated key keeps its FIRST value, as on native and in parseStudentsRouteParams.
+    const params: Record<string, string> = {};
+    new URLSearchParams(location.split("?")[1] ?? "").forEach((value, key) => {
+      if (!(key in params)) params[key] = value;
+    });
     const pathname = location.split("?")[0];
     const segments = pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment));
     const setPathParam = (key: string, marker: string) => {

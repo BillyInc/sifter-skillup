@@ -12,7 +12,7 @@
  * All data-driven blocks read careerData (currently `coming_soon`) through
  * DataStateView, so they degrade gracefully - never mock rows.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import {
   View,
@@ -47,8 +47,6 @@ import type {
   UserType,
 } from "../types/onboarding";
 import { useAuth } from "@/hooks/useAuth";
-import { AccountActionError } from "@/components/account/AccountActionError";
-import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import { getDisplayName } from "@/lib/displayName";
 import Avatar from "@/components/account/Avatar";
 
@@ -79,10 +77,10 @@ const UNCATEGORISED = "Uncategorised";
 export default function CareerProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount, clearDeleteAttempt } = useAuth();
-  const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
+  const { user, signOut } = useAuth();
+  // Account deletion lives on Settings and Profile; this screen only offers sign-out.
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
   const isGuest = user?.auth_provider === "guest";
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
@@ -121,32 +119,17 @@ export default function CareerProfileScreen() {
 
   const displayName = getDisplayName(user);
 
-  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
-  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
-
-  const runAccountAction = useCallback(async () => {
-    if (!accountAction || actionBusy) return;
+  const runSignOut = useCallback(async () => {
+    if (actionBusy) return;
     setActionBusy(true);
-    setActionError(null);
     try {
-      if (accountAction === 'delete') await deleteAccount();
-      else await signOut();
-      setAccountAction(null);
+      await signOut();
+      setSignOutOpen(false);
       router.replace("/(auth)/sign-in");
-    } catch (error) {
-      if (accountAction !== 'delete') throw error;
-      if (isSessionExpiredError(error)) {
-        // The session is already gone; deleteAccount ended it. Sign in again to retry.
-        setAccountAction(null);
-        router.replace("/(auth)/sign-in");
-      } else {
-        // Nothing was deleted and the user is still signed in: say so and allow a retry.
-        setActionError(deleteAccountFailureMessage(error));
-      }
     } finally {
       setActionBusy(false);
     }
-  }, [accountAction, actionBusy, deleteAccount, router, signOut]);
+  }, [actionBusy, router, signOut]);
 
   if (isGuest) return <GuestProfileView />;
 
@@ -318,7 +301,7 @@ export default function CareerProfileScreen() {
               icon="OUT"
               label="Sign out"
               danger
-              onPress={() => setAccountAction('sign-out')}
+              onPress={() => setSignOutOpen(true)}
             />
           </View>
         </Section>
@@ -344,22 +327,21 @@ export default function CareerProfileScreen() {
 
         <View style={{ height: Spacing.xxxl }} />
       </ScrollView>
-      <Modal visible={accountAction !== null} transparent animationType="fade" onRequestClose={() => setAccountAction(null)}>
+      <Modal visible={signOutOpen} transparent animationType="fade" onRequestClose={() => setSignOutOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-              {accountAction === 'delete' ? 'Delete your account?' : 'Sign out?'}
+              Sign out?
             </Text>
             <Text style={[styles.modalBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              {accountAction === 'delete' ? 'Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends.' : 'You will need to log in again to continue.'}
+              You will need to log in again to continue.
             </Text>
-            {actionError ? <AccountActionError message={actionError} /> : null}
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runAccountAction} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: '#fff' }]}>{accountAction === 'delete' ? (actionError ? 'Try again' : 'Delete account') : 'Sign out'}</Text>
+              <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+                <Text style={[styles.modalButtonText, { color: '#fff' }]}>Sign out</Text>
               </TouchableOpacity>
             </View>
           </View>

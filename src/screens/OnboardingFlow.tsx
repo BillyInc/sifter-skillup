@@ -569,6 +569,7 @@ export default function OnboardingFlow({
     value: profile,
     onChange: patch,
     onContinue: finish,
+    userId: user?.id,
   };
 
   return (
