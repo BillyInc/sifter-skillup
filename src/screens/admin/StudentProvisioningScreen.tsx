@@ -26,6 +26,7 @@ import {
   Platform,
   Modal,
 } from "react-native";
+import { StudentsTabBar } from "@/components/admin/StudentsTabBar";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -201,28 +202,7 @@ export function StudentProvisioningScreen({
         ) : null}
         {organizationContextReady && !isUniversity ? <>
         {/* Tab switch */}
-        <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
-          {(["add", "roster"] as Tab[]).map((t) => (
-            <TouchableOpacity
-              key={t}
-              onPress={() => { setTab(t); onTabChange?.(t); }}
-              style={[
-                styles.tab,
-                tab === t && { borderBottomColor: colors.text, borderBottomWidth: 2 },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabLabel,
-                  CompassFonts.bodyBold,
-                  { color: tab === t ? colors.text : colors.textMuted },
-                ]}
-              >
-                {t === "roster" ? "Students" : "Add students"}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} />
         {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
         </> : null}
       </View>
@@ -1594,9 +1574,6 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     flexGrow: 1,
   },
-  tabBar: { flexDirection: "row", borderBottomWidth: 1, paddingHorizontal: Spacing.lg },
-  tab: { paddingVertical: Spacing.md, marginRight: Spacing.xl },
-  tabLabel: { fontSize: FontSize.md },
 
   countRow: { flexDirection: "row", gap: Spacing.sm, flexWrap: "wrap" },
   countCard: {

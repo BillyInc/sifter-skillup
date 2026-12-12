@@ -1,6 +1,6 @@
 /**
- * Account deletion from Settings and Profile (CareerProfileScreen carries the same
- * handler but has no control that opens its delete dialog today): a failed
+ * Account deletion from Settings and Profile (CareerProfileScreen only offers
+ * sign-out): a failed
  * DELETE /api/users/me must leave the user signed in with the dialog open and
  * an accurate alert (retry available), never navigate to sign-in, and never
  * raise an uncaught rejection. A 401 means the session is already gone, so the

@@ -11,7 +11,7 @@ import {
 import { careerData } from "@/lib/careerData";
 import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
-import { flushOnboardingDraft } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, flushOnboardingDraft } from "@/lib/onboardingDraft";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
 import { SearchField } from "./primitives";
 
@@ -116,6 +116,7 @@ export function LiveAdmissionSearchField({
   schoolId,
   selectedId,
   allowRegister = false,
+  userId,
   registerAddress,
   registerAddressRequired = false,
 }: {
@@ -129,6 +130,8 @@ export function LiveAdmissionSearchField({
   schoolId?: string;
   selectedId?: string;
   allowRegister?: boolean;
+  /** The signed-in user this form belongs to. Guards the register write against a stale tab; without it the write is unchanged. */
+  userId?: string | null;
   registerAddress?: string;
   registerAddressRequired?: boolean;
 }) {
@@ -310,7 +313,19 @@ export function LiveAdmissionSearchField({
     }
     setRegistering(true);
     setRegisterError(null);
-    const state = await careerData.registerAdmissionSchool(name, institutionType, registerAddress);
+    // Check the stored token still belongs to this form's user and send exactly that token;
+    // in a stale tab (another account signed in) nothing is sent.
+    let headers: Record<string, string> | undefined;
+    try {
+      headers = await checkedWriteHeaders(userId);
+    } catch (error) {
+      setRegistering(false);
+      if (error instanceof SessionChangedError) { setRegisterError(FINISH_ERROR_SESSION_CHANGED); return; }
+      throw error;
+    }
+    const state = await (headers
+      ? careerData.registerAdmissionSchool(name, institutionType, registerAddress, headers)
+      : careerData.registerAdmissionSchool(name, institutionType, registerAddress));
     setRegistering(false);
     if (state.status === "real" && state.data) {
       const item = state.data as AdmissionSuggestion;

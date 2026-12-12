@@ -757,6 +757,7 @@ export const careerData = {
     name: string,
     institutionType: string,
     address?: string,
+    headers?: Record<string, string>,
   ): Promise<DataState<AdmissionSchool & { created?: boolean }>> {
     try {
       return await request<DataState<AdmissionSchool & { created?: boolean }>>(
@@ -764,6 +765,7 @@ export const careerData = {
         {
           method: "POST",
           body: JSON.stringify({ name, institutionType, address: address?.trim() || undefined }),
+          ...(headers ? { headers } : {}),
         },
       );
     } catch {

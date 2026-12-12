@@ -30,6 +30,7 @@ export function SeniorSecondaryExploreSetupForm({
   value,
   onChange,
   onContinue,
+  userId,
 }: SetupFormProps) {
   const { colors } = useTheme();
   const ssClass = value.ssClass;
@@ -85,6 +86,7 @@ export function SeniorSecondaryExploreSetupForm({
             kind="school"
             institutionType="secondary_school"
             allowRegister
+            userId={userId}
             helperText="Add your school so your guidance can be connected to the right students and programmes. If it is listed, select it; otherwise add its name."
           />
         </>

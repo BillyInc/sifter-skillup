@@ -7,6 +7,7 @@ import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
 import { clearSignupLinkNotice } from "./signupLinkNotice";
+import { clearSignInNotice, setSignInNotice } from "../../src/lib/signInNotice";
 import { isDeletedAccountError, isSessionExpiredError } from "../../src/lib/accountDeletion";
 
 export type WebUser = {
@@ -85,6 +86,7 @@ async function persistAuth(payload: { token: string; user: unknown }, setUser: (
   await prepareSignIn(profile);
   await API.saveToken(payload.token);
   await completeSignIn(profile);
+  clearSignInNotice();
   setUser(profile);
 }
 
@@ -147,6 +149,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           await beginSignOut({ preserveLocalUserState: true });
           await API.clearToken();
           await completeSignOut({ userId: stale?.id, preserveLocalUserState: true });
+          setSignInNotice("session-ended");
         }
       }
     }
@@ -187,6 +190,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       await API.clearToken();
       await completeSignOut({ userId: user?.id, preserveLocalUserState: options.preserveLocalUserState });
       clearSignupLinkNotice();
+      clearSignInNotice();
       setUser(null);
     },
     clearDeleteAttempt,
@@ -207,6 +211,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           await API.clearToken();
           await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
           clearSignupLinkNotice();
+          setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
           deleteAttemptFailed.current = false;
           setUser(null);
         } else {
@@ -220,6 +225,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       await API.clearToken();
       await completeSignOut({ userId: user?.id });
       clearSignupLinkNotice();
+      clearSignInNotice();
       setUser(null);
     },
 

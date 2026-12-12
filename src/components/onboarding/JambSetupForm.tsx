@@ -66,7 +66,7 @@ const JAMB_PREP_MODES: ChoiceOption[] = [
   { label: "I am self-taught", value: "self_taught" },
 ];
 
-export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
+export function JambSetupForm({ value, onChange, onContinue, userId }: SetupFormProps) {
   const { colors } = useTheme();
   const door = value.ssDoor;
   const selectedOlevelSubjects = value.olevelSubjects ?? [];
@@ -126,6 +126,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
           kind="school"
           institutionType="secondary_school"
           allowRegister
+          userId={userId}
            helperText="Your school is required. Select it if it is listed, or add its name so it can be connected to your guidance record."
         />
       ) : null}
@@ -159,6 +160,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
               kind="school"
               institutionType="tutorial_centre"
                 allowRegister
+                userId={userId}
                 helperText="Choose your tutorial centre if it is listed, or add its name. You can also choose self-taught."
             />
           ) : null}

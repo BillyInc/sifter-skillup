@@ -31,6 +31,7 @@ import { PrivyStarknetBootstrap } from '../components/auth/PrivyStarknetBootstra
 import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
 import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
+import { clearSignInNotice, setSignInNotice } from '../lib/signInNotice';
 
 export interface UserProfile {
   id: string;
@@ -271,6 +272,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(_normalise(cached));
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
+      } else if ((e as { status?: number })?.status === 401) {
+        // The server rejected the saved token: tell the person on the sign-in page.
+        setSignInNotice("session-ended");
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -289,6 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await prepareSignIn(profile);
     await API.saveToken(data.token);
     await completeSignIn(profile);
+    clearSignInNotice();
     setPendingPostAuthRedirect(
       profile.onboarding_completed ? resolvePostAuthHref(profile) : null,
       profile.id,
@@ -504,6 +509,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: user?.id,
       preserveLocalUserState: options.preserveLocalUserState,
     });
+    clearSignInNotice();
     setUser(null);
   }
 
@@ -523,6 +529,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
         await API.clearToken();
         await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
+        setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
         deleteAttemptFailed.current = false;
         setUser(null);
       } else {
@@ -535,6 +542,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await beginSignOut();
     await API.clearToken();
     await completeSignOut({ userId: user?.id });
+    clearSignInNotice();
     setUser(null);
   }
 

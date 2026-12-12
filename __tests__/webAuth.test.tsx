@@ -464,3 +464,52 @@ describe("web restore failures (match native)", () => {
     expect(markerAtClear).toBe(true);
   });
 });
+
+describe("sign-in notice after a session ends without a sign-out", () => {
+  const apiError = (message: string, status: number) => Object.assign(new Error(message), { status });
+  const { peekSignInNotice, clearSignInNotice } = jest.requireActual("../src/lib/signInNotice");
+  beforeEach(() => clearSignInNotice());
+
+  it("a 401 on restore leaves a neutral session-ended notice", async () => {
+    mockTokenValue = "stored-token";
+    mockGetMe.mockRejectedValue(apiError("Unauthorized", 401));
+    await mount();
+    expect(peekSignInNotice()).toBe("session-ended");
+  });
+  it("a transient 5xx or being offline leaves no notice", async () => {
+    mockTokenValue = "stored-token";
+    mockGetMe.mockRejectedValue(apiError("Service unavailable", 503));
+    await mount();
+    expect(peekSignInNotice()).toBeNull();
+  });
+  it("deleteAccount 401 on the first attempt is session-ended", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await mount(); await login("u1");
+    API.deleteMe.mockRejectedValueOnce(apiError("Unauthorized", 401));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(peekSignInNotice()).toBe("session-ended");
+  });
+  it("deleteAccount 401 after a failed attempt is the hedged maybe-deleted notice", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await mount(); await login("u1");
+    API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    API.deleteMe.mockRejectedValueOnce(apiError("User not found", 401));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(peekSignInNotice()).toBe("maybe-deleted");
+  });
+  it("sign-in, sign-out and a successful deletion clear it, so it cannot reach someone else", async () => {
+    const { setSignInNotice } = jest.requireActual("../src/lib/signInNotice");
+    await mount();
+    setSignInNotice("session-ended");
+    await login("u2");
+    expect(peekSignInNotice()).toBeNull();
+    setSignInNotice("maybe-deleted");
+    await act(async () => { await auth.signOut(); });
+    expect(peekSignInNotice()).toBeNull();
+    await login("u3");
+    setSignInNotice("maybe-deleted");
+    await act(async () => { await auth.deleteAccount(); });
+    expect(peekSignInNotice()).toBeNull();
+  });
+});

@@ -22,6 +22,7 @@ import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyInd
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
 import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
+import { useSignInNotice } from "../../src/lib/signInNotice";
 import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
@@ -367,6 +368,7 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [announcement, announce] = useFormAnnouncer();
+  const sessionNotice = useSignInNotice();
   const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["login-email", "login-password"], announce);
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -384,6 +386,7 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
   return <>
     <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
     <div className="auth-header"><h2 tabIndex={-1}>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
+    <div role="status" className="sign-in-notice">{sessionNotice ? <p className="muted">{sessionNotice}</p> : null}</div>
     <AuthAlert message={errors.form} />
     <form onSubmit={submit} className="form" noValidate aria-label="Log in">
       <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); announce(""); }} />
