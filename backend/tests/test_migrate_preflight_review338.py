@@ -1,0 +1,346 @@
+# ruff: noqa: F811
+"""Review fixes for the preflight/baseline PR (#338): one test per finding."""
+
+import gzip
+import hashlib
+import json
+import pathlib
+
+import pytest
+
+from migrate import manifest as mf
+from migrate import preflight as pf
+from tests.migrate_env import clean_ci_env  # noqa: F401  (autouse: no CI variables)
+from tests.test_migrate_apply import entry, make_root, manifest_of
+from tests.test_migrate_preflight_baseline import (  # noqa: F401
+    FULL,
+    FakeCatalog,
+    PgFake,
+    _not_ci,
+    good_sha,
+    record,
+    rows,
+    run,
+    setup,
+    sqlite_bootstrap,
+)
+
+
+# ------------------------------------------------------------ 1. relation kind vs effect
+
+
+class KindCatalog(FakeCatalog):
+    def __init__(self, kind, **kw):
+        super().__init__(**kw)
+        self.kind = kind
+
+    def relation_kind(self, schema, name):
+        return self.kind
+
+
+@pytest.mark.parametrize(
+    "effect_type,kind,expected",
+    [
+        ("table", "v", pf.NO),
+        ("table", "m", pf.NO),
+        ("view", "r", pf.NO),
+        ("view", "p", pf.NO),
+        ("table", "r", pf.YES),
+        ("table", "p", pf.YES),
+        ("view", "v", pf.YES),
+        ("view", "m", pf.YES),
+    ],
+)
+def test_a_relation_of_the_wrong_kind_is_not_evidence(effect_type, kind, expected):
+    result, _ = pf.check_effect(KindCatalog(kind), pf.Effect(effect_type, "s", "x"))
+    assert result == expected
+
+
+# ------------------------------------------------------------ 2. RESET ALL / search_path
+
+
+def test_reset_all_is_unverified_and_drops_the_stale_search_path():
+    assert pf.count_data_statements("RESET ALL;") == 1
+    for reset in (
+        "RESET ALL",
+        "RESET search_path",
+        "SET search_path TO DEFAULT",
+        "SET search_path = DEFAULT",
+        "SET search_path=DEFAULT",
+    ):
+        ops = pf.extract_ops(
+            f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
+        )
+        (table,) = [o for o in ops if o.effect.type == "table"]
+        assert table.effect.schema == "skillup_dev", reset
+        assert (
+            pf.count_data_statements(
+                f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
+            )
+            == 1
+        ), reset
+
+
+# ------------------------------------------------------------ 3. structured preflight input
+
+
+def _structured(tmp_path, verdict_c):
+    root, mpath, manifest = setup(tmp_path)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    document = json.loads(report.text)
+    for e in document["entries"]:
+        if e["id"] == "migration_c":
+            e["verdict"] = verdict_c
+    return root, mpath, document
+
+
+def test_offline_baseline_refuses_a_utf16_preflight_that_hides_a_bad_verdict(
+    tmp_path, capsys
+):
+    root, mpath, document = _structured(tmp_path, pf.ABSENT)
+    pre = tmp_path / "pre.json"
+    pre.write_bytes(json.dumps(document).encode("utf-16"))  # json.loads accepts it
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_c") == 1
+    assert "baseline refused" in capsys.readouterr().err and not out.exists()
+
+
+def test_offline_baseline_refuses_malformed_entries_without_a_traceback(
+    tmp_path, capsys
+):
+    root, mpath, _ = setup(tmp_path)
+    for bad in ([None], [1], [{"verdict": "present"}], "x", None):
+        pre = tmp_path / "pre.json"
+        pre.write_text(json.dumps({"format": pf.FORMAT, "entries": bad}))
+        out = tmp_path / "out.json"
+        argv = ["baseline", "--preflight", str(pre), "--operator", "ana"]
+        assert (
+            run(mpath, root, None, *argv, "--out", str(out), "--entries", "migration_a")
+            == 1
+        ), bad
+        assert "malformed" in capsys.readouterr().err
+        assert not out.exists()
+
+
+def test_offline_baseline_hashes_the_bytes_it_validated(tmp_path):
+    root, mpath, document = _structured(tmp_path, pf.PRESENT)
+    pre = tmp_path / "pre.json"
+    raw = json.dumps(document).encode()
+    pre.write_bytes(raw)
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 0
+    (row,) = json.loads(out.read_text())["applied"]
+    assert row["preflight_sha256"] == hashlib.sha256(raw).hexdigest()
+
+
+# ------------------------------------------------------------ 4. saved bytes match the SHA
+
+
+def test_preflight_out_file_hashes_to_the_printed_sha_on_any_os(
+    tmp_path, capsys, monkeypatch
+):
+    real = pathlib.Path.write_text
+
+    def windows_write_text(self, data, *a, **kw):  # text mode on Windows: LF -> CRLF
+        return real(self, data.replace("\n", "\r\n"), *a, **kw)
+
+    monkeypatch.setattr(pathlib.Path, "write_text", windows_write_text)
+    root, mpath, _ = setup(tmp_path)
+    out = tmp_path / "pre.json"
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert run(mpath, root, ex, "preflight", "--out", str(out)) == 0
+    printed = capsys.readouterr().out
+    assert f"preflight-sha: {hashlib.sha256(out.read_bytes()).hexdigest()}" in printed
+
+
+# ------------------------------------------------------------ 5. truncated gzip
+
+
+def test_a_truncated_gzip_entry_is_unparsed_not_a_crash(tmp_path):
+    body = gzip.compress(b"CREATE TABLE skillup_dev.z (x int);\n" * 2000)
+    (tmp_path / "migration_z.sql.gz").write_bytes(body[: len(body) // 2])
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "migration_z", "kind": "schema", "path": "migration_z.sql.gz"}
+            ]
+        }
+    )
+    (result,) = pf.analyse_manifest(manifest, tmp_path)
+    assert result.unparsed and "unreadable" in result.note
+
+
+# ------------------------------------------------------------ 6. RELEASE after ROLLBACK TO
+
+
+def test_a_failed_check_releases_its_savepoint_after_rolling_back(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    ex.fail_queries = {"pg_catalog.pg_attribute"}
+    pf.run_preflight(manifest, root, ex)
+    seq = ex.savepoints
+    assert pf._ROLLBACK_TO in seq
+    for i, stmt in enumerate(seq):
+        if stmt == pf._ROLLBACK_TO:
+            assert seq[i + 1] == pf._RELEASE
+    assert seq.count(pf._SAVEPOINT) == seq.count(pf._RELEASE)
+
+
+# ------------------------------------------------------------ 7. sha bound to file checksums
+
+
+def test_the_report_carries_the_checksum_that_baseline_writes(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    by_id = {e["id"]: e["checksum"] for e in report.document["entries"]}
+    for e in manifest.entries:
+        assert by_id[e.id] == mf.entry_checksum(e, root)
+
+
+def test_baseline_record_refuses_a_file_edited_after_the_review(
+    tmp_path,
+    sqlite_bootstrap,
+    capsys,  # noqa: F811
+):
+    root, mpath, manifest = setup(tmp_path)
+    sha = pf.build_report(manifest, root, FakeCatalog(**FULL)).sha256
+    # a comment-only edit: effects and statement counts are unchanged
+    path = tmp_path / "migration_a.sql"
+    path.write_text(path.read_text() + "-- edited after review\n")
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    argv = [
+        "baseline-record",
+        "--ids=migration_a",
+        "--operator=ana",
+        "--approval-ref=ticket-1",
+        f"--preflight-sha={sha}",
+        "--confirm=BASELINE LEDGER ONLY",
+    ]
+    assert run(mpath, root, ex, *argv) == 1
+    assert "does not hash" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+
+
+def test_baseline_record_refuses_when_a_checksum_drifts_before_the_write(
+    tmp_path,
+    sqlite_bootstrap,
+    capsys,
+    monkeypatch,  # noqa: F811
+):
+    from migrate import cli
+
+    real = cli.baseline_rows
+
+    def drifting(manifest, root, ids, sha, operator, reason=None):
+        out = real(manifest, root, ids, sha, operator, reason=reason)
+        return [{**r, "checksum": "0" * 64} for r in out]
+
+    monkeypatch.setattr(cli, "baseline_rows", drifting)
+    ex = PgFake(FakeCatalog(**FULL), with_ledger=False)
+    assert record(tmp_path, ex) == 1
+    assert "no longer matches" in capsys.readouterr().err
+    assert not ex.has_table("schema_migrations")
+
+
+def test_offline_baseline_refuses_a_file_edited_after_the_preflight(tmp_path, capsys):
+    root, mpath, manifest = setup(tmp_path)
+    pre = tmp_path / "pre.json"
+    pre.write_text(pf.build_report(manifest, root, FakeCatalog(**FULL)).text)
+    path = tmp_path / "migration_a.sql"
+    path.write_text(path.read_text() + "-- edited after review\n")
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 1
+    assert "checksum mismatch" in capsys.readouterr().err and not out.exists()
+
+
+def test_offline_baseline_names_a_report_without_checksums_as_stale_not_as_a_mismatch(
+    tmp_path, capsys
+):
+    root, mpath, manifest = setup(tmp_path)
+    document = json.loads(pf.build_report(manifest, root, FakeCatalog(**FULL)).text)
+    for e in document["entries"]:
+        e.pop("checksum", None)
+    pre = tmp_path / "pre.json"
+    pre.write_text(json.dumps(document))
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 1
+    err = capsys.readouterr().err
+    assert "no file checksum" in err and "checksum mismatch" not in err
+    assert not out.exists()
+
+
+# ------------------------------------------------------------ CodeRabbit: real ones
+
+
+def test_a_rename_destination_is_a_creator_so_a_later_create_of_it_is_weak(tmp_path):
+    files = {
+        "a.sql": "CREATE TABLE skillup_dev.t (x int);\n",
+        "b.sql": "ALTER TABLE skillup_dev.t RENAME TO u;\n",
+        "c.sql": "CREATE TABLE IF NOT EXISTS skillup_dev.u (x int);\n",
+    }
+    make_root(tmp_path, files)
+    manifest = manifest_of(
+        entry("a"), entry("b", requires=["a"]), entry("c", requires=["b"])
+    )
+    c = next(r for r in pf.analyse_manifest(manifest, tmp_path) if r.id == "c")
+    table_u = [e for e in c.effects if e.type == "table" and e.name == "u"]
+    assert table_u and all(e.strength == "weak" for e in table_u)
+
+
+def test_a_rename_does_not_count_as_a_re_create_of_a_dropped_name():
+    sql = "DROP TABLE skillup_dev.u; ALTER TABLE skillup_dev.t RENAME TO u;"
+    assert pf.count_data_statements(sql) == 2  # the drop and the rename
+
+
+def test_a_64_character_column_name_still_matches_its_check_clause():
+    long = "c" * 70
+    ops = pf.extract_ops(f"CREATE TABLE s.t ({long} int CHECK ({long} > 0));")
+    names = {o.effect.name for o in ops if o.effect.type == "constraint"}
+    assert names == {
+        "t_" + "c" * 55 + "_check"
+    }  # makeObjectName keeps the suffix, 63 bytes
+
+
+def test_the_real_postgres_helper_drops_libpq_variables(monkeypatch):
+    from tests import test_migrate_preflight_realpg as real
+
+    monkeypatch.setenv("PGHOSTADDR", "10.0.0.9")
+    monkeypatch.setenv("PGSERVICE", "prod")
+    env = real._libpq_free_env()
+    assert not any(k.startswith("PG") for k in env)
+
+
+# ------------------------------------------------------------ report hashing is memoised
+
+
+def test_report_hashing_of_a_large_seed_is_memoised_but_not_when_it_changes(
+    tmp_path, monkeypatch
+):
+    big = tmp_path / "seed_big.sql"
+    big.write_text("-- " + "x" * (pf._HASH_CACHE_MIN_BYTES + 10) + "\n")
+    calls = []
+    real = pf.sqlio.sha256_file
+
+    def counting(path):
+        calls.append(path)
+        return real(path)
+
+    monkeypatch.setattr(pf.sqlio, "sha256_file", counting)
+    pf._HASH_CACHE.clear()
+    first = pf._report_sha256_file(big)
+    assert pf._report_sha256_file(big) == first and len(calls) == 1
+    big.write_text(big.read_text() + "-- edited\n")  # size changes: new key, re-hashed
+    assert pf._report_sha256_file(big) != first and len(calls) == 2
+
+
+def test_report_hashing_of_a_small_file_is_never_cached(tmp_path, monkeypatch):
+    small = tmp_path / "m.sql"
+    small.write_text("select 1;\n")
+    pf._HASH_CACHE.clear()
+    first = pf._report_sha256_file(small)
+    small.write_text("select 2;\n")  # same size and possibly the same mtime
+    assert pf._report_sha256_file(small) != first and not pf._HASH_CACHE

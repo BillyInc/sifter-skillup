@@ -245,10 +245,18 @@ class Cluster:
         if single_transaction:  # a failed file leaves nothing behind, as in the runner
             argv.append("-1")
         argv += ["-f", str(file)] if file else ["-c", sql or ""]
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=300)
+        done = subprocess.run(
+            argv, capture_output=True, text=True, timeout=300, env=_libpq_free_env()
+        )
         if check and done.returncode:
             raise RuntimeError(done.stderr[-500:])
         return done
+
+
+def _libpq_free_env() -> dict[str, str]:
+    """The environment without libpq variables: an inherited ``PGHOSTADDR`` (or ``PGHOST``,
+    ``PGSERVICE``, ...) would send psql to another server instead of the throw-away socket."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("PG")}
 
 
 def _single_sql(entry: mf.Entry) -> Path | None:

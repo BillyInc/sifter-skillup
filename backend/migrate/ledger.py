@@ -130,6 +130,7 @@ def build_baseline(
     preflight_file: Path,
     operator: str,
     reason: str | None = None,
+    preflight_bytes: bytes | None = None,
 ) -> list[dict[str, Any]]:
     """Baseline rows for entries the operator names explicitly.
 
@@ -146,7 +147,11 @@ def build_baseline(
     text. Other entries ignore ``reason``.
     """
     try:
-        raw = preflight_file.read_bytes()
+        raw = (
+            preflight_bytes
+            if preflight_bytes is not None
+            else preflight_file.read_bytes()
+        )
         json.loads(raw)
     except (OSError, ValueError) as exc:
         raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
@@ -175,7 +180,9 @@ def baseline_rows(
         raise BaselineError("name the entries explicitly (--entries ID ...)")
     by_id = {entry.id: entry for entry in manifest.entries}
     for item in manifest.unordered:
-        by_id.setdefault(item.path, mf.Entry(id=item.path, kind="schema", path=item.path))
+        by_id.setdefault(
+            item.path, mf.Entry(id=item.path, kind="schema", path=item.path)
+        )
     rows: list[dict[str, Any]] = []
     for entry_id in dict.fromkeys(entry_ids):
         entry = by_id.get(entry_id)

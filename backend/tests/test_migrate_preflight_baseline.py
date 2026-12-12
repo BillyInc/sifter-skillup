@@ -218,6 +218,11 @@ def test_drops_and_renames_are_recorded():
         ("drop", "policy", "skillup_dev.t.p"),
         ("drop", "column", "skillup_dev.t.old"),
         ("drop", "column", "skillup_dev.t.x"),
+        (
+            "create",
+            "column",
+            "skillup_dev.t.y",
+        ),  # the rename destination (creator only)
     ]
 
 
@@ -1382,7 +1387,7 @@ def test_a_failing_check_marks_only_that_check_unknown_and_keeps_the_rest(tmp_pa
     assert got["seed_s"] == pf.PRESENT  # later (row) checks still ran
     sp = ex.savepoints
     assert sp.count(pf._ROLLBACK_TO) >= 1
-    assert sp.count(pf._SAVEPOINT) == sp.count(pf._RELEASE) + sp.count(pf._ROLLBACK_TO)
+    assert sp.count(pf._SAVEPOINT) == sp.count(pf._RELEASE)  # ROLLBACK TO also releases
     assert ex.executed == [] and ex.begins == [True] and not ex.in_tx
 
 
@@ -2437,7 +2442,6 @@ def test_every_statement_form_the_parser_does_not_model_counts_as_unverified(sql
         "SET search_path TO skillup_dev;",
         "SET LOCAL statement_timeout = 0;",
         "SET statement_timeout = 0;",
-        "RESET ALL;",
         "CREATE TABLE skillup_dev.t (x int DEFAULT 1 NOT NULL, y text);",
         "CREATE TABLE IF NOT EXISTS skillup_dev.t (x int, UNIQUE (x));",
         "CREATE UNLOGGED TABLE skillup_dev.t (x int);",
