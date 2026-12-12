@@ -93,6 +93,7 @@ describe("DeleteAccountSection", () => {
       // WCAG 2.5.3: the accessible name contains the visible text.
       const retry = screen.getByRole("button", { name: /Try again/ });
       expect(screen.getByText("Try again")).toBeTruthy();
+      expect(retry.props.accessibilityLabel).toContain("Try again");
       await act(async () => { fireEvent.press(retry); });
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));
       expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
