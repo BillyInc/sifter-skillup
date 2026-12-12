@@ -8,6 +8,8 @@ export type Router = {
   back: () => void;
   canGoBack: () => boolean;
   dismissTo?: (href: Href) => void;
+  /** Merge params into the current URL (replace); `undefined` removes a key. */
+  setParams: (params: Record<string, string | undefined>) => void;
 };
 
 function toHref(href: Href): string {
@@ -42,6 +44,15 @@ export function useRouter(): Router {
     back: () => window.history.back(),
     canGoBack: () => canGoBackInApp(),
     dismissTo: (href) => announce(browserPath(href), true),
+    setParams: (params) => {
+      const next = new URLSearchParams(window.location.search);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value === undefined) next.delete(key);
+        else next.set(key, value);
+      });
+      const query = next.toString();
+      announce(`${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`, true);
+    },
   }), []);
 }
 
