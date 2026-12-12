@@ -8,6 +8,7 @@ import { Text } from 'react-native';
 import { render, waitFor, act, cleanup } from '@testing-library/react-native';
 
 import { AuthProvider, useAuth } from '../src/hooks/useAuth';
+import { API } from '../src/lib/api';
 
 const mockCalls: string[] = [];
 const mockAuthLogin = jest.fn();
@@ -127,6 +128,106 @@ describe('device data clearing', () => {
     await signedInUser();
     await act(async () => { await auth.deleteAccount(); });
     expect(mockClearAll).toHaveBeenCalledWith('u1');
+  });
+
+  describe('deleteAccount when DELETE /api/users/me fails', () => {
+    const apiError = (message: string, status: number) => Object.assign(new Error(message), { status });
+
+    it('keeps the user signed in, clears nothing locally and rejects with the original error', async () => {
+      await signedInUser();
+      (API.clearToken as jest.Mock).mockClear();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('boom', 500));
+      let caught: unknown;
+      await act(async () => { await auth.deleteAccount().catch((e: unknown) => { caught = e; }); });
+      expect(caught).toMatchObject({ message: 'boom', status: 500 });
+      expect(auth.user?.id).toBe('u1');
+      expect(API.clearToken).not.toHaveBeenCalled();
+      expect(mockClearAll).not.toHaveBeenCalled();
+    });
+
+    it('also keeps the session on a network failure, and a retry that succeeds then signs out', async () => {
+      await signedInUser();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user?.id).toBe('u1');
+      expect(mockClearAll).not.toHaveBeenCalled();
+      await act(async () => { await auth.deleteAccount(); });
+      expect(mockClearAll).toHaveBeenCalledWith('u1');
+      expect(auth.user).toBeNull();
+    });
+
+    it('a 401 right after a failed attempt (lost response) cleans up like a real deletion', async () => {
+      await signedInUser();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(new Error('The request took too long. Please try again.'));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user?.id).toBe('u1');
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('User not found', 401));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user).toBeNull();
+      expect(mockClearAll).toHaveBeenCalledWith('u1');
+    });
+
+    const failThenUserNotFound = async () => {
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(new Error('The request took too long. Please try again.'));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+    const userNotFound401 = async () => {
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('User not found', 401));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+
+    it("another user's 401 after the first user's failed attempt is an expired session: local data kept", async () => {
+      await signedInUser();
+      await failThenUserNotFound();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      mockClearAll.mockClear();
+      mockAuthLogin.mockResolvedValue({ token: 't2', user: { id: 'u2', email: 'b@b.c', auth_provider: 'email' } });
+      await act(async () => { await auth.signInEmail('b@b.c', 'pw'); });
+      await waitFor(() => expect(auth.user?.id).toBe('u2'));
+      await userNotFound401();
+      expect(auth.user).toBeNull();
+      expect(mockClearAll).not.toHaveBeenCalled();
+    });
+
+    it('the failed-attempt flag is forgotten after sign-out and sign-in of the same user', async () => {
+      await signedInUser();
+      await failThenUserNotFound();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      await act(async () => { await auth.signInEmail('a@b.c', 'pw'); });
+      await waitFor(() => expect(auth.user?.id).toBe('u1'));
+      mockClearAll.mockClear();
+      await userNotFound401();
+      expect(mockClearAll).not.toHaveBeenCalled();
+    });
+
+    it('the flag is forgotten when the delete dialog is closed or reopened (clearDeleteAttempt)', async () => {
+      await signedInUser();
+      await failThenUserNotFound();
+      act(() => { auth.clearDeleteAttempt(); });
+      await userNotFound401();
+      expect(mockClearAll).not.toHaveBeenCalled();
+    });
+
+    it('a device_mismatch 401 after a failed attempt is not read as a deletion', async () => {
+      await signedInUser();
+      await failThenUserNotFound();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('device_mismatch', 401));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user).toBeNull();
+      expect(mockClearAll).not.toHaveBeenCalled();
+    });
+
+    it('ends the dead session on a 401 but keeps the local learner state, and still rejects', async () => {
+      await signedInUser();
+      (API.clearToken as jest.Mock).mockClear();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('Unauthorized', 401));
+      let caught: unknown;
+      await act(async () => { await auth.deleteAccount().catch((e: unknown) => { caught = e; }); });
+      expect(caught).toMatchObject({ status: 401 });
+      expect(API.clearToken).toHaveBeenCalledTimes(1);
+      expect(mockClearAll).not.toHaveBeenCalled();
+      expect(auth.user).toBeNull();
+    });
   });
 
   it('a forced logout (token removed elsewhere) clears all device user data', async () => {

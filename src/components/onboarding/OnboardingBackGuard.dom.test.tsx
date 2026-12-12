@@ -20,11 +20,13 @@ jest.mock("@react-navigation/native", () => ({
 }));
 const mockSignOut = jest.fn(async () => undefined);
 const mockDeleteAccount = jest.fn(async () => undefined);
+const mockClearDeleteAttempt = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({
     user: { id: "u1", auth_provider: "email" },
     signOut: mockSignOut,
     deleteAccount: mockDeleteAccount,
+    clearDeleteAttempt: mockClearDeleteAttempt,
   }),
 }));
 jest.mock("../ui", () => ({
@@ -155,6 +157,78 @@ describe("OnboardingBackGuard on web", () => {
     expect(spy).not.toHaveBeenCalled();
     expect(dialogOpen()).toBe(false);
     spy.mockRestore();
+  });
+
+  describe("Delete account", () => {
+    const labelled = (label: string) => qa(document.body, "button").find((b) => b.textContent === label)!;
+    const alertEl = () => document.body.querySelector<HTMLElement>('[role="alert"]');
+
+    it("on failure keeps the dialog open, focuses an accurate alert and retries with Try again", async () => {
+      const unhandled = jest.fn();
+      process.on("unhandledRejection", unhandled);
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 })).mockResolvedValueOnce(undefined);
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      expect(dialogOpen()).toBe(true);
+      expect(alertEl()?.textContent).toMatch(/couldn't confirm that your account was deleted.*may already be deleted/);
+      expect(document.activeElement).toBe(alertEl());
+      expect(buttonLabels()).toEqual(["Try again", "Continue later", "Continue onboarding"]);
+      expect(mockSignOut).not.toHaveBeenCalled();
+
+      click(labelled("Try again"));
+      await flush(50);
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
+      expect(dialogOpen()).toBe(false);
+      expect(alertEl()).toBeNull();
+      expect(unhandled).not.toHaveBeenCalled();
+      process.off("unhandledRejection", unhandled);
+      m.unmount();
+    });
+
+    it("ignores a second Delete tap and Continue onboarding while the request is in flight", async () => {
+      let release!: () => void;
+      mockDeleteAccount.mockReset().mockImplementationOnce(() => new Promise<undefined>((r) => { release = () => r(undefined); }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      click(labelled("Delete account"));
+      await flush(20);
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
+      click(labelled("Continue onboarding"));
+      await flush(20);
+      expect(dialogOpen()).toBe(true);
+      await act(async () => { release(); });
+      await flush(20);
+      expect(dialogOpen()).toBe(false);
+      m.unmount();
+    });
+
+    it("forgets a failed attempt when the dialog is closed", async () => {
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      mockClearDeleteAttempt.mockClear();
+      click(labelled("Continue onboarding"));
+      await flush(50);
+      expect(dialogOpen()).toBe(false);
+      expect(mockClearDeleteAttempt).toHaveBeenCalled();
+      m.unmount();
+    });
+
+    it("on a 401 the dead session is already ended, so the dialog closes without an error", async () => {
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      expect(dialogOpen()).toBe(false);
+      expect(alertEl()).toBeNull();
+      m.unmount();
+    });
   });
 
   it("Continue later signs out keeping this device's draft", async () => {

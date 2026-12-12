@@ -16,26 +16,48 @@ import { useRouter } from "expo-router";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { clearAdminResume } from "@/lib/adminResume";
+import { AccountActionError } from "@/components/account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 
 export function DeleteAccountSection() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { user, deleteAccount } = useAuth();
+  const { user, deleteAccount, clearDeleteAttempt } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // A ref, so a second tap before React re-renders the disabled button is ignored too.
   const inFlight = useRef(false);
+
+  const close = () => {
+    setOpen(false);
+    setError(null);
+    clearDeleteAttempt();
+  };
 
   const confirmDelete = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
+    setError(null);
+    let signedOut = false;
     try {
       await deleteAccount();
+      signedOut = true;
+    } catch (failure) {
+      // A 401 means the session is already gone (deleteAccount ended it): go
+      // to sign-in. Any other failure left the account and the session as
+      // they were, so stay signed in with the dialog open and offer a retry.
+      if (isSessionExpiredError(failure)) signedOut = true;
+      else setError(deleteAccountFailureMessage(failure));
+    }
+    try {
+      if (signedOut) {
+        await clearAdminResume(user?.id);
+        router.replace("/(auth)/sign-in" as never);
+        close();
+      }
     } finally {
-      await clearAdminResume(user?.id);
-      router.replace("/(auth)/sign-in" as never);
-      setOpen(false);
       setBusy(false);
       inFlight.current = false;
     }
@@ -54,13 +76,13 @@ export function DeleteAccountSection() {
       </Text>
       <TouchableOpacity
         accessibilityRole="button"
-        onPress={() => setOpen(true)}
+        onPress={() => { setError(null); clearDeleteAttempt(); setOpen(true); }}
         style={[styles.trigger, { borderColor: colors.accentRole.danger }]}
       >
         <Text style={[styles.triggerText, CompassFonts.bodySemibold, { color: colors.accentRole.danger }]}>Delete account</Text>
       </TouchableOpacity>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => { if (!busy) close(); }}>
         <View style={styles.overlay}>
           <View
             accessibilityViewIsModal
@@ -73,10 +95,11 @@ export function DeleteAccountSection() {
               Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another
               account cannot be created from this device until it ends.
             </Text>
+            {error ? <AccountActionError message={error} /> : null}
             <View style={styles.actions}>
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={() => setOpen(false)}
+                onPress={close}
                 disabled={busy}
                 style={[styles.button, { borderColor: colors.borderRole.subtle }]}
               >
@@ -84,12 +107,12 @@ export function DeleteAccountSection() {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Confirm delete account"
+                accessibilityLabel={error ? "Try again to confirm delete account" : "Confirm delete account"}
                 onPress={() => void confirmDelete()}
                 disabled={busy}
                 style={[styles.button, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: busy ? 0.6 : 1 }]}
               >
-                <Text style={[styles.buttonText, { color: colors.textRole.inverse }]}>Delete account</Text>
+                <Text style={[styles.buttonText, { color: colors.textRole.inverse }]}>{error ? "Try again" : "Delete account"}</Text>
               </TouchableOpacity>
             </View>
           </View>
