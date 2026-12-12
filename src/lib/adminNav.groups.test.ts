@@ -244,6 +244,17 @@ describe("activeAdminNavKey", () => {
     expect(activeAdminNavKey(schoolGroups, "/admin/guidance-start")).toBe("guidance");
   });
 
+  it("marks the audience's Home row for bare /admin, and none when the audience has no Home row", () => {
+    expect(activeAdminNavKey(uniGroups, "/admin")).toBe("dashboard");
+    expect(activeAdminNavKey(schoolGroups, "/admin")).toBe("guidance");
+    expect(activeAdminNavKey(providerGroups, "/admin")).toBe("guidance");
+    expect(activeAdminNavKey(getAdminNavGroups(staff), "/admin")).toBe("guidance");
+    expect(activeAdminNavKey(getAdminNavGroups(viewerUniversity), "/admin")).toBe("dashboard");
+    expect(activeAdminNavKey(getAdminNavGroups(viewerSchool), "/admin")).toBeNull();
+    // Only the bare path: a child page still marks no row.
+    expect(activeAdminNavKey(uniGroups, "/admin/expert-dossier")).toBeNull();
+  });
+
   it("marks no row for a child page that has no row, rather than a wrong one", () => {
     expect(activeAdminNavKey(schoolGroups, "/admin/expert-dossier")).toBeNull();
     expect(activeAdminNavKey(uniGroups, "/admin/guidance-start")).toBeNull();

@@ -119,6 +119,11 @@ describe("nav styling and shell wiring", () => {
     expect(css).toMatch(/\.web-admin-nav-group > ul \{ display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; \}/);
   });
 
+  it("shows scroll-edge shadows on the nav region while keeping 44px rows", () => {
+    expect(css).toMatch(/\.web-admin-nav \{ background: [^}]*background-attachment: local, local, scroll, scroll; \}/);
+    expect(css).toMatch(/overscroll-behavior: contain/);
+  });
+
   it("keeps the forced-colours current-row ring and the shared focus ring", () => {
     expect(css).toMatch(/\.web-admin-nav-group button\[aria-current="page"\] \{[^}]*border: 3px solid Highlight/);
     expect(css).toMatch(/\.web-admin-shell :focus-visible \{ outline: 3px solid var\(--focus-ring\)/);

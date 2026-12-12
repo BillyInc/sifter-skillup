@@ -96,7 +96,8 @@ export const ADMIN_ROUTES_OUTSIDE_NAV: Readonly<Record<string, string>> = {
 /**
  * The nav row to mark current for a path, or null when the page is not one of
  * the rows (a child step such as expert-dossier). Earlier path segments win, so
- * /students/<id>/guidance marks Students, not the guidance Home row.
+ * /students/<id>/guidance marks Students, not the guidance Home row. Bare
+ * /admin marks Home.
  */
 export function activeAdminNavKey(
   groups: readonly AdminNavGroup[],
@@ -104,6 +105,12 @@ export function activeAdminNavKey(
 ): string | null {
   const items = groups.flatMap((group) => group.items);
   const segments = (pathname ?? "").split("/").filter(Boolean);
+  // Bare /admin renders the audience's home page (the web router serves the
+  // dashboard there), so it marks the Home row when the audience has one.
+  if (segments.length === 1 && segments[0] === "admin") {
+    const home = groups.find((group) => group.key === "home")?.items[0];
+    return home ? home.key : null;
+  }
   for (const segment of segments) {
     const hit = items.find(
       (item) => item.match === segment || item.aliases?.includes(segment),
@@ -258,18 +265,20 @@ function dashboardItem(audience: AdminAudience): AdminNavItem {
 }
 
 /**
- * §5.4 Explore. First in the list for advisory audiences because it is their
- * landing page and their main working surface — see adminHomeForProfile.
+ * §5.4 Explore, shown as "Knowledge library" in the Explore group. It is the
+ * national catalogue advisory audiences open from Home; it is not their landing
+ * page (see adminHomeForProfile).
  */
 const EXPLORE_ITEM: AdminNavItem = {
   key: "explore",
   label: "Knowledge library",
   icon: "🔎",
-  // The URL segment, which is deliberately NOT "explore" — see
-  // ADMIN_EXPLORE_BASE. Matching on "explore" here would also light this row up
-  // on the student stack, whose segment really is "explore".
+  // The native URL segment, deliberately NOT "explore" — see
+  // ADMIN_EXPLORE_BASE.
   match: ADMIN_EXPLORE_SEGMENT,
-  // The web shell serves the same catalogue at /admin/explore.
+  // The web shell also serves the same catalogue at /admin/explore. Safe to
+  // alias here: activeAdminNavKey only runs inside the admin shell, so the
+  // student stack's own "explore" segment never reaches it.
   aliases: ["explore"],
   go: (n) => adminNav.explore(n),
 };
