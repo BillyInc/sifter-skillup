@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/theme";
 const mockReplace = jest.fn();
 const mockDeleteAccount = jest.fn();
 const mockSignOut = jest.fn();
+const mockClearDeleteAttempt = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn(), canGoBack: () => false }),
   useFocusEffect: () => undefined,
@@ -23,6 +24,7 @@ jest.mock("@/hooks/useAuth", () => ({
     user: { id: "u1", email: "a@b.c", auth_provider: "email", account_type: "student", username: "a" },
     signOut: mockSignOut,
     deleteAccount: mockDeleteAccount,
+    clearDeleteAttempt: mockClearDeleteAttempt,
     refreshUser: jest.fn(),
   }),
 }));
@@ -51,6 +53,7 @@ const SCREENS: [string, React.ComponentType][] = [
 const unhandled = jest.fn();
 beforeEach(() => {
   mockReplace.mockClear();
+  mockClearDeleteAttempt.mockClear();
   mockSignOut.mockReset().mockResolvedValue(undefined);
   mockDeleteAccount.mockReset().mockResolvedValue(undefined);
   unhandled.mockClear();
@@ -96,6 +99,17 @@ describe.each(SCREENS)("%s delete account", (_name, Screen) => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));
     expect(mockDeleteAccount).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("failure does not forget the attempt, but cancelling the dialog does", async () => {
+    mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
+    await open();
+    mockClearDeleteAttempt.mockClear();
+    await confirm();
+    await screen.findByRole("alert");
+    expect(mockClearDeleteAttempt).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(mockClearDeleteAttempt).toHaveBeenCalled();
   });
 
   it("failure then cancel and reopen: the stale error is gone", async () => {

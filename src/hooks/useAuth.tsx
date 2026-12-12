@@ -6,7 +6,7 @@
  * device registration, xp_stage, merch_credits.
  */
 
-import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { API, API_BASE } from '../lib/api';
@@ -30,7 +30,7 @@ import {
 import { PrivyStarknetBootstrap } from '../components/auth/PrivyStarknetBootstrap';
 import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
-import { isSessionExpiredError } from '../lib/accountDeletion';
+import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
 
 export interface UserProfile {
   id: string;
@@ -121,6 +121,8 @@ interface AuthContextType {
   starknetWalletStatus: string;
   signOut: (options?: { preserveLocalUserState?: boolean }) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Forget a failed delete attempt (call when the delete dialog opens or closes). */
+  clearDeleteAttempt: () => void;
   refreshUser: () => Promise<void>;
   updateActiveField: (fieldId: string, color: string, trackId?: string, trackName?: string) => Promise<void>;
   quantTraderUnlocked: boolean;
@@ -180,6 +182,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionEpoch = useRef(0);
   // Id of the user whose last DELETE /api/users/me failed without ending the session.
   const deleteFailedFor = useRef<string | null>(null);
+  const clearDeleteAttempt = useCallback(() => { deleteFailedFor.current = null; }, []);
+  // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
+  useEffect(() => { deleteFailedFor.current = null; }, [user?.id]);
   // Guest-creation throttle state: single in-flight attempt, server cooldown,
   // and consecutive 429 count (drives backoff when Retry-After is missing).
   const guestInFlight = useRef<Promise<void> | null>(null);
@@ -491,6 +496,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
+    deleteFailedFor.current = null;
     sessionEpoch.current++;
     await beginSignOut(options);
     await API.clearToken();
@@ -512,7 +518,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // clean up like a success; otherwise it is an expired session and local
       // learner state is kept.
       if (isSessionExpiredError(error)) {
-        const likelyDeleted = attemptedBefore;
+        const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
         sessionEpoch.current++;
         await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
         await API.clearToken();
@@ -611,6 +617,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authStarknet,
         signOut,
         deleteAccount,
+        clearDeleteAttempt,
         refreshUser,
         updateActiveField,
         starknetLoading,

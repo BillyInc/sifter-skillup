@@ -56,7 +56,7 @@ function startingPointSummary(starting: StartingPointProfile | null): string {
 export default function ProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut, deleteAccount, clearDeleteAttempt } = useAuth();
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [accountAction, setAccountAction] = useState<"sign-out" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,8 @@ export default function ProfileScreen() {
     return () => { active = false; };
   }, [isGuest, user?.id]);
 
-  useEffect(() => setActionError(null), [accountAction]);
+  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
+  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
 
   const go = useCallback((href: string) => router.push(href as never), [router]);
   const handleAdmin = useCallback(async () => {

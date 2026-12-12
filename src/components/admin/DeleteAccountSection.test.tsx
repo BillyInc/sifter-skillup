@@ -6,9 +6,10 @@ import { DeleteAccountSection } from "./DeleteAccountSection";
 
 const mockReplace = jest.fn();
 const mockDeleteAccount = jest.fn();
+const mockClearDeleteAttempt = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: { id: "u1" }, deleteAccount: mockDeleteAccount }),
+  useAuth: () => ({ user: { id: "u1" }, deleteAccount: mockDeleteAccount, clearDeleteAttempt: mockClearDeleteAttempt }),
 }));
 jest.mock("@/lib/adminResume", () => ({ clearAdminResume: jest.fn().mockResolvedValue(undefined) }));
 
@@ -17,6 +18,7 @@ const wrap = () => render(<ThemeProvider><DeleteAccountSection /></ThemeProvider
 beforeEach(() => {
   mockReplace.mockClear();
   mockDeleteAccount.mockReset().mockResolvedValue(undefined);
+  mockClearDeleteAttempt.mockClear();
   (clearAdminResume as jest.Mock).mockClear();
 });
 
@@ -100,6 +102,14 @@ describe("DeleteAccountSection", () => {
       expect(clearAdminResume).toHaveBeenCalledWith("u1");
       expect(screen.queryByRole("alert")).toBeNull();
       expect(screen.queryByText("Delete this account?")).toBeNull();
+    });
+
+    it("starts a fresh attempt whenever the dialog is opened, cancelled or closed", async () => {
+      wrap();
+      fireEvent.press(screen.getByRole("button", { name: "Delete account" }));
+      expect(mockClearDeleteAttempt).toHaveBeenCalledTimes(1);
+      fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
+      expect(mockClearDeleteAttempt).toHaveBeenCalledTimes(2);
     });
 
     it("clears the error when the dialog is cancelled and reopened", async () => {

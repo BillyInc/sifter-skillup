@@ -229,6 +229,59 @@ describe("web sign-out and deletion", () => {
     expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBeNull();
   });
 
+  describe("deleteAccount failed-attempt flag", () => {
+    const failOnce = async () => {
+      const { API } = jest.requireMock("../src/lib/api");
+      API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+    const reject401 = async (message: string) => {
+      const { API } = jest.requireMock("../src/lib/api");
+      API.deleteMe.mockRejectedValueOnce(Object.assign(new Error(message), { status: 401 }));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+    const keptLocal = async () => {
+      expect(auth.user).toBeNull();
+      expect(OfflineQueue.pendingCount).toBe(1);
+      expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+    };
+
+    it("another user's 401 after the first user's failed attempt is an expired session", async () => {
+      await signedInWithData();
+      await failOnce();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      await login("u2");
+      await AsyncStorage.setItem("@sifter_xp_v1", "u2-xp");
+      await reject401("User not found");
+      expect(auth.user).toBeNull();
+      expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u2-xp");
+    });
+
+    it("is forgotten after sign-out and sign-in of the same user", async () => {
+      await signedInWithData();
+      await failOnce();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      await login("u1");
+      await reject401("User not found");
+      await keptLocal();
+    });
+
+    it("is forgotten when the delete dialog is closed or reopened (clearDeleteAttempt)", async () => {
+      await signedInWithData();
+      await failOnce();
+      act(() => { auth.clearDeleteAttempt(); });
+      await reject401("User not found");
+      await keptLocal();
+    });
+
+    it("a device_mismatch 401 after a failed attempt is not read as a deletion", async () => {
+      await signedInWithData();
+      await failOnce();
+      await reject401("device_mismatch");
+      await keptLocal();
+    });
+  });
+
   it("a refreshUser still in flight cannot bring the profile back after sign-out", async () => {
     await signedInWithData();
     let release!: (p: unknown) => void;

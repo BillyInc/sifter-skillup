@@ -50,7 +50,7 @@ function Row({
 export default function SettingsScreen() {
   const router = useRouter();
   const { colors, isDark, toggle } = useTheme();
-  const { user, signOut, deleteAccount, refreshUser } = useAuth();
+  const { user, signOut, deleteAccount, clearDeleteAttempt, refreshUser } = useAuth();
   const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -62,7 +62,8 @@ export default function SettingsScreen() {
   const [mfaBusy, setMfaBusy] = useState(false);
   const isGuest = user?.auth_provider === 'guest';
   const isAdmin = isAdminAccount(user?.account_type);
-  useEffect(() => setActionError(null), [accountAction]);
+  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
+  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
   useEffect(() => {
     if (!isAdmin) return;
     API.getAdminMfa().then((state) => setMfaStatus(state.status)).catch(() => {});

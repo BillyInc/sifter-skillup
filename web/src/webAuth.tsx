@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { API } from "../../src/lib/api";
 import { OfflineQueue } from "../../src/lib/offlineQueue";
 import { getSavedSessionProfile, saveSessionProfile } from "../../src/lib/sessionProfile";
@@ -7,7 +7,7 @@ import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
 import { clearSignupLinkNotice } from "./signupLinkNotice";
-import { isSessionExpiredError } from "../../src/lib/accountDeletion";
+import { isDeletedAccountError, isSessionExpiredError } from "../../src/lib/accountDeletion";
 
 export type WebUser = {
   id: string;
@@ -32,6 +32,8 @@ type WebAuth = {
   signUpEmail: (email: string, password: string, profile?: Record<string, unknown>) => Promise<void>;
   signOut: (options?: { preserveLocalUserState?: boolean }) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Forget a failed delete attempt (call when the delete dialog opens or closes). */
+  clearDeleteAttempt: () => void;
   refreshUser: () => Promise<void>;
   updateActiveField: (fieldId: string, color: string) => Promise<void>;
   starknetLoading: boolean;
@@ -94,6 +96,9 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
   const sessionEpoch = useRef(0);
   // Id of the user whose last DELETE /api/users/me failed without ending the session.
   const deleteFailedFor = useRef<string | null>(null);
+  const clearDeleteAttempt = useCallback(() => { deleteFailedFor.current = null; }, []);
+  // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
+  useEffect(() => { deleteFailedFor.current = null; }, [user?.id]);
 
   async function restoreSession() {
     const epoch = sessionEpoch.current;
@@ -176,6 +181,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     signInEmail: async (email, password) => { const data = await API.authLogin(email, password); sessionEpoch.current++; await persistAuth(data, setUser); },
     signUpEmail: async (email, password, profile = {}) => { const data = await API.authSignup(email, password, profile); sessionEpoch.current++; await persistAuth(data, setUser); },
     signOut: async (options = {}) => {
+      deleteFailedFor.current = null;
       sessionEpoch.current++;
       await beginSignOut(options);
       await API.clearToken();
@@ -183,6 +189,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       clearSignupLinkNotice();
       setUser(null);
     },
+    clearDeleteAttempt,
     deleteAccount: async () => {
       const attemptedBefore = deleteFailedFor.current !== null && deleteFailedFor.current === user?.id;
       try {
@@ -194,7 +201,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
         // clean up like a success; otherwise it is an expired session and local
         // learner state is kept.
         if (isSessionExpiredError(error)) {
-          const likelyDeleted = attemptedBefore;
+          const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
           sessionEpoch.current++;
           await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
           await API.clearToken();
@@ -239,7 +246,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     quantTraderUnlocked: true,
     quantResearcherUnlocked: true,
     quantDeveloperUnlocked: false,
-  }), [loading, user]);
+  }), [loading, user, clearDeleteAttempt]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

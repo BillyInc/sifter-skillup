@@ -22,7 +22,7 @@ import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accoun
 export function DeleteAccountSection() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { user, deleteAccount } = useAuth();
+  const { user, deleteAccount, clearDeleteAttempt } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function DeleteAccountSection() {
   const close = () => {
     setOpen(false);
     setError(null);
+    clearDeleteAttempt();
   };
 
   const confirmDelete = async () => {
@@ -75,7 +76,7 @@ export function DeleteAccountSection() {
       </Text>
       <TouchableOpacity
         accessibilityRole="button"
-        onPress={() => { setError(null); setOpen(true); }}
+        onPress={() => { setError(null); clearDeleteAttempt(); setOpen(true); }}
         style={[styles.trigger, { borderColor: colors.accentRole.danger }]}
       >
         <Text style={[styles.triggerText, CompassFonts.bodySemibold, { color: colors.accentRole.danger }]}>Delete account</Text>

@@ -20,11 +20,13 @@ jest.mock("@react-navigation/native", () => ({
 }));
 const mockSignOut = jest.fn(async () => undefined);
 const mockDeleteAccount = jest.fn(async () => undefined);
+const mockClearDeleteAttempt = jest.fn();
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({
     user: { id: "u1", auth_provider: "email" },
     signOut: mockSignOut,
     deleteAccount: mockDeleteAccount,
+    clearDeleteAttempt: mockClearDeleteAttempt,
   }),
 }));
 jest.mock("../ui", () => ({
@@ -200,6 +202,20 @@ describe("OnboardingBackGuard on web", () => {
       await act(async () => { release(); });
       await flush(20);
       expect(dialogOpen()).toBe(false);
+      m.unmount();
+    });
+
+    it("forgets a failed attempt when the dialog is closed", async () => {
+      mockDeleteAccount.mockReset().mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      await flush(50);
+      mockClearDeleteAttempt.mockClear();
+      click(labelled("Continue onboarding"));
+      await flush(50);
+      expect(dialogOpen()).toBe(false);
+      expect(mockClearDeleteAttempt).toHaveBeenCalled();
       m.unmount();
     });
 

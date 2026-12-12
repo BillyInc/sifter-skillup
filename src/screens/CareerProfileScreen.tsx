@@ -79,7 +79,7 @@ const UNCATEGORISED = "Uncategorised";
 export default function CareerProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut, deleteAccount, clearDeleteAttempt } = useAuth();
   const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -121,7 +121,8 @@ export default function CareerProfileScreen() {
 
   const displayName = getDisplayName(user);
 
-  useEffect(() => setActionError(null), [accountAction]);
+  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
+  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
 
   const runAccountAction = useCallback(async () => {
     if (!accountAction || actionBusy) return;

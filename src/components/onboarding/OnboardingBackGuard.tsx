@@ -40,7 +40,7 @@ export const NATIVE_FOCUS_DELAY_MS = 150;
 
 export function OnboardingBackGuard() {
   const navigation = useNavigation();
-  const { signOut, deleteAccount, user } = useAuth();
+  const { signOut, deleteAccount, clearDeleteAttempt, user } = useAuth();
   const { colors } = useTheme();
   const [showModal, setShowModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -142,6 +142,9 @@ export function OnboardingBackGuard() {
     }, NATIVE_FOCUS_DELAY_MS);
     return () => clearTimeout(timer);
   }, [showModal]);
+
+  // Showing or hiding the dialog starts a fresh deletion attempt.
+  useEffect(() => { clearDeleteAttempt?.(); }, [showModal, clearDeleteAttempt]);
 
   const handleContinueLater = useCallback(async () => {
     setShowModal(false);
