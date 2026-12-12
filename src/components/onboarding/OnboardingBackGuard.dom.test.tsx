@@ -170,7 +170,7 @@ describe("OnboardingBackGuard on web", () => {
       click(labelled("Delete account"));
       await flush(50);
       expect(dialogOpen()).toBe(true);
-      expect(alertEl()?.textContent).toMatch(/has not been deleted and you are still signed in/);
+      expect(alertEl()?.textContent).toMatch(/couldn't confirm that your account was deleted.*may already be deleted/);
       expect(document.activeElement).toBe(alertEl());
       expect(buttonLabels()).toEqual(["Try again", "Continue later", "Continue onboarding"]);
       expect(mockSignOut).not.toHaveBeenCalled();
@@ -182,6 +182,24 @@ describe("OnboardingBackGuard on web", () => {
       expect(alertEl()).toBeNull();
       expect(unhandled).not.toHaveBeenCalled();
       process.off("unhandledRejection", unhandled);
+      m.unmount();
+    });
+
+    it("ignores a second Delete tap and Continue onboarding while the request is in flight", async () => {
+      let release!: () => void;
+      mockDeleteAccount.mockReset().mockImplementationOnce(() => new Promise<undefined>((r) => { release = () => r(undefined); }));
+      const m = mount(<OnboardingBackGuard />);
+      await pressBack();
+      click(labelled("Delete account"));
+      click(labelled("Delete account"));
+      await flush(20);
+      expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
+      click(labelled("Continue onboarding"));
+      await flush(20);
+      expect(dialogOpen()).toBe(true);
+      await act(async () => { release(); });
+      await flush(20);
+      expect(dialogOpen()).toBe(false);
       m.unmount();
     });
 

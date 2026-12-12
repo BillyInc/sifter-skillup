@@ -190,7 +190,7 @@ describe("web sign-out and deletion", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
   });
 
-  it("deleteAccount that fails keeps the session and local data; a 401 ends the session but keeps local data", async () => {
+  it("deleteAccount that fails keeps the session and local data", async () => {
     const { API } = jest.requireMock("../src/lib/api");
     await signedInWithData();
     mockCalls.length = 0;
@@ -202,13 +202,31 @@ describe("web sign-out and deletion", () => {
     expect(mockCalls).not.toContain("clearToken");
     expect(OfflineQueue.pendingCount).toBe(1);
     expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+  });
 
+  it("deleteAccount: a 401 on the first attempt is an expired session: it ends but keeps local data", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    mockCalls.length = 0;
     API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
     await act(async () => { await auth.deleteAccount().catch(() => {}); });
     expect(auth.user).toBeNull();
     expect(mockCalls).toContain("clearToken");
     expect(OfflineQueue.pendingCount).toBe(1);
     expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+  });
+
+  it("deleteAccount: a 401 right after a failed attempt (lost response) clears local data like a real deletion", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user?.id).toBe("u1");
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("User not found"), { status: 401 }));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user).toBeNull();
+    expect(OfflineQueue.pendingCount).toBe(0);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBeNull();
   });
 
   it("a refreshUser still in flight cannot bring the profile back after sign-out", async () => {

@@ -156,6 +156,17 @@ describe('device data clearing', () => {
       expect(auth.user).toBeNull();
     });
 
+    it('a 401 right after a failed attempt (lost response) cleans up like a real deletion', async () => {
+      await signedInUser();
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(new Error('The request took too long. Please try again.'));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user?.id).toBe('u1');
+      (API.deleteMe as jest.Mock).mockRejectedValueOnce(apiError('User not found', 401));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+      expect(auth.user).toBeNull();
+      expect(mockClearAll).toHaveBeenCalledWith('u1');
+    });
+
     it('ends the dead session on a 401 but keeps the local learner state, and still rejects', async () => {
       await signedInUser();
       (API.clearToken as jest.Mock).mockClear();

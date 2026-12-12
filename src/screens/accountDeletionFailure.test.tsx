@@ -78,10 +78,10 @@ describe.each(SCREENS)("%s delete account", (_name, Screen) => {
     await open();
     await confirm();
     const alert = await screen.findByRole("alert");
-    expect(alert.props.children).toMatch(/has not been deleted and you are still signed in/);
+    expect(alert.props.children).toMatch(/couldn't confirm that your account was deleted.*may already be deleted/);
     expect(screen.getByText(/Delete your account\?/)).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(screen.queryByText(/has been deleted/i)).toBeNull();
+    expect(screen.queryByText(/has been deleted|has not been deleted/i)).toBeNull();
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     expect(unhandled).not.toHaveBeenCalled();
   });
@@ -90,7 +90,7 @@ describe.each(SCREENS)("%s delete account", (_name, Screen) => {
     mockDeleteAccount.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await open();
     await confirm();
-    expect((await screen.findByRole("alert")).props.children).toMatch(/couldn't reach the server/);
+    expect((await screen.findByRole("alert")).props.children).toMatch(/couldn't confirm that your account was deleted/);
     expect(screen.getByText("Try again")).toBeTruthy();
     await confirm();
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));

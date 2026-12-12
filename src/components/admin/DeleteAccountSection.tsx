@@ -106,7 +106,7 @@ export function DeleteAccountSection() {
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Confirm delete account"
+                accessibilityLabel={error ? "Try again to confirm delete account" : "Confirm delete account"}
                 onPress={() => void confirmDelete()}
                 disabled={busy}
                 style={[styles.button, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: busy ? 0.6 : 1 }]}

@@ -68,19 +68,21 @@ describe("DeleteAccountSection", () => {
       mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("Server error"), { status: 500 }));
       await openAndConfirm();
       const alert = await screen.findByRole("alert");
-      expect(alert.props.children).toMatch(/has not been deleted and you are still signed in/);
+      expect(alert.props.children).toMatch(/couldn't confirm that your account was deleted.*may already be deleted/);
       expect(screen.getByText("Delete this account?")).toBeTruthy();
       expect(mockReplace).not.toHaveBeenCalled();
       expect(clearAdminResume).not.toHaveBeenCalled();
-      expect(screen.queryByText(/has been deleted/i)).toBeNull();
+      expect(screen.queryByText(/has been deleted|has not been deleted/i)).toBeNull();
       await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
       expect(unhandled).not.toHaveBeenCalled();
     });
 
-    it("says the server could not be reached on a network failure", async () => {
-      mockDeleteAccount.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    it.each([["a timeout", new Error("The request took too long. Please try again.")], ["a network error", new TypeError("Failed to fetch")]])("uses the hedged copy for %s, never claiming nothing was deleted", async (_n, err) => {
+      mockDeleteAccount.mockRejectedValueOnce(err);
       await openAndConfirm();
-      expect((await screen.findByRole("alert")).props.children).toMatch(/couldn't reach the server/);
+      const text = (await screen.findByRole("alert")).props.children as string;
+      expect(text).toMatch(/couldn't confirm that your account was deleted/);
+      expect(text).not.toMatch(/has not been deleted|not deleted/i);
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
@@ -88,7 +90,8 @@ describe("DeleteAccountSection", () => {
       mockDeleteAccount.mockRejectedValueOnce(Object.assign(new Error("x"), { status: 500 }));
       await openAndConfirm();
       await screen.findByRole("alert");
-      const retry = screen.getByRole("button", { name: "Confirm delete account" });
+      // WCAG 2.5.3: the accessible name contains the visible text.
+      const retry = screen.getByRole("button", { name: /Try again/ });
       expect(screen.getByText("Try again")).toBeTruthy();
       await act(async () => { fireEvent.press(retry); });
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in"));
