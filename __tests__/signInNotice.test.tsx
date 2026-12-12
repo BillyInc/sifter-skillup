@@ -60,4 +60,10 @@ describe("sign-in notice expiry", () => {
     jest.advanceTimersByTime(SIGN_IN_NOTICE_TTL_MS - 1000);
     expect(peekSignInNotice()).toBe("maybe-deleted");
   });
+  it("is dropped when the wall clock jumps backwards", () => {
+    setSignInNotice("maybe-deleted");
+    jest.setSystemTime(Date.now() - 60 * 60 * 1000);
+    expect(peekSignInNotice()).toBeNull();
+    expect(render(<Probe />).getByTestId("n").props.children).toBe("none");
+  });
 });
