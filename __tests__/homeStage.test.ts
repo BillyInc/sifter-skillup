@@ -229,3 +229,22 @@ describe("the notice only applies to students who were gated on subjects", () =>
     expect(subjectReadiness(p({ userType: "senior_secondary" })).status).toBe("none");
   });
 });
+
+describe("a chosen programme means the student was never gated on subjects", () => {
+  it("SS1/SS2 with a chosen programme are not applicable, even with no or few subjects", () => {
+    expect(subjectReadiness(p({ userType: "senior_secondary", intendedJambProgrammeId: "prog-1" })).status).toBe("not_applicable");
+    expect(subjectReadiness(p({ userType: "senior_secondary", intendedJambProgrammeId: "prog-1", olevelSubjects: ["English Language", "Mathematics", "Biology"] })).status).toBe("not_applicable");
+    expect(subjectNotice(subjectReadiness(p({ userType: "senior_secondary", intendedJambProgrammeId: "prog-1" })))).toBeNull();
+  });
+  it("a blank programme id is not a chosen programme", () => {
+    expect(subjectReadiness(p({ userType: "senior_secondary", intendedJambProgrammeId: "  " })).status).toBe("none");
+    expect(subjectReadiness(p({ userType: "senior_secondary", intendedJambProgrammeId: "" })).status).toBe("none");
+  });
+  it("SS1/SS2 without a programme keep the existing states", () => {
+    expect(subjectReadiness(p({ userType: "senior_secondary" })).status).toBe("none");
+    expect(subjectReadiness(p({ userType: "senior_secondary", olevelSubjects: ["a", "b", "c", "d"] })).status).toBe("partial");
+  });
+  it("a chosen programme also holds for the SS3/UTME 'unsure' door", () => {
+    expect(subjectReadiness(p({ userType: "jamb", ssDoor: "unsure", intendedJambProgrammeId: "prog-1" })).status).toBe("not_applicable");
+  });
+});

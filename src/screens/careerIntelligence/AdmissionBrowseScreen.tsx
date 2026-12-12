@@ -450,11 +450,28 @@ export default function AdmissionBrowseScreen() {
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const userId = user?.id;
+  // The current picker text, read at seed time so a list is only ever seeded
+  // while BOTH are still empty (never mixing route-supplied and saved sources).
+  const pickerTextRef = useRef({ olevel: olevelSubjectText, utme: subjectText });
+  pickerTextRef.current = { olevel: olevelSubjectText, utme: subjectText };
+  // What this account's saved profile put into the pickers, so a user switch in
+  // a tab that stays mounted can take it back out.
+  const seededSubjectsRef = useRef({ olevel: false, utme: false });
+  const subjectsUserRef = useRef(userId);
   useEffect(() => {
-    if (!userId || isAdminExplore || undergraduateContext) {
-      setSavedStartingPoint(null);
-      return;
+    // Whatever the previous account left behind (the notice and the picker
+    // text it seeded) must not show while this account's read is pending or if
+    // it fails. Only a real user change resets: a same-user context flip keeps
+    // what the student typed.
+    const userChanged = subjectsUserRef.current !== userId;
+    subjectsUserRef.current = userId;
+    setSavedStartingPoint(null);
+    if (userChanged) {
+      if (seededSubjectsRef.current.olevel) setOlevelSubjectText("");
+      if (seededSubjectsRef.current.utme) setSubjectText("");
+      seededSubjectsRef.current = { olevel: false, utme: false };
     }
+    if (!userId || isAdminExplore || undergraduateContext) return;
     let alive = true;
     (async () => {
       try {
@@ -466,13 +483,25 @@ export default function AdmissionBrowseScreen() {
         setSavedStartingPoint(saved);
         // Seed the subject pickers from the saved profile (never from the URL)
         // when this screen opens in subject mode with nothing entered. A
-        // partial list only fills the pickers; it is not a match input.
+        // partial list only fills the pickers; it is not a match input. Seeding
+        // happens only when the route supplied NEITHER list: a route that gives
+        // one list must not get the other from the saved profile.
         const readiness = subjectReadiness(saved);
-        if (saved && modeRef.current === "subjects" && readiness.status !== "not_applicable") {
+        const gated = readiness.status !== "not_applicable" || saved?.userType === "senior_secondary";
+        const empty = !pickerTextRef.current.olevel.trim() && !pickerTextRef.current.utme.trim();
+        if (saved && modeRef.current === "subjects" && gated && empty) {
           const clean = (list?: string[]) => (list ?? []).map((item) => item.trim()).filter(Boolean).join(", ");
-          setOlevelSubjectText((prev) => prev || clean(saved.olevelSubjects));
+          const olevel = clean(saved.olevelSubjects);
+          if (olevel) {
+            seededSubjectsRef.current.olevel = true;
+            setOlevelSubjectText(olevel);
+          }
           if (saved.userType === "ss3_secondary" || saved.userType === "jamb") {
-            setSubjectText((prev) => prev || clean(saved.jambSubjects));
+            const utme = clean(saved.jambSubjects);
+            if (utme) {
+              seededSubjectsRef.current.utme = true;
+              setSubjectText(utme);
+            }
           }
         }
       } catch (error) {
@@ -549,14 +578,36 @@ export default function AdmissionBrowseScreen() {
 
   // Load the student's current saved grades (grades are optional; skip silently
   // when the store is unavailable or empty). Falls back to the on-device copy.
+  const gradesSeededRef = useRef(false);
+  const gradesUserRef = useRef(userId);
   useEffect(() => {
+    // Grades this effect loaded for a previous account must not stay on screen
+    // (or count as "saved") after a user switch in a tab that stays mounted.
+    // Same-user re-runs (context flips) keep what the student typed.
+    const gradesUserChanged = gradesUserRef.current !== userId;
+    gradesUserRef.current = userId;
+    if (gradesUserChanged && gradesSeededRef.current) {
+      gradesSeededRef.current = false;
+      savedGradesRef.current = { grades: {}, body: "waec" };
+      setOlevelGrades({});
+      setOlevelExamBody("waec");
+    }
     if (earlySecondary) return;
     let alive = true;
     (async () => {
+      // Both reads go out under the checked token, or not at all: in a stale
+      // tab the stored token belongs to another account.
+      let headers: Record<string, string> | undefined;
+      try {
+        headers = await checkedWriteHeaders(userId);
+      } catch {
+        return; // SessionChangedError: no request, no prefill.
+      }
+      if (!alive) return;
       let grades: Record<string, string> = {};
       let body: OlevelExamBody = "waec";
       try {
-        const state = await careerData.getSubjectGrades();
+        const state = await careerData.getSubjectGrades(headers);
         const current = state.status === "real" ? state.data?.current : null;
         if (current) {
           const names = state.data?.subjectNames ?? {};
@@ -566,9 +617,10 @@ export default function AdmissionBrowseScreen() {
           body = current.examBody;
         }
       } catch { /* optional */ }
+      if (!alive) return;
       if (!Object.keys(grades).length) {
         try {
-          const local = await getStartingPoint(user?.id);
+          const local = await getStartingPoint(userId, headers);
           if (local?.olevelGrades) {
             grades = local.olevelGrades;
             body = local.olevelExamBody ?? "waec";
@@ -576,12 +628,13 @@ export default function AdmissionBrowseScreen() {
         } catch { /* optional */ }
       }
       if (!alive || !Object.keys(grades).length) return;
+      gradesSeededRef.current = true;
       savedGradesRef.current = { grades, body };
       setOlevelGrades((prev) => (Object.keys(prev).length ? prev : grades));
       setOlevelExamBody(body);
     })();
     return () => { alive = false; };
-  }, [earlySecondary, user?.id]);
+  }, [earlySecondary, userId]);
 
   useEffect(() => {
     if (!subjectLimitExceeded) return;
@@ -1220,7 +1273,8 @@ export default function AdmissionBrowseScreen() {
           : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         invalidateGuidancePathCache();
       } else if (!sessionOnlyGuidance) {
-        const existing = await getStartingPoint(user?.id);
+        // Checked read: in a stale tab this would cache another account's profile under this key.
+        const existing = await getStartingPoint(user?.id, await checkedWriteHeaders(user?.id));
         const updated = {
           userType: existing?.userType ?? "jamb",
           ...(existing ?? {}),

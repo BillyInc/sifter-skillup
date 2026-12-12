@@ -190,6 +190,12 @@ export function subjectReadiness(p: StartingPointProfile | null | undefined): Su
   // "I don't know the programme yet" door. Programme-door students were never
   // asked for subjects, so they get no reduced-guidance state.
   if (needsUtme && p.ssDoor !== "unsure") return { status: "not_applicable" };
+  // The onboarding gate only asks for subjects when no programme was chosen
+  // (`!intendedJambProgrammeId`); a student who picked a programme was never
+  // gated on subjects, whatever their class.
+  if (typeof p.intendedJambProgrammeId === "string" && p.intendedJambProgrammeId.trim()) {
+    return { status: "not_applicable" };
+  }
   const olevel = cleanList(p.olevelSubjects);
   const utme = cleanList(p.jambSubjects);
   const olevelCount: SubjectCount = { have: olevel.length, need: MIN_OLEVEL_SUBJECTS };
