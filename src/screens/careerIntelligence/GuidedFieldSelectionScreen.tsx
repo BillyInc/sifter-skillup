@@ -6,6 +6,8 @@ import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
 import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { useAuth } from "@/hooks/useAuth";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
 import { openStudentDocument, provisioningData, shareTextSummary } from "@/lib/provisioningData";
 import { useExploreNav } from "@/lib/exploreNav";
@@ -137,6 +139,7 @@ export default function GuidedFieldSelectionScreen() {
   const [step, setStep] = useState<Step>("domains");
   const [saving, setSaving] = useState(false);
   const [trayMode, setTrayMode] = useState<"icon" | "compact" | "mid" | "full">(params.open_tray === "1" ? "mid" : "icon");
+  const { user } = useAuth();
   const [notice, setNotice] = useState<string | null>(null);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [shareInput, setShareInput] = useState<LearningPlanShareInput>({});
@@ -236,7 +239,9 @@ export default function GuidedFieldSelectionScreen() {
     const selectedRoleEntries = currentAreaRoleSelections(path.roles ?? [], domains);
     const roleKeys = [...new Set(selectedRoleEntries.map((entry) => String(entry.id ?? "")).filter(Boolean))];
     if (!roleKeys.length) {
-      setRoleDetails({});
+      // Functional update: `domains` is a fresh [] on every render while loading,
+      // so a new `{}` each time would re-render without end.
+      setRoleDetails((previous) => (Object.keys(previous).length ? {} : previous));
       return () => { active = false; };
     }
     void Promise.all(roleKeys.map(async (roleKey) => {
@@ -678,17 +683,28 @@ export default function GuidedFieldSelectionScreen() {
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
       try {
       if (targetStudentId) {
-        await provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>);
+        // Checked against THIS screen's user when the write runs; the exact
+        // checked token is sent. Another account's token sends nothing.
+        const headers = await checkedWriteHeaders(user?.id);
+        await (headers
+          ? provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>, headers)
+          : provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>));
         if (sequence === saveSequence.current) setNotice("Saved to this student’s guidance path.");
       } else if (sessionOnlyGuidance) {
         if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
       } else {
-        const saved = await careerData.saveGuidancePath({ source: "explore", path: pathWithPlan });
+        const headers = await checkedWriteHeaders(user?.id);
+        const saveInput = { source: "explore" as const, path: pathWithPlan };
+        const saved = await (headers
+          ? careerData.saveGuidancePath(saveInput, headers)
+          : careerData.saveGuidancePath(saveInput));
         if (sequence !== saveSequence.current) return;
         setNotice(saved.status === "real" ? "Saved to My World." : saved.meta?.notice ?? "Your choices are held here until you sign in.");
       }
-    } catch {
-      if (sequence === saveSequence.current) setNotice(targetStudentId ? "Could not save this student’s guidance yet." : "Your choices are held here until saving is available.");
+    } catch (error) {
+      if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError
+        ? FINISH_ERROR_SESSION_CHANGED
+        : targetStudentId ? "Could not save this student’s guidance yet." : "Your choices are held here until saving is available.");
     } finally {
       if (sequence === saveSequence.current) setSaving(false);
       }
@@ -704,17 +720,24 @@ export default function GuidedFieldSelectionScreen() {
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
       try {
         if (targetStudentId) {
-          await provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>);
+          const headers = await checkedWriteHeaders(user?.id);
+          await (headers
+            ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
+            : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
         } else if (!sessionOnlyGuidance) {
-          const saved = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+          const headers = await checkedWriteHeaders(user?.id);
+          const saveInput = { source: "explore" as const, path: nextPath };
+          const saved = await (headers
+            ? careerData.saveGuidancePath(saveInput, headers)
+            : careerData.saveGuidancePath(saveInput));
           if (sequence === saveSequence.current && saved.status !== "real") {
             setNotice("Held on this device. It will save when you are online.");
           }
         } else if (sequence === saveSequence.current) {
           setNotice("Held on this device. It will save when you are online.");
         }
-      } catch {
-        if (sequence === saveSequence.current) setNotice("Held on this device. It will save when you are online.");
+      } catch (error) {
+        if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
       }
     });
   };
@@ -1024,7 +1047,7 @@ export default function GuidedFieldSelectionScreen() {
            {displayedStep === "subgroups" ? <SubgroupStepRefined colors={colors} domains={selectedDomains} primaryId={primaryDomainId} selected={selectedSubgroupIds} onToggle={toggleSubgroup} onView={(domain, subgroup) => exploreNav.subgroup(router, domain.id, subgroup.id, { ...guidanceContext, focused: true })} onNext={() => updateStep("roles")} onBack={() => updateStep("domains")} /> : null}
              {displayedStep === "roles" ? <RoleStepRefined colors={colors} entries={roleEntries} selected={selectedRoleIds} onToggle={toggleRole} onView={(role, areaId) => exploreNav.role(router, role.key, { ...guidanceContext, ...(areaId ? { areaId } : {}), focused: true })} onNext={() => updateStep("review")} onBack={() => updateStep(showSubgroupStep ? "subgroups" : "domains")} /> : null}
             {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={notice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
-           {displayedStep !== "review" && notice ? <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text> : null}
+           {displayedStep !== "review" && notice ? <Text accessibilityRole={notice === FINISH_ERROR_SESSION_CHANGED ? "alert" : undefined} accessibilityLiveRegion={notice === FINISH_ERROR_SESSION_CHANGED ? "assertive" : "polite"} style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text> : null}
           {saving ? <ActivityIndicator size="small" color={colors.accentRole.action} /> : null}
         </View>
       )}

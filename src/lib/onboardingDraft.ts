@@ -214,7 +214,29 @@ export async function flushOnboardingDraft(userId?: string | null): Promise<void
   await Promise.all(sends);
 }
 
+/**
+ * A tab that is closed, reloaded or backgrounded within the debounce window
+ * would otherwise drop the last keystrokes (the unmount flush does not run on
+ * a page unload). The flush goes through the same queueServerWrite as every
+ * other draft write, so it is checked against the token pinned at edit time:
+ * if another account signed in meanwhile, nothing is sent. Web only; the
+ * listeners are added once, when the first write is scheduled.
+ */
+let pageLeaveFlushInstalled = false;
+function installPageLeaveFlush(): void {
+  if (pageLeaveFlushInstalled) return;
+  if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
+  pageLeaveFlushInstalled = true;
+  const flush = () => { void flushOnboardingDraft().catch(() => undefined); };
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+}
+
 function scheduleServerWrite(userId: string, draft: OnboardingDraft, token: PinnedToken): void {
+  installPageLeaveFlush();
   const existing = pendingServer.get(userId);
   if (existing) clearTimeout(existing.timer);
   const timer = setTimeout(() => {
