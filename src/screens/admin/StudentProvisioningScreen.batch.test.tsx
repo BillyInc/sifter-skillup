@@ -95,7 +95,7 @@ describe("batch workspace: selection", () => {
     await loaded();
     expect(screen.getByLabelText("Shown: 5")).toBeTruthy();
     expect(screen.getByLabelText("Not claimed yet: 3")).toBeTruthy();
-    expect(screen.getByLabelText("Claimed: 2")).toBeTruthy();
+    expect(screen.getByLabelText("Claimed or self-signed: 2")).toBeTruthy();
     expect(screen.getByLabelText("Guidance saved: 1")).toBeTruthy();
     expect(screen.getByLabelText("What “Students in this view” means")).toBeTruthy();
   });
@@ -179,7 +179,7 @@ describe("batch workspace: removal", () => {
     expect(screen.getByText(/3 other selected accounts are claimed, shared or guided and will not be touched/)).toBeTruthy();
     expect(mockDeleteStudents).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByText("Remove 2 accounts"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
     await waitFor(() => expect(mockDeleteStudents).toHaveBeenCalledTimes(1));
     expect(mockDeleteStudents).toHaveBeenCalledWith(["a", "b"], { Authorization: "Bearer checked" });
     expect(mockChecked).toHaveBeenCalledWith("admin-1");
@@ -192,7 +192,7 @@ describe("batch workspace: removal", () => {
     await loaded();
     pick("a");
     fireEvent.press(screen.getByTestId("roster-bulk-remove"));
-    fireEvent.press(screen.getByText("Cancel"));
+    fireEvent.press(screen.getByTestId("roster-remove-cancel"));
     expect(screen.queryByText("Remove 1 student account?")).toBeNull();
     expect(mockDeleteStudents).not.toHaveBeenCalled();
     expect(countText()).toBe("1 of 5 students selected");
@@ -205,7 +205,7 @@ describe("batch workspace: removal", () => {
     pick("a");
     pick("b");
     fireEvent.press(screen.getByTestId("roster-bulk-remove"));
-    const confirm = screen.getByText("Remove 2 accounts");
+    const confirm = screen.getByTestId("roster-remove-confirm");
     // One act() batch: React has not re-rendered the button as busy between the
     // taps, so only the in-flight ref stands between them and two requests.
     act(() => {
@@ -222,7 +222,7 @@ describe("batch workspace: removal", () => {
     await loaded();
     pick("a");
     fireEvent.press(screen.getByTestId("roster-bulk-remove"));
-    fireEvent.press(screen.getByText("Remove 1 account"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
     await waitFor(() => expect(screen.getByText(FINISH_ERROR_SESSION_CHANGED)).toBeTruthy());
     expect(mockDeleteStudents).not.toHaveBeenCalled();
   });
@@ -233,7 +233,7 @@ describe("batch workspace: removal", () => {
     pick("a");
     fireEvent.press(screen.getByTestId("roster-bulk-remove"));
     const before = mockGetRoster.mock.calls.length;
-    fireEvent.press(screen.getByText("Remove 1 account"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
     await waitFor(() => expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/nothing was removed/i));
     await waitFor(() => expect(mockGetRoster.mock.calls.length).toBeGreaterThan(before));
     await waitFor(() => expect(screen.getByText("Student a")).toBeTruthy());
@@ -244,8 +244,118 @@ describe("batch workspace: removal", () => {
     await loaded();
     pick("a");
     fireEvent.press(screen.getByTestId("roster-bulk-remove"));
-    fireEvent.press(screen.getByText("Remove 1 account"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
     await waitFor(() => expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/cannot confirm/i));
     expect(screen.queryByText(/internal detail/)).toBeNull();
+  });
+});
+
+const flat = (style: unknown) => Object.assign({}, ...[style].flat(5).filter(Boolean));
+
+describe("batch workspace: request cap", () => {
+  const many = Array.from({ length: 60 }, (_, i) => student(`m${String(i).padStart(2, "0")}`));
+  const bigRoster = { students: many, totalAffiliated: 60, aggregateOnly: 0, sharedWithYou: 60 };
+
+  it("sends at most 50 ids in view order, says so, and keeps the rest selected", async () => {
+    mockGetRoster.mockReset().mockResolvedValueOnce(bigRoster).mockResolvedValue({ ...bigRoster, students: many.slice(50) });
+    mockDeleteStudents.mockResolvedValue(50);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student m00")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("roster-select-all"));
+    expect(countText()).toBe("60 of 60 students selected");
+    expect(screen.getByLabelText("Remove the first 50 of 60 accounts")).toBeTruthy();
+    expect(txt(screen.getByTestId("roster-removal-reason"))).toMatch(/at most 50 accounts.*other 10 stay selected/);
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    expect(screen.getByText("Remove the first 50 of 60 accounts?")).toBeTruthy();
+    expect(screen.getByText(/Removing the first 50 of 60, in the order shown; the other 10 stay selected for the next run/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockDeleteStudents).toHaveBeenCalledTimes(1));
+    const sent = mockDeleteStudents.mock.calls[0][0] as string[];
+    expect(sent).toHaveLength(50);
+    expect(sent[0]).toBe("m00");
+    expect(sent[49]).toBe("m49");
+    await waitFor(() => expect(countText()).toBe("10 of 10 students selected"));
+    expect(screen.getByLabelText("Remove 10 accounts")).toBeTruthy();
+  });
+});
+
+describe("batch workspace: dialog", () => {
+  it("styles the destructive confirm with the danger token, distinct from Cancel", async () => {
+    await loaded();
+    pick("a");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    const confirm = flat(screen.getByTestId("roster-remove-confirm").props.style);
+    const cancel = flat(screen.getByTestId("roster-remove-cancel").props.style);
+    expect(confirm.backgroundColor).toBeTruthy();
+    expect(confirm.backgroundColor).toBe(confirm.borderColor);
+    expect(cancel.backgroundColor).toBeUndefined();
+    expect(cancel.borderColor).not.toBe(confirm.borderColor);
+  });
+});
+
+describe("batch workspace: notice and selection hygiene", () => {
+  const failOnce = async () => {
+    mockDeleteStudents.mockRejectedValue(new ApiError("nope", 404));
+    await loaded();
+    pick("a");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+  };
+
+  it("clears the notice when the selection changes", async () => {
+    await failOnce();
+    pick("b");
+    expect(screen.queryByTestId("roster-removal-notice")).toBeNull();
+  });
+  it("clears the notice when a filter changes", async () => {
+    await failOnce();
+    fireEvent.press(screen.getByLabelText("Stage: SS2, 2 students"));
+    expect(screen.queryByTestId("roster-removal-notice")).toBeNull();
+  });
+  it("clears the notice on Dismiss", async () => {
+    await failOnce();
+    fireEvent.press(screen.getByLabelText("Dismiss message"));
+    expect(screen.queryByTestId("roster-removal-notice")).toBeNull();
+  });
+  it("a reload that no longer contains a selected row drops it from the selection and the removable count", async () => {
+    mockDeleteStudents.mockRejectedValue(new ApiError("nope", 404));
+    mockGetRoster.mockReset().mockResolvedValueOnce(roster).mockResolvedValue({ ...roster, students: students.filter((x) => x.userId !== "b") });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student b")).toBeTruthy());
+    pick("a");
+    pick("b");
+    pick("c");
+    expect(countText()).toBe("3 of 5 students selected");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockGetRoster.mock.calls.length).toBe(2));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText("Student b")).toBeNull());
+    await waitFor(() => expect(screen.getByText("Student a")).toBeTruthy());
+    expect(countText()).toBe("2 of 4 students selected");
+    expect(screen.getByLabelText("Remove 1 account")).toBeTruthy();
+  });
+
+  it("a row that left the roster does not come back selected if it reappears later", async () => {
+    mockDeleteStudents.mockRejectedValue(new ApiError("nope", 404));
+    const without = { ...roster, students: students.filter((x) => x.userId !== "b") };
+    mockGetRoster.mockReset().mockResolvedValueOnce(roster).mockResolvedValueOnce(without).mockResolvedValue(roster);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student b")).toBeTruthy());
+    pick("a");
+    pick("b");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockGetRoster.mock.calls.length).toBe(2));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+    expect(screen.queryByText("Student b")).toBeNull();
+    await waitFor(() => expect(countText()).toBe("1 of 4 students selected"));
+    // b returns on the next reload (a second failed removal of a)
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockGetRoster.mock.calls.length).toBe(3));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+    await waitFor(() => expect(countText()).toBe("1 of 5 students selected"));
   });
 });

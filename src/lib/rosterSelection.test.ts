@@ -1,5 +1,6 @@
 import type { RosterStudent } from "../types/institution";
 import {
+  REMOVAL_BATCH_LIMIT,
   describeBatchRemovalError,
   groupByStage,
   isRemovableRow,
@@ -8,7 +9,9 @@ import {
   summariseSelection,
   toggleRows,
   toggleStudent,
+  selectionPresentIn,
   viewCounts,
+  withoutIds,
 } from "./rosterSelection";
 
 const row = (id: string, over: Partial<RosterStudent> = {}): RosterStudent => ({
@@ -78,14 +81,34 @@ describe("summariseSelection / viewCounts", () => {
   const shown = [row("a"), row("b", { claimState: "claimed" }), row("c", { guidanceComplete: true }), row("d")];
   it("splits the selection into removable and protected, and only lists removable ids", () => {
     const s = summariseSelection(shown, ["a", "b", "c"]);
-    expect(s).toEqual({ selected: 3, removable: 1, protectedCount: 2, removableIds: ["a"] });
+    expect(s).toEqual({ selected: 3, removable: 1, protectedCount: 2, removableIds: ["a"], batchIds: ["a"], deferred: 0 });
   });
   it("ignores ids that are not in view", () => {
-    expect(summariseSelection(shown, ["zzz"])).toEqual({ selected: 0, removable: 0, protectedCount: 0, removableIds: [] });
+    expect(summariseSelection(shown, ["zzz"])).toEqual({ selected: 0, removable: 0, protectedCount: 0, removableIds: [], batchIds: [], deferred: 0 });
   });
   it("counts the rows in view with the roster claim rule", () => {
     expect(viewCounts(shown)).toEqual({ total: 4, notClaimed: 3, claimed: 1, guidanceSaved: 1 });
     expect(viewCounts([])).toEqual({ total: 0, notClaimed: 0, claimed: 0, guidanceSaved: 0 });
+  });
+});
+
+describe("removal batch cap", () => {
+  const many = Array.from({ length: REMOVAL_BATCH_LIMIT + 7 }, (_, i) => row(`r${String(i).padStart(3, "0")}`));
+  it("is 50", () => expect(REMOVAL_BATCH_LIMIT).toBe(50));
+  it("sends the first 50 in view order and defers the rest", () => {
+    const s = summariseSelection(many, many.map((r) => r.userId).reverse());
+    expect(s.removable).toBe(57);
+    expect(s.batchIds).toHaveLength(50);
+    expect(s.batchIds[0]).toBe("r000");
+    expect(s.batchIds[49]).toBe("r049");
+    expect(s.deferred).toBe(7);
+  });
+  it("exactly 50 defers nothing", () => {
+    expect(summariseSelection(many.slice(0, 50), many.slice(0, 50).map((r) => r.userId)).deferred).toBe(0);
+  });
+  it("withoutIds keeps the not-yet-removed ids; selectionPresentIn drops ghosts", () => {
+    expect(withoutIds(["a", "b", "c"], ["a", "c"])).toEqual(["b"]);
+    expect(selectionPresentIn(["a", "x", "b"], [row("a"), row("b")])).toEqual(["a", "b"]);
   });
 });
 

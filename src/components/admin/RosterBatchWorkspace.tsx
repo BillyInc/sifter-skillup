@@ -46,6 +46,8 @@ interface Props extends RosterRowActions {
   metaText: (student: RosterStudent) => string;
   onRequestRemoval: () => void;
   removalBusy: boolean;
+  /** Lets the screen return focus to the Remove button when its dialog closes. */
+  removeButtonRef?: React.Ref<View>;
 }
 
 const badgeText = (s: RosterStudent) =>
@@ -61,6 +63,7 @@ export function RosterBatchWorkspace({
   metaText,
   onRequestRemoval,
   removalBusy,
+  removeButtonRef,
   onGuide,
   onReport,
   onOpenClaimCard,
@@ -132,11 +135,17 @@ export function RosterBatchWorkspace({
     );
   };
 
+  const removeLabel =
+    summary.deferred > 0
+      ? `Remove the first ${summary.batchIds.length} of ${summary.removable} accounts`
+      : `Remove ${plural(summary.removable, "account")}`;
   const removalReason = none
     ? null
     : summary.removable === 0
       ? "None of the selected accounts can be removed: they are claimed, shared by the student, or already have guidance saved."
-      : summary.protectedCount > 0
+      : summary.deferred > 0
+        ? `One request removes at most ${summary.batchIds.length} accounts, in the order shown. The other ${summary.deferred} stay selected for the next run.${summary.protectedCount > 0 ? ` ${plural(summary.protectedCount, "selected account")} will be left untouched: claimed, shared by the student, or guidance already saved.` : ""}`
+        : summary.protectedCount > 0
         ? `${plural(summary.protectedCount, "selected account")} will be left untouched: claimed, shared by the student, or guidance already saved.`
         : null;
 
@@ -152,7 +161,7 @@ export function RosterBatchWorkspace({
           {[
             { label: "Shown", value: counts.total },
             { label: "Not claimed yet", value: counts.notClaimed },
-            { label: "Claimed", value: counts.claimed },
+            { label: "Claimed or self-signed", value: counts.claimed },
             { label: "Guidance saved", value: counts.guidanceSaved },
           ].map((m) => (
             <View key={m.label} style={styles.summaryCell} accessible accessibilityLabel={`${m.label}: ${m.value}`}>
@@ -201,9 +210,10 @@ export function RosterBatchWorkspace({
         <View style={[styles.actions, { borderColor: colors.border, backgroundColor: colors.card }]} accessibilityLabel="Actions for the selected students">
           <View style={styles.actionRow}>
             <Pressable
+              ref={removeButtonRef}
               testID="roster-bulk-remove"
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${plural(summary.removable, "account")}`}
+              accessibilityLabel={removeLabel}
               accessibilityState={{ disabled: summary.removable === 0 || removalBusy }}
               disabled={summary.removable === 0 || removalBusy}
               onPress={onRequestRemoval}
@@ -213,7 +223,7 @@ export function RosterBatchWorkspace({
               ]}
             >
               <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.danger }]}>
-                Remove {plural(summary.removable, "account")}…
+                {removeLabel}…
               </Text>
             </Pressable>
             <Pressable

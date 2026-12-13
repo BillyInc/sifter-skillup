@@ -100,6 +100,13 @@ export function groupByStage(students: readonly RosterStudent[], stageOf: StageO
     });
 }
 
+/**
+ * Most accounts one removal request may carry. The server has no cap of its own
+ * (a very large id list can exceed the database URL limit), so the client sends
+ * at most this many per run, in view order, and the rest stay selected.
+ */
+export const REMOVAL_BATCH_LIMIT = 50;
+
 export interface SelectionSummary {
   /** Selected rows in view. */
   selected: number;
@@ -107,8 +114,12 @@ export interface SelectionSummary {
   removable: number;
   /** Of those, claimed or guided accounts that will be left untouched. */
   protectedCount: number;
-  /** Ids of the removable rows, in view order: the only ids a delete may send. */
+  /** All removable selected ids, in view order. */
   removableIds: string[];
+  /** The first REMOVAL_BATCH_LIMIT of removableIds: the only ids one request may send. */
+  batchIds: string[];
+  /** Removable selected accounts beyond this run; they stay selected for the next one. */
+  deferred: number;
 }
 
 export function summariseSelection(shown: readonly RosterStudent[], selected: readonly string[]): SelectionSummary {
@@ -120,12 +131,27 @@ export function summariseSelection(shown: readonly RosterStudent[], selected: re
     removable: removableIds.length,
     protectedCount: rows.length - removableIds.length,
     removableIds,
+    batchIds: removableIds.slice(0, REMOVAL_BATCH_LIMIT),
+    deferred: Math.max(0, removableIds.length - REMOVAL_BATCH_LIMIT),
   };
+}
+
+/** The selection after `removed` accounts were deleted: only those leave it. */
+export function withoutIds(selected: readonly string[], removed: readonly string[]): string[] {
+  const gone = new Set(removed);
+  return selected.filter((id) => !gone.has(id));
+}
+
+/** The selection restricted to ids still present in a freshly loaded roster. */
+export function selectionPresentIn(selected: readonly string[], students: readonly RosterStudent[]): string[] {
+  const present = new Set(students.map((s) => s.userId));
+  return selected.filter((id) => present.has(id));
 }
 
 export interface ViewCounts {
   total: number;
   notClaimed: number;
+  /** Claimed provisioned accounts plus students who signed up themselves or share with you. */
   claimed: number;
   guidanceSaved: number;
 }
@@ -144,7 +170,7 @@ export function viewCounts(shown: readonly RosterStudent[]): ViewCounts {
 export const ROSTER_VIEW_DEFINITION: MetricDefinitionText = {
   title: "Students in this view",
   counts:
-    "The students the roster lets you see individually (accounts you created that are not yet claimed, and students who chose to share their progress), after the filters you have chosen.",
+    "The students the roster lets you see individually (accounts you created that are not yet claimed, and students who chose to share their progress), after the filters you have chosen. Claimed or self-signed counts every visible student whose account is not a school-managed, unclaimed one: accounts a student has claimed, and students who signed up themselves and share with you.",
   notes:
     "This is not your whole cohort: students who signed up with your school code and have not shared are counted only in the totals above. Guidance saved means a direction has been saved for the student; it does not say how far the student got.",
 };

@@ -53,8 +53,9 @@ import { learnerStageLabel } from "@/lib/adminLearnerAudience";
 import { RosterFilterBar } from "@/components/admin/RosterFilters";
 import { RosterBatchWorkspace } from "@/components/admin/RosterBatchWorkspace";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
-import { describeBatchRemovalError, selectionInView, summariseSelection } from "@/lib/rosterSelection";
+import { SessionChangedError, checkedWriteHeaders, FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { isSessionChangedMessage } from "@/lib/sessionChangedNotice";
+import { describeBatchRemovalError, selectionInView, selectionPresentIn, summariseSelection, withoutIds } from "@/lib/rosterSelection";
 import {
   EMPTY_ROSTER_FILTERS,
   applyRosterFilters,
@@ -243,6 +244,16 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   // A ref, not state: two taps in the same frame must not both reach the server.
   const deleteInFlight = useRef(false);
   const [removalNotice, setRemovalNotice] = useState<string | null>(null);
+  // Focus: the Remove trigger is restored when the dialog closes, Cancel (the
+  // safe choice) gets initial focus, and the result notice is focused after the
+  // list reloads (the trigger is gone once its selection is). Web only; native
+  // screen readers move focus themselves.
+  const removeTriggerRef = useRef<View>(null);
+  const cancelRef = useRef<View>(null);
+  const noticeRef = useRef<View>(null);
+  const focusSoon = (ref: React.RefObject<View | null>) => {
+    if (Platform.OS === "web") setTimeout(() => (ref.current as unknown as { focus?: () => void } | null)?.focus?.(), 50);
+  };
   const [consentRequestBusy, setConsentRequestBusy] = useState(false);
   const [consentRequestMessage, setConsentRequestMessage] = useState<string | null>(null);
   // Filter choice is remembered for the session so opening a student and coming
@@ -265,6 +276,34 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   }, []);
 
   useEffect(() => load(), [load]);
+
+  // A fresh roster is the truth: selected ids that are no longer in it (removed
+  // elsewhere, or by a request whose outcome was unknown) leave the selection.
+  useEffect(() => {
+    if (!data) return;
+    setSelectedIds((current) => {
+      const next = selectionPresentIn(current, data.students);
+      return next.length === current.length ? current : next;
+    });
+  }, [data]);
+
+  useEffect(() => {
+    if (deleteConfirmOpen) focusSoon(cancelRef);
+  }, [deleteConfirmOpen]);
+
+  useEffect(() => {
+    if (removalNotice && !loading) focusSoon(noticeRef);
+  }, [removalNotice, loading]);
+
+  const closeDialog = () => {
+    if (deleteBusy) return;
+    setDeleteConfirmOpen(false);
+    focusSoon(removeTriggerRef);
+  };
+  const changeSelection = (next: string[]) => {
+    setRemovalNotice(null);
+    setSelectedIds(next);
+  };
 
   const resolveMergeCandidate = useCallback(
     async (candidateId: string, action: MergeAction) => {
@@ -302,7 +341,9 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       // request is sent when the stored session now belongs to someone else.
       const headers = await checkedWriteHeaders(user?.id);
       const deleted = await provisioningData.deleteStudents(ids, headers);
-      setSelectedIds([]);
+      // Only the removed ids leave the selection; accounts deferred by the batch
+      // cap stay selected for the next run.
+      setSelectedIds((current) => withoutIds(current, ids));
       setDeleteConfirmOpen(false);
       setRemovalNotice(`Removed ${deleted} student account${deleted === 1 ? "" : "s"}.`);
       load();
@@ -373,6 +414,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const changeFilters = (next: RosterFilters) => {
     setRosterFilters(next);
     rememberRosterFilters(next);
+    setRemovalNotice(null);
     // Drop selected students the new filters hide, for good: they must not
     // come back selected when the filter is changed again.
     setSelectedIds((current) =>
@@ -428,18 +470,34 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       ) : null}
 
       {removalNotice ? (
-        removalNotice === FINISH_ERROR_SESSION_CHANGED ? (
-          <SessionChangedAlert message={removalNotice} />
-        ) : (
-          <Text
-            testID="roster-removal-notice"
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            style={[styles.privacyNote, { color: colors.text }]}
+        <View
+          ref={noticeRef}
+          style={styles.noticeRow}
+          {...(Platform.OS === "web" ? ({ tabIndex: -1 } as object) : null)}
+        >
+          <View style={{ flex: 1, minWidth: 200 }}>
+            {isSessionChangedMessage(removalNotice) ? (
+              <SessionChangedAlert message={removalNotice} />
+            ) : (
+              <Text
+                testID="roster-removal-notice"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[styles.privacyNote, { color: colors.text }]}
+              >
+                {removalNotice}
+              </Text>
+            )}
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss message"
+            onPress={() => setRemovalNotice(null)}
+            style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44 }]}
           >
-            {removalNotice}
-          </Text>
-        )
+            <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
       ) : null}
       {deletableStudents.length ? (
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
@@ -506,11 +564,12 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
             <RosterBatchWorkspace
               students={shownStudents}
               selected={viewSelected}
-              onSelectedChange={setSelectedIds}
+              onSelectedChange={changeSelection}
               stageText={stageText}
               metaText={(st) => [stageText(st), st.stream ? `${streamLabel(st.stream)} stream` : null].filter(Boolean).join(" · ")}
               onRequestRemoval={() => setDeleteConfirmOpen(true)}
               removalBusy={deleteBusy}
+              removeButtonRef={removeTriggerRef}
               onReport={(st) => { void provisioningData.openReportHtml(st.userId); }}
               onGuide={(st) =>
                 router.push(`/(admin)/students/${encodeURIComponent(st.userId)}/guidance?student_class=${encodeURIComponent(st.studentClass ?? "")}&student_type=${encodeURIComponent(st.studentType ?? "")}&stream=${encodeURIComponent(st.stream ?? "")}` as never)
@@ -520,7 +579,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
           ) : null}
         </View>
       )}
-      <Modal visible={deleteConfirmOpen} transparent animationType="fade" onRequestClose={() => { if (!deleteBusy) setDeleteConfirmOpen(false); }}>
+      <Modal visible={deleteConfirmOpen} transparent animationType="fade" onRequestClose={closeDialog}>
         <View style={styles.modalBackdrop}>
           <View
             accessibilityViewIsModal
@@ -528,23 +587,49 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
             {...(Platform.OS === "web" ? ({ role: "alertdialog", "aria-modal": true, "aria-labelledby": "roster-remove-title" } as object) : null)}
           >
             <Text nativeID="roster-remove-title" accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
-              Remove {selection.removable} student account{selection.removable === 1 ? "" : "s"}?
+              {selection.deferred > 0
+                ? `Remove the first ${selection.batchIds.length} of ${selection.removable} accounts?`
+                : `Remove ${selection.removable} student account${selection.removable === 1 ? "" : "s"}?`}
             </Text>
             <Text style={[styles.lede, { color: colors.textMuted }]}>
-              This permanently removes {selection.removable} unclaimed, unguided school-created account{selection.removable === 1 ? "" : "s"} and
-              invalidates the claim code{selection.removable === 1 ? "" : "s"}. It cannot be undone.
+              {selection.deferred > 0
+                ? `Removing the first ${selection.batchIds.length} of ${selection.removable}, in the order shown; the other ${selection.deferred} stay selected for the next run. `
+                : ""}
+              This permanently removes {selection.batchIds.length} unclaimed, unguided school-created account{selection.batchIds.length === 1 ? "" : "s"} and
+              invalidates the claim code{selection.batchIds.length === 1 ? "" : "s"}. It cannot be undone.
               {selection.protectedCount > 0
                 ? ` ${selection.protectedCount} other selected account${selection.protectedCount === 1 ? " is" : "s are"} claimed, shared or guided and will not be touched.`
                 : ""}
               {" "}If any account has been claimed or guided since this list loaded, the server removes none of them.
             </Text>
             <View style={styles.cardActions}>
-              <SecondaryButton label="Cancel" onPress={() => setDeleteConfirmOpen(false)} />
-              <PrimaryButton
-                label={`Remove ${selection.removable} account${selection.removable === 1 ? "" : "s"}`}
-                onPress={() => void removeSelected(selection.removableIds)}
-                busy={deleteBusy}
-              />
+              <TouchableOpacity
+                ref={cancelRef as never}
+                testID="roster-remove-cancel"
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                disabled={deleteBusy}
+                onPress={closeDialog}
+                style={[styles.btnSecondary, { borderColor: colors.border }]}
+              >
+                <Text style={[styles.btnSecondaryText, CompassFonts.bodyBold, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="roster-remove-confirm"
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${selection.batchIds.length} account${selection.batchIds.length === 1 ? "" : "s"}`}
+                disabled={deleteBusy}
+                onPress={() => void removeSelected(selection.batchIds)}
+                style={[styles.btnPrimary, styles.btnDanger, { backgroundColor: colors.danger, borderColor: colors.danger, opacity: deleteBusy ? 0.6 : 1 }]}
+              >
+                {deleteBusy ? (
+                  <ActivityIndicator color={colors.bg} />
+                ) : (
+                  <Text style={[styles.btnPrimaryText, CompassFonts.bodyBold, { color: colors.bg }]}>
+                    Remove {selection.batchIds.length} account{selection.batchIds.length === 1 ? "" : "s"}
+                  </Text>
+                )}
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -1760,6 +1845,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   btnPrimaryText: { fontSize: FontSize.md },
+  // Destructive confirm: danger fill, a border for forced-colors, and the same
+  // 44px+ target as the other dialog button.
+  btnDanger: { borderWidth: 2, paddingHorizontal: Spacing.lg, minHeight: 44 },
+  noticeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
   btnSecondary: {
     borderWidth: 1,
     borderRadius: Radius.full,
