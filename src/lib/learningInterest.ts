@@ -126,6 +126,8 @@ export function recordLearningInterest(
   // the snapshot trigger out of order and leave a removed choice active.
   // Read now, not after an await: it must be the user who made this selection.
   const ownerId = sessionOwnerId;
+  // Signed out (or not yet signed in): there is no account to attribute it to.
+  if (!ownerId) return;
   const previous = pendingByScope.get(selection_scope_id) ?? Promise.resolve();
   const pending = previous
     .catch(() => undefined)
@@ -145,7 +147,7 @@ export function recordLearningInterest(
         // That keeps replay order stable instead of letting a later removal
         // reach the server ahead of an earlier queued addition.
         if (await pendingWrites()) {
-          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload });
+          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload, ownerUserId: ownerId });
           void flushQueue().catch(() => undefined);
           return;
         }
@@ -155,7 +157,7 @@ export function recordLearningInterest(
         // still revalidates analytics consent when a queued event is replayed.
         if (!isTransientTransportFailure(error)) return;
         try {
-          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload });
+          await queueWrite({ endpoint: LEARNING_INTEREST_ENDPOINT, method: "POST", body: payload, ownerUserId: ownerId });
           void flushQueue().catch(() => undefined);
         } catch {
           // Keep selection interaction independent of telemetry/storage health.

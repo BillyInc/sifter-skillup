@@ -19,7 +19,7 @@ jest.mock("@/lib/careerCache", () => ({
 
 const EVENT = "/api/analytics/learning-interest/event";
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-const { queueWrite } = jest.requireMock("@/lib/careerCache") as { queueWrite: jest.Mock };
+const { queueWrite, pendingWrites } = jest.requireMock("@/lib/careerCache") as { queueWrite: jest.Mock; pendingWrites: jest.Mock };
 
 describe("recordLearningInterest under a stale tab", () => {
   beforeEach(() => {
@@ -69,5 +69,31 @@ describe("recordLearningInterest under a stale tab", () => {
     setLearningInterestOwner("u2");
     await settle();
     expect(wrote(EVENT)).toHaveLength(0);
+  });
+
+  it("with no owner (signed out) nothing is sent or queued", async () => {
+    resetHarness(jwt("u1"));
+    setLearningInterestOwner(null);
+    recordLearningInterest("selection_added", "tool", "python", "Python");
+    await settle();
+    expect(harness.seen).toHaveLength(0);
+    expect(queueWrite).not.toHaveBeenCalled();
+  });
+
+  it("an event queued behind pending writes carries its owner", async () => {
+    resetHarness(jwt("u1"));
+    pendingWrites.mockResolvedValueOnce(1);
+    recordLearningInterest("selection_added", "tool", "python", "Python");
+    await settle();
+    expect(queueWrite).toHaveBeenCalledWith(expect.objectContaining({ endpoint: EVENT, ownerUserId: "u1" }));
+    expect(harness.seen).toHaveLength(0);
+  });
+
+  it("an event queued after a transient failure carries its owner", async () => {
+    resetHarness(jwt("u1"));
+    global.fetch = (async () => { throw new TypeError("Network request failed"); }) as typeof fetch;
+    recordLearningInterest("selection_added", "tool", "python", "Python");
+    await settle();
+    expect(queueWrite).toHaveBeenCalledWith(expect.objectContaining({ endpoint: EVENT, ownerUserId: "u1" }));
   });
 });

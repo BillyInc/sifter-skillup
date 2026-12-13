@@ -19,6 +19,7 @@ import {
 import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
 import { getOrCreateDeviceId } from "./deviceId";
+import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
 const QUEUE_PREFIX = "@sifter_career_write_queue_v2_";
@@ -201,7 +202,14 @@ export interface WriteOp {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   createdAt: number;
+  /**
+   * Only for consent-gated learning-interest events: the user who made the
+   * selection. Replay is checked against it (see flushQueue).
+   */
+  ownerUserId?: string;
 }
+
+const LEARNING_INTEREST_QUEUE_ENDPOINT = "/api/analytics/learning-interest/event";
 
 export type QueuableOp = Omit<WriteOp, "id" | "createdAt">;
 
@@ -283,10 +291,29 @@ export async function flushQueue(): Promise<number> {
 
   for (let index = 0; index < queue.length; index += 1) {
     const op = queue[index];
+    // Learning-interest events are consent-gated analytics and must never
+    // attach to another account: replay only under the owner's own token.
+    // An item with no owner, or whose owner is no longer the stored session,
+    // is dropped rather than sent or kept.
+    let opHeaders = headers;
+    if (op.endpoint === LEARNING_INTEREST_QUEUE_ENDPOINT) {
+      try {
+        const checked = op.ownerUserId ? await checkedWriteHeaders(op.ownerUserId) : undefined;
+        if (!checked) {
+          consumedIds.add(op.id);
+          continue;
+        }
+        opHeaders = { ...headers, ...checked };
+      } catch (error) {
+        if (!(error instanceof SessionChangedError)) throw error;
+        consumedIds.add(op.id);
+        continue;
+      }
+    }
     try {
       const res = await fetch(`${API_BASE}${op.endpoint}`, {
         method: op.method,
-        headers: { ...headers, "Idempotency-Key": op.id },
+        headers: { ...opHeaders, "Idempotency-Key": op.id },
         body: op.body != null ? JSON.stringify(op.body) : undefined,
       });
       if (res.ok || res.status === 409 || (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403)) {
