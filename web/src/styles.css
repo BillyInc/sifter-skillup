@@ -183,3 +183,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 
 /* The drawer exists only while the sidebar is hidden (<= 900px); never expose both navs. */
 @media (min-width: 901px) { .web-admin-drawer-layer { display: none; } }
+
+/* === KPI definition disclosure (admin metrics) ===
+   The "i" trigger is a bordered circle, not a filled one, so it survives
+   forced-colors. Expanded is a thicker border (set in the component) and takes
+   the system Highlight colour here; inline colours need !important to lose. */
+@media (forced-colors: active) {
+  .web-admin-shell [data-metric-definition][aria-expanded="true"] > div { border-color: Highlight !important; }
+  .web-admin-shell [role="note"] { border: 1px solid CanvasText !important; }
+}
+/* === end KPI definition disclosure === */

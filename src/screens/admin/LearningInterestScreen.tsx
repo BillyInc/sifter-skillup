@@ -4,6 +4,8 @@ import { AdminShell } from "./AdminShell";
 import { a11yToggle } from "@/components/onboarding/a11y";
 import { API } from "@/lib/api";
 import { buildLearningInterestCsv } from "@/lib/learningAnalyticsCsv";
+import { describedBy, MetricDefinitionButton, MetricDefinitionPanel, useMetricDefinition } from "@/components/admin/MetricDefinition";
+import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDefinitionText, type RatioDisplay } from "@/lib/kpiDenominators";
 import { useAuth } from "@/hooks/useAuth";
 import { institutionTypeLabel } from "@/lib/adminAudience";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
@@ -159,6 +161,37 @@ function chartBuckets(rows: LearningInterestAnalytics["daily_activity"], days: n
   return [...buckets.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
+type CardExtras = { testPrefix?: string; definition?: MetricDefinitionText; display?: RatioDisplay; ratio?: RatioDisplay; unavailableNote?: string };
+
+// One metric card. It owns its definition disclosure so each card opens and closes
+// on its own, and it never prints a ratio over a zero or missing denominator:
+// the caller passes a RatioDisplay (see kpiDenominators) and this only renders it.
+function MetricCard({ title, value, detail, comparison, compact, colors, testPrefix = "learning-interest-metric", definition, display, ratio, unavailableNote }: CardExtras & {
+  title: string; value: number | null; detail: string; comparison: string | null; compact: boolean; colors: ReturnType<typeof useTheme>["colors"];
+}) {
+  const def = useMetricDefinition();
+  const numeral = display && display.kind !== "no_data" ? display.value : display ? "\u2014" : (value ?? 0).toLocaleString();
+  // `display` replaces the numeral (cohort cards). `ratio` only adds a line under it, so a
+  // real 0 stays "0" and the line says why there is nothing to compare it with.
+  const line = display ?? ratio;
+  const ratioLine = line ? ((line.kind === "unavailable" || line.kind === "no_total") && unavailableNote ? unavailableNote : line.detail) : "";
+  // The label stays "<title>: <number>"; the "of N ..." line is its own text node right after it.
+  const spoken = `${title}: ${numeral}`;
+  return (
+    <View testID={`${testPrefix}-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} style={[styles.metric, compact ? styles.metricCompact : null, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+      <View style={styles.metricHead}>
+        <Text style={[styles.metricTitle, styles.metricHeadText, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{title}</Text>
+        {definition ? <MetricDefinitionButton title={title} open={def.open} toggle={def.toggle} close={def.close} panelId={def.panelId} /> : null}
+      </View>
+      <Text accessibilityLabel={spoken} {...(definition ? describedBy(def.panelId) : null)} style={[styles.metricValue, CompassFonts.displayBold, { color: colors.textRole.primary }]}>{numeral}</Text>
+      {ratioLine ? <Text testID="learning-interest-denominator" style={[styles.comparison, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{ratioLine}</Text> : null}
+      <Text style={[styles.help, CompassFonts.body, { color: colors.textRole.secondary }]}>{detail}</Text>
+      {comparison ? <Text style={[styles.comparison, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{comparison}</Text> : null}
+      {definition ? <MetricDefinitionPanel definition={definition} open={def.open} panelId={def.panelId} /> : null}
+    </View>
+  );
+}
+
 export function LearningInterestScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
@@ -234,6 +267,8 @@ export function LearningInterestScreen() {
     }
     return result;
   }, {}), [selectedFilters]);
+  // With a verified school scope plus an affiliation-school facet, the cohort is the intersection.
+  const affiliationFacetSet = !platformScope && Boolean(contextFilters.affiliation_school_id);
 
   const selectFilterOption = (option: LearningInterestFilterOption) => {
     const nextKey = filterKey(option);
@@ -314,13 +349,14 @@ export function LearningInterestScreen() {
     </TouchableOpacity>
   );
 
-  const card = (title: string, value: number | null, detail: string, previous?: number | null) => (
-    <View key={title} testID={`learning-interest-metric-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} style={[styles.metric, compactLayout ? styles.metricCompact : null, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <Text style={[styles.metricTitle, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{title}</Text>
-      <Text accessibilityLabel={`${title}: ${value ?? 0}`} style={[styles.metricValue, CompassFonts.displayBold, { color: colors.textRole.primary }]}>{(value ?? 0).toLocaleString()}</Text>
-      <Text style={[styles.help, CompassFonts.body, { color: colors.textRole.secondary }]}>{detail}</Text>
-      {periodComparison(value, previous) ? <Text style={[styles.comparison, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>{periodComparison(value, previous)}</Text> : null}
-    </View>
+  const optedInNote = platformScope ? "Opted-in total is not calculated in the platform-wide view. Filter by an affiliated school to see it." : "Opted-in total not available right now";
+  const optedInRatio = (value: number | null, definition: MetricDefinitionText): CardExtras => ({
+    definition,
+    ratio: ratioDisplay(value, data?.opted_in_learners, { noun: "opted-in learners", noDataText: "No learners have opted in yet" }),
+    unavailableNote: optedInNote,
+  });
+  const card = (title: string, value: number | null, detail: string, previous?: number | null, extras?: CardExtras) => (
+    <MetricCard key={title} title={title} value={value} detail={detail} comparison={periodComparison(value, previous)} compact={compactLayout} colors={colors} {...extras} />
   );
 
   const guide = (
@@ -380,10 +416,20 @@ export function LearningInterestScreen() {
       {loading && !data ? <View style={styles.state}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.body, { color: colors.textRole.secondary }]}>Loading aggregate learning choices…</Text></View> : error && !data ? <View accessibilityRole="alert" style={[styles.notice, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.body, { color: colors.textRole.primary }]}>{error}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Try again" onPress={() => void load()}><Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>Try again</Text></TouchableOpacity></View> : data ? <>
         {loading ? <View accessibilityLiveRegion="polite" style={styles.inlineState}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>Updating results; the dashboard still shows the previous result set until this finishes.</Text></View> : null}
         {error ? <View accessibilityRole="alert" style={[styles.notice, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.help, { color: colors.textRole.primary }]}>Could not refresh analytics. Showing the last successfully loaded results. {error}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry analytics refresh" onPress={() => void load()}><Text style={[CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>Try again</Text></TouchableOpacity></View> : null}
+        <View style={styles.filterBlock}>
+          <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learners in scope</Text>
+          <Text style={[styles.help, { color: colors.textRole.secondary }]}>
+            Counted today for {platformScope ? "the affiliated school you filter by" : "the whole institution"}{affiliationFacetSet ? ", narrowed to learners affiliated with both that school and the affiliation school you chose" : ""}. These totals do not change with the time window{selectedFilters.length || entityType !== "all" ? " or with the choice and filter selections below" : ""}, so the figures below can be read against them.
+          </Text>
+        </View>
         <View style={styles.metrics}>
-          {card("Learners with choices selected now", data.currently_selected_learners, "Unique opted-in learners with at least one active selection; independent of the date window")}
-          {card("Learners who added a choice", data.learners_who_added, `Unique people who added at least one choice in the last ${days} days`, data.previous_period?.learners_who_added)}
-          {card("Learners who removed a choice", data.learners_who_removed, `Unique people who removed at least one choice in the last ${days} days`, data.previous_period?.learners_who_removed)}
+          {card("Affiliated learners", null, "Student accounts linked to this institution", undefined, { testPrefix: "learning-interest-cohort", definition: LEARNER_INTEREST_DEFINITIONS.affiliated, display: countDisplay(data.affiliated_learners, "No learners are affiliated yet"), unavailableNote: platformScope ? "Not calculated in the platform-wide view. Filter by an affiliated school to see it." : "Not available right now" })}
+          {card("Opted in to analytics", null, "Affiliated learners whose choices are included in the results", undefined, { testPrefix: "learning-interest-cohort", definition: LEARNER_INTEREST_DEFINITIONS.optedIn, display: ratioDisplay(data.opted_in_learners, data.affiliated_learners, { noun: "affiliated learners", noDataText: "No affiliated learners yet" }), unavailableNote: platformScope ? "Not calculated in the platform-wide view. Filter by an affiliated school to see it." : "Not available right now" })}
+        </View>
+        <View style={styles.metrics}>
+          {card("Learners with choices selected now", data.currently_selected_learners, "Unique opted-in learners with at least one active selection; independent of the date window", undefined, optedInRatio(data.currently_selected_learners, LEARNER_INTEREST_DEFINITIONS.selectedNow))}
+          {card("Learners who added a choice", data.learners_who_added, `Unique people who added at least one choice in the last ${days} days`, data.previous_period?.learners_who_added, optedInRatio(data.learners_who_added, LEARNER_INTEREST_DEFINITIONS.added))}
+          {card("Learners who removed a choice", data.learners_who_removed, `Unique people who removed at least one choice in the last ${days} days`, data.previous_period?.learners_who_removed, optedInRatio(data.learners_who_removed, LEARNER_INTEREST_DEFINITIONS.removed))}
           {card("Add actions", data.selection_additions, `Explicit additions in the last ${days} days; not page views`, data.previous_period?.selection_additions)}
           {card("Remove actions", data.selection_removals, `Explicit removals in the last ${days} days`, data.previous_period?.selection_removals)}
           {card(
@@ -463,7 +509,7 @@ const styles = StyleSheet.create({
   input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: TARGET_MIN, fontSize: FontSize.sm },
   selectedFilter: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, searchResults: { borderWidth: 1, borderRadius: Radius.md, overflow: "hidden", maxHeight: 360 }, searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, padding: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, searchResultCopy: { flex: 1, gap: 2 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md }, metric: { flexGrow: 1, flexBasis: 230, minWidth: 210, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs }, metricCompact: { flexBasis: 180, minWidth: 170, padding: Spacing.md },
-  metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
+  metricHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm }, metricHeadText: { flex: 1 }, metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
   panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" },
   // The scroll content is never narrower than the table (so it scrolls instead of squeezing columns) and never narrower than the panel (so it fills a wide one).
   tableScroll: { minWidth: "100%", width: TABLE_MIN_WIDTH }, tableBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: TABLE_MIN_WIDTH }, cellEnd: { alignItems: "flex-end" }, cellTextEnd: { textAlign: "right" }, capitalize: { textTransform: "capitalize" }, rowText: { fontSize: FontSize.sm },

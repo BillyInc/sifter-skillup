@@ -6,8 +6,10 @@
  * Held in memory only: nothing is written to storage, it holds a kind and never a
  * name, email, id or any other detail, and it is shown once and cleared on read. It is
  * cleared when anyone signs in or out or an account deletion completes, so it
- * cannot reach a different person. The wording is neutral on purpose: it never
- * says that an account existed, was deleted or was not.
+ * cannot reach a different person. It also expires after SIGN_IN_NOTICE_TTL_MS, so a
+ * notice nobody saw is never shown to the next person on a shared device. A
+ * backwards clock change also drops it. The wording is neutral on purpose: it
+ * never says that an account existed, was deleted or was not.
  */
 import { useEffect, useState } from "react";
 
@@ -18,11 +20,20 @@ export const SIGN_IN_NOTICE_TEXT: Record<SignInNoticeKind, string> = {
   "maybe-deleted": "If you deleted your account, thank you for being with us. If you didn't, sign in again or contact support.",
 };
 
-let pending: SignInNoticeKind | null = null;
+/** How long an unseen notice stays valid (10 minutes). */
+export const SIGN_IN_NOTICE_TTL_MS = 10 * 60 * 1000;
 
-export function setSignInNotice(kind: SignInNoticeKind) { pending = kind; }
+let pending: { kind: SignInNoticeKind; at: number } | null = null;
+
+export function setSignInNotice(kind: SignInNoticeKind) { pending = { kind, at: Date.now() }; }
 export function clearSignInNotice() { pending = null; }
-export function peekSignInNotice(): SignInNoticeKind | null { return pending; }
+export function peekSignInNotice(): SignInNoticeKind | null {
+  if (pending) {
+    const elapsed = Date.now() - pending.at;
+    if (elapsed < 0 || elapsed >= SIGN_IN_NOTICE_TTL_MS) pending = null;
+  }
+  return pending ? pending.kind : null;
+}
 
 /** The notice text for this mount, or null. Reads once, then clears the stored flag. */
 export function useSignInNotice(): string | null {

@@ -17,6 +17,13 @@ import {
 } from "@/theme";
 import type { DataState } from "../../types/career";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
+import {
+  describedBy,
+  MetricDefinitionButton,
+  MetricDefinitionPanel,
+  useMetricDefinition,
+} from "@/components/admin/MetricDefinition";
+import type { MetricDefinitionText } from "@/lib/kpiDenominators";
 
 export interface StatCardProps<T> {
   icon: string;
@@ -29,6 +36,8 @@ export interface StatCardProps<T> {
   selectDelta?: (data: T) => string | undefined;
   /** Tint for the delta line; defaults to green for up, muted otherwise. */
   deltaPositive?: (data: T) => boolean;
+  /** Optional plain-language definition, shown in an accessible disclosure. */
+  definition?: MetricDefinitionText;
 }
 
 export function StatCard<T>({
@@ -38,8 +47,10 @@ export function StatCard<T>({
   select,
   selectDelta,
   deltaPositive,
+  definition,
 }: StatCardProps<T>) {
   const { colors } = useTheme();
+  const def = useMetricDefinition();
 
   const populated = state.status === "real" && state.data != null;
   const value = populated ? select(state.data as T) : "—";
@@ -65,6 +76,15 @@ export function StatCard<T>({
         >
           {label}
         </Text>
+        {definition ? (
+          <MetricDefinitionButton
+            title={definition.title}
+            open={def.open}
+            toggle={def.toggle}
+            close={def.close}
+            panelId={def.panelId}
+          />
+        ) : null}
       </View>
 
       <Text
@@ -74,6 +94,7 @@ export function StatCard<T>({
           { color: populated ? colors.textRole.primary : colors.textRole.muted },
         ]}
         numberOfLines={1}
+        {...(definition ? describedBy(def.panelId) : null)}
       >
         {value}
       </Text>
@@ -85,7 +106,6 @@ export function StatCard<T>({
               CompassFonts.bodySemibold,
               { color: isUp ? colors.success : colors.textRole.muted },
             ]}
-          numberOfLines={1}
         >
           {delta}
         </Text>
@@ -96,6 +116,9 @@ export function StatCard<T>({
         >
           Locked
         </Text>
+      ) : null}
+      {definition ? (
+        <MetricDefinitionPanel definition={definition} open={def.open} panelId={def.panelId} />
       ) : null}
     </View>
   );

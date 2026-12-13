@@ -56,6 +56,7 @@ import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import { STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
 
 /**
  * The payload is the canonical `StudentIntelligenceSummary`. This screen used
@@ -232,9 +233,28 @@ export function SchoolGuidanceDashboardScreen() {
             icon="🎟️"
             label="Unclaimed codes"
             state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.unclaimedCodes}
             select={(d) =>
               fmtInt(view<LearnerIntelligenceView>(d).unclaimedCodes)
             }
+          />
+          <StatCard
+            icon="✅"
+            label="Claimed accounts"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.claimed}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.detail}
+            deltaPositive={() => false}
+          />
+          <StatCard
+            icon="🔑"
+            label="Signed in recently"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.signedIn}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.detail}
+            deltaPositive={() => false}
           />
           <StatCard
             icon="🧭"

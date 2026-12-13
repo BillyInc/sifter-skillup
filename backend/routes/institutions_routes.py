@@ -1820,6 +1820,17 @@ class StudentIntelligence(_InstitutionBase):
     # True when the cohort is under the k-anonymity threshold; the mix is
     # suppressed rather than published.
     below_threshold: bool = True
+    # Additive KPI denominators. None means "could not be computed", which is
+    # different from a real zero.
+    #  - claimed_count: of provisioned_by_you, accounts whose claim_state is
+    #    'claimed'. Self-signed-up students are not part of this count.
+    #  - active_in_window: affiliated students whose last sign-in
+    #    (users.last_login) falls inside the trailing active_window_days.
+    #    Unclaimed provisioned accounts never count: their last_login is the
+    #    creation time, not a sign-in. This is a sign-in signal, not usage.
+    claimed_count: Optional[int] = None
+    active_in_window: Optional[int] = None
+    active_window_days: Optional[int] = None
 
 
 class NationalBenchmarkRow(BaseModel):
@@ -3868,13 +3879,32 @@ async def get_domain_reach_leaderboard(
 # the domain mix is additionally suppressed below the k threshold.
 # ─────────────────────────────────────────────────────────────
 
+def _signed_in_since(value, cutoff: datetime) -> bool:
+    """True when ``value`` (an ISO timestamp from users.last_login) is at or
+    after ``cutoff``. Naive timestamps are read as UTC. Missing or unparseable
+    values are not activity."""
+    if not value:
+        return False
+    try:
+        text = str(value).strip().replace("Z", "+00:00")
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed >= cutoff
+
+
 @router.get("/{institution_id}/student-intelligence", response_model=ResponseModel)
 async def get_student_intelligence(
     institution_id: str,
+    days: int = Query(default=30, ge=7, le=365),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """StudentIntelligence — affiliated / self-signed-up / provisioned counts
-    plus the aggregate domain mix. No individual student data, ever."""
+    plus the aggregate domain mix. No individual student data, ever.
+
+    ``days`` only sets the trailing window for ``activeInWindow``."""
     org_id = _assert_own_institution(institution_id, current_user)
     try:
         svc = _svc()
@@ -3889,7 +3919,12 @@ async def get_student_intelligence(
         student_ids = [a["student_id"] for a in aff if a.get("student_id")]
         total_affiliated = len(student_ids)
         if not total_affiliated:
-            stats = StudentIntelligence(organization_id=org_id or "")
+            stats = StudentIntelligence(
+                organization_id=org_id or "",
+                claimed_count=0,
+                active_in_window=0,
+                active_window_days=days,
+            )
             return ResponseModel(
                 data=stats.model_dump(by_alias=True),
                 message="No students are affiliated with this institution yet.",
@@ -3897,6 +3932,9 @@ async def get_student_intelligence(
 
         self_count = 0
         provisioned_count = 0
+        claimed_count = 0
+        active_in_window = 0
+        active_cutoff = datetime.now(timezone.utc) - timedelta(days=days)
         domain_counts: dict = {}
         directions_seen = 0
         joined_by: dict = {}
@@ -3904,7 +3942,7 @@ async def get_student_intelligence(
             chunk = student_ids[i:i + 500]
             rows = (
                 svc.table("users")
-                .select("id, provenance, chosen_direction")
+                .select("id, provenance, chosen_direction, claim_state, last_login, is_deleted")
                 .in_("id", chunk)
                 .execute()
                 .data
@@ -3913,9 +3951,17 @@ async def get_student_intelligence(
                 if (u.get("provenance") or "self") == "provisioned":
                     provisioned_count += 1
                     joined_by[u.get("id")] = "provisioned"
+                    if u.get("claim_state") == "claimed":
+                        claimed_count += 1
                 else:
                     self_count += 1
                     joined_by[u.get("id")] = "self"
+                # Soft-deleted accounts are never "signed in"; totalAffiliated is
+                # the affiliation count and is unchanged, so the ratio stays a subset.
+                if u.get("is_deleted") is not True and u.get("claim_state") != "unclaimed" and _signed_in_since(
+                    u.get("last_login"), active_cutoff
+                ):
+                    active_in_window += 1
                 direction = u.get("chosen_direction") or {}
                 key = direction.get("domain_key") if isinstance(direction, dict) else None
                 if key:
@@ -4010,6 +4056,9 @@ async def get_student_intelligence(
             stage_counts=stage_counts,
             top_domains=top_domains,
             below_threshold=below_threshold,
+            claimed_count=claimed_count,
+            active_in_window=active_in_window,
+            active_window_days=days,
         )
         message = None
         if below_threshold:
