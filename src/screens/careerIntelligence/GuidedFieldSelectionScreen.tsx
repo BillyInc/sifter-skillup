@@ -7,6 +7,7 @@ import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
 import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
+import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
 import { openStudentDocument, provisioningData, shareTextSummary } from "@/lib/provisioningData";
@@ -1002,7 +1003,7 @@ export default function GuidedFieldSelectionScreen() {
     onShare={reviewComplete && !saving ? shareLearningPlan : undefined}
     onDismiss={persistentDock?.dismiss}
     // The session-changed alert is announced once, by the page (or Review step).
-    statusMessage={notice === FINISH_ERROR_SESSION_CHANGED ? null : notice}
+    statusMessage={trayStatusMessage(notice)}
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
@@ -1144,7 +1145,7 @@ function RoleStepRefined({ colors, entries, selected, onToggle, onView, onNext, 
   </View>;
 }
 
-function ReviewStep({ colors, domains, primaryId, programmeName, universityName, subgroups, roles, saving, notice, reviewComplete, canComplete, onComplete, onBack }: { colors: ColorPalette; domains: DomainV2[]; primaryId: string; programmeName: string; universityName: string; subgroups: { domain: DomainV2; subgroup: DomainV2["subgroups"][number] }[]; roles: Snapshot[]; saving: boolean; notice: string | null; reviewComplete: boolean; canComplete: boolean; onComplete: () => void; onBack: () => void }) {
+export function ReviewStep({ colors, domains, primaryId, programmeName, universityName, subgroups, roles, saving, notice, reviewComplete, canComplete, onComplete, onBack }: { colors: ColorPalette; domains: DomainV2[]; primaryId: string; programmeName: string; universityName: string; subgroups: { domain: DomainV2; subgroup: DomainV2["subgroups"][number] }[]; roles: Snapshot[]; saving: boolean; notice: string | null; reviewComplete: boolean; canComplete: boolean; onComplete: () => void; onBack: () => void }) {
   const primary = domains.find((domain) => domain.id === primaryId);
   const secondary = domains.filter((domain) => domain.id !== primaryId);
   const advisoryAreas = subgroups.length ? [] : domains.flatMap((domain) => domain.subgroups.map((subgroup) => `${domain.name} · ${subgroup.name}`));

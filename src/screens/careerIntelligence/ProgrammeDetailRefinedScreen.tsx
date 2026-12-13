@@ -24,6 +24,7 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
@@ -683,7 +684,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       programmeTrayMode={programmeTrayMode}
       onProgrammeTrayModeChange={setProgrammeTrayMode}
       onRemoveProgramme={toggleProgrammeSelection}
-      statusMessage={programmePlanNotice === FINISH_ERROR_SESSION_CHANGED ? null : programmePlanNotice}
+      statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={traySelectedSchool}
       comparisonSchools={comparisonSchools}
     /> : null}
@@ -983,7 +984,7 @@ export function ProgrammeDetailBody({
         programmeTrayMode={programmeTrayMode}
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
-        statusMessage={statusMessage === FINISH_ERROR_SESSION_CHANGED ? null : statusMessage}
+        statusMessage={trayStatusMessage(statusMessage)}
         selectedSchool={trayInstitution ?? selectedSchool}
         comparisonSchools={comparisonSchools}
       /> : null}
