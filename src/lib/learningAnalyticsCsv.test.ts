@@ -46,4 +46,40 @@ describe("learning-interest CSV export", () => {
     }, 30, "all", []);
     expect(fullWidth).toContain('"\t ＝1+1"');
   });
+
+  describe("denominators", () => {
+    const rows = (csv: string) => csv.split("\r\n");
+
+    it("writes the cohort totals with their definitions and repeats the opted-in denominator on the learner rows", () => {
+      const csv = buildLearningInterestCsv({ ...sample, scope: "school", affiliated_learners: 40, opted_in_learners: 12 }, 30, "tool", []);
+      expect(csv).toContain('"Report metadata","Affiliated learners","40"');
+      expect(csv).toContain('"Report metadata","Opted-in learners","12"');
+      expect(csv).toContain("does not change with the time window");
+      const added = rows(csv).find((r) => r.startsWith('"Summary","all","Learners who added"'));
+      expect(added?.endsWith(',"12"')).toBe(true);
+      const selected = rows(csv).find((r) => r.startsWith('"Summary","all","Currently selected learners"'));
+      expect(selected?.endsWith(',"12"')).toBe(true);
+    });
+
+    it("leaves denominators blank, not zero, when the server did not calculate them", () => {
+      const csv = buildLearningInterestCsv(sample, 30, "tool", []);
+      expect(csv).toContain('"Report metadata","Affiliated learners","",');
+      expect(csv).toContain("Blank means not calculated.");
+      const added = rows(csv).find((r) => r.startsWith('"Summary","all","Learners who added"'));
+      expect(added?.endsWith(',""')).toBe(true);
+    });
+
+    it("keeps a real zero as zero", () => {
+      const csv = buildLearningInterestCsv({ ...sample, affiliated_learners: 0, opted_in_learners: 0 }, 30, "tool", []);
+      expect(csv).toContain('"Report metadata","Opted-in learners","0"');
+    });
+
+    it("gives every row the same number of cells as the header", () => {
+      const csv = buildLearningInterestCsv({ ...sample, affiliated_learners: 4, opted_in_learners: 2 }, 30, "tool", ["State: Lagos"]);
+      const cells = (line: string) => line.match(/"(?:[^"]|"")*"/g)?.length;
+      const header = cells(rows(csv)[0]);
+      expect(header).toBe(11);
+      for (const line of rows(csv)) expect(cells(line)).toBe(header);
+    });
+  });
 });

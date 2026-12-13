@@ -682,6 +682,15 @@ export interface StudentIntelligenceSummary {
   topDomains: StudentIntelligenceDomain[];
   /** True when the cohort is under the k-anonymity threshold (mix suppressed). */
   belowThreshold?: boolean;
+  /**
+   * Additive KPI counts; absent on older servers, null when not computed.
+   * claimedCount: of provisionedByYou, accounts the student has claimed.
+   * activeInWindow: affiliated students whose latest sign-in is inside the last
+   * activeWindowDays days (unclaimed provisioned accounts never count).
+   */
+  claimedCount?: number | null;
+  activeInWindow?: number | null;
+  activeWindowDays?: number | null;
 }
 
 //  Feedback (Section 6A) 
