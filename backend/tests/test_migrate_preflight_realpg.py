@@ -438,7 +438,17 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
         i for i in _PRELUDE_RESULT["unordered_ran"] if final.get(i) == pf.PRESENT
     ]
     wrong: dict[str, list[str]] = {}
+    # CI shards the candidates: LEAVE_ONE_OUT_SHARD="k/n" runs every n-th candidate from k.
+    # ``n`` stays the index in the full list so database names never collide across shards.
+    shard = os.environ.get("LEAVE_ONE_OUT_SHARD")
+    if shard:
+        k, total = (int(x) for x in shard.split("/"))
+        assert 1 <= k <= total, shard
+    else:
+        k, total = 1, 1
     for n, target in enumerate(candidates):
+        if n % total != k - 1:
+            continue
         result = sweep(manifest, cluster, monkeypatch, f"lo_{n}", True, exclude=target)
         if result["false_present"]:
             wrong[target] = result["false_present"]
@@ -447,7 +457,9 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
             Path(f"{out}.lo{n}.json").write_text(
                 json.dumps(result, indent=2, sort_keys=True)
             )
-    print(f"\nleave-one-out candidates: {candidates}", file=sys.stderr)
+    print(
+        f"\nleave-one-out shard {k}/{total}: candidates: {candidates}", file=sys.stderr
+    )
     assert wrong == {}
 
 
