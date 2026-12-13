@@ -69,7 +69,8 @@ jest.mock("@/lib/provisioningData", () => {
 
 import React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { ThemeProvider } from "@/theme";
+import { StyleSheet } from "react-native";
+import { LightColors, ThemeProvider } from "@/theme";
 import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
 import { FINISH_ERROR_SESSION_CHANGED, cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { harness, jwt, resetHarness, wrote } from "@/lib/testing/staleTabHarness";
@@ -103,5 +104,8 @@ describe.each([
     const alerts = [...main.queryAllByRole("alert"), ...(host ? host.queryAllByRole("alert") : [])];
     expect(alerts.map((a) => a.props.children)).toEqual([FINISH_ERROR_SESSION_CHANGED]);
     expect(alerts[0].props.accessibilityLiveRegion).toBe("assertive");
+    const dangerStyle = StyleSheet.flatten(alerts[0].props.style);
+    expect(dangerStyle.color).toBe(LightColors.accentRole.danger);
+    expect(dangerStyle.borderColor).toBe(LightColors.accentRole.danger);
   });
 });

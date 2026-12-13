@@ -1,5 +1,6 @@
 /** The Review step's status line is an assertive alert only for the session-changed message. */
 import React from "react";
+import { StyleSheet } from "react-native";
 import { render, screen } from "@testing-library/react-native";
 import { LightColors, ThemeProvider } from "@/theme";
 import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
@@ -25,6 +26,9 @@ describe("Review step status line", () => {
     const alert = screen.getByRole("alert");
     expect(alert.props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
+    const style = StyleSheet.flatten(alert.props.style);
+    expect(style.color).toBe(LightColors.accentRole.danger);
+    expect(style.borderColor).toBe(LightColors.accentRole.danger);
   });
   it("is plain text for any other notice", () => {
     show("Saved to My World.");
@@ -34,5 +38,6 @@ describe("Review step status line", () => {
   it("shows no alert while saving", () => {
     show(FINISH_ERROR_SESSION_CHANGED, true);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Saving your draft…")).toBeTruthy();
   });
 });
