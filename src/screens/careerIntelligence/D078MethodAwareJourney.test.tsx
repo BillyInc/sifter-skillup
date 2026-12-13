@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import { AccessibilityInfo, Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { API } from "@/lib/api";
+import { setLearningInterestOwner } from "@/lib/learningInterest";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { pending, real } from "@/types/career";
@@ -95,6 +96,9 @@ function JourneyHarness({ initial = INITIAL_D078_SELECTION }: { initial?: typeof
       : <D078AreaResults projection={projection} onOpenArea={() => undefined} />}
   </>;
 }
+
+// useAuth is mocked above, so the capture owner it would set is set here.
+beforeAll(() => setLearningInterestOwner("student-1"));
 
 describe("D078 method-aware journey UI acceptance", () => {
   it("records removals with the resulting route context for current-interest analytics", () => {

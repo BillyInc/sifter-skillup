@@ -459,8 +459,9 @@ export const API = {
     entity_type: string; entity_id: string; entity_label: string;
     learner_stage?: string; programme_id?: string; institution_id?: string; domain_id?: string;
     area_id?: string; role_id?: string; route_label?: string; selection_scope_id?: string; method_ids?: string[]; design_ids?: string[];
-  }) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
+  }, headers?: Record<string, string>) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
     method: 'POST', body: JSON.stringify(event),
+    ...(headers ? { headers } : {}),
   }),
   getLearningInterestAnalytics: (params: {
     days?: number; entity_type?: string; domain_id?: string; area_id?: string; learner_stage?: string; state?: string;
