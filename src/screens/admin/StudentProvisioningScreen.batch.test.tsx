@@ -8,6 +8,8 @@ import React from "react";
 import { Platform } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const MockNativeMethods = require("react-native/jest/MockNativeMethods");
 import { resetRememberedRosterFilters } from "@/lib/rosterFilters";
 import { ApiError } from "@/lib/errors";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
@@ -404,5 +406,88 @@ describe("batch workspace: displayed order, load failures, unknown results", () 
     await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
     expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/did not say how many/);
     expect(screen.queryByText(/Removed 0/)).toBeNull();
+  });
+});
+
+describe("batch workspace: partial count", () => {
+  it("30 of 50 reported: says so, keeps the selection, then prunes after reload so the next run sends exactly the remaining 30", async () => {
+    const rows = Array.from({ length: 50 }, (_, i) => student(`p${String(i).padStart(2, "0")}`));
+    const after = rows.slice(30); // the server removed p00..p29 although it reported only 30 of 50
+    mockGetRoster.mockReset().mockResolvedValueOnce({ students: rows, totalAffiliated: 50, aggregateOnly: 0, sharedWithYou: 50 })
+      .mockResolvedValue({ students: after, totalAffiliated: 20, aggregateOnly: 0, sharedWithYou: 20 });
+    mockDeleteStudents.mockReset().mockResolvedValueOnce(30).mockResolvedValue(20);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student p00")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("roster-select-all"));
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockGetRoster.mock.calls.length).toBe(2));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+    expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/30 student accounts removed of 50 requested/);
+    // The selection was not stripped: only the reload pruned it, to the rows still present.
+    await waitFor(() => expect(countText()).toBe("20 of 20 students selected"));
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockDeleteStudents).toHaveBeenCalledTimes(2));
+    expect(mockDeleteStudents.mock.calls[1][0]).toEqual(after.map((r) => r.userId));
+  });
+});
+
+describe("batch workspace: notice focus timing (web)", () => {
+  const original = Platform.OS;
+  beforeEach(() => {
+    (Platform as { OS: string }).OS = "web";
+    jest.useFakeTimers();
+    MockNativeMethods.focus.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    (Platform as { OS: string }).OS = original;
+  });
+  const flush = async (ms: number) => { await act(async () => { await jest.advanceTimersByTimeAsync(ms); }); };
+
+  const openAndFail = async () => {
+    mockDeleteStudents.mockRejectedValue(new ApiError("forbidden", 403));
+    const view = renderScreen();
+    await flush(10);
+    await waitFor(() => expect(screen.getByText("Student a")).toBeTruthy());
+    pick("a");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    await flush(100); // Cancel takes initial focus
+    const before = MockNativeMethods.focus.mock.calls.length;
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await flush(0);
+    return { view, before };
+  };
+
+  it("focuses the notice only after the modal fade-out (400ms), not at 50ms or 300ms", async () => {
+    const { before } = await openAndFail();
+    expect(screen.getByTestId("roster-removal-notice")).toBeTruthy();
+    await flush(50);
+    expect(MockNativeMethods.focus.mock.calls.length).toBe(before);
+    await flush(250);
+    expect(MockNativeMethods.focus.mock.calls.length).toBe(before);
+    await flush(150);
+    expect(MockNativeMethods.focus.mock.calls.length).toBe(before + 1);
+  });
+
+  it("does not focus anything after the screen unmounts", async () => {
+    const noticeTimers: unknown[] = [];
+    const realSet = global.setTimeout;
+    const setSpy = jest.spyOn(global, "setTimeout").mockImplementation(((fn: () => void, ms?: number, ...rest: unknown[]) => {
+      const id = (realSet as unknown as (...a: unknown[]) => unknown)(fn, ms, ...rest);
+      if (ms === 400) noticeTimers.push(id);
+      return id;
+    }) as never);
+    const clearSpy = jest.spyOn(global, "clearTimeout");
+    const { view, before } = await openAndFail();
+    expect(noticeTimers).toHaveLength(1); // the pending notice-focus timer
+    view.unmount();
+    // The unmount cleanup cleared exactly that timer: none outlives the screen.
+    expect(clearSpy).toHaveBeenCalledWith(noticeTimers[0]);
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+    await flush(1000);
+    expect(MockNativeMethods.focus.mock.calls.length).toBe(before);
   });
 });

@@ -251,9 +251,23 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const removeTriggerRef = useRef<View>(null);
   const cancelRef = useRef<View>(null);
   const noticeRef = useRef<View>(null);
+  // Pending focus timers, cleared on unmount so none outlives the screen.
+  const focusTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const focusSoon = (ref: React.RefObject<View | null>, delayMs = 50) => {
-    if (Platform.OS === "web") setTimeout(() => (ref.current as unknown as { focus?: () => void } | null)?.focus?.(), delayMs);
+    if (Platform.OS !== "web") return;
+    const id = setTimeout(() => {
+      focusTimers.current.delete(id);
+      (ref.current as unknown as { focus?: () => void } | null)?.focus?.();
+    }, delayMs);
+    focusTimers.current.add(id);
   };
+  useEffect(() => {
+    const timers = focusTimers.current;
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
   const [consentRequestBusy, setConsentRequestBusy] = useState(false);
   const [consentRequestMessage, setConsentRequestMessage] = useState<string | null>(null);
   // Filter choice is remembered for the session so opening a student and coming
