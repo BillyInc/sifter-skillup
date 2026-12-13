@@ -160,6 +160,9 @@ def test_role_tool_edges_without_an_explanation_get_one_without_double_periods()
 
 
 def test_repair_mojibake_fixes_utf8_read_as_cp1252_and_leaves_real_text():
-    damaged = "2018â€“2019, Nigeriaâ€™s, â€œlawâ€\x9d"
+    # Built from the cp1252 reading of the UTF-8 bytes, so no literal mojibake sits in the source
+    # (the repo's sourceEncoding guard would flag it).
+    damaged = "2018\u20132019, Nigeria\u2019s, \u201claw\u201d".encode("utf-8").decode("cp1252", "replace")
+    damaged = damaged.replace("\ufffd", "\x9d")
     fixed = repair_mojibake({"k": [damaged, "café", "plain"]})
     assert fixed == {"k": ["2018–2019, Nigeria’s, “law”", "café", "plain"]}
