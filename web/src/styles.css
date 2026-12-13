@@ -193,3 +193,16 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   .web-admin-shell [role="note"] { border: 1px solid CanvasText !important; }
 }
 /* === end KPI definition disclosure === */
+
+/* === student roster select checkbox (forced colors) ===
+   The box is a border plus a glyph, so checked and mixed already differ from
+   unchecked by shape. Forced-colors drops the fill, so the on states take a
+   system Highlight border (inline colours need !important) and keep the glyph
+   in CanvasText. */
+@media (forced-colors: active) {
+  .web-admin-shell [data-select-checkbox][aria-checked="true"] > div,
+  .web-admin-shell [data-select-checkbox][aria-checked="mixed"] > div { border-color: Highlight !important; border-width: 4px !important; background-color: Canvas !important; }
+  .web-admin-shell [data-select-checkbox][aria-checked="true"] > div > *,
+  .web-admin-shell [data-select-checkbox][aria-checked="mixed"] > div > * { color: CanvasText !important; }
+}
+/* === end student roster select checkbox === */
