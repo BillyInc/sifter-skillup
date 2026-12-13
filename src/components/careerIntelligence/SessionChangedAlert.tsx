@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text } from "react-native";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { isSessionChangedMessage } from "@/lib/sessionChangedNotice";
 
 /**
  * The session-changed message as an assertive, error-styled page alert. Screens
@@ -10,7 +11,7 @@ import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
  */
 export function SessionChangedAlert({ message }: { message: string | null | undefined }) {
   const { colors } = useTheme();
-  if (message !== FINISH_ERROR_SESSION_CHANGED) return null;
+  if (!isSessionChangedMessage(message)) return null;
   return (
     <Text
       accessibilityRole="alert"

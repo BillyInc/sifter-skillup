@@ -35,7 +35,7 @@ let mockUseDock = false;
 let mockRenderer: (() => React.ReactNode) | null = null;
 let mockBump: (() => void) | null = null;
 let mockRegistrations = 0;
-const mockOverlay = { setOverlay: (r: (() => React.ReactNode) | null) => { mockRenderer = r; mockRegistrations += 1; mockBump?.(); } };
+const mockOverlay = { setOverlay: (r: (() => React.ReactNode) | null) => { mockRenderer = r; if (r) mockRegistrations += 1; mockBump?.(); } };
 const mockDock = { register: (r: () => React.ReactNode) => { mockRenderer = r; mockRegistrations += 1; mockBump?.(); }, dismiss: () => undefined };
 jest.mock("@/components/careerIntelligence/PersistentLearningPlanDock", () => ({
   usePersistentLearningPlanDock: () => (mockUseDock ? mockDock : null),
@@ -103,13 +103,23 @@ describe.each([
   it("a later status change reaches the tray without any other re-render", async () => {
     render(<ThemeProvider><Host /><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" /></ThemeProvider>);
     await flush();
+    const registrationsBefore = mockRegistrations;
     fireEvent.press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
-    // The async save finishes later and replaces "Saving to My World…".
+    // First the tray shows its own "added" notice (it outranks the "Saving to
+    // My World…" status line while the save is in flight)...
+    const host = () => within(screen.getByTestId("tray-host"));
+    expect(host().queryByText("Added to your learning plan.")).toBeTruthy();
+    expect(host().queryByText("Sociology saved to My World.")).toBeNull();
+    // ...then the async save finishes and replaces it.
     await flush();
-    const host = within(screen.getByTestId("tray-host"));
-    expect(host.queryAllByTestId("guided-learning-tray").length).toBeGreaterThan(0);
-    expect(host.queryByText("Sociology saved to My World.")).toBeTruthy();
-    expect(host.queryByText("Saving to My World…")).toBeNull();
+    expect(host().queryAllByTestId("guided-learning-tray").length).toBeGreaterThan(0);
+    expect(host().queryByText("Sociology saved to My World.")).toBeTruthy();
+    expect(host().queryByText("Added to your learning plan.")).toBeNull();
+    expect(host().queryByText("Saving to My World…")).toBeNull();
+    // The press batches selection, mode and "Saving…" into one registration and the
+    // saved status adds one more; each
+    // distinct status registers at most once (no loop).
+    expect(mockRegistrations - registrationsBefore).toBeLessThanOrEqual(2);
   });
   it("does not re-register in a loop while the status is unchanged", async () => {
     render(<ThemeProvider><Host /><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" /></ThemeProvider>);
