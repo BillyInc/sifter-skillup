@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import { SessionChangedError, checkedWriteHeaders } from './onboardingDraft';
+import { evictOldestNonValuableFirst, isUserDataEndpoint } from './queueValue';
 
 const PROGRESS_KEY = 'ss_progress_v2';
 const POSITION_KEY = 'ss_last_position_v2';
@@ -286,8 +287,23 @@ function trimQueue(items: SyncQueueItem[]) {
 
   if (normalItems.length <= 1500) return items;
 
-  const toDrop = new Set(normalItems.slice(0, normalItems.length - 1500).map(item => item.id));
-  return items.filter(item => !toDrop.has(item.id));
+  // Evict the oldest normal-priority items, but user data (saved items, notes,
+  // guidance path, grades) only once nothing else is left to evict. Order of
+  // the kept items is unchanged.
+  const kept = new Set(
+    evictOldestNonValuableFirst(normalItems, normalItems.length - 1500, item => isUserDataEndpoint(item.endpoint))
+      .map(item => item.id),
+  );
+  return items.filter(item => item.priority !== 'normal' || kept.has(item.id));
+}
+
+// Serialises every read-modify-write of the stored queue (enqueue and the end
+// of a drain) so neither can overwrite the other's change.
+let queueMutationTail: Promise<void> = Promise.resolve();
+function withQueueMutationLock<T>(operation: () => Promise<T>): Promise<T> {
+  const result = queueMutationTail.then(operation, operation);
+  queueMutationTail = result.then(() => undefined, () => undefined);
+  return result;
 }
 
 async function getSyncQueue(): Promise<SyncQueueItem[]> {
@@ -466,20 +482,29 @@ export function onSyncUpdate(cb: (pending: number) => void) {
  * The account this device queue belongs to: the user recorded in the local
  * progress record. switchLocalUser wipes the queue when a different user is
  * restored, so a queued item was made while this account was the local user.
+ * Because of that wipe, "kept until its owner signs in again" holds only while
+ * no other account is restored on this device: restoring a different account
+ * deletes the previous account's queued writes (a deliberate privacy choice).
  */
 async function recordedQueueAccount(): Promise<string | null> {
   const { userId } = await getStoredProgress();
   return userId || null;
 }
 
+export type EnqueueResult = 'queued' | 'refused_no_owner';
+
 /**
  * Queue a write for replay. `ownerUserId` is the acting user, captured by the
  * caller; when it is not given the item is stamped with the queue's recorded
- * account, and with nothing when neither is known (it is then never replayed:
- * see drainQueueToServer). Every item here is account-scoped, including the
- * push-token registration: a push token registered under another account would
- * send this user's notifications to someone else, so it is bound to the user
- * who enabled push, not just to the device.
+ * account. With neither, the write is refused ('refused_no_owner') and nothing
+ * is stored: an owner-less item could never be replayed (drain sends only under
+ * an owner's token), so queueing it would only occupy the queue. Every
+ * endpoint that uses this queue (last position, push token, notification
+ * prefs) is account-scoped, and guests are accounts with an id, so there is no
+ * legitimate anonymous case; the local position is still saved on the device
+ * by saveLastPosition. The push token in particular is bound to the user who
+ * enabled push, not just the device, so it can never be registered on another
+ * account.
  */
 export async function enqueueWrite(
   endpoint: string,
@@ -487,11 +512,11 @@ export async function enqueueWrite(
   body: any,
   priority: SyncQueueItem['priority'] = 'normal',
   ownerUserId?: string | null,
-): Promise<void> {
-  const queue = await getSyncQueue();
+): Promise<EnqueueResult> {
   const owner = ownerUserId || (await recordedQueueAccount()) || undefined;
+  if (!owner) return 'refused_no_owner';
   const item: SyncQueueItem = {
-    ...(owner ? { ownerUserId: owner } : {}),
+    ownerUserId: owner,
     id: `sq_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     endpoint,
     method,
@@ -501,7 +526,11 @@ export async function enqueueWrite(
     attempts: 0,
   };
 
-  await setSyncQueue(trimQueue([...queue, item]));
+  await withQueueMutationLock(async () => {
+    const queue = await getSyncQueue();
+    await setSyncQueue(trimQueue([...queue, item]));
+  });
+  return 'queued';
 }
 
 export async function getPendingSyncCount(): Promise<number> {
@@ -564,6 +593,9 @@ async function drainQueueToServer(
     const updates = new Map<string, SyncQueueItem>(); // retried items, by id
     const consumed = new Set<string>();
 
+    // Whatever the groups already got back is persisted even if a later group
+    // fails (the server dedups by item id and user, so re-sending is safe).
+    try {
     for (const owner of owners) {
       let checked: Record<string, string> | undefined;
       try {
@@ -576,7 +608,10 @@ async function drainQueueToServer(
       const headers = { ...baseHeaders, ...checked };
       const group = queue.filter((item) => ownerOf(item) === owner);
 
-      const res = await fetch(`${apiBase}/api/sync/drain`, {
+      let res: Response;
+      let payload: any;
+      try {
+      res = await fetch(`${apiBase}/api/sync/drain`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -596,8 +631,10 @@ async function drainQueueToServer(
       });
 
       if (!res.ok) continue;
-
-      const payload = unwrapData(await parseJsonResponse(res));
+      payload = unwrapData(await parseJsonResponse(res));
+      } catch {
+        break; // transport failure: stop here, keep this and the later groups
+      }
       const results = Array.isArray(payload?.results)
         ? payload.results
         : Array.isArray(payload)
@@ -618,14 +655,20 @@ async function drainQueueToServer(
       }
     }
 
-    if (!consumed.size && !updates.size) return;
-    // Re-read: writes queued while the request was in flight must survive.
-    const current = await getSyncQueue();
-    await setSyncQueue(
-      current
-        .filter(item => !consumed.has(item.id))
-        .map(item => updates.get(item.id) ?? item),
-    );
+    } finally {
+      if (consumed.size || updates.size) {
+        // Re-read under the lock: writes queued while the requests were in
+        // flight must survive, and an enqueue must not interleave.
+        await withQueueMutationLock(async () => {
+          const current = await getSyncQueue();
+          await setSyncQueue(
+            current
+              .filter(item => !consumed.has(item.id))
+              .map(item => updates.get(item.id) ?? item),
+          );
+        });
+      }
+    }
   } finally {
     syncing = false;
   }

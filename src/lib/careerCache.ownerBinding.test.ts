@@ -239,4 +239,56 @@ describe("queued writes are replayed only for their owner", () => {
       expect(readQueue().map((i) => i.endpoint)).toEqual(["/api/career/saved", "/api/career/notes"]);
     });
   });
+
+  describe("a failed owner check holds back later items of the same family", () => {
+    it("a transient check failure on a saved add keeps it and does not replay the later saved removal ahead of it", async () => {
+      getToken.mockResolvedValue(jwt("u1"));
+      await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityId: "x" } });
+      await queueWrite({ endpoint: "/api/career/saved/s1", method: "DELETE" });
+      await queueWrite({ endpoint: "/api/career/notes", method: "POST", body: {} });
+      const spy = jest.spyOn(onboardingDraft, "checkedWriteHeaders").mockRejectedValueOnce(new Error("boom"));
+      await expect(flushQueue()).resolves.toBe(1);
+      spy.mockRestore();
+      expect(sentPaths()).toEqual(["/api/career/notes"]);
+      expect(readQueue().map((i) => i.endpoint)).toEqual(["/api/career/saved", "/api/career/saved/s1"]);
+      await expect(flushQueue()).resolves.toBe(2);
+      expect(sentPaths().slice(1)).toEqual(["/api/career/saved", "/api/career/saved/s1"]);
+    });
+    it("another owner's items of the same family are not held back", async () => {
+      getToken.mockResolvedValue(jwt("u1"));
+      await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: {}, ownerUserId: "u2" });
+      await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: {}, ownerUserId: "u1" });
+      await expect(flushQueue()).resolves.toBe(1);
+      expect(readQueue().map((i) => i.ownerUserId)).toEqual(["u2"]);
+    });
+  });
+
+  describe("a full queue evicts the least valuable writes first", () => {
+    it("drops the oldest analytics/unrecognised item before user data, and keeps order", async () => {
+      const items = Array.from({ length: 1000 }, (_, i) => legacy(`i${i}`, i === 0 ? "/api/career/saved" : i === 1 ? "/api/career/notes" : "/api/other"));
+      writeLegacy(items);
+      const added = await queueWrite({ endpoint: "/api/student/guidance-path", method: "PUT", body: {} });
+      const ids = readQueue().map((i) => i.id);
+      expect(ids).toHaveLength(1000);
+      expect(ids.slice(0, 2)).toEqual(["i0", "i1"]); // user data kept although oldest
+      expect(ids).not.toContain("i2"); // the oldest non-valuable went
+      expect(ids[ids.length - 1]).toBe(added.id);
+      expect(ids.slice(2, 5)).toEqual(["i3", "i4", "i5"]);
+    });
+    it("evicts user data only when nothing else is left", async () => {
+      writeLegacy(Array.from({ length: 1000 }, (_, i) => legacy(`i${i}`, "/api/career/saved")));
+      await queueWrite({ endpoint: "/api/career/notes", method: "POST", body: {} });
+      const ids = readQueue().map((i) => i.id);
+      expect(ids).toHaveLength(1000);
+      expect(ids).not.toContain("i0");
+      expect(ids[0]).toBe("i1");
+    });
+    it("a new analytics write into a queue full of user data is the one evicted", async () => {
+      writeLegacy(Array.from({ length: 1000 }, (_, i) => legacy(`i${i}`, "/api/career/saved")));
+      await queueWrite({ endpoint: "/api/other", method: "POST", body: {} });
+      const ids = readQueue().map((i) => i.id);
+      expect(ids).toHaveLength(1000);
+      expect(ids[0]).toBe("i0");
+    });
+  });
 });

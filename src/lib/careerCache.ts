@@ -20,6 +20,7 @@ import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
 import { getOrCreateDeviceId } from "./deviceId";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
+import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
 const QUEUE_PREFIX = "@sifter_career_write_queue_v2_";
@@ -206,15 +207,16 @@ export interface WriteOp {
    * The account that made the write. queueWrite stamps it (the caller's
    * explicit id, else the career-cache identity at queue time) and flushQueue
    * replays the item only under that account's own token. Items queued before
-   * this field existed have none (see LEGACY_KEEP_PREFIXES).
+   * this field existed have none (see USER_DATA_ENDPOINT_PREFIXES).
    */
   ownerUserId?: string;
 }
 
 /**
- * Endpoints whose queued writes hold data the user would lose. They are never
- * dropped on a session mismatch, owner-tagged or not (analytics events and
- * unrecognised endpoints are).
+ * Endpoints whose queued writes hold data the user would lose
+ * (USER_DATA_ENDPOINT_PREFIXES in ./queueValue) are never dropped on a session
+ * mismatch, owner-tagged or not (analytics events and unrecognised endpoints
+ * are), and are evicted last when the queue is full.
  *
  * Owner-less (legacy) items. The queue is stored per account, so an item found
  * in this account's queue was queued while this account was the career-cache
@@ -226,16 +228,8 @@ export interface WriteOp {
  *   - Every other legacy item (analytics events and anything unrecognised) is
  *     dropped: with no owner it must not be sent under whatever token is stored.
  */
-const LEGACY_KEEP_PREFIXES = [
-  "/api/career/saved",
-  "/api/career/notes",
-  "/api/student/guidance-path",
-  "/api/student/subject-grades",
-];
-
 function isLegacyKeepEndpoint(endpoint: string): boolean {
-  const path = endpoint.split("?")[0];
-  return LEGACY_KEEP_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  return isUserDataEndpoint(endpoint);
 }
 
 export type QueuableOp = Omit<WriteOp, "id" | "createdAt">;
@@ -282,7 +276,8 @@ export async function queueWrite(op: QueuableOp): Promise<WriteOp> {
     };
     const queue = await loadQueue();
     queue.push(entry);
-    const trimmed = queue.length > MAX_QUEUE_SIZE ? queue.slice(-MAX_QUEUE_SIZE) : queue;
+    // A full queue evicts analytics and unrecognised writes before user data.
+    const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (op) => isUserDataEndpoint(op.endpoint));
     if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
     return entry;
   });
@@ -319,6 +314,10 @@ export async function flushQueue(): Promise<number> {
     "X-Device-Id": activeDeviceId,
   };
   const consumedIds = new Set<string>();
+  // owner|endpoint-family pairs with an item that was kept this pass. Later
+  // items of the same owner and family wait too, so a removal never overtakes
+  // the earlier add it follows.
+  const held = new Set<string>();
   let flushed = 0;
 
   try {
@@ -327,25 +326,30 @@ export async function flushQueue(): Promise<number> {
       // Replay only under the account that made the write, and with the exact
       // token that was checked (not the one read before the loop).
       //  - a stored token for someone else (stale tab) never sends the item.
-      //    Data the user would lose (LEGACY_KEEP_PREFIXES: saved items, notes,
+      //    Data the user would lose (USER_DATA_ENDPOINT_PREFIXES: saved items, notes,
       //    guidance path, grades) stays queued, untouched, until its owner is
       //    signed in again; analytics events and unrecognised endpoints are
       //    dropped (privacy-safe, no retry).
       //  - legacy, owner-less: the owner is this queue's account, see above.
       //  - an unexpected failure of the check keeps the item for the next flush.
-      // None of these aborts the pass, and consumed ids never reorder the rest.
+      // A kept item holds back later items of the same owner and endpoint
+      // family (see `held`); other owners and families still go. No case aborts
+      // the whole pass, and consumed ids never reorder the rest.
       const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? activeUserId : null);
       if (!owner) {
         consumedIds.add(op.id);
         continue;
       }
+      const holdKey = `${owner}|${endpointFamily(op.endpoint)}`;
+      if (held.has(holdKey)) continue;
       let opHeaders = headers;
       try {
         const checked = await checkedWriteHeaders(owner);
-        if (!checked) continue; // no session to check against: keep, send nothing
+        if (!checked) { held.add(holdKey); continue; } // no session to check against: keep, send nothing
         opHeaders = { ...headers, ...checked };
       } catch (error) {
         if (error instanceof SessionChangedError && !isLegacyKeepEndpoint(op.endpoint)) consumedIds.add(op.id);
+        else held.add(holdKey);
         continue;
       }
       try {

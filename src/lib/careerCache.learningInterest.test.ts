@@ -102,19 +102,19 @@ describe("learning-interest events in the offline queue", () => {
     expect(await pendingWrites()).toBe(0);
   });
 
-  it("an unexpected failure of the owner check keeps that item queued and does not stop the pass or lose consumed items", async () => {
+  it("an unexpected failure of the owner check keeps that item and later items of its family queued (order), without stopping other writes", async () => {
     getToken.mockResolvedValue(jwt("u1"));
     await queueWrite({ endpoint: EVENT, method: "POST", body: { event_id: "e1" }, ownerUserId: "u1" });
     await queueWrite({ endpoint: "/api/other", method: "POST", body: {} });
     await queueWrite({ endpoint: EVENT, method: "POST", body: { event_id: "e2" }, ownerUserId: "u1" });
     const spy = jest.spyOn(onboardingDraft, "checkedWriteHeaders").mockRejectedValueOnce(new Error("boom"));
-    await expect(flushQueue()).resolves.toBe(2);
-    spy.mockRestore();
-    const sent = fetchMock().mock.calls.map((c) => String(c[0]).replace("https://example.invalid", ""));
-    expect(sent).toEqual(["/api/other", EVENT]);
-    expect(await pendingWrites()).toBe(1);
-    // the kept item is retried by the next flush
     await expect(flushQueue()).resolves.toBe(1);
+    spy.mockRestore();
+    expect(fetchMock().mock.calls.map((c) => String(c[0]).replace("https://example.invalid", ""))).toEqual(["/api/other"]);
+    expect(await pendingWrites()).toBe(2);
+    // the next flush replays e1 then e2, in order
+    await expect(flushQueue()).resolves.toBe(2);
+    expect(fetchMock().mock.calls.slice(1).map((c) => JSON.parse(c[1].body).event_id)).toEqual(["e1", "e2"]);
     expect(await pendingWrites()).toBe(0);
   });
 });
