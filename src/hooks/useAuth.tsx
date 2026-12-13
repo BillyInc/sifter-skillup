@@ -6,7 +6,7 @@
  * device registration, xp_stage, merch_credits.
  */
 
-import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { API, API_BASE } from '../lib/api';
@@ -20,6 +20,7 @@ import { OfflineQueue } from '../lib/offlineQueue';
 import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
 import { recordDeviceOwner } from '../lib/deviceOwner';
+import { setLearningInterestOwner } from '../lib/learningInterest';
 import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import type { StarkzapWallet } from '../lib/starkzap';
@@ -30,6 +31,8 @@ import {
 import { PrivyStarknetBootstrap } from '../components/auth/PrivyStarknetBootstrap';
 import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
+import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
+import { clearSignInNotice, setSignInNotice } from '../lib/signInNotice';
 
 export interface UserProfile {
   id: string;
@@ -120,6 +123,8 @@ interface AuthContextType {
   starknetWalletStatus: string;
   signOut: (options?: { preserveLocalUserState?: boolean }) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Forget a failed delete attempt (call when the delete dialog opens or closes). */
+  clearDeleteAttempt: () => void;
   refreshUser: () => Promise<void>;
   updateActiveField: (fieldId: string, color: string, trackId?: string, trackName?: string) => Promise<void>;
   quantTraderUnlocked: boolean;
@@ -177,6 +182,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // was already waiting on getMe() when one of those happened must not save
   // its (now stale) profile or publish its user afterwards.
   const sessionEpoch = useRef(0);
+  // True after a DELETE /api/users/me failed without ending the session; reset per dialog, user and sign-in/out.
+  const deleteAttemptFailed = useRef(false);
+  const clearDeleteAttempt = useCallback(() => { deleteAttemptFailed.current = false; }, []);
+  // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
+  useEffect(() => { deleteAttemptFailed.current = false; }, [user?.id]);
+  // Learning-interest capture checks the stored token against this user.
+  useEffect(() => { setLearningInterestOwner(user?.id); }, [user?.id]);
   // Guest-creation throttle state: single in-flight attempt, server cooldown,
   // and consecutive 429 count (drives backoff when Retry-After is missing).
   const guestInFlight = useRef<Promise<void> | null>(null);
@@ -263,6 +275,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(_normalise(cached));
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
+      } else if ((e as { status?: number })?.status === 401) {
+        // The server rejected the saved token: tell the person on the sign-in page.
+        setSignInNotice("session-ended");
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -281,6 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await prepareSignIn(profile);
     await API.saveToken(data.token);
     await completeSignIn(profile);
+    clearSignInNotice();
     setPendingPostAuthRedirect(
       profile.onboarding_completed ? resolvePostAuthHref(profile) : null,
       profile.id,
@@ -488,6 +504,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
+    deleteAttemptFailed.current = false;
     sessionEpoch.current++;
     await beginSignOut(options);
     await API.clearToken();
@@ -495,19 +512,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: user?.id,
       preserveLocalUserState: options.preserveLocalUserState,
     });
+    clearSignInNotice();
     setUser(null);
   }
 
   async function deleteAccount() {
+    const attemptedBefore = deleteAttemptFailed.current;
     try {
       await API.deleteMe();
-    } finally {
-      sessionEpoch.current++;
-      await beginSignOut();
-      await API.clearToken();
-      await completeSignOut({ userId: user?.id });
-      setUser(null);
+    } catch (error) {
+      // The account may or may not be deleted: stay signed in and let the caller
+      // say so. A 401 is the session itself being dead. After an earlier failed
+      // attempt it most likely means the lost-response deletion went through, so
+      // clean up like a success; otherwise it is an expired session and local
+      // learner state is kept.
+      if (isSessionExpiredError(error)) {
+        const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
+        sessionEpoch.current++;
+        await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
+        await API.clearToken();
+        await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
+        setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
+        deleteAttemptFailed.current = false;
+        setUser(null);
+      } else {
+        deleteAttemptFailed.current = true;
+      }
+      throw error;
     }
+    deleteAttemptFailed.current = false;
+    sessionEpoch.current++;
+    await beginSignOut();
+    await API.clearToken();
+    await completeSignOut({ userId: user?.id });
+    clearSignInNotice();
+    setUser(null);
   }
 
   async function refreshUser() {
@@ -589,6 +628,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authStarknet,
         signOut,
         deleteAccount,
+        clearDeleteAttempt,
         refreshUser,
         updateActiveField,
         starknetLoading,

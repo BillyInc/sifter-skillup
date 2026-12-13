@@ -26,6 +26,8 @@ import {
   Platform,
   Modal,
 } from "react-native";
+import { StudentsTabBar } from "@/components/admin/StudentsTabBar";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -152,13 +154,18 @@ function makeLocalDraft(
 export function StudentProvisioningScreen({
   initialMode = "school",
   initialTab = "add",
+  onTabChange,
 }: {
   initialMode?: "school" | "jamb";
   initialTab?: Tab;
+  /** Lets a route mirror the visible tab into its URL. */
+  onTabChange?: (tab: Tab) => void;
 }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>(initialTab);
+  // Follow the route when it changes (link, Back/Forward, edited URL).
+  useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [organizationType, setOrganizationType] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<string | undefined>();
   const [organizationContextReady, setOrganizationContextReady] = useState(false);
@@ -180,7 +187,7 @@ export function StudentProvisioningScreen({
   const isUniversity = organizationType === "university";
 
   return (
-    <AdminShell title={effectiveMode === "jamb" ? "JAMB accounts" : "Students"} eyebrow={effectiveMode === "jamb" ? "Provider guidance" : "Students & provisioning"}>
+    <AdminShell title={effectiveMode === "jamb" ? ADMIN_NAV_LABELS.jambAccounts : ADMIN_NAV_LABELS.students} eyebrow={effectiveMode === "jamb" ? "Provider guidance" : "Students & provisioning"}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         {!organizationContextReady ? (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm }}>
@@ -196,28 +203,7 @@ export function StudentProvisioningScreen({
         ) : null}
         {organizationContextReady && !isUniversity ? <>
         {/* Tab switch */}
-        <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
-          {(["add", "roster"] as Tab[]).map((t) => (
-            <TouchableOpacity
-              key={t}
-              onPress={() => setTab(t)}
-              style={[
-                styles.tab,
-                tab === t && { borderBottomColor: colors.text, borderBottomWidth: 2 },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabLabel,
-                  CompassFonts.bodyBold,
-                  { color: tab === t ? colors.text : colors.textMuted },
-                ]}
-              >
-                {t === "roster" ? "Students" : "Add students"}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} />
         {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
         </> : null}
       </View>
@@ -1589,9 +1575,6 @@ const styles = StyleSheet.create({
     gap: Spacing.lg,
     flexGrow: 1,
   },
-  tabBar: { flexDirection: "row", borderBottomWidth: 1, paddingHorizontal: Spacing.lg },
-  tab: { paddingVertical: Spacing.md, marginRight: Spacing.xl },
-  tabLabel: { fontSize: FontSize.md },
 
   countRow: { flexDirection: "row", gap: Spacing.sm, flexWrap: "wrap" },
   countCard: {

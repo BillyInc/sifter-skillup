@@ -107,4 +107,6 @@ export interface SetupFormProps {
   onChange: (patch: Partial<StartingPointProfile>) => void;
   /** Advance to the next step (Preferences). */
   onContinue: () => void;
+  /** The signed-in user the form belongs to (guards writes against a stale tab). */
+  userId?: string | null;
 }

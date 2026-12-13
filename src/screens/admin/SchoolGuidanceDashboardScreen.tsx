@@ -41,7 +41,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
@@ -56,6 +56,7 @@ import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import { STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
 
 /**
  * The payload is the canonical `StudentIntelligenceSummary`. This screen used
@@ -131,7 +132,9 @@ export function SchoolGuidanceDashboardScreen() {
   // adminHomeForProfile) — this is one view among several, and calling it a
   // general dashboard is what made it read as a second, worse copy of the
   // catalogue. It is the cohort: who your students are, in aggregate.
-  const title = providerOnly ? "Guidance sessions" : "Cohort";
+  // The heading is the Home nav label (the row that opens this page), so the
+  // row and the page cannot disagree; the content below says what the page is.
+  const title = ADMIN_NAV_LABELS.home;
   const orgName =
     (summary.status === "real" ? summary.data?.institutionName : null) ||
     profile?.organizationName ||
@@ -230,9 +233,28 @@ export function SchoolGuidanceDashboardScreen() {
             icon="🎟️"
             label="Unclaimed codes"
             state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.unclaimedCodes}
             select={(d) =>
               fmtInt(view<LearnerIntelligenceView>(d).unclaimedCodes)
             }
+          />
+          <StatCard
+            icon="✅"
+            label="Claimed accounts"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.claimed}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.detail}
+            deltaPositive={() => false}
+          />
+          <StatCard
+            icon="🔑"
+            label="Signed in recently"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.signedIn}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.detail}
+            deltaPositive={() => false}
           />
           <StatCard
             icon="🧭"

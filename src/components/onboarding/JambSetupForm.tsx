@@ -6,10 +6,11 @@
  * know_what -> programme only
  * unsure -> strongest subjects -> eligible programmes once data is live
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "./LiveSubjectMultiSelect";
 import {
@@ -29,28 +30,32 @@ import type {
 import { OlevelGradePicker } from "./OlevelGradePicker";
 import { UTME_SCORE_COPY, pruneGrades } from "../../lib/olevelGrades";
 import LocalLegalNotice from "../LocalLegalNotice";
+import {
+  CONTINUE_HELPER_ID,
+  ContinueHelper,
+  SUBJECTS_LATER_READY_TEXT,
+  jambMissing,
+  jambSubjectsShort,
+} from "./continueHelper";
+import { SubjectsLaterToggle } from "./SubjectsLaterToggle";
 
 const DOORS: {
   value: SsDoor;
-  icon: string;
   title: string;
   subtitle: string;
 }[] = [
   {
     value: "unsure",
-    icon: "A",
     title: "I don’t know the programme yet",
     subtitle: "Use your O-level and UTME subjects to narrow the options",
   },
   {
     value: "know_what",
-    icon: "B",
     title: "I know the programme, not the university",
     subtitle: "See universities, official programme names and requirements",
   },
   {
     value: "know_where",
-    icon: "C",
     title: "I know the programme and the university",
     subtitle: "Check the programme at a specific university",
   },
@@ -61,29 +66,35 @@ const JAMB_PREP_MODES: ChoiceOption[] = [
   { label: "I am self-taught", value: "self_taught" },
 ];
 
-export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
+export function JambSetupForm({ value, onChange, onContinue, userId }: SetupFormProps) {
   const { colors } = useTheme();
   const door = value.ssDoor;
-  const selectedSubjects = value.jambSubjects ?? [];
   const selectedOlevelSubjects = value.olevelSubjects ?? [];
   const isSs3Student = value.userType === "ss3_secondary";
   const isJambCandidate = value.userType === "jamb";
   const [showSubjectCheck, setShowSubjectCheck] = useState(door === "unsure");
+  const previousDoor = useRef(door);
   useEffect(() => {
-    setShowSubjectCheck(door === "unsure");
+    // The optional subject check stays as the student left it when moving
+    // between the two programme doors; the unsure door always shows it, and
+    // leaving that door hides it.
+    if (door === "unsure") setShowSubjectCheck(true);
+    else if (previousDoor.current === "unsure" || previousDoor.current === undefined) setShowSubjectCheck(false);
+    previousDoor.current = door;
   }, [door]);
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
     : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
-  const hasOlevelSubjects = selectedOlevelSubjects.length >= 5;
-  const hasDoorFields =
-    door === "unsure"
-      ? hasOlevelSubjects && selectedSubjects.length >= 4
-      : door === "know_what"
-        ? Boolean(value.intendedJambProgrammeId)
-        : door === "know_where"
-          ? Boolean(value.intendedJambProgrammeId && value.preferredSchoolId)
-          : false;
+  // "I'll add my subjects later" is local to this form; nothing is stored.
+  // It only applies on the "I don't know the programme yet" door while its
+  // subject requirement is unmet.
+  const subjectsShort = jambSubjectsShort(value) && hasBaseInstitution;
+  const [subjectsLater, setSubjectsLater] = useState(false);
+  useEffect(() => {
+    if (!subjectsShort) setSubjectsLater(false);
+  }, [subjectsShort]);
+  const deferred = subjectsLater && subjectsShort;
+  const missing = jambMissing(value, { subjectsLater: deferred });
 
   return (
     <View style={{ gap: Spacing.xl }}>
@@ -115,6 +126,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
           kind="school"
           institutionType="secondary_school"
           allowRegister
+          userId={userId}
            helperText="Your school is required. Select it if it is listed, or add its name so it can be connected to your guidance record."
         />
       ) : null}
@@ -148,6 +160,7 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
               kind="school"
               institutionType="tutorial_centre"
                 allowRegister
+                userId={userId}
                 helperText="Choose your tutorial centre if it is listed, or add its name. You can also choose self-taught."
             />
           ) : null}
@@ -161,14 +174,19 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
         {DOORS.map((d) => (
           <OptionCard
             key={d.value}
-            icon={d.icon}
             title={d.title}
             subtitle={d.subtitle}
             selected={door === d.value}
             onPress={() =>
               onChange({
                 ssDoor: d.value,
-                jambSubjects: [],
+                // Subjects entered on the "I don't know the programme yet" door
+                // are hidden once the student leaves it, so they must not stay
+                // behind and be saved unseen. Moving between the two programme
+                // doors keeps anything typed in the optional subject check.
+                ...(door === "unsure" && d.value !== "unsure"
+                  ? { olevelSubjects: [], olevelGrades: undefined, jambSubjects: [] }
+                  : {}),
                 intendedProgramme: undefined,
                 intendedJambProgrammeId: undefined,
                 preferredSchool: undefined,
@@ -336,15 +354,27 @@ export function JambSetupForm({ value, onChange, onContinue }: SetupFormProps) {
         </>
       ) : null}
 
-      <SifterButton
-        label="Continue"
-        onPress={onContinue}
-        disabled={!hasBaseInstitution || !hasDoorFields}
-        variant="track"
-        color={Brand.primary}
-        size="lg"
-        fullWidth
-      />
+      <View style={{ gap: Spacing.sm }}>
+        <ContinueHelper
+          missing={missing}
+          canDefer={subjectsShort && !deferred}
+          deferStream
+          readyText={deferred ? SUBJECTS_LATER_READY_TEXT : undefined}
+        />
+        {subjectsShort ? (
+          <SubjectsLaterToggle selected={deferred} onToggle={() => setSubjectsLater((v) => !v)} />
+        ) : null}
+        <SifterButton
+          label="Continue"
+          onPress={onContinue}
+          disabled={missing.length > 0}
+          describedBy={CONTINUE_HELPER_ID}
+          variant="track"
+          color={Brand.primary}
+          size="lg"
+          fullWidth
+        />
+      </View>
     </View>
   );
 }
@@ -361,6 +391,8 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: FontSize.sm, fontWeight: "800" },
   subjectCheckButton: {
     alignSelf: "flex-start",
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: Spacing.md,

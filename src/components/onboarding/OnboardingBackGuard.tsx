@@ -13,26 +13,51 @@ import {
   Modal,
   BackHandler,
   Platform,
+  AccessibilityInfo,
+  findNodeHandle,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme, Spacing, Radius, FontSize, Brand } from "../../theme";
 import { useAuth } from "@/hooks/useAuth";
 import { SifterButton } from "../ui";
+import { onboardingFocusScope } from "./a11y";
+import { AccountActionError } from "../account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
+
+/**
+ * Marks the history entry this document pushed for the guard. It is new on
+ * every page load, so after a refresh (when the stored entry state survives but
+ * the entry below it may belong to another page) the guard pushes a fresh one.
+ */
+const GUARD_ENTRY_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+function isGuardEntry(state: unknown): boolean {
+  return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
+}
+
+/** Wait for the native Modal content to be presented before moving screen-reader focus. */
+export const NATIVE_FOCUS_DELAY_MS = 150;
 
 export function OnboardingBackGuard() {
   const navigation = useNavigation();
-  const { signOut, deleteAccount, user } = useAuth();
+  const { signOut, deleteAccount, clearDeleteAttempt, user } = useAuth();
   const { colors } = useTheme();
   const [showModal, setShowModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteInFlight = useRef(false);
   const pendingPop = useRef<(() => void) | null>(null);
+  const continueButtonRef = useRef<any>(null);
 
   const canGuard =
     !!user &&
     user.auth_provider !== "guest";
 
-  // Android hardware back.
+  // Android hardware back. iOS has no back button and react-native-web's
+  // BackHandler only logs "not supported on web", so register on Android only;
+  // browser Back is handled by the popstate guard below.
   useEffect(() => {
-    if (!canGuard) return;
+    if (!canGuard || Platform.OS !== "android") return;
 
     const handler = BackHandler.addEventListener("hardwareBackPress", () => {
       setShowModal(true);
@@ -45,20 +70,37 @@ export function OnboardingBackGuard() {
   // Browser Back/Forward must pause onboarding and ask what to do next.
   useEffect(() => {
     if (!canGuard || Platform.OS !== "web" || typeof window === "undefined") return;
-    const currentUrl = window.location.href;
+    // Put one guard entry above the real one so Back always has an in-app page
+    // to land on. The chooser and the setup form each mount a guard, so skip
+    // the push when the current entry is already this document's guard entry; otherwise every step would stack another entry.
+    if (!isGuardEntry(window.history.state)) {
+      window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: GUARD_ENTRY_ID }, "", window.location.href);
+    }
     let restoring = false;
-    window.history.pushState({ ...(window.history.state ?? {}), onboardingGuard: true }, "", currentUrl);
-    const onPopState = () => {
+    let restoringTimer: ReturnType<typeof setTimeout> | undefined;
+    const onPopState = (event: PopStateEvent) => {
+      // The web shell dispatches a synthetic popstate after its own
+      // pushState/replaceState so the router re-reads the URL. That is not
+      // Back or Forward: treating it as one would open the dialog on a normal
+      // in-app navigation and swallow the next real Back.
+      if (!event.isTrusted) return;
       if (restoring) {
         restoring = false;
+        if (restoringTimer) clearTimeout(restoringTimer);
         return;
       }
       restoring = true;
+      // If there was no forward entry to return to, no event follows; do not
+      // let the flag swallow the next real Back.
+      restoringTimer = setTimeout(() => { restoring = false; }, 500);
       window.history.go(1);
       setShowModal(true);
     };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      if (restoringTimer) clearTimeout(restoringTimer);
+    };
   }, [canGuard]);
 
   // React Navigation pop intercept for native stacks and router actions.
@@ -77,6 +119,33 @@ export function OnboardingBackGuard() {
     return () => unsubscribe();
   }, [canGuard, navigation]);
 
+  // Initial focus goes to the safe action, never to the destructive one. The
+  // web Modal's own focus trap focuses the first control (Delete account) when
+  // it mounts; this effect runs after the Modal's own, so it has the last word.
+  // Native has no DOM focus: a screen reader starts on the first control, which
+  // is also Delete account, so its accessibility focus is moved to the safe
+  // action once the modal content is in the window (a short delay; setting it
+  // on the same frame the Modal mounts is ignored on iOS).
+  useEffect(() => {
+    if (!showModal) return;
+    if (Platform.OS === "web") {
+      continueButtonRef.current?.focus?.();
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        const handle = findNodeHandle(continueButtonRef.current);
+        if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+      } catch {
+        // A renderer without native view handles cannot move native focus.
+      }
+    }, NATIVE_FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [showModal]);
+
+  // Showing or hiding the dialog starts a fresh deletion attempt.
+  useEffect(() => { clearDeleteAttempt?.(); }, [showModal, clearDeleteAttempt]);
+
   const handleContinueLater = useCallback(async () => {
     setShowModal(false);
     try {
@@ -88,15 +157,31 @@ export function OnboardingBackGuard() {
   }, [signOut]);
 
   const handleDeleteAccount = useCallback(async () => {
-    setShowModal(false);
+    if (deleteInFlight.current) return;
+    deleteInFlight.current = true;
+    setDeleting(true);
+    setDeleteError(null);
     try {
       await deleteAccount();
-    } catch {
-      // deleteAccount clears the local session in its finally block.
+      setShowModal(false);
+    } catch (error) {
+      if (isSessionExpiredError(error)) {
+        // deleteAccount already ended the dead session; the auth layout takes over.
+        setShowModal(false);
+      } else {
+        // Nothing was deleted and the user is still signed in: keep the dialog
+        // open with an accurate message; the same button retries.
+        setDeleteError(deleteAccountFailureMessage(error));
+      }
+    } finally {
+      deleteInFlight.current = false;
+      setDeleting(false);
     }
   }, [deleteAccount]);
 
   const handleContinue = useCallback(() => {
+    if (deleteInFlight.current) return;
+    setDeleteError(null);
     setShowModal(false);
     pendingPop.current = null;
   }, []);
@@ -112,6 +197,7 @@ export function OnboardingBackGuard() {
     >
       <View style={styles.overlay}>
         <View
+          {...onboardingFocusScope()}
           style={[
             styles.dialog,
             {
@@ -127,10 +213,12 @@ export function OnboardingBackGuard() {
             Going back will leave onboarding. You can continue later with this
             account, or delete the account and start again.
           </Text>
+          {deleteError ? <AccountActionError message={deleteError} /> : null}
 
           <View style={styles.actions}>
             <SifterButton
-              label="Delete account"
+              label={deleteError ? "Try again" : "Delete account"}
+              disabled={deleting}
               onPress={handleDeleteAccount}
               variant="ghost"
               size="md"
@@ -138,6 +226,7 @@ export function OnboardingBackGuard() {
             />
             <SifterButton
               label="Continue later"
+              disabled={deleting}
               onPress={handleContinueLater}
               variant="ghost"
               size="md"
@@ -145,6 +234,8 @@ export function OnboardingBackGuard() {
             />
             <SifterButton
               label="Continue onboarding"
+              buttonRef={continueButtonRef}
+              disabled={deleting}
               onPress={handleContinue}
               variant="track"
               color={Brand.primary}

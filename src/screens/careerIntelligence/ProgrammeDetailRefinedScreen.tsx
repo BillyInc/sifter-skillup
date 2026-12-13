@@ -23,6 +23,9 @@ import {
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
@@ -527,11 +530,21 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       });
       let saved = false;
       let saveNotice: string | undefined;
+      // Checked against THIS screen's user just before each write; the exact
+      // checked token is sent. Another account's token sends nothing. Session-only
+      // guidance writes nothing, so it has nothing to check.
       if (guidanceStudentId) {
-        await provisioningData.saveGuidancePath(guidanceStudentId, nextPath);
+        const headers = await checkedWriteHeaders(user?.id);
+        await (headers
+          ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, headers)
+          : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         saved = true;
       } else if (!sessionOnlyGuidance) {
-        const response = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+        const headers = await checkedWriteHeaders(user?.id);
+        const saveInput = { source: "explore" as const, path: nextPath };
+        const response = await (headers
+          ? careerData.saveGuidancePath(saveInput, headers)
+          : careerData.saveGuidancePath(saveInput));
         saved = response.status === "real";
         saveNotice = response.meta?.notice;
       }
@@ -563,8 +576,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       } else {
         setNotice(saveNotice ?? "Create an account to save this guidance path.");
       }
-    } catch {
-      setNotice("We could not save this university right now. You can still review its details.");
+    } catch (error) {
+      setNotice(error instanceof SessionChangedError
+        ? FINISH_ERROR_SESSION_CHANGED
+        : "We could not save this university right now. You can still review its details.");
     } finally {
       setSavingSchool(null);
     }
@@ -628,16 +643,23 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
             ? "Added to your learning plan on this device. It will sync when you are online."
             : "Removed from your learning plan on this device. It will sync when you are online.");
         } else if (guidanceStudentId) {
-          await provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>);
+          const headers = await checkedWriteHeaders(user?.id);
+          await (headers
+            ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>, headers)
+            : provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>));
           setProgrammePlanNotice(nextSelected ? `${programmeName} saved to My World.` : `${programmeName} removed from My World.`);
         } else {
-          const saved = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+          const headers = await checkedWriteHeaders(user?.id);
+          const saveInput = { source: "explore" as const, path: nextPath };
+          const saved = await (headers
+            ? careerData.saveGuidancePath(saveInput, headers)
+            : careerData.saveGuidancePath(saveInput));
           setProgrammePlanNotice(saved.status === "real"
             ? `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`
             : saved.meta?.notice ?? "Held on this device. It will save when you are online.");
         }
-      } catch {
-        setProgrammePlanNotice("Held on this device. It will save when you are online.");
+      } catch (error) {
+        setProgrammePlanNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
       }
     })();
   };
@@ -663,7 +685,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       programmeTrayMode={programmeTrayMode}
       onProgrammeTrayModeChange={setProgrammeTrayMode}
       onRemoveProgramme={toggleProgrammeSelection}
-      statusMessage={programmePlanNotice}
+      statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={traySelectedSchool}
       comparisonSchools={comparisonSchools}
     /> : null}
@@ -809,7 +831,10 @@ function ProgrammePageLearningTray({
   />;
   const trayRef = React.useRef(tray);
   trayRef.current = tray;
-  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}`;
+  // The host (dock provider or scaffold overlay) re-renders only when a renderer
+  // is registered, so everything the tray displays must be part of the revision:
+  // a later status change re-registers and reaches the docked tray.
+  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
   const renderViewportDock = React.useCallback(() => <View style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
   useLayoutEffect(() => {
@@ -963,10 +988,13 @@ export function ProgrammeDetailBody({
         programmeTrayMode={programmeTrayMode}
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
-        statusMessage={statusMessage}
+        statusMessage={trayStatusMessage(statusMessage)}
         selectedSchool={trayInstitution ?? selectedSchool}
         comparisonSchools={comparisonSchools}
       /> : null}
+      {/* Shown on every tab: choosing a university switches to Overview, and the
+          plan tray's own status line is only visible while the tray is open. */}
+      <SessionChangedAlert message={isSessionChangedMessage(notice) ? notice : statusMessage} />
       {tab === "overview" ? (
         <View style={styles.section}>
           {awardLine(programmeName, data.qualification, data.durationYears) ? (
@@ -1294,7 +1322,7 @@ export function ProgrammeDetailBody({
             </TouchableOpacity>
           ) : null}
           {!schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}
-          {notice ? <Text style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
+          {notice && notice !== FINISH_ERROR_SESSION_CHANGED ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
         </View>
       ) : null}
 

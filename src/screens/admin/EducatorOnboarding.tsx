@@ -11,7 +11,7 @@
  * correct admin workspace. Access code is not proof; verification stays pending.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Linking, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { AccessibilityInfo, Linking, Platform, findNodeHandle, View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme, Spacing, FontSize, webContainer } from "@/theme";
 import { SifterButton } from "@/components/ui";
@@ -22,7 +22,7 @@ import { setLocalAccountType } from "@/lib/accountType";
 import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
-import { clearOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
 import type {
   AccountType,
   OrganizationType,
@@ -37,6 +37,7 @@ import {
   SearchField,
 } from "@/components/onboarding/primitives";
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
+import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
 const ADMIN_ACCESS_REQUEST_EMAIL =
@@ -54,25 +55,21 @@ const SHOW_DEVELOPER_ACCESS =
 // Organisation types.
 const ORGS: {
   type: OrganizationType;
-  icon: string;
   title: string;
   subtitle: string;
 }[] = [
   {
     type: "secondary_school",
-    icon: "S",
     title: "Secondary school",
     subtitle: "Guide SS1 to SS3 students through subjects and programme choices",
   },
   {
     type: "university",
-    icon: "U",
     title: "University",
     subtitle: "Guide students using your university's programmes and requirements",
   },
   {
     type: "tutorial_centre",
-    icon: "T",
     title: "Tutorial centre / JAMB lesson provider",
     subtitle:
       "Support students preparing for JAMB and university applications",
@@ -152,10 +149,73 @@ export default function EducatorOnboarding({
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
-  const draftLoaded = useRef(false);
+  const finishErrorRef = useRef<Text | null>(null);
+  const accessErrorRef = useRef<Text | null>(null);
+  // Announce and focus a failed finish so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!finishError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [finishError]);
+  useEffect(() => {
+    const node = accessErrorRef.current as unknown as { focus?: () => void } | null;
+    if (!accessError || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [accessError]);
+  // State (not a ref) so the patch effect below runs once the draft has been
+  // read, writing the educator stage key even when no draft existed and the
+  // user has not edited anything yet (a slow draft GET + refresh must resume).
+  // Records WHICH user's draft has been read, so "loaded" is derived at render
+  // time. A plain boolean reset inside the load effect would still read true in
+  // the patch effect of the same commit, writing the previous user's profile
+  // under the new user's draft before the new user's draft is read.
+  const [loadedFor, setLoadedFor] = useState<{ userId: string | undefined } | null>(null);
+  const draftLoaded = loadedFor !== null && loadedFor.userId === user?.id;
   const organisationChosenDuringLoad = useRef(false);
+  const lastDraftStep = useRef<number | null>(null);
+  // The user the form state currently belongs to.
+  const formOwnerId = useRef(user?.id);
 
   useEffect(() => {
+    if (formOwnerId.current !== user?.id) {
+      // A different user on a mounted form: drop everything the previous user
+      // entered so it can never be written under, or shown to, the new user.
+      formOwnerId.current = user?.id;
+      setLoadedFor(null);
+      organisationChosenDuringLoad.current = false;
+      // The new user's first draft write is a step change, not a keystroke.
+      lastDraftStep.current = null;
+      setStep(1);
+      setOrgType(undefined);
+      setOrgName("");
+      setOrgAddress("");
+      setOrgId(undefined);
+      setRole(undefined);
+      setWorkEmail("");
+      setRegistryCode("");
+      setAccessCode("");
+      setAccessGranted(false);
+      setAccessError(null);
+      setFinishError(null);
+    }
     let active = true;
     getOnboardingDraft(user?.id).then((draft) => {
       if (!active) return;
@@ -178,7 +238,7 @@ export default function EducatorOnboarding({
           setAccessGranted(Boolean(saved.accessGranted));
         }
       }
-      draftLoaded.current = true;
+      setLoadedFor({ userId: user?.id });
     });
     return () => {
       active = false;
@@ -186,7 +246,9 @@ export default function EducatorOnboarding({
   }, [user?.id]);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
+    const immediate = lastDraftStep.current !== step;
+    lastDraftStep.current = step;
     patchOnboardingDraft(user?.id, {
       mode: "educator",
       choice: "educator",
@@ -202,8 +264,15 @@ export default function EducatorOnboarding({
         accessCode,
         accessGranted,
       },
-    }).catch(() => {});
-  }, [accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+    }, { immediate }).catch(() => {});
+  }, [draftLoaded, accessCode, accessGranted, orgAddress, orgId, orgName, orgType, registryCode, role, step, user?.id, workEmail]);
+
+  // Leaving sends whatever is pending; sign-out and user switch cancel it first.
+  const draftOwnerRef = useRef(user?.id);
+  draftOwnerRef.current = user?.id;
+  useEffect(() => () => { void flushOnboardingDraft(draftOwnerRef.current).catch(() => {}); }, []);
+  // The form no longer belongs to the previous user once the id changes.
+  useEffect(() => () => discardPendingOnboardingDraft(user?.id), [user?.id]);
 
   const back = () => setStep((s) => Math.max(1, s - 1));
 
@@ -262,17 +331,26 @@ export default function EducatorOnboarding({
     setCheckingAccess(true);
     setAccessError(null);
     try {
-      await adminData.validateAdminAccessCode({
+      // Checked against THIS form's user; the exact checked token is sent. A
+      // stale tab whose stored token is another account's sends nothing.
+      const accessHeaders = await checkedWriteHeaders(user?.id);
+      const accessPayload = {
         code,
         organizationType: orgType,
         organizationName: orgName.trim(),
-      });
+      };
+      if (accessHeaders) await adminData.validateAdminAccessCode(accessPayload, accessHeaders);
+      else await adminData.validateAdminAccessCode(accessPayload);
       setAccessCode(code);
       setAccessGranted(true);
       setStep(3);
     } catch (e) {
       setAccessGranted(false);
-      setAccessError((e as Error)?.message ?? "Invalid or expired admin access code.");
+      setAccessError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Invalid or expired admin access code."),
+      );
     } finally {
       setCheckingAccess(false);
     }
@@ -314,7 +392,12 @@ export default function EducatorOnboarding({
 
     try {
       // The backend must create a real workspace; coming_soon is treated as failure.
-      const verification = await adminData.submitVerification(profile);
+      // Checked against THIS form's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing.
+      const verifyHeaders = await checkedWriteHeaders(user?.id);
+      const verification = verifyHeaders
+        ? await adminData.submitVerification(profile, verifyHeaders)
+        : await adminData.submitVerification(profile);
       if (verification.status !== "real" || !verification.data) {
         throw new Error(
           verification.meta?.notice ??
@@ -325,14 +408,20 @@ export default function EducatorOnboarding({
       // avoid accidentally selecting another active membership for this owner.
       profile.organizationId = verification.data.id;
       profile.organizationType = verification.data.type as OrganizationType;
-      await API.completeOnboarding({ account_type: accountType });
+      const completeHeaders = await checkedWriteHeaders(user?.id);
+      if (completeHeaders) await API.completeOnboarding({ account_type: accountType }, completeHeaders);
+      else await API.completeOnboarding({ account_type: accountType });
       await refreshUser();
       await saveEducatorProfile(profile, user?.id);
       await setLocalAccountType(accountType, user?.id);
       await clearOnboardingDraft(user?.id);
       router.replace(adminHomeForProfile(profile) as any);
     } catch (e) {
-      setFinishError((e as Error)?.message ?? "Could not finish admin onboarding.");
+      setFinishError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : ((e as Error)?.message ?? "Could not finish admin onboarding."),
+      );
     } finally {
       setFinishing(false);
     }
@@ -347,6 +436,7 @@ export default function EducatorOnboarding({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
+      <OnboardingBackGuard />
       <Stepper step={step} total={4} onBack={step > 1 ? back : onBackToChoices} />
 
       {/* Step 1: Your organisation */}
@@ -363,7 +453,6 @@ export default function EducatorOnboarding({
           {ORGS.map((o) => (
             <OptionCard
               key={o.type}
-              icon={o.title.slice(0, 1)}
               title={o.title}
               subtitle={o.subtitle}
               selected={orgType === o.type}
@@ -387,6 +476,7 @@ export default function EducatorOnboarding({
                  kind="school"
                   institutionType={orgType}
                   allowRegister={orgType !== "university"}
+                  userId={user?.id}
                   registerAddress={orgAddress}
                   registerAddressRequired
                  helperText={orgType === "university"
@@ -462,7 +552,13 @@ export default function EducatorOnboarding({
           />
 
           {accessError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={accessErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {accessError}
             </Text>
           ) : null}
@@ -600,7 +696,13 @@ export default function EducatorOnboarding({
           </View>
 
           {finishError ? (
-            <Text style={[styles.error, { color: colors.danger }]}>
+            <Text
+              ref={finishErrorRef}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              {...({ focusable: true, tabIndex: -1 } as object)}
+              style={[styles.error, { color: colors.danger }]}
+            >
               {finishError}
             </Text>
           ) : null}

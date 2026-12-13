@@ -1,4 +1,33 @@
 export type ProvisioningMode = "school" | "jamb";
+export type StudentsTab = "add" | "roster";
+
+/** The only values `/admin/students` honours for ?tab and ?mode. */
+export const STUDENTS_TABS: readonly StudentsTab[] = ["add", "roster"];
+export const STUDENTS_MODES: readonly ProvisioningMode[] = ["school", "jamb"];
+
+function single(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * Route-local, allow-listed read of the students route params. Anything else
+ * (unknown values, repeated params beyond the first, other keys) is ignored
+ * and falls back to the default, so no arbitrary param reaches the screen.
+ */
+export function parseStudentsRouteParams(params: { tab?: string | string[]; mode?: string | string[] }): {
+  tab: StudentsTab;
+  mode: ProvisioningMode;
+  hasMode: boolean;
+} {
+  const tab = single(params.tab);
+  const mode = single(params.mode);
+  const validMode = STUDENTS_MODES.find((m) => m === mode);
+  return {
+    tab: STUDENTS_TABS.find((t) => t === tab) ?? "add",
+    mode: validMode ?? "school",
+    hasMode: validMode !== undefined,
+  };
+}
 
 /** The saved organisation type is authoritative; route hints are only fallback. */
 export function provisioningModeFor(

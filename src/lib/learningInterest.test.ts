@@ -1,6 +1,6 @@
 import { API } from "@/lib/api";
 import { flushQueue, pendingWrites, queueWrite } from "@/lib/careerCache";
-import { recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
+import { recordLearningInterest, routeItemRemovalEvents, setLearningInterestOwner } from "@/lib/learningInterest";
 
 jest.mock("@/lib/api", () => ({
   API: { trackLearningInterest: jest.fn() },
@@ -13,6 +13,7 @@ jest.mock("@/lib/careerCache", () => ({
 }));
 
 describe("learning interest capture ordering", () => {
+  beforeAll(() => setLearningInterestOwner("u1"));
   beforeEach(() => {
     jest.clearAllMocks();
     (pendingWrites as jest.Mock).mockResolvedValue(0);

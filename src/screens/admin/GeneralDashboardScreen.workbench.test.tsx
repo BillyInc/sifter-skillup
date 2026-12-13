@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { getEducatorProfile } from "@/lib/educatorProfile";
@@ -70,5 +70,26 @@ describe("GeneralDashboardScreen workbench", () => {
     expect(screen.getByText("1 claim code has not been used yet")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Pick up where you left off")).toBeTruthy());
     expect(screen.getByText("Student account creation and roster")).toBeTruthy();
+  });
+
+  it("shows claimed and signed-in with their denominators and a definition that opens inline", async () => {
+    (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({
+      status: "real",
+      data: {
+        organizationId: "org-1", totalAffiliated: 9, selfSignedUp: 4, provisionedByYou: 5, unclaimedCodes: 1,
+        stageCounts: [], topDomains: [], claimedCount: 2, activeInWindow: 3, activeWindowDays: 30,
+      },
+    });
+    render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+    expect(await screen.findByText("of 5 accounts you added (40%)")).toBeTruthy();
+    expect(screen.getByText("of 9 students (33%) in the last 30 days")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "What \u201CClaimed accounts\u201D means" }));
+    expect(screen.getByText(/the student has since claimed with their claim code/)).toBeTruthy();
+  });
+
+  it("does not invent the new counts for an older server", async () => {
+    render(<ThemeProvider><GeneralDashboardScreen /></ThemeProvider>);
+    await screen.findByText("Claimed accounts");
+    expect(screen.getAllByText("Not available right now").length).toBe(2);
   });
 });

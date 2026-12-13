@@ -18,6 +18,7 @@ import { clearSessionProfile, saveSessionProfile } from './sessionProfile';
 import { clearExplicitLogout, hasExplicitLogout, markExplicitLogout, markPreserveLocalState } from './logoutState';
 import { switchLocalUser } from './offlineStorage';
 import { setCareerCacheIdentity } from './careerCache';
+import { cancelPendingOnboardingDraft } from './onboardingDraft';
 
 export { isNetworkFailure } from './networkFailure';
 
@@ -25,6 +26,7 @@ export type SessionProfileLike = { id: string; auth_provider?: string | null };
 
 /** Before the token is stored: reconcile the device owner and save the profile. */
 export async function prepareSignIn(profile: SessionProfileLike): Promise<void> {
+  cancelPendingOnboardingDraft();
   await clearLocalUserState();
   await reconcileDeviceOwner(profile.id, { guest: profile.auth_provider === 'guest' });
   await saveSessionProfile(profile);
@@ -55,6 +57,9 @@ export async function completeSignIn(profile: SessionProfileLike): Promise<void>
  * meant to stay.
  */
 export async function beginSignOut(options: { preserveLocalUserState?: boolean } = {}): Promise<void> {
+  // A debounced draft PUT must not fire once the token is gone. The local copy
+  // is kept (or wiped by completeSignOut) and re-syncs on the next load.
+  cancelPendingOnboardingDraft();
   // The explicit-logout flag is written first too: a guest tab has no token to
   // lose and only reacts to the removal when it can already see this flag.
   await markExplicitLogout({ preserveLocalUserState: options.preserveLocalUserState });
@@ -85,6 +90,7 @@ export async function completeSignOut(options: {
 }): Promise<void> {
   const ok = async () => !options.guard || (await options.guard());
   if (!(await ok())) return;
+  cancelPendingOnboardingDraft();
   await clearSessionProfile();
   if (!(await ok())) return;
   await markExplicitLogout({ preserveLocalUserState: options.preserveLocalUserState });

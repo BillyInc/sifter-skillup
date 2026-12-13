@@ -52,6 +52,8 @@ import {
   resolveHomeStage,
   homeRoutesFor,
   subjectReason,
+  subjectReadiness,
+  subjectsEditorHref,
   undergraduateProgramme,
   undergraduateJambProgrammeId,
   groupProgrammeConnections,
@@ -569,6 +571,8 @@ export default function CareerHomeScreen() {
             stage={stage}
             routes={homeRoutesFor(stage.key, starting)}
             subjectReason={subjectReason(starting)}
+            subjectReadiness={subjectReadiness(starting)}
+            onAddSubjects={() => router.push(subjectsEditorHref(starting) as never)}
             programme={stage.key === "undergraduate" ? undergraduateProgramme(starting) : undefined}
             programmeHref={stageProgrammeHref}
             onOpenRoute={openStageRoute}

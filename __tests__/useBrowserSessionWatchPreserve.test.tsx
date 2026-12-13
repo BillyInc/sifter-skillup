@@ -151,6 +151,27 @@ describe("stale tab whose token now belongs to another account", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("erin");
   });
 
+  it("a tab that missed the storage event reconciles when it regains focus", async () => {
+    const { onSignedOut } = await mountWatcher("dave");
+    expect(handlers.focus).toBeDefined();
+    mockToken = fakeJwt("erin");
+    await saveSessionProfile({ id: "erin" });
+    await act(async () => { handlers.focus(); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+  });
+
+  it("a token whose subject cannot be read is replaced: the changed string is the signal", async () => {
+    mockToken = "opaque-token-dave";
+    const { onSignedOut } = await mountWatcher("dave");
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); }); // the tab records its token
+    await act(async () => { handlers.pageshow(); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(onSignedOut).not.toHaveBeenCalled(); // same opaque token: nothing to do
+    mockToken = "opaque-token-erin";
+    await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+  });
+
   it("leaves a matching token alone", async () => {
     const { onSignedOut } = await mountWatcher("dave");
     await act(async () => { handlers.pageshow(); });

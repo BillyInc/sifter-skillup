@@ -22,6 +22,7 @@ import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
 import { useAuth } from "@/hooks/useAuth";
 import type { EducatorProfile } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const SESSION_STEPS = [
   {
@@ -128,7 +129,7 @@ export function SessionModeScreen() {
   };
 
   return (
-    <AdminShell title="Session / Provider mode" eyebrow="Provider">
+    <AdminShell title={ADMIN_NAV_LABELS.sessions} eyebrow="Provider">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

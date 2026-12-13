@@ -30,6 +30,7 @@ import {
   useTheme,
 } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignInNotice } from "@/lib/signInNotice";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { friendlyLoginError, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
@@ -64,6 +65,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors, isDark } = useTheme();
   const { signInEmail, signInGuest } = useAuth();
+  const sessionNotice = useSignInNotice();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
 
@@ -531,6 +533,16 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               >
                 Return to your saved guidance, maps, and learning progress.
               </Text>
+
+              {sessionNotice ? (
+                <Text
+                  role="status"
+                  accessibilityLiveRegion="polite"
+                  style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}
+                >
+                  {sessionNotice}
+                </Text>
+              ) : null}
 
               <ErrorNote message={error} />
 

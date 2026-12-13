@@ -8,19 +8,25 @@ import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
+import { adminReturnTo, isAdminWebPath, useWebRouteGate } from "./adminRouteGate";
 import { adminAudienceForProfile } from "../../src/lib/adminAudience";
 import type { EducatorProfile } from "../../src/types/institution";
 import { AdminShell } from "../../src/screens/admin/AdminShell";
+import { ADMIN_NAV_LABELS } from "../../src/lib/adminNav";
 import { LevelUpWebWordmark } from "../../src/components/brand/LevelUpWebWordmark";
 import { PersistentLearningPlanDockProvider } from "../../src/components/careerIntelligence/PersistentLearningPlanDock";
 import { Search } from "lucide-react";
-import { getDisplayName } from "../../src/lib/displayName";
+import { getDisplayName, DISPLAY_NAME_MAX } from "../../src/lib/displayName";
 import Avatar from "../../src/components/account/Avatar";
 import { parentRouteFor } from "../../src/lib/backFallback";
 import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
 import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
 import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
 import { LegalDialog } from "./LegalDialog";
+import { useSignInNotice } from "../../src/lib/signInNotice";
+import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
+import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
+import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -33,12 +39,10 @@ const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
 ];
 
 const TOKEN_KEY = "sifter_auth_token_v2";
-const TERMS_VERSION = "2026-08-14";
-const PRIVACY_VERSION = "2026-08-14";
 
 const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralDashboardScreen"));
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
-const AdminStudentsScreen = lazy(() => import("../../src/screens/admin/StudentProvisioningScreen"));
+const AdminStudentsScreen = lazy(() => import("../../app/(admin)/students"));
 const AdminVerifyScreen = lazy(() => import("../../src/screens/admin/VerificationScreen"));
 const AdminSkillsGapScreen = lazy(() => import("../../src/screens/admin/SkillsGapScreen"));
 const AdminGuidanceStartScreen = lazy(() => import("../../src/screens/admin/GuidanceStartScreen"));
@@ -212,9 +216,15 @@ function WebRouterApp() {
   // `/` is the public landing entry only for signed-out visitors. A refresh
   // by an authenticated user should reopen the workspace, not the marketing
   // entry or a route-loading dead end.
-  if (path === "/" && user && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (path === "/" && user && !isGuest) return <RoleGatedWebApp user={user} path="/home" />;
   if (path === "/") return <AuthEntry initialMode="welcome" />;
-  if (user && isPublic && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (user && isPublic && !isGuest) {
+    // A signed-out deep link to an admin route carries return_to; take the
+    // user straight there (the admin gate still decides whether they may stay).
+    const returnTo = adminReturnTo(window.location.search);
+    if (returnTo) return <PostSignInRedirect href={returnTo} />;
+    return <RoleGatedWebApp user={user} path="/home" />;
+  }
   if (user && isPublic && isGuest) return <AuthEntry initialMode={routeMode()} />;
   if (!user && !isPublic) {
     go(`/?mode=login&return_to=${encodeURIComponent(location)}`, true);
@@ -223,6 +233,28 @@ function WebRouterApp() {
 
   if (!user) return <AuthEntry initialMode={routeMode()} />;
 
+  return <RoleGatedWebApp user={user} path={path} />;
+}
+
+function PostSignInRedirect({ href }: { href: string }) {
+  useEffect(() => { go(href, true); }, [href]);
+  return <div className="loading">Opening your workspace…</div>;
+}
+
+// Holds the admin shell (and every admin data fetch) back until the account's
+// role is known, then redirects accounts that do not belong on the route.
+// Keyed by user so a switched account never reuses the previous account's gate.
+function RoleGatedWebApp({ user, path }: { user: WebUser; path: string }) {
+  return <RoleGate key={user.id} user={user} path={path} />;
+}
+
+function RoleGate({ user, path }: { user: WebUser; path: string }) {
+  const gate = useWebRouteGate(user, path);
+  const redirectHref = gate.status === "redirect" ? gate.href : null;
+  useEffect(() => {
+    if (redirectHref) go(redirectHref, true);
+  }, [redirectHref]);
+  if (gate.status !== "allow") return <div className="loading" role="status">Opening your workspace…</div>;
   return <AuthenticatedWebApp user={user} path={path} />;
 }
 
@@ -255,7 +287,9 @@ export function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   const change = (next: AuthMode) => {
     setMode(next);
     const path = next === "welcome" ? "/" : next === "login" ? "/login" : next === "signup" ? "/signup" : "/forgot-password";
-    go(path);
+    // Keep a pending admin return_to while moving between the auth screens.
+    const returnTo = adminReturnTo(window.location.search);
+    go(returnTo ? `${path}?return_to=${encodeURIComponent(returnTo)}` : path);
   };
 
   return (
@@ -335,6 +369,7 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
   const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [announcement, announce] = useFormAnnouncer();
+  const sessionNotice = useSignInNotice();
   const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["login-email", "login-password"], announce);
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -345,13 +380,14 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
     if (!isValidEmail(normalizedEmail)) return fail({ "login-email": "Enter a valid email address, such as name@example.com." });
     if (!password) return fail({ "login-password": "Enter your password." });
     setBusy(true);
-    try { await signInEmail(normalizedEmail, password); go("/home", true); }
+    try { await signInEmail(normalizedEmail, password); go(adminReturnTo(window.location.search) ?? "/home", true); }
     catch (e) { setErrors({ form: friendlyLoginError(e) }); }
     finally { setBusy(false); }
   }
   return <>
     <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
     <div className="auth-header"><h2 tabIndex={-1}>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
+    <div role="status" className="sign-in-notice">{sessionNotice ? <p className="muted">{sessionNotice}</p> : null}</div>
     <AuthAlert message={errors.form} />
     <form onSubmit={submit} className="form" noValidate aria-label="Log in">
       <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); announce(""); }} />
@@ -367,11 +403,11 @@ function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: (
 
 function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
   const { signUpEmail } = useAuth();
-  const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
+  const [form, setForm] = useState({ firstName: "", middleName: "", displayName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
   const [sent, setSent] = useState(false); const [errors, setErrors] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
   const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
-  const ORDER = ["signup-first-name", "signup-last-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
+  const ORDER = ["signup-first-name", "signup-last-name", "signup-display-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
   const [announcement, announce] = useFormAnnouncer();
   const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" });
   const today = new Date().toISOString().slice(0, 10);
@@ -379,6 +415,8 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     const next: FieldErrors = {};
     if (!form.firstName.trim()) next["signup-first-name"] = "Enter your first name.";
     if (!form.lastName.trim()) next["signup-last-name"] = "Enter your last name.";
+    const name = checkDisplayName(form.displayName);
+    if (!name.ok) next["signup-display-name"] = name.error;
     if (!form.dateOfBirth) next["signup-dob"] = "Enter your date of birth.";
     else if (form.dateOfBirth < "1900-01-01" || form.dateOfBirth > today) next["signup-dob"] = "Enter a valid date of birth.";
     if (!isValidEmail(form.email.trim())) next["signup-email"] = "Enter a valid email address, such as name@example.com.";
@@ -393,7 +431,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
     try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); }
-    catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not send the verification code." }); }
+    catch (e) { setErrors({ form: describeCodeRequestFailure(e) }); }
     finally { setBusy(false); }
   }
   async function submit(event: FormEvent) {
@@ -405,7 +443,22 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
     if (!termsAccepted || !privacyAccepted) next["signup-terms"] = "Read and explicitly accept both documents before creating your account.";
     if (Object.keys(next).length) return fail(next);
     setBusy(true);
-    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch(() => undefined); } if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch(() => undefined); } go("/onboarding", true); } catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not create your account." }); } finally { setBusy(false); }
+    // A new sign-up starts: whatever notice an earlier account left on this device is not this person's.
+    clearSignupLinkNotice();
+    const name = checkDisplayName(form.displayName);
+    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), display_name: name.ok ? name.value : undefined, date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); }
+    catch (e) {
+      const failure = describeSignupFailure(e);
+      if (failure.field) fail({ [failure.field]: failure.message }); else setErrors({ form: failure.message });
+      setBusy(false);
+      return;
+    }
+    // The account now exists and the form is about to unmount, so a failed school or claim code is
+    // reported by the signed-in app (SignupLinkNotice) instead of being dropped.
+    if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("school", e))); }
+    if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("claim", e))); }
+    go("/onboarding", true);
+    setBusy(false);
   }
   const requiredAccepted = termsAccepted && privacyAccepted;
   return <>
@@ -418,6 +471,7 @@ function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }
         <WebField id="signup-last-name" label="Last name" autoComplete="family-name" autoCapitalize="words" required value={form.lastName} error={errors["signup-last-name"]} onChange={update("lastName", "signup-last-name")} />
       </div>
       <WebField id="signup-middle-name" label="Middle name" optional autoComplete="additional-name" autoCapitalize="words" value={form.middleName} onChange={update("middleName", "signup-middle-name")} />
+      <WebField id="signup-display-name" label="Name to show" optional autoComplete="nickname" autoCapitalize="words" maxLength={DISPLAY_NAME_MAX * 2} value={form.displayName} hint="This is the name you will see in the app. It is not your legal name, so you can use a nickname or just your first name. Do not use an email address or phone number. You can skip this and change it later in Settings." error={errors["signup-display-name"]} onChange={update("displayName", "signup-display-name")} />
       <WebField id="signup-dob" label="Date of birth" type="date" autoComplete="bday" min="1900-01-01" max={today} required value={form.dateOfBirth} hint="Used for account safety and age-appropriate guidance." error={errors["signup-dob"]} onChange={update("dateOfBirth", "signup-dob")} />
       <WebField id="signup-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={form.email} error={errors["signup-email"]} onChange={update("email", "signup-email")} />
       <WebPasswordField id="signup-password" label="Password" autoComplete="new-password" minLength={8} required value={form.password} hint="At least 8 characters." error={errors["signup-password"]} onChange={update("password", "signup-password")} />
@@ -577,7 +631,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   const guidanceEntry = query.get("guidance_entry");
   const [adminProfile, setAdminProfile] = useState<EducatorProfile | null>(null);
   useEffect(() => {
-    if (!path.startsWith("/admin")) return;
+    if (!isAdminWebPath(path)) return;
     let active = true;
     getEducatorProfile(user.id).then((profile) => {
       if (active) setAdminProfile(profile);
@@ -592,7 +646,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       ? path.replace(/^\/admin\/workspace-explore/, "/explore")
       : path;
   const isAdminExplore = path.startsWith("/admin/explore") || path.startsWith("/admin/workspace-explore");
-  const isAdminRoute = path.startsWith("/admin");
+  const isAdminRoute = isAdminWebPath(path);
   const isRootPlatformRoute = path === "/" || path === "/home" || path === "/explore" || path === "/build" || path === "/explore/pathways/entrepreneurship" || path === "/opportunities" || path === "/myworld" || path === "/profile";
   // These detail screens render their own contextual back link (DetailScaffold:
   // "Back to programme", "Back to student guidance", ...), so the shell's generic
@@ -606,16 +660,21 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // SettingsScreen renders its own "Back to Profile" link.
     || path === "/settings"
   );
-  const showPlatformBack = !isAdminRoute && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
+  // Account setup is a short, single-purpose task: the global navigation,
+  // catalogue search and shell Back would only pull the person out of it. On
+  // this route the shell shrinks to the brand, who is signed in and Sign out.
+  // Leaving by Back is handled by OnboardingBackGuard, which asks first.
+  const isOnboardingWorkspace = !isAdminRoute && route === "/onboarding";
+  const showPlatformBack = !isAdminRoute && !isOnboardingWorkspace && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
 
   function content() {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
     if (route === "/onboarding") return <Suspense fallback={<RouteLoading />}><AccountTypeGate /></Suspense>;
-    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={path.startsWith("/admin") ? adminAudienceForProfile(adminProfile) : undefined} adminType={path.startsWith("/admin") ? adminProfile?.organizationType : undefined} />;
+    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={isAdminRoute ? adminAudienceForProfile(adminProfile) : undefined} adminType={isAdminRoute ? adminProfile?.organizationType : undefined} />;
     if (route === "/build") return <DomainExplorerScreen intent="build" />;
     if (route === "/explore/admission") return <AdmissionBrowseScreen />;
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
-    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={path.startsWith("/admin/")} />;
+    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
     if (route === "/explore/domains") return <DomainExplorerScreen />;
     if (route === "/explore/compare") return <ProgrammeCompareScreen />;
     if (route === "/explore/skills-matcher" && !isAdminRoute) return <SkillsMatcherScreen studentView />;
@@ -774,7 +833,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   // It has to sit outside this page shell. The Vite page scrolls the window,
   // so a tray left inside the route content stays at the bottom of the page.
   const shell = isAdminExplore ? (
-      <AdminShell title="Explore programmes and domains">
+      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary}>
         <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
           <div className="admin-web-content">
             <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
@@ -786,9 +845,17 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // student platform shell on Vite: that produced two competing navigation
     // systems and made browser admin pages look like student pages.
     <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
-  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}`}>
+  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}${isOnboardingWorkspace ? " is-onboarding-workspace" : ""}`}>
     {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
-    {!focusedGuidance ? <aside className="platform-sidebar">
+    {isOnboardingWorkspace ? <header className="onboarding-bar" data-focus-scope="onboarding">
+      <span className="onboarding-bar-brand"><LevelUpWebWordmark variant="light" width={124} height={34} /></span>
+      <div className="onboarding-bar-account">
+        <Avatar user={user} size={28} />
+        <span className="onboarding-bar-name">{getDisplayName(user) || user.email || "Account"}</span>
+        {/* An explicit Sign out is a full sign-out, as in the sidebar: it clears this device's setup draft (school, grades, access code). Only the leave dialog's "Continue later" keeps it. */}
+        <button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button>
+      </div>
+    </header> : !focusedGuidance ? <aside className="platform-sidebar">
       <a className="brand" href="/home" onClick={(event) => { event.preventDefault(); go("/home"); }} aria-label="LevelUp home">
         <LevelUpWebWordmark variant="light" width={188} height={50} />
       </a>
@@ -801,7 +868,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       <div className="platform-sidebar-account"><div className="platform-sidebar-identity"><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></div><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
     </aside> : null}
     <section className="platform-main">
-      <header className="platform-toolbar">
+      {isOnboardingWorkspace ? null : <header className="platform-toolbar">
         {showPlatformBack ? <button className="platform-back" onClick={() => {
           // Focused guidance is a task workspace entered from Home. If an
           // older saved link has no explicit entry path, its safe destination
@@ -817,16 +884,11 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         </form>
         {searchOpen ? <GlobalSearchDropdown query={globalQuery} intent={searchIntent} onIntentChange={setSearchIntent} loading={searchLoading} result={searchPayload} onSelect={openSearchResult} onClose={() => setSearchOpen(false)} /> : null}
         </div>}
-      </header>
-      <div className="platform-content" id="main-content" tabIndex={-1}><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
+      </header>}
+      <div className="platform-content" id="main-content" tabIndex={-1}><SignupLinkNotice userId={user.id} onOpenMySchool={() => go("/settings/my-school")} /><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
     </section>
   </main>;
   return <PersistentLearningPlanDockProvider>{shell}</PersistentLearningPlanDockProvider>;
-}
-
-function PersonaChooser({ onChoose }: { onChoose: (value: string) => void }) {
-  const choices = [{ value: "senior_secondary", label: "SS1 or SS2 student", body: "Explore from your class, stream and subjects." }, { value: "ss3_secondary", label: "SS3 student", body: "Prepare for the next programme and university decision." }, { value: "jamb", label: "JAMB candidate", body: "Match UTME and O-level choices to programmes." }, { value: "student", label: "Current undergraduate", body: "Connect your current programme to domains and roles." }];
-  return <section className="web-panel onboarding-panel"><p className="eyebrow">Set up your guidance</p><h1>Where are you starting from?</h1><p className="muted">This changes the questions and results you see. You can return and change it later.</p><div className="persona-grid">{choices.map((choice) => <button className="persona-card" key={choice.value} onClick={() => onChoose(choice.value)}><strong>{choice.label}</strong><span>{choice.body}</span><b>Continue →</b></button>)}</div></section>;
 }
 
 function RouteLoading() { return <div className="web-panel"><p className="muted">Loading Sifter LevelUp…</p></div>; }

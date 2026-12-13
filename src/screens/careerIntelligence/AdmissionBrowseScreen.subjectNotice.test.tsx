@@ -1,0 +1,193 @@
+import React from "react";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { ThemeProvider } from "@/theme";
+
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+let mockParams: Record<string, string> = {};
+let mockUser: { id: string } | null = { id: "u1" };
+let mockStarting: unknown = null;
+const mockGetStartingPoint = jest.fn((..._args: unknown[]) => Promise.resolve(mockStarting));
+const mockCheckedWriteHeaders = jest.fn(async (_id?: string | null): Promise<Record<string, string> | undefined> => ({ Authorization: "Bearer checked" }));
+class MockSessionChangedError extends Error {}
+
+jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
+jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: jest.fn(), getSubjectGrades: jest.fn(() => Promise.resolve({ status: "empty", data: null })) } }));
+jest.mock("@/lib/api", () => ({ API: {} }));
+jest.mock("@/lib/startingPoint", () => ({
+  getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
+  saveStartingPoint: jest.fn(),
+}));
+jest.mock("@/lib/onboardingDraft", () => ({
+  clearOnboardingDraft: jest.fn(),
+  checkedWriteHeaders: (id?: string | null) => mockCheckedWriteHeaders(id),
+  SessionChangedError: MockSessionChangedError,
+  FINISH_ERROR_SESSION_CHANGED: "session changed",
+}));
+// A fresh user object on every render, as a context consumer can see: the read must key on the id.
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser ? { ...mockUser } : null, refreshUser: jest.fn() }) }));
+jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
+jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => ({ CareerDisclaimer: () => null }));
+jest.mock("@/components/onboarding/LiveSubjectMultiSelect", () => ({
+  LiveSubjectMultiSelect: ({ examType, value }: { examType: string; value?: string[] }) => {
+    const { Text } = jest.requireActual("react-native");
+    const R = jest.requireActual("react");
+    return R.createElement(Text, { testID: `picker-${examType}` }, (value ?? []).join(","));
+  },
+  MAX_OLEVEL_SUBJECTS: 6,
+}));
+jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ programme: jest.fn() }) }));
+jest.mock("@/lib/adminLearnerAudience", () => ({ adminLearnerAudienceForOrg: () => null }));
+jest.mock("@/lib/provisioningData", () => ({ provisioningData: {} }));
+
+import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
+
+const programmeDoor = {
+  mode: "programme",
+  entry: "programme_search",
+  user_type: "senior_secondary",
+  class_name: "ss1",
+  stream: "art",
+  journey_mode: "programme_preview",
+};
+
+const renderMatcher = () =>
+  render(
+    <ThemeProvider>
+      <AdmissionBrowseScreen />
+    </ThemeProvider>,
+  );
+
+describe("matcher reduced-guidance subject notice", () => {
+  beforeEach(() => {
+    mockRouter.push.mockClear();
+    mockRouter.replace.mockClear();
+    mockGetStartingPoint.mockClear();
+    mockCheckedWriteHeaders.mockClear();
+    mockCheckedWriteHeaders.mockImplementation(async () => ({ Authorization: "Bearer checked" }));
+    mockUser = { id: "u1" };
+    mockParams = { ...programmeDoor };
+    mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics"] };
+    mockCheckedWriteHeaders.mockImplementation(async () => ({ Authorization: "Bearer checked" }));
+  });
+
+  it("tells a student with no added subjects what is still available, and Add subjects opens subject mode", async () => {
+    const ui = renderMatcher();
+    expect(await ui.findByText("No subjects added yet")).toBeTruthy();
+    expect(ui.getByText("Programme and university requirements are still available. Add your subjects to see possible matches.")).toBeTruthy();
+    // No match, rank or score is implied for a student without subjects.
+    expect(ui.queryByText(/possible match(es)?$/i)).toBeNull();
+    expect(ui.queryByText(/%/)).toBeNull();
+    fireEvent.press(ui.getByTestId("matcher-subject-notice-action"));
+    expect(mockRouter.replace).toHaveBeenCalledWith(expect.stringContaining("/admission?mode=subjects&entry=subject_match&user_type=senior_secondary&class_name=ss1&stream=art&exam_type=olevel"));
+    // The screen switches to the subject picker itself; the notice is gone and the saved subjects are the editable starting point.
+    await waitFor(() => expect(ui.queryByTestId("matcher-subject-notice")).toBeNull());
+  });
+
+  it("calls a partial list not enough to match", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art", "Government"] };
+    const ui = renderMatcher();
+    expect(await ui.findByText("Not enough subjects to match yet")).toBeTruthy();
+    expect(ui.getByText(/4 O-level subjects \(5 needed\)/)).toBeTruthy();
+  });
+
+  it("is hidden once the saved subjects are enough", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art", "Government", "Literature"] };
+    const ui = renderMatcher();
+    await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+    expect(ui.queryByTestId("matcher-subject-notice")).toBeNull();
+  });
+
+  it("is hidden in subject mode (the picker is the action), for guests, admins and undergraduates", async () => {
+    mockParams = { ...programmeDoor, mode: "subjects", entry: "subject_match", journey_mode: "", exam_type: "olevel" };
+    const inSubjects = renderMatcher();
+    await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+    expect(inSubjects.queryByTestId("matcher-subject-notice")).toBeNull();
+    inSubjects.unmount();
+
+    mockGetStartingPoint.mockClear();
+    mockUser = null;
+    mockParams = { ...programmeDoor };
+    const guest = renderMatcher();
+    await guest.findByText("Programme name");
+    expect(mockGetStartingPoint).not.toHaveBeenCalled();
+    expect(guest.queryByTestId("matcher-subject-notice")).toBeNull();
+    guest.unmount();
+
+    mockUser = { id: "u1" };
+    mockParams = { ...programmeDoor, admin: "1", admin_type: "secondary_school" };
+    const admin = renderMatcher();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(admin.queryByTestId("matcher-subject-notice")).toBeNull();
+    admin.unmount();
+
+    mockStarting = { userType: "student", schoolName: "UNILAG" };
+    mockParams = { mode: "school", user_type: "student", journey_mode: "undergraduate_programmes" };
+    const ug = renderMatcher();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ug.queryByTestId("matcher-subject-notice")).toBeNull();
+  });
+
+  it("reads the saved profile under the checked token for this user, once", async () => {
+    const ui = renderMatcher();
+    await ui.findByText("No subjects added yet");
+    expect(mockCheckedWriteHeaders).toHaveBeenCalledWith("u1");
+    expect(mockGetStartingPoint).toHaveBeenCalledTimes(1);
+    expect(mockGetStartingPoint).toHaveBeenCalledWith("u1", { Authorization: "Bearer checked" });
+  });
+
+  it("a stale tab (the stored token belongs to another account) sends no read and shows nothing", async () => {
+    mockCheckedWriteHeaders.mockRejectedValue(new MockSessionChangedError());
+    const ui = renderMatcher();
+    await waitFor(() => expect(mockCheckedWriteHeaders).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mockGetStartingPoint).not.toHaveBeenCalled();
+    expect(ui.queryByTestId("matcher-subject-notice")).toBeNull();
+    expect(ui.queryByText(/No subjects added yet|Not enough subjects/)).toBeNull();
+  });
+
+  it("programme-door students who were never asked for subjects get no notice", async () => {
+    mockStarting = { userType: "jamb", ssDoor: "know_what", intendedJambProgrammeId: "p1" };
+    mockParams = { ...programmeDoor, user_type: "jamb" };
+    const ui = renderMatcher();
+    await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ui.queryByTestId("matcher-subject-notice")).toBeNull();
+  });
+
+  describe("seeding the subject pickers from the saved profile (never from the URL)", () => {
+    const subjectsMode = { mode: "subjects", entry: "subject_match", user_type: "jamb", class_name: "ss3", stream: "art", exam_type: "combined" };
+    const saved = { userType: "jamb", ssDoor: "unsure", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art"], jambSubjects: ["English Language", "Art"] };
+
+    it("fills empty pickers with the saved lists, including a partial one", async () => {
+      mockParams = { ...subjectsMode };
+      mockStarting = saved;
+      const ui = renderMatcher();
+      await waitFor(() => expect(ui.getByTestId("picker-olevel").props.children).toBe("English Language,Mathematics,Art"));
+      expect(ui.getByTestId("picker-utme").props.children).toBe("English Language,Art");
+      // Four subjects are not enough to match: nothing is looked up.
+      expect(ui.queryByText(/possible match/i)).toBeNull();
+    });
+
+    it("does not overwrite lists the route already carries", async () => {
+      mockParams = { ...subjectsMode, olevel_subjects: "Biology,Chemistry", subjects: "Physics" };
+      mockStarting = saved;
+      const ui = renderMatcher();
+      await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(ui.getByTestId("picker-olevel").props.children).toBe("Biology,Chemistry");
+      expect(ui.getByTestId("picker-utme").props.children).toBe("Physics");
+    });
+
+    it("a stale tab seeds nothing", async () => {
+      // Early secondary: the older grades-fallback effect (jamb/SS3 only) does not run.
+      mockParams = { mode: "subjects", entry: "subject_match", user_type: "senior_secondary", class_name: "ss1", stream: "art", exam_type: "olevel" };
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art"] };
+      mockCheckedWriteHeaders.mockRejectedValue(new MockSessionChangedError());
+      const ui = renderMatcher();
+      await waitFor(() => expect(mockCheckedWriteHeaders).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(ui.getByTestId("picker-olevel").props.children).toBe("");
+      expect(mockGetStartingPoint).not.toHaveBeenCalled();
+    });
+  });
+});

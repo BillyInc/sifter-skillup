@@ -6,7 +6,9 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
+import { SubjectNotice } from "./SubjectNotice";
 import type {
+  SubjectReadiness,
   HomeStageInfo,
   HomeRoute,
   HomeConnectionGroup,
@@ -26,6 +28,10 @@ export interface StageHomeProps {
   /** Undergraduate only: the programme's existing domain links, by relationship. */
   connections?: HomeConnectionGroup[];
   onOpenDomain?: (domainId: string, matchType: string) => void;
+  /** Derived from the saved subject lists; drives the reduced-guidance notice. */
+  subjectReadiness?: SubjectReadiness;
+  /** Opens the existing subject matcher in subject mode ("Add or edit subjects"). */
+  onAddSubjects?: () => void;
   /** Opens the existing student Skills Matcher. */
   onOpenSkillsMatcher?: () => void;
 }
@@ -98,6 +104,14 @@ export function StageHome(props: StageHomeProps) {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {stage.key !== "undergraduate" && props.subjectReadiness && props.onAddSubjects ? (
+        <SubjectNotice
+          readiness={props.subjectReadiness}
+          onAdd={props.onAddSubjects}
+          testID="home-subject-notice"
+        />
+      ) : null}
 
       <View style={[styles.primary, card]}>
         <Text
@@ -199,6 +213,28 @@ export function StageHome(props: StageHomeProps) {
             })}
           </View>
         )}
+        {stage.key !== "undergraduate" &&
+        props.subjectReadiness?.status === "ready" &&
+        props.onAddSubjects ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Add or edit subjects"
+            activeOpacity={0.7}
+            onPress={props.onAddSubjects}
+            style={styles.cardLink}
+            testID="home-edit-subjects"
+          >
+            <Text
+              style={[
+                styles.editText,
+                { color: colors.accentRole.action },
+                CompassFonts.bodyBold,
+              ]}
+            >
+              Add or edit subjects
+            </Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {stage.key === "undergraduate" && props.connections?.length ? (

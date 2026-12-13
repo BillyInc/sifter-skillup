@@ -543,10 +543,13 @@ export const CAREER_DATA_LIVE = {
 // ─── Read API ─────────────────────────────────────────────────
 export const careerData = {
   // ─── Student live pipeline ─────────────────────────────────
-  async getStartingPoint(): Promise<DataState<StartingPointProfile | null>> {
+  async getStartingPoint(
+    headers?: Record<string, string>,
+  ): Promise<DataState<StartingPointProfile | null>> {
     try {
       return await request<DataState<StartingPointProfile | null>>(
         `/api/student/starting-point`,
+        headers ? { headers } : undefined,
       );
     } catch {
       return comingSoon<StartingPointProfile | null>(
@@ -557,6 +560,7 @@ export const careerData = {
 
   async saveStartingPoint(
     profile: StartingPointProfile,
+    headers?: Record<string, string>,
   ): Promise<DataState<StartingPointProfile>> {
     try {
       // Grades live only in the versioned grade-set store, never in the
@@ -564,7 +568,7 @@ export const careerData = {
       const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
       return await request<DataState<StartingPointProfile>>(
         `/api/student/starting-point`,
-        { method: "POST", body: JSON.stringify(rest) },
+        { method: "POST", body: JSON.stringify(rest), ...(headers ? { headers } : {}) },
       );
     } catch {
       return comingSoon<StartingPointProfile>(
@@ -573,9 +577,12 @@ export const careerData = {
     }
   },
 
-  async getSubjectGrades(): Promise<DataState<SubjectGradesView>> {
+  async getSubjectGrades(headers?: Record<string, string>): Promise<DataState<SubjectGradesView>> {
     try {
-      return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`);
+      return await request<DataState<SubjectGradesView>>(
+        `/api/student/subject-grades`,
+        headers ? { headers } : undefined,
+      );
     } catch {
       return comingSoon<SubjectGradesView>("Saved grades are temporarily unavailable.");
     }
@@ -585,11 +592,13 @@ export const careerData = {
   async saveSubjectGrades(
     examBody: "waec" | "neco" | "other",
     grades: Record<string, string>,
+    headers?: Record<string, string>,
   ): Promise<DataState<SubjectGradesView>> {
     try {
       return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`, {
         method: "POST",
         body: JSON.stringify({ exam_body: examBody, grades }),
+        ...(headers ? { headers } : {}),
       });
     } catch {
       return comingSoon<SubjectGradesView>("Could not save your grades. Please try again.");
@@ -633,6 +642,13 @@ export const careerData = {
     );
   },
 
+  /**
+   * Stateless matcher: GET/POST /api/student/programmes/by-subjects takes no
+   * user id and has no auth dependency or stored state, and the grades only
+   * annotate the returned rows. It writes nothing for any account, so there
+   * is no user-scoped token to check here (unlike the guidance, grade and
+   * profile writes, which pass an explicit checked `headers`).
+   */
   async getProgrammesBySubjects(
     subjects: string[],
     stream?: string,
@@ -748,6 +764,7 @@ export const careerData = {
     name: string,
     institutionType: string,
     address?: string,
+    headers?: Record<string, string>,
   ): Promise<DataState<AdmissionSchool & { created?: boolean }>> {
     try {
       return await request<DataState<AdmissionSchool & { created?: boolean }>>(
@@ -755,6 +772,7 @@ export const careerData = {
         {
           method: "POST",
           body: JSON.stringify({ name, institutionType, address: address?.trim() || undefined }),
+          ...(headers ? { headers } : {}),
         },
       );
     } catch {
@@ -888,11 +906,11 @@ export const careerData = {
   async saveGuidancePath(input: {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
-  }): Promise<DataState<GuidanceReportPath>> {
+  }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
     try {
       const result = await request<DataState<GuidanceReportPath>>(
         `/api/student/guidance-path`,
-        { method: "PUT", body: JSON.stringify(input) },
+        { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
       );
       if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
       return result;

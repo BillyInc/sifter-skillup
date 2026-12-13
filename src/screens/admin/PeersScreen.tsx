@@ -19,6 +19,7 @@ import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 export function PeersScreen() {
   const { colors } = useTheme();
@@ -73,7 +74,7 @@ export function PeersScreen() {
   const peerRows = peers.status === "real" ? (peers.data ?? []).filter((row) => !row.isSelf && row.institutionId) : [];
 
   return (
-    <AdminShell title="Peer Comparison" eyebrow="Aggregate intelligence">
+    <AdminShell title={ADMIN_NAV_LABELS.peerBenchmarks} eyebrow="Aggregate intelligence">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

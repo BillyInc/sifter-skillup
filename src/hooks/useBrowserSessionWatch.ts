@@ -42,6 +42,24 @@ export function useBrowserSessionWatch(
     [],
   );
 
+  // The token this tab's user signed in under. Needed when a token's subject
+  // cannot be read (opaque token): then a different stored token string is the
+  // only sign that another session replaced it.
+  const knownTokenRef = useRef<{ id: string; token: string } | null>(null);
+  useEffect(() => {
+    if (!user) {
+      knownTokenRef.current = null;
+      return;
+    }
+    const id = String(user.id);
+    let current = true;
+    void API.getToken().then((token) => {
+      if (!current || !token) return;
+      if (knownTokenRef.current?.id !== id) knownTokenRef.current = { id, token };
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [user]);
+
   useEffect(() => {
     // Feature-detect, don't infer from `typeof window`. React Native defines a
     // `window` global WITHOUT addEventListener, so a bare existence check
@@ -109,6 +127,12 @@ export function useBrowserSessionWatch(
         // React state is replaced; B's stored data is B's to keep.
         const subject = tokenSubject(token);
         if (subject && subject !== String(user.id)) adoptStoredSession();
+        else if (!subject) {
+          // Unreadable subject: the token this tab signed in under is the only
+          // reference. A different string means another session took over.
+          const known = knownTokenRef.current;
+          if (known && known.id === String(user.id) && known.token !== token) adoptStoredSession();
+        }
         return;
       }
 
@@ -168,12 +192,16 @@ export function useBrowserSessionWatch(
     window.addEventListener('pageshow', reconcileBrowserRestore);
     window.addEventListener('popstate', reconcileBrowserRestore);
     window.addEventListener('storage', onStorage);
+    // A backgrounded tab can miss the storage event; coming back to it is the
+    // moment a person could type into the previous account's form.
+    window.addEventListener('focus', reconcileBrowserRestore);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
       window.removeEventListener('pageshow', reconcileBrowserRestore);
       window.removeEventListener('popstate', reconcileBrowserRestore);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', reconcileBrowserRestore);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [user]);

@@ -11,6 +11,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { render, waitFor, act, cleanup } from "@testing-library/react-native";
 
 import { WebAuthProvider, useAuth } from "../web/src/webAuth";
+import { addSignupLinkNotice, clearSignupLinkNotice, peekSignupLinkNotices } from "../web/src/signupLinkNotice";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
 import { getSavedSessionProfile } from "../src/lib/sessionProfile";
@@ -156,6 +157,21 @@ describe("web sign-out and deletion", () => {
     expect(mockCalls).toContain("clearToken");
   });
 
+  it("signOut and deleteAccount drop the stored sign-up link notice so the next person on this device never sees it", async () => {
+    const notice = { kind: "school" as const, message: "We could not use that school code." };
+    await signedInWithData();
+    addSignupLinkNotice(notice);
+    expect(peekSignupLinkNotices()).toEqual([notice]);
+    await act(async () => { await auth.signOut(); });
+    expect(peekSignupLinkNotices()).toEqual([]);
+
+    await signedInWithData();
+    addSignupLinkNotice(notice);
+    await act(async () => { await auth.deleteAccount(); });
+    expect(peekSignupLinkNotices()).toEqual([]);
+    clearSignupLinkNotice();
+  });
+
   it("signOut with preserveLocalUserState keeps the unsent writes and learner data", async () => {
     await signedInWithData();
     await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
@@ -172,6 +188,98 @@ describe("web sign-out and deletion", () => {
     expect(OfflineQueue.pendingCount).toBe(0);
     expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBeNull();
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
+  });
+
+  it("deleteAccount that fails keeps the session and local data", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    mockCalls.length = 0;
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("boom"), { status: 500 }));
+    let caught: unknown;
+    await act(async () => { await auth.deleteAccount().catch((e: unknown) => { caught = e; }); });
+    expect(caught).toMatchObject({ status: 500 });
+    expect(auth.user?.id).toBe("u1");
+    expect(mockCalls).not.toContain("clearToken");
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+  });
+
+  it("deleteAccount: a 401 on the first attempt is an expired session: it ends but keeps local data", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    mockCalls.length = 0;
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("Unauthorized"), { status: 401 }));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user).toBeNull();
+    expect(mockCalls).toContain("clearToken");
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+  });
+
+  it("deleteAccount: a 401 right after a failed attempt (lost response) clears local data like a real deletion", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await signedInWithData();
+    API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user?.id).toBe("u1");
+    API.deleteMe.mockRejectedValueOnce(Object.assign(new Error("User not found"), { status: 401 }));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(auth.user).toBeNull();
+    expect(OfflineQueue.pendingCount).toBe(0);
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBeNull();
+  });
+
+  describe("deleteAccount failed-attempt flag", () => {
+    const failOnce = async () => {
+      const { API } = jest.requireMock("../src/lib/api");
+      API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+    const reject401 = async (message: string) => {
+      const { API } = jest.requireMock("../src/lib/api");
+      API.deleteMe.mockRejectedValueOnce(Object.assign(new Error(message), { status: 401 }));
+      await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    };
+    const keptLocal = async () => {
+      expect(auth.user).toBeNull();
+      expect(OfflineQueue.pendingCount).toBe(1);
+      expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u1-xp");
+    };
+
+    it("another user's 401 after the first user's failed attempt is an expired session", async () => {
+      await signedInWithData();
+      await failOnce();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      await login("u2");
+      await AsyncStorage.setItem("@sifter_xp_v1", "u2-xp");
+      await reject401("User not found");
+      expect(auth.user).toBeNull();
+      expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u2-xp");
+    });
+
+    it("is forgotten after sign-out and sign-in of the same user", async () => {
+      await signedInWithData();
+      await failOnce();
+      await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+      await login("u1");
+      await reject401("User not found");
+      await keptLocal();
+    });
+
+    it("is forgotten when the delete dialog is closed or reopened (clearDeleteAttempt)", async () => {
+      await signedInWithData();
+      await failOnce();
+      act(() => { auth.clearDeleteAttempt(); });
+      await reject401("User not found");
+      await keptLocal();
+    });
+
+    it("a device_mismatch 401 after a failed attempt is not read as a deletion", async () => {
+      await signedInWithData();
+      await failOnce();
+      await reject401("device_mismatch");
+      await keptLocal();
+    });
   });
 
   it("a refreshUser still in flight cannot bring the profile back after sign-out", async () => {
@@ -354,5 +462,54 @@ describe("web restore failures (match native)", () => {
     });
     await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
     expect(markerAtClear).toBe(true);
+  });
+});
+
+describe("sign-in notice after a session ends without a sign-out", () => {
+  const apiError = (message: string, status: number) => Object.assign(new Error(message), { status });
+  const { peekSignInNotice, clearSignInNotice } = jest.requireActual("../src/lib/signInNotice");
+  beforeEach(() => clearSignInNotice());
+
+  it("a 401 on restore leaves a neutral session-ended notice", async () => {
+    mockTokenValue = "stored-token";
+    mockGetMe.mockRejectedValue(apiError("Unauthorized", 401));
+    await mount();
+    expect(peekSignInNotice()).toBe("session-ended");
+  });
+  it("a transient 5xx or being offline leaves no notice", async () => {
+    mockTokenValue = "stored-token";
+    mockGetMe.mockRejectedValue(apiError("Service unavailable", 503));
+    await mount();
+    expect(peekSignInNotice()).toBeNull();
+  });
+  it("deleteAccount 401 on the first attempt is session-ended", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await mount(); await login("u1");
+    API.deleteMe.mockRejectedValueOnce(apiError("Unauthorized", 401));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(peekSignInNotice()).toBe("session-ended");
+  });
+  it("deleteAccount 401 after a failed attempt is the hedged maybe-deleted notice", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    await mount(); await login("u1");
+    API.deleteMe.mockRejectedValueOnce(new Error("The request took too long. Please try again."));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    API.deleteMe.mockRejectedValueOnce(apiError("User not found", 401));
+    await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(peekSignInNotice()).toBe("maybe-deleted");
+  });
+  it("sign-in, sign-out and a successful deletion clear it, so it cannot reach someone else", async () => {
+    const { setSignInNotice } = jest.requireActual("../src/lib/signInNotice");
+    await mount();
+    setSignInNotice("session-ended");
+    await login("u2");
+    expect(peekSignInNotice()).toBeNull();
+    setSignInNotice("maybe-deleted");
+    await act(async () => { await auth.signOut(); });
+    expect(peekSignInNotice()).toBeNull();
+    await login("u3");
+    setSignInNotice("maybe-deleted");
+    await act(async () => { await auth.deleteAccount(); });
+    expect(peekSignInNotice()).toBeNull();
   });
 });
