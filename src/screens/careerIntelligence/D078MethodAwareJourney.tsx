@@ -10,6 +10,7 @@ import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkG
 import { GuidedLearningTray, type D078TrayChoice, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
+import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { provisioningData, openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
@@ -1026,6 +1027,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
 }) {
   const { width } = useWindowDimensions();
   const { user } = useAuth();
+  const { colors } = useTheme();
   const userId = user?.id;
   const persistentDock = usePersistentLearningPlanDock();
   const [mode, setMode] = useState<GuidedLearningTrayMode>("compact");
@@ -1167,6 +1169,13 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
         ? [styles.trayPanelCompact, { width: trayWidth }]
         : undefined;
   return <View style={[styles.mobileTrayDock, Platform.OS === "web" ? styles.mobileTrayDockWeb : styles.mobileTrayDockNative]}>
+    {/* Announced here, not by the tray: the tray's status line is hidden while it is
+        collapsed to its icon, and this message must never be silent. */}
+    {notice === FINISH_ERROR_SESSION_CHANGED ? <Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive"
+      style={[styles.sessionAlert, CompassFonts.bodySemibold, { color: colors.accentRole.danger, borderColor: colors.accentRole.danger, backgroundColor: colors.surface.raised }]}
+    >{FINISH_ERROR_SESSION_CHANGED}</Text> : null}
     <GuidedLearningTray
       stackSet={buildLearningPlanStackSet({ routes: [] })}
       d078Routes={routeContexts}
@@ -1188,7 +1197,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       onSave={onSave}
       onPrint={onPrint}
       onShare={onShare}
-      statusMessage={notice}
+      statusMessage={trayStatusMessage(notice)}
     />
   </View>;
 }
@@ -2460,6 +2469,7 @@ const styles = StyleSheet.create({
   contributionRow: { gap: Spacing.xs, paddingVertical: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(127,127,127,0.25)" },
   trayFull: { flex: 1, height: "100%" as any, minHeight: 0 },
   trayNotice: { marginTop: Spacing.xs, fontSize: 14, lineHeight: 20 },
+  sessionAlert: { padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, marginBottom: Spacing.sm },
   undoNotice: { gap: Spacing.xs, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md },
 });
 

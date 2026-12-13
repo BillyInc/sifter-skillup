@@ -76,4 +76,21 @@ describe.each([
     expect(alert.props.accessibilityRole).toBe("alert");
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
   });
+
+  it("is announced exactly once with the tray open, and still once when the tray is collapsed to its icon", async () => {
+    await open();
+    harness.token = jwt("u2");
+    await choose();
+    expect(screen.getAllByText(FINISH_ERROR_SESSION_CHANGED)).toHaveLength(1);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.queryByTestId("guided-learning-tray")).toBeTruthy(); // open
+
+    fireEvent.press(screen.getByLabelText("Minimize learning plan tray"));
+    await flush();
+    expect(screen.queryByTestId("guided-learning-tray")).toBeNull(); // collapsed to the icon
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
+    expect(alerts[0].props.accessibilityLiveRegion).toBe("assertive");
+  });
 });
