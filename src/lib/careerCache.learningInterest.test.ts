@@ -42,6 +42,7 @@ jest.mock("./deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValu
 
 import { clearQueue, flushQueue, pendingWrites, queueWrite, setCareerCacheIdentity } from "./careerCache";
 import { API } from "./api";
+import * as onboardingDraft from "./onboardingDraft";
 import { jwt } from "@/lib/testing/staleTabHarness";
 
 /**
@@ -105,6 +106,22 @@ describe("learning-interest events in the offline queue", () => {
     await expect(flushQueue()).resolves.toBe(2);
     const sent = fetchMock().mock.calls.map((c) => [String(c[0]).replace("https://example.invalid", ""), c[1].headers.Authorization]);
     expect(sent).toEqual([["/api/first", `Bearer ${t2}`], ["/api/second", `Bearer ${t2}`]]);
+    expect(await pendingWrites()).toBe(0);
+  });
+
+  it("an unexpected failure of the owner check keeps that item queued and does not stop the pass or lose consumed items", async () => {
+    getToken.mockResolvedValue(jwt("u1"));
+    await queueWrite({ endpoint: EVENT, method: "POST", body: { event_id: "e1" }, ownerUserId: "u1" });
+    await queueWrite({ endpoint: "/api/other", method: "POST", body: {} });
+    await queueWrite({ endpoint: EVENT, method: "POST", body: { event_id: "e2" }, ownerUserId: "u1" });
+    const spy = jest.spyOn(onboardingDraft, "checkedWriteHeaders").mockRejectedValueOnce(new Error("boom"));
+    await expect(flushQueue()).resolves.toBe(2);
+    spy.mockRestore();
+    const sent = fetchMock().mock.calls.map((c) => String(c[0]).replace("https://example.invalid", ""));
+    expect(sent).toEqual(["/api/other", EVENT]);
+    expect(await pendingWrites()).toBe(1);
+    // the kept item is retried by the next flush
+    await expect(flushQueue()).resolves.toBe(1);
     expect(await pendingWrites()).toBe(0);
   });
 });
