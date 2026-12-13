@@ -642,6 +642,13 @@ export const careerData = {
     );
   },
 
+  /**
+   * Stateless matcher: GET/POST /api/student/programmes/by-subjects takes no
+   * user id and has no auth dependency or stored state, and the grades only
+   * annotate the returned rows. It writes nothing for any account, so there
+   * is no user-scoped token to check here (unlike the guidance, grade and
+   * profile writes, which pass an explicit checked `headers`).
+   */
   async getProgrammesBySubjects(
     subjects: string[],
     stream?: string,

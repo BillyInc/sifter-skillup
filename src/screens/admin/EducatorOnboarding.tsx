@@ -201,6 +201,8 @@ export default function EducatorOnboarding({
       formOwnerId.current = user?.id;
       setLoadedFor(null);
       organisationChosenDuringLoad.current = false;
+      // The new user's first draft write is a step change, not a keystroke.
+      lastDraftStep.current = null;
       setStep(1);
       setOrgType(undefined);
       setOrgName("");

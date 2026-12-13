@@ -25,16 +25,13 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
-import { API } from "@/lib/api";
-import { getStartingPoint, saveStartingPoint } from "@/lib/startingPoint";
+import { getStartingPoint } from "@/lib/startingPoint";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
   checkedWriteHeaders,
-  clearOnboardingDraft,
 } from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
-import { invalidateGuidancePathCache } from "@/components/careerIntelligence";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
@@ -54,7 +51,6 @@ import type {
   JambProgrammeSuggestion,
   SchoolProgrammeOffering,
   SubjectProgrammeMatch,
-  GuidanceReportPath,
 } from "@/lib/careerData";
 import type { JambDomainResult } from "@/types/career";
 import {
@@ -166,41 +162,6 @@ function matchSummary(item: SubjectProgrammeMatch): string {
   return "UTME subjects match where requirements are parsed. Check O-level subjects before deciding.";
 }
 
-function appendProgrammeChoice(
-  path: GuidanceReportPath["path"],
-  selection: Partial<GuidanceReportPath["path"]>,
-): GuidanceReportPath["path"] {
-  const previous = path.programmes?.length
-    ? path.programmes
-    : path.programme
-      ? [{
-          programme: path.programme,
-          university: path.university,
-          requirements: path.requirements,
-          universityRequirements: path.universityRequirements,
-        }]
-      : [];
-  const programme = selection.programme ?? {};
-  const university = selection.university ?? {};
-  const programmeId = String(programme.id ?? "");
-  const universityId = String(university.id ?? "");
-  const next = previous.filter((choice) => {
-    const savedProgramme = (choice.programme ?? {}) as Record<string, unknown>;
-    const savedUniversity = (choice.university ?? {}) as Record<string, unknown>;
-    return String(savedProgramme.id ?? "") !== programmeId || String(savedUniversity.id ?? "") !== universityId;
-  });
-  return {
-    ...path,
-    ...selection,
-    programmes: [...next, {
-      programme,
-      university,
-      requirements: selection.requirements ?? {},
-      universityRequirements: selection.universityRequirements ?? {},
-    }],
-  };
-}
-
 export default function AdmissionBrowseScreen() {
   const params = useLocalSearchParams<{
     mode?: string | string[];
@@ -227,7 +188,7 @@ export default function AdmissionBrowseScreen() {
   }>();
   const router = useRouter();
   const exploreNav = useExploreNav();
-  const { refreshUser, user } = useAuth();
+  const { user } = useAuth();
   const { colors } = useTheme();
   const rawMode = readParam(params.mode);
   const userType = readParam(params.user_type);
@@ -287,7 +248,6 @@ export default function AdmissionBrowseScreen() {
   // must not hydrate another account's checkpoint.
   const guidanceTarget = requestedGuidanceTarget || (guidanceStudentId ? "authorised_student" : "");
   const guidanceEntry = readParam(params.guidance_entry);
-  const sessionOnlyGuidance = isAdminExplore && !guidanceStudentId;
   const guidanceContextShape = { guidanceTarget, guidanceStudentId };
   const staleGuidanceRoute = isAdminExplore && (
     guidanceTarget === "authorised_student"
@@ -357,7 +317,6 @@ export default function AdmissionBrowseScreen() {
   }, [browseKey, chosenSchool, courseFilter, mode, olevelSubjectText, persistDraft, query, schoolQuery, subjectExamType, subjectText, universityQuery]);
   const browseScroll = useBrowseScroll(persistDraft ? browseKey : `${browseKey}|guided`);
   const guidanceCompleteRef = useRef(false);
-  const finalizingGuidanceRef = useRef(false);
 
   const dedicatedProgrammeSearch = !isAdminExplore && (
     discoveryEntry === "programme_search" || journeyMode === "programme_preview"
@@ -919,8 +878,7 @@ export default function AdmissionBrowseScreen() {
       !guidanceStudentId ||
       !resumeHydrated ||
       guidanceComplete ||
-      guidanceCompleteRef.current ||
-      finalizingGuidanceRef.current
+      guidanceCompleteRef.current
     ) return;
     const timer = setTimeout(() => {
       const stage: GuidanceResumeSnapshot["stage"] = selectedAdmissionSchool || domains
@@ -1164,187 +1122,6 @@ export default function AdmissionBrowseScreen() {
       ...matchRouteContext,
     });
     return;
-  };
-
-  const finalizeAdmissionChoice = async (
-    candidate: Candidate,
-    school: JambProgrammeSchool,
-    validation?: { status: SubjectMatchStatus; match: SubjectProgrammeMatch | null },
-  ): Promise<"session_changed" | void> => {
-    const id = candidate.jambProgrammeId || candidate.id;
-    if (!id) return;
-    const validationStatus = validation?.status ?? subjectMatchStatus;
-    const validationMatch = validation?.match ?? selectedSubjectMatch;
-    if (
-      hasSubjectContext &&
-      (validationStatus === "loading" ||
-        validationStatus === "unavailable" ||
-        !validationMatch ||
-        (validationMatch.eligibilityStatus === "utme_match_olevel_gap" ||
-          validationMatch.eligibilityStatus === "utme_match_olevel_unparsed"))
-    ) {
-      // A subject gap changes eligibility, not the learner's right to inspect
-      // the university offering. Mark the selection as view-only; the detail
-      // screen can show the exact requirement before the learner changes path.
-      setSelectedAdmissionSchool(school);
-      setNotice(
-        validationStatus === "unavailable"
-          ? "Subject fit could not be verified yet. You can inspect this university, but do not treat the route as confirmed."
-          : !validationMatch
-            ? "This programme does not match the selected subjects. You can inspect the university details, but choose another programme or update the subjects before committing."
-            : "Your UTME subjects fit, but your O-level subjects still have gaps. You can inspect the university details, but resolve the gaps before committing.",
-      );
-      return;
-    }
-    if (guidanceStudentId) finalizingGuidanceRef.current = true;
-    setSelectedAdmissionSchool(school);
-    // SS1/SS2 users are browsing a university offering, not committing to a
-    // university or completing onboarding. They can still open the same
-    // university-specific detail surface and continue into domain guidance.
-    if (earlySecondary && !guidanceStudentId) {
-      setNotice(`${school.schoolName} is selected for viewing. You can change this before opening programme details.`);
-      return;
-    }
-    try {
-      const domainState = await careerData.getJambProgrammeDomains(id);
-      setDomains(domainState.status === "real" && domainState.data ? domainState.data : null);
-      const selectedPath = {
-        academicContext: {
-          userType: effectiveUserType || (isAdminExplore
-            ? contextClass === "undergraduate"
-              ? "student"
-              : contextClass === "jamb"
-                ? "jamb"
-                : contextClass === "ss3"
-                  ? "ss3_secondary"
-                  : contextClass
-                    ? "senior_secondary"
-                    : undefined
-            : undefined),
-          class: isAdminExplore ? contextClass || undefined : readParam(params.class_name) || undefined,
-          stream: stream || undefined,
-        },
-        discoveryDoor: mode,
-        subjects: { olevel: olevelSubjects, utme: subjects },
-        subjectMatch: {
-          status: subjectMatchStatus === "real" && selectedSubjectMatch &&
-            selectedSubjectMatch.eligibilityStatus !== "utme_match_olevel_gap" &&
-            selectedSubjectMatch.eligibilityStatus !== "utme_match_olevel_unparsed"
-            ? "verified"
-            : subjectMatchStatus === "idle"
-              ? "not_checked"
-              : subjectMatchStatus === "unavailable"
-                ? "unavailable"
-                : "partial",
-          examType: subjectExamType,
-          notice: subjectMatchStatus === "unavailable"
-            ? "The structured subject requirement check is not available for this path yet."
-            : undefined,
-        },
-        programme: {
-          id,
-          name: candidateDisplayName(candidate),
-          sourceName: candidate.jambName,
-        },
-        university: {
-          id: school.schoolId,
-          name: school.schoolName,
-          address: school.address ?? null,
-        },
-        requirements: programmeDetail?.requirements ?? {},
-        universityRequirements: {
-          utmeSubjects: school.universityUtmeSubjects ?? null,
-          olevelRequirement: school.universityOlevelRequirement ?? null,
-          note: school.universityNote ?? null,
-          requiresReview: Boolean(school.hasUniversityException),
-        },
-      };
-      if (guidanceStudentId) {
-        const currentPath = await provisioningData.getGuidancePath(guidanceStudentId);
-        const nextPath = appendProgrammeChoice(currentPath?.path ?? {}, selectedPath);
-        nextPath.resume = {
-          ...(nextPath.resume ?? {}),
-          status: "complete",
-          stage: "domains",
-        };
-        const pathHeaders = await checkedWriteHeaders(user?.id);
-        await (pathHeaders
-          ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, pathHeaders)
-          : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
-        invalidateGuidancePathCache();
-      } else if (!sessionOnlyGuidance) {
-        // Checked read: in a stale tab this would cache another account's profile under this key.
-        const existing = await getStartingPoint(user?.id, await checkedWriteHeaders(user?.id));
-        const updated = {
-          userType: existing?.userType ?? "jamb",
-          ...(existing ?? {}),
-          preferredSchoolId: school.schoolId,
-          preferredSchool: school.schoolName,
-          schoolName: school.schoolName,
-          intendedJambProgrammeId: id,
-          intendedProgramme: candidateDisplayName(candidate),
-          programmeName: candidateDisplayName(candidate),
-          jambSubjects: subjects,
-          olevelSubjects,
-          completedAt: new Date().toISOString(),
-        };
-        // Each write below is checked against THIS screen's user and sent with
-        // exactly the token that was checked (SessionChangedError sends nothing).
-        await saveStartingPoint(updated, user?.id, await checkedWriteHeaders(user?.id));
-        const currentPath = await careerData.getGuidancePath();
-        const existingPath = currentPath.status === "real" && currentPath.data
-          ? currentPath.data.path
-          : {};
-        const savePathHeaders = await checkedWriteHeaders(user?.id);
-        const savePathInput = {
-          source: "onboarding" as const,
-          path: appendProgrammeChoice(existingPath, selectedPath),
-        };
-        await (savePathHeaders
-          ? careerData.saveGuidancePath(savePathInput, savePathHeaders)
-          : careerData.saveGuidancePath(savePathInput));
-        invalidateGuidancePathCache();
-        const completeHeaders = await checkedWriteHeaders(user?.id);
-        if (completeHeaders) await API.completeOnboarding({ account_type: "student" }, completeHeaders);
-        else await API.completeOnboarding({ account_type: "student" });
-        await refreshUser();
-        await clearOnboardingDraft(user?.id);
-      }
-      if (guidanceStudentId) {
-        guidanceCompleteRef.current = true;
-        setGuidanceComplete(true);
-      }
-    } catch (error) {
-      // Do not block browsing if profile finalization is temporarily
-      // unavailable. A changed session is different: nothing more was sent,
-      // so say so rather than navigating on as if the choice were saved.
-      if (error instanceof SessionChangedError) {
-        setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
-        return "session_changed";
-      }
-    } finally {
-      if (guidanceStudentId) finalizingGuidanceRef.current = false;
-    }
-  };
-
-  // A university offering is the next decision after the single national
-  // JAMB programme result. Open its programme detail immediately so the
-  // student sees the school-aware overview and requirements in one flow.
-  const openUniversityDetails = async (school: JambProgrammeSchool) => {
-    if (!selected) return;
-    if ((await finalizeAdmissionChoice(selected, school)) === "session_changed") return;
-    exploreNav.programme(router, selected.jambProgrammeId || selected.id, {
-      jambProgrammeId: selected.jambProgrammeId || selected.id,
-      schoolId: school.schoolId,
-      userType: effectiveUserType || undefined,
-      guidanceTarget: guidanceTarget || undefined,
-      entryPath: guidanceEntry || undefined,
-      replaceHistory: isFocusedGuidance,
-      focused: isFocusedGuidance,
-      viewOnly: Boolean(hasSubjectContext && (subjectMatchStatus !== "real" || !selectedSubjectMatch || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_gap" || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_unparsed")),
-      journeyMode: journeyMode || "programme_to_role",
-      resumeStage: "university_context",
-    });
   };
 
   if (staleGuidanceRoute) {

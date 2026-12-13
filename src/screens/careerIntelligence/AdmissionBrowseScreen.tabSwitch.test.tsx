@@ -6,10 +6,8 @@
  * not look up programmes with u1's subjects under u2. The REAL request() runs
  * with a stubbed fetch, so the Authorization header override is asserted.
  *
- * The final-choice writes in finalizeAdmissionChoice (starting point, guidance
- * path, onboarding-complete) are guarded the same way but that function is not
- * reachable from the rendered screen today (openUniversityDetails has no
- * caller), so they cannot be driven from a test here.
+ * (The final-choice writes that used to live in finalizeAdmissionChoice were
+ * removed with that unreachable function; no caller existed.)
  */
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
