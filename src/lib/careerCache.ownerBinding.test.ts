@@ -254,6 +254,17 @@ describe("queued writes are replayed only for their owner", () => {
       await expect(flushQueue()).resolves.toBe(2);
       expect(sentPaths().slice(1)).toEqual(["/api/career/saved", "/api/career/saved/s1"]);
     });
+    it("with no session to check against, a kept item still holds back later items of its family", async () => {
+      getToken.mockResolvedValue(jwt("u1"));
+      await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityId: "x" } });
+      await queueWrite({ endpoint: "/api/career/saved/s1", method: "DELETE" });
+      await queueWrite({ endpoint: "/api/career/notes", method: "POST", body: {} });
+      const spy = jest.spyOn(onboardingDraft, "checkedWriteHeaders").mockResolvedValueOnce(undefined);
+      await expect(flushQueue()).resolves.toBe(1);
+      spy.mockRestore();
+      expect(sentPaths()).toEqual(["/api/career/notes"]);
+      expect(readQueue().map((i) => i.endpoint)).toEqual(["/api/career/saved", "/api/career/saved/s1"]);
+    });
     it("another owner's items of the same family are not held back", async () => {
       getToken.mockResolvedValue(jwt("u1"));
       await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: {}, ownerUserId: "u2" });
@@ -268,6 +279,7 @@ describe("queued writes are replayed only for their owner", () => {
       const items = Array.from({ length: 1000 }, (_, i) => legacy(`i${i}`, i === 0 ? "/api/career/saved" : i === 1 ? "/api/career/notes" : "/api/other"));
       writeLegacy(items);
       const added = await queueWrite({ endpoint: "/api/student/guidance-path", method: "PUT", body: {} });
+      expect(added.queued).toBe(true);
       const ids = readQueue().map((i) => i.id);
       expect(ids).toHaveLength(1000);
       expect(ids.slice(0, 2)).toEqual(["i0", "i1"]); // user data kept although oldest
@@ -283,9 +295,10 @@ describe("queued writes are replayed only for their owner", () => {
       expect(ids).not.toContain("i0");
       expect(ids[0]).toBe("i1");
     });
-    it("a new analytics write into a queue full of user data is the one evicted", async () => {
+    it("a new analytics write into a queue full of user data is the one evicted, and queueWrite says so", async () => {
       writeLegacy(Array.from({ length: 1000 }, (_, i) => legacy(`i${i}`, "/api/career/saved")));
-      await queueWrite({ endpoint: "/api/other", method: "POST", body: {} });
+      const result = await queueWrite({ endpoint: "/api/other", method: "POST", body: {} });
+      expect(result.queued).toBe(false);
       const ids = readQueue().map((i) => i.id);
       expect(ids).toHaveLength(1000);
       expect(ids[0]).toBe("i0");

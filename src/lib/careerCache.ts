@@ -263,9 +263,10 @@ async function saveQueue(queue: WriteOp[]): Promise<boolean> {
 /**
  * Enqueue an authenticated-account write to replay later. The item is stamped
  * with its owner: `op.ownerUserId` when the caller knows the acting user, else
- * the account this queue belongs to.
+ * the account this queue belongs to. The result carries `queued`: false if the
+ * write was evicted at once because the queue is full of more valuable writes.
  */
-export async function queueWrite(op: QueuableOp): Promise<WriteOp> {
+export async function queueWrite(op: QueuableOp): Promise<WriteOp & { queued: boolean }> {
   return withQueueMutationLock(async () => {
     if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
     const entry: WriteOp = {
@@ -279,7 +280,9 @@ export async function queueWrite(op: QueuableOp): Promise<WriteOp> {
     // A full queue evicts analytics and unrecognised writes before user data.
     const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (op) => isUserDataEndpoint(op.endpoint));
     if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
-    return entry;
+    // `queued` is false when a full queue evicted this very write (analytics or
+    // an unrecognised endpoint arriving behind a queue of user data).
+    return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
   });
 }
 

@@ -19,7 +19,7 @@ jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").se
 jest.mock("@/lib/deviceId", () => ({ DEVICE_ID_KEY: "k", getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
 
-import { drainSyncQueue, enqueueWrite, saveProgressLocally } from "./offlineStorage";
+import { drainSyncQueue, enqueueWrite, saveProgressLocally, switchLocalUser } from "./offlineStorage";
 import { harness, jwt } from "@/lib/testing/staleTabHarness";
 
 const QUEUE_KEY = "ss_sync_queue_v2";
@@ -248,6 +248,45 @@ describe("offline sync queue is bound to its owner", () => {
       expect(ids[0]).toBe("i0");
       expect(ids).not.toContain("i1");
       expect(ids.slice(1, 4)).toEqual(["i2", "i3", "i4"]);
+    });
+  });
+
+  describe("trimming never evicts higher-priority items", () => {
+    it("with 1501 normal items and several high-priority ones, every high-priority item survives", async () => {
+      const normal = Array.from({ length: 1500 }, (_, i) => ({ ...legacy(`n${i}`, "/api/other", new Date(2026, 0, 1, 0, 0, i).toISOString()), ownerUserId: "u1" }));
+      const high = ["h1", "h2", "h3"].map((id) => ({ ...legacy(id, "/api/users/last-position", "2026-01-01T00:00:00.000Z"), priority: "high", ownerUserId: "u1" }));
+      writeQueue([...high, ...normal]);
+      await enqueueWrite("/api/notifications/prefs", "PUT", {}, "normal", "u1"); // the 1501st normal item
+      const ids = queue().map((i) => i.id);
+      expect(ids.filter((id) => id.startsWith("h"))).toEqual(["h1", "h2", "h3"]);
+      expect(ids.filter((id) => id.startsWith("n"))).toHaveLength(1499);
+      expect(ids).not.toContain("n0");
+    });
+  });
+
+  describe("switching the local user and an in-flight enqueue", () => {
+    it("cannot resurrect the previous account's item after the queue is removed", async () => {
+      await enqueueWrite("/api/notifications/prefs", "PUT", {}, "normal", "u1");
+      const storage = (await import("@react-native-async-storage/async-storage")).default as unknown as { getItem: (k: string) => Promise<string | null> };
+      const realGet = storage.getItem;
+      let armed = true;
+      let switching: Promise<void> | undefined;
+      storage.getItem = async (k: string) => {
+        const value = await realGet(k);
+        if (armed && k === QUEUE_KEY) {
+          armed = false;
+          switching = switchLocalUser("u2");
+          await new Promise((r) => setTimeout(r, 15)); // the switch gets its turn before the enqueue writes
+        }
+        return value;
+      };
+      try {
+        await enqueueWrite("/api/users/last-position", "POST", { late: true }, "high", "u1");
+        await switching;
+      } finally {
+        storage.getItem = realGet;
+      }
+      expect(queue()).toHaveLength(0);
     });
   });
 });

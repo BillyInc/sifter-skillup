@@ -148,7 +148,9 @@ export async function switchLocalUser(userId: string): Promise<void> {
   await Promise.all([
     removeStoredString(PROGRESS_KEY),
     removeStoredString(POSITION_KEY),
-    removeStoredString(QUEUE_KEY),
+    // Under the queue lock, so an enqueue already in flight finishes first and
+    // cannot write the previous account's item back after this removal.
+    withQueueMutationLock(() => removeStoredString(QUEUE_KEY)),
   ]);
 }
 
@@ -289,7 +291,11 @@ function trimQueue(items: SyncQueueItem[]) {
 
   // Evict the oldest normal-priority items, but user data (saved items, notes,
   // guidance path, grades) only once nothing else is left to evict. Order of
-  // the kept items is unchanged.
+  // the kept items is unchanged. Note: none of this queue's current endpoints
+  // (last position, push token, notification prefs) is user data in that sense,
+  // so today this is plain oldest-first among normal items; the check only
+  // matters if a user-data endpoint is ever queued here. High- and
+  // critical-priority items are never evicted.
   const kept = new Set(
     evictOldestNonValuableFirst(normalItems, normalItems.length - 1500, item => isUserDataEndpoint(item.endpoint))
       .map(item => item.id),

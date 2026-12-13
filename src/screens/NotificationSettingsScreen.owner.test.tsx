@@ -9,7 +9,7 @@ jest.mock("@/lib/notificationEngine", () => ({
   requestPushPermission: jest.fn().mockResolvedValue("push-token"),
   scheduleDailyReminder: jest.fn().mockResolvedValue(undefined),
 }));
-jest.mock("@/lib/offlineStorage", () => ({ enqueueWrite: jest.fn().mockResolvedValue(undefined) }));
+jest.mock("@/lib/offlineStorage", () => ({ enqueueWrite: jest.fn().mockResolvedValue("queued") }));
 jest.mock("@/components/DisclaimerFooter", () => () => null);
 jest.mock("@/lib/trackContext", () => ({ resolveTrackContext: () => ({ mode: "workspace" }) }));
 
@@ -27,10 +27,22 @@ const save = async () => {
 };
 
 describe("NotificationSettingsScreen queued writes", () => {
-  beforeEach(() => { (enqueueWrite as jest.Mock).mockClear(); mockUser = { id: "u1" }; });
+  beforeEach(() => { (enqueueWrite as jest.Mock).mockClear().mockResolvedValue("queued"); mockUser = { id: "u1" }; });
   it("binds the token and prefs writes to the signed-in user", async () => {
     await save();
     const calls = (enqueueWrite as jest.Mock).mock.calls;
     expect(calls.map((c) => [c[0], c[4]])).toEqual([["/api/notifications/token", "u1"], ["/api/notifications/prefs", "u1"]]);
+  });
+  it("says Saved when the prefs write was queued", async () => {
+    await save();
+    await waitFor(() => expect(screen.getByText("Saved")).toBeTruthy());
+  });
+  it("does not claim it was saved remotely when nothing could be queued, and keeps the local choices", async () => {
+    mockUser = null;
+    (enqueueWrite as jest.Mock).mockResolvedValue("refused_no_owner");
+    await save();
+    await waitFor(() => expect(screen.getByText(/this device only/i)).toBeTruthy());
+    expect(screen.queryByText("Saved")).toBeNull();
+    expect(screen.getByText(/Daily reminder at 7:00 PM/)).toBeTruthy(); // the setting is still shown
   });
 });
