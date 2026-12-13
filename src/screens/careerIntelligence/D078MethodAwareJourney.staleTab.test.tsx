@@ -25,7 +25,8 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 }));
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { ThemeProvider } from "@/theme";
+import { StyleSheet } from "react-native";
+import { LightColors, ThemeProvider } from "@/theme";
 import { D078MethodAwareJourney } from "./D078MethodAwareJourney";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
 import { FINISH_ERROR_SESSION_CHANGED, cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
@@ -92,5 +93,8 @@ describe.each([
     expect(alerts).toHaveLength(1);
     expect(alerts[0].props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(alerts[0].props.accessibilityLiveRegion).toBe("assertive");
+    const dangerStyle = StyleSheet.flatten(alerts[0].props.style);
+    expect(dangerStyle.color).toBe(LightColors.accentRole.danger);
+    expect(dangerStyle.borderColor).toBe(LightColors.accentRole.danger);
   });
 });

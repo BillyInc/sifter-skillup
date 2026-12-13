@@ -25,6 +25,7 @@ import {
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
@@ -830,7 +831,10 @@ function ProgrammePageLearningTray({
   />;
   const trayRef = React.useRef(tray);
   trayRef.current = tray;
-  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}`;
+  // The host (dock provider or scaffold overlay) re-renders only when a renderer
+  // is registered, so everything the tray displays must be part of the revision:
+  // a later status change re-registers and reaches the docked tray.
+  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
   const renderViewportDock = React.useCallback(() => <View style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
   useLayoutEffect(() => {
@@ -990,11 +994,7 @@ export function ProgrammeDetailBody({
       /> : null}
       {/* Shown on every tab: choosing a university switches to Overview, and the
           plan tray's own status line is only visible while the tray is open. */}
-      {notice === FINISH_ERROR_SESSION_CHANGED || statusMessage === FINISH_ERROR_SESSION_CHANGED ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[styles.notice, { color: colors.textRole.primary }]}>
-          {FINISH_ERROR_SESSION_CHANGED}
-        </Text>
-      ) : null}
+      <SessionChangedAlert message={notice === FINISH_ERROR_SESSION_CHANGED ? notice : statusMessage} />
       {tab === "overview" ? (
         <View style={styles.section}>
           {awardLine(programmeName, data.qualification, data.durationYears) ? (

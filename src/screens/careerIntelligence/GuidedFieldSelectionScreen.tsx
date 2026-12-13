@@ -8,6 +8,7 @@ import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from 
 import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
 import { openStudentDocument, provisioningData, shareTextSummary } from "@/lib/provisioningData";
@@ -1050,12 +1051,9 @@ export default function GuidedFieldSelectionScreen() {
              {displayedStep === "roles" ? <RoleStepRefined colors={colors} entries={roleEntries} selected={selectedRoleIds} onToggle={toggleRole} onView={(role, areaId) => exploreNav.role(router, role.key, { ...guidanceContext, ...(areaId ? { areaId } : {}), focused: true })} onNext={() => updateStep("review")} onBack={() => updateStep(showSubgroupStep ? "subgroups" : "domains")} /> : null}
             {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={notice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
            {displayedStep !== "review" && notice
-            ? <Text
-                {...(notice === FINISH_ERROR_SESSION_CHANGED ? { accessibilityRole: "alert" as const, accessibilityLiveRegion: "assertive" as const } : {})}
-                style={notice === FINISH_ERROR_SESSION_CHANGED
-                  ? [styles.sessionAlert, CompassFonts.bodySemibold, { color: colors.accentRole.danger, borderColor: colors.accentRole.danger }]
-                  : [styles.notice, { color: colors.textRole.muted }]}
-              >{notice}</Text>
+            ? (notice === FINISH_ERROR_SESSION_CHANGED
+              ? <SessionChangedAlert message={notice} />
+              : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text>)
             : null}
           {saving ? <ActivityIndicator size="small" color={colors.accentRole.action} /> : null}
         </View>
@@ -1206,6 +1204,5 @@ const styles = StyleSheet.create({
   actionText: { fontSize: FontSize.sm, fontWeight: "700" },
   primaryText: { color: "#fff", fontSize: FontSize.sm, fontWeight: "800" },
   summary: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
-  sessionAlert: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md },
   notice: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
 });
