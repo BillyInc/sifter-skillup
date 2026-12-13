@@ -21,6 +21,14 @@ def _read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def test_the_ledger_still_has_33_eligible_recorded_notes():
+    """Not part of the deferred edge-attachment contract below: a count drift must fail normally."""
+    graph = _read_json(AUDIT_DIR / "D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json")
+    ledger = _read_json(AUDIT_DIR / "D078_RELATIONSHIP_RESOLUTION_2026_10_20.json")
+    result = apply_recorded_relationship_explanations(graph, ledger)
+    assert result["eligible_ledger_records"] == 33
+
+
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
@@ -37,7 +45,6 @@ def test_recorded_relationship_notes_replace_only_the_matching_generic_edges():
 
     result = apply_recorded_relationship_explanations(graph, ledger)
 
-    assert result["eligible_ledger_records"] == 33
     assert result["edges_updated"] == 0  # The checked-in canonical graph is already reconciled.
     assert result["conflicts_or_missing_edges"] == []
     note_by_edge = {}
