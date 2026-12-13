@@ -1,6 +1,7 @@
 """Write final graph, review, and checkpoint summaries from the passing audit."""
 from __future__ import annotations
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,6 +32,37 @@ GENERIC_EXPLANATION_PREFIXES = (
     "The annotation resolves to an existing D078 learning item.",
     "Power BI and Tableau can each produce interactive research reports and dashboards.",
 )
+
+
+_NON_ASCII_RUN = re.compile(r"[^\x00-\x7f]+")
+
+
+def repair_mojibake(value):
+    """Undo UTF-8-decoded-as-cp1252 damage in every string of a JSON value.
+
+    Only non-ASCII runs that round-trip cleanly (cp1252 bytes that are valid UTF-8) are
+    changed, so genuine accented text is left alone. Done on the source graph because
+    patching only the exported UI json is undone by the next re-export.
+    """
+    if isinstance(value, str):
+        def fix(match: re.Match) -> str:
+            run = match.group(0)
+            try:
+                # cp1252 leaves five bytes undefined (0x81, 0x8d, 0x8f, 0x90, 0x9d); a lossy
+                # decoder passes them through as C1 controls, so map those back by code point.
+                raw = b"".join(
+                    ch.encode("cp1252") if ch.encode("cp1252", "ignore") else bytes([ord(ch)])
+                    for ch in run
+                )
+                return raw.decode("utf-8")
+            except (ValueError, UnicodeError):
+                return run
+        return _NON_ASCII_RUN.sub(fix, value)
+    if isinstance(value, list):
+        return [repair_mojibake(item) for item in value]
+    if isinstance(value, dict):
+        return {repair_mojibake(k): repair_mojibake(v) for k, v in value.items()}
+    return value
 
 
 def _first_context(node: dict) -> str:
@@ -81,6 +113,16 @@ def _generated_explanation(edge: dict, source: dict, target: dict) -> str:
             f"{source_label} is a tool you can use with {target_label}. "
             "Use it when it fits the question and the data. Choosing it does not make it required, and it does not replace the method."
         )
+    if relation == "role_to_tool_option":
+        return (
+            f"{target_label} is an optional tool for the {source_label} role. "
+            "Use it when it fits the task and the data. It is not required."
+        )
+    if relation == "tool_supports_role_task":
+        return (
+            f"{source_label} can help with this role task: {target_label.rstrip('. ')}. "
+            "Use it when it fits the task. It is not required."
+        )
     if relation in {"alternative_to", "alternative_tool_option"}:
         return (
             f"{source_label} and {target_label} are different ways to do related work. "
@@ -89,7 +131,7 @@ def _generated_explanation(edge: dict, source: dict, target: dict) -> str:
     if relation == "builds_on":
         return (
             f"{source_label} builds on {target_label}. That earlier learning is useful background. "
-            "It blocks you only when this path says it does."
+            "It does not block your path."
         )
     if relation in {"complements", "works_with"}:
         return (
@@ -120,7 +162,7 @@ def _is_generic_explanation(edge: dict) -> bool:
     if edge.get("explanation_basis") == "reviewed_relationship_type_and_endpoint_context":
         return True
     value = (edge.get("explanation") or "").strip()
-    return value in GENERIC_RELATIONSHIP_EXPLANATIONS or value.startswith(GENERIC_EXPLANATION_PREFIXES)
+    return not value or value in GENERIC_RELATIONSHIP_EXPLANATIONS or value.startswith(GENERIC_EXPLANATION_PREFIXES)
 
 
 def apply_recorded_relationship_explanations(graph: dict, ledger: dict) -> dict:
