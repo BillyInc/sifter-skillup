@@ -515,10 +515,20 @@ export function WebAdminShell({
     read();
     if (typeof MutationObserver !== "function") return undefined;
     const observer = new MutationObserver(read);
+    // Cost: the callback is one querySelector and setState bails out when the
+    // text is unchanged. childList+subtree is needed because the h1 can appear
+    // anywhere below the region; characterData is needed because React updates
+    // an h1's text in place (no node added or removed). No attribute watching.
     observer.observe(main, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
   }, [focusedGuidance, heading]);
-  const documentTitle = childHeading && childHeading !== heading ? `${childHeading} | ${heading}` : heading;
+  // Gated on the page here as well as in the effect: childHeading is state, so
+  // on the render that navigates away from the Knowledge library it still holds
+  // the old value until the effect clears it, and would give a stale title.
+  const documentTitle =
+    heading === ADMIN_NAV_LABELS.knowledgeLibrary && childHeading && childHeading !== heading
+      ? `${childHeading} | ${heading}`
+      : heading;
   useEffect(() => {
     const previous = document.title;
     document.title = `${documentTitle} | Sifter LevelUp`;

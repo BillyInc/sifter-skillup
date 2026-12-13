@@ -129,6 +129,72 @@ describe("WebAdminShell document title", () => {
     expect(document.title).toBe("Feedback | Sifter LevelUp");
   });
 
+  it("reads an h1 that is already present when the page mounts, without waiting for a mutation", () => {
+    installMatchMedia(false);
+    mount(<Harness title="Knowledge library"><h1>Sociology</h1></Harness>);
+    expect(document.title).toBe("Sociology | Knowledge library | Sifter LevelUp");
+  });
+
+  it("never shows a stale child title when navigating away from the Knowledge library", async () => {
+    installMatchMedia(false);
+    // Record every write to document.title: a MutationObserver would only see
+    // the final value, and the stale one lives for a single commit.
+    const seen: string[] = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, "title")!;
+    Object.defineProperty(document, "title", {
+      configurable: true,
+      get: () => descriptor.get!.call(document),
+      set: (value: string) => {
+        seen.push(value);
+        descriptor.set!.call(document, value);
+      },
+    });
+    try {
+      mount(<Harness title="Knowledge library"><h1>Sociology</h1></Harness>);
+      await act(async () => {
+        root.render(<Harness title="Home"><h1>Sociology</h1></Harness>);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    } finally {
+      delete (document as { title?: string }).title;
+    }
+    expect(document.title).toBe("Home | Sifter LevelUp");
+    expect(seen).toContain("Sociology | Knowledge library | Sifter LevelUp");
+    expect(seen.filter((t) => /Sociology \| Home/.test(t))).toEqual([]);
+  });
+
+  it("disconnects its MutationObserver on unmount and when leaving the Knowledge library", async () => {
+    installMatchMedia(false);
+    const disconnect = jest.fn();
+    const RealObserver = global.MutationObserver;
+    global.MutationObserver = class {
+      constructor(_cb: MutationCallback) {}
+      observe() {}
+      disconnect = disconnect;
+      takeRecords() {
+        return [];
+      }
+    } as unknown as typeof MutationObserver;
+    try {
+      mount(<Harness title="Knowledge library" />);
+      expect(disconnect).not.toHaveBeenCalled();
+      await act(async () => {
+        root.render(<Harness title="Home" />);
+      });
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        root.render(<Harness title="Knowledge library" />);
+      });
+      act(() => root.unmount());
+      expect(disconnect).toHaveBeenCalledTimes(2);
+      root = createRoot(host);
+    } finally {
+      global.MutationObserver = RealObserver;
+    }
+  });
+
   it("ignores an in-page h1 on every page except the Knowledge library", async () => {
     installMatchMedia(false);
     mount(<Harness title="Learner interest"><h1>What learners choose to learn</h1></Harness>);

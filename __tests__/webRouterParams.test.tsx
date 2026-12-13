@@ -63,7 +63,6 @@ describe("firstValueParams", () => {
 
 describe("useLocalSearchParams", () => {
   it("returns inherited-name keys from the URL", () => {
-    window.history.replaceState({}, "", "/admin/students?__proto__=p&constructor=c&mode=jamb");
     let seen: Record<string, string> | null = null;
     window.history.replaceState({}, "", "/admin/students?__proto__=p&constructor=c&hasOwnProperty=h&mode=jamb");
     function Probe() {
