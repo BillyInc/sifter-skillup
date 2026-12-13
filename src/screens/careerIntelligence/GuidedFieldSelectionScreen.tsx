@@ -406,7 +406,7 @@ export default function GuidedFieldSelectionScreen() {
       };
     });
     for (const event of events) {
-      recordLearningInterest(event.action, event.entity_type, event.entity_id, event.entity_label, event.context);
+      recordLearningInterest(user?.id, event.action, event.entity_type, event.entity_id, event.entity_label, event.context);
     }
   };
 
@@ -415,7 +415,7 @@ export default function GuidedFieldSelectionScreen() {
     const allRouteKeys = guidedPlan.stackSet.stacks.map((stack) => learningPlanRouteKey(stack.route));
     const removedEntry = (currentPath.learningFocus ?? []).find((entry) => learningFocusId(entry) === itemId);
     if (removedEntry) {
-      recordLearningInterest("selection_removed", learningInterestTypeForItem(removedEntry.itemType), removedEntry.itemKey, removedEntry.name, {
+      recordLearningInterest(user?.id, "selection_removed", learningInterestTypeForItem(removedEntry.itemType), removedEntry.itemKey, removedEntry.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -476,7 +476,7 @@ export default function GuidedFieldSelectionScreen() {
       ? currentFocus.map((entry) => learningFocusId(entry) === candidate.id ? addEntryToRoute(entry, routeKey) : entry)
       : [...currentFocus, nextEntry];
     if (!existing || !entryRouteKeys(existing).includes(routeKey)) {
-      recordLearningInterest("selection_added", learningInterestTypeForItem(source.itemType), source.itemKey, source.name, {
+      recordLearningInterest(user?.id, "selection_added", learningInterestTypeForItem(source.itemType), source.itemKey, source.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String(stack.route.programmeId ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -548,7 +548,7 @@ export default function GuidedFieldSelectionScreen() {
       : [...nextFocusWithoutCompeting, nextEntry];
     for (const entry of currentFocus.filter((choice) => competingIds.has(learningFocusId(choice))
       && entryRouteKeys(choice).includes(routeKey))) {
-      recordLearningInterest("selection_removed", learningInterestTypeForItem(entry.itemType), entry.itemKey, entry.name, {
+      recordLearningInterest(user?.id, "selection_removed", learningInterestTypeForItem(entry.itemType), entry.itemKey, entry.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String(stack.route.programmeId ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -560,7 +560,7 @@ export default function GuidedFieldSelectionScreen() {
       });
     }
     if (!existing || !entryRouteKeys(existing).includes(routeKey)) {
-      recordLearningInterest("selection_added", learningInterestTypeForItem(source.itemType), source.itemKey, source.name, {
+      recordLearningInterest(user?.id, "selection_added", learningInterestTypeForItem(source.itemType), source.itemKey, source.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String(stack.route.programmeId ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -758,7 +758,7 @@ export default function GuidedFieldSelectionScreen() {
   const toggleDomain = (domain: DomainV2) => {
     const currentPath = pathRef.current;
     const selected = (currentPath.domains ?? []).some((entry) => String(entry.id ?? "") === domain.id);
-    recordLearningInterest(selected ? "selection_removed" : "selection_added", "domain", domain.id, domain.name, {
+    recordLearningInterest(user?.id, selected ? "selection_removed" : "selection_added", "domain", domain.id, domain.name, {
       learner_stage: guidanceContext.className || guidanceContext.userType,
       programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
       institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -775,7 +775,7 @@ export default function GuidedFieldSelectionScreen() {
       );
       for (const area of currentPath.subgroups ?? []) {
         if (String(area.domainId ?? "") !== domain.id) continue;
-        recordLearningInterest("selection_removed", "area", String(area.id ?? ""), String(area.name ?? "Area"), {
+        recordLearningInterest(user?.id, "selection_removed", "area", String(area.id ?? ""), String(area.name ?? "Area"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -787,7 +787,7 @@ export default function GuidedFieldSelectionScreen() {
       }
       for (const role of currentPath.roles ?? []) {
         if (String(role.domainId ?? "") !== domain.id) continue;
-        recordLearningInterest("selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
+        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -838,7 +838,7 @@ export default function GuidedFieldSelectionScreen() {
     const selected = (currentPath.subgroups ?? []).some((entry) => String(entry.id ?? "") === subgroup.id);
     const domainSelected = (currentPath.domains ?? []).some((entry) => String(entry.id ?? "") === domain.id);
     if (!selected && !domainSelected) {
-      recordLearningInterest("selection_added", "domain", domain.id, domain.name, {
+      recordLearningInterest(user?.id, "selection_added", "domain", domain.id, domain.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -847,7 +847,7 @@ export default function GuidedFieldSelectionScreen() {
         selection_scope_id: `guided:${String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? "")}:domain:${domain.id}`,
       });
     }
-    recordLearningInterest(selected ? "selection_removed" : "selection_added", "area", subgroup.id, subgroup.name, {
+    recordLearningInterest(user?.id, selected ? "selection_removed" : "selection_added", "area", subgroup.id, subgroup.name, {
       learner_stage: guidanceContext.className || guidanceContext.userType,
       programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
       institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -865,7 +865,7 @@ export default function GuidedFieldSelectionScreen() {
       );
       for (const role of currentPath.roles ?? []) {
         if (String(role.subgroupId ?? "") !== subgroup.id) continue;
-        recordLearningInterest("selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
+        recordLearningInterest(user?.id, "selection_removed", "role", String(role.id ?? ""), String(role.name ?? "Role"), {
           learner_stage: guidanceContext.className || guidanceContext.userType,
           programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
           institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -890,7 +890,7 @@ export default function GuidedFieldSelectionScreen() {
     const selected = (currentPath.roles ?? []).some((entry) => String(entry.id ?? "") === role.key);
     const domainSelected = (currentPath.domains ?? []).some((entry) => String(entry.id ?? "") === domain.id);
     if (!selected && !domainSelected) {
-      recordLearningInterest("selection_added", "domain", domain.id, domain.name, {
+      recordLearningInterest(user?.id, "selection_added", "domain", domain.id, domain.name, {
         learner_stage: guidanceContext.className || guidanceContext.userType,
         programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
         institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),
@@ -907,7 +907,7 @@ export default function GuidedFieldSelectionScreen() {
           .map((stack) => learningPlanRouteKey(stack.route)),
       );
     }
-    recordLearningInterest(selected ? "selection_removed" : "selection_added", "role", role.key, role.name, {
+    recordLearningInterest(user?.id, selected ? "selection_removed" : "selection_added", "role", role.key, role.name, {
       learner_stage: guidanceContext.className || guidanceContext.userType,
       programme_id: String((currentPath.programme as Snapshot | undefined)?.id ?? programmeId ?? ""),
       institution_id: String((currentPath.university as Snapshot | undefined)?.id ?? guidanceContext.schoolId ?? ""),

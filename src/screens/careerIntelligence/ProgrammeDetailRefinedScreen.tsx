@@ -551,7 +551,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+          recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: traySelectedSchool.schoolId,
@@ -560,7 +560,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           });
         }
         if (traySelectedSchool?.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_added", "institution", school.schoolId, institutionLabel(school), {
+          recordLearningInterest(user?.id, "selection_added", "institution", school.schoolId, institutionLabel(school), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: school.schoolId,
@@ -589,7 +589,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
     if (!nextSelected && traySelectedSchool?.schoolId) {
-      recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+      recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
         learner_stage: activeUserType,
         programme_id: activeProgrammeId,
         institution_id: traySelectedSchool.schoolId,
@@ -597,7 +597,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         route_label: `${programmeName} → ${institutionLabel(traySelectedSchool)}`,
       });
     }
-    recordLearningInterest(nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
+    recordLearningInterest(user?.id, nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
       learner_stage: activeUserType,
       programme_id: activeProgrammeId,
       institution_id: traySelectedSchool?.schoolId,

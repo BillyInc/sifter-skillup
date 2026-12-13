@@ -5,15 +5,6 @@ import { SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft"
 const pendingByScope = new Map<string, Promise<void>>();
 const LEARNING_INTEREST_ENDPOINT = "/api/analytics/learning-interest/event";
 
-// The user this tab is signed in as (set by useAuth). Capture is fire-and-forget
-// and its callers do not carry a user id, so the owner is tracked here.
-let sessionOwnerId: string | null = null;
-
-/** Called by the auth provider whenever the tab's signed-in user changes. */
-export function setLearningInterestOwner(userId?: string | null): void {
-  sessionOwnerId = userId || null;
-}
-
 function isTransientTransportFailure(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   const normalized = message.toLowerCase();
@@ -93,8 +84,15 @@ export function learningInterestTypeForItem(itemType?: string): LearningInterest
   return "other_learning_item";
 }
 
-/** Best-effort telemetry: selection and saving must never wait on analytics. */
+/**
+ * Best-effort telemetry: selection and saving must never wait on analytics.
+ *
+ * `ownerUserId` is the account that made the selection, captured by the caller
+ * from its own signed-in user at selection time (not read from shared state).
+ * With no owner there is no account to attribute the event to, so it is dropped.
+ */
 export function recordLearningInterest(
+  ownerUserId: string | null | undefined,
   action: LearningInterestAction,
   entity_type: LearningInterestType,
   entity_id: string,
@@ -124,9 +122,8 @@ export function recordLearningInterest(
   // Preserve the learner's add/remove order within a route. The calls remain
   // fire-and-forget from the UI, but concurrent requests could otherwise reach
   // the snapshot trigger out of order and leave a removed choice active.
-  // Read now, not after an await: it must be the user who made this selection.
-  const ownerId = sessionOwnerId;
   // Signed out (or not yet signed in): there is no account to attribute it to.
+  const ownerId = ownerUserId || null;
   if (!ownerId) return;
   const previous = pendingByScope.get(selection_scope_id) ?? Promise.resolve();
   const pending = previous
