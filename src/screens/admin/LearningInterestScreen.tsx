@@ -8,6 +8,7 @@ import { describedBy, MetricDefinitionButton, MetricDefinitionPanel, useMetricDe
 import { countDisplay, LEARNER_INTEREST_DEFINITIONS, ratioDisplay, type MetricDefinitionText, type RatioDisplay } from "@/lib/kpiDenominators";
 import { useAuth } from "@/hooks/useAuth";
 import { institutionTypeLabel } from "@/lib/adminAudience";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, webContainer } from "@/theme";
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption, LearningInterestSelection } from "@/types/learningAnalytics";
 
@@ -377,7 +378,7 @@ export function LearningInterestScreen() {
     </View>
   );
 
-  return <AdminShell title="Learner interest" eyebrow={platformScope ? "LevelUp · aggregate analytics" : "Institution · aggregate analytics"}>
+  return <AdminShell title={ADMIN_NAV_LABELS.learnerInterest} eyebrow={platformScope ? "LevelUp · aggregate analytics" : "Institution · aggregate analytics"}>
     <ScrollView contentContainerStyle={[styles.page, webContainer]}>
       <View style={styles.headingRow}>
         <View style={styles.headingCopy}>

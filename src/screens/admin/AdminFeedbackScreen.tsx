@@ -31,7 +31,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { AdminShell } from "./AdminShell";
 
 /** The eight categories are fixed by the §6A.5 DB CHECK constraint. */
@@ -99,7 +99,7 @@ export function AdminFeedbackScreen() {
   };
 
   return (
-    <AdminShell title="Send feedback" eyebrow="To the Sifter team">
+    <AdminShell title={ADMIN_NAV_LABELS.feedback} eyebrow="To the Sifter team">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

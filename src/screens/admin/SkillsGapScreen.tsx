@@ -38,6 +38,7 @@ import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkG
 import { normaliseAdminGuidanceEvidence, type AdminGuidanceEvidenceRecord } from "./adminGuidanceEvidence";
 import { programmeCoverageCsv } from "@/lib/programmeIntelligenceExport";
 import { hasItemSpecificExpectationEvidence, isConfirmedExpectationGap } from "./programmeEvidence";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 type MatchType = "direct" | "functional" | "adjacent" | string;
 
@@ -63,7 +64,7 @@ function audienceCopy(audience: AdminWorkspaceAudience): { eyebrow: string; titl
   if (audience === "university") {
     return {
       eyebrow: "Curriculum intelligence",
-      title: "Programme intelligence",
+      title: ADMIN_NAV_LABELS.programmeSkillCoverage,
       body: "Compare the institution's recorded programme teaching with sourced skills, tools, competencies and certifications in its direct, functional and adjacent domain connections. Direct connections come first for curriculum review.",
     };
   }

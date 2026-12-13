@@ -19,14 +19,17 @@ export function AdminWebNav({
   activeKey,
   idPrefix,
   onNavigate,
+  label = "Administrator navigation",
 }: {
   groups: readonly AdminNavGroup[];
   activeKey: string | null;
   idPrefix: string;
   onNavigate: (item: AdminNavItem) => void;
+  /** Accessible name of the landmark; the drawer gives its own so two never share one. */
+  label?: string;
 }) {
   return (
-    <nav className="web-admin-nav" aria-label="Administrator navigation">
+    <nav className="web-admin-nav" aria-label={label}>
       {groups.map((group) => {
         const labelId = `${idPrefix}-nav-group-${group.key}`;
         return (

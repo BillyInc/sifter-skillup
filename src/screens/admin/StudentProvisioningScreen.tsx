@@ -27,6 +27,7 @@ import {
   Modal,
 } from "react-native";
 import { StudentsTabBar } from "@/components/admin/StudentsTabBar";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
@@ -186,7 +187,7 @@ export function StudentProvisioningScreen({
   const isUniversity = organizationType === "university";
 
   return (
-    <AdminShell title={effectiveMode === "jamb" ? "JAMB accounts" : "Students"} eyebrow={effectiveMode === "jamb" ? "Provider guidance" : "Students & provisioning"}>
+    <AdminShell title={effectiveMode === "jamb" ? ADMIN_NAV_LABELS.jambAccounts : ADMIN_NAV_LABELS.students} eyebrow={effectiveMode === "jamb" ? "Provider guidance" : "Students & provisioning"}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         {!organizationContextReady ? (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm }}>

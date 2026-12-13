@@ -64,6 +64,18 @@ describe("AdminWebNav DOM", () => {
     expect(current[0].className).toBe("active");
   });
 
+  it("names the landmark from the label prop so two instances can differ", () => {
+    const wrap = mount(
+      <>
+        <AdminWebNav groups={groups} activeKey="guidance" idPrefix="sidebar" onNavigate={() => {}} />
+        <AdminWebNav groups={groups} activeKey="guidance" idPrefix="drawer" onNavigate={() => {}} label="Administrator navigation menu" />
+      </>,
+    );
+    const names = Array.from(wrap.querySelectorAll("nav")).map((n) => n.getAttribute("aria-label"));
+    expect(names).toEqual(["Administrator navigation", "Administrator navigation menu"]);
+    expect(new Set(names).size).toBe(2);
+  });
+
   it("marks no row current when the page is not a nav destination", () => {
     const el = mount(<AdminWebNav groups={groups} activeKey={null} idPrefix="sidebar" onNavigate={() => {}} />);
     expect(el.querySelectorAll("[aria-current]")).toHaveLength(0);
@@ -137,7 +149,29 @@ describe("nav styling and shell wiring", () => {
   it("renders the one nav tree in both the sidebar and the drawer, with distinct id prefixes", () => {
     expect(shell).toContain('{renderNav("sidebar")}');
     expect(shell).toContain('{renderNav("drawer")}');
-    expect(shell).toContain("<AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} />");
+    expect(shell).toContain("<AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label=");
+  });
+
+  it("mounts the drawer only while the sidebar is hidden, and closes it on widening", () => {
+    // The media query mirrors the stylesheet's sidebar breakpoint exactly.
+    expect(shell).toContain('const NARROW_QUERY = "(max-width: 900px)";');
+    expect(css).toMatch(/@media \(max-width: 900px\) \{ \.web-admin-sidebar \{ display: none; \}/);
+    expect(shell).toContain("const drawerActive = drawerOpen && narrow && !focusedGuidance;");
+    expect(shell).toContain("{drawerActive ? <div className=\"web-admin-drawer-layer\">");
+    expect(shell).toContain("if (drawerOpen && !narrow) onDrawerClose();");
+    // CSS belt and braces if a drawer ever outlives the effect.
+    expect(css).toMatch(/@media \(min-width: 901px\) \{ \.web-admin-drawer-layer \{ display: none; \} \}/);
+  });
+
+  it("gives the sidebar and the drawer different landmark names, and the close button only to the drawer", () => {
+    expect(shell).toContain('label={idPrefix === "drawer" ? "Administrator navigation menu" : "Administrator navigation"}');
+    expect(shell).toContain('aria-label="Administrator sidebar"');
+    expect(shell).toContain('aria-label="Administrator navigation drawer"');
+    expect(shell).toContain('{idPrefix === "drawer" ? <button className="web-admin-close"');
+  });
+
+  it("renders the heading from the same value that feeds the document title", () => {
+    expect(shell).toContain("<h1>{heading}</h1>");
   });
 
   it("keeps Sign out in the sidebar and drawer, and Delete account out of the shell", () => {
@@ -146,7 +180,7 @@ describe("nav styling and shell wiring", () => {
   });
 
   it("takes the current row from activeAdminNavKey, not a per-audience fallback row", () => {
-    expect(shell).toContain("activeAdminNavKey(navGroups, pathname)");
+    expect(shell).toContain("activeAdminNavKey(navGroups, pathname, { mode: readParam(searchParams?.mode) })");
     expect(shell).not.toMatch(/homeKey/);
   });
 

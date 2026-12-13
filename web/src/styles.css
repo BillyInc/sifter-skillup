@@ -181,6 +181,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 }
 /* === end admin selected state and focus === */
 
+/* The drawer exists only while the sidebar is hidden (<= 900px); never expose both navs. */
+@media (min-width: 901px) { .web-admin-drawer-layer { display: none; } }
+
 /* === KPI definition disclosure (admin metrics) ===
    The "i" trigger is a bordered circle, not a filled one, so it survives
    forced-colors. Expanded is a thicker border (set in the component) and takes

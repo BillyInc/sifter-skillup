@@ -12,6 +12,7 @@ import { adminReturnTo, isAdminWebPath, useWebRouteGate } from "./adminRouteGate
 import { adminAudienceForProfile } from "../../src/lib/adminAudience";
 import type { EducatorProfile } from "../../src/types/institution";
 import { AdminShell } from "../../src/screens/admin/AdminShell";
+import { ADMIN_NAV_LABELS } from "../../src/lib/adminNav";
 import { LevelUpWebWordmark } from "../../src/components/brand/LevelUpWebWordmark";
 import { PersistentLearningPlanDockProvider } from "../../src/components/careerIntelligence/PersistentLearningPlanDock";
 import { Search } from "lucide-react";
@@ -832,7 +833,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   // It has to sit outside this page shell. The Vite page scrolls the window,
   // so a tray left inside the route content stays at the bottom of the page.
   const shell = isAdminExplore ? (
-      <AdminShell title="Explore programmes and domains">
+      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary}>
         <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
           <div className="admin-web-content">
             <Suspense fallback={<RouteLoading />}>{content()}</Suspense>

@@ -9,6 +9,28 @@ import { ADMIN_EXPLORE_SEGMENT } from "./exploreNav";
 
 export type Nav = Pick<Router, "push" | "replace" | "back">;
 
+/**
+ * The visible label of every nav row. The row labels, each page's h1 and the
+ * web document title all read from here, so a page cannot drift from the row
+ * that opens it. Keyed by the page, not the audience: one destination, one name.
+ */
+export const ADMIN_NAV_LABELS = {
+  home: "Home",
+  students: "Students",
+  jambAccounts: "JAMB accounts",
+  sessions: "Student sessions",
+  referrals: "Referrals",
+  programmeSkillCoverage: "Programme skill coverage",
+  domainReachAudit: "Domain reach audit",
+  marketIntelligence: "Market intelligence",
+  peerBenchmarks: "Peer benchmarks",
+  learnerInterest: "Learner interest",
+  knowledgeLibrary: "Knowledge library",
+  profileTeam: "Profile + team",
+  verification: "Verification",
+  feedback: "Feedback",
+} as const;
+
 export interface AdminNavItem {
   key: string;
   label: string;
@@ -16,6 +38,12 @@ export interface AdminNavItem {
   go: (nav: Nav) => void;
   /** Matches a path segment to mark the row active. */
   match: string;
+  /**
+   * Query parameters that must be present for this row to be the current one.
+   * Two rows can share a path segment (JAMB accounts and Students are both
+   * /students); the parameters decide which one a location belongs to.
+   */
+  matchParams?: Readonly<Record<string, string>>;
   /**
    * Other path segments that belong to the same destination (a child route
    * whose own segment is not `match`). Only used by activeAdminNavKey.
@@ -102,6 +130,7 @@ export const ADMIN_ROUTES_OUTSIDE_NAV: Readonly<Record<string, string>> = {
 export function activeAdminNavKey(
   groups: readonly AdminNavGroup[],
   pathname: string | null | undefined,
+  query?: Readonly<Record<string, string | undefined>> | null,
 ): string | null {
   const items = groups.flatMap((group) => group.items);
   const segments = (pathname ?? "").split("/").filter(Boolean);
@@ -112,10 +141,26 @@ export function activeAdminNavKey(
     return home ? home.key : null;
   }
   for (const segment of segments) {
-    const hit = items.find(
+    const hits = items.filter(
       (item) => item.match === segment || item.aliases?.includes(segment),
     );
-    if (hit) return hit.key;
+    if (hits.length === 0) continue;
+    // Exactly one row per location. Rows sharing a segment are told apart by
+    // their required query parameters: the row whose parameters all match wins
+    // (most specific first), then a row that requires none, then the first.
+    const satisfied = (item: AdminNavItem) =>
+      Object.entries(item.matchParams ?? {}).every(
+        ([key, value]) => query?.[key] === value,
+      );
+    const specific = hits
+      .filter((item) => item.matchParams && satisfied(item))
+      .sort(
+        (a, b) =>
+          Object.keys(b.matchParams ?? {}).length -
+          Object.keys(a.matchParams ?? {}).length,
+      )[0];
+    const plain = hits.find((item) => !item.matchParams);
+    return (specific ?? plain ?? hits[0]).key;
   }
   return null;
 }
@@ -251,10 +296,10 @@ function dashboardItem(audience: AdminAudience): AdminNavItem {
   const university = audience === "university";
   return {
     key: university ? "dashboard" : "guidance",
-    // The audience's landing page (adminHomeForProfile), named for what it is
-    // in the navigation rather than for the page body ("Cohort", "Programme
-    // dashboard"), which the page's own heading still carries.
-    label: "Home",
+    // The audience's landing page (adminHomeForProfile). Its h1 and document
+    // title use this same label (ADMIN_NAV_LABELS.home), so the row and the page
+    // cannot be named differently.
+    label: ADMIN_NAV_LABELS.home,
     icon: "🏫",
     match: university ? "dashboard" : "guidance",
     // Start guidance is the guidance workspace's own setup step.
@@ -271,7 +316,7 @@ function dashboardItem(audience: AdminAudience): AdminNavItem {
  */
 const EXPLORE_ITEM: AdminNavItem = {
   key: "explore",
-  label: "Knowledge library",
+  label: ADMIN_NAV_LABELS.knowledgeLibrary,
   icon: "🔎",
   // The native URL segment, deliberately NOT "explore" — see
   // ADMIN_EXPLORE_BASE.
@@ -285,7 +330,7 @@ const EXPLORE_ITEM: AdminNavItem = {
 
 const PROFILE_ITEM: AdminNavItem = {
   key: "profile",
-  label: "Profile + team",
+  label: ADMIN_NAV_LABELS.profileTeam,
   icon: "◎",
   match: "workspace-profile",
   go: (n) => adminNav.profile(n),
@@ -297,7 +342,7 @@ const PROFILE_ITEM: AdminNavItem = {
 // server-side to the caller's own institution.
 const AFFILIATION_ITEM: AdminNavItem = {
   key: "affiliation",
-  label: "Referrals",
+  label: ADMIN_NAV_LABELS.referrals,
   icon: "🔗",
   match: "affiliation",
   go: (n) => adminNav.affiliation(n),
@@ -305,7 +350,7 @@ const AFFILIATION_ITEM: AdminNavItem = {
 
 const VERIFICATION_ITEM: AdminNavItem = {
   key: "verify",
-  label: "Verification",
+  label: ADMIN_NAV_LABELS.verification,
   icon: "✅",
   match: "verify",
   go: (n) => adminNav.verify(n),
@@ -333,21 +378,22 @@ export function getAdminNavGroups(
     audience === "provider"
       ? [{
           key: "session",
-          label: "Student sessions",
+          label: ADMIN_NAV_LABELS.sessions,
           icon: "🎯",
           match: "session",
           go: (n) => adminNav.session(n),
         }, {
           key: "jamb-accounts",
-          label: "JAMB accounts",
+          label: ADMIN_NAV_LABELS.jambAccounts,
           icon: "USER",
           match: "students",
+          matchParams: { mode: "jamb" },
           go: (n) => adminNav.jambAccounts(n),
         }]
       : audience === "school"
         ? [{
             key: "students",
-            label: "Students",
+            label: ADMIN_NAV_LABELS.students,
             icon: "👥",
             match: "students",
             go: (n) => adminNav.students(n),
@@ -363,7 +409,7 @@ export function getAdminNavGroups(
   if (audience === "university") {
     items.push({
       key: "domain-reach",
-      label: "Domain reach audit",
+      label: ADMIN_NAV_LABELS.domainReachAudit,
       icon: "🧭",
       match: "domain-reach",
       go: (n) => adminNav.domainReach(n),
@@ -374,7 +420,7 @@ export function getAdminNavGroups(
     ...(ctx?.isInternalStaff || (ctx?.role && ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"].includes(ctx.role))
       ? [{
           key: "learning-interest",
-          label: "Learner interest",
+          label: ADMIN_NAV_LABELS.learnerInterest,
           icon: "◉",
           match: "analytics",
           go: (n: Nav) => adminNav.learningInterest(n),
@@ -383,7 +429,7 @@ export function getAdminNavGroups(
     {
       key: "market-intelligence",
       // The page is titled "Market Intelligence" for every audience.
-      label: "Market intelligence",
+      label: ADMIN_NAV_LABELS.marketIntelligence,
       icon: "📊",
       match: "market-intelligence",
       go: (n) => adminNav.marketIntelligence(n),
@@ -391,7 +437,7 @@ export function getAdminNavGroups(
     ...(audience === "university"
       ? [{
           key: "skills-gap",
-          label: "Programme skill coverage",
+          label: ADMIN_NAV_LABELS.programmeSkillCoverage,
           icon: "🧩",
           match: "skills-gap",
           go: (n: Nav) => adminNav.skillsGap(n),
@@ -403,7 +449,7 @@ export function getAdminNavGroups(
       // §5.6/§6A.1 — SUBMIT only. This is not an inbox: feedback is outbound to
       // the Sifter team and no admin can read anyone else's.
       key: "feedback",
-      label: "Feedback",
+      label: ADMIN_NAV_LABELS.feedback,
       icon: "✉️",
       match: "feedback",
       go: (n) => adminNav.feedback(n),
@@ -415,7 +461,7 @@ export function getAdminNavGroups(
   if (audience === "university") {
     items.push({
       key: "peers",
-      label: "Peer benchmarks",
+      label: ADMIN_NAV_LABELS.peerBenchmarks,
       icon: "🏛️",
       match: "peers",
       go: (n) => adminNav.peers(n),
