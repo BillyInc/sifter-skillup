@@ -1,0 +1,178 @@
+/**
+ * The device sync queue (useResume, NotificationSettingsScreen) is bound to the
+ * account that made each write. Drain sends an item only under its owner's own
+ * token (checkedWriteHeaders); a mismatch keeps it, untouched, until that
+ * account is signed in again. Owner-less (legacy) items belong to the queue's
+ * recorded account, or to nobody (never sent).
+ */
+const mockStorage = new Map<string, string>();
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => (mockStorage.has(k) ? mockStorage.get(k)! : null),
+    setItem: async (k: string, v: string) => void mockStorage.set(k, v),
+    removeItem: async (k: string) => void mockStorage.delete(k),
+  },
+}));
+jest.mock("@react-native-community/netinfo", () => ({ __esModule: true, default: { addEventListener: jest.fn(), fetch: jest.fn() } }));
+jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
+jest.mock("@/lib/deviceId", () => ({ DEVICE_ID_KEY: "k", getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
+jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
+
+import { drainSyncQueue, enqueueWrite, saveProgressLocally } from "./offlineStorage";
+import { harness, jwt } from "@/lib/testing/staleTabHarness";
+
+const QUEUE_KEY = "ss_sync_queue_v2";
+type Item = { id: string; endpoint: string; method: string; body: unknown; priority: string; createdAt: string; attempts: number; ownerUserId?: string };
+const queue = (): Item[] => JSON.parse(mockStorage.get(QUEUE_KEY) ?? "[]");
+const getToken = async () => harness.token;
+let status: "ok" | "retry" = "ok";
+let calls: Array<{ auth: string; ids: string[]; device: string; endpoints: string[] }> = [];
+
+function legacy(id: string, endpoint = "/api/users/last-position", createdAt = "2026-01-01T00:00:00.000Z"): Item {
+  return { id, endpoint, method: "POST", body: { id }, priority: "normal", createdAt, attempts: 0 };
+}
+const writeQueue = (items: Item[]) => mockStorage.set(QUEUE_KEY, JSON.stringify(items));
+
+describe("offline sync queue is bound to its owner", () => {
+  beforeEach(async () => {
+    mockStorage.clear();
+    harness.token = jwt("u1");
+    harness.swapAfterRead = null;
+    status = "ok";
+    calls = [];
+    global.fetch = (async (url: string, init: RequestInit) => {
+      const h = init.headers as Record<string, string>;
+      const body = JSON.parse(String(init.body));
+      calls.push({ auth: h.Authorization, ids: body.items.map((i: { id: string }) => i.id), device: h["X-Device-Id"], endpoints: body.items.map((i: { endpoint: string }) => i.endpoint) });
+      return {
+        ok: true, status: 200, headers: { get: () => "application/json" },
+        text: async () => JSON.stringify({ success: true, data: { results: body.items.map((i: { id: string }) => ({ id: i.id, status: status === "ok" ? "ok" : "retry" })) } }),
+        json: async () => ({ success: true, data: { results: body.items.map((i: { id: string }) => ({ id: i.id, status: status === "ok" ? "ok" : "retry" })) } }),
+      } as unknown as Response;
+    }) as typeof fetch;
+    await saveProgressLocally({ userId: "u1" });
+  });
+
+  describe("enqueueWrite stamps the owner", () => {
+    it("uses the explicit acting user", async () => {
+      await enqueueWrite("/api/notifications/token", "POST", { token: "t" }, "normal", "u9");
+      expect(queue().map((i) => i.ownerUserId)).toEqual(["u9"]);
+    });
+    it("falls back to the queue's recorded account", async () => {
+      await enqueueWrite("/api/notifications/prefs", "PUT", {}, "normal");
+      expect(queue().map((i) => i.ownerUserId)).toEqual(["u1"]);
+    });
+    it("stamps nothing when no account is known", async () => {
+      mockStorage.clear();
+      await enqueueWrite("/api/notifications/prefs", "PUT", {}, "normal");
+      expect(queue()[0].ownerUserId).toBeUndefined();
+    });
+  });
+
+  describe.each([
+    ["last-position", "/api/users/last-position", "POST"],
+    ["clearing the position", "/api/users/last-position", "DELETE"],
+    ["the notification token", "/api/notifications/token", "POST"],
+    ["notification prefs", "/api/notifications/prefs", "PUT"],
+  ])("%s", (_l, endpoint, method) => {
+    it("queued under u1 and drained while the stored token is u2's: nothing is sent, the item is kept untouched", async () => {
+      await enqueueWrite(endpoint, method as "POST", { a: 1 }, "normal", "u1");
+      const before = JSON.stringify(queue());
+      harness.token = jwt("u2");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toHaveLength(0);
+      expect(JSON.stringify(queue())).toBe(before);
+    });
+    it("is sent under u1's own token with its payload, endpoint and device id unchanged, then removed", async () => {
+      await enqueueWrite(endpoint, method as "POST", { a: 1 }, "normal", "u1");
+      const t1 = jwt("u1");
+      harness.token = t1;
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({ auth: `Bearer ${t1}`, device: "device-1", endpoints: [endpoint] });
+      expect(queue()).toHaveLength(0);
+    });
+    it("kept while another account is signed in, then replayed once its owner is back", async () => {
+      await enqueueWrite(endpoint, method as "POST", { a: 1 }, "normal", "u1");
+      harness.token = jwt("u2");
+      await drainSyncQueue("https://example.invalid", getToken);
+      harness.token = jwt("u1");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toHaveLength(1);
+      expect(queue()).toHaveLength(0);
+    });
+  });
+
+  describe("owners never mix in a drain", () => {
+    it("with u1's and u2's items queued, only the signed-in owner's items are sent; the other's stay", async () => {
+      writeQueue([
+        { ...legacy("a"), ownerUserId: "u1" },
+        { ...legacy("b"), ownerUserId: "u2" },
+        { ...legacy("c"), ownerUserId: "u1" },
+      ]);
+      harness.token = jwt("u2");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls.map((c) => c.ids)).toEqual([["b"]]);
+      expect(queue().map((i) => i.id)).toEqual(["a", "c"]);
+      harness.token = jwt("u1");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls.map((c) => c.ids)).toEqual([["b"], ["a", "c"]]);
+      expect(queue()).toHaveLength(0);
+    });
+    it("sends the token that was checked, not one read separately", async () => {
+      await enqueueWrite("/api/notifications/prefs", "PUT", {}, "normal", "u1");
+      const first = jwt("u1", 1);
+      const checked = jwt("u1", 2);
+      harness.token = checked; // what the owner check reads; the passed reader returns an older one
+      await drainSyncQueue("https://example.invalid", async () => first);
+      expect(calls[0].auth).toBe(`Bearer ${checked}`);
+    });
+  });
+
+  describe("legacy (owner-less) items", () => {
+    it("belong to the queue's recorded account: kept and unsent under another account's token", async () => {
+      writeQueue([legacy("l1")]);
+      harness.token = jwt("u2");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toHaveLength(0);
+      expect(queue().map((i) => i.id)).toEqual(["l1"]);
+    });
+    it("are replayed under the recorded account's own token", async () => {
+      writeQueue([legacy("l1")]);
+      const t1 = jwt("u1");
+      harness.token = t1;
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toEqual([{ auth: `Bearer ${t1}`, ids: ["l1"], device: "device-1", endpoints: ["/api/users/last-position"] }]);
+      expect(queue()).toHaveLength(0);
+    });
+    it("with no recorded account have no owner: never sent under any token, kept untouched", async () => {
+      mockStorage.clear();
+      writeQueue([legacy("l1")]);
+      await drainSyncQueue("https://example.invalid", getToken);
+      harness.token = jwt("u2");
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(calls).toHaveLength(0);
+      expect(queue().map((i) => i.id)).toEqual(["l1"]);
+    });
+  });
+
+  describe("queue bookkeeping is unchanged", () => {
+    it("retry results stay queued with attempts incremented, order and ids kept", async () => {
+      writeQueue([{ ...legacy("a"), ownerUserId: "u1" }, { ...legacy("b", undefined, "2026-01-02T00:00:00.000Z"), ownerUserId: "u1" }]);
+      status = "retry";
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(queue().map((i) => [i.id, i.attempts])).toEqual([["a", 1], ["b", 1]]);
+    });
+    it("a write queued while the drain request is in flight is not lost", async () => {
+      writeQueue([{ ...legacy("a"), ownerUserId: "u1" }]);
+      const realFetch = global.fetch;
+      global.fetch = (async (...args: Parameters<typeof fetch>) => {
+        await enqueueWrite("/api/notifications/prefs", "PUT", { late: true }, "normal", "u1");
+        return realFetch(...args);
+      }) as typeof fetch;
+      await drainSyncQueue("https://example.invalid", getToken);
+      expect(queue().map((i) => i.endpoint)).toEqual(["/api/notifications/prefs"]);
+    });
+  });
+});

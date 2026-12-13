@@ -101,12 +101,16 @@ describe("queued writes are replayed only for their owner", () => {
   });
 
   describe.each(WRITES)("%s", (_label, endpoint, method) => {
-    it("queued under u1 and flushed while the stored token is u2's: sends nothing and drops it", async () => {
+    it("queued under u1 and flushed while the stored token is u2's: sends nothing and keeps it, then replays it for u1", async () => {
       getToken.mockResolvedValue(jwt("u2"));
-      await queueWrite({ endpoint, method: method as "POST", body: { a: 1 } });
+      const queued = await queueWrite({ endpoint, method: method as "POST", body: { a: 1 } });
       await expect(flushQueue()).resolves.toBe(0);
       expect(fetchMock()).not.toHaveBeenCalled();
-      expect(await pendingWrites()).toBe(0);
+      expect(readQueue().map((i) => [i.id, i.ownerUserId])).toEqual([[queued.id, "u1"]]);
+      const t1 = jwt("u1");
+      getToken.mockResolvedValue(t1);
+      await expect(flushQueue()).resolves.toBe(1);
+      expect(sentAuth()).toEqual([`Bearer ${t1}`]);
     });
     it("queued under u1 and flushed under u1's token: sent with that token, unchanged payload and endpoint, idempotency key = item id", async () => {
       const t1 = jwt("u1");
@@ -202,12 +206,20 @@ describe("queued writes are replayed only for their owner", () => {
       await expect(flushQueue()).resolves.toBe(1);
       expect(readQueue().map((i) => i.endpoint)).toEqual(["/api/b", "/api/c"]);
     });
-    it("a stale-session drop of an owner item does not stop later owner items from the same pass", async () => {
+    it("a kept item of another owner does not stop later items, and stays queued", async () => {
       getToken.mockResolvedValue(jwt("u1"));
       await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: {}, ownerUserId: "u2" });
       await queueWrite({ endpoint: "/api/career/notes", method: "POST", body: {}, ownerUserId: "u1" });
       await expect(flushQueue()).resolves.toBe(1);
       expect(sentPaths()).toEqual(["/api/career/notes"]);
+      expect(readQueue().map((i) => i.endpoint)).toEqual(["/api/career/saved"]);
+    });
+    it("stamped analytics events and unrecognised endpoints of another owner are dropped, never sent", async () => {
+      getToken.mockResolvedValue(jwt("u2"));
+      await queueWrite({ endpoint: "/api/analytics/learning-interest/event", method: "POST", body: {}, ownerUserId: "u1" });
+      await queueWrite({ endpoint: "/api/something/else", method: "POST", body: {}, ownerUserId: "u1" });
+      await flushQueue();
+      expect(fetchMock()).not.toHaveBeenCalled();
       expect(await pendingWrites()).toBe(0);
     });
   });

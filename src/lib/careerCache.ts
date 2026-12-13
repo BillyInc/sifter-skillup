@@ -212,6 +212,10 @@ export interface WriteOp {
 }
 
 /**
+ * Endpoints whose queued writes hold data the user would lose. They are never
+ * dropped on a session mismatch, owner-tagged or not (analytics events and
+ * unrecognised endpoints are).
+ *
  * Owner-less (legacy) items. The queue is stored per account, so an item found
  * in this account's queue was queued while this account was the career-cache
  * identity; that identity is the only owner we can recover for it.
@@ -322,9 +326,12 @@ export async function flushQueue(): Promise<number> {
       const op = queue[index];
       // Replay only under the account that made the write, and with the exact
       // token that was checked (not the one read before the loop).
-      //  - owner-tagged: a stored token for someone else means this tab is
-      //    stale. Send nothing and drop the item (privacy-safe, no retry).
-      //  - legacy, owner-less: see LEGACY_KEEP_PREFIXES.
+      //  - a stored token for someone else (stale tab) never sends the item.
+      //    Data the user would lose (LEGACY_KEEP_PREFIXES: saved items, notes,
+      //    guidance path, grades) stays queued, untouched, until its owner is
+      //    signed in again; analytics events and unrecognised endpoints are
+      //    dropped (privacy-safe, no retry).
+      //  - legacy, owner-less: the owner is this queue's account, see above.
       //  - an unexpected failure of the check keeps the item for the next flush.
       // None of these aborts the pass, and consumed ids never reorder the rest.
       const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? activeUserId : null);
@@ -338,7 +345,7 @@ export async function flushQueue(): Promise<number> {
         if (!checked) continue; // no session to check against: keep, send nothing
         opHeaders = { ...headers, ...checked };
       } catch (error) {
-        if (error instanceof SessionChangedError && op.ownerUserId) consumedIds.add(op.id);
+        if (error instanceof SessionChangedError && !isLegacyKeepEndpoint(op.endpoint)) consumedIds.add(op.id);
         continue;
       }
       try {

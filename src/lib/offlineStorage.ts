@@ -3,6 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { SessionChangedError, checkedWriteHeaders } from './onboardingDraft';
 
 const PROGRESS_KEY = 'ss_progress_v2';
 const POSITION_KEY = 'ss_last_position_v2';
@@ -81,6 +82,12 @@ export interface SyncQueueItem {
   priority: 'critical' | 'high' | 'normal';
   createdAt: string;
   attempts: number;
+  /**
+   * The account that made the write. Stamped at enqueue time; drain sends the
+   * item only under that account's own token. Items queued before this field
+   * existed have none (see queueOwner).
+   */
+  ownerUserId?: string;
 }
 
 const IS_WEB = Platform.OS === 'web';
@@ -455,14 +462,36 @@ export function onSyncUpdate(cb: (pending: number) => void) {
   };
 }
 
+/**
+ * The account this device queue belongs to: the user recorded in the local
+ * progress record. switchLocalUser wipes the queue when a different user is
+ * restored, so a queued item was made while this account was the local user.
+ */
+async function recordedQueueAccount(): Promise<string | null> {
+  const { userId } = await getStoredProgress();
+  return userId || null;
+}
+
+/**
+ * Queue a write for replay. `ownerUserId` is the acting user, captured by the
+ * caller; when it is not given the item is stamped with the queue's recorded
+ * account, and with nothing when neither is known (it is then never replayed:
+ * see drainQueueToServer). Every item here is account-scoped, including the
+ * push-token registration: a push token registered under another account would
+ * send this user's notifications to someone else, so it is bound to the user
+ * who enabled push, not just to the device.
+ */
 export async function enqueueWrite(
   endpoint: string,
   method: SyncQueueItem['method'],
   body: any,
   priority: SyncQueueItem['priority'] = 'normal',
+  ownerUserId?: string | null,
 ): Promise<void> {
   const queue = await getSyncQueue();
+  const owner = ownerUserId || (await recordedQueueAccount()) || undefined;
   const item: SyncQueueItem = {
+    ...(owner ? { ownerUserId: owner } : {}),
     id: `sq_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     endpoint,
     method,
@@ -521,56 +550,82 @@ async function drainQueueToServer(
     const queue = sortQueue(await getSyncQueue());
     if (!queue.length) return;
 
-    const { deviceId, headers } = await buildHeaders(getToken);
-    const res = await fetch(`${apiBase}/api/sync/drain`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        device_id: deviceId,
-        client_time: new Date().toISOString(),
-        items: queue.map(item => ({
-          id: item.id,
-          priority: item.priority,
-          endpoint: item.endpoint,
-          method: item.method,
-          body: item.body,
-          created_at: item.createdAt,
-          attempts: item.attempts,
-          device_id: deviceId,
-        })),
-      }),
-    });
+    const { deviceId, headers: baseHeaders } = await buildHeaders(getToken);
 
-    if (!res.ok) return;
+    // Each item is replayed only under its own account's token. Owner of an
+    // owner-less (legacy) item is the queue's recorded account when there is
+    // one; with none it has no owner and stays queued, untouched and unsent.
+    // A mismatch or a failed check never drops anything: the item waits until
+    // its account is signed in again.
+    const account = await recordedQueueAccount();
+    const ownerOf = (item: SyncQueueItem) => item.ownerUserId || account || null;
+    const owners = [...new Set(queue.map(ownerOf).filter((o): o is string => !!o))];
 
-    const payload = unwrapData(await parseJsonResponse(res));
-    const results = Array.isArray(payload?.results)
-      ? payload.results
-      : Array.isArray(payload)
-        ? payload
-        : [];
+    const updates = new Map<string, SyncQueueItem>(); // retried items, by id
+    const consumed = new Set<string>();
 
-    if (!results.length) return;
-
-    const byId = new Map(results.map((result: any) => [String(result.id), result]));
-    const remaining: SyncQueueItem[] = [];
-
-    for (const item of queue) {
-      const result: any = byId.get(item.id);
-      if (!result) {
-        remaining.push(item);
+    for (const owner of owners) {
+      let checked: Record<string, string> | undefined;
+      try {
+        checked = await checkedWriteHeaders(owner);
+      } catch (error) {
+        if (error instanceof SessionChangedError) continue;
         continue;
       }
+      if (!checked) continue; // no session to check against
+      const headers = { ...baseHeaders, ...checked };
+      const group = queue.filter((item) => ownerOf(item) === owner);
 
-      if (result.status === 'conflict' || result.status === 'retry') {
-        remaining.push({
-          ...item,
-          attempts: item.attempts + 1,
-        });
+      const res = await fetch(`${apiBase}/api/sync/drain`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          device_id: deviceId,
+          client_time: new Date().toISOString(),
+          items: group.map(item => ({
+            id: item.id,
+            priority: item.priority,
+            endpoint: item.endpoint,
+            method: item.method,
+            body: item.body,
+            created_at: item.createdAt,
+            attempts: item.attempts,
+            device_id: deviceId,
+          })),
+        }),
+      });
+
+      if (!res.ok) continue;
+
+      const payload = unwrapData(await parseJsonResponse(res));
+      const results = Array.isArray(payload?.results)
+        ? payload.results
+        : Array.isArray(payload)
+          ? payload
+          : [];
+
+      if (!results.length) continue;
+
+      const byId = new Map(results.map((result: any) => [String(result.id), result]));
+      for (const item of group) {
+        const result: any = byId.get(item.id);
+        if (!result) continue;
+        if (result.status === 'conflict' || result.status === 'retry') {
+          updates.set(item.id, { ...item, attempts: item.attempts + 1 });
+        } else {
+          consumed.add(item.id);
+        }
       }
     }
 
-    await setSyncQueue(remaining);
+    if (!consumed.size && !updates.size) return;
+    // Re-read: writes queued while the request was in flight must survive.
+    const current = await getSyncQueue();
+    await setSyncQueue(
+      current
+        .filter(item => !consumed.has(item.id))
+        .map(item => updates.get(item.id) ?? item),
+    );
   } finally {
     syncing = false;
   }

@@ -68,11 +68,11 @@ export default function NotificationSettingsScreen() {
           streak: user.streak ?? 0,
           hourLocal,
         });
-        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal');
+        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal', user.id);
       }
     }
 
-    await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal');
+    await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal', user?.id);
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
