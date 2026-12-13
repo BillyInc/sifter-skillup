@@ -452,10 +452,11 @@ export const provisioningData = {
   },
 
   /** Delete explicitly selected school-created shells as one preflighted batch. */
-  async deleteStudents(userIds: string[]): Promise<number> {
+  async deleteStudents(userIds: string[], headers?: Record<string, string>): Promise<number> {
     const w = await request<{ deleted: number }>(`/api/provisioning/students`, {
       method: "DELETE",
       body: JSON.stringify({ student_ids: userIds }),
+      ...(headers ? { headers } : {}),
     });
     return Number(w?.deleted ?? 0);
   },
