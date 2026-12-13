@@ -826,9 +826,9 @@ def test_database_jobs_are_gated(wf, job, mode):
     assert j["permissions"] == {"contents": "read"}
     assert j["concurrency"] == {"group": "migrations-db", "cancel-in-progress": False}
     if job == "db-baseline":
-        assert j["needs"] == ["migrations", "baseline-validate"]
+        assert j["needs"] == ["migrations", "leave-one-out", "baseline-validate"]
     else:
-        assert j["needs"] == "migrations"
+        assert j["needs"] == ["migrations", "leave-one-out"]
 
 
 def test_baseline_and_preflight_share_the_apply_concurrency_group(wf):
@@ -907,7 +907,8 @@ def test_baseline_validation_is_its_own_job_before_the_approval_gate(wf):
         "environment" not in job
     )  # no reviewer is asked, no environment secret is reachable
     assert "inputs.mode == 'baseline'" in job["if"]
-    assert job["needs"] == "migrations" and job["permissions"] == {"contents": "read"}
+    assert job["needs"] == ["migrations", "leave-one-out"]
+    assert job["permissions"] == {"contents": "read"}
     blob = json.dumps(job)
     assert "secrets." not in blob and "MIGRATE_DATABASE_URL" not in blob
     assert "python -m backend.migrate" not in blob and "pip install" not in blob
