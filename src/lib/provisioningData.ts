@@ -452,13 +452,14 @@ export const provisioningData = {
   },
 
   /** Delete explicitly selected school-created shells as one preflighted batch. */
-  async deleteStudents(userIds: string[], headers?: Record<string, string>): Promise<number> {
+  async deleteStudents(userIds: string[], headers?: Record<string, string>): Promise<number | null> {
     const w = await request<{ deleted: number }>(`/api/provisioning/students`, {
       method: "DELETE",
       body: JSON.stringify({ student_ids: userIds }),
       ...(headers ? { headers } : {}),
     });
-    return Number(w?.deleted ?? 0);
+    // null when the server omits the count: the outcome is then unknown, not zero.
+    return typeof w?.deleted === "number" ? w.deleted : null;
   },
 
   /** Save the direction selected during an administrator-led guidance session. */

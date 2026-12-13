@@ -2,6 +2,8 @@ import type { RosterStudent } from "../types/institution";
 import {
   REMOVAL_BATCH_LIMIT,
   describeBatchRemovalError,
+  describeRemovalResult,
+  displayOrder,
   groupByStage,
   isRemovableRow,
   selectionInView,
@@ -109,6 +111,59 @@ describe("removal batch cap", () => {
   it("withoutIds keeps the not-yet-removed ids; selectionPresentIn drops ghosts", () => {
     expect(withoutIds(["a", "b", "c"], ["a", "c"])).toEqual(["b"]);
     expect(selectionPresentIn(["a", "x", "b"], [row("a"), row("b")])).toEqual(["a", "b"]);
+  });
+});
+
+describe("displayOrder and the cap follow the displayed order", () => {
+  // Roster order alternates SS3 / SS2; the workspace lists SS2 first.
+  const alt = Array.from({ length: 60 }, (_, i) => row(`m${String(i).padStart(2, "0")}`, { studentClass: i % 2 === 0 ? "SS3" : "SS2" }));
+  it("lists groups in group order, each student once", () => {
+    const shown = displayOrder([...alt, alt[0], alt[1]], stageOf);
+    expect(shown).toHaveLength(60);
+    expect(shown.slice(0, 3).map((r) => r.userId)).toEqual(["m01", "m03", "m05"]);
+    expect(shown[30].userId).toBe("m00");
+  });
+  it("keeps roster order when there is a single group", () => {
+    expect(displayOrder([row("b"), row("a")], stageOf).map((r) => r.userId)).toEqual(["b", "a"]);
+  });
+  it("the first 50 removable are the first 50 DISPLAYED, not the first 50 in roster order", () => {
+    const shown = displayOrder(alt, stageOf);
+    const s = summariseSelection(shown, alt.map((r) => r.userId));
+    expect(s.batchIds).toEqual(shown.slice(0, 50).map((r) => r.userId));
+    expect(s.batchIds[0]).toBe("m01");
+    expect(s.deferred).toBe(10);
+  });
+  it.each([
+    [0, 0, 0],
+    [1, 1, 0],
+    [50, 50, 0],
+    [51, 50, 1],
+  ])("%i removable rows across two groups -> batch %i, deferred %i", (n, batch, deferred) => {
+    const rows = Array.from({ length: n }, (_, i) => row(`r${String(i).padStart(3, "0")}`, { studentClass: i % 2 ? "SS2" : "SS3" }));
+    const shown = displayOrder(rows, stageOf);
+    const s = summariseSelection(shown, rows.map((r) => r.userId));
+    expect(s.batchIds).toHaveLength(batch);
+    expect(s.deferred).toBe(deferred);
+  });
+  it("duplicate rows count once", () => {
+    const shown = displayOrder([row("a"), row("a"), row("b")], stageOf);
+    expect(summariseSelection(shown, ["a", "b"]).removable).toBe(2);
+    expect(viewCounts(shown).total).toBe(2);
+  });
+});
+
+describe("describeRemovalResult", () => {
+  it("reports a normal count", () => {
+    expect(describeRemovalResult(2, 2)).toEqual({ message: "Removed 2 student accounts.", refresh: true });
+    expect(describeRemovalResult(1, 1).message).toBe("Removed 1 student account.");
+  });
+  it("never says Removed 0 when the count is missing", () => {
+    const o = describeRemovalResult(null, 3);
+    expect(o.message).not.toMatch(/Removed 0/);
+    expect(o.message).toMatch(/cannot confirm/i);
+  });
+  it("flags a count that differs from the request", () => {
+    expect(describeRemovalResult(1, 3).message).toMatch(/1 student account removed of 3 requested/);
   });
 });
 

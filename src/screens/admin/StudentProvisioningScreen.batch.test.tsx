@@ -359,3 +359,50 @@ describe("batch workspace: notice and selection hygiene", () => {
     await waitFor(() => expect(countText()).toBe("1 of 5 students selected"));
   });
 });
+
+describe("batch workspace: displayed order, load failures, unknown results", () => {
+  it("with several stage groups the cap takes the first 50 in the DISPLAYED order", async () => {
+    // Roster order alternates SS3 / SS2; the workspace shows SS2 first.
+    const alt = Array.from({ length: 60 }, (_, i) => student(`m${String(i).padStart(2, "0")}`, { studentClass: i % 2 === 0 ? "SS3" : "SS2" }));
+    mockGetRoster.mockReset().mockResolvedValue({ students: alt, totalAffiliated: 60, aggregateOnly: 0, sharedWithYou: 60 });
+    mockDeleteStudents.mockResolvedValue(50);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student m00")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("roster-select-all"));
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(mockDeleteStudents).toHaveBeenCalledTimes(1));
+    const sent = mockDeleteStudents.mock.calls[0][0] as string[];
+    expect(sent).toHaveLength(50);
+    expect(sent.slice(0, 3)).toEqual(["m01", "m03", "m05"]);
+    // all 30 SS2 rows (shown first) and the first 20 SS3 rows
+    expect(sent.filter((id) => Number(id.slice(1)) % 2 === 1)).toHaveLength(30);
+    expect(sent[30]).toBe("m00");
+    expect(sent[49]).toBe("m38");
+  });
+
+  it("the removal notice survives a failed refresh, with a way to try again", async () => {
+    mockDeleteStudents.mockRejectedValue(new Error("network"));
+    mockGetRoster.mockReset().mockResolvedValueOnce(roster).mockRejectedValueOnce(new Error("refresh failed")).mockResolvedValue(roster);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Student a")).toBeTruthy());
+    pick("a");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(screen.getByText("refresh failed")).toBeTruthy());
+    expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/cannot confirm/i);
+    fireEvent.press(screen.getByLabelText("Try again"));
+    await waitFor(() => expect(screen.getByText("Student a")).toBeTruthy());
+  });
+
+  it("a missing count is an unknown outcome, not 'Removed 0', and keeps the selection until the reload says otherwise", async () => {
+    mockDeleteStudents.mockResolvedValue(null);
+    await loaded();
+    pick("a");
+    fireEvent.press(screen.getByTestId("roster-bulk-remove"));
+    fireEvent.press(screen.getByTestId("roster-remove-confirm"));
+    await waitFor(() => expect(screen.getByTestId("roster-removal-notice")).toBeTruthy());
+    expect(txt(screen.getByTestId("roster-removal-notice"))).toMatch(/did not say how many/);
+    expect(screen.queryByText(/Removed 0/)).toBeNull();
+  });
+});

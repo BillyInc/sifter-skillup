@@ -107,6 +107,25 @@ export function groupByStage(students: readonly RosterStudent[], stageOf: StageO
  */
 export const REMOVAL_BATCH_LIMIT = 50;
 
+/**
+ * The rows in the exact order the workspace shows them, each student once (by
+ * user id). With more than one stage group the groups are listed in group order
+ * (see groupByStage); with one, the roster order. The workspace renders this
+ * list and the removal cap counts along it, so "the first 50, in the order
+ * shown" is literally true.
+ */
+export function displayOrder(students: readonly RosterStudent[], stageOf: StageOf): RosterStudent[] {
+  const seen = new Set<string>();
+  const unique: RosterStudent[] = [];
+  for (const student of students) {
+    if (seen.has(student.userId)) continue;
+    seen.add(student.userId);
+    unique.push(student);
+  }
+  const groups = groupByStage(unique, stageOf);
+  return groups.length > 1 ? groups.flatMap((g) => g.students) : unique;
+}
+
 export interface SelectionSummary {
   /** Selected rows in view. */
   selected: number;
@@ -170,12 +189,34 @@ export function viewCounts(shown: readonly RosterStudent[]): ViewCounts {
 export const ROSTER_VIEW_DEFINITION: MetricDefinitionText = {
   title: "Students in this view",
   counts:
-    "The students the roster lets you see individually (accounts you created that are not yet claimed, and students who chose to share their progress), after the filters you have chosen. Claimed or self-signed counts every visible student whose account is not a school-managed, unclaimed one: accounts a student has claimed, and students who signed up themselves and share with you.",
+    "The students the roster lets you see individually, after the filters you have chosen: accounts you created that are not yet claimed, plus claimed or self-signed students who chose to share their progress with you. Claimed or self-signed counts the second group: every visible student whose account is not a school-managed, unclaimed one.",
   notes:
     "This is not your whole cohort: students who signed up with your school code and have not shared are counted only in the totals above. Guidance saved means a direction has been saved for the student; it does not say how far the student got.",
 };
 
 /** What a failed batch removal means for the admin. Never echoes server text. */
+/**
+ * What a completed request means. A server that omits the count (null) leaves
+ * the outcome unknown, so it is never reported as "Removed 0".
+ */
+export function describeRemovalResult(deleted: number | null, requested: number): { message: string; refresh: boolean } {
+  if (deleted === null || !Number.isFinite(deleted)) {
+    return {
+      message:
+        "The server did not say how many accounts were removed, so we cannot confirm the outcome. The list has been refreshed; check it before trying again.",
+      refresh: true,
+    };
+  }
+  const noun = `student account${deleted === 1 ? "" : "s"}`;
+  return {
+    message:
+      deleted === requested
+        ? `Removed ${deleted} ${noun}.`
+        : `The server reported ${deleted} ${noun} removed of ${requested} requested. The list has been refreshed; check it.`,
+    refresh: true,
+  };
+}
+
 export function describeBatchRemovalError(error: unknown): { message: string; refresh: boolean } {
   const status = (error as { status?: number } | null)?.status;
   if (status === 404) {

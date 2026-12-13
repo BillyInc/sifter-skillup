@@ -55,7 +55,7 @@ import { RosterBatchWorkspace } from "@/components/admin/RosterBatchWorkspace";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { SessionChangedError, checkedWriteHeaders, FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
 import { isSessionChangedMessage } from "@/lib/sessionChangedNotice";
-import { describeBatchRemovalError, selectionInView, selectionPresentIn, summariseSelection, withoutIds } from "@/lib/rosterSelection";
+import { describeBatchRemovalError, describeRemovalResult, displayOrder, selectionInView, selectionPresentIn, summariseSelection, withoutIds } from "@/lib/rosterSelection";
 import {
   EMPTY_ROSTER_FILTERS,
   applyRosterFilters,
@@ -251,8 +251,8 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const removeTriggerRef = useRef<View>(null);
   const cancelRef = useRef<View>(null);
   const noticeRef = useRef<View>(null);
-  const focusSoon = (ref: React.RefObject<View | null>) => {
-    if (Platform.OS === "web") setTimeout(() => (ref.current as unknown as { focus?: () => void } | null)?.focus?.(), 50);
+  const focusSoon = (ref: React.RefObject<View | null>, delayMs = 50) => {
+    if (Platform.OS === "web") setTimeout(() => (ref.current as unknown as { focus?: () => void } | null)?.focus?.(), delayMs);
   };
   const [consentRequestBusy, setConsentRequestBusy] = useState(false);
   const [consentRequestMessage, setConsentRequestMessage] = useState<string | null>(null);
@@ -292,7 +292,9 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   }, [deleteConfirmOpen]);
 
   useEffect(() => {
-    if (removalNotice && !loading) focusSoon(noticeRef);
+    // After the dialog's fade-out: the modal's focus trap hands focus back to the
+    // trigger about 250ms after it closes and would otherwise take it from here.
+    if (removalNotice && !loading) focusSoon(noticeRef, 400);
   }, [removalNotice, loading]);
 
   const closeDialog = () => {
@@ -343,9 +345,9 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       const deleted = await provisioningData.deleteStudents(ids, headers);
       // Only the removed ids leave the selection; accounts deferred by the batch
       // cap stay selected for the next run.
-      setSelectedIds((current) => withoutIds(current, ids));
+      if (deleted === ids.length) setSelectedIds((current) => withoutIds(current, ids));
       setDeleteConfirmOpen(false);
-      setRemovalNotice(`Removed ${deleted} student account${deleted === 1 ? "" : "s"}.`);
+      setRemovalNotice(describeRemovalResult(deleted, ids.length).message);
       load();
     } catch (e) {
       setDeleteConfirmOpen(false);
@@ -380,6 +382,37 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
     }
   };
 
+  const noticeNode = (removalNotice ? (
+        <View
+          ref={noticeRef}
+          style={styles.noticeRow}
+          {...(Platform.OS === "web" ? ({ tabIndex: -1 } as object) : null)}
+        >
+          <View style={{ flex: 1, minWidth: 200 }}>
+            {isSessionChangedMessage(removalNotice) ? (
+              <SessionChangedAlert message={removalNotice} />
+            ) : (
+              <Text
+                testID="roster-removal-notice"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[styles.privacyNote, { color: colors.text }]}
+              >
+                {removalNotice}
+              </Text>
+            )}
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss message"
+            onPress={() => setRemovalNotice(null)}
+            style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44 }]}
+          >
+            <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -390,7 +423,17 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   if (error) {
     return (
       <View style={styles.center}>
+        {/* The outcome of a removal must survive a failed refresh. */}
+        {noticeNode}
         <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{error}</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+          onPress={load}
+          style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44, marginTop: Spacing.sm }]}
+        >
+          <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Try again</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -409,8 +452,13 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const shownStudents = applyRosterFilters(summary.students, activeFilters, stageText);
   // The selection is whatever is still on screen: a filter change or a reload
   // silently drops rows that are no longer visible.
-  const viewSelected = selectionInView(selectedIds, shownStudents);
-  const selection = summariseSelection(shownStudents, viewSelected);
+  // One display-ordered, de-duplicated list drives both what is rendered and
+  // which accounts a capped removal takes first.
+  const displayedStudents = displayOrder(shownStudents, stageText);
+  // Filter changes and reloads prune selectedIds (changeFilters, the roster
+  // effect), so it only ever holds ids that are on screen.
+  const viewSelected = selectedIds;
+  const selection = summariseSelection(displayedStudents, viewSelected);
   const changeFilters = (next: RosterFilters) => {
     setRosterFilters(next);
     rememberRosterFilters(next);
@@ -469,36 +517,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>{consentRequestMessage}</Text>
       ) : null}
 
-      {removalNotice ? (
-        <View
-          ref={noticeRef}
-          style={styles.noticeRow}
-          {...(Platform.OS === "web" ? ({ tabIndex: -1 } as object) : null)}
-        >
-          <View style={{ flex: 1, minWidth: 200 }}>
-            {isSessionChangedMessage(removalNotice) ? (
-              <SessionChangedAlert message={removalNotice} />
-            ) : (
-              <Text
-                testID="roster-removal-notice"
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                style={[styles.privacyNote, { color: colors.text }]}
-              >
-                {removalNotice}
-              </Text>
-            )}
-          </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss message"
-            onPress={() => setRemovalNotice(null)}
-            style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44 }]}
-          >
-            <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Dismiss</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
+      {noticeNode}
       {deletableStudents.length ? (
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
           Select students to act on several at once. A wrong, school-created account can be removed only before the
@@ -562,7 +581,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
           ) : null}
           {shownStudents.length ? (
             <RosterBatchWorkspace
-              students={shownStudents}
+              students={displayedStudents}
               selected={viewSelected}
               onSelectedChange={changeSelection}
               stageText={stageText}
