@@ -141,6 +141,9 @@ class Cluster:
     def _run(self, argv: list[str], **kw) -> subprocess.CompletedProcess:
         if self.root:
             argv = ["runuser", "-u", "postgres", "--", *argv]
+        # One environment for the server and every client: an inherited PGPORT/PGHOST must not
+        # move pg_ctl while psql (which has no explicit port) keeps looking at 5432.
+        kw.setdefault("env", _libpq_free_env())
         return subprocess.run(argv, capture_output=True, text=True, **kw)
 
     def start(self) -> None:

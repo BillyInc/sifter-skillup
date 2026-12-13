@@ -296,6 +296,44 @@ def test_a_rename_does_not_count_as_a_re_create_of_a_dropped_name():
     assert pf.count_data_statements(sql) == 2  # the drop and the rename
 
 
+def test_a_rename_destination_does_not_revive_the_children_of_a_dropped_table(tmp_path):
+    files = {
+        "a.sql": "CREATE TABLE skillup_dev.u (x int);\n",
+        "b.sql": "DROP TABLE skillup_dev.u;\nALTER TABLE skillup_dev.t RENAME TO u;\n",
+    }
+    make_root(tmp_path, files)
+    manifest = manifest_of(entry("a"), entry("b", requires=["a"]))
+    a = next(r for r in pf.analyse_manifest(manifest, tmp_path) if r.id == "a")
+    # the later DROP superseded A's table and column; the rename destination must not undo that
+    assert a.effects == [] and a.superseded >= 2
+
+
+def test_a_corrupt_gzip_entry_is_unparsed_and_unchecksummed_not_a_crash(tmp_path):
+    body = bytearray(gzip.compress(b"CREATE TABLE skillup_dev.z (x int);\n" * 2000))
+    body[20:60] = b"\xff" * 40  # valid header, invalid deflate block -> zlib.error
+    (tmp_path / "migration_z.sql.gz").write_bytes(bytes(body))
+    manifest = mf.parse_manifest(
+        {"entry": [{"id": "migration_z", "kind": "schema", "path": "migration_z.sql.gz"}]}
+    )
+    (result,) = pf.analyse_manifest(manifest, tmp_path)
+    assert result.unparsed and "unreadable" in result.note
+    assert pf.entry_checksums(manifest, tmp_path) == {"migration_z": None}
+
+
+def test_the_real_postgres_cluster_gives_pg_ctl_and_psql_the_same_environment(monkeypatch):
+    from tests import test_migrate_preflight_realpg as real
+
+    monkeypatch.setenv("PGPORT", "55439")
+    seen = {}
+
+    def fake_run(argv, **kw):
+        seen.update(kw)
+
+    monkeypatch.setattr(real.subprocess, "run", fake_run)
+    real.Cluster._run(type("C", (), {"root": False})(), ["pg_ctl"])
+    assert not any(k.startswith("PG") for k in seen["env"])
+
+
 def test_a_64_character_column_name_still_matches_its_check_clause():
     long = "c" * 70
     ops = pf.extract_ops(f"CREATE TABLE s.t ({long} int CHECK ({long} > 0));")

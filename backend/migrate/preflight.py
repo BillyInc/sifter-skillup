@@ -75,6 +75,7 @@ import functools
 import hashlib
 import json
 import re
+import zlib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Mapping, Protocol, Sequence
@@ -943,7 +944,7 @@ def analyse_manifest(
         if path is not None:
             try:
                 raw = sqlio.read_capped(path, max_bytes)
-            except (OSError, EOFError):  # EOFError: truncated .gz
+            except (OSError, EOFError, zlib.error):  # EOFError: truncated, zlib.error: corrupt .gz
                 raw = None
                 result.note = "file unreadable: not parsed"
             if raw is None:
@@ -976,7 +977,9 @@ def analyse_manifest(
     for result, ops in per_entry:
         for op in ops:
             key = _norm_key(op.effect)
-            if result.id in ordered_ids:  # the order of unordered files is unknown
+            # the order of unordered files is unknown; a rename destination is a creator
+            # record only: it must not overwrite a DROP that superseded the old object
+            if result.id in ordered_ids and not (op.rename and op.action == "create"):
                 last_action[key] = op.action
             if op.action == "create":
                 creators.setdefault(key, set()).add(result.id)
@@ -1341,6 +1344,7 @@ def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
         except (
             OSError,
             EOFError,
+            zlib.error,
         ):  # FileNotFoundError/AmbiguousSourceError are OSErrors
             out.setdefault(entry.id, None)
     return out
