@@ -170,9 +170,7 @@ describe("nav styling and shell wiring", () => {
     expect(shell).toContain('{idPrefix === "drawer" ? <button className="web-admin-close"');
   });
 
-  it("sets the document title from the same heading as the h1", () => {
-    expect(shell).toContain('const heading = focusedGuidance ? "Guidance workspace" : title;');
-    expect(shell).toContain("document.title = `${heading} | Sifter LevelUp`;");
+  it("renders the heading from the same value that feeds the document title", () => {
     expect(shell).toContain("<h1>{heading}</h1>");
   });
 

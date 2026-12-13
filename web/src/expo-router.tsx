@@ -78,11 +78,12 @@ export function usePathname() {
  * `__proto__` would set the prototype instead of creating a parameter.
  */
 export function firstValueParams(search: string): Record<string, string> {
-  const params: Record<string, string> = {};
+  // A null-prototype object: no inherited name (`constructor`, `toString`,
+  // `hasOwnProperty`, `__proto__`) can be shadowed by, or collide with, a query
+  // key, and assigning `__proto__` creates an ordinary own property.
+  const params: Record<string, string> = Object.create(null);
   new URLSearchParams(search).forEach((value, key) => {
-    if (!Object.prototype.hasOwnProperty.call(params, key)) {
-      Object.defineProperty(params, key, { value, writable: true, enumerable: true, configurable: true });
-    }
+    if (!Object.prototype.hasOwnProperty.call(params, key)) params[key] = value;
   });
   return params;
 }

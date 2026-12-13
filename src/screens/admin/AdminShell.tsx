@@ -37,6 +37,7 @@ import {
   Shadow,
 } from "@/theme";
 import {
+  ADMIN_NAV_LABELS,
   activeAdminNavKey,
   adminNav,
   getAdminNavGroups,
@@ -66,19 +67,22 @@ const WIDE_BREAKPOINT = 900;
  * viewport counts as narrow, which is the previous behaviour.
  */
 const NARROW_QUERY = "(max-width: 900px)";
-function useNarrowViewport(): boolean {
-  const read = () =>
-    typeof window === "undefined" || typeof window.matchMedia !== "function"
-      ? true
-      : window.matchMedia(NARROW_QUERY).matches;
-  const [narrow, setNarrow] = useState(read);
+export function useNarrowViewport(): boolean {
+  const supported = () => typeof window !== "undefined" && typeof window.matchMedia === "function";
+  const [narrow, setNarrow] = useState(() => (supported() ? window.matchMedia(NARROW_QUERY).matches : true));
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    if (!supported()) return undefined;
     const query = window.matchMedia(NARROW_QUERY);
     const update = () => setNarrow(query.matches);
     update();
-    query.addEventListener?.("change", update);
-    return () => query.removeEventListener?.("change", update);
+    // Safari before 14 and some embedded webviews only have the legacy
+    // addListener/removeListener pair.
+    if (typeof query.addEventListener === "function") {
+      query.addEventListener("change", update);
+      return () => query.removeEventListener("change", update);
+    }
+    query.addListener?.(update);
+    return () => query.removeListener?.(update);
   }, []);
   return narrow;
 }
@@ -423,7 +427,7 @@ export function AdminShell({
   );
 }
 
-function WebAdminShell({
+export function WebAdminShell({
   title,
   eyebrow,
   actions,
@@ -483,16 +487,45 @@ function WebAdminShell({
   useEffect(() => {
     if (drawerOpen && !narrow) onDrawerClose();
   }, [drawerOpen, narrow, onDrawerClose]);
+  // When the drawer unmounts because the viewport widened, the control that
+  // opened it (the menu button) is hidden and cannot take focus back, so focus
+  // would be lost to <body>. Land on the main content region instead.
+  const drawerWasActive = useRef(false);
+  useEffect(() => {
+    if (drawerWasActive.current && !drawerActive && !narrow) {
+      document.getElementById("main-content")?.focus();
+    }
+    drawerWasActive.current = drawerActive;
+  }, [drawerActive, narrow]);
   // The page's heading is the document title, so a tab, history entry or screen
-  // reader announcement names the page the same way the nav row and h1 do.
+  // reader announcement names the page the same way the nav row and h1 do. A
+  // page that renders its own h1 inside the content region makes the title more
+  // specific, but only for the Knowledge library, whose child pages (domain,
+  // programme, role) share one shell and would otherwise all carry the same
+  // title. Every other page keeps its nav label as the title.
   const heading = focusedGuidance ? "Guidance workspace" : title;
+  const [childHeading, setChildHeading] = useState<string | null>(null);
+  useEffect(() => {
+    const main = document.getElementById("main-content");
+    if (!main || focusedGuidance || heading !== ADMIN_NAV_LABELS.knowledgeLibrary) {
+      setChildHeading(null);
+      return undefined;
+    }
+    const read = () => setChildHeading(main.querySelector("h1")?.textContent?.trim() || null);
+    read();
+    if (typeof MutationObserver !== "function") return undefined;
+    const observer = new MutationObserver(read);
+    observer.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [focusedGuidance, heading]);
+  const documentTitle = childHeading && childHeading !== heading ? `${childHeading} | ${heading}` : heading;
   useEffect(() => {
     const previous = document.title;
-    document.title = `${heading} | Sifter LevelUp`;
+    document.title = `${documentTitle} | Sifter LevelUp`;
     return () => {
       document.title = previous;
     };
-  }, [heading]);
+  }, [documentTitle]);
   // Escape closes the mobile drawer, Tab stays inside it, and focus returns to
   // the menu button that opened it.
   useEscapeToClose(drawerActive, onDrawerClose, () => drawerRef.current);

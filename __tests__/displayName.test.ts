@@ -92,11 +92,19 @@ describe('sanitizeNameToShow keeps Unicode letters and combining tone marks', ()
     const name = 'Ànùlì'.normalize('NFD');
     expect(getGreetingName({ display_name: name })).toBe(name);
   });
-  it('is a letters-plus-marks name by Unicode class, so a \\p{L}\\p{M} rule would accept it too', () => {
+  it('passes the validator for every name, in both forms, including at the server length limit', () => {
     for (const name of names) {
       for (const form of ['NFC', 'NFD'] as const) {
-        expect(name.normalize(form)).toMatch(/^[\p{L}\p{M} ]+$/u);
+        const input = name.normalize(form);
+        const result = sanitizeNameToShow(input, Math.max(DISPLAY_NAME_MAX, input.length));
+        expect(result.ok).toBe(true);
       }
     }
+  });
+  it('does not strip or reorder combining marks, so the stored value is code-unit identical', () => {
+    const input = 'A\u0300nu\u0300li\u0300';
+    const result = sanitizeNameToShow(input);
+    expect(result).toEqual({ ok: true, value: input });
+    expect((result as { value: string }).value.length).toBe(input.length);
   });
 });

@@ -127,8 +127,12 @@ export function SchoolGuidanceDashboardScreen() {
 
   const providerOnly = Boolean(profile?.providerSessionOnly);
   const learnerNoun = providerOnly ? "Sessions" : "Students";
-  // The heading is the Home nav label so the row and the page agree; the cohort
-  // content below (who your students are, in aggregate) says what the page is.
+  // NOT "General dashboard". An advisory organisation's home is Explore (see
+  // adminHomeForProfile) — this is one view among several, and calling it a
+  // general dashboard is what made it read as a second, worse copy of the
+  // catalogue. It is the cohort: who your students are, in aggregate.
+  // The heading is the Home nav label (the row that opens this page), so the
+  // row and the page cannot disagree; the content below says what the page is.
   const title = ADMIN_NAV_LABELS.home;
   const orgName =
     (summary.status === "real" ? summary.data?.institutionName : null) ||
