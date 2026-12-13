@@ -203,13 +203,36 @@ export interface WriteOp {
   body?: unknown;
   createdAt: number;
   /**
-   * Only for consent-gated learning-interest events: the user who made the
-   * selection. Replay is checked against it (see flushQueue).
+   * The account that made the write. queueWrite stamps it (the caller's
+   * explicit id, else the career-cache identity at queue time) and flushQueue
+   * replays the item only under that account's own token. Items queued before
+   * this field existed have none (see LEGACY_KEEP_PREFIXES).
    */
   ownerUserId?: string;
 }
 
-const LEARNING_INTEREST_QUEUE_ENDPOINT = "/api/analytics/learning-interest/event";
+/**
+ * Owner-less (legacy) items. The queue is stored per account, so an item found
+ * in this account's queue was queued while this account was the career-cache
+ * identity; that identity is the only owner we can recover for it.
+ *   - Endpoints below hold data the user would lose (saved items, notes, the
+ *     guidance path, grades): they are never dropped for lack of an owner. They
+ *     are replayed only while the stored token's subject IS that identity, and
+ *     otherwise stay queued untouched until the right account is signed in.
+ *   - Every other legacy item (analytics events and anything unrecognised) is
+ *     dropped: with no owner it must not be sent under whatever token is stored.
+ */
+const LEGACY_KEEP_PREFIXES = [
+  "/api/career/saved",
+  "/api/career/notes",
+  "/api/student/guidance-path",
+  "/api/student/subject-grades",
+];
+
+function isLegacyKeepEndpoint(endpoint: string): boolean {
+  const path = endpoint.split("?")[0];
+  return LEGACY_KEEP_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
 
 export type QueuableOp = Omit<WriteOp, "id" | "createdAt">;
 
@@ -239,12 +262,17 @@ async function saveQueue(queue: WriteOp[]): Promise<boolean> {
   }
 }
 
-/** Enqueue an authenticated-account write to replay later. */
+/**
+ * Enqueue an authenticated-account write to replay later. The item is stamped
+ * with its owner: `op.ownerUserId` when the caller knows the acting user, else
+ * the account this queue belongs to.
+ */
 export async function queueWrite(op: QueuableOp): Promise<WriteOp> {
   return withQueueMutationLock(async () => {
-    if (!activeNamespace()) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
+    if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
     const entry: WriteOp = {
       ...op,
+      ownerUserId: op.ownerUserId || activeUserId,
       id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       createdAt: Date.now(),
     };
@@ -292,25 +320,26 @@ export async function flushQueue(): Promise<number> {
   try {
     for (let index = 0; index < queue.length; index += 1) {
       const op = queue[index];
-      // Learning-interest events are consent-gated analytics and must never
-      // attach to another account: replay only under the owner's own token.
-      // An item with no owner, or whose owner is no longer the stored session,
-      // is dropped rather than sent or kept.
+      // Replay only under the account that made the write, and with the exact
+      // token that was checked (not the one read before the loop).
+      //  - owner-tagged: a stored token for someone else means this tab is
+      //    stale. Send nothing and drop the item (privacy-safe, no retry).
+      //  - legacy, owner-less: see LEGACY_KEEP_PREFIXES.
+      //  - an unexpected failure of the check keeps the item for the next flush.
+      // None of these aborts the pass, and consumed ids never reorder the rest.
+      const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? activeUserId : null);
+      if (!owner) {
+        consumedIds.add(op.id);
+        continue;
+      }
       let opHeaders = headers;
-      if (op.endpoint === LEARNING_INTEREST_QUEUE_ENDPOINT) {
-        try {
-          const checked = op.ownerUserId ? await checkedWriteHeaders(op.ownerUserId) : undefined;
-          if (!checked) {
-            consumedIds.add(op.id);
-            continue;
-          }
-          opHeaders = { ...headers, ...checked };
-        } catch (error) {
-          // A stale session drops the event; any other failure of the check
-          // keeps it queued for the next flush. Neither may abort the pass.
-          if (error instanceof SessionChangedError) consumedIds.add(op.id);
-          continue;
-        }
+      try {
+        const checked = await checkedWriteHeaders(owner);
+        if (!checked) continue; // no session to check against: keep, send nothing
+        opHeaders = { ...headers, ...checked };
+      } catch (error) {
+        if (error instanceof SessionChangedError && op.ownerUserId) consumedIds.add(op.id);
+        continue;
       }
       try {
         const res = await fetch(`${API_BASE}${op.endpoint}`, {
