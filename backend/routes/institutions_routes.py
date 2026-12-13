@@ -3942,7 +3942,7 @@ async def get_student_intelligence(
             chunk = student_ids[i:i + 500]
             rows = (
                 svc.table("users")
-                .select("id, provenance, chosen_direction, claim_state, last_login")
+                .select("id, provenance, chosen_direction, claim_state, last_login, is_deleted")
                 .in_("id", chunk)
                 .execute()
                 .data
@@ -3956,7 +3956,9 @@ async def get_student_intelligence(
                 else:
                     self_count += 1
                     joined_by[u.get("id")] = "self"
-                if u.get("claim_state") != "unclaimed" and _signed_in_since(
+                # Soft-deleted accounts are never "signed in"; totalAffiliated is
+                # the affiliation count and is unchanged, so the ratio stays a subset.
+                if u.get("is_deleted") is not True and u.get("claim_state") != "unclaimed" and _signed_in_since(
                     u.get("last_login"), active_cutoff
                 ):
                     active_in_window += 1

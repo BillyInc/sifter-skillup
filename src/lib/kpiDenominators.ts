@@ -36,6 +36,8 @@ export interface RatioOptions {
   noun: string;
   /** Shown when the denominator is zero, e.g. "No learners have opted in yet". */
   noDataText?: string;
+  /** e.g. "in the last 30 days". Placed inside the sentence for every kind that shows a number. */
+  windowPhrase?: string;
 }
 
 const count = (n: unknown): number | null =>
@@ -43,32 +45,46 @@ const count = (n: unknown): number | null =>
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+/**
+ * Whole-number percentage that never overstates: floor, "<1%" for a non-zero
+ * share under one percent, ">99%" for under-100 shares above 99, and "100%" only
+ * when the numerator equals the denominator.
+ */
+export function formatPercent(n: number, d: number): string {
+  if (n === d) return "100%";
+  const p = (n / d) * 100;
+  if (n > 0 && p < 1) return "<1%";
+  if (p > 99) return ">99%";
+  return `${Math.floor(p)}%`;
+}
+
 export function ratioDisplay(
   numerator: unknown,
   denominator: unknown,
-  { noun, noDataText = "No data yet" }: RatioOptions,
+  { noun, noDataText = "No data yet", windowPhrase }: RatioOptions,
 ): RatioDisplay {
+  const win = windowPhrase ? ` ${windowPhrase}` : "";
+  const paren = windowPhrase ? ` (${windowPhrase})` : "";
   const n = count(numerator);
   const d = count(denominator);
   if (n === null) {
     return { kind: "unavailable", value: "—", detail: "Not available right now" };
   }
   if (d === null) {
-    return { kind: "no_total", value: fmt(n), detail: `Total ${noun} not available` };
+    return { kind: "no_total", value: fmt(n), detail: `Total ${noun} not available${paren}` };
   }
   if (n > d) {
     return {
       kind: "exceeds",
       value: fmt(n),
-      detail: `More than the ${fmt(d)} ${noun} counted today. See the definition.`,
+      detail: `More than the ${fmt(d)} ${noun} counted today${paren}. See the definition.`,
     };
   }
   if (d === 0) {
     return { kind: "no_data", value: "—", detail: noDataText };
   }
   // d > 0 here, so the percentage is always finite.
-  const pct = Math.round((n / d) * 100);
-  return { kind: "ratio", value: fmt(n), detail: `of ${fmt(d)} ${noun} (${pct}%)` };
+  return { kind: "ratio", value: fmt(n), detail: `of ${fmt(d)} ${noun} (${formatPercent(n, d)})${win}` };
 }
 
 /** Plain count with an honest empty state (no ratio, e.g. a cohort size). */
@@ -114,7 +130,7 @@ export const LEARNER_INTEREST_DEFINITIONS = {
   selectedNow: {
     title: "Learners with choices selected now",
     counts:
-      "Opted-in learners who have at least one choice selected right now. It does not depend on the time window.",
+      "Opted-in learners who have at least one choice selected right now. It does not depend on the time window. The total it is compared with is today's count of currently affiliated, opted-in learners.",
     notes:
       "This is not completion, not a plan to enrol, and not a forecast. Selections made before a learner opted in are not recorded.",
   },
@@ -123,12 +139,12 @@ export const LEARNER_INTEREST_DEFINITIONS = {
     counts:
       "Opted-in learners who added at least one choice during the selected window, counted once each however many choices they added.",
     notes:
-      "This is not the same as who has a choice selected now: a choice added and later removed still counts here. A learner who has since opted out can still be included in this count, so it can occasionally be higher than the opted-in total.",
+      "This is not the same as who has a choice selected now: a choice added and later removed still counts here. The total it is compared with is today's count of currently affiliated, opted-in learners, while this number comes from recorded events, so it can be higher than that total (for example if a learner has since opted out or left the institution).",
   },
   removed: {
     title: "Learners who removed a choice",
     counts:
-      "Opted-in learners who removed at least one choice during the selected window, counted once each.",
+      "Opted-in learners who removed at least one choice during the selected window, counted once each. The total it is compared with is today's count of currently affiliated, opted-in learners, while this number comes from recorded events, so it can be higher than that total (for example if a learner has since opted out or left the institution).",
     notes:
       "This is not a measure of lost interest. Removing a choice may mean the learner swapped it for another.",
   },
@@ -146,7 +162,7 @@ export const STUDENT_KPI_DEFINITIONS = {
   signedIn: {
     title: "Signed in recently",
     counts:
-      "Affiliated students whose most recent sign-in was within the window shown. Accounts you created that have not been claimed are never counted.",
+      "Affiliated students whose most recent sign-in was within the window shown. Accounts you created that have not been claimed, and deleted accounts, are never counted. The student total it is compared with is the number of affiliations, so it can include deleted accounts.",
     notes:
       "This is not time spent or lessons completed. Only the latest sign-in is recorded, so a student who stays signed in on a device may not appear.",
   },
@@ -184,17 +200,14 @@ export function studentKpis(summary: StudentKpiInput): StudentKpis {
   const signedIn = ratioDisplay(summary.activeInWindow, summary.totalAffiliated, {
     noun: "students",
     noDataText: "No students have joined yet",
+    windowPhrase: windowDays !== null ? `in the last ${windowDays} days` : undefined,
   });
   return {
     claimed: ratioDisplay(summary.claimedCount, summary.provisionedByYou, {
       noun: "accounts you added",
       noDataText: "You have not added any accounts yet",
     }),
-    // The window is part of the claim being made, so it is spelled out whenever a number shows.
-    signedIn:
-      windowDays !== null && signedIn.kind !== "no_data" && signedIn.kind !== "unavailable"
-        ? { ...signedIn, detail: `${signedIn.detail} in the last ${windowDays} days` }
-        : signedIn,
+    signedIn,
     windowDays,
   };
 }

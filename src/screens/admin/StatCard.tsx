@@ -106,7 +106,6 @@ export function StatCard<T>({
               CompassFonts.bodySemibold,
               { color: isUp ? colors.success : colors.textRole.muted },
             ]}
-          numberOfLines={1}
         >
           {delta}
         </Text>

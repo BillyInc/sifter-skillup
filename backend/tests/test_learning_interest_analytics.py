@@ -287,10 +287,11 @@ def test_school_dashboard_affiliation_filter_cannot_widen_verified_school_scope(
         return {"scope": "school"}
 
     monkeypatch.setattr(analytics, "_aggregate", capture_aggregate)
+    monkeypatch.setattr(analytics, "_learner_denominators", lambda *_a: {})
     result = asyncio.run(analytics.school_learning_interest(
         days=30, affiliation_school_id=other_school, current_user={"id": "school-admin"},
     ))
-    assert result.data["scope"] == "school"
+    assert result.data == {"scope": "school"}
     assert captured["school_id"] == own_school
     assert captured["affiliation_school_id"] == str(other_school)
 
@@ -538,6 +539,11 @@ class _FakeQuery:
         self._filters.append(("in", column, list(values)))
         return self
 
+    def order(self, column, **_k):
+        self._ordered = column
+        self._rows = sorted(self._rows, key=lambda r: str(r.get(column)))
+        return self
+
     def range(self, start, end):
         self._range = (start, end)
         return self
@@ -703,3 +709,22 @@ def test_platform_endpoint_passes_only_the_affiliation_facet(monkeypatch):
 
 def test_with_denominators_keeps_non_dict_payload_unchanged():
     assert analytics._with_learner_denominators(None, "s", None) is None
+
+
+def test_denominator_reads_are_stably_ordered_before_ranging(monkeypatch):
+    orders = []
+
+    class Q(_FakeQuery):
+        def order(self, column, **_k):
+            orders.append(column)
+            return super().order(column, **_k)
+
+    class Svc(_FakeService):
+        def table(self, name):
+            rows = self.affiliations if name == "student_affiliations" else self.users
+            return Q(rows, self.log, name)
+
+    svc = Svc(_cohort("s", ["u1"]), [{"id": "u1", "settings": CURRENT_CONSENT}])
+    monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
+    assert analytics._learner_denominators("s", None)["affiliated_learners"] == 1
+    assert orders == ["student_id"]

@@ -32,6 +32,10 @@ describe("MetricDefinition (native)", () => {
     const trigger = screen.getByRole("button", { name: "What “Claimed accounts” means" });
     expect(trigger.props.accessibilityState).toEqual({ expanded: false });
     expect(screen.queryByText(/those the student has claimed/)).toBeNull();
+    // Not merely hidden: on native the panel is not rendered at all until opened.
+    expect(screen.queryByTestId(/^metric-definition-/, { includeHiddenElements: true })).toBeNull();
+    fireEvent.press(trigger);
+    expect(screen.getByTestId(/^metric-definition-/)).toBeTruthy();
   });
 
   it("opens on press, shows what is counted and what it is not, and closes on a second press", () => {
@@ -50,6 +54,10 @@ describe("MetricDefinition (native)", () => {
     const flat = Object.assign({}, ...[screen.getByRole("button", { name: /What .* means/ }).props.style].flat(3).filter(Boolean));
     expect(flat.minWidth).toBeGreaterThanOrEqual(44);
     expect(flat.minHeight).toBeGreaterThanOrEqual(44);
+    // In normal flow: a negative margin would let the target overlap its neighbours.
+    for (const key of ["margin", "marginTop", "marginBottom", "marginVertical", "marginLeft", "marginRight", "marginHorizontal"]) {
+      expect(flat[key] ?? 0).toBeGreaterThanOrEqual(0);
+    }
   });
 });
 

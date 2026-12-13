@@ -1,5 +1,6 @@
 import {
   countDisplay,
+  formatPercent,
   definitionText,
   LEARNER_INTEREST_DEFINITIONS,
   ratioDisplay,
@@ -16,6 +17,7 @@ describe("ratioDisplay", () => {
     expect(ratioDisplay(0, 12, opts).detail).toBe("of 12 opted-in learners (0%)");
     expect(ratioDisplay(12, 12, opts).detail).toBe("of 12 opted-in learners (100%)");
     expect(ratioDisplay(1, 3, opts).detail).toBe("of 3 opted-in learners (33%)");
+    expect(ratioDisplay(2, 3, opts).detail).toBe("of 3 opted-in learners (66%)"); // floor, not 67
   });
 
   it("shows exact small-cohort counts without suppression", () => {
@@ -56,6 +58,39 @@ describe("ratioDisplay", () => {
 
   it("formats large numbers with separators", () => {
     expect(ratioDisplay(1200, 15000, { noun: "students" }).detail).toBe("of 15,000 students (8%)");
+  });
+});
+
+describe("formatPercent never overstates", () => {
+  it("floors, with <1% and >99% bounds and 100% only when equal", () => {
+    expect(formatPercent(0, 10)).toBe("0%");
+    expect(formatPercent(1, 1000)).toBe("<1%");
+    expect(formatPercent(1, 101)).toBe("<1%");
+    expect(formatPercent(1, 100)).toBe("1%");
+    expect(formatPercent(99, 100)).toBe("99%");
+    expect(formatPercent(995, 1000)).toBe(">99%");
+    expect(formatPercent(999, 1000)).toBe(">99%");
+    expect(formatPercent(1000, 1000)).toBe("100%");
+    expect(formatPercent(2, 3)).toBe("66%");
+  });
+});
+
+describe("window phrase placement", () => {
+  const w = { noun: "students", windowPhrase: "in the last 30 days" };
+  it("sits at the end of a ratio and inside the other sentences", () => {
+    expect(ratioDisplay(5, 20, w).detail).toBe("of 20 students (25%) in the last 30 days");
+    expect(ratioDisplay(30, 20, w).detail).toBe("More than the 20 students counted today (in the last 30 days). See the definition.");
+    expect(ratioDisplay(4, null, w).detail).toBe("Total students not available (in the last 30 days)");
+  });
+  it("is absent for no data and unavailable", () => {
+    expect(ratioDisplay(0, 0, w).detail).toBe("No data yet");
+    expect(ratioDisplay(null, 5, w).detail).toBe("Not available right now");
+  });
+  it("studentKpis never appends the window after a finished sentence", () => {
+    const k = studentKpis({ totalAffiliated: 3, activeInWindow: 5, activeWindowDays: 30 });
+    expect(k.signedIn.detail).not.toMatch(/See the definition\. in/);
+    expect(k.signedIn.detail).toBe("More than the 3 students counted today (in the last 30 days). See the definition.");
+    expect(studentKpis({ activeInWindow: 2, activeWindowDays: 30 }).signedIn.detail).toBe("Total students not available (in the last 30 days)");
   });
 });
 

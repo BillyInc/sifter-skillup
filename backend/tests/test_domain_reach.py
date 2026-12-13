@@ -677,3 +677,26 @@ class TestStudentIntelligenceKpiDenominators:
         for leak in ("s1", "p1", "p3", "last_login", "lastLogin"):
             assert f'"{leak}"' not in r.text
         assert not ({"students", "roster", "userId", "lastLogin"} & set(r.json()["data"]))
+
+    def test_deleted_accounts_are_never_counted_as_signed_in(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        students = self._students()
+        students[0]["is_deleted"] = True  # s1 was the recent self sign-up
+        monkeypatch.setattr(ir, "_svc", lambda: self._svc(students), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        data = client.get("/api/institutions/me/student-intelligence", headers=auth_header).json()["data"]
+        assert data["activeInWindow"] == 1
+        assert data["activeInWindow"] <= data["totalAffiliated"]
+
+    def test_window_boundary_is_inclusive_at_the_cutoff(self):
+        from datetime import datetime, timedelta, timezone
+
+        import routes.institutions_routes as ir
+
+        cutoff = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        assert ir._signed_in_since(cutoff.isoformat(), cutoff) is True
+        assert ir._signed_in_since((cutoff - timedelta(microseconds=1)).isoformat(), cutoff) is False
+        assert ir._signed_in_since((cutoff + timedelta(seconds=1)).isoformat(), cutoff) is True

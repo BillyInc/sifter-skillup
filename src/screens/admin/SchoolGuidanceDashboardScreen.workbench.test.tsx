@@ -92,7 +92,7 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
       expect(screen.queryByText(/Only the latest sign-in is recorded/)).toBeNull();
       fireEvent.press(screen.getByRole("button", { name: "What \u201CSigned in recently\u201D means" }));
       expect(screen.getByText(/Only the latest sign-in is recorded/)).toBeTruthy();
-      expect(screen.getByText(/Accounts you created that have not been claimed are never counted/)).toBeTruthy();
+      expect(screen.getByText(/Accounts you created that have not been claimed, and deleted accounts, are never counted/)).toBeTruthy();
     });
 
     it("is honest when the server does not send the new counts", async () => {

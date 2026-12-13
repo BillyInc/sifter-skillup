@@ -101,7 +101,7 @@ describe("LearningInterestScreen denominators", () => {
     expect(within(card).queryByText(/counted once each however many choices they added/)).toBeNull();
     fireEvent.press(within(card).getByRole("button", { name: "What “Learners who added a choice” means" }));
     expect(within(card).getByText(/counted once each however many choices they added/)).toBeTruthy();
-    expect(within(card).getByText(/can occasionally be higher than the opted-in total/)).toBeTruthy();
+    expect(within(card).getByText(/comes from recorded events, so it can be higher than that total/)).toBeTruthy();
     // Window language never reads as growth or intent.
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/growth|trend|benchmark|target/i);
   });
@@ -112,5 +112,17 @@ describe("LearningInterestScreen denominators", () => {
     expect(screen.getByText(/do not change with the time window/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Programmes" }));
     await waitFor(() => expect(screen.getByText(/or with the choice and filter selections below/)).toBeTruthy());
+  });
+
+  it("says the totals are narrowed to the intersection when the affiliation facet is set (school scope)", async () => {
+    mount({ ...base, affiliated_learners: 5, opted_in_learners: 2 });
+    (API.getLearningInterestFilterOptions as jest.Mock).mockResolvedValue({ options: [
+      { filter_type: "affiliation_school", filter_id: "school-9", filter_label: "Other School", learners: 3 },
+    ] });
+    await screen.findByLabelText("Learners who added a choice: 3");
+    expect(screen.queryByText(/narrowed to learners affiliated with both/)).toBeNull();
+    fireEvent.changeText(screen.getByPlaceholderText(/For example, Sociology/), "Other");
+    fireEvent.press(await screen.findByRole("button", { name: /Other School/ }));
+    await waitFor(() => expect(screen.getByText(/narrowed to learners affiliated with both/)).toBeTruthy());
   });
 });

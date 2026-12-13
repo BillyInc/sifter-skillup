@@ -266,6 +266,8 @@ export function LearningInterestScreen() {
     }
     return result;
   }, {}), [selectedFilters]);
+  // With a verified school scope plus an affiliation-school facet, the cohort is the intersection.
+  const affiliationFacetSet = !platformScope && Boolean(contextFilters.affiliation_school_id);
 
   const selectFilterOption = (option: LearningInterestFilterOption) => {
     const nextKey = filterKey(option);
@@ -416,7 +418,7 @@ export function LearningInterestScreen() {
         <View style={styles.filterBlock}>
           <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learners in scope</Text>
           <Text style={[styles.help, { color: colors.textRole.secondary }]}>
-            Counted today for {platformScope ? "the affiliated school you filter by" : "the whole institution"}. These totals do not change with the time window{selectedFilters.length || entityType !== "all" ? " or with the choice and filter selections below" : ""}, so the figures below can be read against them.
+            Counted today for {platformScope ? "the affiliated school you filter by" : "the whole institution"}{affiliationFacetSet ? ", narrowed to learners affiliated with both that school and the affiliation school you chose" : ""}. These totals do not change with the time window{selectedFilters.length || entityType !== "all" ? " or with the choice and filter selections below" : ""}, so the figures below can be read against them.
           </Text>
         </View>
         <View style={styles.metrics}>

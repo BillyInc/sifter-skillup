@@ -128,13 +128,11 @@ export function MetricDefinitionPanel({
 }
 
 const styles = StyleSheet.create({
-  // 44x44 hit area; negative margins keep the visible 22px mark compact so the
-  // control does not make every card taller.
+  // 44x44 hit area in normal flow (no negative margins, so it never overlaps a
+  // neighbouring control's target); the visible mark stays 24px.
   trigger: {
     minWidth: DEFINITION_TARGET,
     minHeight: DEFINITION_TARGET,
-    marginVertical: -Spacing.sm,
-    marginRight: -Spacing.sm,
     alignItems: "center",
     justifyContent: "center",
   },

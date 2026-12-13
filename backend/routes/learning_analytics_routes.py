@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 from uuid import UUID, uuid4
 
+import anyio.to_thread
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -157,7 +158,7 @@ def _affiliated_student_ids(svc, school_id: str) -> Optional[set]:
     start = 0
     while True:
         rows = (svc.table("student_affiliations").select("student_id")
-                .eq("school_id", school_id)
+                .eq("school_id", school_id).order("student_id")
                 .range(start, start + _DENOMINATOR_PAGE - 1).execute().data or [])
         ids.update(str(r["student_id"]) for r in rows if r.get("student_id"))
         if len(ids) > _DENOMINATOR_MAX_LEARNERS:
@@ -342,8 +343,11 @@ async def platform_learning_interest(
                             learner_stage=learner_stage, state=state,
                             item_type=item_type, item_id=item_id,
                             affiliation_school_id=str(affiliation_school_id) if affiliation_school_id else None)
-    return ResponseModel(data=_with_learner_denominators(
-        data, None, str(affiliation_school_id) if affiliation_school_id else None))
+    # The denominator reads are synchronous and paginated (bounded at 20,000
+    # learners), so keep them off the event loop.
+    return ResponseModel(data=await anyio.to_thread.run_sync(
+        _with_learner_denominators, data, None,
+        str(affiliation_school_id) if affiliation_school_id else None))
 
 
 @router.get("/school", response_model=ResponseModel)
@@ -377,5 +381,6 @@ async def school_learning_interest(
                             learner_stage=learner_stage, state=state,
                             item_type=item_type, item_id=item_id,
                             affiliation_school_id=str(affiliation_school_id) if affiliation_school_id else None)
-    return ResponseModel(data=_with_learner_denominators(
-        data, resolved_school_id, str(affiliation_school_id) if affiliation_school_id else None))
+    return ResponseModel(data=await anyio.to_thread.run_sync(
+        _with_learner_denominators, data, resolved_school_id,
+        str(affiliation_school_id) if affiliation_school_id else None))
