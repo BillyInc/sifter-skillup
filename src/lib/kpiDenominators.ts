@@ -52,10 +52,12 @@ const fmt = (n: number) => n.toLocaleString("en-US");
  */
 export function formatPercent(n: number, d: number): string {
   if (n === d) return "100%";
-  const p = (n / d) * 100;
-  if (n > 0 && p < 1) return "<1%";
-  if (p > 99) return ">99%";
-  return `${Math.floor(p)}%`;
+  // Integer arithmetic: (n / d) * 100 in floating point can land just under an
+  // exact percentage (29/100 -> 28.999...), and floor would then read one low.
+  const whole = Math.floor((n * 100) / d);
+  if (n > 0 && whole < 1) return "<1%";
+  if (n * 100 > 99 * d) return ">99%";
+  return `${whole}%`;
 }
 
 export function ratioDisplay(

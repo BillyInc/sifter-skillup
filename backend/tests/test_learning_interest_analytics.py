@@ -728,3 +728,25 @@ def test_denominator_reads_are_stably_ordered_before_ranging(monkeypatch):
     monkeypatch.setattr(analytics.db, "get_service_client", lambda: svc)
     assert analytics._learner_denominators("s", None)["affiliated_learners"] == 1
     assert orders == ["student_id"]
+
+
+def test_both_endpoints_run_the_denominator_reads_off_the_event_loop(monkeypatch):
+    """The reads are synchronous and paginated, so they must go through
+    anyio.to_thread.run_sync (the project's pattern, see auth.py)."""
+    calls = []
+
+    async def recording_run_sync(fn, *args, **_kwargs):
+        calls.append(fn)
+        return fn(*args)
+
+    monkeypatch.setattr(analytics.anyio.to_thread, "run_sync", recording_run_sync)
+    monkeypatch.setattr(analytics, "_verified_school_id", lambda _u, requested=None: "school-a")
+
+    async def fake_aggregate(**_kwargs):
+        return {"scope": "x"}
+
+    monkeypatch.setattr(analytics, "_aggregate", fake_aggregate)
+    monkeypatch.setattr(analytics, "_learner_denominators", lambda *_a: {"affiliated_learners": 1, "opted_in_learners": 1})
+    asyncio.run(analytics.school_learning_interest(days=30, current_user={"id": "a"}))
+    asyncio.run(analytics.platform_learning_interest(days=30, current_user={"id": "s"}))
+    assert calls == [analytics._with_learner_denominators] * 2

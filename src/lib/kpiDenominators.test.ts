@@ -75,6 +75,23 @@ describe("formatPercent never overstates", () => {
   });
 });
 
+describe("formatPercent is exact on whole percentages", () => {
+  it.each([[29, 100, "29%"], [57, 100, "57%"], [58, 100, "58%"], [29, 50, "58%"], [87, 150, "58%"]])(
+    "%i of %i is %s",
+    (n, d, expected) => expect(formatPercent(n, d)).toBe(expected),
+  );
+
+  it("matches floor(n*100/d) for every n < d, d <= 200, within the <1% and >99% bounds", () => {
+    for (let d = 2; d <= 200; d += 1) {
+      for (let n = 0; n < d; n += 1) {
+        const exact = Math.floor((n * 100) / d);
+        const expected = n > 0 && exact < 1 ? "<1%" : n * 100 > 99 * d ? ">99%" : `${exact}%`;
+        expect(formatPercent(n, d)).toBe(expected);
+      }
+    }
+  });
+});
+
 describe("window phrase placement", () => {
   const w = { noun: "students", windowPhrase: "in the last 30 days" };
   it("sits at the end of a ratio and inside the other sentences", () => {
