@@ -1,8 +1,18 @@
 import { API } from "@/lib/api";
 import { flushQueue, pendingWrites, queueWrite } from "@/lib/careerCache";
+import { SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 
 const pendingByScope = new Map<string, Promise<void>>();
 const LEARNING_INTEREST_ENDPOINT = "/api/analytics/learning-interest/event";
+
+// The user this tab is signed in as (set by useAuth). Capture is fire-and-forget
+// and its callers do not carry a user id, so the owner is tracked here.
+let sessionOwnerId: string | null = null;
+
+/** Called by the auth provider whenever the tab's signed-in user changes. */
+export function setLearningInterestOwner(userId?: string | null): void {
+  sessionOwnerId = userId || null;
+}
 
 function isTransientTransportFailure(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
@@ -114,10 +124,22 @@ export function recordLearningInterest(
   // Preserve the learner's add/remove order within a route. The calls remain
   // fire-and-forget from the UI, but concurrent requests could otherwise reach
   // the snapshot trigger out of order and leave a removed choice active.
+  // Read now, not after an await: it must be the user who made this selection.
+  const ownerId = sessionOwnerId;
   const previous = pendingByScope.get(selection_scope_id) ?? Promise.resolve();
   const pending = previous
     .catch(() => undefined)
     .then(async () => {
+      // Another tab may have signed in as someone else since this form opened.
+      // The stored token is then not this learner's: drop the event (no retry,
+      // no queue, nothing sent) rather than record it against that account.
+      let headers: Record<string, string> | undefined;
+      try {
+        headers = await checkedWriteHeaders(ownerId);
+      } catch (error) {
+        if (error instanceof SessionChangedError) return;
+        throw error;
+      }
       try {
         // If another offline mutation is already queued, queue this event too.
         // That keeps replay order stable instead of letting a later removal
@@ -127,7 +149,7 @@ export function recordLearningInterest(
           void flushQueue().catch(() => undefined);
           return;
         }
-        await API.trackLearningInterest(payload);
+        await (headers ? API.trackLearningInterest(payload, headers) : API.trackLearningInterest(payload));
       } catch (error) {
         // Do not hide permanent API errors in the offline queue. The backend
         // still revalidates analytics consent when a queued event is replayed.

@@ -20,6 +20,7 @@ import { OfflineQueue } from '../lib/offlineQueue';
 import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
 import { recordDeviceOwner } from '../lib/deviceOwner';
+import { setLearningInterestOwner } from '../lib/learningInterest';
 import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import type { StarkzapWallet } from '../lib/starkzap';
@@ -186,6 +187,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearDeleteAttempt = useCallback(() => { deleteAttemptFailed.current = false; }, []);
   // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
   useEffect(() => { deleteAttemptFailed.current = false; }, [user?.id]);
+  // Learning-interest capture checks the stored token against this user.
+  useEffect(() => { setLearningInterestOwner(user?.id); }, [user?.id]);
   // Guest-creation throttle state: single in-flight attempt, server cooldown,
   // and consecutive 429 count (drives backoff when Retry-After is missing).
   const guestInFlight = useRef<Promise<void> | null>(null);
