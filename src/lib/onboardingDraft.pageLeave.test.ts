@@ -1,9 +1,10 @@
 /**
- * A tab closed, reloaded or backgrounded inside the debounce window must still
- * send the last keystrokes (pagehide / visibilitychange hidden), through the
- * same token check as every other draft write: a draft typed under one account
- * is never sent under another account's token. The browser's event targets are
- * faked; draft storage is real.
+ * A tab that becomes hidden inside the debounce window sends the last
+ * keystrokes at once (visibilitychange hidden), through the same token check as
+ * every other draft write: a draft typed under one account is never sent under
+ * another account's token. A tab closed or reloaded outright is NOT covered
+ * (request() has no keepalive). The browser's event target is faked; draft
+ * storage is real.
  */
 const mockStore = new Map<string, string>();
 jest.mock("@react-native-async-storage/async-storage", () => ({
@@ -52,6 +53,7 @@ beforeEach(() => {
   mockStore.clear();
   mockToken = "tok-a";
   for (const key of Object.keys(listeners)) delete listeners[key];
+  delete (globalThis as Record<string, unknown>).__levelupDraftHiddenFlush;
   g.window = { ...(originalWindow ?? {}), addEventListener: add };
   g.document = { visibilityState: "visible", addEventListener: add };
   // A fresh module registry per test: the listeners are installed once per module.
@@ -73,10 +75,8 @@ const type = async (userId: string, name: string) => {
 const settle = async () => { for (let i = 0; i < 5; i += 1) await jest.advanceTimersByTimeAsync(0); };
 
 describe("page-leave flush of the pending draft", () => {
-  it.each([
-    ["pagehide", () => fire("pagehide")],
-    ["the page becoming hidden", () => { (g.document as Record<string, unknown>).visibilityState = "hidden"; fire("visibilitychange"); }],
-  ])("sends the pending keystrokes on %s, inside the debounce window, once", async (_name, leave) => {
+  const leave = () => { (g.document as Record<string, unknown>).visibilityState = "hidden"; fire("visibilitychange"); };
+  it("sends the pending keystrokes when the page becomes hidden, inside the debounce window, once", async () => {
     await type("u1", "Ibadan Gram");
     expect(puts()).toHaveLength(0);
     leave();
@@ -98,7 +98,7 @@ describe("page-leave flush of the pending draft", () => {
   it("sends nothing on leave when another account's token has been stored since the edit", async () => {
     await type("u1", "Abc");
     mockToken = "tok-b";
-    fire("pagehide");
+    leave();
     await settle();
     expect(puts()).toHaveLength(0);
   });
@@ -106,7 +106,7 @@ describe("page-leave flush of the pending draft", () => {
   it("sends nothing on leave after the draft was wiped (sign-out / user switch)", async () => {
     await type("u1", "Abc");
     draft.cancelPendingOnboardingDraft();
-    fire("pagehide");
+    leave();
     await settle();
     expect(puts()).toHaveLength(0);
   });
@@ -115,7 +115,24 @@ describe("page-leave flush of the pending draft", () => {
     await type("u1", "A");
     await type("u1", "Ab");
     await type("u2", "Abc");
-    expect(listeners.pagehide).toHaveLength(1);
     expect(listeners.visibilitychange).toHaveLength(1);
+    expect(listeners.pagehide ?? []).toHaveLength(0);
+  });
+
+  it("a hot-reloaded copy of the module replaces the previous listener instead of stacking another", async () => {
+    await type("u1", "A");
+    expect(listeners.visibilitychange).toHaveLength(1);
+    const first = listeners.visibilitychange[0];
+    const removed: Listener[] = [];
+    (g.document as Record<string, unknown>).removeEventListener = (_t: string, l: Listener) => {
+      removed.push(l);
+      listeners.visibilitychange = listeners.visibilitychange.filter((x) => x !== l);
+    };
+    jest.resetModules(); // what a hot reload does
+    const reloaded = require("./onboardingDraft") as Draft;
+    await reloaded.patchOnboardingDraft("u1", { mode: "student", choice: "ss3", step: 2 });
+    expect(removed).toEqual([first]);
+    expect(listeners.visibilitychange).toHaveLength(1);
+    reloaded.cancelPendingOnboardingDraft();
   });
 });

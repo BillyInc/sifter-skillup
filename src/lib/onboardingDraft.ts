@@ -215,24 +215,32 @@ export async function flushOnboardingDraft(userId?: string | null): Promise<void
 }
 
 /**
- * A tab that is closed, reloaded or backgrounded within the debounce window
- * would otherwise drop the last keystrokes (the unmount flush does not run on
- * a page unload). The flush goes through the same queueServerWrite as every
- * other draft write, so it is checked against the token pinned at edit time:
- * if another account signed in meanwhile, nothing is sent. Web only; the
- * listeners are added once, when the first write is scheduled.
+ * When the page becomes hidden (tab switch, app backgrounded, minimised), send
+ * the pending debounced draft instead of waiting out the debounce. The flush
+ * goes through the same queueServerWrite as every other draft write, so it is
+ * checked against the token pinned at edit time: if another account signed in
+ * meanwhile, nothing is sent. This is best effort and does NOT cover a tab
+ * that is closed or reloaded outright: request() awaits the token and has no
+ * keepalive, so a fetch started during unload can be cancelled. Web only.
+ *
+ * One listener per page: the handle lives on globalThis so a hot-reloaded copy
+ * of this module replaces the previous listener instead of stacking another.
  */
-let pageLeaveFlushInstalled = false;
+const FLUSH_HANDLE = "__levelupDraftHiddenFlush";
 function installPageLeaveFlush(): void {
-  if (pageLeaveFlushInstalled) return;
-  if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
   if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
-  pageLeaveFlushInstalled = true;
-  const flush = () => { void flushOnboardingDraft().catch(() => undefined); };
-  window.addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flush();
-  });
+  const holder = globalThis as unknown as Record<string, { owner: object; listener: () => void } | undefined>;
+  const owner = installPageLeaveFlush;
+  if (holder[FLUSH_HANDLE]?.owner === owner) return;
+  const previous = holder[FLUSH_HANDLE];
+  if (previous && typeof document.removeEventListener === "function") {
+    document.removeEventListener("visibilitychange", previous.listener);
+  }
+  const listener = () => {
+    if (document.visibilityState === "hidden") void flushOnboardingDraft().catch(() => undefined);
+  };
+  holder[FLUSH_HANDLE] = { owner, listener };
+  document.addEventListener("visibilitychange", listener);
 }
 
 function scheduleServerWrite(userId: string, draft: OnboardingDraft, token: PinnedToken): void {

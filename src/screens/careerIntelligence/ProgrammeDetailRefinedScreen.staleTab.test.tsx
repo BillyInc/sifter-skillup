@@ -84,7 +84,10 @@ describe.each([
     harness.seen.length = 0;
   };
   const alertShown = () => {
-    const alert = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED)[0];
+    // Announced once, even while the plan tray (which also has a status line) is open.
+    const alerts = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED);
+    expect(alerts).toHaveLength(1);
+    const alert = alerts[0];
     expect(alert.props.accessibilityRole).toBe("alert");
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
   };
@@ -131,5 +134,17 @@ describe.each([
       expect(wrote(path)).toHaveLength(0);
       alertShown();
     });
+  });
+
+  it("session-only guidance writes nothing, so a stale token shows no session alert", async () => {
+    mockParams = { resume: "university_offerings", user_type: "jamb", guidance_target: "session_only" };
+    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" guidanceTarget="session_only" /></ThemeProvider>);
+    await flush();
+    harness.token = jwt("u2");
+    harness.seen.length = 0;
+    fireEvent.press(screen.getByText("See this university's requirements"));
+    await flush();
+    expect(wrote("guidance-path")).toHaveLength(0);
+    expect(screen.queryByText(FINISH_ERROR_SESSION_CHANGED)).toBeNull();
   });
 });

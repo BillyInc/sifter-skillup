@@ -528,15 +528,17 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       });
       let saved = false;
       let saveNotice: string | undefined;
-      // Checked against THIS screen's user just before the write; the exact
-      // checked token is sent. Another account's token sends nothing.
-      const headers = await checkedWriteHeaders(user?.id);
+      // Checked against THIS screen's user just before each write; the exact
+      // checked token is sent. Another account's token sends nothing. Session-only
+      // guidance writes nothing, so it has nothing to check.
       if (guidanceStudentId) {
+        const headers = await checkedWriteHeaders(user?.id);
         await (headers
           ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, headers)
           : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         saved = true;
       } else if (!sessionOnlyGuidance) {
+        const headers = await checkedWriteHeaders(user?.id);
         const saveInput = { source: "explore" as const, path: nextPath };
         const response = await (headers
           ? careerData.saveGuidancePath(saveInput, headers)
@@ -681,7 +683,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       programmeTrayMode={programmeTrayMode}
       onProgrammeTrayModeChange={setProgrammeTrayMode}
       onRemoveProgramme={toggleProgrammeSelection}
-      statusMessage={programmePlanNotice}
+      statusMessage={programmePlanNotice === FINISH_ERROR_SESSION_CHANGED ? null : programmePlanNotice}
       selectedSchool={traySelectedSchool}
       comparisonSchools={comparisonSchools}
     /> : null}
@@ -981,7 +983,7 @@ export function ProgrammeDetailBody({
         programmeTrayMode={programmeTrayMode}
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
-        statusMessage={statusMessage}
+        statusMessage={statusMessage === FINISH_ERROR_SESSION_CHANGED ? null : statusMessage}
         selectedSchool={trayInstitution ?? selectedSchool}
         comparisonSchools={comparisonSchools}
       /> : null}

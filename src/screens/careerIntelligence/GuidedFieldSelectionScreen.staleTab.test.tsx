@@ -97,6 +97,7 @@ describe.each([
     expect(wrote(path)).toHaveLength(0);
     expect(JSON.stringify(harness.seen)).not.toContain("D001\",\"name\"");
     const alerts = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED);
+    expect(alerts).toHaveLength(1);
     const alert = alerts[0];
     expect(alert.props.accessibilityRole).toBe("alert");
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
@@ -111,8 +112,9 @@ describe.each([
     fireEvent.press(screen.getByText("Choose roles"));
     await flush();
     expect(wrote(path)).toHaveLength(0);
-    const alert = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED)[0];
-    expect(alert.props.accessibilityRole).toBe("alert");
+    const alerts = screen.getAllByText(FINISH_ERROR_SESSION_CHANGED);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].props.accessibilityRole).toBe("alert");
   });
 
   it("control: moving to the next step under the same user's token sends it", async () => {
