@@ -9,8 +9,7 @@ Sifter LevelUp is a Duolingo-style learning app for crypto literacy and quant fi
 ## Product redesign and feedback implementation brief
 
 When implementing the student or career-intelligence admin experience, first
-read all three source documents in
-`docs/design-feedback/2026-11-18/`:
+read all three source documents in `docs/design-feedback/2026-11-18/`:
 
 - `platform_redesign_feedback_verbatim.pdf` contains the explicit review
   corrections and decisions. Treat these as requirements, including removing
@@ -20,6 +19,37 @@ read all three source documents in
   structural wireframe reference.
 - `career_intelligence_admin_ux_detailed.pdf` is the detailed institutional
   admin UX/UI blueprint and wireframe reference.
+
+The following mockups and reference are part of the active platform redesign;
+they are current scope, not future-only guidance. Read them alongside the
+earlier redesign documents and carry their user types and access rules into
+the current redesign and implementation work. Also read
+`docs/design-feedback/2026-12-14/PLATFORM_REDESIGN_USER_TYPES_REFERENCE.md`
+and the three mockups it links:
+
+- `js1_js3_before_you_choose_mockup.pdf` adds the age- and stage-aware JS1,
+  JS2, and JS3 student discovery journey inside the existing student product.
+- `school_owner_js1_js3_admin_dashboard_addendum.pdf` adds JS stages to the
+  secondary school owner's current student-management workflows only.
+- `graduate_professional_career_intelligence_mockup.pdf` defines separate
+  graduate and professional experiences that use the shared career model.
+
+Treat JS1, JS2, JS3, graduates, and professionals as distinct user types, each
+with its own outlook and appropriate starting experience. Do not nest graduates
+or professionals inside another user type or reduce them to profile modes.
+Keep their experiences distinct while reusing the current product shell and
+connected career knowledge model. Only secondary school owners may see or
+manage JS1, JS2, and JS3 on the admin side. Enforce this restriction in UI
+permissions, API authorization, and import validation; tutorial-centre and
+university admins must not receive JS-stage access.
+
+The JS1-JS3 experience is stage-aware: JS1 explores without pressure, JS2
+compares options, and JS3 checks school-confirmed streams and verified programme
+requirements. Keep it inside the existing navigation. The graduate experience
+starts from completed education or acquired skills; the professional experience
+starts from a self-described work stack and supports current-role growth or a
+career transition. Neither experience may promise admission, employment,
+promotion, salary gains, or guaranteed success.
 
 Implement the applicable design and feedback in the product; do not stop at
 summarizing or archiving the documents. Preserve the existing underlying data:
