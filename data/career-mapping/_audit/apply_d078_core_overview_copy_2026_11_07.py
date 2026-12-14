@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import json
 import os
+import runpy
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -153,9 +154,8 @@ def add_refs(node: dict[str, Any], source_ids: list[str], registry: dict[str, di
         prior.add(source_id)
 
 
-def main() -> None:
-    before_hash = digest(GRAPH)
-    graph = json.loads(GRAPH.read_text(encoding="utf-8"))
+def apply_copy_contract(graph: dict) -> dict[str, object]:
+    """Apply the reviewed overview copy in-memory without changing graph structure."""
     original_node_ids = [node["id"] for node in graph["nodes"]]
     original_edges = [(edge.get("id"), edge.get("source"), edge.get("target"), edge.get("relationship")) for edge in graph["edges"]]
     nodes = {node["id"]: node for node in graph["nodes"]}
@@ -166,9 +166,47 @@ def main() -> None:
         raise SystemExit("Expected Sociology programme, D078 domain and computational social-research item")
 
     registry = graph.setdefault("external_source_registry", {})
-    for source_id, source in SOURCE_RECORDS.items():
+    source_ids_before = set(registry)
+    source_catalog = dict(SOURCE_RECORDS)
+    # These neighboring copy contracts are the original source-of-truth for
+    # the domain overview citations. Import only their source dictionaries;
+    # do not run their graph-writing entry points or duplicate their prose.
+    for script_name in (
+        "apply_d078_domain_programme_area_language_2026_11_06.py",
+        "apply_d078_computational_area_explanation_2026_11_05.py",
+        "apply_d078_student_facing_copy_clarity_2026_11_04.py",
+    ):
+        source_script = ROOT / "data/career-mapping/_audit" / script_name
+        source_namespace = runpy.run_path(str(source_script), run_name=f"d078_sources_{script_name}")
+        for catalog_name in ("SOURCES", "NEW_SOURCE_RECORDS"):
+            catalog = source_namespace.get(catalog_name, {})
+            if isinstance(catalog, dict):
+                for source_id, source in catalog.items():
+                    if not source_id.startswith("src:d078-") or not isinstance(source, dict):
+                        continue
+                    source_catalog[source_id] = {
+                        **source_catalog.get(source_id, {}),
+                        **source,
+                    }
+    required_source_ids = {
+        source_id
+        for source_ids in {
+            "whatItStudies": ["src:d078-unesco-iscoped-social-sciences", "src:d078-openstax-sociology-scope-3e", "external:nuc-social-sciences-ccmas-2023"],
+            "whatPeopleDo": ["src:d078-openstax-sociology-research-3e", "src:d078-ons-administrative-data-glossary", "src:d078-digital-trace-data-2025", "src:d078-esrc-research-consent"],
+            "outputs": ["src:d078-openstax-sociology-research-3e", "src:d078-aapor-transparency-initiative"],
+            "howWorkHappens": ["src:d078-openstax-sociology-research-3e", "src:d078-esrc-research-consent", "src:d078-aapor-survey-best-practices"],
+            "computational": ["src:d078-computational-social-science-review-2020", "src:d078-digital-trace-data-2025", "src:d078-esrc-research-consent", "src:d078-esrc-internet-mediated-research", "src:d078-ons-what-are-data"],
+        }.values()
+        for source_id in source_ids
+    }
+    for source_id in required_source_ids:
+        source = source_catalog.get(source_id)
+        if source is None:
+            if source_id in registry:
+                continue
+            raise SystemExit(f"Missing source record required by the D078 overview copy: {source_id}")
         previous = registry.get(source_id)
-        if previous and previous.get("url") != source["url"]:
+        if previous and previous.get("url") != source.get("url"):
             raise SystemExit(f"Source ID collision: {source_id}")
         registry[source_id] = source
 
@@ -210,6 +248,24 @@ def main() -> None:
     current_edges = [(edge.get("id"), edge.get("source"), edge.get("target"), edge.get("relationship")) for edge in graph["edges"]]
     if current_node_ids != original_node_ids or current_edges != original_edges:
         raise SystemExit("Copy refresh changed graph nodes, edges or relationships")
+
+    return {
+        "programme_id": programme["id"],
+        "domain_id": domain["id"],
+        "computational_item_id": computational["id"],
+        "source_records_added": sorted(set(registry) - source_ids_before),
+        "source_records_added_count": len(set(registry) - source_ids_before),
+        "domain_orientation_fields_with_sources": len(domain_sources),
+        "node_count": len(original_node_ids),
+        "edge_count": len(original_edges),
+        "structure_unchanged": True,
+    }
+
+
+def main() -> None:
+    before_hash = digest(GRAPH)
+    graph = json.loads(GRAPH.read_text(encoding="utf-8"))
+    summary = apply_copy_contract(graph)
     if digest(GRAPH) != before_hash:
         raise SystemExit("Graph changed while preparing copy refresh; refusing to overwrite concurrent work")
 
@@ -230,17 +286,7 @@ def main() -> None:
         json_temp.unlink(missing_ok=True)
         gz_temp.unlink(missing_ok=True)
 
-    print(json.dumps({
-        "programme_id": programme["id"],
-        "domain_id": domain["id"],
-        "computational_item_id": computational["id"],
-        "new_source_records": len(SOURCE_RECORDS),
-        "domain_orientation_fields_with_sources": len(domain_sources),
-        "node_count": len(original_node_ids),
-        "edge_count": len(original_edges),
-        "structure_unchanged": True,
-        "graph_sha256": digest(GRAPH),
-    }, ensure_ascii=False, indent=2))
+    print(json.dumps({**summary, "graph_sha256": digest(GRAPH)}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

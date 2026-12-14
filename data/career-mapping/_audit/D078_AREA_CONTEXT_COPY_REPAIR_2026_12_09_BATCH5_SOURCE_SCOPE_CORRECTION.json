@@ -1,0 +1,11 @@
+{
+  "as_of": "2026-12-09",
+  "status": "source_scope_narrowed_and_runtime_synced",
+  "source_id": "src:d078-undp-conflict-sensitivity-monitoring-toolbox-2024",
+  "change": "Restricted the record to what the official UNDP page itself establishes: the toolbox exists and concerns conflict sensitivity and monitoring/evaluation. No unverified procedure or checklist is attributed to the inaccessible PDF.",
+  "graph_reference_records_updated": 2,
+  "runtime_reference_records_updated": 2,
+  "graph_protected_hash_match": true,
+  "runtime_protected_hash_match": true,
+  "graph_gzip_round_trip": true
+}

@@ -1,0 +1,746 @@
+{
+  "as_of": "2026-12-08",
+  "status": "applied_copy_only_batch",
+  "scope": "12 existing Politics/Governance/Public Policy and Psychology/Social Behaviour area learning items; their task-specific explanations, two area-foundation explanations and one complement explanation.",
+  "source_basis": {
+    "existing_item_evidence": "Kept the item-level official, professional and local references already attached to each graph node; this batch added no source or learning item.",
+    "external_check": [
+      {
+        "title": "AEA Evaluator Competencies",
+        "url": "https://www.eval.org/About/Competencies-Standards",
+        "supports": "evaluation methodology, stakeholder/context interpretation, ethical and reflective practice",
+        "limit": "professional competencies, not a local legal requirement"
+      },
+      {
+        "title": "AEA Program Evaluation Standards",
+        "url": "https://www.eval.org/About/Competencies-Standards/Program-Evaluation-Standards",
+        "supports": "useful, feasible, fair and accurate evaluation, explicit context and reasoned conclusions",
+        "limit": "evaluation quality standards, not proof about a particular programme"
+      },
+      {
+        "title": "APA Guidelines for the Undergraduate Psychology Major, Version 3.0",
+        "url": "https://www.apa.org/ed/precollege/undergraduate-major",
+        "supports": "scientific inquiry, research design, measurement, ethics and interpreting psychological evidence",
+        "limit": "educational guidelines, not a claim that this item is compulsory for every route"
+      },
+      {
+        "title": "OpenStax Psychology 2e: Analyzing Findings",
+        "url": "https://openstax.org/books/psychology-2e/pages/2-3-analyzing-findings",
+        "supports": "distinguishing measurement consistency from whether a measure captures its intended concept",
+        "limit": "introductory learning source; item context still comes from the D078 route contract"
+      },
+      {
+        "title": "CDC Program Evaluation Framework, 2024",
+        "url": "https://www.cdc.gov/mmwr/volumes/73/rr/rr7306a1.htm",
+        "supports": "process, outcome and impact evaluation distinctions; an outcome evaluation does not establish causality",
+        "limit": "general methodological guidance, not Nigerian policy or law"
+      },
+      {
+        "title": "AAPOR Standards and Ethics: Designing Your Sample",
+        "url": "https://aapor.org/standards-and-ethics/",
+        "supports": "sampling-frame meaning and coverage considerations",
+        "limit": "professional survey guidance; does not guarantee representativeness"
+      }
+    ],
+    "new_source_record_ids": [
+      "src:cdc-program-evaluation-framework-2024",
+      "src:aapor-sample-design-standards"
+    ]
+  },
+  "counts": {
+    "items_rewritten": 12,
+    "task_edge_explanations_rewritten": 12,
+    "embedded_task_context_explanations_synchronized": 12,
+    "other_relationship_explanations_rewritten": 3,
+    "new_source_records": 2
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-a03-competency-evaluation-judgement",
+      "fields_before": {
+        "label": "Context-sensitive evaluation judgement",
+        "meaning": "The ability to interpret evidence in the programme's institutional, cultural, political and stakeholder context while stating assumptions and uncertainty.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Monitor and evaluate programmes or public interventions. Whether it is useful depends on your question and output.",
+        "field_context": "It prevents the learner from treating a numerical result or stakeholder quote as a complete judgement without asking what the measure, context and intended use allow.",
+        "contextual_use": null,
+        "limitations": [
+          "Professional judgement is not a licence to ignore evidence, documented values, participant rights or conflicts of interest."
+        ],
+        "valid_alternatives": [
+          "Technical monitoring, audit or statistical analysis alone"
+        ]
+      },
+      "fields_after": {
+        "label": "Interpret programme findings in their real-world setting",
+        "meaning": "Evaluation judgement is a reasoned conclusion about a programme's value or results, based on evidence and stated criteria. A context-sensitive judgement also considers the setting, who was reached, stakeholder perspectives and uncertainty.",
+        "what_it_is": "It explains which criteria were applied, what evidence supports the conclusion, whose experience is represented and which conditions may change how the result should be understood.",
+        "why_it_matters": "The same reported result can have different implications across communities or delivery settings. Showing context helps prevent a finding from being applied more broadly than the evidence allows.",
+        "field_context": "In public-policy evaluation, this is the interpretation step after evidence has been gathered. It connects measured results with implementation conditions and affected groups without replacing the evidence with opinion.",
+        "contextual_use": "When reviewing a public intervention, compare what the records show with who received the service, how it was delivered and whose views may be missing. State which parts of the conclusion are well supported and where context or uncertainty limits it.",
+        "limitations": [
+          "Context can help explain why findings differ, but it cannot repair weak measures, missing records or a study design that cannot answer the question.",
+          "Stakeholder views should be represented accurately; no single interview or group automatically speaks for everyone affected."
+        ],
+        "valid_alternatives": [
+          "Routine monitoring can show whether activities or targets were recorded; an audit can examine compliance or financial controls; statistical analysis can estimate patterns. Each answers a narrower question and does not, by itself, provide a context-grounded evaluation judgement."
+        ]
+      },
+      "existing_source_ids": [
+        "AEA_COMPETENCIES",
+        "AEA_PRINCIPLES",
+        "NIGERIA_MNEP"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "fields_before": {
+        "label": "Political institutions, public authority and policy process",
+        "meaning": "Knowledge of who makes, implements and is affected by public decisions.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Understand institutions, authority and policy processes. Whether it is useful depends on your question and output.",
+        "field_context": "In this area it helps the learner map an issue to institutions, authority, rules and implementation rather than treating policy as an abstract document.",
+        "contextual_use": null,
+        "limitations": [
+          "It does not establish legal authority, political office, policy expertise or knowledge of every Nigerian institution.",
+          "A policy description does not show that the policy works."
+        ],
+        "valid_alternatives": [
+          "Comparative politics",
+          "Public administration",
+          "Law and economics context where the question requires them"
+        ]
+      },
+      "fields_after": {
+        "label": "Map who makes, carries out and is affected by public decisions",
+        "meaning": "Political institutions are the bodies and rules that organize public authority. Policy process is how a public issue is considered, decided, put into practice and reviewed; this knowledge identifies the responsible bodies and affected groups.",
+        "what_it_is": "For a specific decision, identify the level and body responsible, the rules or mandate it works under, the agencies that carry it out and the people or organizations affected.",
+        "why_it_matters": "Public decisions often involve several institutions. Knowing who decides and who implements helps direct research to the right records and prevents responsibility from being assigned to the wrong body.",
+        "field_context": "In Politics, Governance and Public Policy, this provides the subject knowledge for analyzing authority, policy choices and implementation. The relevant institutions depend on the issue and jurisdiction being studied.",
+        "contextual_use": "Before analyzing a public decision, trace the issue from the body that has authority through the organizations responsible for delivery, then identify groups affected. Use current laws, official records and credible local evidence for the specific jurisdiction.",
+        "limitations": [
+          "A map of institutions does not establish that a policy was implemented as intended or explain its effects; those claims need evidence about implementation and outcomes.",
+          "Institutional responsibilities can change. Check current authoritative records for the jurisdiction rather than relying on a general description."
+        ],
+        "valid_alternatives": [
+          "Comparative politics is useful when the question compares political systems or institutions; public administration focuses more closely on how public organizations operate; legal analysis interprets laws and powers. These are different lenses, not interchangeable names for policy-process knowledge."
+        ]
+      },
+      "existing_source_ids": [
+        "ONET_POLSCI",
+        "OSGF_PEAO",
+        "UNESCO_ISCED"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "fields_before": {
+        "label": "Policy evidence review and options appraisal",
+        "meaning": "A method for defining a decision question, finding relevant evidence, comparing feasible options and making the reasoning visible.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.. Whether it is useful depends on your question and output.",
+        "field_context": "It is the area-specific bridge between research evidence and a decision-maker's choice; it is not advocacy disguised as neutral fact.",
+        "contextual_use": null,
+        "limitations": [
+          "An evidence review cannot decide values for stakeholders, guarantee implementation or prove causality when the evidence design cannot support it."
+        ],
+        "valid_alternatives": [
+          "Literature review, rapid evidence assessment or a programme evaluation when their narrower purpose fits better"
+        ]
+      },
+      "fields_after": {
+        "label": "Compare possible public actions using relevant information",
+        "meaning": "A policy evidence review defines a decision question and assesses relevant research or records. Options appraisal compares feasible responses against stated criteria, expected effects, trade-offs and uncertainty; it does not by itself prove that an option will cause a particular result.",
+        "what_it_is": "The review makes its question, search or evidence sources, comparison criteria and reasoning visible. An appraisal then uses that evidence to compare policy choices, including important costs, benefits, distributional effects or practical constraints when those are supported by the available evidence.",
+        "why_it_matters": "Decision-makers need to see both what evidence says and how each option compares. Making assumptions and trade-offs explicit reduces the risk that a preferred option is presented as the only evidence-based choice.",
+        "field_context": "In governance and public policy, this item supports a bounded review when a decision requires comparing possible responses to an issue. The depth of appraisal should match the decision, available evidence and project resources.",
+        "contextual_use": "Start with the decision that needs to be made. Gather evidence relevant to the issue and affected groups, compare the feasible options using clear criteria, and state where expected effects or trade-offs remain uncertain. Keep evidence-based findings separate from value choices.",
+        "limitations": [
+          "A comparison is only as credible as its evidence, criteria and assumptions. It is not automatically a formal cost-benefit, regulatory or legal assessment.",
+          "An evidence review can identify likely effects and gaps; it cannot guarantee how a policy will work in a setting that has not been studied."
+        ],
+        "valid_alternatives": [
+          "A literature review summarizes scholarship; a rapid evidence assessment uses a narrower, time-bounded search; programme evaluation examines a particular intervention's delivery or results. Choose the narrower approach when the task is to summarize research, answer quickly or assess one programme rather than compare policy choices."
+        ]
+      },
+      "existing_source_ids": [
+        "AEA_COMPETENCIES",
+        "NISER_BRIEFS",
+        "NISER_METHODS",
+        "OECD_POLICY_EVAL"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-programme-evaluation",
+      "fields_before": {
+        "label": "Programme evaluation and theory of change",
+        "meaning": "A structured way to connect an intervention's activities to outputs, outcomes and assumptions, then judge performance against an agreed purpose.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Monitor and evaluate programmes or public interventions. Whether it is useful depends on your question and output.",
+        "field_context": "In this area it helps compare a public programme's intended pathway with implementation evidence and observed results.",
+        "contextual_use": null,
+        "limitations": [
+          "A theory of change is an explicit model of how change is expected, not proof that the change occurred; monitoring is not the same as causal impact evaluation."
+        ],
+        "valid_alternatives": [
+          "Performance monitoring, audit, impact evaluation or implementation research when their purposes differ"
+        ],
+        "requirement_reason": "A useful addition in Politics, Governance and Public Policy. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "label": "Assess a programme and map how it is expected to create change",
+        "meaning": "A theory of change describes how a programme's activities are expected to lead to intended results and states the assumptions behind that pathway. Programme evaluation assesses the programme against a stated purpose using evidence about its design, delivery or results.",
+        "what_it_is": "A process evaluation checks how a programme was delivered and whom it reached. An outcome evaluation—a planned check of whether intended changes were observed—examines those changes. An impact evaluation estimates whether the programme caused them using a design that supports that comparison. A theory-of-change map describes expectations, not proof that the pathway occurred.",
+        "why_it_matters": "Separating the expected pathway from observed evidence helps show whether a programme was delivered, whether outcomes changed and whether the programme can credibly be said to have caused those changes.",
+        "field_context": "For a public intervention, this combines a programme explanation with questions about implementation and results. The evaluation type should follow the decision and evidence required; not every programme review needs a causal impact estimate.",
+        "contextual_use": "Describe the programme's activities, intended results and assumptions, then identify whether the task is to check delivery, observe changes or estimate causal effects. Match the evidence and comparison design to that question, and state what the design cannot establish.",
+        "limitations": [
+          "A theory-of-change diagram records an expected explanation; it does not show that the programme caused the results.",
+          "Causal impact claims require a credible comparison and explicit assumptions. Simple before-and-after change alone may reflect other events."
+        ],
+        "valid_alternatives": [
+          "Routine monitoring tracks ongoing activities or indicators; an audit checks specified controls or compliance; implementation research studies how delivery happens. Use these for their focused questions. They do not replace an outcome or impact evaluation when the decision requires evidence about change or causation."
+        ],
+        "requirement_reason": "Useful when your selected task examines how a programme is delivered or what changes it produces. A policy-process or evidence-review task may not need programme evaluation, so this remains optional and skippable."
+      },
+      "existing_source_ids": [
+        "AEA_COMPETENCIES",
+        "AEA_STANDARDS",
+        "NIGERIA_MNEP",
+        "OECD_POLICY_EVAL"
+      ],
+      "added_source_ids": [
+        "src:cdc-program-evaluation-framework-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-survey-sampling",
+      "fields_before": {
+        "label": "Survey design, sampling and measurement",
+        "meaning": "A method for collecting comparable answers from a defined population through questions, a sampling plan and a documented mode of collection.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Design or interpret a political-opinion survey by defining the target population, question wording, sampling and mode, and explaining how nonresponse and measurement affect conclusions.. Whether it is useful depends on your question and output.",
+        "field_context": "In this area it supports opinion, participation and governance questions; it is chosen only when asking people structured questions can answer the question.",
+        "contextual_use": null,
+        "limitations": [
+          "A survey measures reported answers, not necessarily behaviour; a sample or response pattern may not represent the wider population; wording can bias responses."
+        ],
+        "valid_alternatives": [
+          "Interviews, focus groups, document analysis or observation when those better answer the question"
+        ]
+      },
+      "fields_after": {
+        "label": "Design a survey with clear questions and a sound coverage plan",
+        "meaning": "Survey design plans how to ask comparable questions and collect answers from a defined population. It specifies question wording, how people or cases are included, how answers are measured and how the survey is delivered.",
+        "what_it_is": "A survey may question everyone in a defined group or select a sample. Its plan records the target population, the source used to reach them, question wording, collection mode and likely nonresponse. These choices affect which opinions the results can describe.",
+        "why_it_matters": "People may understand a question differently, be missed by the way the survey is distributed or choose not to answer. Reviewing wording and coverage helps readers judge what the results represent.",
+        "field_context": "In political-opinion research, a survey can describe reported views at a stated time. It does not automatically measure every resident's opinion or explain why people hold a view.",
+        "contextual_use": "For an opinion question, define whose views are needed, write and test questions that ask about that issue, choose a suitable collection mode and document who could be missed or decline to answer. Report the population and dates the results cover.",
+        "limitations": [
+          "A large number of responses does not by itself make results representative; coverage, selection, wording, mode and nonresponse also matter.",
+          "Survey answers describe reported responses under the study conditions; they do not necessarily predict behaviour or establish causes."
+        ],
+        "valid_alternatives": [
+          "Interviews can explore how individuals explain a view; focus groups examine discussion among participants; document analysis examines recorded statements; observation records behaviour in a setting. Choose among them based on whether the question needs comparable answers, detailed accounts, existing records or observed action."
+        ]
+      },
+      "existing_source_ids": [
+        "ONET_SURVEY",
+        "OPENSTAX_SOC_METHODS",
+        "PEW_QUESTION_WORDING"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-skill-policy-brief-writing",
+      "fields_before": {
+        "label": "Policy brief and evidence communication",
+        "meaning": "Writing a decision-focused document that separates evidence, interpretation, values, recommendation and limitations.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.. Whether it is useful depends on your question and output.",
+        "field_context": "It helps a learner communicate findings to officials, civic organisations, programme managers or the public without presenting a recommendation as settled fact.",
+        "contextual_use": null,
+        "limitations": [
+          "A clear brief does not make weak evidence strong and does not replace legal, budgetary or political authorisation."
+        ],
+        "valid_alternatives": [
+          "Academic paper, technical report or presentation when the audience and purpose differ"
+        ]
+      },
+      "fields_after": {
+        "label": "Write a short decision note about a public issue",
+        "meaning": "A policy brief is a short, decision-focused document that summarizes relevant evidence, explains its meaning and limits, and may set out options or recommendations.",
+        "what_it_is": "A clear brief distinguishes findings (what the evidence shows), interpretation (what those findings may mean), values or priorities (what matters to decision-makers and affected groups) and recommendations (possible actions based on evidence and priorities).",
+        "why_it_matters": "Readers can see which statements are evidence-based, where judgement enters and what remains uncertain before they decide whether to act.",
+        "field_context": "In governance and public policy, the brief translates a bounded analysis for a particular decision and audience. Its format and length should fit that use rather than imitate a fixed template.",
+        "contextual_use": "Name the policy question and intended readers, summarize the strongest relevant evidence, compare options or explain the finding, and place uncertainty and limitations next to the claim they affect. Label recommendations as recommendations rather than measured results.",
+        "limitations": [
+          "A concise brief cannot include every detail of a complex analysis; provide a fuller report or traceable sources when readers need to check methods and evidence.",
+          "Clear writing does not make weak evidence stronger, and a recommendation may depend on values, costs or priorities that the evidence alone cannot settle."
+        ],
+        "valid_alternatives": [
+          "A technical report gives specialists more detail; an academic paper develops a scholarly argument; a presentation supports discussion. Use the format that fits the audience and decision, while keeping evidence and limitations clear."
+        ]
+      },
+      "existing_source_ids": [
+        "AEA_STANDARDS",
+        "BLS_POLSCI",
+        "NIGERIA_MNEP",
+        "NISER_BRIEFS"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-skill-stakeholder-mapping",
+      "fields_before": {
+        "label": "Stakeholder and affected-group mapping",
+        "meaning": "A structured way to identify people, institutions and groups that influence or experience a policy.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Understand institutions, authority and policy processes. Whether it is useful depends on your question and output.",
+        "field_context": "It helps the learner avoid writing a policy brief only from the viewpoint of the commissioning institution.",
+        "contextual_use": null,
+        "limitations": [
+          "It cannot prove that every affected group was found or agrees with the analysis.",
+          "A map is an organising aid, not a policy decision."
+        ],
+        "valid_alternatives": [
+          "A stakeholder map is not a substitute for representative participation or legal consultation."
+        ]
+      },
+      "fields_after": {
+        "label": "Map who decides, implements or is affected by a policy",
+        "meaning": "Stakeholders are people, groups or organizations that influence a policy or experience its effects. Stakeholder mapping records their roles, interests, influence and evidence needs for a defined issue.",
+        "what_it_is": "For one policy question, identify decision-makers, delivery organizations, funders where relevant, affected groups and other people with relevant knowledge. Record what is known about their roles and where information is missing.",
+        "why_it_matters": "The map can reveal whose interests or experiences need attention and which institutions hold relevant information before evidence is gathered or findings are reported.",
+        "field_context": "In public-policy analysis, stakeholder mapping helps define the decision context and the people affected. It supports planning and interpretation but is not itself a survey of public opinion.",
+        "contextual_use": "Before reviewing a policy or programme, list who can make or carry out the decision, who may benefit or bear costs, and who can provide relevant evidence. Use the map to identify perspectives to investigate, not to claim that every group has been heard.",
+        "limitations": [
+          "A map can omit less visible groups or reflect the mapper's assumptions; record how names and roles were identified and update the map when evidence changes.",
+          "Mapping is not consultation, consent, legal review or representative participation; those require their own processes when applicable."
+        ],
+        "valid_alternatives": [
+          "For a question limited to formal authority, an institution-and-responsibility map may be enough. If the task concerns lived experience or public opinion, interviews, consultation or a properly designed survey may be needed; a stakeholder map cannot stand in for those evidence sources."
+        ]
+      },
+      "existing_source_ids": [
+        "AEA_COMPETENCIES",
+        "AEA_STANDARDS",
+        "NIGERIA_MNEP"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
+      "fields_before": {
+        "label": "Ethical, cultural and reflexive judgement",
+        "meaning": "The ability to protect participants, recognise cultural and power contexts, reflect on the researcher's position and avoid stereotyping or harm.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+        "field_context": "It is essential when studying people and groups, especially where language, identity, power or stigma may affect participation and interpretation.",
+        "contextual_use": null,
+        "limitations": [
+          "Ethical awareness does not itself grant clinical authority, counselling competence, diagnosis rights or professional psychology licensure."
+        ],
+        "valid_alternatives": [
+          "Institutional ethics review, where required, is not replaced by a learner's personal judgement"
+        ]
+      },
+      "fields_after": {
+        "label": "Protect participants and reflect on researcher influence",
+        "meaning": "Ethical and cultural reflexivity means considering how research choices, researcher position and power relationships may affect participants, the evidence collected and its interpretation, while planning respectful and responsible practice.",
+        "what_it_is": "Reflexivity is the researcher's ongoing examination of how assumptions, identity, relationships and decisions may shape access, interaction and interpretation. Ethical planning also addresses consent, privacy, potential harm and applicable review requirements.",
+        "why_it_matters": "People may answer or behave differently depending on who asks, where the study happens and what they believe will happen to their information. Considering these conditions supports respectful participation and more careful interpretation.",
+        "field_context": "In social-behavioural research, this matters when studying people in groups, institutions or sensitive settings. The safeguards depend on the participants, information, method and institutional or legal requirements.",
+        "contextual_use": "When planning a behavioural study, consider whether recruitment, questions or the setting could pressure participants or reveal private information. Plan clear information and consent where appropriate, protect data, and note how the researcher's role may shape responses or interpretation.",
+        "limitations": [
+          "Reflection can identify risks and assumptions but cannot remove every bias or guarantee that no harm will occur.",
+          "A learner's reflexive note does not replace institutional ethics review, required approvals or applicable law."
+        ],
+        "valid_alternatives": [
+          "Institutional ethics review is a formal oversight process where required; personal reflexivity is an ongoing research practice. One does not replace the other, and both may be needed."
+        ]
+      },
+      "existing_source_ids": [
+        "AEA_PRINCIPLES",
+        "APA_GUIDELINES",
+        "NIGERIA_MNEP"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "fields_before": {
+        "label": "Social-behavioural concepts and construct meaning",
+        "meaning": "Knowledge of how concepts such as attitudes, identity, group processes, norms and interaction are defined in a particular study.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+        "field_context": "It helps the learner explain what is being studied without turning a social-science construct into a clinical diagnosis or a universal label for a person.",
+        "contextual_use": null,
+        "limitations": [
+          "A concept does not diagnose a person, predict every individual or establish a treatment need."
+        ],
+        "valid_alternatives": [
+          "Sociological theory, social psychology or interaction analysis depending on the question"
+        ]
+      },
+      "fields_after": {
+        "label": "Define the behaviour or idea you want to study",
+        "meaning": "A construct is an idea such as attitude, identity, trust or a social norm that cannot usually be observed directly. Researchers define what it means in a particular study and decide what observable evidence could represent it.",
+        "what_it_is": "For example, if a study concerns participation, the researcher must say whether that means attending, speaking, voting or another defined action. An indicator is the observable information used to represent the defined idea; it may capture only part of it.",
+        "why_it_matters": "If a concept is vague, a question or measure may capture something different from what the researcher intends. A clear definition also helps readers judge whether results can be compared across groups or settings.",
+        "field_context": "In social-behavioural research, construct definitions link ideas about attitudes, identity, norms or interaction to interviews, observations, surveys or other evidence. The meaning should fit the population and setting under study.",
+        "contextual_use": "Before choosing questions or measures, write what the concept means for this study, who it refers to and what would count as evidence of it. Note what the chosen indicator leaves out instead of treating one measure as the whole concept.",
+        "limitations": [
+          "An indicator is an imperfect representation of a concept; consistent scores do not by themselves show that the intended idea was measured.",
+          "A concept may be understood differently across groups or settings, so comparisons need a check that the definition and measure remain meaningful."
+        ],
+        "valid_alternatives": [
+          "Social psychology can focus on how people and immediate social situations shape behaviour; sociology can foreground institutions and social structure; anthropology can examine local meanings and practices. Choose the perspective that fits the question, and define any shared construct before comparing results."
+        ]
+      },
+      "existing_source_ids": [
+        "APA_GUIDELINES",
+        "OPENSTAX_PSYCH_SOCIAL",
+        "UNESCO_ISCED"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-knowledge-identity-groups-context",
+      "fields_before": {
+        "label": "Social identity, group processes and cultural context",
+        "meaning": "Knowledge of how group membership, identity, social situations and institutions can shape meaning, attitudes and interaction.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+        "field_context": "It supports careful interpretation of group-level patterns; it does not justify assuming that every person in a group behaves the same way.",
+        "contextual_use": null,
+        "limitations": [
+          "A theory of group identity is not a diagnosis, prediction of an individual or evidence that a group is inherently a certain way."
+        ],
+        "valid_alternatives": [
+          "Political science, sociology, anthropology or communication perspectives when the question crosses their boundaries"
+        ]
+      },
+      "fields_after": {
+        "label": "Study how group membership and setting relate to behaviour",
+        "meaning": "Social identity concerns how people understand group membership; group processes describe how people influence and respond to one another; context includes the social setting and institutions in which interaction occurs.",
+        "what_it_is": "This knowledge helps frame questions about how identity, group membership, norms or institutions relate to attitudes and participation. It distinguishes individual experience from group and setting-level explanations.",
+        "why_it_matters": "A pattern seen in one group or setting may reflect several conditions, not identity alone. Naming the relevant context helps researchers consider alternative explanations and avoid stereotyping individuals from group-level results.",
+        "field_context": "In the social-behaviour area, this supports research on attitudes, identity and participation across groups or settings. The concepts and comparisons should be chosen for the population and question rather than treated as universal categories.",
+        "contextual_use": "Define the groups and setting being compared, then ask what social conditions may shape the pattern. Keep observations about groups separate from claims about any individual, and state when the evidence cannot distinguish identity from other differences in context.",
+        "limitations": [
+          "Group categories can conceal differences within a group; define them carefully and avoid treating membership as a complete explanation of behaviour.",
+          "A comparison alone does not show that identity or setting caused a difference; that conclusion depends on the study design and evidence."
+        ],
+        "valid_alternatives": [
+          "A social-psychological lens may emphasize people and immediate interaction; a sociological lens may emphasize institutions and inequality; an anthropological lens may explore local meanings; a communication lens may examine messages and media. These can complement one another, but the question determines which lens is central."
+        ]
+      },
+      "existing_source_ids": [
+        "OL_SOC_PSYCH",
+        "OPENSTAX_PSYCH_SOCIAL",
+        "UNESCO_ISCED"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-behavioural-research-design",
+      "fields_before": {
+        "label": "Behavioural research design and measurement",
+        "meaning": "A method for linking a behavioural question to measures and a design whose evidence can support the intended conclusion.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+        "field_context": "In this area it helps the learner choose between observation, survey, interview, experiment or mixed evidence instead of selecting a method because it is familiar.",
+        "contextual_use": null,
+        "limitations": [
+          "Reliability is not validity; association is not causation; an experiment can still have weak measures or limited generalisability."
+        ],
+        "valid_alternatives": [
+          "Observation, survey, interview or experiment are alternatives for a question; none is universally best"
+        ]
+      },
+      "fields_after": {
+        "label": "Plan how to study and measure behaviour",
+        "meaning": "Behavioural research design links a question about people's actions, attitudes or interaction to a defined population, suitable evidence, a way to measure it and an analysis that can support the intended conclusion.",
+        "what_it_is": "Observation records behaviour in a setting; a survey asks planned questions; an interview explores accounts in depth; an experiment deliberately assigns or changes a condition where this is ethical and feasible. Reliability means results are sufficiently consistent; validity concerns whether the evidence supports the intended interpretation.",
+        "why_it_matters": "The design determines what information is collected and what conclusions it can support. A method that does not fit the question may produce detailed data that still cannot answer it.",
+        "field_context": "In social-behavioural research, design choices depend on whether the question asks what people do, what they report, how they understand an experience or how behaviour changes under a specified condition.",
+        "contextual_use": "For a defined behaviour or attitude, state who or what will be studied, how the concept will be measured and why the chosen method fits. Plan sampling and safeguards, then note whether the evidence supports description, comparison or a stronger causal claim.",
+        "limitations": [
+          "A measure can give consistent results while representing the intended idea poorly; reliability and validity are related but not the same.",
+          "An experiment is not suitable or ethical for every question, and an observational or survey association alone does not establish causation."
+        ],
+        "valid_alternatives": [
+          "Observation is useful for recorded behaviour in context; surveys compare planned responses across people; interviews explore meanings and accounts; experiments examine responses to assigned conditions. Choose the approach that answers the question and is feasible and ethical; they are not interchangeable or steps every study must follow."
+        ]
+      },
+      "existing_source_ids": [
+        "APA_GUIDELINES",
+        "NIGERIA_CCMAS",
+        "OPENSTAX_PSYCH_METHODS"
+      ],
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
+      "fields_before": {
+        "label": "Comparative and mixed-method analysis of group patterns",
+        "meaning": "A method that compares groups or contexts using suitable qualitative, quantitative or combined evidence and states where comparisons are not valid.",
+        "what_it_is": null,
+        "why_it_matters": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+        "field_context": "It helps the learner examine patterns across groups without confusing a statistical difference, a reported experience and a causal explanation.",
+        "contextual_use": null,
+        "limitations": [
+          "Group comparisons can hide within-group variation, unequal measurement, confounding or cultural differences; they do not prove that identity caused an outcome."
+        ],
+        "valid_alternatives": [
+          "Single-case qualitative inquiry, survey, observation or experiment when a comparison is not justified"
+        ]
+      },
+      "fields_after": {
+        "label": "Compare group patterns and combine information when useful",
+        "meaning": "Comparative analysis examines defined groups or settings for similarities and differences. Mixed-method analysis deliberately combines qualitative evidence, such as accounts or observations, with quantitative evidence, such as counts or measurements, and explains how the findings fit together. Comparison and mixed methods are related choices, not synonyms.",
+        "what_it_is": "A comparison defines the groups or settings and checks whether the measures and evidence are comparable. A mixed-method study adds a planned connection between qualitative and quantitative parts, such as using accounts to explain or question a numerical pattern; simply collecting both kinds of data without integrating them is not enough.",
+        "why_it_matters": "Comparison can show where patterns differ, while integrated evidence can add context to what a numerical result does or does not capture. Making the connection explicit helps readers see what each source contributes.",
+        "field_context": "In social-behavioural research, this can support a question about how group membership or setting relates to attitudes or participation. Use a comparison, a mixed design or both only when they answer distinct parts of that question.",
+        "contextual_use": "Define comparable groups and the pattern to examine. If accounts or observations are also needed, state which part of the question they answer and how those findings will be brought together with the numerical results. Report where groups, measures or data sources do not align.",
+        "limitations": [
+          "Differences between groups may reflect sampling, measurement or setting rather than group membership itself.",
+          "Combining data does not automatically make a conclusion stronger; each part must be appropriate and the point of integration must be clear."
+        ],
+        "valid_alternatives": [
+          "A single-case qualitative study can explore meaning in depth; a survey can compare measured responses across a defined sample; an experiment can test responses to assigned conditions when ethical and feasible. Choose based on the question and available evidence; do not describe them as equivalent or combine them without a reason."
+        ]
+      },
+      "existing_source_ids": [
+        "APA_GUIDELINES",
+        "NIGERIA_CCMAS",
+        "NISER_METHODS"
+      ],
+      "added_source_ids": []
+    }
+  ],
+  "task_edges": [
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-institution-and-policy-analysis->area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "key": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis|area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+      "target": "area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "original_explanation": "The source contract places this area learning option under Understand institutions, authority and policy processes. Whether it is useful depends on your question and output.",
+      "new_explanation": "For an institution-and-policy analysis, trace the relevant decision to the body responsible, the organizations that implement it and the groups affected; check current records for that jurisdiction."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-institution-and-policy-analysis->area_enrichment_item:d078-a03-skill-stakeholder-mapping",
+      "key": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis|area_enrichment_item:d078-a03-skill-stakeholder-mapping",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+      "target": "area_enrichment_item:d078-a03-skill-stakeholder-mapping",
+      "original_explanation": "The source contract places this area learning option under Understand institutions, authority and policy processes. Whether it is useful depends on your question and output.",
+      "new_explanation": "For an institution-and-policy analysis, identify decision-makers, delivery bodies and affected groups so the study can check whose roles, evidence and experiences need attention."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-policy-evidence-brief->area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "key": "area-task:d078-politics-governance-public-policy-policy-evidence-brief|area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
+      "target": "area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "original_explanation": "The source contract places this area learning option under Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when a governance question requires comparing policy responses: define the decision, assess relevant evidence and make the options, criteria, trade-offs and uncertainty visible."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-policy-evidence-brief->area_enrichment_item:d078-a03-skill-policy-brief-writing",
+      "key": "area-task:d078-politics-governance-public-policy-policy-evidence-brief|area_enrichment_item:d078-a03-skill-policy-brief-writing",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
+      "target": "area_enrichment_item:d078-a03-skill-policy-brief-writing",
+      "original_explanation": "The source contract places this area learning option under Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when the evidence review needs to reach a defined policy audience; separate evidence, interpretation and recommendations so readers can judge the reasoning."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-group-identity-and-participation->area_enrichment_item:d078-a04-knowledge-identity-groups-context",
+      "key": "area-task:d078-psychology-social-behaviour-group-identity-and-participation|area_enrichment_item:d078-a04-knowledge-identity-groups-context",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+      "target": "area_enrichment_item:d078-a04-knowledge-identity-groups-context",
+      "original_explanation": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a group-and-participation question, define the groups and setting, then consider how identity, interaction and institutions may relate to the pattern without treating group membership as a complete explanation."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-group-identity-and-participation->area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
+      "key": "area-task:d078-psychology-social-behaviour-group-identity-and-participation|area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+      "target": "area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
+      "original_explanation": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when the task needs a defined group comparison; add qualitative evidence only if it answers a distinct part of the question, and state how both sources will be integrated."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-monitoring-evaluation->area_enrichment_item:d078-a03-method-programme-evaluation",
+      "key": "area-task:d078-politics-governance-public-policy-monitoring-evaluation|area_enrichment_item:d078-a03-method-programme-evaluation",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
+      "target": "area_enrichment_item:d078-a03-method-programme-evaluation",
+      "original_explanation": "The source contract places this area learning option under Monitor and evaluate programmes or public interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this task-linked item to decide whether the question concerns delivery, observed change or causal impact, then match the evaluation evidence and design to that question."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-monitoring-evaluation->area_enrichment_item:d078-a03-competency-evaluation-judgement",
+      "key": "area-task:d078-politics-governance-public-policy-monitoring-evaluation|area_enrichment_item:d078-a03-competency-evaluation-judgement",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
+      "target": "area_enrichment_item:d078-a03-competency-evaluation-judgement",
+      "original_explanation": "The source contract places this area learning option under Monitor and evaluate programmes or public interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when interpreting a public programme's evidence: connect the result to who was reached, how delivery differed across settings and whose experience is represented, then state what the evidence cannot settle."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-behavioural-research-design->area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "key": "area-task:d078-psychology-social-behaviour-behavioural-research-design|area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "target": "area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "original_explanation": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Before selecting measures for a behavioural study, define the attitude, identity or action being examined and specify what observable evidence will represent it in this population."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-behavioural-research-design->area_enrichment_item:d078-a04-method-behavioural-research-design",
+      "key": "area-task:d078-psychology-social-behaviour-behavioural-research-design|area_enrichment_item:d078-a04-method-behavioural-research-design",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "target": "area_enrichment_item:d078-a04-method-behavioural-research-design",
+      "original_explanation": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this to connect the behavioural question to its population, measure and design, and to limit conclusions to what that evidence can support."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-behavioural-research-design->area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
+      "key": "area-task:d078-psychology-social-behaviour-behavioural-research-design|area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "target": "area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
+      "original_explanation": "The source contract places this area learning option under Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this while planning a behavioural study to consider how recruitment, researcher-participant relationships, setting and data handling may affect participants and the evidence."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-political-survey-opinion->area_enrichment_item:d078-a03-method-survey-sampling",
+      "key": "area-task:d078-politics-governance-public-policy-political-survey-opinion|area_enrichment_item:d078-a03-method-survey-sampling",
+      "relationship": "task_has_area_learning_item",
+      "source": "area-task:d078-politics-governance-public-policy-political-survey-opinion",
+      "target": "area_enrichment_item:d078-a03-method-survey-sampling",
+      "original_explanation": "The source contract places this area learning option under Design or interpret a political-opinion survey by defining the target population, question wording, sampling and mode, and explaining how nonresponse and measurement affect conclusions.. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a political-opinion survey, define whose views the result should describe, test the wording and document the selection, collection mode, coverage and nonresponse limits."
+    }
+  ],
+  "relationship_edges": [
+    {
+      "id": "complements:area_enrichment_item:d078-a03-method-policy-evidence-review->domain-item:d078-document-analysis",
+      "key": "complements|area_enrichment_item:d078-a03-method-policy-evidence-review|domain-item:d078-document-analysis",
+      "relationship": "complements",
+      "source": "area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "target": "domain-item:d078-document-analysis",
+      "original_explanation": "Recorded as a complement in the inherited candidate row.",
+      "new_explanation": "Document analysis can supply evidence for a policy review by examining laws, plans, reports or other records. The review uses relevant evidence to compare options; analyzing documents alone does not complete that comparison."
+    },
+    {
+      "id": "area-foundation:area:D078:politics-governance-public-policy->area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "key": "area_has_foundation|area:d078-politics-governance-public-policy|area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "relationship": "area_has_foundation",
+      "source": "area:d078-politics-governance-public-policy",
+      "target": "area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "original_explanation": "Institutions, authority and policy process provide shared subject context; each selected task adds its own jurisdiction, audience or evidence needs.",
+      "new_explanation": "For this area, identify the public body with authority, the organizations that carry out its decisions and the people affected. The selected task then determines which jurisdiction, records and policy process to examine."
+    },
+    {
+      "id": "area-foundation:area:D078:psychology-social-behaviour->area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "key": "area_has_foundation|area:d078-psychology-social-behaviour|area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "relationship": "area_has_foundation",
+      "source": "area:d078-psychology-social-behaviour",
+      "target": "area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "original_explanation": "Behavioural concepts and construct meaning orient this non-clinical area; design-specific methods and statistics remain with the selected task.",
+      "new_explanation": "Define the behaviour or social idea before choosing how to study it. The selected task then determines which population, measure and design are suitable; this foundation does not prescribe one method."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-a03-competency-evaluation-judgement",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
+      "original_explanation": "Use this when interpreting a public programme's evidence: connect the result to who was reached, how delivery differed across settings and whose experience is represented, then state what the evidence cannot settle.",
+      "new_explanation": "Use this when interpreting a public programme's evidence: connect the result to who was reached, how delivery differed across settings and whose experience is represented, then state what the evidence cannot settle."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-knowledge-institutions-policy",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+      "original_explanation": "For an institution-and-policy analysis, trace the relevant decision to the body responsible, the organizations that implement it and the groups affected; check current records for that jurisdiction.",
+      "new_explanation": "For an institution-and-policy analysis, trace the relevant decision to the body responsible, the organizations that implement it and the groups affected; check current records for that jurisdiction."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-policy-evidence-review",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
+      "original_explanation": "Use this when a governance question requires comparing policy responses: define the decision, assess relevant evidence and make the options, criteria, trade-offs and uncertainty visible.",
+      "new_explanation": "Use this when a governance question requires comparing policy responses: define the decision, assess relevant evidence and make the options, criteria, trade-offs and uncertainty visible."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-programme-evaluation",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
+      "original_explanation": "Use this task-linked item to decide whether the question concerns delivery, observed change or causal impact, then match the evaluation evidence and design to that question.",
+      "new_explanation": "Use this task-linked item to decide whether the question concerns delivery, observed change or causal impact, then match the evaluation evidence and design to that question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-method-survey-sampling",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-political-survey-opinion",
+      "original_explanation": "For a political-opinion survey, define whose views the result should describe, test the wording and document the selection, collection mode, coverage and nonresponse limits.",
+      "new_explanation": "For a political-opinion survey, define whose views the result should describe, test the wording and document the selection, collection mode, coverage and nonresponse limits."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-skill-policy-brief-writing",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-policy-evidence-brief",
+      "original_explanation": "Use this when the evidence review needs to reach a defined policy audience; separate evidence, interpretation and recommendations so readers can judge the reasoning.",
+      "new_explanation": "Use this when the evidence review needs to reach a defined policy audience; separate evidence, interpretation and recommendations so readers can judge the reasoning."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a03-skill-stakeholder-mapping",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+      "original_explanation": "For an institution-and-policy analysis, identify decision-makers, delivery bodies and affected groups so the study can check whose roles, evidence and experiences need attention.",
+      "new_explanation": "For an institution-and-policy analysis, identify decision-makers, delivery bodies and affected groups so the study can check whose roles, evidence and experiences need attention."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-competency-ethical-cultural-reflexivity",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "original_explanation": "Use this while planning a behavioural study to consider how recruitment, researcher-participant relationships, setting and data handling may affect participants and the evidence.",
+      "new_explanation": "Use this while planning a behavioural study to consider how recruitment, researcher-participant relationships, setting and data handling may affect participants and the evidence."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-knowledge-behavioural-constructs",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "original_explanation": "Before selecting measures for a behavioural study, define the attitude, identity or action being examined and specify what observable evidence will represent it in this population.",
+      "new_explanation": "Before selecting measures for a behavioural study, define the attitude, identity or action being examined and specify what observable evidence will represent it in this population."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-knowledge-identity-groups-context",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+      "original_explanation": "For a group-and-participation question, define the groups and setting, then consider how identity, interaction and institutions may relate to the pattern without treating group membership as a complete explanation.",
+      "new_explanation": "For a group-and-participation question, define the groups and setting, then consider how identity, interaction and institutions may relate to the pattern without treating group membership as a complete explanation."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-behavioural-research-design",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-behavioural-research-design",
+      "original_explanation": "Use this to connect the behavioural question to its population, measure and design, and to limit conclusions to what that evidence can support.",
+      "new_explanation": "Use this to connect the behavioural question to its population, measure and design, and to limit conclusions to what that evidence can support."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-comparative-mixed-analysis",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+      "original_explanation": "Use this when the task needs a defined group comparison; add qualitative evidence only if it answers a distinct part of the question, and state how both sources will be integrated.",
+      "new_explanation": "Use this when the task needs a defined group comparison; add qualitative evidence only if it answers a distinct part of the question, and state how both sources will be integrated."
+    }
+  ],
+  "protected_graph_hash_before": "ca1c2d6881063aedfff649161b33b66426d4a086a5043362d8946c7ef64a138c",
+  "protected_graph_hash_after": "ca1c2d6881063aedfff649161b33b66426d4a086a5043362d8946c7ef64a138c",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed. Runtime projection and visual/manual acceptance remain outstanding."
+}

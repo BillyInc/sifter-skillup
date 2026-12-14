@@ -49,7 +49,7 @@ PACKS = {
     13: ("single_method", [FOCUS_GROUPS], None,
          "D078:psychology-social-behaviour", "Behavioural Scientist", []),
     14: ("single_method", [OBSERVATION], None,
-         "D078:sociology-social-anthropology", "Genealogist", []),
+         "D078:sociology-social-anthropology", "Anthropologist", []),
     15: ("single_method", [DOCUMENTS], None,
          "D078:social-research-evaluation", "Statistician", []),
     16: ("single_method", ["domain-item:discourse-and-conversation-analysis"], None,
@@ -58,7 +58,7 @@ PACKS = {
          "D078:sociology-social-anthropology", "Archaeologist", []),
     18: ("single_method", ["domain-item:archival-and-historical-research"], None,
          "D078:sociology-social-anthropology", "Genealogist", []),
-    19: ("single_method", ["domain-item:d078-mixed-methods"], None,
+    19: ("single_method", ["domain-item:d078-agent-based-modeling"], None,
          "D078:economics-applied-analysis", "Economic Adviser", []),
     20: ("single_method", ["domain-item:systematic-and-scoping-evidence-synthesis"], None,
          "D078:social-research-evaluation", "Social Work Researcher", []),
@@ -100,6 +100,8 @@ PACKS = {
                            "domain-item:d078-document-analysis", OBSERVATION],
          "combo:case-study-multiple-sources", "D078:social-research-evaluation",
          "Social Work Researcher", ["D078:sociology-social-anthropology"]),
+    39: ("single_method", ["domain-item:d078-mixed-methods"], None,
+         "D078:social-research-evaluation", "Social Work Researcher", []),
 }
 
 
@@ -191,6 +193,7 @@ class SociologyMatrixGraphRouteTests(unittest.TestCase):
             36: ("FED-OYE EKITI", "Federal University Oye-Ekiti"),
             37: ("UNI-ILESA", "University of Ilesa"),
             38: ("FED-KEBBI", "Federal University Birnin Kebbi"),
+            39: ("CALABAR", "University of Calabar"),
         }
         for pack_no, (code, name) in added_institutions.items():
             with self.subTest(package=pack_no):
@@ -448,17 +451,24 @@ class SociologyMatrixGraphRouteTests(unittest.TestCase):
         self.assertEqual(stages["area_task_family_choices"]["task_family_ids"], [family_id])
         self.assertIn("area-foundation", body)
 
-    def test_package_09_records_the_absence_of_unreviewed_abm_role_cards(self):
+    def test_package_09_reveals_statistician_items_after_its_linked_task_family(self):
         route, _ = self._route(9)
         statistician_id = self.role_id_by_label["statistician"]
         role_stage = next(stage for stage in route["sequence_plan"]["stages"]
                           if stage["stage_id"] == "role_task_learning_and_tools")
         statistician = next(path for path in role_stage["role_paths"]
                             if path["role_id"] == statistician_id)
-        self.assertFalse(statistician["role_item_ids_by_requirement_lane"])
-        self.assertFalse(statistician["role_task_paths"])
-        self.assertIn("no task-family focus was selected", self.inventory_text[9].casefold())
-        self.assertIn("must not display standalone role learning items or tools", self.inventory_text[9].casefold())
+        family_id = "area-task:d078-computational-digital-social-science-core-task-family"
+        self.assertIn(family_id, self.task_focus_selections[9])
+        task_path = next(path for path in statistician["role_task_paths"]
+                         if path.get("task_family_id") == family_id)
+        role_item_ids = [item_id for ids in task_path["role_item_ids_by_requirement_lane"].values()
+                         for item_id in ids]
+        self.assertTrue(role_item_ids)
+        body = self._search_text(self.inventory_text[9])
+        self.assertIn("role-task context after opening statistician", body)
+        for item_id in role_item_ids:
+            self.assertIn(self._search_text(self._graph_label(self.nodes[item_id])), body)
 
     def test_package_34_shows_the_exact_spatial_area_choices_on_its_route(self):
         route, _ = self._route(34)

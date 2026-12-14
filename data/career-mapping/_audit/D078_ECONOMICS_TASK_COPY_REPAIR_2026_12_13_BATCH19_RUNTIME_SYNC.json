@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-12-13",
+  "status": "guarded_batch19_economics_task_copy_projected",
+  "batch_report": "data/career-mapping/_audit/D078_ECONOMICS_TASK_COPY_REPAIR_2026_12_13_BATCH19.json",
+  "task_families": 7,
+  "copy_fields": 21,
+  "protected_runtime_hash_before": "380c79676c5de702f4f8e1ed1c380ad82ebddcceeb924f73bfb10b53e59d212b",
+  "protected_runtime_hash_after": "380c79676c5de702f4f8e1ed1c380ad82ebddcceeb924f73bfb10b53e59d212b",
+  "protected_hash_match": true,
+  "canonical_runtime_copy_match": true,
+  "rendered_review": "Not performed; data parity does not prove browser rendering or learner comprehension."
+}

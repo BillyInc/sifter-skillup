@@ -94,11 +94,11 @@ Counts are audit aids: `domain items` includes method-task-linked domain items p
 | Case-study and comparative-case design | Social Behaviour and Interaction | 2 | 6 | 5 | 2 | 3 |
 | Case-study and comparative-case design | Social Research and Evaluation | 2 | 29 | 11 | 0 | 2 |
 | Case-study and comparative-case design | Sociology and Social Anthropology | 2 | 13 | 2 | 0 | 7 |
-| Computational and digital social-research methods | Computational and Digital Social Science | 3 | 34 | 20 | 2 | 1 |
-| Computational and digital social-research methods | Economics and Applied Economic Analysis | 2 | 19 | 5 | 2 | 6 |
-| Computational and digital social-research methods | Politics, Governance and Public Policy | 1 | 15 | 2 | 2 | 4 |
-| Computational and digital social-research methods | Social Behaviour and Interaction | 3 | 16 | 8 | 2 | 3 |
-| Computational and digital social-research methods | Sociology and Social Anthropology | 1 | 11 | 4 | 2 | 7 |
+| Computational and digital social-research methods | Computational and Digital Social Science | 3 | 31 | 20 | 5 | 1 |
+| Computational and digital social-research methods | Economics and Applied Economic Analysis | 2 | 16 | 5 | 5 | 6 |
+| Computational and digital social-research methods | Politics, Governance and Public Policy | 1 | 12 | 2 | 5 | 4 |
+| Computational and digital social-research methods | Social Behaviour and Interaction | 3 | 13 | 8 | 5 | 3 |
+| Computational and digital social-research methods | Sociology and Social Anthropology | 1 | 8 | 4 | 5 | 7 |
 | Discourse and conversation analysis | Computational and Digital Social Science | 1 | 14 | 5 | 0 | 1 |
 | Discourse and conversation analysis | Politics, Governance and Public Policy | 2 | 16 | 4 | 0 | 4 |
 | Discourse and conversation analysis | Social Behaviour and Interaction | 2 | 6 | 5 | 2 | 3 |
@@ -172,20 +172,20 @@ Counts are audit aids: `domain items` includes method-task-linked domain items p
 | Qualitative methods (working with words, observations and meaning) | Social Behaviour and Interaction | 1 | 7 | 2 | 4 | 3 |
 | Qualitative methods (working with words, observations and meaning) | Social Research and Evaluation | 2 | 30 | 11 | 2 | 2 |
 | Qualitative methods (working with words, observations and meaning) | Sociology and Social Anthropology | 5 | 19 | 8 | 2 | 7 |
-| Quantitative methods (working with numbers) | Computational and Digital Social Science | 2 | 26 | 15 | 1 | 1 |
-| Quantitative methods (working with numbers) | Economics and Applied Economic Analysis | 2 | 16 | 3 | 1 | 6 |
-| Quantitative methods (working with numbers) | Human Geography and Population Studies | 2 | 22 | 9 | 5 | 3 |
-| Quantitative methods (working with numbers) | Politics, Governance and Public Policy | 1 | 15 | 2 | 1 | 4 |
-| Quantitative methods (working with numbers) | Social Behaviour and Interaction | 1 | 16 | 2 | 3 | 3 |
-| Quantitative methods (working with numbers) | Social Research and Evaluation | 2 | 31 | 11 | 1 | 2 |
-| Quantitative methods (working with numbers) | Sociology and Social Anthropology | 2 | 19 | 3 | 1 | 7 |
+| Quantitative methods (working with numbers) | Computational and Digital Social Science | 2 | 25 | 15 | 2 | 1 |
+| Quantitative methods (working with numbers) | Economics and Applied Economic Analysis | 2 | 15 | 3 | 2 | 6 |
+| Quantitative methods (working with numbers) | Human Geography and Population Studies | 2 | 21 | 9 | 6 | 3 |
+| Quantitative methods (working with numbers) | Politics, Governance and Public Policy | 1 | 14 | 2 | 2 | 4 |
+| Quantitative methods (working with numbers) | Social Behaviour and Interaction | 1 | 15 | 2 | 4 | 3 |
+| Quantitative methods (working with numbers) | Social Research and Evaluation | 2 | 30 | 11 | 2 | 2 |
+| Quantitative methods (working with numbers) | Sociology and Social Anthropology | 2 | 18 | 3 | 2 | 7 |
 | Social network analysis | Computational and Digital Social Science | 2 | 20 | 10 | 3 | 1 |
 | Social network analysis | Politics, Governance and Public Policy | 1 | 6 | 2 | 3 | 4 |
 | Social network analysis | Social Behaviour and Interaction | 2 | 8 | 6 | 5 | 3 |
 | Social network analysis | Social Research and Evaluation | 1 | 27 | 6 | 3 | 2 |
 | Social network analysis | Sociology and Social Anthropology | 2 | 6 | 8 | 3 | 7 |
-| Spatial analysis and mapping with suitable social data | Computational and Digital Social Science | 1 | 17 | 10 | 0 | 1 |
-| Spatial analysis and mapping with suitable social data | Human Geography and Population Studies | 2 | 19 | 9 | 4 | 3 |
+| Spatial analysis and mapping with suitable social data | Computational and Digital Social Science | 1 | 16 | 10 | 0 | 1 |
+| Spatial analysis and mapping with suitable social data | Human Geography and Population Studies | 2 | 18 | 9 | 4 | 3 |
 | Surveys and questionnaire design | Computational and Digital Social Science | 1 | 17 | 10 | 1 | 1 |
 | Surveys and questionnaire design | Economics and Applied Economic Analysis | 1 | 11 | 0 | 1 | 6 |
 | Surveys and questionnaire design | Human Geography and Population Studies | 1 | 17 | 4 | 1 | 3 |

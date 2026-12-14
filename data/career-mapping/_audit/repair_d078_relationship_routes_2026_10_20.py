@@ -7,6 +7,7 @@ stay skippable and never block progression.
 from __future__ import annotations
 
 import json
+import gzip
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,6 +15,34 @@ AUDIT = ROOT / "data/career-mapping/_audit"
 GRAPH_PATH = AUDIT / "D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
 REVIEW_PATH = AUDIT / "D078_ROUTEABILITY_EXTERNAL_SOURCE_REVIEW_2026_10_20.json"
 CHECKPOINT_PATH = AUDIT / "D078_RELATIONSHIP_ROUTE_REPAIR_2026_10_20.json"
+
+
+def read_json_artifact(path: Path) -> dict:
+    """Read the raw artifact when present, otherwise its checked-in gzip form."""
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    compressed = path.with_suffix(path.suffix + ".gz")
+    if compressed.exists():
+        with gzip.open(compressed, "rt", encoding="utf-8-sig") as stream:
+            return json.load(stream)
+    raise FileNotFoundError(f"Neither {path} nor {compressed} exists")
+
+
+def write_json_artifact(path: Path, document: dict) -> None:
+    """Update all existing transports atomically, preferring gzip-only inputs."""
+    raw_path = path
+    compressed_path = path.with_suffix(path.suffix + ".gz")
+    write_raw = raw_path.exists() or not compressed_path.exists()
+    write_compressed = compressed_path.exists() or path == GRAPH_PATH
+    payload = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if write_raw:
+        temporary = raw_path.with_name(raw_path.name + ".tmp")
+        temporary.write_bytes(payload)
+        temporary.replace(raw_path)
+    if write_compressed:
+        temporary = compressed_path.with_name(compressed_path.name + ".tmp")
+        temporary.write_bytes(gzip.compress(payload, compresslevel=9, mtime=0))
+        temporary.replace(compressed_path)
 
 METHOD = {
     "archival": "domain-item:archival-and-historical-research",
@@ -195,7 +224,10 @@ def add_source(node: dict, ref: dict) -> None:
         resources.append(ref["id"])
 
 def main() -> None:
-    graph = json.loads(GRAPH_PATH.read_text(encoding="utf-8"))
+    # Preflight every input before changing the graph. Several checked-in audit
+    # artifacts are gzip-only; a missing raw copy is not a missing review.
+    graph = read_json_artifact(GRAPH_PATH)
+    review = read_json_artifact(REVIEW_PATH)
     prior_summary = graph.get("relationship_route_repair_summary", {})
     prior_removed = int(prior_summary.get("false_or_misleading_edges_removed", 0))
     prior_corrected = int(prior_summary.get("relationship_edges_corrected", 0))
@@ -457,9 +489,6 @@ def main() -> None:
         "maximum_blocking_policy": "never",
         "combination_retests_run": False,
     }
-    GRAPH_PATH.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    review = json.loads(REVIEW_PATH.read_text(encoding="utf-8"))
     for finding in review.get("item_findings", []):
         if "power-bi-research-reporting-tool" in json.dumps(finding):
             finding["route_action"] = "Power BI, Tableau, and Excel are optional route choices on the reviewed structured-output paths; product alternatives remain separate and no tool is compulsory."
@@ -478,9 +507,7 @@ def main() -> None:
         "False tool-to-method alternatives were removed; Power BI/Tableau remain distinct dashboard alternatives, and Taguette/NVivo are separate selectable tools. "
         "Requirement dispositions, ownership, role-fit claims, SQL, and migrations were preserved. Combination retests remain pending until route repair validation."
     )
-    REVIEW_PATH.write_text(json.dumps(review, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    CHECKPOINT_PATH.write_text(json.dumps({
+    checkpoint = {
         "schema_version": "d078-relationship-route-repair.v1",
         "summary": graph["relationship_route_repair_summary"],
         "removed_edges": [{"id": e.get("id"), "source": e.get("source"), "target": e.get("target"), "relationship": e.get("relationship")} for e in removed_edges],
@@ -489,7 +516,10 @@ def main() -> None:
         "new_external_source": wb_meta,
         "graph": str(GRAPH_PATH),
         "review": str(REVIEW_PATH),
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    }
+    write_json_artifact(GRAPH_PATH, graph)
+    write_json_artifact(REVIEW_PATH, review)
+    write_json_artifact(CHECKPOINT_PATH, checkpoint)
     print(json.dumps(graph["relationship_route_repair_summary"], ensure_ascii=False))
 
 if __name__ == "__main__":

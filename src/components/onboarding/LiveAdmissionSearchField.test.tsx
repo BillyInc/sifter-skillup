@@ -473,5 +473,4 @@ describe("LiveAdmissionSearchField on native", () => {
     await waitFor(() => expect(ui.getByLabelText("Change your university")).toBeTruthy());
     expect(focus).not.toHaveBeenCalled();
   });
-});
-
+});\n

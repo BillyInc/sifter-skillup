@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_14_CARTOGRAPHY",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 1,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 1
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 5,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 3,
+    "nigeria_context_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "UN–ICA open cartography book and official QGIS training/documentation",
+    "University of Wisconsin QGIS Technical Supplement and map-design workshop video",
+    "WorldPop Nigeria population-grid dataset and Nigeria federal geospatial circular"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:78:cartography-optional",
+      "target_name": "cartography",
+      "role_ids": [
+        "role:D078:22:geographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-cartography-un-ica-open-book",
+          "locator": "Build cartographic judgement before selecting a map design."
+        },
+        {
+          "resource_id": "d078-role-cartography-qgis-download",
+          "locator": "Install the free mapping tool used in the practical lessons."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Ground the Nigeria data search in the federal geospatial-data pathway."
+        },
+        {
+          "resource_id": "d078-role-cartography-qgis-beginner-video",
+          "locator": "See a complete guided QGIS workflow before practising."
+        },
+        {
+          "resource_id": "d078-role-cartography-qgis-basic-map-course",
+          "locator": "Practise layers and visual styling with the official beginner manual."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "Use a Nigeria-specific population raster while preserving its model caveats."
+        },
+        {
+          "resource_id": "d078-role-cartography-qgis-vector-classification",
+          "locator": "Practise classification, labeling and thematic symbology."
+        },
+        {
+          "resource_id": "d078-role-cartography-uw-qgis-technical-supplement",
+          "locator": "Create a thematic map using a detailed, reproducible design tutorial."
+        },
+        {
+          "resource_id": "d078-role-cartography-map-design-video",
+          "locator": "Study accessible design and follow a print-layout demonstration."
+        },
+        {
+          "resource_id": "d078-role-cartography-qgis-print-layout-guide",
+          "locator": "Refine map elements and export a final print-ready layout."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-cartography-un-ica-open-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Mapping for a Sustainable World: UN–ICA Cartography Textbook (English PDF)",
+      "provider": "United Nations and International Cartographic Association",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://digitallibrary.un.org/record/3898826/files/MappingforaSustainableWorld20210603.pdf?ln=en",
+      "sourceUrl": "https://digitallibrary.un.org/record/3898826?ln=en",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-un-ica-open-book",
+        "source_type": "open cartography textbook PDF",
+        "locator": "Read the sections on map purpose, scale, projection, visual hierarchy and thematic-map choice.",
+        "access_terms": "Free 64 MB English PDF; the book is open access under CC BY-NC. Follow its attribution and non-commercial reuse terms.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "UN Digital Library record confirms the English public PDF; ICA describes the book's cartographic content and CC BY-NC terms."
+      }
+    },
+    {
+      "id": "d078-role-cartography-qgis-download",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "QGIS Desktop: Free Open-Source Mapping Software",
+      "provider": "QGIS Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://qgis.org/download/",
+      "sourceUrl": "https://qgis.org/download/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-qgis-download",
+        "source_type": "official open-source GIS software download",
+        "locator": "Install QGIS from the official project page; choose the long-term release if stability is preferred.",
+        "access_terms": "QGIS is free of charge from QGIS.org and released under the GNU General Public License.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The QGIS download page states the software is free and lists current and long-term releases."
+      }
+    },
+    {
+      "id": "d078-role-cartography-qgis-beginner-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Learn GIS: QGIS Full Course for Beginners (Video)",
+      "provider": "Matt Forrest, YouTube",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=SovdBaus7pM",
+      "sourceUrl": "https://www.youtube.com/watch?v=SovdBaus7pM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-qgis-beginner-video",
+        "source_type": "public beginner QGIS video course",
+        "locator": "Follow the free video from project setup and data layers to map styling, print layouts and spatial tools.",
+        "access_terms": "Free public YouTube video, published 2024; ads, account prompts or regional availability may vary, and software screens can change.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Video listing provides the course title, publication date and chapter sequence from setup through map export and analysis."
+      }
+    },
+    {
+      "id": "d078-role-cartography-qgis-basic-map-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "QGIS Training Manual: Creating and Exploring a Basic Map",
+      "provider": "QGIS Documentation Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 55,
+      "url": "https://docs.qgis.org/3.44/en/docs/training_manual/basic_map/index.html",
+      "sourceUrl": "https://docs.qgis.org/3.44/en/docs/training_manual/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-qgis-basic-map-course",
+        "source_type": "official open QGIS course module",
+        "locator": "Work through the guided first-layer and symbology lessons, then complete the included practice tasks.",
+        "access_terms": "Free public QGIS training module with guided lessons and exercises; the linked manual version is QGIS 3.44 LTR.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Official QGIS 3.44 manual lists beginner lessons for map setup, layers, navigation and symbology, plus exercises."
+      }
+    },
+    {
+      "id": "d078-role-cartography-qgis-vector-classification",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "QGIS Training Manual: Classifying Vector Data",
+      "provider": "QGIS Documentation Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 70,
+      "url": "https://docs.qgis.org/3.44/en/docs/training_manual/vector_classification/index.html",
+      "sourceUrl": "https://docs.qgis.org/3.44/en/docs/training_manual/vector_classification/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-qgis-vector-classification",
+        "source_type": "official QGIS thematic-mapping guide",
+        "locator": "Practise attribute joins, labels and class breaks; compare how different classifications alter the map's message.",
+        "access_terms": "Free public QGIS training chapter with beginner, moderate and advanced lessons; use its principles with local data.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Official QGIS 3.44 chapter covers attributes, labels, nominal and ratio classification, and rule-based styling."
+      }
+    },
+    {
+      "id": "d078-role-cartography-uw-qgis-technical-supplement",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Mapping for a Sustainable World: QGIS Technical Supplement v2.0",
+      "provider": "University of Wisconsin Cartography Lab",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://github.com/uwcartlab/MappingSDGsTechnicalSupplement/tree/main/1_Choropleth",
+      "sourceUrl": "https://github.com/uwcartlab/MappingSDGsTechnicalSupplement/blob/main/README.md",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-uw-qgis-technical-supplement",
+        "source_type": "open QGIS cartographic design tutorial series",
+        "locator": "Follow the choropleth workflow from data cleaning and classification through labels, layout, export and advanced styling.",
+        "access_terms": "Free tutorials for personal/classroom use under CC BY-NC; examples use SDG data, so substitute Nigeria data and retain source caveats.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The 2025 repository README documents the v2.0 sequence, advanced layout lessons, open-source QGIS use and CC BY-NC terms."
+      }
+    },
+    {
+      "id": "d078-role-cartography-map-design-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Make a Static Map with QGIS: Accessible Design and Print Layout (Video)",
+      "provider": "Rebecca Seifried, UMass Amherst Libraries, YouTube",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 90,
+      "url": "https://www.youtube.com/watch?v=sD93_VGVXzs",
+      "sourceUrl": "https://www.youtube.com/watch?v=sD93_VGVXzs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-map-design-video",
+        "source_type": "university geospatial-library cartography workshop video",
+        "locator": "Review color accessibility, map elements and ethical choices, then follow the Print Layout export demonstration.",
+        "access_terms": "Free public YouTube workshop, recorded 2023; interface details may differ from current QGIS, while design principles remain applicable.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Video listing identifies the UMass Amherst workshop, design topics, QGIS Print Layout walkthrough and export demonstration."
+      }
+    },
+    {
+      "id": "d078-role-cartography-qgis-print-layout-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "QGIS Training Manual: Laying out and Exporting Maps",
+      "provider": "QGIS Documentation Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 100,
+      "url": "https://docs.qgis.org/3.44/en/docs/training_manual/map_composer/index.html",
+      "sourceUrl": "https://docs.qgis.org/3.44/en/docs/training_manual/map_composer/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cartography-qgis-print-layout-guide",
+        "source_type": "official QGIS map-layout reference and exercises",
+        "locator": "Finish with a legible print layout: map frame, title, legend, scale bar, dynamic elements and export.",
+        "access_terms": "Free public QGIS 3.44 training chapter; basic and moderate lessons lead into a dynamic print layout exercise.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Official QGIS manual lists basic composition, title, legend, export and dynamic-layout lessons."
+      }
+    }
+  ]
+}

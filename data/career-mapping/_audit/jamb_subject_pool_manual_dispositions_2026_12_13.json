@@ -1,0 +1,892 @@
+{
+  "generated_by": "manual review of jamb_unresolved_subject_pools_2026_10_08.json",
+  "updated": "2026-12-14",
+  "scope": "Row-level source-check dispositions for open-ended JAMB subject wording, preserving national and institution-specific requirements separately.",
+  "manual_check_policy": "A fix_not_found disposition requires a visual check of the exact national JAMB row and an IBASS institution-programme check for every listed offering institution, including O'Level, UTME, remarks and continuation. Record each institution and programme identity, source URL/locator and access date. If any listed institution has not been checked or its record is inaccessible, keep the row pending; never apply a national-only fix_not_found. Institution-specific requirements are stored as separate scoped rules and do not overwrite national wording.",
+  "counts": {
+    "rows": 29,
+    "fix_not_found": 1,
+    "manual_check_jamb_brochure": 25,
+    "institution_record_check_required": 27,
+    "resolved_institution_specific": 1,
+    "source_extraction_corrected": 1
+  },
+  "rows": [
+    {
+      "jamb_programme": "ARCHEAOLOGY",
+      "exam_type": "utme",
+      "source_text": "Any three (3) relevant Science subject.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-sciences.pdf",
+      "source_locator": "Sciences.txt:3-6 (Faculty/School/College of Science section); 9701-9703 (exact programme heading and IBADAN awarding institution)",
+      "offering_institutions": [
+        "IBADAN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-sciences.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Actuarial Science",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Mathematics and Economics plus any other two (2) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "CRAWFORD",
+        "EDWIN CLARK",
+        "EKSU",
+        "JOS",
+        "KWASU",
+        "LAGOS",
+        "PRIME-UNI",
+        "REDEEMERS",
+        "RHEMA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Agricultural Engineering",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes in English Language, Mathematics, Physics, Chemistry and any from Introduction to Agricultural Science, Materials and Workshop Process and Machining, Tractor Layout Power Unit Under Carriage and Auto Electricity; Transmission System; Implement and Machine; Principles of Crop Husbandry and Land Use, Materials and Workshop Processes; Construction and Maintenance of Agricultural Machines; general Metal Work; General Wood Work and Building/Engineering Drawing.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-engineering.pdf",
+      "source_locator": "Engineering/Environmental/Technology brochure, printed pp. 338-339, AGRICULTURAL ENGINEERING title and awarder cell; later agricultural engineering variants have separate headings.",
+      "offering_institutions": [
+        "AAU",
+        "ABU",
+        "ABUJA",
+        "ABUAD",
+        "AKSU",
+        "AUE",
+        "BAUCHI",
+        "BAYERO",
+        "BENIN",
+        "CALABAR",
+        "CUST",
+        "DELSUT",
+        "ESUTECH",
+        "FED-OYE EKITI",
+        "FEDPOBAU-DEG",
+        "FED-WUKARI",
+        "FUNAAB",
+        "FUTA",
+        "FUTO",
+        "LANDMARK",
+        "IMSU",
+        "KUST",
+        "KWASU",
+        "LASUSTECH",
+        "LAUTECH",
+        "MAIDUGURI",
+        "MAKURDI",
+        "OAU",
+        "OOU",
+        "RSU",
+        "TECH-IBADAN",
+        "UNIOSUN",
+        "UYO"
+      ],
+      "disposition": "institution_record_check_pending",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "complete",
+      "institution_record_check": "required",
+      "source_extraction_corrected": true,
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-engineering.pdf#page=3",
+        "https://ibass.jamb.gov.ng/static/media/engineering2.a81443bb885b5e602704.pdf#page=3",
+        "https://ibass.jamb.gov.ng/brochure-by-institution"
+      ],
+      "disposition_reason": "Manual visual review of the official Engineering/Environmental/Technology brochure, printed p. 338, confirmed the full O'Level cell. The previous extraction truncated the named technical-subject list to 'related technical subjects'; the canonical offering record is corrected. The listed institution-specific IBASS rows remain unchecked, so this is not a terminal pool disposition.",
+      "reopen_only_if": "Check every listed institution's exact IBASS Agricultural Engineering record, then implement source-defined institution-scoped requirements or retain a pending status where a record cannot be verified.",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "jamb_programme": "Arabic Language and Literature Studies",
+      "exam_type": "olevel",
+      "source_text": "Same as in Arabic Studies (Five (5) SSC credit passes in English Language, Arabic and three (3) other relevant subjects).",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 13; parsed offering row 2; official IBASS brochure text locator",
+      "offering_institutions": [
+        "CAILS",
+        "ISTIQAMA",
+        "NDA",
+        "MK-UNI",
+        "ARABIC LITERARY",
+        "STUDY AND",
+        "TRANSLATION",
+        "UMYUK",
+        "ARTS",
+        "LINGUISTICS/ARABIC",
+        "YSU",
+        "LITERATURE",
+        "IBADAN",
+        "PAAU",
+        "UNIOSUN",
+        "ARABIC AND ISLAMIC",
+        "STUDIES",
+        "ARABIC AND LITERARY",
+        "UDU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Arabic Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes in English Language, Arabic and three (3) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 11, 68, 110, 265, 280, 5174; parsed offering row 1; official IBASS brochure text locator",
+      "offering_institutions": [
+        "ABU",
+        "ABUJA",
+        "AL-ANSAR",
+        "AL-HIKMAH",
+        "AL-QALAM",
+        "BASU",
+        "BAYERO",
+        "EKSU",
+        "EL-TAYEB",
+        "EUI",
+        "FED-DUTSINMA",
+        "FED-GASHUA",
+        "FED-GUSAU",
+        "FED-KASHERE",
+        "FED-LAFIA",
+        "FED-LOKOJA",
+        "FOUNTAIN",
+        "ICONIC-OU",
+        "ILORIN",
+        "JOS",
+        "KASU",
+        "KWASU",
+        "LAPAI",
+        "LASU",
+        "LASUED",
+        "MAIDUGURI",
+        "MAITAMA",
+        "NASARAWA",
+        "NAUB",
+        "NOUN-ELUON",
+        "RUFAI-DEG",
+        "SLUK",
+        "SOSU",
+        "SUMMIT",
+        "TSUJ",
+        "UDU",
+        "UMYUK",
+        "UNI-ILESA",
+        "YSU",
+        "ZAMFARA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Christian Religious",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes in English Language, CRS and three (3) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 16, 385, 436, 438, 444, 450; parsed offering row 5; official IBASS brochure text locator",
+      "offering_institutions": [
+        "ANCHOR-UNI",
+        "BABCOCK",
+        "BIU",
+        "CALABAR",
+        "CALEB",
+        "CLIFFORD",
+        "DOMINICAN-UNI",
+        "ECWA",
+        "EUI",
+        "EKSU",
+        "FED-KASHERE",
+        "FED-LAFIA",
+        "FED-LOKOJA",
+        "FED-WUKARI",
+        "GSU",
+        "JOS",
+        "KASU",
+        "KKU",
+        "PAAU",
+        "LAGOS",
+        "LASU",
+        "LASUED",
+        "LTS",
+        "NASARAWA",
+        "OBONG",
+        "OOU",
+        "PACOT",
+        "REDEEMED",
+        "REDEEMERS",
+        "SPIRITAN",
+        "TASUED",
+        "TSUJ",
+        "UDA",
+        "UNIHEZ",
+        "UNI-ILESA",
+        "UNIOSUN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Christian Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes in English Language, CRS and three (3) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "AJAYI",
+        "ILORIN",
+        "KWASU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Drama/Dramatic Arts/Performing Arts",
+      "exam_type": "utme",
+      "source_text": "Literature in English; and two (2) other relevant subjects",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 782; parsed offering row 37; official IBASS brochure text locator",
+      "offering_institutions": [
+        "AAUA",
+        "ABUAD",
+        "AJAYI",
+        "AKSU",
+        "ELIZADE",
+        "ILORIN",
+        "KWASU",
+        "LCITY",
+        "OOU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Eco-Tourism and Wildlife Management",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Mathematics, Biology or Agricultural Science, Chemistry and any other relevant subject (shares block with Agribusiness umbrella).",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "FUTA",
+        "IBADAN",
+        "LAUTECH"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "History and International Relations",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "AL-HIKMA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "History and International Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "ESUTECH",
+        "UNIHEZ",
+        "VISION-UNI"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Industrial Relations / Industrial and Labour Relations",
+      "exam_type": "utme",
+      "source_text": "Mathematics, Economics plus one other relevant subject",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "COVENANT",
+        "AAUA",
+        "OOU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International Relations",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Government and Mathematics and any other two (2) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "OAU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International Relations and Diplomacy",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "ABUAD",
+        "EL-AMIN",
+        "FED-DUTSINMA",
+        "ICONIC-OU",
+        "KASU",
+        "LUX-MUNDI",
+        "NBU",
+        "PEACELAND UNI",
+        "PETER-UNI",
+        "PHOENIX",
+        "SAM-MARIS",
+        "SALEM",
+        "TANSIAN",
+        "WESLEYUNI"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International Relations and Diplomatic Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "AVE-MARIA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International Relations and Strategic Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Government and Mathematics and any other two (2) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-administration.pdf#page=35",
+      "source_locator": "Administration brochure, printed p. 78, PDF p. 35, INTERNATIONAL RELATIONS AND STRATEGIC STUDIES (NOVENA), O Level column",
+      "offering_institutions": [
+        "NOVENA"
+      ],
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "complete",
+      "institution_record_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-administration.pdf#page=35",
+        "https://novenauniversity.edu.ng/admissions.html",
+        "https://ibass.jamb.gov.ng/brochure-by-programme",
+        "https://ibass.jamb.gov.ng/brochure-by-institution"
+      ],
+      "disposition": "manual_check_institution_record",
+      "disposition_reason": "The national brochure and Novena admissions page inspected so far do not enumerate the two relevant subjects. The exact NOVENA institution-programme record has not yet been checked, so the previous fix_not_found is withdrawn pending that check.",
+      "reopen_only_if": "Check the exact NOVENA IBASS institution-programme O'Level and UTME fields, remarks and continuation, then resolve from that record or keep pending if the record is unavailable.",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "jamb_programme": "International Relationship & Strategic Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "IGBINEDION",
+        "NOVENA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "ABU",
+        "ABU-ODL",
+        "MAITAMA"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "International and Comparative Politics",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Government or History and three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "AUN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Islamic Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Islamic Studies or Arabic and any three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "CUAB"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Library Science",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes in English Language, Mathematics and three (3) other relevant Arts/Sciences/Social Sciences subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-education.pdf",
+      "source_locator": "_jamb_txt/education.txt lines 55, 7024, 7027, 7077, 7086, 7087; parsed offering row 5; official IBASS brochure text locator",
+      "offering_institutions": [
+        "ABSU",
+        "AOCOE",
+        "AUE",
+        "KWASCOE",
+        "MAIDUGURI",
+        "MAID-SDWCH",
+        "UYO"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-education.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Linguistics/Edo",
+      "exam_type": "utme",
+      "source_text": "Two (2) relevant Arts subjects; and any other subject",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf#page=27",
+      "source_locator": "Arts & Humanities brochure, printed p. 156, PDF p. 27, LINGUISTICS/EDO (BENIN), UTME column",
+      "offering_institutions": [
+        "BENIN"
+      ],
+      "disposition": "fix_not_found",
+      "disposition_scope": "national_and_institution_programme_requirement",
+      "manual_jamb_brochure_check": "complete",
+      "institution_record_check": "complete",
+      "institution_record_checks": [
+        {
+          "institution": "BENIN",
+          "institution_id": 101,
+          "institution_title": "UNIVERSITY OF BENIN, BENIN CITY, EDO STATE",
+          "programme_id": 3705,
+          "programme_title": "LINGUISTICS / EDO",
+          "institution_page": "https://ibass.jamb.gov.ng/brochure-courses?id=101",
+          "api_record": "https://octopus-app-2-93mpv.ondigitalocean.app/api/ibass/institution/programmes/101?page=1",
+          "olevel_text": "Five (5) SSC credit passes or TC II merits including English Language, Literature in English and a Nigerian Language preferably Edo. O'Level pass in Mathematics is optional.",
+          "utme_text": "Two (2) relevant Arts subjects and any other subject.",
+          "remarks_text": "BENIN accepts O'Level pass in English Language for candidates with O'Level distinction pass in Literature in English.",
+          "record_updated_at": "2024-10-30",
+          "checked_on": "2026-12-14",
+          "finding": "The institution record confirms the open UTME wording and does not enumerate a finite subject pool. No institution-specific finite-pool rule was found for this offering."
+        }
+      ],
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf#page=27",
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "The exact Arts & Humanities national row and the official IBASS by-institution record for the sole offering, University of Benin, were checked. Both retain open UTME wording and neither enumerates a finite pool; the institution-specific O'Level requirement and continuation waiver were also recorded.",
+      "reopen_only_if": "A newer official JAMB or University of Benin record enumerates a finite UTME pool or materially changes the requirement.",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "jamb_programme": "Marketing",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Mathematics and any three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "ABSU",
+        "ABU",
+        "AMOU",
+        "BSU",
+        "CARITAS",
+        "COAL-CITY",
+        "COOU",
+        "COVENANT",
+        "CRUTECH",
+        "DELSU",
+        "DELSUT",
+        "EBSU",
+        "EKSU",
+        "KOMU",
+        "EVANGEL",
+        "FED-KASHERE",
+        "ILORIN",
+        "IMSU",
+        "JOS",
+        "KOLADAISI",
+        "LAUTECH",
+        "LEGACY",
+        "MADONNA",
+        "MAIDUGURI",
+        "MAKURDI",
+        "MCPHERSON",
+        "NBU",
+        "NILE",
+        "NOUN-ELUON",
+        "OBONG",
+        "PHC",
+        "RSU",
+        "UAGRIC-IMO",
+        "UDU",
+        "UNIOSUN",
+        "UNIZIK",
+        "UNN",
+        "UYO",
+        "VERITAS",
+        "WESTERN-DEL"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Marketing and Consumer Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Mathematics and any three (3) relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "IBADAN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Peace Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language and four relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf#page=100",
+      "source_locator": "Arts & Humanities brochure, printed p. 229, PDF p. 100, PEACE STUDIES (LASU), O Level column",
+      "offering_institutions": [
+        "LASU"
+      ],
+      "disposition": "resolved_institution_specific",
+      "disposition_scope": "institution_programme_requirement",
+      "manual_jamb_brochure_check": "complete",
+      "institution_record_check": "complete",
+      "institution_record_checks": [
+        {
+          "institution": "LASU",
+          "institution_id": 503,
+          "institution_title": "LAGOS STATE UNIVERSITY, OJO, LAGOS STATE",
+          "programme_id": 15332,
+          "programme_title": "PEACE STUDIES",
+          "institution_page": "https://ibass.jamb.gov.ng/brochure-courses?id=503",
+          "api_record": "https://octopus-app-2-93mpv.ondigitalocean.app/api/ibass/institution/programmes/503?page=1",
+          "olevel_text": "Candidate should possess a Senior School Certificate with at least five credit passes including Mathematics, English, Economics and Government/History, obtained at not more than two sittings.",
+          "utme_text": "English Language, Three (3) Arts or Social Science subjects.",
+          "record_updated_at": "2024-10-30",
+          "checked_on": "2026-12-14",
+          "finding": "The official institution record supplies a more specific O'Level core and an Arts/Social Science UTME category pool. Scoped rules have been added for LASU only."
+        }
+      ],
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf#page=100",
+        "https://services.lidc.lasu.edu.ng/admissionscreening/courserequirement/index.php/1000",
+        "https://ibass.jamb.gov.ng/brochure-by-programme",
+        "https://ibass.jamb.gov.ng/brochure-by-institution",
+        "https://ibass.jamb.gov.ng/brochure-courses?id=503",
+        "https://octopus-app-2-93mpv.ondigitalocean.app/api/ibass/institution/programmes/503?page=1"
+      ],
+      "disposition_reason": "The earlier national-only fix_not_found was incorrect. The exact IBASS institution-programme record for LASU Peace Studies provides specific O'Level credits (English, Mathematics, Economics and Government/History, within five credits and two sittings) and UTME English plus three Arts or Social Science subjects. The scoped requirements have been added for LASU; the broader national row remains distinct.",
+      "reopen_only_if": "A newer official JAMB LASU Peace Studies institution record changes either requirement or the offering identity.",
+      "checked_on": "2026-12-14"
+    },
+    {
+      "jamb_programme": "Philosophy",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language and four (4) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 19, 20, 31, 4761, 4776, 4790; parsed offering row 27; official IBASS brochure text locator",
+      "offering_institutions": [
+        "AAU",
+        "ARTS",
+        "AAUA",
+        "ABSU",
+        "ABUJA",
+        "AIM",
+        "AKSU",
+        "AUGUSTINE",
+        "CIWA",
+        "BENIN",
+        "BINGHAM",
+        "BMSE",
+        "BOWEN",
+        "BSU",
+        "CALABAR",
+        "CLARETIAN",
+        "COOU",
+        "CUN",
+        "DELSU",
+        "DOMINICAN-UNI",
+        "DOU",
+        "EBSU",
+        "EKSU",
+        "KOMU",
+        "EVANGEL",
+        "FED- LAFIA",
+        "FED-LOKOJA",
+        "FED-OYE EKITI",
+        "FED-OTUOKE",
+        "AEFUNA",
+        "FED-WUKARI",
+        "FOUNTAIN",
+        "IBADAN",
+        "IMSU",
+        "JABU",
+        "PAAU",
+        "LAGOS",
+        "LAUTECH",
+        "MADONNA",
+        "MKAR",
+        "NASARAWA",
+        "NATIONAL",
+        "NDU",
+        "NOUN-ELUON",
+        "OAU",
+        "OOU",
+        "PHC",
+        "POPE",
+        "REDEEMERS",
+        "RSU",
+        "SAIK",
+        "SAU",
+        "SPIRITAN-NSK",
+        "ST-ALBERT",
+        "ST-JOSEPH",
+        "ST PETER & PAUL",
+        "SWSO",
+        "TANSIAN",
+        "UDA",
+        "UHIELE",
+        "UNIOSUN",
+        "UNIZIK",
+        "UYO",
+        "VERITAS"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Psychology",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes to include English Language, Mathematics, Biology and any two (2) relevant subjects from Arts, Social Sciences or Sciences as specified by the institution.",
+      "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+      "source_locator": "_jamb_txt/arts_hum.txt lines 24, 26, 5933; parsed offering row 39; official IBASS brochure text locator",
+      "offering_institutions": [
+        "COVENANT",
+        "EVANGEL",
+        "MKAR",
+        "PLASU"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Public Administration and Local Govt",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Mathematics, Economics and two (2) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "UNN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    },
+    {
+      "jamb_programme": "Public Administration and Policy Studies",
+      "exam_type": "olevel",
+      "source_text": "Five (5) SSC credit passes including English Language, Mathematics, Economics and two (2) other relevant subjects.",
+      "source_url": "https://ibass.jamb.gov.ng/brochure-by-programme",
+      "source_locator": null,
+      "offering_institutions": [
+        "MIVA",
+        "TANSIAN"
+      ],
+      "disposition": "manual_check_jamb_brochure",
+      "disposition_scope": "national_jamb_brochure_requirement",
+      "manual_jamb_brochure_check": "required",
+      "manual_check_source": [
+        "https://ibass.jamb.gov.ng/brochure-by-programme"
+      ],
+      "disposition_reason": "No recorded page-level manual check of the exact JAMB brochure cell yet. Confirm programme, institution, exam column, continuation cell and wording before deciding whether a finite pool exists.",
+      "reopen_only_if": "Complete the manual JAMB brochure check, then implement a source-defined finite pool or close with fix_not_found if no pool is stated.",
+      "checked_on": null
+    }
+  ]
+}

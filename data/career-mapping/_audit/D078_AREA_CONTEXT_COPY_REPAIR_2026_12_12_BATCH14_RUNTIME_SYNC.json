@@ -1,0 +1,28 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_copy_and_relationship_text_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_12_BATCH14.json",
+  "source_copy_nodes": 7,
+  "source_copy_fields": 70,
+  "task_link_explanations": 4,
+  "workflow_and_tool_comparison_explanations": 4,
+  "relationship_explanations": 8,
+  "nested_graph_contexts": 4,
+  "new_source_records": [
+    "src:d078-anselin-lisa-1995",
+    "src:d078-geoda-exploring-spatial-data-2026-12-12",
+    "src:d078-geoda-glossary-2026-12-12",
+    "src:d078-geopandas-geodataframe-reference-2026-12-12",
+    "src:d078-geopandas-projections-2026-12-12",
+    "src:d078-ons-choropleth-guidance-2026-12-12",
+    "src:d078-pysal-esda-guide-2026-12-12",
+    "src:d078-usgs-geographic-information-system"
+  ],
+  "protected_runtime_hash_before": "e3786f2df25895c9cf2547400e8074774f3c95ad42f77c1a952ffb3178c8a005",
+  "protected_runtime_hash_after": "e3786f2df25895c9cf2547400e8074774f3c95ad42f77c1a952ffb3178c8a005",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove browser rendering or learner understanding."
+}

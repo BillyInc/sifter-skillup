@@ -915,7 +915,7 @@ export interface CareerContextItem {
   linkAccessedAt?: string | null;
   linkConfidence?: SourceConfidence;
   linkEvidence?: Record<string, unknown>;
-  linkMediaType?: "book" | "document" | "video" | "course" | "tutorial" | "dataset" | "software" | "webpage" | null;
+  linkMediaType?: "book" | "document" | "video" | "course" | "tutorial" | "practice" | "dataset" | "software" | "webpage" | null;
   linkLearningLevel?: "beginner" | "intermediate" | "advanced" | "expert" | "all_levels" | null;
   linkSequenceOrder?: number | null;
   /** Other individually checked links attached to this same item. */
@@ -927,7 +927,7 @@ export interface CareerContextItem {
     access?: string | null;
     kind?: string | null;
     rationale?: string | null;
-    mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "dataset" | "software" | "webpage" | null;
+    mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "practice" | "dataset" | "software" | "webpage" | null;
     learningLevel?: "beginner" | "intermediate" | "advanced" | "expert" | "all_levels" | null;
     sequenceOrder?: number | null;
   }>;
@@ -1688,7 +1688,7 @@ export interface CareerLearningResource {
   region: "nigeria" | "global" | "global_proxy";
   accessType: "free" | "paid" | "mixed" | "dynamic";
   delivery?: string | null;
-  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "dataset" | "software" | "webpage" | null;
+  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "practice" | "dataset" | "software" | "webpage" | null;
   learningLevel?: "beginner" | "intermediate" | "advanced" | "expert" | "all_levels" | null;
   sequenceOrder?: number | null;
   url: string;

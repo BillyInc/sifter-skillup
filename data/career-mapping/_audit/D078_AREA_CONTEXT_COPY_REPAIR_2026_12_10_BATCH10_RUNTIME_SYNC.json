@@ -1,0 +1,25 @@
+{
+  "as_of": "2026-12-10",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_10_BATCH10.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 4,
+  "nested_graph_contexts": 4,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-ilo-21st-icls-work-employment-2023",
+    "src:d078-imf-gfsm-2014-and-update",
+    "src:d078-nbs-gdp-methodology",
+    "src:d078-nbs-nlfs-methodology-2024",
+    "src:d078-unsd-system-national-accounts-2025",
+    "src:d078-world-bank-poverty-inequality-handbook"
+  ],
+  "protected_runtime_hash_before": "ab1cfe34f9c593d5f6eb04369107832caf229f2609e795ff484488a58a01a472",
+  "protected_runtime_hash_after": "ab1cfe34f9c593d5f6eb04369107832caf229f2609e795ff484488a58a01a472",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

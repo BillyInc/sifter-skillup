@@ -1,0 +1,772 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_10_ARCHIVE_HERITAGE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 11,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 11
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 domain methods, archives and Sociology resource catalogs",
+    "closed D078 role resources from batch 1"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:16:archaeology-optional",
+      "target_name": "archaeology",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher",
+        "role:D078:19:anthropologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-archaeology-digging-oer-textbook",
+          "locator": "Introductory chapters on archaeological methods, site formation, survey and excavation; use the included review activities."
+        },
+        {
+          "resource_id": "d078-role-archaeology-openlearn-world-archaeology",
+          "locator": "Free introductory course on interpreting archaeological evidence, with course reading and audio/video tracks."
+        },
+        {
+          "resource_id": "d078-role-archaeology-ife-sungbo-project-video",
+          "locator": "Nigeria-based Ife-Sungbo project episode showing the research place and rationale for excavation; video playback is external."
+        },
+        {
+          "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+          "locator": "Read the abstract and field methods for a University of Nigeria student field school using oral interview, survey and excavation."
+        },
+        {
+          "resource_id": "d078-role-archaeology-odate-interactive-textbook",
+          "locator": "Use the open digital textbook and Python/R notebooks for an advanced follow-on in archaeological data and methods."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:66:archaeology-essential",
+      "target_name": "archaeology",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-archaeology-digging-oer-textbook",
+          "locator": "Introductory chapters on archaeological methods, site formation, survey and excavation; use the included review activities."
+        },
+        {
+          "resource_id": "d078-role-archaeology-openlearn-world-archaeology",
+          "locator": "Free introductory course on interpreting archaeological evidence, with course reading and audio/video tracks."
+        },
+        {
+          "resource_id": "d078-role-archaeology-ife-sungbo-project-video",
+          "locator": "Nigeria-based Ife-Sungbo project episode showing the research place and rationale for excavation; video playback is external."
+        },
+        {
+          "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+          "locator": "Read the abstract and field methods for a University of Nigeria student field school using oral interview, survey and excavation."
+        },
+        {
+          "resource_id": "d078-role-archaeology-odate-interactive-textbook",
+          "locator": "Use the open digital textbook and Python/R notebooks for an advanced follow-on in archaeological data and methods."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:1:history-optional",
+      "target_name": "history",
+      "role_ids": [
+        "role:D078:12:genealogist",
+        "role:D078:19:anthropologist",
+        "role:D078:3:sociologist",
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Unit 3 addresses African/Nigerian history and oral preservation; Unit 4 introduces historiography and objectivity."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Official Nigerian archival portal for documentary records and research topics; record-level access may vary."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "National Library category for historical information on Nigerians based on personal narration; use records as leads and corroborate."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Short practical learning module on preserving family stories through oral-history interviews; adapt methods to Nigerian protocols."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:140:history-essential",
+      "target_name": "history",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Unit 3 addresses African/Nigerian history and oral preservation; Unit 4 introduces historiography and objectivity."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Official Nigerian archival portal for documentary records and research topics; record-level access may vary."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "National Library category for historical information on Nigerians based on personal narration; use records as leads and corroborate."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Short practical learning module on preserving family stories through oral-history interviews; adapt methods to Nigerian protocols."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:61:analyse-recorded-sources-essential",
+      "target_name": "analyse recorded sources",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-bowen-document-analysis",
+          "locator": "Read Bowen’s peer-reviewed method article for document types, evaluation, analysis procedures, benefits and limitations."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Compare oral and written sources and review historiography/objectivity in the Nigerian history units."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Locate Nigerian documentary records; authenticate source, provenance, date and context before making claims."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Use the module’s guidance on documentation, transcript review and context when assessing recorded family testimony."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:105:consult-information-sources-essential",
+      "target_name": "consult information sources",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-genealogy-nara-start-research",
+          "locator": "Use the beginner guide to plan searches and understand how an archive describes records; its examples are U.S.-specific."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Start with the official Nigerian archival search and research-topic portal; record access may vary."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "Browse the National Library’s Nigerian Family History category; verify individual records and corroborate claims."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Review Nigerian historiography and local/traditional history sources in Unit 3 before selecting evidence."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Learn to prepare and document an oral-history source; adapt the Australian module to local protocols."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:104:genealogy-essential",
+      "target_name": "genealogy",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-genealogy-nara-start-research",
+          "locator": "Beginner guide to research planning and archive record types; U.S. record series are not Nigerian records."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "National Library of Nigeria collection of historical information about Nigerians based on personal narration; corroborate entries."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Unit 3 covers family/community history preservation and Nigerian oral traditions; EDU760 is advanced courseware."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Learn consent, preparation, interviewing, documenting and storing family-history interviews; adapt locally."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Use Nigerian archival holdings as primary-source leads; check access conditions for each record."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:131:genealogy-essential",
+      "target_name": "genealogy",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-genealogy-nara-start-research",
+          "locator": "Beginner guide to research planning and archive record types; U.S. record series are not Nigerian records."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "National Library of Nigeria collection of historical information about Nigerians based on personal narration; corroborate entries."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Unit 3 covers family/community history preservation and Nigerian oral traditions; EDU760 is advanced courseware."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Learn consent, preparation, interviewing, documenting and storing family-history interviews; adapt locally."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Use Nigerian archival holdings as primary-source leads; check access conditions for each record."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:109:research-family-histories-essential",
+      "target_name": "research family histories",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-genealogy-nara-start-research",
+          "locator": "Use the guide to plan a family-history search; its U.S. census, military and land examples do not describe Nigerian records."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "National Library of Nigeria Family History records are based on personal narration; treat them as leads, not proof by themselves."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Study Nigerian oral and local history practices in Unit 3 and compare them with archival and family sources."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Practical family-story interview module on consent, planning, questions, recording and documentation; adapt locally."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Explore Nigerian archival holdings and research topics; request or account access may be needed for specific records."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:35:paleography-optional",
+      "target_name": "paleography",
+      "role_ids": [
+        "role:D078:19:anthropologist",
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-palaeography-cambridge-handwriting-course",
+          "locator": "Work through manuscript examples, alphabets, transcription conventions, dating and sample transcriptions for English hands, 1500–1700."
+        },
+        {
+          "resource_id": "d078-role-palaeography-usc-workshop-video",
+          "locator": "Introductory workshop on medieval English and Latin scripts, 800–1500 CE; apply only to records with matching scripts."
+        },
+        {
+          "resource_id": "d078-role-palaeography-national-archives-tutorial",
+          "locator": "Read remaining 1500–1800 English handwriting examples and PDFs; some archived interactive features no longer work."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Use Nigerian record descriptions to identify actual local source types; the linked script tutorials are not Nigerian-script instruction."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:113:transcription-methods-optional",
+      "target_name": "transcription methods",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-transcription-uci-oral-history-toolkit",
+          "locator": "Read the transcription section for manual/automated workflows, checking names and places, metadata, time codes and abstracts."
+        },
+        {
+          "resource_id": "d078-role-transcription-library-of-congress-guide",
+          "locator": "Use the guidance on transcript accuracy, readability, fidelity and keeping transcripts alongside original recordings; U.S. project forms do not transfer automatically."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Video module discusses transcript correction and documentation of family interviews; adapt to Nigerian languages and participant preferences."
+        },
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "Use Nigerian family-history narratives as practice material only when access and permissions allow; verify language, consent and provenance."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Unit 3 provides Nigerian context for oral traditions and historical preservation; it is not a detailed transcription manual."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-archaeology-digging-oer-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Digging into Archaeology: introductory OER textbook with activities",
+      "provider": "ASCCC Open Educational Resources Initiative / CUNY Manifold",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 800,
+      "url": "https://cuny.manifoldapp.org/read/digging-into-archaeology/section/f17daac0-b24a-47cc-9ffd-bdacd66ab4ac",
+      "sourceUrl": "https://cuny.manifoldapp.org/read/digging-into-archaeology/section/f17daac0-b24a-47cc-9ffd-bdacd66ab4ac",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-archaeology-digging-oer-textbook",
+        "source_type": "peer-reviewed open educational archaeology textbook",
+        "locator": "Open textbook contents include archaeological theory and methods, site formation, finding sites, excavation, interpretation, and student activities. The book is CC BY-NC; examples are not Nigeria-specific.",
+        "access_terms": "Free online reading. CC BY-NC license; attribution and non-commercial conditions apply to reuse. Link to the original rather than copying it.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "CUNY Manifold book page and ASCCC OERI description checked; textbook scope and license checked."
+      }
+    },
+    {
+      "id": "d078-role-archaeology-openlearn-world-archaeology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "World Archaeology: free OpenLearn course",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 801,
+      "url": "https://www.open.edu/openlearn/history-the-arts/history/world-archaeology",
+      "sourceUrl": "https://www.open.edu/openlearn/history-the-arts/history/world-archaeology",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-archaeology-openlearn-world-archaeology",
+        "source_type": "official free university course",
+        "locator": "Free course introducing interpretation of archaeological evidence, with reading and audio/video tracks. Use it for introductory concepts and compare its regional case studies with Nigerian archaeological evidence.",
+        "access_terms": "Free public course. Audio/video tracks carry CC BY-NC-SA 4.0; other components may have separate rights. Course examples are not Nigeria-specific.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "OpenLearn course page and free-access statement checked; media and license notes checked."
+      }
+    },
+    {
+      "id": "d078-role-archaeology-ife-sungbo-project-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ife-Sungbo Archaeological Project: Episode 1, Why digging there",
+      "provider": "IFRA-Nigeria / Obafemi Awolowo University archaeological project",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 802,
+      "url": "https://www.youtube.com/watch?v=TF3Rk53GrUM",
+      "sourceUrl": "https://www.youtube.com/watch?v=TF3Rk53GrUM",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-archaeology-ife-sungbo-project-video",
+        "source_type": "Nigerian archaeological field-project video",
+        "locator": "Project video introduces the research setting and reasons for excavation at Ife-Sungbo in Nigeria. Use as a case example, not as a complete excavation manual; playback and captions depend on YouTube.",
+        "access_terms": "Public YouTube video; no fee indicated. Playback, captions, and regional availability were not independently tested. Do not rehost the video.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Direct video title and project-description metadata checked; playback and captions not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "New Excavations at Edem-Ani, Enugu State: 2021 fieldwork report",
+      "provider": "Journal of Archaeology and Tourism / University of Nigeria, Nsukka",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 803,
+      "url": "https://jatr.unn.edu.ng/wp-content/uploads/sites/309/2023/02/1.pdf#page=1",
+      "sourceUrl": "https://jatr.unn.edu.ng/wp-content/uploads/sites/309/2023/02/1.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+        "source_type": "university-hosted Nigerian archaeological fieldwork report",
+        "locator": "Full report on an undergraduate field school in Enugu State using oral interview, survey, shovel-testing and excavation; inspect the methods, limits, results and Nigerian context rather than treating one site as a national template.",
+        "access_terms": "Public PDF available without a stated fee. Copyright and reuse terms remain with the publisher/authors; cite the report and do not redistribute it as an open-licensed textbook.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "PDF opened; title, authors, field-school context, methods and study location checked."
+      }
+    },
+    {
+      "id": "d078-role-archaeology-odate-interactive-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Open Digital Archaeology Textbook: methods, data and interactive notebooks",
+      "provider": "Open Digital Archaeology Textbook Environment / eCampusOntario",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 804,
+      "url": "https://o-date.github.io/",
+      "sourceUrl": "https://o-date.github.io/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-archaeology-odate-interactive-textbook",
+        "source_type": "open digital university textbook with interactive computing notebooks",
+        "locator": "Second/third-year digital archaeology text with browser-based Python or R notebooks and reproducible data workflows. Use after introductory archaeological methods; examples and datasets are not Nigerian-specific.",
+        "access_terms": "Free public access; the project states that its materials are Creative Commons licensed. Check individual components before reuse.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official project page, intended level, notebook format and open-license statement checked."
+      }
+    },
+    {
+      "id": "d078-role-history-noun-edu760-history-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EDU760 History Methods: African and Nigerian historiography units",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 805,
+      "url": "https://nou.edu.ng/coursewarecontent/EDU760%20%20History%20Methods.pdf#page=20",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/EDU760%20%20History%20Methods.pdf#page=20",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-history-noun-edu760-history-methods",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Unit 3, African/Nigerian history and its preservation, including local historians and oral traditions; Unit 4, historiography and objectivity. EDU760 is advanced courseware, not a claim that this is an undergraduate Sociology requirement.",
+        "access_terms": "Public PDF access through NOUN. NOUN restricts courseware use to educational purposes and prohibits commercial/financial use; copyright remains with the university/authors.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN PDF opened; Unit 3 and Unit 4 contents and Nigerian historiography sections checked."
+      }
+    },
+    {
+      "id": "d078-role-history-nln-family-history-collection",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Library of Nigeria Repository: Family History collection",
+      "provider": "National Library of Nigeria",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 806,
+      "url": "https://nigeriareposit.nln.gov.ng/communities/45ee6605-b3bf-4a03-9619-1d6309cf747c",
+      "sourceUrl": "https://nigeriareposit.nln.gov.ng/communities/45ee6605-b3bf-4a03-9619-1d6309cf747c",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-history-nln-family-history-collection",
+        "source_type": "official national-library digital repository collection",
+        "locator": "Family History category is described by the National Repository as historical information about Nigerians based on personal narration. Treat individual entries as leads; verify provenance and corroborate claims with other records.",
+        "access_terms": "The public repository category list is visible; the direct collection endpoint did not render in the external verifier. Record-level access, sign-in and fees were not verified and may vary.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "National Library category description and direct collection link checked; collection endpoint and record access remain unverified."
+      }
+    },
+    {
+      "id": "d078-role-family-history-nla-oral-history-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Capturing Your Family Stories: oral-history learning video",
+      "provider": "National Library of Australia",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 807,
+      "url": "https://www.library.gov.au/learn/adults/lifelong-learning/capturing-your-family-stories-oral-history-interviewing",
+      "sourceUrl": "https://www.library.gov.au/learn/adults/lifelong-learning/capturing-your-family-stories-oral-history-interviewing",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-family-history-nla-oral-history-video",
+        "source_type": "national-library oral-history instructional video module",
+        "locator": "Step-by-step learning video covers preparation, consent, interviewing, recording, documentation, storage and transcript checking. The module is Australian; adapt its procedures to Nigerian languages, community protocols, participant consent and applicable law.",
+        "access_terms": "Free public learning module. Video is embedded on the National Library of Australia page; reuse rights were not independently checked. Link to the original page.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official National Library module page and video topics, including consent and transcript verification, checked."
+      }
+    },
+    {
+      "id": "d078-role-genealogy-nara-start-research",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Start Your Genealogy Research: records, guides and workshops",
+      "provider": "U.S. National Archives and Records Administration",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 808,
+      "url": "https://www.archives.gov/research/genealogy/start-research",
+      "sourceUrl": "https://www.archives.gov/research/genealogy/start-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-genealogy-nara-start-research",
+        "source_type": "official national-archives genealogy research guide",
+        "locator": "Beginner guide to planning archival genealogy research and identifying record series. The record examples are U.S. federal census, military, immigration, naturalisation and land records; use its search-planning ideas only, not its record claims, for Nigerian research.",
+        "access_terms": "Free public guide and linked workshops. It covers U.S. records and is not a Nigerian genealogy index; external video availability depends on YouTube.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official NARA guide and linked record categories and video recommendations checked."
+      }
+    },
+    {
+      "id": "d078-role-palaeography-cambridge-handwriting-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "English Handwriting Online 1500–1700: Cambridge palaeography course",
+      "provider": "University of Cambridge, Faculty of English",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 809,
+      "url": "https://www.english.cam.ac.uk/ceres/ehoc/",
+      "sourceUrl": "https://www.english.cam.ac.uk/ceres/ehoc/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-palaeography-cambridge-handwriting-course",
+        "source_type": "official university palaeography course",
+        "locator": "Course lessons, manuscript images, transcription conventions, dating and describing hands, bibliographies and sample transcriptions. It concerns early-modern English manuscripts; it is practice for reading particular scripts, not a guide to Nigerian languages or all Nigerian archival hands.",
+        "access_terms": "Public online course for study. Cambridge requests that manuscript images and text be used only for the intended purpose and not copied or circulated.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official Cambridge course page, scope, lessons and manuscript-practice features checked."
+      }
+    },
+    {
+      "id": "d078-role-palaeography-usc-workshop-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "English and Latin Paleography: introductory workshop",
+      "provider": "USC Libraries Special Collections",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 810,
+      "url": "https://www.youtube.com/watch?v=7w4DUdJ4RiI",
+      "sourceUrl": "https://www.youtube.com/watch?v=7w4DUdJ4RiI",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-palaeography-usc-workshop-video",
+        "source_type": "university-libraries palaeography workshop video",
+        "locator": "Introductory workshop on reading English and Latin documents dated 800–1500 CE. Use its methods as a script-specific exercise and check the script, language, date and provenance of each Nigerian record separately.",
+        "access_terms": "Public YouTube workshop linked by USC Libraries. Playback, captions and regional availability depend on YouTube; link to the original video.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "USC Libraries workshop description and direct video title/URL checked; playback not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-palaeography-national-archives-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Palaeography: reading old English handwriting, 1500–1800",
+      "provider": "The National Archives, United Kingdom",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 811,
+      "url": "https://www.nationalarchives.gov.uk/education/resources/palaeography/",
+      "sourceUrl": "https://www.nationalarchives.gov.uk/education/resources/palaeography/",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-palaeography-national-archives-tutorial",
+        "source_type": "official national-archives palaeography guide",
+        "locator": "Practical examples and transcription material for English handwriting dated 1500–1800. The National Archives warns that interactive parts are archived and no longer work; use remaining text/PDF materials only. Its scripts and records are not Nigerian-specific.",
+        "access_terms": "Free public page; archived in 2005 and not updated, with some interactive features unavailable. Prefer the current linked reading-old-documents page for additional material.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official National Archives page and archived-interaction limitation checked."
+      }
+    },
+    {
+      "id": "d078-role-transcription-uci-oral-history-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UCI Libraries Oral History Toolkit: transcription and documentation",
+      "provider": "University of California, Irvine Libraries",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 812,
+      "url": "https://oralhistory.lib.uci.edu/sites/oralhistory/files/2021-03/The-UCI-Libraries-Oral-History-Toolkit-2021-03-19.pdf#page=20",
+      "sourceUrl": "https://oralhistory.lib.uci.edu/sites/oralhistory/files/2021-03/The-UCI-Libraries-Oral-History-Toolkit-2021-03-19.pdf#page=20",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-transcription-uci-oral-history-toolkit",
+        "source_type": "university-library oral-history toolkit PDF",
+        "locator": "Pages 19–20 cover transcription methods, correcting automated transcripts, interview metadata, time-coding and abstracts. Check proper names and local-language spelling with participants; the toolkit is not Nigeria-specific.",
+        "access_terms": "Public PDF access; copyright and adaptation rights remain with UCI Libraries/authors. Link to the original toolkit.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "PDF opened; transcription section, guidance on automated transcript correction and metadata template checked."
+      }
+    },
+    {
+      "id": "d078-role-transcription-library-of-congress-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Transcribing Interviews: practical transcript standards",
+      "provider": "Library of Congress, Veterans History Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 813,
+      "url": "https://www.loc.gov/programs/veterans-history-project/how-to-participate/transcribing-interviews/",
+      "sourceUrl": "https://www.loc.gov/programs/veterans-history-project/how-to-participate/transcribing-interviews/",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-transcription-library-of-congress-guide",
+        "source_type": "official national-library interview transcription guide",
+        "locator": "Guide explains transcript accuracy, balancing readability with fidelity, preserving original recordings, and transcript/log alternatives. Its project examples are U.S. veterans; the transcription principles need adaptation to Nigerian settings and languages.",
+        "access_terms": "Free public guide. U.S. project-specific forms and rights do not automatically apply to Nigerian projects; obtain local consent and permissions.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official Library of Congress page search result and transcription guidance checked; direct page fetch was unavailable to the verifier."
+      }
+    }
+  ]
+}

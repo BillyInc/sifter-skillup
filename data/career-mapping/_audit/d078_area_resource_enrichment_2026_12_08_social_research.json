@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_social_research_evaluation_area_resources_2026_12_08",
+  "content_scope": "resource_links_only",
+  "area_id": "D078:social-research-evaluation",
+  "target_count": 15,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed_for_this_bounded_batch",
+  "merge_existing_resources": true,
+  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+  "targets": [
+    {
+      "target_id": "area-task:d078-social-research-evaluation-core-task-family",
+      "target_name": "Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-research-evaluation-design-social-study",
+      "target_name": "Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods. Target: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.."
+        },
+        {
+          "resource_id": "d078-method5-rq-upv-video",
+          "locator": "Video description and lecture on defining the research question, objective, motivation and method choice. Target: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-research-evaluation-programme-evaluation",
+      "target_name": "Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.."
+        }
+      ]
+    },
+    {
+      "target_id": "area:d078-social-research-evaluation",
+      "target_name": "Social Research and Evaluation",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements. Target: Social Research and Evaluation."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Social Research and Evaluation."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "target_name": "Select evaluation questions, design and credible evidence",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Select evaluation questions, design and credible evidence."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Select evaluation questions, design and credible evidence."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Select evaluation questions, design and credible evidence."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Select evaluation questions, design and credible evidence."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Select evaluation questions, design and credible evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-field-and-document-method-choice",
+      "target_name": "Choose between surveys, interviews, focus groups and document methods",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Choose between surveys, interviews, focus groups and document methods."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Choose between surveys, interviews, focus groups and document methods."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods. Target: Choose between surveys, interviews, focus groups and document methods."
+        },
+        {
+          "resource_id": "d078-b21-mixed-methods-uva-design",
+          "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle. Target: Choose between surveys, interviews, focus groups and document methods."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Choose between surveys, interviews, focus groups and document methods."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-kobo-electronic-collection",
+      "target_name": "KoboToolbox for electronic form collection",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b12-kobo-quickstart",
+          "locator": "Creating an account, creating a project, adding questions, previewing a form, deploying it and collecting responses in a browser or KoboCollect. Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-b12-kobo-formbuilder",
+          "locator": "Getting started with the Formbuilder: create a form, add questions and response options, configure settings and preview the form. Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-b12-kobo-video",
+          "locator": "Video listing chapters: account setup, create a survey, deploy a form, web and KoboCollect entry, view reports and export to Excel. Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Basic XLSForm structure; survey, choices and settings sheets; question types; optional logic/constraint columns; upload, preview and validation. Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-household-questionnaire",
+          "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: KoboToolbox for electronic form collection."
+        },
+        {
+          "resource_id": "d078-cert-kobo-essentials",
+          "locator": "11 modules; forms, question types, skip logic, validation, data collection, project management and data export; course-completion certificate Target: KoboToolbox for electronic form collection."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic",
+      "target_name": "Describe how a programme is expected to produce change",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Describe how a programme is expected to produce change."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation. Target: Describe how a programme is expected to produce change."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Describe how a programme is expected to produce change."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations. Target: Describe how a programme is expected to produce change."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Describe how a programme is expected to produce change."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-qualitative-coding-options",
+      "target_name": "NVivo or Taguette for documented qualitative coding",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-taguette-guide",
+          "locator": "Getting Started sections: open Taguette, start a project, add documents, create tags, highlight text and export. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-b11-taguette-hands-on-exercise",
+          "locator": "Steps 1–6: create a project, import interview text, create tags, highlight passages, retrieve coded passages, and review coding decisions; includes linked practice transcripts. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-b11-taguette-uvic-video",
+          "locator": "9-minute video titled Coding Qualitative Data, linked from the Taguette pre-workshop activities page. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-b11-nvivo-learning-hub",
+          "locator": "Learning Hub sections: Introduction to NVivo Desktop; Core skills (Windows and Mac); Focused learning. The linked introduction page prompts users to log in or sign up for free. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-b11-nvivo-coding-video",
+          "locator": "Indexed chapter markers: 00:15 code concept; 01:41 project setup; 04:55 transcript coding; 11:43 code types; 13:09 code categorization. Target: NVivo or Taguette for documented qualitative coding."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: NVivo or Taguette for documented qualitative coding."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "target_name": "Use a quantitative analysis workflow only when the design supports it",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Use a quantitative analysis workflow only when the design supports it."
+        },
+        {
+          "resource_id": "d078-b11-quant-openintro-ims",
+          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Use a quantitative analysis workflow only when the design supports it."
+        },
+        {
+          "resource_id": "d078-method3-causal-jpal-analysis",
+          "locator": "Data Analysis guide overview; sections and linked materials on estimating causal impact, Stata modules and EGAP methods guides. Target: Use a quantitative analysis workflow only when the design supports it."
+        },
+        {
+          "resource_id": "d078-method-ukds-weights-video",
+          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Use a quantitative analysis workflow only when the design supports it."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Use a quantitative analysis workflow only when the design supports it."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
+      "target_name": "Protect participants and handle research data responsibly",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b10-archive-noun-ethics-policy",
+          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues Target: Protect participants and handle research data responsibly."
+        },
+        {
+          "resource_id": "d078-cert-nhrec-ethics-training",
+          "locator": "Ethics training; online self-paced courses; access without login or registration; certification information Target: Protect participants and handle research data responsibly."
+        },
+        {
+          "resource_id": "d078-domain-openstax-ethics",
+          "locator": "Chapter 2, section 2.3, Ethical Concerns. Target: Protect participants and handle research data responsibly."
+        },
+        {
+          "resource_id": "d078-method5-ethics-leicester-video",
+          "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants. Target: Protect participants and handle research data responsibly."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Protect participants and handle research data responsibly."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "target_name": "Sampling, measurement and representativeness",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Sampling, measurement and representativeness."
+        },
+        {
+          "resource_id": "d078-b11-quant-openintro-ims",
+          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options. Target: Sampling, measurement and representativeness."
+        },
+        {
+          "resource_id": "d078-method-ukds-weights-video",
+          "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'. Target: Sampling, measurement and representativeness."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Sampling, measurement and representativeness."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-diary-questionnaire",
+          "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day. Target: Sampling, measurement and representativeness."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-spss-quantitative-tool",
+      "target_name": "IBM SPSS for a justified social-data analysis",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-sre-ibm-spss-official-learning-resources",
+          "locator": "Getting Started section: installation and activation, loading sample data, Data View and Variable View, descriptive statistics and charting; the page also links a linear-regression tutorial and product-feature videos. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-b12-spss-beginner-video",
+          "locator": "Video 1 of 8: SPSS workspace, Data View and Variable View, variable creation and properties; series listing identifies SPSS version 24. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-b12-spss-gradpack",
+          "locator": "Compare and Select: student GradPack editions, listed features and purchase-vendor routes. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: IBM SPSS for a justified social-data analysis."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: IBM SPSS for a justified social-data analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting",
+      "target_name": "Turn findings into usable, transparent recommendations",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Turn findings into usable, transparent recommendations."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis. Target: Turn findings into usable, transparent recommendations."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-campbell-video",
+          "locator": "Full 39:29 recording, ‘Searching and reporting in Campbell Collaboration systematic reviews’, Webinar 10 (2023 series). Target: Turn findings into usable, transparent recommendations."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups. Target: Turn findings into usable, transparent recommendations."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list. Target: Turn findings into usable, transparent recommendations."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-social-research-evaluation-study-question-design",
+      "target_name": "Turn a social question into a feasible study design",
+      "area_id": "D078:social-research-evaluation",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Turn a social question into a feasible study design."
+        },
+        {
+          "resource_id": "d078-method5-rq-upv-video",
+          "locator": "Video description and lecture on defining the research question, objective, motivation and method choice. Target: Turn a social question into a feasible study design."
+        },
+        {
+          "resource_id": "d078-b11-question-duke-sociology",
+          "locator": "Sections: Questions to Ask; determine and evaluate a research question; examples of clarity, focus and complexity. Target: Turn a social question into a feasible study design."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Turn a social question into a feasible study design."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-household-questionnaire",
+          "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: Turn a social question into a feasible study design."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNICEF Nigeria Girls' Education Project Phase 3 final evaluation",
+      "provider": "UNICEF Nigeria / Oversee Advising Group",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 151,
+      "url": "https://www.unicef.org/nigeria/media/7856/file/GEP3%20Final%20Evaluation%20Report%20Full.pdf#page=17",
+      "sourceUrl": "https://www.unicef.org/nigeria/media/7856/file/GEP3%20Final%20Evaluation%20Report%20Full.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-nigeria-gep3-final-evaluation-report-2012-2022",
+        "source_type": "official UNICEF Nigeria programme evaluation report",
+        "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups.",
+        "access_terms": "Free public report access; link to the publisher-hosted report rather than rehosting it.",
+        "accessed_on": "2026-12-08",
+        "verification_status": "official_UNICEF_Nigeria_report_opened_and_theory_of_change_and_methodology_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-sre-ibm-spss-official-learning-resources",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "tool_learning",
+      "targetName": "IBM SPSS Statistics official learning resources",
+      "provider": "IBM",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 152,
+      "url": "https://www.ibm.com/products/spss-statistics/resources",
+      "sourceUrl": "https://www.ibm.com/products/spss-statistics/resources",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ibm-spss-statistics-official-learning-resources",
+        "source_type": "official statistical-software learning resource page",
+        "locator": "Getting Started section: installation and activation, loading sample data, Data View and Variable View, descriptive statistics and charting; the page also links a linear-regression tutorial and product-feature videos.",
+        "access_terms": "The resource page is free to view. IBM SPSS Statistics requires a trial or applicable paid/student/faculty license for continued software use; current access and eligibility terms are set by IBM.",
+        "accessed_on": "2026-12-08",
+        "verification_status": "official_IBM_resources_page_opened_and_getting_started_tutorials_videos_and_license_links_checked"
+      }
+    }
+  ]
+}

@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_14_LEGAL_RESEARCH",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 2,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 2
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 7,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 3,
+    "nigeria_context_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "NOUN Legal Methods and Legal Research courseware and instructional videos",
+    "NigeriaLII and Federal Ministry of Justice law-reporting information",
+    "Open Press Tilburg socio-legal workbook and OAPEN open sociology-of-law book",
+    "Oxford and Queen Mary university-hosted socio-legal lecture videos"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:155:legal-research-optional",
+      "target_name": "legal research",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil111-video",
+          "locator": "Start with basic law-and-society concepts and justice vocabulary."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-law112-methods",
+          "locator": "Learn foundational source-finding and case-citation methods; do not rely on its dated legal examples."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil447-methods",
+          "locator": "Plan a bounded research question and distinguish legal-source inquiry from empirical social research."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil447-video",
+          "locator": "Review the Nigerian course's short lessons on research types, sources and planning; account access may be required."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-lab-workbook",
+          "locator": "Practise an interdisciplinary law-in-action research workflow and its ethics decisions."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "locator": "Locate Nigerian statutes and judgments as evidence; record source dates and verification status."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigeria-law-reporting",
+          "locator": "Identify the Nigerian official law-reporting channel and distinguish public catalog information from paid reports."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-legal-social-open-book",
+          "locator": "Extend into advanced socio-legal theory, method and applied sociology of law."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-qmul-lecture",
+          "locator": "Compare legal pluralism and global socio-legal framing against a Nigeria-specific research question."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-oxford-lecture",
+          "locator": "Examine an advanced qualitative interview study of institutions, legal services and work."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:156:legal-studies-optional",
+      "target_name": "legal studies",
+      "role_ids": [
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil111-video",
+          "locator": "Build introductory concepts about law, justice, state and social order."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-law112-methods",
+          "locator": "Learn the structure of legal sources and case materials; verify current Nigerian law separately."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil447-methods",
+          "locator": "Use Nigerian legal-research planning to structure a sociology project on institutions or regulation."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-noun-jil447-video",
+          "locator": "Review concise Nigerian lessons on research design, sources and project planning; account access may be required."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-lab-workbook",
+          "locator": "Work through practical socio-legal research design, ethics, qualitative methods and communication."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigerialii-library",
+          "locator": "Find Nigerian legal texts and decisions to pair with empirical evidence about law in society."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-nigeria-law-reporting",
+          "locator": "Use the official reporting page to trace authoritative publication channels and access conditions."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-legal-social-open-book",
+          "locator": "Study advanced frameworks and methods linking legal institutions to social life."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-qmul-lecture",
+          "locator": "Explore expert comparative theory on legal pluralism and transnational social processes."
+        },
+        {
+          "resource_id": "d078-role-sociolegal-oxford-lecture",
+          "locator": "Analyse an advanced interview-based study of institutions, technology and legal-professional work."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-sociolegal-noun-jil111-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "JIL111 Legal Methods I: Introductory Lesson Videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://videos.nou.edu.ng/product/27",
+      "sourceUrl": "https://videos.nou.edu.ng/product/27",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-noun-jil111-video",
+        "source_type": "official Nigerian university instructional-video catalogue",
+        "locator": "Use the lessons on law and society, justice, freedom, the state and legal categories as introductory framing.",
+        "access_terms": "The NOUN page lists six 100-level lessons and displays Login/Register; video playback was not verified without an account. NOUN e-courseware is for educational use and should be linked out, not copied or hosted; confirm permission for commercial platform use.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NOUN course page identifies JIL111 Legal Methods I, 100 Level, and six lesson titles; Login/Register controls are displayed."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-noun-law112-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN LAW 112 Legal Methods II: Courseware PDF",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://nou.edu.ng/coursewarecontent/LAW%20112%20Legal%20Methods%20II.pdf",
+      "sourceUrl": "https://nou.edu.ng/ecourseware-faculty-of-law/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-noun-law112-methods",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Read the units on legal sources, legal research, case citation and applying legal rules to social matters; use as methods foundations, not current-law authority.",
+        "access_terms": "Free PDF; the courseware is dated 2006 and NOUN restricts commercial/financial use other than educational use. Link out only; check current statutes and cases against current authoritative sources.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Opened official NOUN PDF (97 pages); its course guide identifies sources, research, case citation and law in social matters. Publication page states 2006."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-noun-jil447-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "JIL447 Legal Research Methodology and Project Writing I: Course Guide",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://nou.edu.ng/coursewarecontent/JIL447.pdf",
+      "sourceUrl": "https://nou.edu.ng/ecourseware-faculty-of-law/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-noun-jil447-methods",
+        "source_type": "official Nigerian university course guide PDF",
+        "locator": "Work through the course guide and units on inquiry into law, research types, research planning and research tools; adapt its legal-research framing to a sociology question.",
+        "access_terms": "Free 2017 NOUN course guide PDF; educational-use restrictions apply. Link out only and do not treat the material as current legal advice.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Opened official 67-page NOUN guide; it identifies legal research methods, sources, research design and project planning."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-noun-jil447-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "JIL447 Legal Research Methodology: NOUN Instructional Videos",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://videos.nou.edu.ng/product/450",
+      "sourceUrl": "https://videos.nou.edu.ng/product/450",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-noun-jil447-video",
+        "source_type": "official Nigerian university instructional-video catalogue",
+        "locator": "Follow the listed lessons on legal-research sources, methods, research types, topic choice and planning as a Nigeria-specific methods supplement.",
+        "access_terms": "The public course page lists lessons but displays Login/Register; playback was not verified without an account. NOUN e-courseware is for educational use; link out only and confirm permission for commercial platform use.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NOUN course page identifies JIL447 and lists lessons with titles and durations; Login/Register controls are displayed."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-lab-workbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Socio-Legal Lab: Experiential Workbook for Research on Law in Action",
+      "provider": "Open Press Tilburg University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://assets.pubpub.org/ba2ew23b/71669367950197.pdf",
+      "sourceUrl": "https://openpress.tilburguniversity.edu/projects/the-socio-legal-lab",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-lab-workbook",
+        "source_type": "peer-reviewed open-access socio-legal research workbook PDF",
+        "locator": "Use the research-process, interdisciplinarity, ethics, qualitative-methods and exercises sections to plan a bounded law-in-society project.",
+        "access_terms": "Free PDF under CC BY-NC-ND 4.0; link to the source and do not redistribute or adapt the book. The workbook is introductory and method-focused, not Nigeria-specific legal authority.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Tilburg University research record and Open Press page confirm the interactive 303-page workbook, research methods coverage, open-access PDF and CC BY-NC-ND 4.0 terms."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-nigerialii-library",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NigeriaLII: Free Nigerian Judgments, Legislation and Legal Materials",
+      "provider": "Nigeria Legal Information Institute / AfricanLII",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://nigerialii.org/",
+      "sourceUrl": "https://nigerialii.org/terms-of-use/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-nigerialii-library",
+        "source_type": "free-access Nigerian legal information portal",
+        "locator": "Search Nigerian legislation, judgments and gazettes for primary-source material; record the instrument, court, date and verification status for each source.",
+        "access_terms": "NigeriaLII states that it provides free access to basic legal materials; its terms note OCR errors and that some documents may have unverified status. Check each document's provenance and currency; use official gazettes/current publishers when authoritative status matters.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "NigeriaLII search listing and terms identify free access to Nigerian law, case law, legislation and gazettes, with explicit OCR/verification caveats."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-nigeria-law-reporting",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Federal Ministry of Justice: Department of Law Reporting and Publications",
+      "provider": "Federal Ministry of Justice, Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://justice.gov.ng/publications-of-the-department-of-law-reporting-and-publication/",
+      "sourceUrl": "https://justice.gov.ng/law-reporting/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-nigeria-law-reporting",
+        "source_type": "official Nigerian justice-sector publication and law-reporting page",
+        "locator": "Use the current department page to identify official Nigerian law-reporting publications; verify each linked report's access terms and publication date.",
+        "access_terms": "The information page is public; the Ministry states that publications are sold and some historical volumes require registration. This is a source-finding page, not a claim that all full texts are free.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Federal Ministry page describes the Department of Law Reporting and Publications and All Nigeria Law Reports; the Ministry's 2026 publications page identifies current reporting material and sales/access caveats."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-legal-social-open-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Combining the Legal and the Social in Sociology of Law: Open-Access Book",
+      "provider": "Oñati International Series in Law and Society / Hart Publishing",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://library.oapen.org/bitstream/20.500.12657/61932/1/9781509959402.pdf",
+      "sourceUrl": "https://www.bloomsbury.com/us/combining-the-legal-and-the-social-in-sociology-of-law-9781509959389/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-legal-social-open-book",
+        "source_type": "open-access edited research book PDF",
+        "locator": "Read selected sections on socio-legal theory, methods and interdisciplinarity, legal culture, and applied sociology of law; compare examples with Nigerian institutions without importing their legal rules.",
+        "access_terms": "Free 2023 PDF under CC BY-NC-ND 4.0; link out only and do not redistribute or adapt. The comparative cases are not Nigerian law.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "OAPEN/academic OER and publisher records identify the open-access 2023 book, its five subject sections and CC BY-NC-ND 4.0 terms."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-qmul-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Islands of Law, Seas of Humanity: Sociological Jurisprudence Lecture",
+      "provider": "Queen Mary University of London / YouTube",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 90,
+      "url": "https://www.youtube.com/watch?v=B57ZKhXdTqk",
+      "sourceUrl": "https://www.qmul.ac.uk/law/events/cotterrell-lectures/2016-eve-darian-smith/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-qmul-lecture",
+        "source_type": "university-hosted public socio-legal lecture video",
+        "locator": "Watch the lecture on global socio-legal perspectives and legal pluralism; use it for comparative theory, not Nigerian legal interpretation.",
+        "access_terms": "Public YouTube lecture linked from Queen Mary University of London's official event page; recorded in 2016, so treat it as theoretical framing rather than current legal guidance.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Queen Mary identifies the video as its 2016 Cotterrell Lecture in Sociological Jurisprudence and describes its global socio-legal and legal-pluralism focus."
+      }
+    },
+    {
+      "id": "d078-role-sociolegal-oxford-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Racing Technology to the Bottom: Socio-Legal Research Lecture",
+      "provider": "University of Oxford Centre for Socio-Legal Studies / YouTube",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "expert",
+      "sequenceOrder": 100,
+      "url": "https://www.youtube.com/watch?v=dd1w2za5yzo",
+      "sourceUrl": "https://www.law.ox.ac.uk/content/news/recording-available-socio-legal-annual-lecture-2026",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-sociolegal-oxford-lecture",
+        "source_type": "university-hosted public socio-legal annual lecture video",
+        "locator": "Study the 2026 lecture's qualitative interview-based case on technology, legal services and working conditions; use as an advanced research-design example, not Nigerian law.",
+        "access_terms": "Oxford identifies the recording as openly accessible on YouTube. The embedded player is cookie-gated on Oxford's page; direct YouTube access may still vary by ads, account prompts or region.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Oxford Centre for Socio-Legal Studies confirms the 2026 public recording and its qualitative interview research on legal services in China."
+      }
+    }
+  ]
+}

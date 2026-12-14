@@ -1,0 +1,706 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_SOCIAL_WORK_PRACTICE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 5,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 5
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_or_africa_specific_source_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "Closed D078 domain-level action-research toolkit and participatory-data-gathering video",
+    "NOUN DES311 and PAD402 Nigerian courseware, plus a free social-work research textbook",
+    "Federal Ministry of Women Affairs/UNICEF Nigeria alternative-care guidelines and implementation strategy",
+    "IFSW/IASSW standards, ethics and Africa regulation webinar",
+    "UNICEF, the Alliance and Global Social Service Workforce Alliance training and quality materials",
+    "OpenLearn comparative social-work and law courses; UK and Indian examples are labelled"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:54:action-research-essential",
+      "target_name": "action research",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-socialwork-noun-des311-action-research",
+          "locator": "Start with NOUN's Nigeria-focused action-research definition and participant involvement."
+        },
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Use the community-based participatory action-research toolkit to plan practical inquiry."
+        },
+        {
+          "resource_id": "d078-role-socialwork-scientific-inquiry-book",
+          "locator": "Advance through social-work research design and Chapter 15.3 on action research."
+        },
+        {
+          "resource_id": "d078-b14-par-ncrm-video",
+          "locator": "Watch the intermediate participatory data-gathering demonstration and adapt its group exercise locally."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:154:legal-requirements-in-the-social-sector-essential",
+      "target_name": "legal requirements in the social sector",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-socialwork-openlearn-law",
+          "locator": "Compare how law, values and accountability interact; the course uses UK law, not Nigerian statutes."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-africa-regulation-webinar",
+          "locator": "Hear the Nigeria-focused professional-regulation discussion, dated March 2025."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-council-act",
+          "locator": "Read the Nigerian Council Act itself and verify current rules from the Council or official Gazette."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+          "locator": "Apply the Nigerian child-alternative-care guideline only to its stated legal and service scope."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-ethics",
+          "locator": "Use the international ethical framework while identifying the current Nigerian code separately."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:172:meet-standards-of-practice-in-social-services-essential",
+      "target_name": "meet standards of practice in social services",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-socialwork-openlearn-introduction",
+          "locator": "Begin with social-work values, process and reflective practice; adapt UK examples to Nigeria."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+          "locator": "Study the Nigerian practice and care standards for child alternative-care services."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-implementation",
+          "locator": "Translate the Nigerian guideline into assigned tasks, training, audit and monitoring."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-education-standards",
+          "locator": "Compare local provision with international education, fieldwork and quality benchmarks."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-ethics",
+          "locator": "Use the ethical principles alongside current national rules and professional codes."
+        },
+        {
+          "resource_id": "d078-role-socialwork-gsswa-community-workforce-webinar",
+          "locator": "Extend from individual practice to workforce support and community-level service quality."
+        },
+        {
+          "resource_id": "d078-role-socialwork-unicef-workforce-guidelines",
+          "locator": "Study advanced workforce-system strategies for planning, development and support."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:63:apply-problem-solving-in-social-service-optional",
+      "target_name": "apply problem solving in social service",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-socialwork-openlearn-introduction",
+          "locator": "Build foundational social-work process and reflective problem-solving; UK examples need Nigerian adaptation."
+        },
+        {
+          "resource_id": "d078-role-socialwork-noun-pad402",
+          "locator": "Ground service problems in Nigerian social policy and welfare-administration examples."
+        },
+        {
+          "resource_id": "d078-role-socialwork-casework-skills-video",
+          "locator": "Practise introductory rapport, listening, observation and questioning skills; examples are Indian."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+          "locator": "Follow Nigerian assessment, care planning, review, referral and case-closure guidance for children."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-case-management-video",
+          "locator": "Watch a structured humanitarian case-management overview and distinguish it from local requirements."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-case-forms-guide",
+          "locator": "Practise documenting decisions and follow-up with standard case-management forms."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-case-management-guidelines",
+          "locator": "Progress to advanced response design and case-management decision-making."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:64:apply-quality-standards-in-social-services-essential",
+      "target_name": "apply quality standards in social services",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-socialwork-openlearn-introduction",
+          "locator": "Start with introductory practice values and reflection; its practice examples are UK-contextual."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+          "locator": "Use Nigeria's alternative-care standards and its monitoring, evaluation and quality-improvement sections."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-case-forms-guide",
+          "locator": "Check whether case records capture assessments, decisions, referrals and follow-up."
+        },
+        {
+          "resource_id": "d078-role-socialwork-nigeria-alternative-care-implementation",
+          "locator": "Apply the Nigerian implementation checklist for audits, inspection, records and monitoring."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-education-standards",
+          "locator": "Compare local quality arrangements with the global social-work education standards."
+        },
+        {
+          "resource_id": "d078-role-socialwork-ifsw-ethics",
+          "locator": "Include accountability, privacy and professional integrity in quality review."
+        },
+        {
+          "resource_id": "d078-role-socialwork-gsswa-community-workforce-webinar",
+          "locator": "Study system-level workforce support as one contributor to service quality."
+        },
+        {
+          "resource_id": "d078-role-socialwork-unicef-workforce-guidelines",
+          "locator": "Use the workforce framework to assess organisational capacity and support needs."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-case-management-guidelines",
+          "locator": "Use advanced quality-response guidance within its humanitarian child-protection scope."
+        },
+        {
+          "resource_id": "d078-role-socialwork-alliance-quality-assessment-framework",
+          "locator": "Apply the field-test assessment tools to identify strengths, gaps and improvement actions."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-socialwork-noun-des311-action-research",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN DES 311: Research Methodology — Action Research",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 8,
+      "url": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=21",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-noun-des311-action-research",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Unit 3.1.1, PDF p.21: action research addresses a problem in a programme, organisation or community and involves people in the setting.",
+        "access_terms": "Free public courseware for reading; educational use does not grant redistribution rights.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN course guide opened; the action-research definition and its programme, organisation and community scope were checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-scientific-inquiry-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Scientific Inquiry in Social Work",
+      "provider": "Matthew DeCarlo; Open Social Work Education",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 22,
+      "url": "https://viva.pressbooks.pub/scientificinquiryinsocialwork/",
+      "sourceUrl": "https://viva.pressbooks.pub/scientificinquiryinsocialwork/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-scientific-inquiry-book",
+        "source_type": "open social-work research textbook",
+        "locator": "Read Chapter 15.3 on action research, then use the research-design chapters to plan, analyse and report a practice-linked study.",
+        "access_terms": "Free open textbook under CC BY-NC-SA 4.0; attribution, non-commercial and share-alike terms apply to reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted book page opened; scope, Chapter 15.3, author and Creative Commons license checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-noun-pad402",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN PAD 402: Social Welfare Administration in Nigeria",
+      "provider": "National Open University of Nigeria; course author Fatai Adesina Badru",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 14,
+      "url": "https://nou.edu.ng/coursewarecontent/PAD402%20Course%20%20%20%20Material-06-11-17.pdf#page=2",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/PAD402%20Course%20%20%20%20Material-06-11-17.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-noun-pad402",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Use the Nigeria-focused modules on social policy, health, education, housing and non-state welfare services; this 2017 guide is foundational, not current law.",
+        "access_terms": "Free public courseware for reading; older policy examples should be checked against current Nigerian sources.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN PDF opened; title, Nigeria-specific social-welfare scope and course learning outcomes checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-openlearn-introduction",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: An Introduction to Social Work",
+      "provider": "The Open University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.open.edu/openlearn/health-sports-psychology/social-care-social-work/an-introduction-social-work/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/socialworkhub",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-openlearn-introduction",
+        "source_type": "free open university course",
+        "locator": "Start with social-work values, the practice process, core skills and reflective practice; the examples are UK-contextual and require Nigerian adaptation.",
+        "access_terms": "Free course content; a free account is needed for tracked progress, quizzes and a statement of participation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Open University course page checked for free access, introductory level, social-work process and UK context."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-openlearn-law",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: An Introduction to Social Work Law (UK context)",
+      "provider": "The Open University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 12,
+      "url": "https://www.open.edu/openlearn/society-politics-law/an-introduction-social-work-law",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/an-introduction-social-work-law",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-openlearn-law",
+        "source_type": "free open university course",
+        "locator": "Use the values-law link and accountability section as a comparative exercise only: the legislation discussed is from the UK, not Nigeria.",
+        "access_terms": "Free course content can be opened without signing up; it teaches UK law, not Nigerian law. Account features and statement of participation are optional.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Open University page confirms free level-2 course and explicitly states its legislation is UK-contextual."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-nigeria-council-act",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian Council for Social Work (Establishment) Act, 2022",
+      "provider": "National Assembly of Nigeria; scanned copy hosted by a third party",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 35,
+      "url": "https://static1.squarespace.com/static/63438980e505485cb3299aad/t/63f39a35341b0b524962c540/1676909110848/Nigerian%2BCouncil%2Bfor%2BSocial%2BWork%2BAct%2B2022%2BPublication.pdf#page=5",
+      "sourceUrl": "https://lawcarenigeria.com/nigerian-council-for-social-work-establishment-act-2022/",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-nigeria-council-act",
+        "source_type": "scanned Nigerian Act copy with National Assembly certification text, hosted outside a government domain",
+        "locator": "Study the Act's establishment, standards, registration and professional-conduct provisions; verify current regulations and implementation with the Council or official Gazette.",
+        "access_terms": "Free PDF scan on third-party hosting, not an official government URL; use for study and verify the current authoritative text and regulations before legal reliance.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The scanned document identifies Act No. 40 of 2022 and contains National Assembly certification text; hosting is third-party and legal currency was not independently certified."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Guidelines for the Alternative Care of Children in Nigeria",
+      "provider": "Federal Ministry of Women Affairs; UNICEF Nigeria and SOS Children’s Villages Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.unicef.org/nigeria/media/9741/file/Nigeria%20Guidelines%20for%20Alternative%20Care%20for%20Children.pdf.pdf#page=70",
+      "sourceUrl": "https://www.unicef.org/nigeria/reports/national-guidelines-alternative-care-children-nigeria",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-nigeria-alternative-care-guidelines",
+        "source_type": "Nigeria federal ministry guideline, direct PDF hosted by UNICEF Nigeria",
+        "locator": "Sections 6.2–6.3 cover individual care planning, case reviews, placement monitoring and case closure; Chapter 8 covers monitoring, evaluation and quality improvement.",
+        "access_terms": "Free PDF for reading; the guideline is specific to alternative care for children, not a universal standard for every social-service setting.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Direct PDF opened; FMWA authorship, April 2024 date, case-management workflow and quality-improvement sections checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-nigeria-alternative-care-implementation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Implementation Strategy for Nigeria’s National Alternative Care Guidelines",
+      "provider": "Federal Ministry of Women Affairs; UNICEF Nigeria and SOS Children’s Villages Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://www.unicef.org/nigeria/media/9746/file/Implementation%20strategy%20for%20the%20National%20Guidelines.pdf.pdf#page=16",
+      "sourceUrl": "https://www.unicef.org/nigeria/reports/national-guidelines-alternative-care-children-nigeria",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-nigeria-alternative-care-implementation",
+        "source_type": "Nigeria federal ministry implementation strategy, direct PDF hosted by UNICEF Nigeria",
+        "locator": "Use the implementation checklist for committee responsibilities, staff training, facility audit, monitoring, record-keeping and quality assurance; apply only to alternative care.",
+        "access_terms": "Free PDF for reading; its scope is implementation of Nigeria’s alternative-care guidelines, not a universal social-service operating procedure.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Direct PDF opened; FMWA authorship, April 2024 date, implementation sequence, audit and monitoring contents checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-ifsw-education-standards",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Global Standards for Social Work Education and Training",
+      "provider": "International Federation of Social Workers and International Association of Schools of Social Work",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 55,
+      "url": "https://www.ifsw.org/global-standards-for-social-work-education-and-training/",
+      "sourceUrl": "https://www.ifsw.org/global-standards-for-social-work-education-and-training/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-ifsw-education-standards",
+        "source_type": "international social-work education standards",
+        "locator": "Use the global standards for ethics, field education, research, programme quality and service-user participation; they are an international benchmark, not Nigerian regulation.",
+        "access_terms": "Free public standards page; use alongside applicable Nigerian law, regulator rules and local professional guidance.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "IFSW page opened; joint IFSW/IASSW authorship, 2020 update, education-quality and research standards checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-ifsw-ethics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Global Social Work Statement of Ethical Principles",
+      "provider": "International Federation of Social Workers and International Association of Schools of Social Work",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 56,
+      "url": "https://www.ifsw.org/global-social-work-statement-of-ethical-principles/",
+      "sourceUrl": "https://www.ifsw.org/global-social-work-statement-of-ethical-principles/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-ifsw-ethics",
+        "source_type": "international social-work ethical principles",
+        "locator": "Review accountability, professional integrity, privacy, confidentiality and ethical use of technology; IFSW says national codes and local situations remain applicable.",
+        "access_terms": "Free public statement; it is an international framework, not a substitute for a current Nigerian code or legislation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "IFSW page opened; approval history and provisions on technology, professional integrity and national codes checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-ifsw-africa-regulation-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IFSW Africa and COSW: Regulation of Social Work in Africa",
+      "provider": "International Federation of Social Workers Africa and Commonwealth Organisation for Social Work",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=2XPtomksAjs",
+      "sourceUrl": "https://www.ifsw.org/webinar-highlights-recognition-of-social-work-across-africa/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-ifsw-africa-regulation-webinar",
+        "source_type": "professional social-work regulation webinar",
+        "locator": "Watch the 2025 webinar segment featuring Nigeria Association of Social Workers’ president on the 2022 Act; this is a dated discussion, not a current legal-status notice.",
+        "access_terms": "Free public YouTube video, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The IFSW event page identifies the March 2025 webinar, its Nigeria speaker and regulation topic; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-casework-skills-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Skills and Techniques of Social Case Work",
+      "provider": "School of Social Work, Roshni Nilaya, Mangaluru",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=aFq-mOCHbj0",
+      "sourceUrl": "https://www.youtube.com/watch?v=aFq-mOCHbj0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-casework-skills-video",
+        "source_type": "university social-work lecture video",
+        "locator": "Practise the introductory casework relationship and skills such as rapport, active listening, observation, questioning and summarising; examples are Indian, not Nigerian.",
+        "access_terms": "Free public YouTube lecture, subject to player availability and platform terms; examples are from India and playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "University School of Social Work attribution, lecturer and indexed lecture description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-alliance-case-management-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Alliance: Overview of Child Protection Case Management",
+      "provider": "Alliance for Child Protection in Humanitarian Action, Case Management Task Force",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 45,
+      "url": "https://www.youtube.com/watch?v=BHPA1XS40Lw",
+      "sourceUrl": "https://alliancecpha.org/en/alliance-special-sections/child-protection-case-management-resource-hub",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-alliance-case-management-video",
+        "source_type": "international child-protection case-management training video",
+        "locator": "Follow the opening module on the case-management process and link it to the Nigeria alternative-care guideline; the video is humanitarian and child-protection specific.",
+        "access_terms": "Free public YouTube training video, subject to player availability and platform terms; humanitarian examples require local adaptation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Alliance channel, module title, 2019 publication and linked inter-agency case-management guidance checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-alliance-case-management-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Inter-agency Child Protection Case Management Guidelines, Second Edition",
+      "provider": "Alliance for Child Protection in Humanitarian Action",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://alliancecpha.org/sites/default/files/technical/attachments/Inter-agency%20Child%20Protection%20Case%20Management%20Guidelines_2nd%20Edition_2024.pdf#page=68",
+      "sourceUrl": "https://alliancecpha.org/en/alliance-special-sections/child-protection-case-management-resource-hub",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-alliance-case-management-guidelines",
+        "source_type": "international inter-agency case-management guidelines PDF",
+        "locator": "Use the 2024 second edition for advanced case-management decision-making, quality response design, supervision and monitoring; its scope is humanitarian child protection.",
+        "access_terms": "Free direct PDF for reading; do not treat humanitarian guidance as Nigerian law or a substitute for local safeguarding procedures.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Direct 2024 second-edition PDF opened; the case-management and quality-assessment sections were checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-alliance-case-forms-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Child Protection Case Management Forms: Summary Guidance",
+      "provider": "Alliance for Child Protection in Humanitarian Action, Global Case Management Task Force",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 48,
+      "url": "https://alliancecpha.org/sites/default/files/technical/attachments/Introduction%20to%20Child%20Protection%20Case%20Management%20Forms.pdf#page=1",
+      "sourceUrl": "https://alliancecpha.org/en/alliance-special-sections/child-protection-case-management-resource-hub",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-alliance-case-forms-guide",
+        "source_type": "international case-management forms guidance PDF",
+        "locator": "Practise using standard forms to document assessment, decisions, referrals, monitoring and supervision; the forms are for humanitarian child-protection cases.",
+        "access_terms": "Free direct PDF for reading; adapt records and information-sharing to Nigerian law and agency safeguards.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Alliance-hosted November 2024 guidance opened; its purpose, standard-form scope and documentation/monitoring role checked."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-unicef-workforce-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Guidelines to Strengthen the Social Service Workforce for Child Protection",
+      "provider": "UNICEF and Global Social Service Workforce Alliance",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 58,
+      "url": "https://www.unicef.org/sites/default/files/2019-05/Guidelines-to-strengthen-social-service-for-child-protection-2019.pdf#page=1",
+      "sourceUrl": "https://www.unicef.org/reports/guidelines-to-strengthen-social-service-workforce-for-child-protection-2019",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-unicef-workforce-guidelines",
+        "source_type": "international social-service workforce guidance PDF",
+        "locator": "Study workforce planning, development and support as system-level inputs to safe and effective child-protection services; contextualise recommendations nationally.",
+        "access_terms": "Free direct UNICEF PDF for reading; recommendations are global and should be adapted to Nigerian institutions and resources.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "UNICEF publication page and direct PDF checked; January 2019 publication, workforce scope and planning/developing/supporting framework verified."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-gsswa-community-workforce-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Strengthening the Community-Level Social Welfare Workforce",
+      "provider": "Global Social Service Workforce Alliance and Save the Children",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 57,
+      "url": "https://www.youtube.com/watch?v=HP2_gjuVzJI",
+      "sourceUrl": "https://socialserviceworkforce.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-gsswa-community-workforce-webinar",
+        "source_type": "international social-service workforce webinar",
+        "locator": "Review the 2026 webinar’s step-by-step workforce guidance and country analyses; use it for service-system planning rather than individual case decisions.",
+        "access_terms": "Free public YouTube webinar, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Alliance channel title, date and description checked; webinar covers community-level workforce strengthening and practical guidance."
+      }
+    },
+    {
+      "id": "d078-role-socialwork-alliance-quality-assessment-framework",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Case Management Quality Assessment Framework: English Package",
+      "provider": "Alliance for Child Protection in Humanitarian Action, Global Case Management Task Force",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "practice",
+      "learningLevel": "expert",
+      "sequenceOrder": 70,
+      "url": "https://alliancecpha.org/sites/default/files/technical/attachments/qaf_english.zip",
+      "sourceUrl": "https://alliancecpha.org/en/child-protection-online-library/case-management-quality-assessment-framework",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-socialwork-alliance-quality-assessment-framework",
+        "source_type": "direct English ZIP package of case-management quality-assessment tools",
+        "locator": "Download and extract the English field-test package, then use its case-file, observation, self-evaluation and feedback tools to assess and improve a case-management system.",
+        "access_terms": "Free direct ZIP download; extract the tools before use. The framework is field-test humanitarian guidance, not a Nigerian statutory standard.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The Alliance resource page lists the 662.73 KB English package, version 1 dated 23 August 2019, and describes its system-quality purpose and tools."
+      }
+    }
+  ]
+}

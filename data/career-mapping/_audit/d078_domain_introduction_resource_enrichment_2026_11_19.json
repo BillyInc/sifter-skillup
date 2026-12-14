@@ -1,0 +1,445 @@
+{
+  "schema_version": "d078-domain-introduction-resource-links.v2",
+  "audit_date": "2026-12-03",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "quality_reviewed_on": "2026-12-03",
+  "context_level": "domain",
+  "context_key": "D078",
+  "closure_target_count": 2,
+  "active_target_ids": [
+    "D078:domain-definition:001",
+    "D078:domain-overview:001"
+  ],
+  "closure_rule": "Review exactly two fixed domain-introduction bundles. Verify each direct URL, exact locator, free-access terms, sequence, and source provenance; include multiple suitable resource types and levels, and current Nigerian material where relevant.",
+  "resources": [
+    {
+      "id": "d078-domain-openlearn-social-world-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "The social world (OpenLearn introductory video)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free embedded video with an on-page transcript; the linked section also includes explanatory text.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-3",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-you-and-your-world-video-01",
+        "source_type": "official course lesson page",
+        "locator": "Video 1, The social world; embedded player and transcript on the page.",
+        "access_terms": "Free public course content. The Open University retains its copyright; do not redistribute the video. A free account is optional for a learner profile.",
+        "scope_note": "Introductory orientation; illustrative UK-based everyday scenes are not Nigerian evidence.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_page_and_transcript_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openlearn-social-sciences-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "What are the social sciences? (OpenLearn course section)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course section; the full introductory course is estimated at five hours.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-4",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-you-and-your-world-section-2",
+        "source_type": "official free course section",
+        "locator": "Section 2, What are the social sciences?; especially its three foundations of questions, claims and evidence.",
+        "access_terms": "Free to read online. Signing in is optional for profile/progress features; interactive activities may require a free account. Provider copyright and third-party material terms apply.",
+        "scope_note": "General introductory course; examples are not Nigerian curriculum requirements.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_page_and_lesson_content_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openlearn-social-science-questions",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Types of social-science questions (OpenLearn course section)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course section with examples and a short question-framing activity.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-4.1",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-4.1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-you-and-your-world-section-2-1",
+        "source_type": "official free course section",
+        "locator": "Section 1.1, Types of social science questions.",
+        "access_terms": "Free to read online. Signing in is optional for profile/progress features; interactive activities may require a free account. Provider copyright and third-party material terms apply.",
+        "scope_note": "The examples are comparative teaching cases, not Nigerian policy evidence.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_page_and_lesson_content_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openlearn-inequality-course-section",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Inequality and interconnection (OpenLearn course section)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course section with a longer embedded video and explanatory text.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 40,
+      "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-5",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-5",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-you-and-your-world-section-3",
+        "source_type": "official free course section",
+        "locator": "Section 3, Inequality and interconnection.",
+        "access_terms": "Free to read online. Signing in is optional for profile/progress features; interactive activities may require a free account. Provider copyright and third-party material terms apply.",
+        "scope_note": "Use as conceptual instruction, not as current Nigerian statistics or policy evidence.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_page_and_lesson_content_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openlearn-midcourse-practice",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Check your knowledge: social-sciences quiz (OpenLearn)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free interactive self-check; a free Open University account is required to use interactive answer fields.",
+      "mediaType": "practice",
+      "learningLevel": "beginner",
+      "sequenceOrder": 50,
+      "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-6",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-6",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-you-and-your-world-mid-course-quiz",
+        "source_type": "official course practice section",
+        "locator": "Section 4, Check your knowledge: mid-course quiz; approximately 20 minutes.",
+        "access_terms": "Free. A free Open University account is required for the interactive functionality; read-only lesson content is public. Provider copyright applies.",
+        "scope_note": "Self-check only; not a Sociology examination or competency claim.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_quiz_page_and_account_requirement_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openstax-sociology-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "What Is Sociology? (OpenStax Introduction to Sociology 3e)",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online textbook section; the book is also available as a PDF.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 60,
+      "url": "https://openstax.org/books/introduction-sociology-3e/pages/1-1-what-is-sociology",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-3e/pages/preface",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-introduction-sociology-3e-section-1-1",
+        "source_type": "open textbook section",
+        "locator": "Chapter 1, section 1.1, What Is Sociology?",
+        "access_terms": "Free web and PDF access. Textbook content is CC BY-NC-SA 4.0; attribution and share-alike/non-commercial conditions apply to reuse. Third-party images/material may have separate terms.",
+        "scope_note": "Sociology-specific, not a definition of all Social Sciences; examples are substantially US-oriented and should be compared with Nigerian contexts.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_text_and_license_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openstax-research-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Research Methods (OpenStax Introduction to Sociology 3e)",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online textbook section.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 70,
+      "url": "https://openstax.org/books/introduction-sociology-3e/pages/2-2-research-methods",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-3e/pages/preface",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-introduction-sociology-3e-section-2-2",
+        "source_type": "open textbook section",
+        "locator": "Chapter 2, section 2.2, Research Methods.",
+        "access_terms": "Free web and PDF access. Textbook content is CC BY-NC-SA 4.0; attribution and share-alike/non-commercial conditions apply to reuse. Third-party images/material may have separate terms.",
+        "scope_note": "Sociology-specific examples and US institutional contexts; use methods conceptually and check local ethics and law.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_text_and_license_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openstax-ethics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Ethical Concerns in Sociological Research (OpenStax)",
+      "provider": "OpenStax / Rice University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online textbook section.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 80,
+      "url": "https://openstax.org/books/introduction-sociology-3e/pages/2-3-ethical-concerns",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-3e/pages/preface",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-introduction-sociology-3e-section-2-3",
+        "source_type": "open textbook section",
+        "locator": "Chapter 2, section 2.3, Ethical Concerns.",
+        "access_terms": "Free web and PDF access. Textbook content is CC BY-NC-SA 4.0; attribution and share-alike/non-commercial conditions apply to reuse. Third-party images/material may have separate terms.",
+        "scope_note": "Introductory comparative guidance; not a substitute for Nigerian institutional review or current law.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_text_and_license_verified"
+      }
+    },
+    {
+      "id": "d078-domain-noun-css331-social-research",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "CSS331 Methods of Social Research (NOUN courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official-hosted PDF courseware; 173 pages.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 90,
+      "url": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-css331-methods-of-social-research-2010",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units.",
+        "access_terms": "The official PDF is accessible online at no charge. It states All Rights Reserved; link to the hosted copy and do not redistribute or republish the PDF.",
+        "scope_note": "Nigerian social-sciences teaching resource, first printed 2010; examples and any procedural recommendations need current review.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_pdf_and_course_contents_verified"
+      }
+    },
+    {
+      "id": "d078-domain-nuc-social-sciences-ccmas",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "Core Curriculum and Minimum Academic Standards for Social Sciences (NUC)",
+      "provider": "National Universities Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official PDF; text is open access under CC BY-SA 3.0 IGO, with separate terms for third-party materials.",
+      "mediaType": "document",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 100,
+      "url": "https://www.nuc.edu.ng/wp-content/uploads/2026/03/Social-Sciences-CCMAS-FINAL-2023-A.pdf",
+      "sourceUrl": "https://www.nuc.edu.ng/wp-content/uploads/2026/03/Social-Sciences-CCMAS-FINAL-2023-A.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nuc-social-sciences-ccmas-2023",
+        "source_type": "official Nigerian curriculum standard",
+        "locator": "Printed pp.17-19: Social Sciences preamble, subject matter, objectives and programme list; Sociology programme section, printed pp.319-338.",
+        "access_terms": "Free official access. Text content is CC BY-SA 3.0 IGO; that licence applies only to NUC text. Third-party material not identified as NUC content may require separate permission.",
+        "scope_note": "Normative Nigerian minimum academic standards; not a lesson sequence, complete description of every institution's curriculum or proof of learner skill.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_pdf_content_and_license_verified"
+      }
+    },
+    {
+      "id": "d078-domain-openlearn-social-science-advanced",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "The social in social science (OpenLearn advanced course)",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course; approximately 15 hours, Level 3 Advanced. Reading is public; a free account is needed for tracked progress and interactive activities.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 110,
+      "url": "https://www.open.edu/openlearn/society-politics-law/sociology/the-social-social-science/content-section-0?active-tab=description-tab",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/sociology/the-social-social-science/content-section-0?active-tab=description-tab",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-the-social-in-social-science",
+        "source_type": "official free course",
+        "locator": "Course overview and learning outcomes; 15-hour Level 3 Advanced course.",
+        "access_terms": "Free to read online; free sign-up enables progress tracking and activities. Open University Creative Commons terms apply to course content; separately licensed third-party materials are excluded.",
+        "scope_note": "Advanced conceptual material with UK/global framing; not Nigerian evidence or a substitute for local curriculum.",
+        "accessed_on": "2026-11-19",
+        "verification_status": "official_course_page_and_license_notice_verified"
+      }
+    },
+    {
+      "id": "d078-domain-noun-css111-intro-sociology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "domain_overview",
+      "targetName": "CSS 111 Introduction to Sociology (NOUN courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Direct public NOUN-hosted courseware PDF; no charge or sign-in is shown.",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 120,
+      "url": "https://nou.edu.ng/coursewarecontent/CSS111%20INTRODUCTION%20%20TO%20SOCIOLOGY.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS111%20INTRODUCTION%20%20TO%20SOCIOLOGY.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-css111-introduction-to-sociology-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Module 1, Unit 1, Definition of Sociology, printed pp.1-7; course guide pp.1-7 for aims and study structure.",
+        "access_terms": "The NOUN-hosted PDF is publicly accessible at no charge and requires no sign-in. The document states All Rights Reserved; link to the hosted copy and do not redistribute or republish it.",
+        "scope_note": "Nigerian foundational Sociology courseware first published in 2004/2008; use with the current NUC CCMAS, not as a current curriculum standard.",
+        "accessed_on": "2026-12-03",
+        "verification_status": "official_pdf_title_and_relevant_unit_inspected"
+      }
+    }
+  ],
+  "target_bundles": [
+    {
+      "target_id": "D078:domain-definition:001",
+      "target_type": "domain_definition",
+      "target_name": "Social Sciences & Behavioural Research domain definition",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-03",
+      "resources": [
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Video 1, The social world; transcript and video player on the same lesson page."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-sciences-course",
+          "locator": "Section 2, What are the social sciences?; free introductory course lesson."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Chapter 1, section 1.1, What Is Sociology?"
+        },
+        {
+          "resource_id": "d078-domain-nuc-social-sciences-ccmas",
+          "locator": "Printed pp.17-18, Social Sciences preamble, subject matter and objectives."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-science-advanced",
+          "locator": "Course overview and learning outcomes; Level 3 advanced treatment of social-science assumptions, theory and methods."
+        },
+        {
+          "resource_id": "d078-domain-noun-css111-intro-sociology",
+          "locator": "Module 1, Unit 1, Definition of Sociology, printed pp.1-7."
+        }
+      ]
+    },
+    {
+      "target_id": "D078:domain-overview:001",
+      "target_type": "domain_overview",
+      "target_name": "What the domain does and how Sociology connects to it",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-03",
+      "resources": [
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Video 1, The social world; transcript available on the same page."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-sciences-course",
+          "locator": "Section 2, What are the social sciences?"
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-science-questions",
+          "locator": "Section 2.1, Types of social-science questions."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-inequality-course-section",
+          "locator": "Section 3, Inequality and interconnection."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-midcourse-practice",
+          "locator": "Section 4, Check your knowledge: mid-course quiz."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Chapter 1, section 1.1, What Is Sociology?"
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods."
+        },
+        {
+          "resource_id": "d078-domain-openstax-ethics",
+          "locator": "Chapter 2, section 2.3, Ethical Concerns in Sociological Research."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3)."
+        },
+        {
+          "resource_id": "d078-domain-nuc-social-sciences-ccmas",
+          "locator": "Printed pp.17-19."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-science-advanced",
+          "locator": "Course overview and learning outcomes; Level 3 advanced treatment of theory, evidence and methods."
+        },
+        {
+          "resource_id": "d078-domain-noun-css111-intro-sociology",
+          "locator": "Course guide pp.1-7, aims and structure; Module 1, Unit 1 on Sociology's definition and scope."
+        }
+      ]
+    }
+  ]
+}

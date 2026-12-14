@@ -3404,7 +3404,7 @@
    "source_original_title": "SOFTWARE ENGINEERING",
    "source_locator": "Engineering/Environmental/Technology brochure, printed p. 474: exact SOFTWARE ENGINEERING title/awarder cell; the following HIGHWAY ENGINEERING heading starts a distinct offering.",
    "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-engineering.pdf",
-   "source_accessed_on": "2026-09-28",
+   "source_accessed_on": "2026-12-14",
    "source_context_status": "source_text_confirmed",
    "source_verification": {
     "verified_against_pdf": true,
@@ -4064,8 +4064,8 @@
     "evidence_hold": false,
     "official_source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-engineering.pdf",
     "pdf_table_locator": "Engineering/Environmental/Technology brochure, printed pp. 338-339, AGRICULTURAL ENGINEERING awarder cell and continuation.",
-    "verification_date": "2026-09-28",
-    "note": "The institutions were matched to the standalone AGRICULTURAL ENGINEERING awarder cell. Agricultural and Bioresources, Biosystems, Environmental, and Bio-Environmental Engineering are separately headed offerings."
+    "verification_date": "2026-12-14",
+    "note": "The institutions were matched to the standalone AGRICULTURAL ENGINEERING awarder cell. A manual visual check of the O'Level cell on printed p. 338 confirms its complete technical-subject list. Agricultural and Bioresources, Biosystems, Environmental, and Bio-Environmental Engineering are separately headed offerings."
    },
    "institutions": [
     "AAU",
@@ -4107,7 +4107,7 @@
     "Chemistry",
     "Physics"
    ],
-   "olevel_requirement": "Five (5) SSC credit passes in English Language, Mathematics, Physics, Chemistry and any from Introduction to Agricultural Science, Materials and Workshop Process and Machining, and related technical subjects.",
+   "olevel_requirement": "Five (5) SSC credit passes in English Language, Mathematics, Physics, Chemistry and any from Introduction to Agricultural Science, Materials and Workshop Process and Machining, Tractor Layout Power Unit Under Carriage and Auto Electricity; Transmission System; Implement and Machine; Principles of Crop Husbandry and Land Use, Materials and Workshop Processes; Construction and Maintenance of Agricultural Machines; general Metal Work; General Wood Work and Building/Engineering Drawing.",
    "direct_entry": "'A' Level passes or equivalent in Physics and Mathematics.",
    "institution_waivers": [
     {

@@ -1,0 +1,502 @@
+{
+  "as_of": "2026-12-07",
+  "status": "applied_copy_only_batch",
+  "scope": "Eight existing student-visible area items in Social Research and Evaluation, their six nested item-relationship notes, eight task-item edges, and three workflow-sequence edge explanations.",
+  "source_search": {
+    "queries": [
+      "official evaluation questions and design, intended users, evaluation types, and limits",
+      "official logic model and theory of change definitions and limitations",
+      "official evidence collection methods, sampling/measurement, and method choice",
+      "official survey best practices and whether a survey fits the question",
+      "official social-science research consent and participant data handling guidance"
+    ],
+    "source_ids": [
+      "src:cdc-evaluation-questions-design-2024",
+      "src:cdc-evaluation-program-description-2024",
+      "src:cdc-evaluation-credible-evidence-2024",
+      "src:aapor-best-practices-survey-research-2022",
+      "src:esrc-research-consent-guidance-2026"
+    ],
+    "search_complete_for_batch_claims": true,
+    "limits": "Official CDC and UK Government/UKRI materials are methodological guidance, not Nigerian law. AAPOR is professional survey guidance. Existing item evidence and local task contracts remain the basis for D078 route fit."
+  },
+  "counts": {
+    "item_nodes_rewritten": 8,
+    "student_visible_task_item_edge_explanations_rewritten": 8,
+    "workflow_sequence_edge_explanations_rewritten": 3,
+    "nested_item_relationship_explanations_rewritten": 6,
+    "new_source_registry_records": 5
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "fields_before": {
+        "label": "Select evaluation questions, design and credible evidence",
+        "meaning": "A method for matching evaluation purpose and intended use to process, outcome, impact, value-for-money or theory-based evidence.",
+        "what_it_is": null,
+        "why_it_matters": "Prevents selecting an impressive method that cannot answer the intended decision question.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "An evaluation plan stating users, questions, design, indicators, data sources, analysis and limitations.",
+        "limitations": [
+          "Evaluation cannot always isolate causation; conclusions must match the design and evidence.",
+          "Monitoring, evaluation and impact are related but not identical."
+        ],
+        "valid_alternatives": [
+          "Process monitoring or implementation learning when impact attribution is not feasible.",
+          "Qualitative case study or contribution analysis where experimental evidence is not justified."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "label": "Select evaluation questions, design and credible evidence",
+        "meaning": "Evaluation is a planned assessment of a programme's design, delivery or results. An evaluation design links the decision to questions and chooses credible evidence—information gathered and checked so it can answer those questions.",
+        "what_it_is": "Choose the type that matches the question. Process evaluation checks delivery and who was reached; outcome evaluation checks intended changes, not what caused them. Impact evaluation estimates whether a programme caused change by comparing results with what might have happened without it. Value-for-money evaluation compares costs and results. An experiment assigns conditions by chance; a quasi-experiment makes a comparison without chance assignment. Both require suitable evidence and stated assumptions.",
+        "why_it_matters": "The design should match the decision and evidence needed. This prevents a report from making a causal claim when its data only describe delivery or show that outcomes changed.",
+        "field_context": "In Social Research and Evaluation, this item supports a specific evaluation task, such as checking delivery, intended changes, possible programme effects, or results in relation to cost. It is not a foundation required for every social-science path.",
+        "contextual_use": "Start by asking who will use the findings and what decision they need to make. For a community service, distinguish whether the question is who it reached, how it was delivered, what changed, or whether it caused the change; then choose information and analysis that can answer that question.",
+        "learner_output": "An evaluation design brief naming intended users and decisions, evaluation questions, the approach, data sources, measures, analysis, and limits on the conclusions.",
+        "limitations": [
+          "A change after a programme does not by itself show that the programme caused it. Causal conclusions need a suitable comparison or a carefully tested explanation of how change occurred.",
+          "No design guarantees good evidence. Conclusions must fit the data, assumptions, context, and limits of the chosen approach."
+        ],
+        "valid_alternatives": [
+          "If the question is only whether activities were delivered as planned, a process evaluation can answer that narrower question without estimating impact.",
+          "If a credible comparison is not feasible, a theory-based approach can test whether the expected pathway fits the evidence and consider other explanations; state clearly that it does not provide a precise impact estimate by itself."
+        ],
+        "requirement_reason": "Useful when the selected programme-evaluation task needs a design that connects questions to evidence. A narrower delivery review may need less; this item can be skipped on other paths."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-questions-design-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-field-and-document-method-choice",
+      "fields_before": {
+        "meaning": "A method-choice process that matches the evidence source to the question, participants, setting, sensitivity and intended use.",
+        "what_it_is": null,
+        "why_it_matters": "Prevents the learner from treating survey, interview, focus group or document analysis as interchangeable or universally required.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A justified method-choice note and a draft instrument or document-analysis protocol.",
+        "limitations": [
+          "A method choice does not guarantee response quality, truthful answers or causal evidence.",
+          "Focus groups and interviews capture situated accounts, not automatically population prevalence."
+        ],
+        "valid_alternatives": [
+          "Observation, secondary-data or archival methods when those better answer the question.",
+          "Mixed methods only when integration is justified."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "meaning": "Method choice matches a research question to the information source that can answer it, considering people, setting, access, sensitivity, and intended use. A survey asks planned questions across respondents; an interview is a guided conversation; a focus group is a facilitated group discussion; document analysis examines existing texts or records.",
+        "what_it_is": "These options produce different evidence. Surveys can compare standardized answers across a defined group; interviews can explore individual accounts; focus groups can reveal how views agree or differ in discussion; documents show what was recorded, by whom, and for what purpose.",
+        "why_it_matters": "Choosing by the question prevents treating surveys, interviews, group discussions, and documents as interchangeable or assuming every study needs all of them.",
+        "field_context": "Within Social Research and Evaluation, this item guides the evidence-source choice for a particular study or evaluation. It is a choice among approaches, not a sequence of methods every learner must complete.",
+        "contextual_use": "If you need comparable answers from many people, a survey may fit; if you need detailed accounts, interviews may fit; if interaction between participants matters, a focus group may help; if relevant records already exist, document analysis may be more suitable. Check access, who may be missing, and privacy before deciding.",
+        "learner_output": "A short method-choice note explaining the question, chosen source, access and ethics considerations, and why the alternatives fit less well; add a draft question guide or document-selection rule when needed.",
+        "limitations": [
+          "A survey does not automatically represent a whole population; who can be reached and who responds matters.",
+          "Interviews and focus groups provide situated accounts, not population percentages by themselves. Documents reflect their creators, purpose, and recording choices."
+        ],
+        "valid_alternatives": [
+          "Choose among a survey, interview, focus group, or document analysis according to the evidence needed; they are alternatives, not a cumulative checklist.",
+          "Observation or existing records may fit better when the question concerns what people do or what a service recorded. Combine methods only when each answers a defined part of the question and the findings will be brought together deliberately."
+        ],
+        "requirement_reason": "Choose the evidence-source option that fits your question. Surveys, interviews, focus groups, and document methods are not a checklist, and this item is not required on every area path."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-credible-evidence-2024",
+        "src:aapor-best-practices-survey-research-2022"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic",
+      "fields_before": {
+        "meaning": "Knowledge of programme context, activities, assumptions, outputs, outcomes and a logic model/theory of change.",
+        "what_it_is": null,
+        "why_it_matters": "Gives an evaluation a clear object and helps connect evidence to the programme's intended pathway.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A concise programme narrative and logic model with assumptions, context and intended users.",
+        "limitations": [
+          "A logic model describes an intended pathway; it does not prove that the pathway worked.",
+          "Theory of change must be tested against context and implementation evidence."
+        ],
+        "valid_alternatives": [
+          "Descriptive implementation review without a full causal claim.",
+          "Document review when programme access is limited."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "meaning": "A theory of change explains how programme activities are expected to lead to changes, for whom, and under what conditions. A logic model is usually a compact map of the links among activities, outputs (what the programme delivers), and intended outcomes (the changes it hopes to support).",
+        "what_it_is": "The two tools are related but not identical: a logic model lays out the pathway, while a theory of change explains why the links are expected to work and makes assumptions and context explicit. Both describe an expectation to examine, not proof that change occurred.",
+        "why_it_matters": "Making the expected pathway clear helps evaluators ask whether the right activities and changes were measured and where the explanation may fail or differ across groups.",
+        "field_context": "In Social Research and Evaluation, use this item when an evaluation needs to explain how a programme is expected to produce change and which assumptions or conditions need evidence.",
+        "contextual_use": "For a job-support programme, map the expected steps from support offered, to participation or skills gained, to employment changes; note conditions such as access to training and available jobs. The map helps identify which steps need evidence and where unexpected results may occur.",
+        "learner_output": "A one-page logic model or programme pathway plus a short explanation of assumptions, context, intended users, and evidence that could test each important link.",
+        "limitations": [
+          "A diagram records what is expected to happen; it does not show that the programme caused the intended outcome.",
+          "The pathway may be incomplete or depend on local conditions. Check it with people who deliver or experience the programme and revise it when evidence changes."
+        ],
+        "valid_alternatives": [
+          "A descriptive review of activities and context may be enough when the question is only how the programme was delivered; a full theory-of-change account is not needed for every review.",
+          "When the question concerns why or for whom change occurred, retain the pathway and test its assumptions with relevant evidence rather than treating the diagram as a result."
+        ],
+        "requirement_reason": "Useful when the selected evaluation needs to examine how a programme is expected to create change. A descriptive delivery review may need only a programme description, so this item can be skipped there."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-program-description-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "fields_before": {
+        "label": "Use a quantitative analysis workflow only when the design supports it",
+        "meaning": "A quantitative route for preparing, analysing and reporting numeric programme or survey evidence with assumptions and uncertainty visible.",
+        "what_it_is": null,
+        "why_it_matters": "Adds quantitative analysis only when the evaluation question, measurement and data support it.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A table/model/figure with method, assumptions, missing-data decisions, uncertainty and interpretation limits.",
+        "limitations": [
+          "Software output does not repair confounding, weak measurement, missingness or causal overclaiming.",
+          "A statistically significant result is not automatically important or causal."
+        ],
+        "valid_alternatives": [
+          "Qualitative process evaluation.",
+          "Mixed-methods integration when numerical evidence alone is insufficient."
+        ],
+        "requirement_reason": "An optional choice in Social Research and Evaluation. Choose it when the task fits your question. You can continue without it."
+      },
+      "fields_after": {
+        "label": "Analyze numerical results when the study plan supports it",
+        "meaning": "Quantitative analysis examines numerical information, such as counts, scores, or dates, to summarize patterns or compare groups and time points. The analysis plan must fit the question, how outcomes were measured, the information available, and the study design.",
+        "what_it_is": "Simple summaries, such as totals, percentages, or averages, show what was recorded. A statistical test checks whether a difference is larger than expected from chance variation under its assumptions; a statistical model describes or estimates relationships, sometimes adjusting for other measured factors. The study plan determines what conclusions these calculations support.",
+        "why_it_matters": "This route can show the size and uncertainty of a measured pattern. It stops software output or a striking-looking result from being mistaken for proof that a programme caused change.",
+        "field_context": "In Social Research and Evaluation, this is a conditional analysis route for evaluation questions that need numeric outcomes or comparisons. It is not the default for every evaluation question or design.",
+        "contextual_use": "When an evaluation has attendance counts or survey scores, first check how the measure was defined, who is represented, and whether the design supports a group or time comparison. Then choose a suitable summary or model and report missing information and uncertainty.",
+        "learner_output": "An analysis plan and a clearly labelled table or figure stating the measure, comparison, method, missing-data decisions, assumptions, uncertainty, and interpretation limits.",
+        "limitations": [
+          "Numerical analysis cannot repair weak measurement, missing groups, or biased data. Two measures moving together does not by itself show that one caused the other.",
+          "A result that passes a statistical test is not automatically important in practice; explain its size, uncertainty, and context."
+        ],
+        "valid_alternatives": [
+          "If the question is how people experienced the programme or why delivery differed, qualitative interviews, observations, or document analysis may fit better than numerical analysis alone.",
+          "If both the size of a pattern and the reasons behind it matter, combine numeric analysis with qualitative evidence and explain how the two findings will be interpreted together."
+        ],
+        "requirement_reason": "Use this conditional branch only when the question, numeric measures, available data, and design support it. Otherwise choose a descriptive or qualitative approach; progression does not depend on this item."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-credible-evidence-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
+      "fields_before": {
+        "label": "Protect participants and handle research data responsibly",
+        "meaning": "The ability to plan consent/permission, confidentiality, secure handling, retention, reporting and respectful engagement for the actual study.",
+        "what_it_is": null,
+        "why_it_matters": "Makes ethics and data stewardship part of the design rather than a late warning.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "An ethics/data-management note showing consent/permission, minimisation, access, security, retention and reporting decisions.",
+        "limitations": [
+          "A privacy policy is not the same as ethics approval.",
+          "De-identification may not remove all re-identification risk; ethical duties continue during analysis/reporting."
+        ],
+        "valid_alternatives": [
+          "Use public aggregate data when individual-level collection is not needed.",
+          "Anonymised secondary data when permission and provenance are adequate."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "label": "Protect participants and handle research information responsibly",
+        "meaning": "Research ethics concerns how a study respects people and reduces avoidable harm. Data stewardship is the plan for how information is collected, accessed, protected, retained, linked, shared, and reported during and after the study.",
+        "what_it_is": "For work involving people or information that could identify them or expose sensitive details, plan consent or permission, confidentiality, secure access, retention, and reporting together. Consent is a participant's informed, voluntary agreement after learning what taking part involves and how information will be used; confidentiality means preventing unauthorized disclosure of their information.",
+        "why_it_matters": "Risks to people and their information can arise during collection, storage, analysis, and reporting. Planning protections at the design stage helps reduce avoidable harm and privacy exposure.",
+        "field_context": "In Social Research and Evaluation, this focused plan applies when a task involves participants, identifiable or sensitive information, or linked records. The exact safeguards depend on the people, data, setting, and applicable review requirements.",
+        "contextual_use": "Before interviewing people or using individual-level records, decide what information is needed, who can access it, how it will be protected, how long it will be kept, and whether quotations or linked details could identify someone. Follow the relevant institutional review and applicable local requirements.",
+        "learner_output": "A study-specific ethics and data-care note covering consent or permission, information collected, access and security, retention, sharing, reporting, and remaining risks.",
+        "limitations": [
+          "A plan cannot remove every risk. Removing direct names may not prevent identification if records can be linked or the context is distinctive.",
+          "Consent is one part of ethical practice, not a substitute for privacy safeguards, institutional review, or applicable legal requirements."
+        ],
+        "valid_alternatives": [
+          "When individual-level information is unnecessary, public aggregate data (summary counts that do not identify individuals) may reduce privacy exposure; small groups can still be identifiable, so check the source, permitted use, and coverage.",
+          "Using existing records with direct identifiers, such as names, removed may avoid collecting new personal information, but does not remove the need to check access conditions, linkage risk, and review requirements."
+        ],
+        "requirement_reason": "Use this conditional item when a task involves participants or identifiable or sensitive information. It adds a focused data-care plan; it does not imply that every evaluation collects personal data."
+      },
+      "source_ids": [
+        "src:esrc-research-consent-guidance-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "fields_before": {
+        "label": "Sampling, measurement and representativeness",
+        "meaning": "A method for deciding who or what is observed and how concepts become questions, indicators, categories or measures.",
+        "what_it_is": null,
+        "why_it_matters": "Controls whether the collected evidence can support the intended descriptive or evaluative claim.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A sampling/measurement plan with inclusion criteria, operational definitions, possible bias and representativeness limits.",
+        "limitations": [
+          "No sampling plan can make an inaccessible population representative.",
+          "Measurement choices can change the apparent result; software cannot repair weak constructs."
+        ],
+        "valid_alternatives": [
+          "Purposive case study or qualitative design where statistical representation is not the aim.",
+          "Secondary-data analysis with an explicit coverage limitation."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "label": "Choose who or what to study and how to record it",
+        "meaning": "Sampling decides which people, cases, places, or records to study; measurement decides how an idea becomes an observed answer, category, indicator, or score. The population is the larger group a study wants to describe; a sample is the part actually observed.",
+        "what_it_is": "A sampling frame is the list or source used to select cases. A sample can support claims about a wider group only when its selection and coverage reflect the parts of that group relevant to the question; some word-based studies choose cases for detailed insight and do not aim to represent the whole population statistically.",
+        "why_it_matters": "Who is included and how a concept is measured shape what the evidence describes and what conclusions it can support.",
+        "field_context": "In Social Research and Evaluation, this item supports study-design and evaluation tasks that must define who or what the evidence covers and how a social or programme concept will be observed.",
+        "contextual_use": "For a programme survey, define who is eligible, where their contact information or records come from, how people will be selected, and how each outcome will be measured. Record who may be missed and what that means for claims about the wider group.",
+        "learner_output": "A plan stating the group the study wants to describe, the list or source used to select cases, the selection method, who is included or left out, how concepts are recorded, likely gaps or bias, and limits on wider claims.",
+        "limitations": [
+          "A large sample is not automatically representative; coverage, selection, and who responds also matter.",
+          "A qualitative case sample can be suitable for understanding experiences or processes without supporting statistical estimates for the whole population."
+        ],
+        "valid_alternatives": [
+          "For a numerical estimate about a defined population, probability sampling (selection with known chances) may fit when a suitable list or source and resources are available.",
+          "For detailed understanding of selected cases, purposive sampling (choosing cases for their relevance to the question) may fit, but do not present it as an estimate for the whole population. Existing information may also fit when its coverage and measures answer the question."
+        ],
+        "requirement_reason": "Use when a task selects people or cases, or measures a concept. A focused inquiry may not need a population estimate, so this item remains conditional and skippable."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-credible-evidence-2024",
+        "src:aapor-best-practices-survey-research-2022"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting",
+      "fields_before": {
+        "meaning": "The skill of reporting evidence, uncertainty, context and recommendations for the people who will use the evaluation.",
+        "what_it_is": null,
+        "why_it_matters": "Connects analysis to a decision without hiding limitations or treating recommendations as findings.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A reader-friendly evaluation brief with evidence trail, uncertainty, alternative explanations and actionable recommendations.",
+        "limitations": [
+          "Clear writing does not compensate for weak evidence.",
+          "Recommendations are not proof of impact and may depend on stakeholder values/resources."
+        ],
+        "valid_alternatives": [
+          "Technical appendix plus plain-language summary.",
+          "A learning memo where a formal evaluation report is not appropriate."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "meaning": "Evaluation reporting presents what the evidence shows and how it was gathered. Planning for use means identifying who needs the findings, what decision or learning they support, and how the findings can reach them.",
+        "what_it_is": "Stakeholders are people who deliver, fund, use, or are affected by a programme. A clear report separates findings (what the evidence shows), interpretation (what those findings may mean), and recommendations (possible actions based on evidence and priorities).",
+        "why_it_matters": "Readers can see what is known, what remains uncertain, and which statements are evidence-based findings versus proposed actions.",
+        "field_context": "In Social Research and Evaluation, this item supports evaluation tasks where findings should inform decisions, accountability, or learning. The audience and format depend on the agreed purpose and intended use.",
+        "contextual_use": "Before writing, identify who will use the evaluation and what they need to decide. Report the evidence and uncertainty first, distinguish interpretation from recommendation, and explain when a conclusion depends on resources, values, or assumptions.",
+        "learner_output": "A reader-friendly evaluation brief with the question, evidence, methods, findings, uncertainty, limitations, alternative explanations, and recommendations clearly separated.",
+        "limitations": [
+          "Clear writing cannot strengthen weak evidence or remove disagreement about what should be done.",
+          "A recommendation is not a measured finding; show how it follows from the evidence and identify any value or resource choices involved."
+        ],
+        "valid_alternatives": [
+          "A technical report with a plain-language summary may suit a specialist audience and a wider readership; a concise learning memo may suit an internal improvement decision. Both should report evidence and limits accurately."
+        ],
+        "requirement_reason": "Useful when the evaluation needs findings to inform a decision or shared learning. Choose a format that fits the intended readers; this item is not required on every area path."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-questions-design-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-study-question-design",
+      "fields_before": {
+        "meaning": "The skill of defining the purpose, population, evidence, method, sampling, ethics and limits before collecting data.",
+        "what_it_is": null,
+        "why_it_matters": "Provides the area-specific bridge from a broad social question to a defensible research plan.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A study brief containing question, population, design, evidence plan, ethics/data plan and inference limits.",
+        "limitations": [
+          "A design document is not evidence that the study was conducted or that a result is true.",
+          "Feasibility does not remove sampling or measurement bias."
+        ],
+        "valid_alternatives": [
+          "Exploratory reading or a bounded document review when fieldwork is not justified.",
+          "A descriptive analysis of existing data."
+        ],
+        "requirement_reason": "A useful addition in Social Research and Evaluation. It is not required for every path. Choose it when it fits the question you are working on."
+      },
+      "fields_after": {
+        "meaning": "A study question states what the research needs to find out. Study design is the plan linking that question to the people, cases, or records to examine, the information to collect, the method, timing, safeguards, and analysis.",
+        "what_it_is": "A feasible design states what answer would address the question and what evidence could support it. It also records what the planned evidence cannot establish; a protocol is the written plan for carrying out the study.",
+        "why_it_matters": "A clear question directs data collection and method choice, helping prevent a study from gathering information that cannot answer its purpose.",
+        "field_context": "Within Social Research and Evaluation, this area-level item turns a broad social question into a feasible evidence plan. It supports study tasks without becoming a prerequisite for every area or role route.",
+        "contextual_use": "Turn a broad question such as 'Is this service reaching residents?' into a plan: which residents, what counts as being reached, which records or answers can show it, when they are observed, and whose experience might be missing. That plan then guides sampling, measures, and method choice.",
+        "learner_output": "A study brief stating the question and purpose, population or cases, evidence sources, sampling and measurement choices, method, safeguards, analysis plan, feasibility, and limits on conclusions.",
+        "limitations": [
+          "A written plan is not evidence that a study was conducted or that its result is true.",
+          "A feasible plan can still miss people or measure a concept poorly; review access, ethics, and likely sources of bias before collecting data."
+        ],
+        "valid_alternatives": [
+          "For an early exploratory question, a bounded review of existing documents may be enough to identify what is already known before designing new data collection.",
+          "When the question is limited to describing existing records, a scoped secondary-data analysis can be narrower than a new field study; state the records' coverage and limits."
+        ],
+        "requirement_reason": "Useful when your selected path involves planning a study. Exploratory or document-only tasks may need a narrower plan, so this item is optional and skippable."
+      },
+      "source_ids": [
+        "src:cdc-evaluation-questions-design-2024",
+        "src:cdc-evaluation-credible-evidence-2024"
+      ]
+    }
+  ],
+  "task_item_edges": [
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-design-social-study->area_enrichment_item:d078-social-research-evaluation-study-question-design",
+      "source": "area-task:d078-social-research-evaluation-design-social-study",
+      "target": "area_enrichment_item:d078-social-research-evaluation-study-question-design",
+      "old": "The source contract places this area learning option under Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.. Whether it is useful depends on your question and output.",
+      "new": "For this study-design task, use the item when you need to narrow the social question into a feasible evidence plan, including who or what to study and what the evidence can support."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-design-social-study->area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "source": "area-task:d078-social-research-evaluation-design-social-study",
+      "target": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "old": "The source contract places this area learning option under Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.. Whether it is useful depends on your question and output.",
+      "new": "Use this item when the study must state who or what it covers and how the key ideas will be recorded. It is useful when the study needs those choices."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-design-social-study->area_enrichment_item:d078-social-research-evaluation-field-and-document-method-choice",
+      "source": "area-task:d078-social-research-evaluation-design-social-study",
+      "target": "area_enrichment_item:d078-social-research-evaluation-field-and-document-method-choice",
+      "old": "The source contract places this area learning option under Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.. Whether it is useful depends on your question and output.",
+      "new": "For this study task, choose the evidence source that fits: planned questions to many people (a survey), a guided one-to-one conversation (an interview), a facilitated group discussion (a focus group), or review of existing records (document analysis). These are choices, not steps to complete together."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-design-social-study->area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
+      "source": "area-task:d078-social-research-evaluation-design-social-study",
+      "target": "area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
+      "old": "The source contract places this area learning option under Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.. Whether it is useful depends on your question and output.",
+      "new": "Use this focused item when the study involves participants or information that could identify them, so agreement to take part, access, storage, and reporting are planned for the actual information. It does not make this item a progression blocker."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-programme-evaluation->area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic",
+      "source": "area-task:d078-social-research-evaluation-programme-evaluation",
+      "target": "area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic",
+      "old": "The source contract places this area learning option under Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.. Whether it is useful depends on your question and output.",
+      "new": "When the evaluation needs to examine how a programme is expected to create change, use this item to map activities, intended changes, assumptions, and context. A descriptive delivery review may need only a shorter programme description."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-programme-evaluation->area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "source": "area-task:d078-social-research-evaluation-programme-evaluation",
+      "target": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "old": "The source contract places this area learning option under Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.. Whether it is useful depends on your question and output.",
+      "new": "Use this item when the task needs a plan for checking a programme: connect the intended readers and decisions to questions, information, and a suitable study design. It does not require every check to test whether the programme caused change."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-programme-evaluation->area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting",
+      "source": "area-task:d078-social-research-evaluation-programme-evaluation",
+      "target": "area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting",
+      "old": "The source contract places this area learning option under Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.. Whether it is useful depends on your question and output.",
+      "new": "Use this item when findings need to inform a decision or shared learning. It helps tailor the report to its readers while separating what the information shows, what remains uncertain, and which actions are recommendations."
+    },
+    {
+      "id": "task_has_area_learning_item:area-task:d078-social-research-evaluation-programme-evaluation->area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "source": "area-task:d078-social-research-evaluation-programme-evaluation",
+      "target": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "old": "The source contract places this area learning option under Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.. Whether it is useful depends on your question and output.",
+      "new": "Use this choice only when the question needs summaries or comparisons of numbers and the way results were recorded, available records, and study plan support them. Accounts of experience or a simple description of records remain available alternatives."
+    }
+  ],
+  "workflow_sequence_edges": [
+    {
+      "id": "area-sequence:direct-area-order:18",
+      "source": "area_enrichment_item:d078-social-research-evaluation-study-question-design",
+      "target": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "old": "Turn a social question into a feasible study design builds on Sampling, measurement and representativeness: A method for deciding who or what is observed and how concepts become questions, indicators, categories or measures. This grounding supports the more focused work described by The skill of defining the purpose, population, evidence, method, sampling, ethics and limits before collecting data. The connection is optional and non-blocking; use the narrower item only when the question, evidence and route call for it.",
+      "new": "Frame the study question first, then decide which people or records to include and how to record the idea being studied. You can develop both together; the question determines which choices are relevant."
+    },
+    {
+      "id": "area-sequence:direct-area-order:20",
+      "source": "area_enrichment_item:d078-social-research-evaluation-programme-theory-and-logic",
+      "target": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "old": "Describe how a programme is expected to produce change builds on Select evaluation questions, design and credible evidence: A method for matching evaluation purpose and intended use to process, outcome, impact, value-for-money or theory-based evidence. This grounding supports the more focused work described by Knowledge of programme context, activities, assumptions, outputs, outcomes and a logic model/theory of change. The connection is optional and non-blocking; use the narrower item only when the question, evidence and route call for it.",
+      "new": "When the review uses a written map of how programme activities are expected to bring about change, describe that pathway and its conditions before choosing what to ask and what information to gather. A simple check of delivery may not need a full map."
+    },
+    {
+      "id": "area-sequence:direct-area-order:21-workflow",
+      "source": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "target": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "old": "Select evaluation questions, design and credible evidence builds on Use a quantitative analysis workflow only when the design supports it: A quantitative route for preparing, analysing and reporting numeric programme or survey evidence with assumptions and uncertainty visible. This grounding supports the more focused work described by A method for matching evaluation purpose and intended use to process, outcome, impact, value-for-money or theory-based evidence. The connection is optional and non-blocking; use the narrower item only when the question, evidence and route call for it.",
+      "new": "Decide what you need to learn and how the study will check it first. If it calls for comparing numbers, choose an analysis that fits how results were recorded, the records available, and conditions treated as true; skip this branch when a number comparison is not suitable."
+    }
+  ],
+  "nested_item_relationships": [
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-evaluation-design-and-evidence",
+      "type": "builds_on",
+      "target_id": "D078:social-research-evaluation:programme-theory-and-logic",
+      "old": "Evaluation design needs a clear programme pathway and intended use.",
+      "new": "When an evaluation uses a map of how a programme is expected to create change, that pathway and its intended use help shape the evaluation questions and evidence plan. A descriptive review may not need a full change model."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-field-and-document-method-choice",
+      "type": "supports",
+      "target_id": "D078:social-research-evaluation:study-question-design",
+      "old": "Method choice is a concrete extension of the study plan.",
+      "new": "Choosing an evidence source can refine a feasible study plan, but the question should determine what evidence is needed; method choice does not replace the question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-quantitative-analysis-choice",
+      "type": "requires",
+      "target_id": "D078:social-research-evaluation:evaluation-design-and-evidence",
+      "old": "Quantitative analysis is chosen only after the evaluation question, design and measurement are established.",
+      "new": "Use analysis of numbers only after the question and study plan show that numerical information is needed and can support the comparison; this does not make the optional analysis item a progression requirement."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-research-ethics-data-stewardship",
+      "type": "requires",
+      "target_id": "D078:social-research-evaluation:sampling-and-measurement",
+      "old": "Ethical stewardship must be designed around the actual people, measures and data.",
+      "new": "Safeguards should fit who or what is included and what information will be collected. For participant or identifiable data, plan these choices together; this explanatory link is not a universal prerequisite."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-sampling-and-measurement",
+      "type": "builds_on",
+      "target_id": "D078:social-research-evaluation:study-question-design",
+      "old": "Sampling and measurement make the study design operational.",
+      "new": "The question determines which people, cases, or measures can provide relevant evidence. Refine sampling and measurement with the question rather than treating them as a default checklist."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-social-research-evaluation-stakeholder-use-and-reporting",
+      "type": "supports",
+      "target_id": "D078:social-research-evaluation:evaluation-design-and-evidence",
+      "old": "Reporting follows the design and evidence chain.",
+      "new": "The evaluation's purpose and intended readers shape what findings need to be reported and how. Reporting should preserve the design's uncertainty and limits."
+    }
+  ],
+  "invariant_hashes_before": {
+    "node_noncopy": "24e7c5b0e148ceb96640967911d98c1403ead68bb91dc5a00e021b46fa79f47b",
+    "edge_nonexplanation": "541170329e4d7de16397666957c5f8a1497c9010c13f6b1787b3ed6fbbb2f6ae",
+    "routes_and_contracts": "52d5ca3f497a0b48a5a92b187c71774fa4807602e56058768d4fd2850c67ec72"
+  },
+  "invariant_hashes_after": {
+    "node_noncopy": "24e7c5b0e148ceb96640967911d98c1403ead68bb91dc5a00e021b46fa79f47b",
+    "edge_nonexplanation": "541170329e4d7de16397666957c5f8a1497c9010c13f6b1787b3ed6fbbb2f6ae",
+    "routes_and_contracts": "52d5ca3f497a0b48a5a92b187c71774fa4807602e56058768d4fd2850c67ec72"
+  },
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; graph/runtime copy changes still need rendered acceptance."
+}

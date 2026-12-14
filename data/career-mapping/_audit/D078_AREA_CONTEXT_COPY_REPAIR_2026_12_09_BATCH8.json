@@ -1,0 +1,332 @@
+{
+  "as_of": "2026-12-09",
+  "status": "applied_copy_only_batch",
+  "scope": "Four existing selectable Computational and Digital Social Science items covering table processing, predictive text modeling, Python workflows and reproducible cleaning; four task explanations, four nested contexts and five official/research source records.",
+  "source_search": {
+    "queries": [
+      "pandas official tabular-data operations and DataFrame workflow",
+      "AfriSenti research benchmark: dataset language and label scope, collection and annotation",
+      "Python official tutorial: language, files and data structures",
+      "World Bank DIME and J-PAL guidance on documented, reproducible research-data cleaning"
+    ],
+    "source_ids": [
+      "src:d078-pandas-getting-started-2026",
+      "src:d078-afrisenti-benchmark-paper-2023",
+      "src:d078-python-tutorial-docs-2026",
+      "src:d078-world-bank-dime-data-cleaning-handbook",
+      "src:d078-jpal-data-cleaning-management"
+    ],
+    "limits": "AfriSenti supports a labeled sentiment-classification example, not population opinion or unrestricted transfer. pandas and Python documentation describe software, not method validity. World Bank and J-PAL cleaning guidance does not make one treatment of missing or duplicate records correct for every dataset."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "student_visible_task_item_edge_explanations_rewritten": 4,
+    "embedded_task_context_explanations_rewritten": 4,
+    "new_source_registry_records": 5
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-pandas-tabular-research-data",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "pandas for cleaning and combining tabular research data",
+        "meaning": "A Python library for reading/writing, selecting, cleaning, reshaping, grouping and summarising tables such as survey or administrative data.",
+        "plain_language_meaning": "A Python library for reading/writing, selecting, cleaning, reshaping, grouping and summarising tables such as survey or administrative data.",
+        "why_it_matters": "Implements the table-preparation part of a Python workflow after the data meaning and cleaning decisions are established.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A cleaned, documented table plus transformation log and quality checks.",
+        "limitations": [
+          "pandas does not choose variables, repair measurement, infer causality or protect data automatically.",
+          "Transformations can silently change results if undocumented."
+        ],
+        "prerequisites": [
+          "Python basics, data dictionary, missingness/variable knowledge and lawful data access."
+        ],
+        "valid_alternatives": [
+          "R data frames, SPSS/Stata data management, spreadsheet or OpenRefine."
+        ],
+        "complements": [
+          "Jupyter",
+          "Python",
+          "statsmodels or visualisation only when the later task requires them."
+        ]
+      },
+      "fields_after": {
+        "label": "pandas: work with survey and administrative-data tables in Python",
+        "meaning": "pandas is a Python library—a collection of ready-made data operations—for working with rows and columns. Its table structure, called a DataFrame, can read, select, combine, reshape, check and summarize records such as survey answers or administrative data.",
+        "plain_language_meaning": "pandas is a Python library—a collection of ready-made data operations—for working with rows and columns. Its table structure, called a DataFrame, can read, select, combine, reshape, check and summarize records such as survey answers or administrative data.",
+        "why_it_matters": "It can handle the table-preparation part of a documented analysis. It does not decide what a survey answer means, which records should be excluded or whether the analysis answers the social question.",
+        "field_context": "In Computational and Digital Social Science, pandas supports table operations in a Python workflow. It is a software library, not a research method; it is most relevant when the input is structured in rows and columns.",
+        "contextual_use": "For a survey or administrative dataset, use pandas to read the file, select the fields needed for a stated question, check missing or duplicate records, apply documented changes and produce a summary table. Keep the original source and record each transformation so another person can see what changed.",
+        "learner_output": "A prepared table with a data dictionary—notes explaining each field—a log of the operations applied, and checks showing what was missing, duplicated or changed.",
+        "limitations": [
+          "pandas does not choose meaningful variables, repair a poor measure, establish causality or protect personal data automatically.",
+          "A transformation can change a result if its rule is undocumented or incorrectly applied.",
+          "A clean-looking table may still omit people or contain inaccurate source records."
+        ],
+        "prerequisites": [
+          "Basic Python programming and an understanding of how a table's rows and fields represent the source records.",
+          "A data dictionary and documented source/access conditions.",
+          "Clear rules for missing values, duplicates and other changes before editing the working copy."
+        ],
+        "valid_alternatives": [
+          "Use R data frames when the project already uses R and its table tools fit the workflow.",
+          "Use SPSS, Stata or a spreadsheet for a suitable data-management task when the project and scale fit those tools.",
+          "Use OpenRefine for supported cleaning and reconciliation tasks when its record-matching workflow fits the data."
+        ],
+        "complements": [
+          "Python is the language that runs the instructions; pandas supplies table operations written for that language.",
+          "Jupyter can display pandas code, explanations and outputs in one notebook; it is not required to use pandas.",
+          "statsmodels can fit statistical models to prepared data when the question and design call for modelling; it does not replace data preparation."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-pandas-getting-started-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-predictive-text-modeling",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Predict text only for a defined social question, with validation",
+        "meaning": "A later computational option for feature extraction, supervised prediction or text classification when the construct, labelled data, evaluation and harm/ethics plan are explicit.",
+        "plain_language_meaning": "A later computational option for feature extraction, supervised prediction or text classification when the construct, labelled data, evaluation and harm/ethics plan are explicit.",
+        "why_it_matters": "Show this optional specialist route only inside the selected digital-text or trace-data task. The reviewed local contract bounds the example to AfriSenti sentiment classification in Hausa, Igbo, Nigerian Pidgin and Yoruba; it does not support predicting other social ideas or transferring results to other people or settings. Before modelling, state what sentiment means for the question, confirm dataset access and label limits, and plan human-checked and subgroup error review.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A model card/evaluation report with data scope, baseline, validation, errors by subgroup, limitations and appropriate non-use claims.",
+        "limitations": [
+          "Accuracy or AUC does not prove construct validity, causation, fairness or generalisation.",
+          "Platform and language bias can be severe; no automatic Nigerian transfer."
+        ],
+        "prerequisites": [
+          "Defined construct, labelled/reference data, evaluation design and lawful access.",
+          "Statistical/model evaluation and bias/ethics knowledge."
+        ],
+        "valid_alternatives": [
+          "Manual content analysis or a simpler statistical/qualitative method.",
+          "Do not use prediction when the question requires explanation or lived experience."
+        ],
+        "complements": [
+          "Human coding",
+          "scikit-learn",
+          "NIST/NDPC risk and privacy review."
+        ]
+      },
+      "fields_after": {
+        "label": "Predict a defined text category with a model, then check its errors",
+        "meaning": "A predictive text model uses examples whose categories were assigned by people to learn patterns in text and assign a category to new text. For sentiment classification, the categories may be positive, negative or neutral. A predicted label is the model's best category guess under its training and evaluation conditions; it is not direct evidence of a writer's true feeling or of public opinion.",
+        "plain_language_meaning": "A predictive text model uses examples whose categories were assigned by people to learn patterns in text and assign a category to new text. For sentiment classification, the categories may be positive, negative or neutral. A predicted label is the model's best category guess under its training and evaluation conditions; it is not direct evidence of a writer's true feeling or of public opinion.",
+        "why_it_matters": "This is a specialist option when a defined text question requires consistent labels across many records. The AfriSenti research dataset includes labeled Twitter posts in 14 African languages, including Hausa, Igbo, Nigerian Pidgin and Yoruba; its labels and results do not stand for all speakers or all social questions.",
+        "field_context": "In Computational and Digital Social Science, use text prediction only after defining the idea to be classified, the label rules, the source and the people or languages covered. The recorded AfriSenti example concerns sentiment labels in posts; it does not support predicting unrelated attitudes, behaviour or intentions.",
+        "contextual_use": "For a sentiment-classification study using the AfriSenti example, first explain what positive, negative and neutral mean for the research question. Fit the model on one set of human-labeled posts, then check it on separate examples that were not used to fit it. Review mistakes by language and label, including code-mixed wording, and state that the result describes model performance on the tested data—not population sentiment.",
+        "learner_output": "A model-evaluation report stating the text source and languages, label definitions, how examples were divided for model fitting and checking, errors by language and category, human-review findings, and where the model should not be used.",
+        "limitations": [
+          "A high score on held-out examples—records kept separate from model fitting—does not prove that the categories measure the intended social idea or that the result transfers to another platform, time or language.",
+          "One overall accuracy score, the share of correct labels, can hide frequent errors for a smaller language or category.",
+          "Sentiment labels in posts do not establish a person's lasting attitude, motive, behaviour or the opinion of a wider population."
+        ],
+        "prerequisites": [
+          "A clear social idea and explicit category rules that people can apply to the text.",
+          "Human-labeled examples, appropriate access and an evaluation plan that keeps checking examples separate from those used to fit the model.",
+          "Basic understanding of classification errors, differences between language groups and the limits of the data source."
+        ],
+        "valid_alternatives": [
+          "Use manual content analysis when the text set is small or its meaning depends strongly on context.",
+          "Use interviews or another qualitative method when the question asks how people explain an experience rather than which label a model assigns.",
+          "Do not use prediction when the proposed labels cannot be defined or checked well enough for the decision at hand."
+        ],
+        "complements": [
+          "Human coding creates and reviews example labels; a model extends those rules to other text but can reproduce mistakes in the labels.",
+          "scikit-learn provides software tools for turning text into model inputs, fitting classifiers and evaluating their predictions; it does not decide whether the labels are socially valid.",
+          "Data-protection and research-ethics review checks the planned use of text and the risks to people; a good model score cannot replace it."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-afrisenti-benchmark-paper-2023"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-python-social-data-workflow",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Python for a social-science data workflow",
+        "meaning": "A programming language that can make data preparation, analysis, visualisation and reporting repeatable through scripts and packages.",
+        "plain_language_meaning": "A programming language that can make data preparation, analysis, visualisation and reporting repeatable through scripts and packages.",
+        "why_it_matters": "Supports computational social research when the learner needs a repeatable workflow, not as a general D078 requirement.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A documented Python analysis/notebook that reads, cleans, analyses or visualises a bounded social dataset.",
+        "limitations": [
+          "Python does not teach research design, validate constructs, establish causation or prove employability.",
+          "A library's technical compatibility does not establish area or role fit."
+        ],
+        "prerequisites": [
+          "Computational task specification and basic programming/data structures.",
+          "Data permission, research design and a suitable social dataset."
+        ],
+        "valid_alternatives": [
+          "R, SPSS, Stata, spreadsheet or manual workflow depending on task and access."
+        ],
+        "complements": [
+          "Jupyter",
+          "pandas",
+          "statsmodels/NetworkX/Mesa only when their task is justified."
+        ]
+      },
+      "fields_after": {
+        "label": "Python for a repeatable social-science data workflow",
+        "meaning": "Python is a programming language used to write instructions a computer can run. In a social-science workflow, a script can read a dataset, apply documented steps, run a suitable analysis and prepare a table or chart. Python is the language; packages such as pandas add reusable operations, while the research method comes from the question and design.",
+        "plain_language_meaning": "Python is a programming language used to write instructions a computer can run. In a social-science workflow, a script can read a dataset, apply documented steps, run a suitable analysis and prepare a table or chart. Python is the language; packages such as pandas add reusable operations, while the research method comes from the question and design.",
+        "why_it_matters": "A written workflow can repeat the same documented steps and make changes easier to inspect. It is useful when the task needs code-based processing; it does not make programming a general requirement for social-science research.",
+        "field_context": "In Computational and Digital Social Science, Python can connect data preparation, analysis and reporting when the question benefits from repeatable code. It is distinct from pandas, a table-processing library, and Jupyter, an optional place to combine code and explanation.",
+        "contextual_use": "For a bounded survey or administrative dataset, write a small script that reads the permitted input, applies the documented cleaning rules, produces the stated analysis and saves a result that can be checked. Keep research decisions in the explanation: code performs the steps but cannot decide whether a measure represents the social idea.",
+        "learner_output": "A commented Python script or notebook that reads a documented dataset, applies stated steps, produces the requested output and explains the method, checks and limits.",
+        "limitations": [
+          "Python does not supply research design, validate a social measure, establish causality or prove that an interpretation is sound.",
+          "Code can repeat an incorrect or biased step consistently; repeatability is not the same as validity.",
+          "A package's technical capabilities do not prove that it fits a particular area task or role."
+        ],
+        "prerequisites": [
+          "A defined computational task and basic programming concepts such as variables, data structures and functions.",
+          "A suitable dataset with documented source, meaning and permission for the planned use.",
+          "A research design that states what the output should help answer."
+        ],
+        "valid_alternatives": [
+          "Use R, SPSS or Stata when their language or interface fits the analysis, available skills and project workflow.",
+          "Use a spreadsheet or manual process for a small, transparent task when it remains accurate and repeatable enough."
+        ],
+        "complements": [
+          "pandas adds table-reading and table-processing operations to Python; it is a library, not a competing programming language.",
+          "Jupyter can show Python code, notes and results together; plain scripts can also run a documented workflow.",
+          "statsmodels, NetworkX or Mesa adds different capabilities for statistical models, network data or simulations; use each only when the question calls for that kind of analysis."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-python-tutorial-docs-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-reproducible-data-cleaning",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Clean and document a social-science dataset reproducibly",
+        "meaning": "The skill of importing, checking, transforming and documenting data so another person can understand and rerun the work.",
+        "plain_language_meaning": "The skill of importing, checking, transforming and documenting data so another person can understand and rerun the work.",
+        "why_it_matters": "Turns raw social data into a traceable analysis-ready dataset without hiding decisions.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A versioned notebook/script, data dictionary, cleaning log, output table/figure and caveat report.",
+        "limitations": [
+          "A script that runs does not prove data quality, valid measurement or sound inference.",
+          "Cleaning may remove meaningful cases; decisions must be documented."
+        ],
+        "prerequisites": [
+          "Data permission and provenance.",
+          "Basic data structures, missingness and variable meaning."
+        ],
+        "valid_alternatives": [
+          "Spreadsheet/OpenRefine/manual workflow for small transparent datasets.",
+          "SPSS/Stata for a documented GUI/statistical workflow."
+        ],
+        "complements": [
+          "pandas or R",
+          "Jupyter",
+          "Data dictionary and version control."
+        ]
+      },
+      "fields_after": {
+        "label": "Clean and document data so the same preparation can be checked and repeated",
+        "meaning": "Data cleaning checks and prepares a working copy of records: for example, it identifies missing values, duplicates, inconsistent formats or impossible entries. A reproducible cleaning workflow records the rule for each change so another person can follow it with the same source data. Cleaning means documenting decisions, not changing records to obtain a preferred result.",
+        "plain_language_meaning": "Data cleaning checks and prepares a working copy of records: for example, it identifies missing values, duplicates, inconsistent formats or impossible entries. A reproducible cleaning workflow records the rule for each change so another person can follow it with the same source data. Cleaning means documenting decisions, not changing records to obtain a preferred result.",
+        "why_it_matters": "Unexplained changes can hide errors or remove meaningful cases. A written log and checks make it possible to see what was changed, why, and how those decisions may affect the later analysis.",
+        "field_context": "In Computational and Digital Social Science, data cleaning prepares records for a stated analysis while keeping their source and meaning visible. It is a workflow step, not a statistical method and not permission to discard inconvenient evidence.",
+        "contextual_use": "For a survey or administrative dataset, keep an unchanged source copy, inspect each field against its documented meaning, and record how missing, duplicate or inconsistent entries are handled. Check the resulting counts and summaries against the source. If a change could remove a group or alter a result, describe that effect before analysis.",
+        "learner_output": "A prepared working dataset, a cleaning log explaining each rule and change, a data dictionary, checks comparing source and prepared records, and a note on how cleaning choices could affect the findings.",
+        "limitations": [
+          "A script that runs does not prove that the source data are accurate, the measures are valid or the eventual inference is sound.",
+          "Removing or recoding cases can change who remains in the analysis; keep a record and explain the decision.",
+          "Cleaning cannot recover information the source never collected or make an unrepresentative dataset representative."
+        ],
+        "prerequisites": [
+          "Permission to use the source data and a record of where they came from.",
+          "A data dictionary and understanding of what each important field means.",
+          "Basic knowledge of missing values, duplicates and how the planned analysis will use the fields."
+        ],
+        "valid_alternatives": [
+          "Use a transparent spreadsheet or OpenRefine workflow for a small dataset when the steps can still be checked and repeated.",
+          "Use documented data-management tools in SPSS or Stata when they better fit the team's workflow; keep the same source and change log."
+        ],
+        "complements": [
+          "pandas or R can carry out table changes in code; the cleaning rules still need to be decided and explained.",
+          "Jupyter or a script can record the operations; version control can preserve changes to those files.",
+          "A data dictionary explains fields, while a cleaning log records the changes applied to their values."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-world-bank-dime-data-cleaning-handbook",
+        "src:d078-jpal-data-cleaning-management"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-digital-trace-content-analysis->area_enrichment_item:d078-computational-digital-social-science-predictive-text-modeling",
+      "pair": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis|area_enrichment_item:d078-computational-digital-social-science-predictive-text-modeling",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "This optional model route fits only when text categories are clearly defined, suitable human-labeled examples and permitted data are available, and errors can be checked on separate records. The AfriSenti example concerns sentiment labels in specified African-language posts; its scores do not establish public opinion or transfer to another language, platform or social question."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-reproducible-data-cleaning",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-reproducible-data-cleaning",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this workflow before analysis to inspect fields, handle missing or duplicate records under stated rules, preserve the original source, and log each transformation. It differs from using pandas or another package: the cleaning item explains the decisions and checks, while software carries them out."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-python-social-data-workflow",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-python-social-data-workflow",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose Python when the dataset task benefits from a written sequence of code-based steps. Python is the language; pandas is a library for table operations and Jupyter is one optional way to present code with explanations. None of these choices replaces the research design or makes programming necessary for every workflow."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-pandas-tabular-research-data",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-pandas-tabular-research-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose pandas when this workflow needs Python code to read, check, reshape or summarize a table. It is a table-processing library, not the research method: the learner still defines the variables, decides how records should be handled and documents each change."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-pandas-tabular-research-data",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose pandas when this workflow needs Python code to read, check, reshape or summarize a table. It is a table-processing library, not the research method: the learner still defines the variables, decides how records should be handled and documents each change."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-predictive-text-modeling",
+      "task_family_id": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "This optional model route fits only when text categories are clearly defined, suitable human-labeled examples and permitted data are available, and errors can be checked on separate records. The AfriSenti example concerns sentiment labels in specified African-language posts; its scores do not establish public opinion or transfer to another language, platform or social question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-python-social-data-workflow",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose Python when the dataset task benefits from a written sequence of code-based steps. Python is the language; pandas is a library for table operations and Jupyter is one optional way to present code with explanations. None of these choices replaces the research design or makes programming necessary for every workflow."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-reproducible-data-cleaning",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this workflow before analysis to inspect fields, handle missing or duplicate records under stated rules, preserve the original source, and log each transformation. It differs from using pandas or another package: the cleaning item explains the decisions and checks, while software carries them out."
+    }
+  ],
+  "protected_graph_hash_before": "48f6a1e4b213789f2cd636cb42ebcc2993e28bce4a85763b99dd05bee2bba9a3",
+  "protected_graph_hash_after": "48f6a1e4b213789f2cd636cb42ebcc2993e28bce4a85763b99dd05bee2bba9a3",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection and rendered first-use checks remain open."
+}

@@ -1,0 +1,759 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_FINANCE_ECONOMICS",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 14,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 14
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 economics-area resources",
+    "official Nigerian SEC, NOUN and NGX resources",
+    "open finance textbooks and introductory financial-modelling videos"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:120:execute-analytical-mathematical-calculations-essential",
+      "target_name": "execute analytical mathematical calculations",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index; applied work with economic data and Excel, Sheets, R or Python."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-statistical-analysis",
+          "locator": "Chapter 13 Summary: statistical methods and financial-data interpretation."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, inflation, exchange-rate and interest-rate series."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Piketty and Heckman: why economics needs data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:123:financial-analysis-optional",
+      "target_name": "financial analysis",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: liquidity, solvency, efficiency and profitability ratios."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investment-basics",
+          "locator": "Investment Basics index: market capitalisation, instruments and debt-equity ratio."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on linked financial statements and scenario analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic indicators and linked series."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:124:financial-forecasting-essential",
+      "target_name": "financial forecasting",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: complete linked income-statement and balance-sheet forecast."
+        },
+        {
+          "resource_id": "d078-area-econ-fpp3",
+          "locator": "Contents: time-series patterns, forecasting methods, forecast accuracy and regression."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on statement forecasting, supporting schedules and scenarios."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series for dated observations."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-advanced-macro",
+          "locator": "Course guide and modules on national-income measurement and macroeconomic modelling."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:125:financial-markets-essential",
+      "target_name": "financial markets",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-noun-financial-system",
+          "locator": "ECO724 course guide and contents: Nigerian financial markets, institutions and instruments."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investment-basics",
+          "locator": "Investment Basics index: market capitalisation, traded instruments and market terms."
+        },
+        {
+          "resource_id": "d078-role-finance-ngx-investor-education-video",
+          "locator": "Official NGX session: Positioning for Growth in a Bullish Market."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-stock-markets",
+          "locator": "Chapter 11 Summary: stocks, valuation approaches, dividends and share prices."
+        },
+        {
+          "resource_id": "d078-role-finance-fed-capital-markets-video",
+          "locator": "Embedded video: stocks, bonds and capital-market functions (0-15 min)."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:13:analyse-market-financial-trends-essential",
+      "target_name": "analyse market financial trends",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, inflation, exchange rates, money and interest rates."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: market-value ratios and analysis limitations."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investment-basics",
+          "locator": "Investment Basics index: official daily list, market capitalisation and instruments."
+        },
+        {
+          "resource_id": "d078-role-finance-ngx-investor-education-video",
+          "locator": "Official NGX session on market updates, insights and a bullish market."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:165:market-analysis-essential",
+      "target_name": "market analysis",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: data-led economic analysis projects."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series and linked data."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-national-income-video",
+          "locator": "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: market-value ratios and contextual limitations."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:166:market-analysis-optional",
+      "target_name": "market analysis",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied projects using economic datasets."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, prices, exchange rates and interest rates."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 courseware modules on national income, money and open-economy macroeconomics."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Piketty and Heckman: why economics needs data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:17:business-analysis-essential",
+      "target_name": "business analysis",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: profitability, efficiency, liquidity and solvency measures."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on financial-statement links and scenario analysis."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investor-education",
+          "locator": "Investor Education index: investment basics, glossaries, FAQs and webinars."
+        },
+        {
+          "resource_id": "d078-role-finance-noun-financial-system",
+          "locator": "ECO724 course guide: Nigerian financial institutions, markets and instruments."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:2:financial-forecasting-optional",
+      "target_name": "financial forecasting",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:21:tax-policy-analyst",
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: linked forecast income statement and balance sheet."
+        },
+        {
+          "resource_id": "d078-area-econ-fpp3",
+          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on forecast statements, assumptions and scenario analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series and interest rates."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-advanced-macro",
+          "locator": "Course guide and modules on macroeconomic models and national-income measures."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:30:mathematical-economics-essential",
+      "target_name": "mathematical economics",
+      "role_ids": [
+        "role:D078:16:economist",
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied economic analysis and quantitative projects."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-advanced-macro",
+          "locator": "Course guide and modules on macroeconomic modelling and national-income measurement."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series for applied analysis."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-statistical-analysis",
+          "locator": "Chapter 13 Summary: statistical methods used in financial-data analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Piketty and Heckman: why economics needs data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:60:analyse-market-financial-trends-optional",
+      "target_name": "analyse market financial trends",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian GDP, inflation, exchange rates and interest rates."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 courseware modules on national income, money and open-economy macroeconomics."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: data analysis and applied economic projects."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-national-income-video",
+          "locator": "ECO 712 video lesson: National Income Accounting, two-sector economy; 08:48."
+        },
+        {
+          "resource_id": "d078-role-finance-ngx-investor-education-video",
+          "locator": "Official NGX session on market insights and bullish-market conditions."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:90:financial-forecasting-essential",
+      "target_name": "financial forecasting",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-forecasting",
+          "locator": "Chapter 18.4: linked forecast income statement and balance sheet."
+        },
+        {
+          "resource_id": "d078-area-econ-fpp3",
+          "locator": "Contents: forecasting methods, time-series patterns, regression and accuracy."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on forecasting statements and scenario analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian rates and macroeconomic series."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-advanced-macro",
+          "locator": "Course guide and modules on macroeconomic models and national-income measurement."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:91:business-analysis-essential",
+      "target_name": "business analysis",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: profitability, efficiency, liquidity and solvency measures."
+        },
+        {
+          "resource_id": "d078-role-finance-cfi-three-statement-video",
+          "locator": "Video sections on linked financial statements and scenario analysis."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investor-education",
+          "locator": "Investor Education index: investment basics, glossaries, FAQs and webinars."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian rates and selected macroeconomic series."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:92:market-analysis-essential",
+      "target_name": "market analysis",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: data-led applied economic analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian GDP, inflation, exchange rates and rates."
+        },
+        {
+          "resource_id": "d078-role-finance-sec-investment-basics",
+          "locator": "Investment Basics index: daily official list, market capitalisation and instruments."
+        },
+        {
+          "resource_id": "d078-role-finance-ngx-investor-education-video",
+          "locator": "Official NGX Investor Education Series: market insights and positioning."
+        },
+        {
+          "resource_id": "d078-role-finance-openstax-ratio-analysis",
+          "locator": "Chapter 6 Summary: market-value measures and limits of financial analysis."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-finance-openstax-ratio-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Principles of Finance 2e: financial-health and ratio analysis",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 870,
+      "url": "https://openstax.org/books/principles-finance-2e/pages/6-summary",
+      "sourceUrl": "https://openstax.org/books/principles-finance-2e/pages/6-summary",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-openstax-ratio-analysis",
+        "source_type": "open finance textbook chapter",
+        "locator": "Chapter 6 Summary, Sections 6.1-6.6: efficiency, liquidity, solvency, market-value and profitability ratios.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; non-commercial sharing and adaptation require attribution and the same license.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter page opened; chapter scope and textbook license checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-openstax-stock-markets",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Principles of Finance 2e: stocks and stock valuation",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 871,
+      "url": "https://openstax.org/books/principles-finance-2e/pages/11-summary",
+      "sourceUrl": "https://openstax.org/books/principles-finance-2e/pages/11-summary",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-openstax-stock-markets",
+        "source_type": "open finance textbook chapter",
+        "locator": "Chapter 11 Summary: stock markets, valuation approaches, dividends and stock-price analysis.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; non-commercial sharing and adaptation require attribution and the same license.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter page opened; chapter scope and textbook license checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-openstax-statistical-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Principles of Finance 2e: statistical analysis in finance",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 872,
+      "url": "https://openstax.org/books/principles-finance-2e/pages/13-summary",
+      "sourceUrl": "https://openstax.org/books/principles-finance-2e/pages/13-summary",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-openstax-statistical-analysis",
+        "source_type": "open finance textbook chapter",
+        "locator": "Chapter 13 Summary: statistical methods and financial-data interpretation.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; non-commercial sharing and adaptation require attribution and the same license.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax chapter page opened; chapter scope and textbook license checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-openstax-forecasting",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Principles of Finance 2e: generating financial forecasts",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 873,
+      "url": "https://openstax.org/books/principles-finance-2e/pages/18-4-generating-the-complete-forecast",
+      "sourceUrl": "https://openstax.org/books/principles-finance-2e/pages/18-4-generating-the-complete-forecast",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-openstax-forecasting",
+        "source_type": "open finance textbook chapter",
+        "locator": "Chapter 18.4: forecasted income statement, balance sheet and linked pro forma statements.",
+        "access_terms": "Free online textbook under CC BY-NC-SA 4.0; non-commercial sharing and adaptation require attribution and the same license.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official OpenStax section opened; financial-statement forecasting content and textbook license checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-sec-investor-education",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SEC Nigeria Investor Education: resources and webinars",
+      "provider": "Securities and Exchange Commission Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 874,
+      "url": "https://home.sec.gov.ng/our-mandate/development/investor-education/",
+      "sourceUrl": "https://home.sec.gov.ng/our-mandate/development/investor-education/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-sec-investor-education",
+        "source_type": "official Nigerian securities regulator education page",
+        "locator": "Investor Education index: investment basics, glossaries, FAQs, investor protection and webinar links.",
+        "access_terms": "Public SEC Nigeria information and education pages; linked materials may have separate terms and dates.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official SEC Nigeria page opened; investor-education sections and linked resource categories checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-sec-investment-basics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SEC Nigeria Investment Basics: instruments, ratios and market terms",
+      "provider": "Securities and Exchange Commission Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 875,
+      "url": "https://home.sec.gov.ng/our-mandate/development/investor-education/investment-basics/",
+      "sourceUrl": "https://home.sec.gov.ng/our-mandate/development/investor-education/investment-basics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-sec-investment-basics",
+        "source_type": "official Nigerian securities regulator education page",
+        "locator": "Investment Basics index: instruments traded, debt-equity ratio, market capitalisation, official list and capital-market terms.",
+        "access_terms": "Public SEC Nigeria page. Listed articles carry their own dates; use current regulator notices for changing requirements.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official page opened; listed topics and article dates checked. Several linked articles are dated November 2023."
+      }
+    },
+    {
+      "id": "d078-role-finance-noun-financial-system",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN ECO724: Nigerian Financial System",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 876,
+      "url": "https://nou.edu.ng/coursewarecontent/ECO724%20Nigerian%20Financial%20System.pdf#page=3",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ECO724%20Nigerian%20Financial%20System.pdf#page=3",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-noun-financial-system",
+        "source_type": "official Nigerian postgraduate courseware PDF",
+        "locator": "Course guide and contents: financial institutions, Nigerian financial markets, instruments and the Central Bank of Nigeria.",
+        "access_terms": "Public NOUN courseware PDF for ECO724, a 700-level PGD Economics course; NOUN courseware is for educational use, not commercial or other financial use.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN PDF and Digital Media course record opened; course title, PGD level and contents checked."
+      }
+    },
+    {
+      "id": "d078-role-finance-cfi-three-statement-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Build a three-statement financial model: CFI video course",
+      "provider": "Corporate Finance Institute",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 877,
+      "url": "https://www.youtube.com/watch?v=UMYDxmiVin4",
+      "sourceUrl": "https://www.youtube.com/watch?v=UMYDxmiVin4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-cfi-three-statement-video",
+        "source_type": "official CFI YouTube hands-on financial-modelling video",
+        "locator": "Video: linked income-statement, balance-sheet and cash-flow forecasts, supporting schedules and scenario analysis.",
+        "access_terms": "Public free YouTube video; any downloadable spreadsheet or linked course may have separate terms or account requirements.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official CFI video title, description and channel attribution checked; playback not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-finance-fed-capital-markets-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Understanding Capital Markets: Federal Reserve Education video",
+      "provider": "Federal Reserve Education and SIFMA Foundation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 878,
+      "url": "https://www.youtube.com/watch?v=n7st0D0HUAQ",
+      "sourceUrl": "https://www.federalreserveeducation.org/teaching-resources/personal-finance/investing/understanding-capital-markets",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-fed-capital-markets-video",
+        "source_type": "Federal Reserve Education page with embedded SIFMA capital-markets video",
+        "locator": "Embedded video, 0-15 min: stocks, bonds and capital-market functions.",
+        "access_terms": "Public video; its examples and teaching materials are US-oriented, so pair with Nigerian market sources.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Federal Reserve Education page opened; video title, scope and embedded YouTube player ID checked; playback not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-finance-ngx-investor-education-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NGX Investor Education Series: Positioning for Growth in a Bullish Market",
+      "provider": "Nigerian Exchange Group",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 879,
+      "url": "https://www.youtube.com/watch?v=lulQLP9G6Qc",
+      "sourceUrl": "https://www.youtube.com/watch?v=lulQLP9G6Qc",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-finance-ngx-investor-education-video",
+        "source_type": "official Nigerian Exchange Group investor-education webinar video",
+        "locator": "Official NGX Investor Education Series session on market insights and opportunities in a bullish market; published 2026-02-19.",
+        "access_terms": "Public Nigerian Exchange Group YouTube video; playback and captions depend on YouTube availability.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NGX channel listing and session description checked; playback not independently verified."
+      }
+    }
+  ]
+}

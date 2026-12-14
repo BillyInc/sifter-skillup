@@ -1,0 +1,608 @@
+{
+  "as_of": "2026-12-14",
+  "batch": 21,
+  "status": "batch21_copy_complete_census_passed_full_d078_review_open",
+  "scope": "Eight existing student-visible Social Behaviour and Interaction task families; plain labels, task explanations and learner outputs only.",
+  "items": [
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
+      "label_before": "Diagnose behavioural barriers and co-design, test and refine an intervention",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Find what shapes a behaviour and design a response with affected people",
+        "task_evidence_text": "Behavioural insights research studies how a specific action is shaped by people's thoughts, relationships, culture and surroundings. Name the action, people and setting; gather evidence about what helps or hinders it; choose a response that fits and develop it with affected people. Check whether it is workable and what changes. If the barrier lies in a service or policy, changing that system may fit better than targeting individuals.",
+        "learner_output": "A behaviour and context map; evidence about barriers and supports; a reason for the chosen response; a plan developed with affected people; a feasibility check; evaluation questions; and a note on how findings may lead to changes."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/task_families/4",
+        "A34_WHO_BI_STEPS",
+        "A34_WHO_AFRICA_BI",
+        "A34_WHO_TAILOR_HEALTH",
+        "A34_WHO_EVALUATE_BI",
+        "A34_NIGERIA_NACA_SBC",
+        "A34_NIGERIA_BIRDLAB",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/10/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/11/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/11",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/10",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/9/area_routes/2",
+        "kyoto_ocw_participatory_action_research_2026",
+        "mit_ocw_practice_par_2026",
+        "G15",
+        "G01",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/10/area_routes/2",
+        "causal_inference_mixtape_2026",
+        "ucla_methods_matter_causal_examples_2026",
+        "G09",
+        "G10",
+        "G11",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/11/area_routes/2",
+        "erasmus_theory_of_change_toolbox_2026",
+        "nz_evaluation_hub_theory_of_change_2026",
+        "G14"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "The existing area task contract specifies behaviour, actors, context, evidence, barriers/enablers, co-design, feasibility, evaluation and refinement. WHO guidance supports a context-sensitive, participatory cycle; health-specific examples are not presented as universal rules."
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-conflict-context-analysis",
+      "label_before": "Analyse conflict dynamics and assess how an intervention interacts with them",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Map why tensions arise and how a programme may affect them",
+        "task_evidence_text": "Conflict analysis is a structured study of a particular place and period: what drives tension, who is involved, how groups relate, and what may connect or divide them. It also asks how a programme could affect those dynamics, intentionally or not. Use current, varied evidence, record uncertainty, and consider safety before collecting sensitive accounts. The analysis can inform options; it cannot predict violence or replace security, legal or mediation expertise.",
+        "learner_output": "A dated context summary, actor and relationship map, findings on factors that connect or divide groups, an assessment of how a programme may interact with conflict, source and uncertainty notes, and practical questions for monitoring change."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/task_families/3",
+        "A34_UNDP_CONFLICT_DEVELOPMENT",
+        "A34_UNDP_GENDER_CONFLICT",
+        "A34_IPCR_MANDATE",
+        "A34_IPCR_RESEARCH_STRUCTURE",
+        "A34_IPCR_SCA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/8/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/9/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/9",
+        "A34_UNSDG_CONFLICT_COURSE",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/8",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/7/area_routes/3",
+        "rug_open_case_research_reader_2026",
+        "open_textbook_comparative_casebook_2026",
+        "G08",
+        "G09"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "The existing task contract and UNDP Conflict and Development Analysis support context-specific drivers, actors, relationships, programme interaction and evidence-bounded options. Its limits preserve the source's context dependence and avoid claiming prediction or professional authority."
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry",
+      "label_before": "Use interviews, observation or documents to understand interaction",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use interviews, group discussions, observation or documents to study interaction",
+        "task_evidence_text": "Qualitative inquiry uses people's words, observed actions or records to understand how they experience and interpret social situations. Choose interviews, group discussions, observation or documents to answer a focused question; note who is included, how material was recorded and how interpretations were developed. This can explain meanings and differences, but it does not by itself show how common a view is or prove what caused an outcome.",
+        "learner_output": "For a practice study: a focused question and method choice, a consent and access plan, a de-identified field record or document set, a short list of labels used to group recurring ideas and their meanings, and an analytic memo linking interpretations to evidence and limits."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/2",
+        "APA_GUIDELINES",
+        "NIGERIA_CCMAS",
+        "NISER_METHODS",
+        "OPENSTAX_SOC_METHODS",
+        "OL_SOC_PSYCH",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/2/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/2/items/1",
+        "LUMIVERO_NVIVO",
+        "TAGUETTE_DOCS",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/5/area_routes/2",
+        "casrai_focus_group_research_method_2026",
+        "ncrm_free_research_methods_tutorials_2026",
+        "G08",
+        "G09",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/6/area_routes/2",
+        "casrai_discourse_analysis_guide_2026",
+        "ncrm_discourse_analysis_videos_2026",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/9/area_routes/2",
+        "kyoto_ocw_participatory_action_research_2026",
+        "mit_ocw_practice_par_2026",
+        "G15",
+        "G01",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/20/area_routes/2",
+        "nvivo_coding_guide",
+        "taguette_tutorial",
+        "external:https://lumivero.com/products/nvivo/",
+        "external:https://open.ed.ac.uk/nvivo-11-video-tutorial/",
+        "external:https://www.youtube.com/watch?v=Ulfu8jPTGUk",
+        "external:https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+        "nvivo_licensing"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json",
+      "copy_basis": "The existing area checkpoint links this task to qualitative inquiry and coding tools. Its learner output is explicitly framed as a practice artifact; OpenStax and the recorded psychology/research-methods sources support method purpose and limits."
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "label_before": "Analyse behavioural data when the question requires measurement",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Measure behaviour and describe or compare numerical patterns",
+        "task_evidence_text": "Quantitative behavioural analysis turns ideas such as participation or trust into numbers and checks patterns with summaries or statistical tests. Explain how each measure was made, whose information is included, how missing values were handled and what limits apply. Results describe or compare the groups studied; computer output alone cannot show that a measure captures its intended idea, represents a wider group or explains what caused an outcome.",
+        "learner_output": "A note explaining each recorded variable and value, a reason for each measure, a reproducible summary or suitable statistical analysis, clear tables or figures, and a note on who or what the data cover, uncertainty and what the results cannot establish."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/3",
+        "APA_GUIDELINES",
+        "NISER_METHODS",
+        "NIGERIA_CCMAS",
+        "OPENSTAX_PSYCH_METHODS",
+        "DATACARPENTRY_SOCIAL_R",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/3/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/1/task_families/3/items/1",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/1/area_routes/3",
+        "ukds_intro_survey_data",
+        "G03",
+        "G04",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/3/area_routes/3",
+        "gesis_reliability_precision_measurement",
+        "G05",
+        "G07",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/12/area_routes/2",
+        "pmc_scale_development_validation_primer_2026",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/13/area_routes/3",
+        "ucla_longitudinal_multilevel_seminar_2026",
+        "vu_multilevel_panel_tutorial_2026",
+        "G13",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/17/area_routes/3",
+        "freecodecamp_r_statistical_computing_2019",
+        "external:https://stat.ethz.ch/R-manual/R-devel/library/stats/html/00Index.html",
+        "G17",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/18/area_routes/3",
+        "stata_official_video_tutorials_2026",
+        "external:https://www.stata.com/features/overview/",
+        "external:https://www.stata.com/features/time-series/",
+        "external:https://www.stata.com/features/panel-longitudinal-data/",
+        "G18",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/23/area_routes/3",
+        "ibm_spss_resources",
+        "ibm_spss_essentials",
+        "external:https://www.ibm.com/products/spss-statistics",
+        "external:https://www.open.edu/openlearn/society-politics-law/sociology/getting-started-spss/content-section-0?active-tab=description-tab",
+        "external:https://www.ibm.com/docs/en/spss-statistics/31.0.0?topic=features-chi-square-test",
+        "external:https://www.ibm.com/docs/en/spss-statistics/30.0.0?topic=reference-t-test",
+        "ibm_spss_pricing",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/24/area_routes/3",
+        "programming_historian_python_sentiment_2026",
+        "programming_historian_python_text_mining_2026",
+        "external:https://docs.python.org/3/tutorial/",
+        "external:https://datacarpentry.org/python-socialsci/",
+        "S08",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/25/area_routes/2",
+        "statsmodels_official_user_guide_2026",
+        "external:https://www.statsmodels.org/stable/user-guide.html",
+        "external:https://www.open.edu/openlearn/society-politics-law/economics-and-the-2008-crisis-keynesian-view/content-section-0",
+        "external:https://www.statsmodels.org/stable/examples/index.html",
+        "external:https://www.statsmodels.org/stable/api.html",
+        "S10",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/28/area_routes/2",
+        "jupyter_official_running_notebooks_2026",
+        "external:https://docs.jupyter.org/en/latest/what_is_jupyter.html",
+        "external:https://docs.jupyter.org/en/latest/",
+        "S13",
+        "S14",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/29/area_routes/3",
+        "sklearn_mooc_text_dimensionality_2026",
+        "uw_text_as_data_social_science_workshop",
+        "external:https://scikit-learn.org/stable/user_guide.html",
+        "external:https://arxiv.org/abs/2211.15971",
+        "external:https://scikit-learn.org/1.3/tutorial/text_analytics/working_with_text_data.html",
+        "external:https://scikit-learn.org/stable/modules/cross_validation.html",
+        "S11",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/30/area_routes/3",
+        "openlearn_jamovi",
+        "external:https://docs.jamovi.org/",
+        "jamovi_official_docs_2026",
+        "esrc_training_2022"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json",
+      "copy_basis": "The area checkpoint defines operationalising, analysing and communicating behavioural measures; the artifact follows its output and preserves limits on validity, representation and causal inference."
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+      "label_before": "Adapt and check social-behaviour measures across cultural or language groups",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Check whether a questionnaire or scale works in a new language and setting",
+        "task_evidence_text": "Measure adaptation checks whether a questionnaire or scale keeps its meaning in a different language, culture or setting. Define the idea and target group; check the source and permission; involve language and local subject experts; ask intended users how they understand the questions; and try a revised version with a small group. Translation alone does not show that questions work as intended. Compare group scores only when evidence supports it.",
+        "learner_output": "An adaptation record defining the idea and target group, recording the source and permissions, expert and language-review decisions, participant pretest findings, pilot changes, evidence that questions work as intended and when scores can or cannot be compared, and the populations or comparisons the evidence does not yet support."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/8",
+        "ITC_TEST_ADAPTATION_GUIDELINES",
+        "APS_PSYCHOLOGICAL_SCIENCE_REPORTING",
+        "NHREC_ETHICAL_REVIEW_NIGERIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/8/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/8/items/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/8/items/2",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/2/area_routes/3",
+        "macewan_social_research_measurement_ch4",
+        "G05",
+        "G07",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/4/area_routes/2",
+        "gesis_cognitive_pretesting",
+        "G06",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/12/area_routes/2",
+        "pmc_scale_development_validation_primer_2026",
+        "G09"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task supplement and International Test Commission guidelines support context-sensitive adaptation, expert involvement, pretesting, piloting, documentation and bounded score comparisons. The task is research measurement, not clinical diagnosis or permission to use restricted tests."
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+      "label_before": "Study social interaction through digital traces when ethically and methodologically appropriate",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use online posts and interactions to study social behaviour",
+        "task_evidence_text": "Digital traces are records created as people use online services, such as posts or recorded interactions. Researchers can study who interacts with whom or patterns in online messages, but platform design shapes what gets recorded and nonusers are missing. Name the source, records and time period; check privacy, consent, access rules and applicable law. Visible records do not represent everyone or show people's full lives.",
+        "learner_output": "A data-source and collection note, a description of how records were selected, a documented text analysis or map/table of observed connections, checked findings, and a statement of privacy, coverage and interpretation limits."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/4",
+        "EDINBURGH_CSS_OPEN_MATERIALS",
+        "UKDS_TEXT_MINING_SOCIAL",
+        "AOIR_ETHICS_GUIDELINES",
+        "NDPC_ACT_NIGERIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/4/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/4/items/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/4/items/2",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/6/area_routes/2",
+        "casrai_discourse_analysis_guide_2026",
+        "ncrm_discourse_analysis_videos_2026",
+        "G08",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/27/area_routes/2",
+        "networkx_tutorial",
+        "external:https://networkx.org/documentation/stable/tutorial.html",
+        "external:https://networkx.org/nx-guides/content/exploratory_notebooks/facebook_notebook.html",
+        "external:https://networkx.org/documentation/stable/",
+        "cornell_css"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task contract specifies source, unit, provenance, missing populations, platform effects and privacy limits. AoIR Internet Research Ethics and the Nigerian Data Protection Act are cited for context-sensitive ethics and local data obligations."
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+      "label_before": "Use language models as carefully checked assistants in qualitative analysis",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use computer-generated suggestions to organize research text, then check the source",
+        "task_evidence_text": "Language models produce or sort text from instructions. In qualitative research, which studies people's words and experiences, they can organize appropriately protected material, summarize passages or suggest short labels for ideas. Researchers check suggestions against the source, correct errors and disclose the model's role. Do not upload personal data without permission and suitable safeguards. Generated text is not participant evidence or a finding by itself.",
+        "learner_output": "A human-checked list of labels and meanings, a memo showing which computer suggestions were accepted, changed or rejected after checking the original passages, a disclosure of model use, and a data-handling note."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/5",
+        "AI4QUAL_TUTORIAL",
+        "ESSEX_GENAI_QUAL_GUIDE",
+        "NDPC_ACT_NIGERIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/5/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/5/items/1",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/19/area_routes/3",
+        "esrc_research_ethics_core_principles_2026",
+        "aapor_responsible_ai_survey_research_2026",
+        "G01",
+        "G19"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The existing emerging-task contract frames AI as bounded assistance and requires source-level checking, disclosure and data protection. AAPOR's 2026 responsible-AI report and the task's recorded qualitative-method sources support human review and transparent limits."
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
+      "label_before": "Study AI-mediated interaction and test social-agent simulations as experiments",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Study how computer systems shape social interaction or simulate social processes",
+        "task_evidence_text": "Researchers can study how artificial-intelligence (AI) systems—computer tools that make predictions or generate responses—shape social interaction, or use computer-controlled characters to explore a social process. Such a computer simulation can test assumptions or suggest questions, but plausible outputs do not show how people behave. State the rules, test how changing assumptions changes results, and compare with suitable human evidence before making claims. Label untested results exploratory.",
+        "learner_output": "Either a safeguarded study plan and analysis with human participants, or a clearly labelled exploratory simulation showing its rules, assumptions, tests of how results change when assumptions vary, any comparison with human data, and a statement that unvalidated results cannot be generalized to people or a wider population."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/6",
+        "STANFORD_GENERATIVE_AGENTS",
+        "LLM_HUMAN_SURROGATE_CAUTION",
+        "CASEVO_PAPER",
+        "EDINBURGH_CSS_OPEN_MATERIALS",
+        "NDPC_ACT_NIGERIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/6/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/6/items/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/6/items/2",
+        "CASEVO_PROJECT",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/19/area_routes/3",
+        "esrc_research_ethics_core_principles_2026",
+        "aapor_responsible_ai_survey_research_2026",
+        "G01",
+        "G19",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/21/area_routes/1",
+        "casevo_readme_tutorial",
+        "external:https://github.com/rgCASS/casevo",
+        "external:https://arxiv.org/abs/2412.19498",
+        "casevo_paper",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/22/area_routes/1",
+        "mesa_first_model",
+        "external:https://mesa.readthedocs.io/stable/index.html",
+        "external:https://programminghistorian.org/en/lessons/simulating-historical-communication-networks-python",
+        "external:https://mesa.readthedocs.io/stable/tutorials/0_first_model.html",
+        "external:https://mesa.readthedocs.io/stable/",
+        "national_academies_social_models",
+        "ncrm_agent_based_modelling",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/24/area_routes/3",
+        "programming_historian_python_sentiment_2026",
+        "programming_historian_python_text_mining_2026",
+        "external:https://docs.python.org/3/tutorial/",
+        "external:https://datacarpentry.org/python-socialsci/",
+        "S08",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/26/area_routes/2",
+        "gmu_css_catalog",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/29/area_routes/3",
+        "sklearn_mooc_text_dimensionality_2026",
+        "uw_text_as_data_social_science_workshop",
+        "external:https://scikit-learn.org/stable/user_guide.html",
+        "external:https://arxiv.org/abs/2211.15971",
+        "external:https://scikit-learn.org/1.3/tutorial/text_analytics/working_with_text_data.html",
+        "external:https://scikit-learn.org/stable/modules/cross_validation.html",
+        "S11"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task contract allows both AI-mediated human-participant research and exploratory agent simulation, while requiring explicit assumptions, sensitivity checks and human-data comparison for claims. Stanford HAI and empirical LLM-as-human-surrogate research support the distinction between plausible simulation and validated evidence."
+    }
+  ],
+  "counts": {
+    "task_families": 8,
+    "copy_fields": 24
+  },
+  "protected_graph_hash_before": "4220499bd22665a17b7c9883e85feaa29a90060a0f5c1760cbcfd42a37a82106",
+  "protected_graph_hash_after": "4220499bd22665a17b7c9883e85feaa29a90060a0f5c1760cbcfd42a37a82106",
+  "protected_graph_hash_match": true,
+  "routes_requirement_lanes_ownership_and_relationships_changed": false,
+  "gzip_matches_canonical_json": true,
+  "external_sources_checked": [
+    {
+      "title": "WHO, Principles and steps for applying a behavioural perspective to public health",
+      "url": "https://cdn.who.int/media/docs/default-source/documents/bi-tag-technical-note1_principles-and-steps.pdf",
+      "scope": "specific behaviour, interacting psychological/social/environmental influences, evidence, participation, intervention and evaluation; health-focused scope retained"
+    },
+    {
+      "title": "UNDP, Conducting a Conflict and Development Analysis",
+      "url": "https://www.undp.org/publications/conducting-conflict-and-development-analysis",
+      "scope": "context-specific conflict analysis used to inform evidence-based decisions; not deterministic prediction"
+    },
+    {
+      "title": "International Test Commission, Guidelines for Translating and Adapting Tests",
+      "url": "https://www.intestcom.org/files/guideline_test_adaptation_2ed.pdf",
+      "scope": "cultural/linguistic adaptation, expert review, pretesting, evidence and documentation"
+    },
+    {
+      "title": "Association of Internet Researchers, Internet Research: Ethical Guidelines 3.0",
+      "url": "https://aoir.org/reports/ethics3.pdf",
+      "scope": "context-sensitive internet-research ethics, privacy, identifiability and data reuse"
+    },
+    {
+      "title": "Nigeria Data Protection Act 2023, NDPC",
+      "url": "https://www.ndpc.gov.ng/ndp-act-2023/",
+      "scope": "local data-protection context for Nigerian digital or participant data"
+    },
+    {
+      "title": "AAPOR, Responsible AI Integration in Survey Research",
+      "url": "https://aapor.org/announcements/task-force-on-responsible-ai-integration-in-survey-research-report/",
+      "scope": "human oversight, data quality, transparency, ethics and disclosure for AI-assisted research"
+    },
+    {
+      "title": "Stanford HAI, Simulating Human Behavior with AI Agents",
+      "url": "https://hai.stanford.edu/policy/simulating-human-behavior-with-ai-agents",
+      "scope": "a specific empirically evaluated agent approach and privacy/over-reliance limits; not universal validity"
+    },
+    {
+      "title": "Take caution in using LLMs as human surrogates",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12184514/",
+      "scope": "empirical caution against treating plausible model behavior as human evidence without task-specific validation"
+    }
+  ],
+  "output_provenance_note": "The two existing checkpoint task records without an explicit learner output now show practice artifacts based on their task descriptions and linked sources. They are not presented as universal occupational deliverables.",
+  "rendered_review": "Not performed; data integrity checks do not establish browser rendering or learner comprehension.",
+  "runtime_sync": {
+    "report": "data/career-mapping/_audit/D078_SOCIAL_BEHAVIOUR_TASK_COPY_REPAIR_2026_12_14_BATCH21_RUNTIME_SYNC.json",
+    "protected_hash_match": true,
+    "canonical_runtime_copy_match": true
+  },
+  "post_census_copy_refinements": [
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
+      "field": "task_evidence_text",
+      "before": "Behavioural insights research studies how a specific action is shaped by people's thoughts, relationships, culture and surroundings. Name the action, people and setting; gather evidence about what makes the action easier or harder; then choose a response that fits the evidence and develop it with affected people. Check whether the response is workable and what changes. If the barrier lies in a service or policy, changing that system may fit better than targeting individuals.",
+      "after": "Behavioural insights research studies how a specific action is shaped by people's thoughts, relationships, culture and surroundings. Name the action, people and setting; gather evidence about what helps or hinders it; choose a response that fits and develop it with affected people. Check whether it is workable and what changes. If the barrier lies in a service or policy, changing that system may fit better than targeting individuals.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+      "field": "label",
+      "before": "Study online interaction through records left by digital activity",
+      "after": "Use online posts and interactions to study social behaviour",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+      "field": "task_evidence_text",
+      "before": "Digital traces are records produced when people use online services, such as posts or recorded interactions. Researchers can study communication or network patterns in these records, but platforms shape what gets recorded and people who are absent from a platform are missing from its data. Define the source, unit and time period; assess privacy, consent, access rules and applicable law; and do not treat visible records as a complete or representative account of people's lives.",
+      "after": "Digital traces are records created as people use online services, such as posts or recorded interactions. Researchers can study who interacts with whom or patterns in online messages, but platform design shapes what gets recorded and nonusers are missing. Name the source, records and time period; check privacy, consent, access rules and applicable law. Visible records do not represent everyone or show people's full lives.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+      "field": "learner_output",
+      "before": "A data-source and collection note, a description of how records were selected, a documented text analysis or map/table of observed connections, checked descriptive findings, and a statement of privacy, coverage and interpretation limits.",
+      "after": "A data-source and collection note, a description of how records were selected, a documented text analysis or map/table of observed connections, checked findings, and a statement of privacy, coverage and interpretation limits.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+      "field": "label",
+      "before": "Use AI to help organize qualitative material, then check it against the source",
+      "after": "Use computer-generated suggestions to organize research text, then check the source",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+      "field": "task_evidence_text",
+      "before": "A large language model (LLM) is software trained on large text collections to generate or transform language from instructions. In qualitative research, it may help organize de-identified material, summarize passages or suggest coding labels—short tags for ideas in text. The researcher must compare suggestions with the original material, correct errors and explain the model's contribution. Do not upload personal data without permission and suitable privacy safeguards; generated text is not participant evidence or a finding by itself.",
+      "after": "Language models produce or sort text from instructions. In qualitative research, which studies people's words and experiences, they can organize appropriately protected material, summarize passages or suggest short labels for ideas. Researchers check suggestions against the source, correct errors and disclose the model's role. Do not upload personal data without permission and suitable safeguards. Generated text is not participant evidence or a finding by itself.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+      "field": "learner_output",
+      "before": "A human-checked list of coding labels and meanings, a memo showing which AI suggestions were accepted, changed or rejected against original passages, a disclosure of model use, and a data-handling decision note.",
+      "after": "A human-checked list of labels and meanings, a memo showing which computer suggestions were accepted, changed or rejected after checking the original passages, a disclosure of model use, and a data-handling note.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
+      "field": "label",
+      "before": "Study AI-shaped social interaction and test social-agent simulations carefully",
+      "after": "Study how computer systems shape social interaction or simulate social processes",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
+      "field": "task_evidence_text",
+      "before": "This work can study how AI systems shape people's interactions, or use simulated agents to explore how programmed choices may affect a social process. An AI agent is a computer program that produces actions or responses from its instructions and data. Simulations can test assumptions or suggest questions for later research, but a plausible response is not proof of how people behave. State the rules and assumptions, test how results change, and compare with suitable human evidence before making claims about people.",
+      "after": "Researchers can study how artificial-intelligence (AI) systems—computer tools that make predictions or generate responses—shape social interaction, or use computer-controlled characters to explore a social process. Such a computer simulation can test assumptions or suggest questions, but plausible outputs do not show how people behave. State the rules, test how changing assumptions changes results, and compare with suitable human evidence before making claims. Label untested results exploratory.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
+      "field": "learner_output",
+      "before": "Either a safeguarded study plan and analysis with human participants, or a clearly labelled exploratory simulation showing its rules, assumptions, tests of how results change when assumptions vary, any comparison with human data, and a statement that unvalidated results cannot be generalized to people or a wider population.",
+      "after": "Either a safeguarded study plan and analysis with human participants, or a clearly labelled exploratory simulation showing its rules, assumptions, tests of how results change when assumptions vary, any comparison with human data, and a statement that unvalidated results cannot be generalized to people or a wider population.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-conflict-context-analysis",
+      "field": "label",
+      "before": "Map conflict dynamics and check how a programme may affect them",
+      "after": "Map why tensions arise and how a programme may affect them",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "field": "task_evidence_text",
+      "before": "Quantitative behavioural analysis represents a defined idea, such as participation or trust, with recorded values and examines patterns using numerical summaries or statistical tests. Explain how each measure was created, who the data cover, how missing or unusual values were handled, and which assumptions matter. Results may describe or compare observed groups; software output alone does not make a measure valid, a sample representative or an association causal.",
+      "after": "Quantitative behavioural analysis turns a defined idea, such as participation or trust, into numbers and checks patterns with summaries or statistical tests. Explain how each measure was created, whose information is included, how missing or unusual values were handled, and what limits apply. Results can describe or compare the groups studied; software output alone does not show that a measure captures its intended idea, represents a wider group, or explains what caused an outcome.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "field": "learner_output",
+      "before": "A note explaining each recorded variable and value, a reason for each measure, a reproducible summary or suitable statistical analysis, clear tables or figures, and a note on who or what the data cover, uncertainty and what the results cannot establish.",
+      "after": "A note explaining each recorded variable and value, a reason for each measure, a reproducible summary or suitable statistical analysis, clear tables or figures, and a note on who or what the data cover, uncertainty and what the results cannot establish.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+      "field": "label",
+      "before": "Adapt and test a measure for the people and setting where it will be used",
+      "after": "Check whether a questionnaire or scale works in a new language and setting",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+      "field": "task_evidence_text",
+      "before": "Measure adaptation checks whether a questionnaire or scale keeps its intended meaning in a different language, culture or social setting. Start with the concept and target group; check the source and permission; involve relevant language and subject experts; ask people how they understand the questions; and pilot the revised version. Translation alone does not validate a measure. Compare scores across groups only when evidence supports that particular comparison.",
+      "after": "Measure adaptation checks whether a questionnaire or scale keeps its intended meaning in a different language, culture or social setting. Start with the idea and target group; check the original source and permission; involve language and local subject experts; ask intended users how they understand each question; and try a revised version with a small pilot group. Translation alone does not show that questions work as intended. Compare scores across groups only when evidence supports that comparison.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+      "field": "learner_output",
+      "before": "An adaptation record defining the concept and target group, recording the source and permissions, expert and language-review decisions, participant pretest findings, pilot changes, evidence about measurement and comparability, and the populations or comparisons the evidence does not yet support.",
+      "after": "An adaptation record defining the idea and target group, recording the source and permissions, expert and language-review decisions, participant pretest findings, pilot changes, evidence that questions work as intended and when scores can or cannot be compared, and the populations or comparisons the evidence does not yet support.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry",
+      "field": "learner_output",
+      "before": "For a practice study: a focused question and method choice, a consent and access plan, a de-identified field record or document set, a short list of coding labels and their meanings, and an analytic memo linking interpretations to evidence and limits.",
+      "after": "For a practice study: a focused question and method choice, a consent and access plan, a de-identified field record or document set, a short list of labels used to group recurring ideas and their meanings, and an analytic memo linking interpretations to evidence and limits.",
+      "reason": "shortened or clarified after full-copy census; kept source-backed meaning and limits"
+    },
+    {
+      "node_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "field": "task_evidence_text",
+      "before": "Quantitative behavioural analysis turns a defined idea, such as participation or trust, into numbers and checks patterns with summaries or statistical tests. Explain how each measure was created, whose information is included, how missing or unusual values were handled, and what limits apply. Results can describe or compare the groups studied; software output alone does not show that a measure captures its intended idea, represents a wider group, or explains what caused an outcome.",
+      "after": "Quantitative behavioural analysis turns ideas such as participation or trust into numbers and checks patterns with summaries or statistical tests. Explain how each measure was made, whose information is included, how missing values were handled and what limits apply. Results describe or compare the groups studied; computer output alone cannot show that a measure captures its intended idea, represents a wider group or explains what caused an outcome.",
+      "reason": "shortened after the second copy census flagged the field above 70 words"
+    },
+    {
+      "node_id": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+      "field": "task_evidence_text",
+      "before": "Measure adaptation checks whether a questionnaire or scale keeps its intended meaning in a different language, culture or social setting. Start with the idea and target group; check the original source and permission; involve language and local subject experts; ask intended users how they understand each question; and try a revised version with a small pilot group. Translation alone does not show that questions work as intended. Compare scores across groups only when evidence supports that comparison.",
+      "after": "Measure adaptation checks whether a questionnaire or scale keeps its meaning in a different language, culture or setting. Define the idea and target group; check the source and permission; involve language and local subject experts; ask intended users how they understand the questions; and try a revised version with a small group. Translation alone does not show that questions work as intended. Compare group scores only when evidence supports it.",
+      "reason": "shortened after the second copy census flagged the field above 70 words"
+    }
+  ],
+  "refinement_integrity": {
+    "revised_fields": 19,
+    "protected_graph_hash_match": true,
+    "protected_runtime_hash_match": true,
+    "canonical_runtime_copy_match": true,
+    "gzip_matches_canonical_json": true
+  },
+  "post_batch_census": {
+    "as_of": "2026-12-14",
+    "source_report": "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json",
+    "all_audited_copy_units": 7528,
+    "graph_backed_visible_copy_units": 5869,
+    "static_ui_units": 1064,
+    "top_level_journey_units": 11,
+    "relationship_explanation_units": 584,
+    "candidate_term_occurrences": 6115,
+    "distinct_candidate_terms": 259,
+    "occurrences_without_verified_visible_explanation_candidate": 2244,
+    "occurrences_open_for_human_accuracy_and_first_use": 6115,
+    "flagged_nodes": 39,
+    "issue_counts": {
+      "long_copy_unit_over_70_words": 17,
+      "possible_internal_or_audit_language": 3,
+      "missing_task_output": 19
+    },
+    "batch21_nodes_with_structural_flags": 0,
+    "batch21_unexplained_term_occurrences": 0,
+    "area_task_outputs_remaining": 0,
+    "role_task_outputs_remaining": 19,
+    "human_term_accuracy_first_use_review": "open",
+    "rendered_and_learner_review": "not performed",
+    "interpretation": "Heuristic census only; does not prove accuracy, route-wide first use, rendered behavior or comprehension."
+  }
+}

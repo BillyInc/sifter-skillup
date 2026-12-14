@@ -1,0 +1,13 @@
+{
+  "as_of": "2026-12-14",
+  "status": "guarded_batch22_role_task_copy_projected",
+  "batch_report": "data/career-mapping/_audit/D078_ROLE_TASK_COPY_REPAIR_2026_12_14_BATCH22.json",
+  "role_task_families": 19,
+  "copy_fields": 114,
+  "protected_runtime_hash_before": "8d23a11225e26250764347e33ad7ca1d665ba6e9ddbee50f49522fe77a82de9f",
+  "protected_runtime_hash_after": "8d23a11225e26250764347e33ad7ca1d665ba6e9ddbee50f49522fe77a82de9f",
+  "protected_hash_match": true,
+  "canonical_runtime_copy_match": true,
+  "runtime_fields_reconciled_to_current_canonical_copy": [],
+  "rendered_review": "Not performed; runtime field parity does not prove browser rendering or learner comprehension."
+}

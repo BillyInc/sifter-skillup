@@ -7,7 +7,77 @@
   "Archaeology": {
     "utme_subjects": "Any two (2) subjects from Arts, Social Sciences and one of History, Religious Studies, Government and Geography.",
     "source_file": "Arts _ Humanities.pdf",
-    "source_page": 8
+    "source_page": 8,
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language and any three subjects from Government, History, Religious Studies, Literature in English, Hausa, Igbo, Yoruba, Geography and Economics.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Arts programme table, Archaeology (10425D) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Archaeology (Arts), accessed 2026-12-10."
+      }
+    ]
+  },
+  "ARCHEAOLOGY": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language and any three subjects from Biology, Chemistry, Mathematics, Physics and Geography.",
+        "source_file": "University of Ibadan Undergraduate Admission Regulations",
+        "source_url": "https://admissions.ui.edu.ng/Regulation.pdf",
+        "source_locator": "Faculty of Science programme table, PDF p.12, Archaeology row, UTME Subjects column; permitted science pool is stated in the same cell.",
+        "source_label": "University of Ibadan Undergraduate Admission Regulations, Archaeology (Science), UTME Subjects; accessed 2026-12-10."
+      }
+    ]
+  },
+  "ANTHROPOLOGY": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Biology and two other Science subjects from Chemistry, Physics, Mathematics and Geography.",
+        "source_file": "University of Ibadan Undergraduate Admission Regulations",
+        "source_url": "https://admissions.ui.edu.ng/Regulation.pdf",
+        "source_locator": "Faculty of Science programme table, PDF p.12, Anthropology row, UTME Subjects column.",
+        "source_label": "University of Ibadan Undergraduate Admission Regulations, Anthropology (Science), UTME Subjects; accessed 2026-12-09."
+      }
+    ]
+  },
+  "Arabic Studies": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Arabic and any other two subjects from Arts, Science or Social Sciences.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Arts programme table, Arabic Studies (10402F) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Arabic Studies, accessed 2026-12-10."
+      }
+    ]
+  },
+  "Anthropology": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language and any three subjects from Government, History, Religious Studies, Literature in English, Hausa, Igbo, Yoruba, Geography and Economics.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Arts programme table, Anthropology (10403B) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Anthropology (Arts), accessed 2026-12-10."
+      }
+    ]
+  },
+  "Classical Studies": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Literature in English or History, and any other two subjects.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Arts programme table, Classics (10460K) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Classics, accessed 2026-12-10."
+      }
+    ]
   },
   "BIOLOGICAL SCIENCE(S)": {
     "utme_subjects": "Biology, Chemistry and Physics or Mathematics.",
@@ -68,6 +138,42 @@
     "olevel_requirement": "Five (5) SSC credit passes including English Language and Mathematics.",
     "source_file": "Social Management Science.pdf",
     "source_page": 97
+  },
+  "Philosophy": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, one Arts subject and any other two subjects from Arts, Social Sciences or Science.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Arts programme table, Philosophy (10501B) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Philosophy, accessed 2026-12-10."
+      }
+    ]
+  },
+  "Political Science": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Government or History, plus any two other subjects from Arts, Social Sciences or Mathematics.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Social Sciences programme table, Political Science (10496B) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Political Science, accessed 2026-12-10."
+      }
+    ]
+  },
+  "Psychology": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Biology, Economics or Government, and any other Social Sciences subject or Science.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Social Sciences programme table, Psychology (10479B) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Psychology, accessed 2026-12-10."
+      }
+    ]
   },
   "Criminology": {
     "clear_fields": [
@@ -293,6 +399,50 @@
       }
     ]
   },
+  "Eco-Tourism and Wildlife Management": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Chemistry, Biology or Agricultural Science, and any one of Physics or Mathematics.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Agriculture and Forestry programme table, Wildlife & Ecotourism Management row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Wildlife & Ecotourism Management, accessed 2026-12-10."
+      }
+    ]
+  },
+  "Zoology": {
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language, Biology and any two of Chemistry, Physics, Mathematics and Geography.",
+        "source_file": "University of Ibadan Undergraduate Admission Regulations",
+        "source_url": "https://admissions.ui.edu.ng/Regulation.pdf",
+        "source_locator": "Faculty of Science programme table, PDF p.13, Zoology row excludes Agricultural Science; PDF p.13 Geography special consideration defines Science subjects as Physics, Chemistry, Biology, Mathematics and Geography.",
+        "source_label": "University of Ibadan Undergraduate Admission Regulations, Zoology and Science-subject definition; accessed 2026-12-10."
+      }
+    ]
+  },
+  "Peace Studies": {
+    "add_institution_waivers": [
+      {
+        "institution": "LASU",
+        "note": "O'Level: Five credit passes in the Senior School Certificate, including Mathematics, English, Economics and Government/History, obtained at not more than two sittings.",
+        "source_file": "JAMB IBASS Brochure by Institution",
+        "source_url": "https://ibass.jamb.gov.ng/brochure-by-institution",
+        "source_locator": "Lagos State University > PEACE STUDIES (institution ID 503, programme ID 15332); the institution-programme record's utme_requirements field contains this O'Level text. Accessed 2026-12-14.",
+        "source_label": "JAMB IBASS by-institution LASU Peace Studies record; O'Level requirement, accessed 2026-12-14."
+      },
+      {
+        "institution": "LASU",
+        "note": "UTME subjects: English Language and three (3) Arts or Social Science subjects.",
+        "source_file": "JAMB IBASS Brochure by Institution",
+        "source_url": "https://ibass.jamb.gov.ng/brochure-by-institution",
+        "source_locator": "Lagos State University > PEACE STUDIES (institution ID 503, programme ID 15332); the institution-programme record's subjects field contains this UTME combination. Accessed 2026-12-14.",
+        "source_label": "JAMB IBASS by-institution LASU Peace Studies record; UTME subject combination, accessed 2026-12-14."
+      }
+    ]
+  },
   "Sociology": {
     "olevel_requirement": "Five (5) SSC credit passes in Government or History, English Language and three (3) other subjects. A pass in Mathematics is required.",
     "utme_subjects": "Three (3) Social Science or Arts subjects.",
@@ -302,6 +452,30 @@
     "source_file": "Social Management Science.pdf",
     "source_page": "printed pp. 675-678",
     "source_locator": "The verified exact Sociology row states three Social Science or Arts UTME subjects and the O-level rule: five SSC credits in Government or History, English Language and three other subjects, with a Mathematics pass. The exact awarder column lists 94 institutions and excludes IGBINEDION; its note is only a cross-reference, not an exact Sociology offering.",
-    "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-social-sciences.pdf"
+    "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-social-sciences.pdf",
+    "add_institution_waivers": [
+      {
+        "institution": "IBADAN",
+        "note": "UTME: English Language and any other three subjects from Arts, Science or Social Sciences.",
+        "source_file": "University of Ibadan Advertisement of Course Requirements",
+        "source_url": "https://ui.edu.ng/content/advertisement-course-requirements",
+        "source_locator": "Faculty of Social Sciences programme table, Sociology (10487D) row, UTME Subjects column.",
+        "source_label": "University of Ibadan current undergraduate admission requirements, Sociology, accessed 2026-12-10."
+      },
+      {
+        "institution": "COVENANT",
+        "note": "UTME: English Language and any three subjects from Arabic, Christian Religious Studies, Fine Art, History, Igbo, Islamic Religious Studies, Yoruba, Music, Economics, Geography, Government, Biology, Chemistry and Physics.",
+        "source_file": "Covenant University 2026 Undergraduate Prospectus",
+        "source_url": "https://storage.covenantuniversity.edu.ng/wp-content/uploads/2026/05/2026-Undergraduate-Prospectus-May-19.pdf",
+        "source_label": "Covenant 2026 Undergraduate Prospectus, Sociology Admission Requirements. The prospectus explicitly enumerates the full accepted pool; this UTME rule intersects it with the current JAMB checker picker because listed O'Level-only subjects cannot be selected in UTME."
+      },
+      {
+        "institution": "COVENANT",
+        "note": "O'Level: Five credit passes including English Language, Mathematics and any three subjects from Arabic, Christian Religious Studies, Fine Art, History, Igbo, Islamic Religious Studies, Yoruba, Music, Civic Education, Economics, Geography, Government, Biology, Chemistry, Computer Science, Computer Studies, Data Processing, Food and Nutrition, Further Mathematics, Health Science, Integrated Science, Physical Education, Physics and Information Technology.",
+        "source_file": "Covenant University 2026 Undergraduate Prospectus",
+        "source_url": "https://storage.covenantuniversity.edu.ng/wp-content/uploads/2026/05/2026-Undergraduate-Prospectus-May-19.pdf",
+        "source_label": "Covenant 2026 Undergraduate Prospectus, Sociology Admission Requirements; exact O'Level accepted subject list, kept separate from UTME eligibility."
+      }
+    ]
   }
 }

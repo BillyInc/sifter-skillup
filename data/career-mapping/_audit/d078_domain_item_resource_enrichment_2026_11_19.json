@@ -1,0 +1,405 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-27",
+  "status": "locally_prepared_not_live",
+  "context_level": "domain",
+  "context_key": "D078",
+  "target": {
+    "item_key": "d078-spatial-social-analysis",
+    "node_id": "domain-item:d078-spatial-social-analysis",
+    "item_name": "Spatial analysis and mapping with suitable social data",
+    "quality_review_status": "closed",
+    "quality_reviewed_on": "2026-11-27",
+    "resource_ids": [
+      "d078-spatial-cessda-video",
+      "d078-spatial-ucdavis-tutorial",
+      "d078-spatial-qgis-training-manual",
+      "d078-spatial-osgof-npc-circular",
+      "d078-spatial-un-nigeria-boundaries",
+      "d078-spatial-worldpop-nigeria-v3",
+      "d078-spatial-geoda-volume-1",
+      "d078-spatial-geoda-volume-2",
+      "d078-spatial-pysal-models",
+      "d078-spatial-geoda-clustering-video"
+    ]
+  },
+  "resources": [
+    {
+      "id": "d078-spatial-cessda-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — CESSDA QGIS workshop for social scientists",
+      "provider": "CESSDA Training",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free 2-hour 31-minute 44-second recorded YouTube workshop; no course credit or certificate implied.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=QEpQT2wbwEY",
+      "sourceUrl": "https://www.cessda.eu/Training-Resources/Training-material/Using-the-Geographical-Information-System-QGIS-for-data-analysis",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cessda-qgis-social-science-workshop-2022",
+        "source_type": "CESSDA training record and direct recorded workshop",
+        "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise.",
+        "access_terms": "Free to watch on YouTube; platform advertising and account behavior may vary. Do not redistribute the recording.",
+        "scope_note": "Designed for social scientists with no QGIS experience; software interface shown is from 2022 and examples are not Nigeria-specific.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "cessda_record_and_youtube_video_description_duration_and_timestamps_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-ucdavis-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — UC Davis introductory QGIS tutorial",
+      "provider": "UC Davis DataLab",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced web tutorial with linked workshop recordings.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://ucdavisdatalab.github.io/Intro-to-Desktop-GIS-with-QGIS/introduction.html",
+      "sourceUrl": "https://ucdavisdatalab.github.io/Intro-to-Desktop-GIS-with-QGIS/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ucdavis-intro-desktop-gis-qgis",
+        "source_type": "university library and data-lab tutorial",
+        "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources.",
+        "access_terms": "Free to read online. The page links workshop recordings; follow the tutorial's attribution and linked license terms before reusing materials.",
+        "scope_note": "Introductory tutorial written for QGIS 3.x, with some linked recordings using older minor versions; core concepts transfer but interface steps can change.",
+          "accessed_on": "2026-11-27",
+        "verification_status": "university_tutorial_structure_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-qgis-training-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — official QGIS Training Manual",
+      "provider": "QGIS Documentation Project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online manual with downloadable PDF and exercise modules.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://docs.qgis.org/3.44/en/docs/training_manual/index.html",
+      "sourceUrl": "https://docs.qgis.org/3.44/en/docs/training_manual/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "qgis-training-manual-344",
+        "source_type": "official QGIS documentation",
+        "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows.",
+        "access_terms": "Free to read online and download as PDF. Follow the documentation's own attribution and license notice for reuse; QGIS software licensing does not itself determine documentation licensing.",
+        "scope_note": "QGIS version 3.44 manual verified on access date; practical interface and available algorithms can change by release.",
+          "accessed_on": "2026-11-27",
+        "verification_status": "official_version_and_module_index_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-osgof-npc-circular",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_reference",
+      "targetName": "Spatial analysis and mapping with suitable social data — Nigerian geospatial repository context",
+      "provider": "Office of the Surveyor-General of the Federation / Federal Government of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free government circular in PDF format.",
+      "mediaType": "document",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 40,
+      "url": "https://www.osgf.gov.ng/wp-content/uploads/2024/02/COLLABORATION-WITH-NATIONAL-POPULATION-COMMISSION-ON-GEO-SPATIAL-REPOSITORY-ELECTRONIC-PORTAL-IMPLEMENTATION.pdf",
+      "sourceUrl": "https://www.osgf.gov.ng/wp-content/uploads/2024/02/COLLABORATION-WITH-NATIONAL-POPULATION-COMMISSION-ON-GEO-SPATIAL-REPOSITORY-ELECTRONIC-PORTAL-IMPLEMENTATION.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "osgof-npc-geospatial-repository-circular-2024",
+        "source_type": "official Nigerian government circular",
+        "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs.",
+        "access_terms": "Free public PDF link. Government document; no redistribution license was identified, so link rather than republish it.",
+        "scope_note": "Use for Nigerian institutional context and authority pathways; it does not replace current data access permission or metadata checks.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "official_nigerian_government_pdf_full_text_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-un-nigeria-boundaries",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — Nigeria administrative boundary dataset",
+      "provider": "United Nations Geospatial / Office of the Surveyor-General of the Federation",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free administrative-unit polygon data access page with Shapefile, GeoJSON, CSV, Excel, REST API and map-view options.",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.un.org/geospatial/en/data/nga",
+      "sourceUrl": "https://www.un.org/geospatial/en/data/nga",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "un-geospatial-nigeria-administrative-units",
+        "source_type": "United Nations Geospatial country dataset page",
+        "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08.",
+        "access_terms": "No-cost access options are listed. Confirm dataset-specific attribution and reuse terms in the download metadata before redistributing derived data.",
+        "scope_note": "Portal describes validated administrative-unit data with OSGOF named as Nigeria's national geospatial authority; displayed update is not current-year proof.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "official_un_geospatial_search_index_dataset_record_checked_live_page_fetch_returned_403"
+      }
+    },
+    {
+      "id": "d078-spatial-worldpop-nigeria-v3",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — WorldPop Nigeria population practice data",
+      "provider": "WorldPop, University of Southampton",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Direct free download of a Nigeria gridded-population GeoTIFF archive; approximately 44 MB.",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://data.worldpop.org/repo/wopr/NGA/population/v3.0/NGA_population_v3_0_gridded.zip",
+      "sourceUrl": "https://data.worldpop.org/repo/wopr/NGA/population/v3.0/NGA_population_v3_0_README.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "worldpop-nigeria-modelled-population-v3-2025",
+        "source_type": "WorldPop / University of Southampton dataset and release README",
+        "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license.",
+        "access_terms": "Free download; release README specifies Creative Commons Attribution 4.0 International (CC BY 4.0). Cite the authors and DOI 10.5258/SOTON/WP00782.",
+        "scope_note": "Model-based operational estimates, explicitly not official government statistics; raster values are fractional estimates and should generally be aggregated to an appropriate scale.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "release_readme_file_inventory_license_model_scope_and_direct_archive_reference_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-geoda-volume-1",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — GeoDa spatial-data book, Volume 1",
+      "provider": "Luc Anselin / GeoDa Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online author-hosted book; publisher editions may be sold separately.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 70,
+      "url": "https://lanselin.github.io/introbook_vol1/",
+      "sourceUrl": "https://geodacenter.github.io/de/documentation/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "anselin-introduction-spatial-data-science-geoda-vol1",
+        "source_type": "author-hosted online academic book and GeoDa Center documentation index",
+        "locator": "Volume 1 table of contents: basic/rate mapping, exploratory analysis, spatial weights, global spatial autocorrelation and local indicators.",
+        "access_terms": "The author-hosted web text is free to read. Copyright remains with the author/publisher; do not assume open-license redistribution. Print/e-book editions may be paid.",
+        "scope_note": "Spatial-data-science book using GeoDa examples; later sections assume stronger statistical preparation than the beginner resources.",
+          "accessed_on": "2026-11-27",
+        "verification_status": "author_hosted_volume_and_topic_index_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-geoda-volume-2",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — GeoDa spatial-data book, Volume 2",
+      "provider": "Luc Anselin / GeoDa Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online author-hosted book; publisher editions may be sold separately.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://lanselin.github.io/introbook_vol2/",
+      "sourceUrl": "https://geodacenter.github.io/de/documentation/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "anselin-introduction-spatial-data-science-geoda-vol2",
+        "source_type": "author-hosted online academic book and GeoDa Center documentation index",
+        "locator": "Volume 2 preface: spatial clustering and spatially constrained methods; prerequisite note assumes Volume 1 topics.",
+        "access_terms": "The author-hosted web text is free to read. Copyright remains with the author/publisher; do not assume open-license redistribution. Print/e-book editions may be paid.",
+        "scope_note": "More mathematical specialist treatment than Volume 1; not required for undergraduate Sociology or all spatial questions.",
+          "accessed_on": "2026-11-27",
+        "verification_status": "author_preface_and_volume_index_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-pysal-models",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — PySAL spatial-model specification notebook",
+      "provider": "PySAL",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free, open technical documentation and executable notebook source.",
+      "mediaType": "tutorial",
+      "learningLevel": "expert",
+      "sequenceOrder": 90,
+      "url": "https://pysal.org/spreg/notebooks/7_spatial_models.html",
+      "sourceUrl": "https://pysal.org/spreg/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pysal-spreg-spatial-model-specifications-notebook",
+        "source_type": "official PySAL spreg documentation notebook",
+        "locator": "Preliminaries and prerequisites; sections Spatial Weights, Spatial Lag Model, Spatial Error Model, SLX and Spatial Durbin; practice section on alternative weights and misspecification.",
+        "access_terms": "Free public documentation and notebook source. PySAL is open-source software; verify package and notebook licenses before redistributing derived copies.",
+        "scope_note": "Advanced technical treatment assumes OLS and spatial-weights knowledge; examples use simulated data rather than Nigerian substantive findings.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "official_notebook_prerequisites_spatial_model_sections_and_simulation_practice_checked"
+      }
+    },
+    {
+      "id": "d078-spatial-geoda-clustering-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Spatial analysis and mapping with suitable social data — GeoDa spatial-clustering demonstration",
+      "provider": "GeoDa Software / University of Chicago Center for Spatial Data Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded YouTube demonstration from a University of Chicago spatial-clustering course.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 100,
+      "url": "https://www.youtube.com/watch?v=FVZo1QM-6uU",
+      "sourceUrl": "https://www.youtube.com/watch?v=FVZo1QM-6uU",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "geoda-spatially-constrained-clustering-demo-2025",
+        "source_type": "GeoDa Software official YouTube demonstration",
+        "locator": "Recorded 2025 Spatial Cluster Analysis course demo; description names SCHC, SKATER and REDCAP.",
+        "access_terms": "Free to watch on YouTube; platform advertising and account behavior may vary. Do not redistribute the recording.",
+        "scope_note": "Advanced method-specific demonstration; not a general beginner GIS lesson or Nigerian case study.",
+          "accessed_on": "2026-11-27",
+          "verification_status": "official_geoda_channel_video_listing_and_course_description_checked"
+      }
+    }
+  ],
+  "scope_note": "One canonical D078 domain learning item with a source-backed resource bundle.",
+  "batch_closure_rule": "Review this fixed item bundle for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context.",
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-spatial-social-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video 1 and segments 04:14–25:57"
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 2, 5 and 8"
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2, 3 and 6"
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video description and segment 01:32:55"
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4"
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria administrative-unit polygon dataset"
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Segments 25:57–01:51:47"
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 6.2, 6.4, 13 and 18"
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Validated Nigerian administrative polygons and their listed update metadata"
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 README: approximately 100 m gridded estimates and aggregation caveats"
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Module 13: create a base map, analyze data and produce the final map"
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 gridded-population archive and release README"
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Administrative units (Polygon)"
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video description: geographic data can add contextual variables to social surveys and be summarized at different scales"
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Rate Mapping, spatial weights and spatial autocorrelation chapters"
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Dataset temporal-validity/update metadata and administrative-unit description"
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Rate Mapping and exploratory spatial data analysis"
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video description: social survey results may be aggregated at different geographic scales"
+        },
+        {
+          "resource_id": "d078-spatial-pysal-models",
+          "locator": "Preliminaries, model specifications and practice section"
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Global and local spatial autocorrelation chapters"
+        },
+        {
+          "resource_id": "d078-spatial-geoda-clustering-video",
+          "locator": "Official demonstration of spatially constrained clustering methods (SCHC, SKATER and REDCAP)."
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-2",
+          "locator": "Volume 2 preface and sections on spatial clustering and spatially constrained methods."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_QUANTITATIVE_MODELLING",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 8,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 8
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 methods, economics-area and role-resource batches",
+    "official NBS datasets and Nigerian university courseware",
+    "OpenIntro, statsmodels, Inria, PySAL and GeoDa learning resources"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:15:apply-statistical-analysis-techniques-essential",
+      "target_name": "apply statistical analysis techniques",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "FSS211 courseware: data, variables and statistical analysis of social data."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "OpenIntro book contents, exercises and companion data/software materials."
+        },
+        {
+          "resource_id": "d078-role-applied-statquest-histogram-video",
+          "locator": "Video: Histograms, clearly explained."
+        },
+        {
+          "resource_id": "d078-b13-statsmodels-start",
+          "locator": "Getting started: dataset loading, OLS estimation, output and diagnostic checks."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "GHS-Panel Wave 5 study record: modules, sample design and weights; data download via free account."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN Data and Statistics index: Nigerian macroeconomic series and metadata links."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:167:market-research-optional",
+      "target_name": "market research",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "FSS211 courseware: statistical analysis of social-science data."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "OpenIntro book contents and exercises on exploratory analysis and inference."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Wave 5 scope: household expenditure, non-farm enterprises and community prices; download via free account."
+        },
+        {
+          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
+          "locator": "October 2026 CPI tables and report; monthly price-index release archive."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied economic datasets and analysis projects."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:168:marketing-analytics-optional",
+      "target_name": "marketing analytics",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-quant-hubspot-marketing-reporting",
+          "locator": "Course lessons: attribution reporting, customer journeys and marketing reports."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "OpenIntro book contents and exercises on data exploration and inference."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Wave 5 expenditure and community-price modules; free-account download; not customer transactions."
+        },
+        {
+          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
+          "locator": "October 2026 CPI tables: national, urban/rural, food, goods and services indices."
+        },
+        {
+          "resource_id": "d078-role-applied-statquest-histogram-video",
+          "locator": "Video: Histograms, clearly explained."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:169:mathematical-modelling-essential",
+      "target_name": "mathematical modelling",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-islr-book",
+          "locator": "Official book page and chapter labs: regression, classification, resampling and trees."
+        },
+        {
+          "resource_id": "d078-b13-statsmodels-start",
+          "locator": "Getting started: load data, specify and fit OLS, inspect results and diagnostics."
+        },
+        {
+          "resource_id": "d078-b13-statsmodels-video",
+          "locator": "Video chapters: simple/multiple regression, OLS output and model evaluation."
+        },
+        {
+          "resource_id": "d078-b9-sklearn-first-model",
+          "locator": "First numerical-data model: prediction workflow, evaluation exercise and solution."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Wave 5 study record: survey scope, sample design and analysis weights; download via free account."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:170:mathematical-modelling-optional",
+      "target_name": "mathematical modelling",
+      "role_ids": [
+        "role:D078:16:economist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied economic-data projects and software materials."
+        },
+        {
+          "resource_id": "d078-area-econ-fpp3",
+          "locator": "Contents: time-series patterns, forecasting methods, regression and accuracy."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-advanced-macro",
+          "locator": "ECO442 course guide and modules on macroeconomic modelling and measurement."
+        },
+        {
+          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
+          "locator": "October 2026 CPI workbook and report; monthly national price-index series."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN Data and Statistics index: GDP, prices, exchange rates and interest rates."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Piketty and Heckman: why economics needs data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:171:mathematics-optional",
+      "target_name": "mathematics",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "FSS211 courseware: variables, data and statistical calculations in social science."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "OpenIntro introductory statistics text, exercises and companion materials."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: quantitative work with data and software."
+        },
+        {
+          "resource_id": "d078-role-quant-nbs-cpi-october-2026",
+          "locator": "October 2026 CPI data tables and report archive."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN Data and Statistics index: Nigerian economic indicators and linked series."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:43:scientific-modelling-essential",
+      "target_name": "scientific modelling",
+      "role_ids": [
+        "role:D078:22:geographer",
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-cambridge-qgis-archaeology-guide",
+          "locator": "Tutorial: QGIS setup, coordinate systems, vector/GeoJSON layers and map export."
+        },
+        {
+          "resource_id": "d078-role-applied-noun-esm421-surveying-courseware",
+          "locator": "ESM421 units: field measurement, calculations, recording and error sources."
+        },
+        {
+          "resource_id": "d078-b27-pysal-ml-lag",
+          "locator": "Notebook: spatial-lag specification, diagnostics, spatial weights and estimation."
+        },
+        {
+          "resource_id": "d078-b27-geoda-lag-video",
+          "locator": "GeoDa lecture: maximum-likelihood spatial-lag model."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Wave 5 geographic coverage and household, plot and community modules; free-account download."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:65:apply-statistical-analysis-techniques-optional",
+      "target_name": "apply statistical analysis techniques",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "FSS211 courseware: social-science data and statistical analysis."
+        },
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "OpenIntro contents and exercises on exploratory analysis, regression and inference."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index: applied data work and analysis tasks."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "CBN Data and Statistics index: Nigerian economic data series."
+        },
+        {
+          "resource_id": "d078-area-econ-noun-national-income-video",
+          "locator": "ECO712 lesson: National Income Accounting, two-sector economy; 08:48."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-quant-nbs-cpi-october-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Consumer Price Index: October 2026 tables and report archive",
+      "provider": "National Bureau of Statistics Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 881,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/154/download/1441",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/154/related-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-quant-nbs-cpi-october-2026",
+        "source_type": "official NBS CPI monthly data release",
+        "locator": "October 2026 release ZIP preview: CPI_OCTOBER_2026.pdf and cpi_1New_October2026.xlsx; monthly CPI catalogue lists prior releases.",
+        "access_terms": "Public ZIP release from the NBS Microdata Catalog. This is a dated macro price-index vintage, not household-level purchase or individual-consumer data; the catalog links subsequent monthly releases.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NBS catalog and October 2026 release record opened; report date, ZIP contents, monthly frequency, coverage and CPI rebasing metadata checked."
+      }
+    },
+    {
+      "id": "d078-role-quant-hubspot-marketing-reporting",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "HubSpot Reporting Certification: marketing, attribution and customer-journey analytics",
+      "provider": "HubSpot Academy",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 882,
+      "url": "https://academy.hubspot.com/courses/hubspot-reporting",
+      "sourceUrl": "https://academy.hubspot.com/courses/hubspot-reporting",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-quant-hubspot-marketing-reporting",
+        "source_type": "official HubSpot Academy marketing-reporting course",
+        "locator": "Course curriculum: traffic and custom reports, attribution reporting, customer-journey analytics and marketing-performance measures.",
+        "access_terms": "Course lessons are free with a HubSpot Academy account. Product features, hands-on exercises and certification conditions may depend on a HubSpot account or plan.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official HubSpot Academy course page opened; audience, course topics, lesson and video counts, duration and free-course statement checked."
+      }
+    }
+  ]
+}

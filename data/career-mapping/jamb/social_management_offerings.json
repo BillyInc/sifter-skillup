@@ -192,10 +192,10 @@
         "WESTERN-DE",
         "VENITE"
       ],
-      "utme_subjects": "(xxxiii) AAUA requires Economics, Mathematics and any other Social Science subject and for Criminology and Security Studies requires three (3) Arts or Social Science subjects. (xxxiv) FED-DUTSE: For Criminology and Security Studies, FED-DUTSE requires Economics, Government/Geography, Islamic Studies/CRS/Hausa or any other Arts subject.",
-      "olevel_requirement": "(x) AAUA: for Criminology and Security Studies, requires five (5) `O' Level credit passes to include English Language, Government/History, Mathematics and two other subjects from Social Science/Arts. (xxiv) FED-OYE EKITI: For Criminology and Security Studies FED-OYE EKITI accepts five (5) SSC credit passes including English Language, Mathematics, Government and anyone from(Economics, Commerce, Geography and one Science or Arts subjects at SSC. (xxxviii) FED-DUTSE: For Criminology and Security Studies, FED-DUTSE accepts; five (5) `O' Level credit passes SSC or its equivalent to include English Language, Mathematics with any two (2) Social Science subjects and any one Arts subject at not more than two (2) sittings.",
+      "utme_subjects": null,
+      "olevel_requirement": null,
       "direct_entry": null,
-      "note": "UTME O'level and UTME SUBJECTS columns are shared/blank in source for the generic programme — only programme-specific waiver text is quoted above; the full general REQUIREMENTS list and waiver bullets are shared across Criminology, Criminology and Penology and Criminology and Security Studies on this page.",
+      "note": "The national REQUIREMENTS, O'Level and UTME cells are shared/blank for this programme occurrence. Institution-specific clauses are recorded only in institution_waivers; the source's shared requirement and waiver blocks cover Criminology, Criminology and Penology and Criminology and Security Studies on this page.",
       "source_verification": {
         "verified_against_pdf": true,
         "official_source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-social-sciences.pdf",
@@ -266,14 +266,56 @@
           "VENITE"
         ],
         "verification_date": "2026-09-28",
-        "note": "The official IBASS row identifies Criminology and Security Studies under Social Sciences and lists these 63 unique awarding-institution codes across printed pp. 614–615. The extracted institution sequence prints COOU twice; it is retained once as an institution code, without inferring a second distinct offering. The source's requirements are shared across three criminology offerings; existing shared/blank notes and requirement text are retained without assigning the shared cells exclusively to this occurrence."
+        "note": "The official IBASS row identifies Criminology and Security Studies under Social Sciences and lists these 63 unique awarding-institution codes across printed pp. 614-615. The extracted institution sequence prints COOU twice; it is retained once as an institution code, without inferring a second distinct offering. The national O'Level and UTME cells are blank/shared; AAUA and FED-DUTSE UTME clauses are in the waiver column on printed pp. 622-623, and O'Level exceptions remain institution-scoped in the waiver ledger."
       },
+      "requirement_extraction_corrections": [
+        {
+          "layer": "utme",
+          "original_extracted_text": "(xxxiii) AAUA requires Economics, Mathematics and any other Social Science subject and for Criminology and Security Studies requires three (3) Arts or Social Science subjects. (xxxiv) FED-DUTSE: For Criminology and Security Studies, FED-DUTSE requires Economics, Government/Geography, Islamic Studies/CRS/Hausa or any other Arts subject.",
+          "corrected_national_text": null,
+          "institution_scoped_disposition": "The Criminology-specific AAUA and FED-DUTSE clauses are retained as local UTME waivers below; generic nearby clauses are not promoted as this programme's national rule.",
+          "reason": "The source table's national UTME cell is blank/shared. These clauses are in the Special Consideration (Waiver) column and explicitly name the university and programme.",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed pp. 622-623 (PDF pp. 49-50), waiver items (xxxiii)-(xxxiv), AAUA and FED-DUTSE clauses for Criminology and Security Studies.",
+          "verification_date": "2026-12-12"
+        },
+        {
+          "layer": "olevel",
+          "original_extracted_text": "(x) AAUA: for Criminology and Security Studies, requires five (5) O' Level credit passes to include English Language, Government/History, Mathematics and two other subjects from Social Science/Arts. (xxiv) FED-OYE EKITI: For Criminology and Security Studies FED-OYE EKITI accepts five (5) SSC credit passes including English Language, Mathematics, Government and anyone from (Economics, Commerce, Geography and one Science or Arts subjects at SSC. (xxxviii) FED-DUTSE: For Criminology and Security Studies, FED-DUTSE accepts; five (5) O' Level credit passes SSC or its equivalent to include English Language, Mathematics with any two (2) Social Science subjects and any one Arts subject at not more than two (2) sittings.",
+          "corrected_national_text": null,
+          "institution_scoped_disposition": "AAUA, FED-OYE EKITI and FED-DUTSE clauses remain in their university-specific waiver records below; they are not national requirements.",
+          "reason": "The source table's national O'Level cell is blank/shared. These clauses are in the Special Consideration (Waiver) column and explicitly name the university and programme.",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 615 (PDF p. 42), waiver item (x), AAUA; printed p. 617 (PDF p. 44), item (xxiv), FED-OYE EKITI; printed p. 622 (PDF p. 49), item (xxxviii), FED-DUTSE.",
+          "verification_date": "2026-12-12"
+        }
+      ],
       "institution_waivers": [
         {
           "institutions": [
             "CALABAR"
           ],
           "note": "(i) CALABAR does not accept Commerce."
+        },
+        {
+          "institutions": [
+            "AAUA"
+          ],
+          "note": "UTME SUBJECTS: For Criminology and Security Studies, AAUA requires three (3) Arts or Social Science subjects.",
+          "source_file": "Social Management Science.pdf",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 622 (PDF page 49), Special Consideration (Waiver) item (xxxiii), AAUA clause for Criminology and Security Studies.",
+          "source_label": "Official JAMB IBASS Social Sciences brochure, Criminology and Security Studies UTME waiver; accessed 2026-12-12."
+        },
+        {
+          "institutions": [
+            "FED-DUTSE"
+          ],
+          "note": "UTME SUBJECTS: For Criminology and Security Studies, FED-DUTSE requires Economics, Government/Geography, Islamic Studies/CRS/Hausa or any other Arts subject.",
+          "source_file": "Social Management Science.pdf",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 623 (PDF page 50), Special Consideration (Waiver) item (xxxiv), FED-DUTSE clause for Criminology and Security Studies.",
+          "source_label": "Official JAMB IBASS Social Sciences brochure, Criminology and Security Studies UTME waiver; accessed 2026-12-12."
         },
         {
           "institutions": [
@@ -322,7 +364,19 @@
           "institutions": [
             "AAUA"
           ],
-          "note": "(x) AAUA requires five (5) `O' Level credit passes to include English Language, Mathematics, Economics and any other two from Commerce, Geography, Accounting and History/Government, and for Criminology and Security Studies, requires five (5) `O' Level credit passes to include English Language, Government/History, Mathematics and two other subjects from Social Science/Arts."
+          "note": "(x) AAUA requires five (5) `O' Level credit passes to include English Language, Mathematics, Economics and any other two from Commerce, Geography, Accounting and History/Government, and for Criminology and Security Studies, requires five (5) `O' Level credit passes to include English Language, Government/History, Mathematics and two other subjects from Social Science/Arts.",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 615 (PDF page 42), Special Consideration (Waiver) item (x), AAUA clause and Criminology and Security Studies subclause."
+        },
+        {
+          "institutions": [
+            "AAUA"
+          ],
+          "note": "O'Level: For Criminology and Security Studies, AAUA requires five (5) O' Level credit passes to include English Language, Government/History, Mathematics and two other subjects from Social Science/Arts.",
+          "source_file": "Social Management Science.pdf",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 615 (PDF page 42), Special Consideration (Waiver) item (x), AAUA clause for Criminology and Security Studies.",
+          "source_label": "Official JAMB IBASS Social Sciences brochure, Criminology and Security Studies O'Level waiver; accessed 2026-12-12."
         },
         {
           "institutions": [
@@ -408,7 +462,19 @@
           "institutions": [
             "FED-OYE EKITI"
           ],
-          "note": "(xxiv) FED-OYE EKITI requires 'O' Level credit passes in the other two (2) subjects to include one science subject and any one of Accounting, Business Management, Government, Geography or Statistics. For Criminology and Security Studies FED-OYE EKITI accepts five (5) SSC credit passes including English Language, Mathematics, Government and anyone from(Economics, Commerce, Geography and one Science or Arts subjects at SSC."
+          "note": "(xxiv) FED-OYE EKITI requires 'O' Level credit passes in the other two (2) subjects to include one science subject and any one of Accounting, Business Management, Government, Geography or Statistics. For Criminology and Security Studies FED-OYE EKITI accepts five (5) SSC credit passes including English Language, Mathematics, Government and anyone from(Economics, Commerce, Geography and one Science or Arts subjects at SSC.",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 617 (PDF page 44), Special Consideration (Waiver) item (xxiv), FED-OYE EKITI Criminology and Security Studies subclause."
+        },
+        {
+          "institutions": [
+            "FED-OYE EKITI"
+          ],
+          "note": "O'Level: For Criminology and Security Studies FED-OYE EKITI accepts five (5) SSC credit passes including English Language, Mathematics, Government and anyone from(Economics, Commerce, Geography and one Science or Arts subjects at SSC.",
+          "source_file": "Social Management Science.pdf",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 617 (PDF page 44), Special Consideration (Waiver) item (xxiv), FED-OYE EKITI Criminology and Security Studies subclause.",
+          "source_label": "Official JAMB IBASS Social Sciences brochure, Criminology and Security Studies O'Level waiver; accessed 2026-12-12."
         },
         {
           "institutions": [
@@ -499,7 +565,19 @@
             "FED-OYE EKITI",
             "FED-DUTSE"
           ],
-          "note": "(xxxviii) FED-OYE EKITI requires five (5) credits at SSC (or its equivalent) in English, Mathematics, Economics, plus one social Science subject(Government or/Geography) and any other subjects in Arts, Social sciences or science. FED-DUTSE requires five (5) `O' Level credit passes at not more than two (2) sittings in English Language, Mathematics, Economics and any other two (2) subjects from Commerce, Geography, Government, Accounting or Civic Education. For Criminology and Security Studies, FED-DUTSE accepts; five (5) `O' Level credit passes SSC or its equivalent to include English Language, Mathematics with any two (2) Social Science subjects and any one Arts subject at not more than two (2) sittings."
+          "note": "(xxxviii) FED-OYE EKITI requires five (5) credits at SSC (or its equivalent) in English, Mathematics, Economics, plus one social Science subject(Government or/Geography) and any other subjects in Arts, Social sciences or science. FED-DUTSE requires five (5) `O' Level credit passes at not more than two (2) sittings in English Language, Mathematics, Economics and any other two (2) subjects from Commerce, Geography, Government, Accounting or Civic Education. For Criminology and Security Studies, FED-DUTSE accepts; five (5) `O' Level credit passes SSC or its equivalent to include English Language, Mathematics with any two (2) Social Science subjects and any one Arts subject at not more than two (2) sittings.",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 622 (PDF page 49), Special Consideration (Waiver) item (xxxviii), FED-OYE EKITI and FED-DUTSE remarks; Criminology and Security Studies FED-DUTSE subclause continues on the following page."
+        },
+        {
+          "institutions": [
+            "FED-DUTSE"
+          ],
+          "note": "O'Level: For Criminology and Security Studies, FED-DUTSE accepts; five (5) O' Level credit passes SSC or its equivalent to include English Language, Mathematics with any two (2) Social Science subjects and any one Arts subject at not more than two (2) sittings.",
+          "source_file": "Social Management Science.pdf",
+          "source_url": "https://ibass.jamb.gov.ng/static/media/social2.e60f8b472d5ce2c89edc.pdf",
+          "source_locator": "Printed p. 622 (PDF page 49), Special Consideration (Waiver) item (xxxviii), FED-DUTSE Criminology and Security Studies subclause continues onto printed p. 623.",
+          "source_label": "Official JAMB IBASS Social Sciences brochure, Criminology and Security Studies O'Level waiver; accessed 2026-12-12."
         },
         {
           "institutions": [

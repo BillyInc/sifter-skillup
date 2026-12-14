@@ -1,0 +1,519 @@
+{
+  "schema_version": "2026-12-01.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-11",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-networkx-tool",
+      "node_id": "domain-item:d078-networkx-tool",
+      "item_name": "NetworkX for analysing relationship data as a graph",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b11-networkx-hantavirus-notebook", "d078-b11-networkx-pydata-video"]
+    },
+    {
+      "item_key": "d078-nvivo-tool",
+      "node_id": "domain-item:d078-nvivo-tool",
+      "item_name": "NVivo for organizing and coding substantial qualitative material",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b11-nvivo-learning-hub", "d078-b11-nvivo-coding-video"]
+    },
+    {
+      "item_key": "d078-qualitative-approach",
+      "node_id": "domain-item:d078-qualitative-approach",
+      "item_name": "Qualitative methods (working with words, observations and meaning)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b11-qualitative-oregon-text", "d078-b11-qualitative-upv-video", "d078-b11-qualitative-noun-des311"]
+    },
+    {
+      "item_key": "d078-qualitative-coding-tool",
+      "node_id": "domain-item:d078-qualitative-coding-tool",
+      "item_name": "Taguette for highlighting and coding documents",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b11-taguette-hands-on-exercise", "d078-b11-taguette-uvic-video", "d078-b11-taguette-iassist-webinar"]
+    },
+    {
+      "item_key": "d078-quantitative-approach",
+      "node_id": "domain-item:d078-quantitative-approach",
+      "item_name": "Quantitative methods (working with numbers)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b11-quant-openintro-ims", "d078-b11-quant-online-statistics", "d078-b11-quant-noun-des311"]
+    },
+    {
+      "item_key": "d078-research-question-design",
+      "node_id": "domain-item:d078-research-question-design",
+      "item_name": "Frame a researchable social question and choose a fitting design",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-01",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b11-question-duke-sociology", "d078-b11-question-noun-des311"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b11-networkx-hantavirus-notebook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Networks in Epidemiology: Hantavirus (NetworkX notebook)",
+      "provider": "NetworkX developers",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free interactive tutorial notebook; the page includes executable NetworkX examples and code cells.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 15,
+      "url": "https://networkx.org/nx-guides/content/applications/hantavirus.html",
+      "sourceUrl": "https://networkx.org/nx-guides/content/applications/hantavirus.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "networkx-hantavirus-notebook",
+        "source_type": "official software-community tutorial notebook",
+        "locator": "Notebook sections: construct and visualize a directed transmission graph; validate degree and acyclic structure; test alternate and weighted edges.",
+        "access_terms": "Publicly accessible NetworkX documentation; no account required to read the page. Interactive execution may require Binder or a local Jupyter environment.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_notebook_opened_and_content_checked"
+      }
+    },
+    {
+      "id": "d078-b11-networkx-pydata-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Connected: A Social Network Analysis Tutorial with NetworkX",
+      "provider": "PyData Carolinas",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link; video metadata identifies a PyData Carolinas tutorial using NetworkX for social network analysis. Playback and captions were not rendered by the source checker.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=7fsreJMy_pI",
+      "sourceUrl": "https://www.youtube.com/watch?v=7fsreJMy_pI",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pydata-carolinas-networkx-sna-tutorial",
+        "source_type": "conference video",
+        "locator": "Full PyData Carolinas tutorial; the video listing identifies a hands-on NetworkX social-network analysis using an IPython/Jupyter notebook.",
+        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "video_listing_and_creator_context_checked_watch_page_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b11-nvivo-learning-hub",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NVivo Desktop Learning Hub",
+      "provider": "Lumivero",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "The public learning hub lists introductory, Windows, Mac and focused tutorial pathways. A free Lumivero account and sign-in are required to start some tutorials; an NVivo software licence is separate.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://community.lumivero.com/s/nvivo-desktop-learning-hub?language=en_US",
+      "sourceUrl": "https://community.lumivero.com/s/nvivo-desktop-learning-hub?language=en_US",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "lumivero-nvivo-desktop-learning-hub",
+        "source_type": "official software-provider learning hub",
+        "locator": "Learning Hub sections: Introduction to NVivo Desktop; Core skills (Windows and Mac); Focused learning. The linked introduction page prompts users to log in or sign up for free.",
+        "access_terms": "The hub is publicly viewable; a free account/sign-in is required to start tutorials. NVivo software access is not included by the learning page.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_hub_and_account_gate_opened_and_checked"
+      }
+    },
+    {
+      "id": "d078-b11-nvivo-coding-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NVivo Tutorial: Qualitative Coding Step by Step",
+      "provider": "Surviving Research",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link; the indexed video page lists project setup, transcript coding and code organization. Playback and captions were not rendered by the source checker.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=VTyCzk5RSTM",
+      "sourceUrl": "https://www.youtube.com/watch?v=VTyCzk5RSTM",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "survivingresearch-nvivo-coding-video-2024",
+        "source_type": "research-methods tutorial video",
+        "locator": "Indexed chapter markers: 00:15 code concept; 01:41 project setup; 04:55 transcript coding; 11:43 code types; 13:09 code categorization.",
+        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements and captions must be rechecked before publication. NVivo software access is separate.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "video_listing_and_chapter_metadata_checked_watch_page_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b11-qualitative-oregon-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Qualitative Research Methods",
+      "provider": "Oregon State University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook; the book page provides web reading and downloadable EPUB/PDF formats.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://open.oregonstate.education/qualresearchmethods/",
+      "sourceUrl": "https://open.oregonstate.education/qualresearchmethods/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "oregon-state-introduction-qualitative-research-methods",
+        "source_type": "university open textbook",
+        "locator": "Book contents include research design, research questions and approaches, interviews, focus groups, participant observation, content analysis, coding and analysis.",
+        "access_terms": "Free web reading and downloads; Creative Commons Attribution-ShareAlike 4.0 International except where otherwise noted.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "university_textbook_page_opened_license_and_contents_checked"
+      }
+    },
+    {
+      "id": "d078-b11-qualitative-upv-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Qualitative Research",
+      "provider": "Universitat Politècnica de València",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct university-channel YouTube watch link; the video listing describes an introductory lecture on qualitative research. Playback, duration and captions were not rendered by the source checker.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=3FVFkuHJVHc",
+      "sourceUrl": "https://www.youtube.com/watch?v=3FVFkuHJVHc",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "upv-introduction-qualitative-research-video",
+        "source_type": "university lecture video",
+        "locator": "Full video titled Introduction to Qualitative Research; the university listing describes its place in the research process and qualitative approach.",
+        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "verified_university_channel_listing_watch_page_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b11-qualitative-noun-des311",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DES 311: Research Methodology (NOUN course guide)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Direct public course-guide PDF from the National Open University of Nigeria.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 35,
+      "url": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-des311-social-research-methodology",
+        "source_type": "Nigerian university course guide",
+        "locator": "Module 1, section 3.3, Qualitative research: Designs and methods; printed page 16 (PDF viewer page 22).",
+        "access_terms": "Publicly accessible NOUN courseware PDF; no account gate appeared on the direct PDF page.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_noun_pdf_opened_page_and_section_checked"
+      }
+    },
+    {
+      "id": "d078-b11-taguette-hands-on-exercise",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Hands-On QDA Exercise: Taguette",
+      "provider": "Computational Approaches to Text Analysis",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free browser-based practice exercise; linked interview transcripts are downloadable from Zenodo. The page recommends local software for sensitive data.",
+      "mediaType": "practice",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://jinghanlib.github.io/computational-approaches-text-analysis/instructions/software_qda_exercise.html",
+      "sourceUrl": "https://jinghanlib.github.io/computational-approaches-text-analysis/instructions/software_qda_exercise.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "computational-approaches-text-analysis-taguette-exercise",
+        "source_type": "university-library hands-on exercise",
+        "locator": "Steps 1–6: create a project, import interview text, create tags, highlight passages, retrieve coded passages, and review coding decisions; includes linked practice transcripts.",
+        "access_terms": "Free exercise page and public Zenodo transcript download. The exercise notes that local Taguette should be used for personally identifiable material.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "exercise_page_and_workflow_opened_and_checked"
+      }
+    },
+    {
+      "id": "d078-b11-taguette-uvic-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Coding Qualitative Data (Taguette pre-workshop video)",
+      "provider": "University of Victoria Libraries",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link embedded by the University of Victoria Libraries Taguette workshop page; listed as a 9-minute video. The video page itself did not render in the source checker.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=lYzhgMZii3o",
+      "sourceUrl": "https://www.youtube.com/watch?v=lYzhgMZii3o",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uvic-libraries-taguette-prework-video",
+        "source_type": "university library workshop video",
+        "locator": "9-minute video titled Coding Qualitative Data, linked from the Taguette pre-workshop activities page.",
+        "access_terms": "YouTube watch page; the university page links the video, but playback and captions were not rendered by the source checker.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "university_workshop_embed_and_duration_checked_watch_page_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b11-taguette-iassist-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Taguette for Qualitative Data Analysis",
+      "provider": "IASSIST",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link to an IASSIST webinar listing; playback and captions were not rendered by the source checker.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 35,
+      "url": "https://www.youtube.com/watch?v=sB8Ijkf44X4",
+      "sourceUrl": "https://www.youtube.com/watch?v=sB8Ijkf44X4",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "iassist-taguette-qualitative-data-webinar-2025",
+        "source_type": "data-services webinar video",
+        "locator": "Webinar listing describes document upload, analysis and export workflows presented by Taguette contributor Vicky Rampin.",
+        "access_terms": "YouTube watch page; the video page did not render in the source checker, so playback, account requirements, duration and captions must be rechecked before publication.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "video_listing_and_speaker_context_checked_watch_page_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b11-quant-openintro-ims",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Modern Statistics (Second Edition)",
+      "provider": "OpenIntro",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online textbook; interactive browser-based R tutorials and case-study labs are linked by topic. PDF and print options have separate terms.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://www.openintro.org/book/ims/",
+      "sourceUrl": "https://www.openintro.org/book/ims/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openintro-introduction-modern-statistics-2e",
+        "source_type": "open statistics textbook and interactive tutorial collection",
+        "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options.",
+        "access_terms": "Free online book and browser tutorials; the page marks the PDF as free with an optional contribution and paper copies as paid.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_openintro_book_page_and_access_terms_opened_and_checked"
+      }
+    },
+    {
+      "id": "d078-b11-quant-online-statistics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Online Statistics Education: An Interactive Multimedia Course of Study",
+      "provider": "Rice University, University of Houston–Clear Lake, and Tufts University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public-domain course with textbook-style material, video presentations, interactive simulations and case studies.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://onlinestatbook.com/2/",
+      "sourceUrl": "https://onlinestatbook.com/2/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "rice-online-statistics-education-course",
+        "source_type": "university-developed multimedia course",
+        "locator": "Course contents include research design, graphing and summarizing distributions, sampling distributions, estimation, hypothesis testing, regression, ANOVA and chi-square; linked simulations include sampling and measurement.",
+        "access_terms": "The source page identifies the work as public domain and publicly accessible.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "course_page_opened_institutional_credits_and_contents_checked"
+      }
+    },
+    {
+      "id": "d078-b11-quant-noun-des311",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DES 311: Research Methodology (NOUN course guide)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Direct public course-guide PDF from the National Open University of Nigeria.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 35,
+      "url": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-des311-social-research-methodology-quantitative",
+        "source_type": "Nigerian university course guide",
+        "locator": "Module 1, section 3.2, Quantitative research: Designs and methods; printed page 16 (PDF viewer page 22).",
+        "access_terms": "Publicly accessible NOUN courseware PDF; no account gate appeared on the direct PDF page.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_noun_pdf_opened_page_and_section_checked"
+      }
+    },
+    {
+      "id": "d078-b11-question-duke-sociology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "From Topic to Research Question (SOCIOL 332: Methods of Social Research)",
+      "provider": "Duke University Libraries",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public sociology methods research guide.",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://guides.library.duke.edu/c.php?g=613305&p=5175673",
+      "sourceUrl": "https://guides.library.duke.edu/c.php?g=613305&p=5175673",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "duke-sociol-332-topic-to-research-question",
+        "source_type": "university sociology research guide",
+        "locator": "Sections: Questions to Ask; determine and evaluate a research question; examples of clarity, focus and complexity.",
+        "access_terms": "Publicly accessible Duke University Libraries research guide.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "sociology_methods_guide_opened_and_content_checked"
+      }
+    },
+    {
+      "id": "d078-b11-question-noun-des311",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "DES 311: Research Methodology (NOUN course guide)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Direct public course-guide PDF from the National Open University of Nigeria.",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 35,
+      "url": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/DES%20311.pdf#page=22",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-des311-social-research-question-process",
+        "source_type": "Nigerian university course guide",
+        "locator": "Module 1 research-process diagram: careful observation and social problem/gap identification, research questions and tentative answers; printed page 16 (PDF viewer page 22).",
+        "access_terms": "Publicly accessible NOUN courseware PDF; no account gate appeared on the direct PDF page.",
+        "accessed_on": "2026-12-01",
+        "verification_status": "official_noun_pdf_opened_page_and_research_process_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-networkx-tool",
+      "resources": [
+        {"resource_id": "d078-b11-networkx-hantavirus-notebook", "locator": "Notebook sections: construct/visualize the transmission graph; validate degree and acyclic structure; compare alternate and weighted edges."},
+        {"resource_id": "d078-b11-networkx-pydata-video", "locator": "Full PyData Carolinas tutorial on social-network analysis in NetworkX using an IPython/Jupyter notebook; video page not rendered by source checker."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-nvivo-tool",
+      "resources": [
+        {"resource_id": "d078-b11-nvivo-learning-hub", "locator": "Learning Hub pathways: Introduction to NVivo Desktop; Windows and Mac core skills; focused learning; sign-in required to start tutorials."},
+        {"resource_id": "d078-b11-nvivo-coding-video", "locator": "Indexed chapters: code concept, project setup, transcript coding, code types and code categorization; video page not rendered by source checker."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-qualitative-approach",
+      "resources": [
+        {"resource_id": "d078-b11-qualitative-oregon-text", "locator": "Book chapters on qualitative research design, approaches, interviews, focus groups, participant observation and analysis."},
+        {"resource_id": "d078-b11-qualitative-upv-video", "locator": "University-channel introductory video on qualitative research; video page not rendered by source checker."},
+        {"resource_id": "d078-b11-qualitative-noun-des311", "locator": "Module 1, section 3.3, Qualitative research: Designs and methods; printed page 16 (PDF viewer page 22)."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-qualitative-coding-tool",
+      "resources": [
+        {"resource_id": "d078-b11-taguette-hands-on-exercise", "locator": "Steps 1–6: project, transcript import, tag creation, highlighting, retrieval and review of coded passages."},
+        {"resource_id": "d078-b11-taguette-uvic-video", "locator": "9-minute Coding Qualitative Data video linked from the University of Victoria Libraries Taguette pre-workshop page; video page not rendered."},
+        {"resource_id": "d078-b11-taguette-iassist-webinar", "locator": "IASSIST webinar listing covers uploading documents, qualitative analysis and exporting Taguette data; video page not rendered."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-quantitative-approach",
+      "resources": [
+        {"resource_id": "d078-b11-quant-openintro-ims", "locator": "Online textbook and linked tutorials/labs for data, exploratory analysis, regression, inference and modeling."},
+        {"resource_id": "d078-b11-quant-online-statistics", "locator": "Interactive multimedia course sections on research design, distributions, sampling, estimation, hypothesis tests, regression and ANOVA."},
+        {"resource_id": "d078-b11-quant-noun-des311", "locator": "Module 1, section 3.2, Quantitative research: Designs and methods; printed page 16 (PDF viewer page 22)."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-research-question-design",
+      "resources": [
+        {"resource_id": "d078-b11-question-duke-sociology", "locator": "SOCIOL 332 methods guide sections on developing, focusing and evaluating a research question."},
+        {"resource_id": "d078-b11-question-noun-des311", "locator": "Module 1 research-process diagram linking a social problem or knowledge gap to research questions and tentative answers; printed page 16 (PDF viewer page 22)."}
+      ]
+    }
+  ]
+}

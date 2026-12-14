@@ -350,7 +350,6 @@ def _canonical_subject_name(value: str) -> str:
         "literature": "Literature in English",
         "lit in english": "Literature in English",
         "computer": "Computer Studies",
-        "computer science": "Computer Studies",
         "crs": "Christian Religious Studies",
         "crk": "Christian Religious Studies",
         "irs": "Islamic Religious Studies",
@@ -3243,8 +3242,8 @@ def _match_structured_subject_options(
             for i in items
         }
         source_for_subjects = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             str(opt.get("source_text") or ""),
             maxsplit=1,
             flags=re.I,
@@ -3279,10 +3278,16 @@ def _match_structured_subject_options(
                 for other in source_subjects
             )
         ]
+        # A subject cited only in a separate pass condition is typed in
+        # ``passRequiredCodes`` and intentionally has no credit-slot item.
+        # Keep it out of the credit-item completeness check; it is still
+        # enforced below as a required selected subject.
+        pass_required_norms = {subject["norm"] for subject in pass_required}
         unrepresented_source_subjects = [
             subject["name"]
             for subject in source_subjects
             if subject["norm"] not in item_subject_norms
+            and subject["norm"] not in pass_required_norms
         ]
         if unrepresented_source_subjects:
             continue
@@ -3326,8 +3331,8 @@ def _match_structured_subject_options(
         # condition. Scope the review check to the ordinary applicant rule,
         # matching the parser.
         source_scope_text = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             source_lower,
             maxsplit=1,
             flags=re.I,
@@ -3363,10 +3368,27 @@ def _match_structured_subject_options(
         generic_olevel_scope = (
             exam_type == "olevel"
             and broad_group
-            and (bool(unresolved_scope) or (
-                not explicit_open_scope
-                and len(required) < max(1, min_required - 1)
-            ))
+            and (
+                bool(unresolved_scope)
+                or (
+                    not explicit_open_scope
+                    and not (
+                        min_required > 0
+                        and sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) < 20
+                        )
+                        + len(required)
+                        + sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) >= 20
+                        )
+                        == min_required
+                    )
+                )
+            )
         )
         if generic_olevel_scope:
             continue

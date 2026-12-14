@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-12-13",
+  "status": "guarded_batch18_task_copy_projected",
+  "batch_report": "data/career-mapping/_audit/D078_SOCIETY_TASK_COPY_REPAIR_2026_12_13_BATCH18.json",
+  "task_families": 6,
+  "copy_fields": 18,
+  "protected_runtime_hash_before": "c73ee878eca1680b83d6548e3983be6b1768f6814b772ef195f06b87770ede4c",
+  "protected_runtime_hash_after": "c73ee878eca1680b83d6548e3983be6b1768f6814b772ef195f06b87770ede4c",
+  "protected_hash_match": true,
+  "canonical_runtime_copy_match": true,
+  "rendered_review": "Not performed; data parity does not prove browser rendering or learner comprehension."
+}
