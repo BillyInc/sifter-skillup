@@ -1614,6 +1614,43 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByRole("button", { name: /Save cartography:/ }).length).toBeGreaterThan(0);
   });
 
+  it("shows the legal-research bundles with ordered media labels and My World save controls", () => {
+    const criminologistId = "role-item:155:legal-research-optional";
+    const sociologistId = "role-item:156:legal-studies-optional";
+    const criminologistResources = (d078Node(criminologistId)?.resources ?? []) as CareerLearningResource[];
+    const sociologistResources = (d078Node(sociologistId)?.resources ?? []) as CareerLearningResource[];
+    const expectedOrders = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
+    expect(criminologistResources).toHaveLength(10);
+    expect(sociologistResources).toHaveLength(10);
+    expect(criminologistResources.map((resource) => resource.sequenceOrder)).toEqual(expectedOrders);
+    expect(sociologistResources.map((resource) => resource.sequenceOrder)).toEqual(expectedOrders);
+    expect(new Set(sociologistResources.map((resource) => resource.mediaType))).toEqual(
+      new Set(["book", "document", "video", "webpage"]),
+    );
+
+    render(<ThemeProvider><ItemCard
+      id={sociologistId}
+      selection={{
+        ...INITIAL_D078_SELECTION,
+        areaId: "D078:sociology-social-anthropology",
+        roleId: "role:D078:3:sociologist",
+      }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: /See more about legal studies/i }));
+    expect(screen.getByText("Learning resources for this item")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save legal studies:/i }).length).toBeGreaterThan(0);
+  });
+
   it("returns from a role to the method picker with the complete prior role route available for Undo", () => {
     const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
     let selection = route.selection;

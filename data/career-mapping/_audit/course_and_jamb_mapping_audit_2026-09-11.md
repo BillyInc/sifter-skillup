@@ -113,7 +113,7 @@ These categories are intentionally not hidden behind a generic `ready` label:
 - O-level layers needing requirement-structure review: **84**; empty layers: **172**; no-source-candidate layers: **40**.
 - Direct Entry layers with no catalogue rule: **178**; no-source-candidate layers: **40**.
 - Source-blank variants: **17**.
-- University-specific exception rows in the generated seed: **3922**; structured subject options: **1822**; exception statuses: `{'not_subject_rule': 1272, 'parsed': 1814, 'needs_review': 836}`.
+- University-specific exception rows in the generated seed: **3924**; structured subject options: **1822**; exception statuses: `{'not_subject_rule': 1272, 'parsed': 1814, 'needs_review': 838}`.
 - Generated offering seed check: **8116** rows and university UTME/O-level/Direct Entry columns emitted: **True**.
 - Active programme-domain links failing the evidence gate: **64**; active links needing semantic review: **1**.
 - Unverified programme-domain links retained outside active guidance: **714**.
