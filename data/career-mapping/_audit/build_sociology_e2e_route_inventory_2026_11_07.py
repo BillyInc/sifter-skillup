@@ -27,17 +27,17 @@ TASK_FOCUS_SELECTIONS = {
         "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry"],
     7: ["area-task:d078-social-research-evaluation-design-social-study"],
     8: ["area-task:d078-social-anthro-fieldwork-and-community-evidence"],
-    9: [],  # ABM has no reviewed Statistician task-family link on this route.
-    10: [],  # Network analysis has no reviewed Sociologist task-family link on this route.
+    9: ["area-task:d078-computational-digital-social-science-core-task-family"],
+    10: ["area-task:d078-social-anthro-computational-social-inquiry"],
     11: ["area-task:d078-human-geography-population-spatial-patterns"],
     12: ["area-task:d078-social-research-evaluation-design-social-study"],
     13: ["area-task:d078-psychology-social-behaviour-qualitative-group-inquiry"],
-    14: [],  # Explicitly tests the valid no-focus path.
+    14: ["area-task:d078-social-anthro-fieldwork-and-community-evidence"],
     15: ["area-task:d078-social-research-evaluation-design-social-study"],
     16: ["area-task:d078-politics-governance-public-policy-policy-evidence-brief"],
     17: ["area-task:d078-social-anthro-secondary-and-documentary-research"],
     18: ["area-task:d078-social-anthro-secondary-and-documentary-research"],
-    19: [],  # Economic Adviser has no reviewed family link on this mixed-method route.
+    19: ["area-task:d078-econ-computational-economic-scenarios"],
     20: ["area-task:d078-social-research-evaluation-programme-evaluation"],
     21: ["area-task:d078-social-research-evaluation-programme-evaluation"],
     22: ["area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis"],
@@ -57,6 +57,7 @@ TASK_FOCUS_SELECTIONS = {
     36: ["area-task:d078-sociology-social-anthropology-interpret-social-evidence"],
     37: ["area-task:d078-psychology-social-behaviour-qualitative-group-inquiry"],
     38: ["area-task:d078-social-research-evaluation-programme-evaluation"],
+    39: ["area-task:d078-social-research-evaluation-programme-evaluation"],
 }
 
 EXTRA_AREA_FOCUS_SELECTIONS = {
@@ -128,8 +129,8 @@ def validate_stage_order(graph: dict, route: dict) -> dict[str, dict]:
 
 
 def group_choice_actions(nodes: dict[str, dict], group: dict,
-                         alternative_pairs: list[dict]) -> tuple[list[str], list[str], set[str]]:
-    """Choose a deterministic, graph-valid sample without inventing order for parallel choices."""
+                         alternative_pairs: list[dict]) -> tuple[list[str], list[str], list[str]]:
+    """Choose a deterministic, graph-valid sample without inventing an unreviewed order."""
     lanes = group.get("item_ids_by_requirement_lane", {})
     lane_order = ["needed", "conditional", "useful_optional", "useful", "tool_choice"]
     lane_order.extend(lane for lane in lanes if lane not in lane_order)
@@ -188,30 +189,30 @@ def group_choice_actions(nodes: dict[str, dict], group: dict,
         action_notes.insert(0, "Select this pack's exact choice(s): " + ", ".join(f"**{label(nodes, item_id)}**" for item_id in selected) + ".")
     if not action_notes:
         action_notes.append(
-            "These selected choices are parallel in the reviewed graph; select them in either order and do not infer a prerequisite."
+            "No reviewed pairwise order is recorded for these choices. Keep each choice in its displayed requirement lane; do not infer a prerequisite."
         )
     if skipped:
         action_notes.append("Leave this exact visible choice unchecked for the skip test: **" + label(nodes, skipped[0]) + "**. Other unselected choices stay unchecked.")
     action_notes.append("After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.")
     if selected:
         action_notes.append("Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.")
-    return action_notes, selected, set(skipped)
+    return action_notes, selected, skipped
 
 
 def render_group_actions(nodes: dict[str, dict], group: dict,
                          alternative_pairs: list[dict], pack_number: int,
-                         prefix: str) -> tuple[list[str], set[str]]:
+                         prefix: str) -> tuple[list[str], list[str]]:
     actions, selected, _skipped = group_choice_actions(nodes, group, alternative_pairs)
     title = group.get("title") or group.get("group_id") or prefix
     lines = [f"**Pack {pack_number} action — {title}:**", *actions]
-    return lines, set(selected)
+    return lines, selected
 
 
 def render_role_stage(nodes: dict[str, dict], role_path: dict | None,
                       selected_family_ids: list[str], alternative_pairs: list[dict],
-                      pack_number: int, role_label: str) -> tuple[list[str], set[str]]:
+                      pack_number: int, role_label: str) -> tuple[list[str], list[str]]:
     lines: list[str] = []
-    selected_ids: set[str] = set()
+    selected_ids: list[str] = []
     if not selected_family_ids:
         return ["No task-family focus was selected, so this pack must not display standalone role learning items or tools. The role overview remains available."], selected_ids
     if not role_path:
@@ -245,7 +246,7 @@ def render_role_stage(nodes: dict[str, dict], role_path: dict | None,
             actions, chosen, _skipped = group_choice_actions(nodes, group, alternative_pairs)
             lines.append(f"**Pack {pack_number} role action — {group_title}:**")
             lines.extend(actions)
-            selected_ids.update(chosen)
+            selected_ids.extend(item_id for item_id in chosen if item_id not in selected_ids)
     return lines, selected_ids
 
 
@@ -356,7 +357,7 @@ def requirement_bullets(nodes: dict[str, dict], ids: list[str]) -> list[str]:
             "useful": "useful and optional",
             "optional": "optional",
         }.get(raw_lane, raw_lane.replace("_", " "))
-        detail = f" â€” {lane_label}"
+        detail = f" — {lane_label}"
         if condition:
             detail += f"; condition: {condition}"
         lines.append(f"- {label(nodes, item_id)}{detail}")
@@ -652,10 +653,10 @@ def task_focus_lines(nodes: dict[str, dict], edges: list[dict], family_ids: list
 def area_attached_tool_actions(nodes: dict[str, dict], edges: list[dict],
                                area_stage: dict, family_groups: dict[str, dict],
                                selected_family_ids: list[str], alternative_pairs: list[dict],
-                               pack_number: int) -> tuple[list[str], set[str]]:
+                               pack_number: int) -> tuple[list[str], list[str]]:
     """Add explicit select/skip actions for tools attached to focus-linked area items."""
     lines: list[str] = []
-    selected_ids: set[str] = set()
+    selected_ids: list[str] = []
     offered_tools = set(area_stage.get("tool_ids", []))
     for family_id in selected_family_ids:
         group = family_groups.get(family_id, {})
@@ -687,7 +688,7 @@ def area_attached_tool_actions(nodes: dict[str, dict], edges: list[dict],
             lines.append(f"**Tools for {label(nodes, item_id)} — compare and choose within this item context:**")
             lines.extend(bullets(nodes, tool_ids))
             lines.extend(action_lines)
-            selected_ids.update(chosen)
+            selected_ids.extend(item_id for item_id in chosen if item_id not in selected_ids)
     return lines, selected_ids
 
 
@@ -731,7 +732,7 @@ def main() -> None:
     pack_specs = runpy.run_path(str(PACK_TEST_PATH))["PACKS"]
     designs = {design["id"]: design for design in graph.get("combination_designs", [])}
     generated = [START, "## Graph-exact expected menus for every student pack", "",
-            "The package sections above identify the student and give the exact matcher/account setup. This generated section is the sole authority for D078 click actions; it replaces older D078 prose so no pack can send the student downstream early. The graph contract is validated for every route before this document is written. Required screen order: three already-selected compulsory domain foundations → the optional Society and the social world choice (select or skip) → method or methods → the exact named design when supported → that route's domain learning and tools → selected area and its optional foundation → task-family choice(s) → only the selected focus's area learning and attached tools → role within that area → only reviewed role-task-linked learning/tools → tray, save, My World and print. Optional choices stay optional. Within a stage, use only explicit reviewed sequence edges; otherwise choices are parallel, not alphabetically ordered or guessed.", ""]
+            "The package sections above identify the student and give the exact matcher/account setup. This generated section is the sole authority for D078 click actions; it replaces older D078 prose so no pack can send the student downstream early. The graph contract is validated for every route before this document is written. Required screen order: three already-selected compulsory domain foundations → the optional Society and the social world choice (select or skip) → method or methods → the exact named design when supported → that route's domain learning and tools → selected area and its optional foundation → task-family choice(s) → only the selected focus's area learning and attached tools → role within that area → only reviewed role-task-linked learning/tools → tray, save, My World and print. Optional choices stay optional. Within a stage, follow reviewed sequence edges and requirement lanes. Where no pairwise order is recorded, keep choices in their graph-defined stage and group; do not infer a prerequisite, sequence, or parallel relationship.", ""]
 
     for number, spec in pack_specs.items():
         route = route_for(routes, spec)
@@ -1004,7 +1005,7 @@ def main() -> None:
             generated.append("- Follow these reviewed route order relationships:")
             generated.extend(ordered)
         else:
-            generated.append("- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.")
+            generated.append("- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.")
         generated.extend(["- Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.", ""])
         selected_for_pack = list(dict.fromkeys(selected_for_pack))
         generated.append("9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**")

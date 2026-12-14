@@ -12,6 +12,15 @@ import os
 import tempfile
 from pathlib import Path
 
+from d078_domain_introduction_resource_enrichment import (
+    apply_domain_introduction_resource_enrichment,
+    load_latest_d078_route_graph,
+)
+from d078_domain_item_resource_enrichment import apply_domain_item_resource_enrichment
+from d078_domain_methods_resource_enrichment import apply_domain_methods_resource_enrichment
+from d078_area_resource_enrichment import apply_area_resource_enrichment
+from d078_role_resource_enrichment import apply_role_resource_enrichment
+
 
 ROOT = Path(__file__).resolve().parents[3]
 GRAPH = ROOT / "data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json"
@@ -32,7 +41,7 @@ NODE_FIELDS = {
     "learner_output", "limitations", "valid_alternatives", "requirement_lane", "requirement_level",
     "requirement_reason", "requirement_scope", "blocking_policy", "skippable", "student_visible",
     "student_display_approved", "student_display_eligibility_reason", "approval_status",
-    "approval", "relationships", "relationship_resolution_records", "learning_links", "resources", "source_refs", "why_combine",
+    "approval", "relationships", "relationship_resolution_records", "learning_links", "resources", "learningResourceBundles", "source_refs", "why_combine",
     "review_status", "source_references", "area_task_family_links", "task_family_selection_role",
     "source_task_id", "area_ids", "task_evidence_text",
     "how_used", "how_it_is_used", "condition", "limits", "selection_rule", "combination_mode",
@@ -46,7 +55,7 @@ NODE_FIELDS = {
     "shared_area_foundation", "task_preparation_context",
     "role_item_reconciliation", "role_task_relationship_verified", "role_task_item_reconciliation_status",
     "role_task_item_reconciliation_reason", "source_ledger_role_task_relationship_verified",
-    "role_application", "task_output", "programme_meaning",
+    "role_application", "task_output", "role_task_context_copy", "programme_meaning",
     "domain_meaning", "area_meaning", "prerequisites", "complements", "valid_alternatives",
     "alternative_note_dispositions",
     "limits_nonreplacement", "evidence", "use_case", "contextual_use",
@@ -58,11 +67,119 @@ NODE_FIELDS = {
 
 
 def main() -> None:
-    if GRAPH.exists():
-        graph = json.loads(GRAPH.read_text(encoding="utf-8"))
-    else:
-        with gzip.open(GRAPH_GZ, "rt", encoding="utf-8") as source:
-            graph = json.load(source)
+    graph, _ = load_latest_d078_route_graph(GRAPH, GRAPH_GZ)
+    apply_domain_introduction_resource_enrichment(graph)
+    apply_domain_item_resource_enrichment(graph)
+    apply_domain_methods_resource_enrichment(graph)
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_23.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_23_batch3.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_23_batch4.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_23_batch5.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_25_batch6.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_25_batch7.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_11_26_batch8.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_01_batch9.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_01_batch10.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_01_batch11.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_01_batch12.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_02_batch13.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_02_batch14.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_02_batch15.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_02_batch16.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_02_batch17.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_03_batch18.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_03_batch19.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_04_batch20.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_04_batch21.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_04_batch22.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_04_batch23.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_05_batch24.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_05_batch25.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_05_batch26.json",
+    )
+    apply_domain_methods_resource_enrichment(
+        graph,
+        ROOT / "data/career-mapping/_audit/d078_domain_methods_resource_enrichment_2026_12_06_batch27.json",
+    )
+    area_resource_audit_dir = ROOT / "data/career-mapping/_audit"
+    for area_resource_ledger in sorted(area_resource_audit_dir.glob("d078_area_resource_enrichment_*.json")):
+        apply_area_resource_enrichment(graph, area_resource_ledger)
+    for role_resource_ledger in sorted(area_resource_audit_dir.glob("d078_role_resource_enrichment_*.json")):
+        apply_role_resource_enrichment(graph, role_resource_ledger)
     nodes = {node["id"]: node for node in graph["nodes"]}
     all_node_ids = set(nodes)
     referenced: set[str] = set(graph["foundation_item_ids"])
@@ -70,6 +187,7 @@ def main() -> None:
     referenced.update(graph["programme_transition"]["programme_theme_ids"])
     referenced.update(graph["programme_transition"]["programme_outcome_ids"])
     referenced.update({"domain:D078", graph["programme_transition"]["programme_id"]})
+    referenced.update(node["id"] for node in graph["nodes"] if node.get("kind") == "domain_learning_item")
     for layer in graph.get("domain_learning_layers", []):
         referenced.update(layer.get("item_ids", []))
         if layer.get("node_id"):
@@ -144,6 +262,19 @@ def main() -> None:
             referenced.update(area_route.get("domain_downstream_item_ids", []))
             referenced.update(area_route.get("explanatory_item_ids", []))
     referenced.update(node["id"] for node in graph["nodes"] if node.get("kind") == "area_of_specialization")
+    # Approved alternatives must be present in the student payload even when
+    # their canonical endpoints are purpose-specific tool-option records
+    # rather than learning-item nodes. This is what lets the comparison UI
+    # resolve both labels and keep tool choices separately selectable.
+    for edge in graph.get("edges", []):
+        if (
+            edge.get("relationship") in {"alternative_to", "alternative_tool_option", "tool_alternative_for_role_task"}
+            and edge.get("status") == "resolved_ready_for_use"
+            and edge.get("student_visible") is True
+            and edge.get("selectable") is True
+            and edge.get("alternative_review_disposition") == "approved"
+        ):
+            referenced.update((edge.get("source"), edge.get("target")))
     clean_nodes = {
         node_id: {key: value for key, value in nodes[node_id].items() if key in NODE_FIELDS}
         for node_id in sorted(referenced)
@@ -253,6 +384,8 @@ def main() -> None:
             "sourceReferences": source_references,
             "alternativeReviewDisposition": edge.get("alternative_review_disposition"),
             "selectable": edge.get("selectable", False),
+            "sourceSupportEdgeId": edge.get("source_support_edge_id"),
+            "routeItemExposureApproved": edge.get("route_item_exposure_approved") is True,
             "condition": edge.get("condition"),
             "areaId": edge.get("area_id"),
             "roleId": (edge.get("route_context") or {}).get("role_id"),

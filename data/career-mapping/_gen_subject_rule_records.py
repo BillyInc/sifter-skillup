@@ -25,6 +25,7 @@ from _parse_subject_options import (
     parse_olevel,
     olevel_parts_are_matchable,
     olevel_pass_conditions,
+    olevel_preferred_codes,
     parse_utme,
     source_variant_texts,
     uid,
@@ -212,6 +213,8 @@ def source_rule(text, exam_type, parsed_override=None):
                     "creditMinimum": minimum,
                     **({"passRequiredCodes": olevel_pass_conditions(text)}
                        if olevel_pass_conditions(text) else {}),
+                    **({"preferredCodes": olevel_preferred_codes(text)}
+                       if olevel_preferred_codes(text) else {}),
                     "hasCondition": bool(olevel_pass_conditions(text)),
                 },
             }

@@ -44,8 +44,9 @@ def _load_catalog() -> dict[str, dict[str, str]]:
     for match in re.finditer(
         # Catalogue codes include technical/trade identifiers such as
         # ``COLOR_GLAZE`` and ``GRAPH_PRINT``.
-        r"\(\s*'(?P<code>[A-Z0-9_]+)'\s*,\s*'(?P<name>(?:''|[^'])*)'\s*,",
+        r"^\s*\(\s*'(?P<code>[A-Z0-9_]+)'\s*,\s*'(?P<name>(?:''|[^'])*)'\s*,",
         text,
+        re.MULTILINE,
     ):
         code = match.group("code")
         # The live matcher resolves selected subjects by catalogue id before
@@ -59,6 +60,8 @@ def _load_catalog() -> dict[str, dict[str, str]]:
         }
     if not rows:
         raise AssertionError("No subject catalogue rows were parsed")
+    if rows.get("ENG", {}).get("name") != "English Language":
+        raise AssertionError("Subject catalogue audit parser did not preserve the English Language row")
     return rows
 
 
@@ -307,8 +310,8 @@ def _option_expected(
     if option["exam_type"] == "olevel":
         broad_group = any(len(group_items) >= 20 for group_items in groups.values())
         source_scope_text = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             str(option.get("source_text") or "").lower(),
             maxsplit=1,
             flags=re.I,
@@ -343,13 +346,24 @@ def _option_expected(
             r"\bany\s+subject\b",
             source_scope_text,
         )
-        fixed_total_leaves_one_open_credit = (
+        explicitly_scoped_capacity = len(required) + sum(
+            int(group_items[0].get("min_from_group") or 1)
+            for group_items in groups.values()
+            if len(group_items) < 20
+        )
+        broad_capacity = sum(
+            int(group_items[0].get("min_from_group") or 1)
+            for group_items in groups.values()
+            if len(group_items) >= 20
+        )
+        fixed_total_completes_open_slots = (
             option["min_required"] > 0
-            and len(required) == option["min_required"] - 1
+            and broad_capacity > 0
+            and explicitly_scoped_capacity + broad_capacity == option["min_required"]
         )
         if broad_group and (
             unresolved_scope
-            or not (explicit_open_scope or fixed_total_leaves_one_open_credit)
+            or not (explicit_open_scope or fixed_total_completes_open_slots)
         ):
             return False
     return all(_distinct_groups_satisfied(scope_groups, selected_codes) for scope_groups in related.values())

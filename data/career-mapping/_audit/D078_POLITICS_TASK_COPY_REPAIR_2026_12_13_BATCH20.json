@@ -1,0 +1,469 @@
+{
+  "as_of": "2026-12-14",
+  "batch": 20,
+  "status": "batch_copy_complete_scoped_census_passed_full_d078_review_open",
+  "scope": "Nine existing student-visible Politics, Governance and Public Policy task families; plain labels, task explanations and learner outputs only.",
+  "items": [
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
+      "label_before": "Use AI assistance cautiously when reviewing policy evidence",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Review policy research with carefully checked computer assistance",
+        "task_evidence_text": "Evidence synthesis is a structured review that finds and compares existing studies about a question. For policy work, define the question and the rules for which studies count, search relevant sources, record why each study is included or left out, and compare findings and limits. Artificial intelligence (AI) tools may help with selected high-volume steps, but a person must check their decisions and keep a record another reviewer can follow.",
+        "learner_output": "A review table or evidence map showing the question, search sources, selection rules, checked study records, key findings, disagreements, limitations, and relevance to the policy choice; include a record of any AI assistance and human checks."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/0",
+        "OECD_GOVERNING_AI_2025",
+        "RAISE_COHCRANE_GUIDANCE",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/0/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/0/items/1",
+        "RAYYAN_PRODUCT_DOCS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/0/items/2",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/14/area_routes/2",
+        "campbell_oli_systematic_review_free_course",
+        "jbi_manual_evidence_synthesis_2024",
+        "G12",
+        "campbell_social_science_evidence_synthesis",
+        "eppi_systematic_review_principles",
+        "prisma_2020_reporting_guideline",
+        "cochrane_handbook_search_selection_ch4"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task supplement specifies a reproducible evidence map/review table and human verification; this wording defines the review and selection steps in plain language."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-citizen-participation-process",
+      "label_before": "Design a decision-linked citizen participation process",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Plan how citizens can influence an open public decision",
+        "task_evidence_text": "Citizen participation is useful only when there is a real decision people can still influence. Name the decision and when public input can affect it; decide who should take part and why; choose an accessible way to gather views; and plan how the input will be reviewed, what decision-makers will do with it, and how participants will hear back.",
+        "learner_output": "A participation plan naming the decision and decision window, who will be invited and why, the chosen method and access arrangements, information provided, how input will be considered, how officials will respond, and how the process will be reviewed."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/task_families/1",
+        "A34_OECD_CITIZEN_PARTICIPATION",
+        "A34_OECD_PARTICIPATION_CHAPTER",
+        "A34_NIGERIA_NSPSR",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/3/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/4/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/4",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/3",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/5/area_routes/1",
+        "casrai_focus_group_research_method_2026",
+        "ncrm_free_research_methods_tutorials_2026",
+        "G08",
+        "G09",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/9/area_routes/1",
+        "kyoto_ocw_participatory_action_research_2026",
+        "mit_ocw_practice_par_2026",
+        "G15",
+        "G01"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "The extended area task contract and OECD participation guidance specify a decision-linked process, inclusion, method choice, feedback and evaluation."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+      "label_before": "Analyse policy and political text as data when the question warrants it",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Compare patterns in policy documents and speeches with computer tools",
+        "task_evidence_text": "Computer tools can count or label words in selected policy documents. Start with a policy question; decide which texts and features to include, such as topic or policy position; record how the texts were chosen; then compare a sample with careful human reading. A text-based score is useful only when it matches meaning in context; it does not directly show people's behaviour or public opinion.",
+        "learner_output": "A list of included texts and selection rules, a guide explaining each label or measure, checked labels or counts, a comparison chart, and a note about the texts' coverage, checking method and limits."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/1",
+        "GEORGETOWN_TEXT_AS_DATA",
+        "OECD_GOVERNING_AI_2025",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/1/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/1/items/1",
+        "EDINBURGH_CSS_OPEN_MATERIALS",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/2/area_routes/2",
+        "macewan_social_research_measurement_ch4",
+        "G05",
+        "G07",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/6/area_routes/1",
+        "casrai_discourse_analysis_guide_2026",
+        "ncrm_discourse_analysis_videos_2026",
+        "G08",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/20/area_routes/1",
+        "nvivo_coding_guide",
+        "taguette_tutorial",
+        "external:https://lumivero.com/products/nvivo/",
+        "external:https://open.ed.ac.uk/nvivo-11-video-tutorial/",
+        "external:https://www.youtube.com/watch?v=Ulfu8jPTGUk",
+        "external:https://community.lumivero.com/s/article/NV15Win-Content-coding-coding?language=en_US",
+        "nvivo_licensing",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/24/area_routes/2",
+        "programming_historian_python_sentiment_2026",
+        "programming_historian_python_text_mining_2026",
+        "external:https://docs.python.org/3/tutorial/",
+        "external:https://datacarpentry.org/python-socialsci/",
+        "S08",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/27/area_routes/1",
+        "networkx_tutorial",
+        "external:https://networkx.org/documentation/stable/tutorial.html",
+        "external:https://networkx.org/nx-guides/content/exploratory_notebooks/facebook_notebook.html",
+        "external:https://networkx.org/documentation/stable/",
+        "cornell_css",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/28/area_routes/1",
+        "jupyter_official_running_notebooks_2026",
+        "external:https://docs.jupyter.org/en/latest/what_is_jupyter.html",
+        "external:https://docs.jupyter.org/en/latest/",
+        "S13",
+        "S14",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/29/area_routes/2",
+        "sklearn_mooc_text_dimensionality_2026",
+        "uw_text_as_data_social_science_workshop",
+        "external:https://scikit-learn.org/stable/user_guide.html",
+        "external:https://arxiv.org/abs/2211.15971",
+        "external:https://scikit-learn.org/1.3/tutorial/text_analytics/working_with_text_data.html",
+        "external:https://scikit-learn.org/stable/modules/cross_validation.html",
+        "S11"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task supplement specifies a documented text collection, codebook, checked measures and sampling/validation limits; Georgetown's policy course supports the text-as-data context."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
+      "label_before": "Evaluate AI-enabled policies and public services",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Evaluate a policy or public service that uses artificial intelligence",
+        "task_evidence_text": "An artificial-intelligence (AI) system uses computer methods to make predictions, classifications, recommendations or generated content. Evaluate whether a public service using it changes an outcome, for whom, and compared with what alternative. State the starting condition and comparison; consider different groups, public views, data risks and unintended effects. A before-and-after difference alone does not show that the service caused a change.",
+        "learner_output": "An evaluation plan stating the intended change, starting condition and comparison, outcomes (what changes), groups to check, public-attitude and data-risk questions, study design, and limits on what the findings can establish."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/2",
+        "UK_MAGENTA_AI_EVALUATION",
+        "OECD_GOVERNING_AI_2025",
+        "NIGERIA_NATIONAL_AI_STRATEGY",
+        "NDPC_ACT_NIGERIA",
+        "UK_ATRS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/2/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/2/items/1",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/11/area_routes/1",
+        "erasmus_theory_of_change_toolbox_2026",
+        "nz_evaluation_hub_theory_of_change_2026",
+        "G11",
+        "G14",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/19/area_routes/2",
+        "esrc_research_ethics_core_principles_2026",
+        "aapor_responsible_ai_survey_research_2026",
+        "G01",
+        "G19"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task supplement and UK Magenta Book AI-intervention guidance require a clear baseline/comparison, group differences, public perceptions, risks and transparent limits."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis",
+      "label_before": "Understand institutions, authority and policy processes",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Understand who makes and carries out policy decisions",
+        "task_evidence_text": "For a political or policy issue, identify the public body with authority to decide, the rules that shape its choice, the organizations that put the decision into practice, and the groups affected. Check current records for the relevant place and time. A formal chart or written rule shows assigned responsibility, but other evidence may be needed to understand how decisions and services work in practice.",
+        "learner_output": "A short decision map or brief naming the responsible body, decision rule, implementing organizations, affected groups, decision stage, source documents, and any responsibilities that remain unclear or unverified."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/0",
+        "ONET_POLSCI",
+        "UNESCO_ISCED",
+        "NIGERIA_CCMAS",
+        "OSGF_PEAO",
+        "BLS_POLSCI",
+        "OPENLEARN_POLICY",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/0/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/0/items/1",
+        "AEA_COMPETENCIES",
+        "AEA_STANDARDS",
+        "NIGERIA_MNEP",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/7/area_routes/2",
+        "rug_open_case_research_reader_2026",
+        "open_textbook_comparative_casebook_2026",
+        "G08",
+        "G09",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/8/area_routes/2",
+        "leicester_doing_archival_research_2026",
+        "ipsrm_archival_research_chapter_2026",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/27/area_routes/1",
+        "networkx_tutorial",
+        "external:https://networkx.org/documentation/stable/tutorial.html",
+        "external:https://networkx.org/nx-guides/content/exploratory_notebooks/facebook_notebook.html",
+        "external:https://networkx.org/documentation/stable/",
+        "cornell_css"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json",
+      "copy_basis": "The reviewed area checkpoint defines the task; this example learning artifact is derived from that task and the attached political-science, governance and policy-analysis sources, not claimed as a universal job deliverable."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+      "label_before": "Use community evidence and public records in local service oversight",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use community accounts and public records to check local services",
+        "task_evidence_text": "A community scorecard compares agreed service standards with community members' experiences and available public records. Choose a local service or project, gather residents' accounts and relevant records, compare what was promised with what people experienced, and discuss the differences with service providers. Record agreed actions, who will take them, and when progress will be checked.",
+        "learner_output": "A scorecard comparing agreed service standards, community observations and relevant public records, with provider responses, agreed improvement actions, the person or body responsible for each action, and a follow-up date."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/task_families/2",
+        "A34_NILDS_OVERSIGHT_MANUAL",
+        "A34_NILDS_REPOSITORY",
+        "A34_BUDGET_IMONITOR",
+        "A34_NILDS_MANDATE",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/5/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/6/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/7/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/5",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/6",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/7",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/9/area_routes/1",
+        "kyoto_ocw_participatory_action_research_2026",
+        "mit_ocw_practice_par_2026",
+        "G15",
+        "G01"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "The extended enrichment record and the Nigerian National Institute for Legislative and Democratic Studies oversight manual identify the community scorecard and action-planning record as key outputs."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-monitoring-evaluation",
+      "label_before": "Monitor and evaluate programmes or public interventions",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Track programme delivery and examine its results",
+        "task_evidence_text": "Monitoring checks whether planned activities happen and who they reach; evaluation asks what changed, for whom, and what evidence supports an explanation. Define questions, measures, data sources and timing; check both delivery and results. Describe what the evidence can establish and what it cannot. A simple before-and-after comparison does not prove that the programme caused a change.",
+        "learner_output": "A plan linking questions to measures, data sources and collection times; a summary of delivery and results; a statement of changes by group or setting; and recommendations limited to the evidence, with uncertainty and limits explained."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/3",
+        "OECD_POLICY_EVAL",
+        "AEA_COMPETENCIES",
+        "AEA_STANDARDS",
+        "NIGERIA_MNEP",
+        "OSGF_PEAO",
+        "AEA_PRINCIPLES",
+        "NISER_METHODS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/3/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json.gz#$/areas/0/task_families/3/items/1",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/10/area_routes/1",
+        "causal_inference_mixtape_2026",
+        "ucla_methods_matter_causal_examples_2026",
+        "G09",
+        "G10",
+        "G11",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/11/area_routes/1",
+        "erasmus_theory_of_change_toolbox_2026",
+        "nz_evaluation_hub_theory_of_change_2026",
+        "G14",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/13/area_routes/2",
+        "ucla_longitudinal_multilevel_seminar_2026",
+        "vu_multilevel_panel_tutorial_2026",
+        "G13"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_ENRICHMENT_CHECKPOINT_2026_10_10.json",
+      "copy_basis": "The reviewed area checkpoint specifies implementation and results, conditions and uncertainty; OECD public-policy guidance treats monitoring and evaluation as distinct but related questions."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment",
+      "label_before": "Assess proposed or existing regulation against feasible alternatives",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Compare the likely effects of proposed or existing rules",
+        "task_evidence_text": "A regulatory impact assessment (RIA) compares ways to address a public problem, including making a rule, using a non-regulatory approach, or making no change. Define the problem and goal; consider effects on affected groups and the practical steps needed for each option; consult people who may be affected where appropriate. State evidence gaps and uncertainty. The assessment informs a decision but cannot guarantee that an option will work.",
+        "learner_output": "A comparison table listing the problem, goal, options (including no change), affected groups, likely costs, benefits or other effects, sources, consultation, implementation and follow-up assumptions, uncertainty, and limits on the recommendation."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/task_families/0",
+        "A34_OECD_RIA",
+        "A34_NIGERIA_RIA_FRAMEWORK",
+        "A34_NSIB_RIA",
+        "A34_NCC_RIA",
+        "A34_OECD_DRAFT_NIGERIA_RIA",
+        "A34_FMINO_PEBEC_RIA",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/0/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/1/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/2/route_ownership",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/2",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json.gz#$/candidate_items/0",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/5/area_routes/1",
+        "casrai_focus_group_research_method_2026",
+        "ncrm_free_research_methods_tutorials_2026",
+        "G08",
+        "G09",
+        "G12",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/7/area_routes/2",
+        "rug_open_case_research_reader_2026",
+        "open_textbook_comparative_casebook_2026"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EXTENDED_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "The extended task contract and OECD RIA guidance specify the problem, objective, alternatives, effects, consultation, implementation and monitoring; Nigerian RIA references provide local context."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios",
+      "label_before": "Explore plausible futures and stress-test policy choices",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Consider possible futures and test policy plans against them",
+        "task_evidence_text": "Strategic foresight explores several plausible future conditions to prepare decisions; it is not a prediction of one future. Scan trends and uncertainties, describe different scenarios (possible future situations), consider how they may affect people and policy goals, then test whether a policy plan works across them. State the assumptions and identify actions that can be taken now.",
+        "learner_output": "A map of important trends and uncertainties, several scenario descriptions with their assumptions, groups that may be affected, a comparison of policy options under each future, and practical actions or signs to monitor."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/3",
+        "OECD_FORESIGHT_TOOLKIT",
+        "NIGERIA_NATIONAL_AI_STRATEGY",
+        "external:oecd-foresight-toolkit-2025",
+        "external:onet-political-scientists-forecast-task",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz#$/task_families/3/items/0",
+        "gov_uk_futures_toolkit",
+        "ESCO_OCCUPATIONS"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json",
+      "copy_basis": "The emerging-task supplement and OECD Strategic Foresight Toolkit specify trend scanning, multiple plausible scenarios, strategy stress-testing, assumptions and actions; scenarios are not forecasts."
+    }
+  ],
+  "counts": {
+    "task_families": 9,
+    "copy_fields": 27
+  },
+  "protected_graph_hash_before": "b563adbd51ab805d9085e23c73c2d67fce25be5993d28f872b860b8a865bfbc1",
+  "protected_graph_hash_after": "b563adbd51ab805d9085e23c73c2d67fce25be5993d28f872b860b8a865bfbc1",
+  "protected_graph_hash_match": true,
+  "routes_requirement_lanes_ownership_and_relationships_changed": false,
+  "gzip_matches_canonical_json": true,
+  "external_sources_checked": [
+    {
+      "title": "OECD Guidelines for Citizen Participation Processes",
+      "url": "https://www.oecd.org/en/publications/2022/09/oecd-guidelines-for-citizen-participation-processes_63b34541.html",
+      "scope": "decision window, inclusion, method, feedback and evaluation"
+    },
+    {
+      "title": "OECD Regulatory Impact Assessment",
+      "url": "https://www.oecd.org/en/publications/2020/02/regulatory-impact-assessment_0bf78a03.html",
+      "scope": "problem, objectives, options, effects, consultation and monitoring"
+    },
+    {
+      "title": "OECD Strategic Foresight Toolkit for Resilient Public Policy",
+      "url": "https://www.oecd.org/en/publications/foresight-toolkit-for-resilient-public-policy_bcdd9304-en.html",
+      "scope": "multiple plausible scenarios and stress-testing; not prediction"
+    },
+    {
+      "title": "UK Magenta Book Guidance on the Impact Evaluation of AI Interventions",
+      "url": "https://www.gov.uk/government/publications/the-magenta-book/guidance-on-the-impact-evaluation-of-ai-interventions-html",
+      "scope": "baseline/comparison, subgroup variation, public views and unintended effects"
+    },
+    {
+      "title": "Responsible Integration of AI in Rapid Reviews (RAISE/Cochrane)",
+      "url": "https://onlinelibrary.wiley.com/doi/full/10.1002/cesm.70063",
+      "scope": "human verification and boundaries for AI-assisted evidence synthesis"
+    },
+    {
+      "title": "Georgetown PPOL 6801: Text as Data",
+      "url": "https://tiagoventura.github.io/PPOL_6801/",
+      "scope": "policy documents and political speech analysed as text for policy/social-science questions"
+    },
+    {
+      "title": "NILDS Legislative Oversight Manual",
+      "url": "https://nilds.gov.ng/wp-content/uploads/2022/10/oversight_manual.pdf",
+      "scope": "community-generated service scorecards and action-planning records in a Nigerian legislative-oversight context"
+    },
+    {
+      "title": "OECD Public Policy Monitoring and Evaluation",
+      "url": "https://www.oecd.org/en/topics/public-policy-monitoring-and-evaluation.html",
+      "scope": "monitoring implementation and evaluating policy outcomes"
+    }
+  ],
+  "output_provenance_note": "Two task families in the reviewed checkpoint do not specify a learner_output field. Their student artifacts are explicitly proposed practice products derived from the recorded task descriptions and attached evidence; they are not represented as universal occupational deliverables.",
+  "rendered_review": "Not performed; data integrity checks do not establish browser rendering or learner comprehension.",
+  "runtime_sync": {
+    "report": "data/career-mapping/_audit/D078_POLITICS_TASK_COPY_REPAIR_2026_12_13_BATCH20_RUNTIME_SYNC.json",
+    "protected_hash_match": true,
+    "canonical_runtime_copy_match": true
+  },
+  "post_census_copy_refinements": [
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+      "field": "label",
+      "before": "Study policy documents and speeches with computer-based text analysis",
+      "after": "Compare patterns in policy documents and speeches with computer tools",
+      "word_count_before": 9,
+      "word_count_after": 10,
+      "trigger": "The full census flagged the specialist term in the label and task explanation length; the revision uses a plain label and retains selection, human checking, context and limits."
+    },
+    {
+      "node_id": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+      "field": "task_evidence_text",
+      "before": "Computer-based text analysis turns selected documents into counts or labels that can be compared. Start with a policy question and a defined set of texts; decide what feature to measure, such as topic or policy position; document how the texts were chosen; then check a sample against careful human reading. A label is useful only if it reflects the document's meaning in context; a text score does not directly show how people behaved or what the public believes.",
+      "after": "Computer tools can count or label words in selected policy documents. Start with a policy question; decide which texts and features to include, such as topic or policy position; record how the texts were chosen; then compare a sample with careful human reading. A text-based score is useful only when it matches meaning in context; it does not directly show people's behaviour or public opinion.",
+      "word_count_before": 78,
+      "word_count_after": 65,
+      "trigger": "The full census flagged the specialist term in the label and task explanation length; the revision uses a plain label and retains selection, human checking, context and limits."
+    }
+  ],
+  "post_census_refinement_hash_match": true,
+  "post_census": {
+    "census_file": "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json",
+    "all_audited_copy_units": 7512,
+    "graph_backed_visible_copy_units": 5853,
+    "static_ui_copy_units": 1064,
+    "top_level_journey_copy_units": 11,
+    "relationship_copy_units": 584,
+    "candidate_term_occurrences": 6096,
+    "unexplained_candidate_occurrences": 2249,
+    "terms_with_unexplained_candidates": 149,
+    "distinct_candidate_terms": 259,
+    "candidate_flagged_nodes": 47,
+    "candidate_issue_counts": {
+      "missing_task_output": 27,
+      "long_copy_unit_over_70_words": 17,
+      "possible_internal_or_audit_language": 3
+    },
+    "batch20_node_issues": {
+      "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis": [],
+      "area-task:d078-politics-governance-public-policy-citizen-participation-process": [],
+      "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis": [],
+      "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions": [],
+      "area-task:d078-politics-governance-public-policy-institution-and-policy-analysis": [],
+      "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight": [],
+      "area-task:d078-politics-governance-public-policy-monitoring-evaluation": [],
+      "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment": [],
+      "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios": []
+    },
+    "batch20_unexplained_term_candidates": 0,
+    "heuristic_limit": "No heuristic flag is not proof of accuracy, route first-use placement, or learner comprehension; human review remains open."
+  }
+}

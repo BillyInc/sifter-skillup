@@ -507,6 +507,49 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.getByText("Wiley identifies the stored ninth edition and chapter 3, Theories and Perspectives.")).toBeTruthy();
   });
 
+  it("labels, orders, and lets learners save theme resources", () => {
+    const curriculumContract: ProgrammeCurriculumContract = {
+      status: "available",
+      outcomes: [courseOutcome("research-bundle", "SOC 301", "Choose a suitable research method.")],
+      abilities: [],
+    };
+    const resources = [
+      {
+        ...readingResource("research-advanced-document", "Advanced research design notes", "https://learn.example.org/advanced.pdf", { theme_keys: ["research"] }),
+        mediaType: "document" as const,
+        learningLevel: "advanced" as const,
+        sequenceOrder: 3,
+      },
+      {
+        ...readingResource("research-beginner-video", "Research question introduction", "https://www.youtube.com/watch?v=ZIwyNIdgJBE", { theme_keys: ["research"] }),
+        mediaType: "video" as const,
+        learningLevel: "beginner" as const,
+        sequenceOrder: 1,
+      },
+      {
+        ...readingResource("research-intermediate-book", "Research methods chapter", "https://openstax.org/books/introduction-sociology-3e/pages/2-2-research-methods", { theme_keys: ["research"] }),
+        mediaType: "book" as const,
+        learningLevel: "intermediate" as const,
+        sequenceOrder: 2,
+      },
+    ];
+
+    render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} resources={resources} /></ThemeProvider>);
+    fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
+
+    expect(screen.getByText("Video")).toBeTruthy();
+    expect(screen.getByText("Book")).toBeTruthy();
+    expect(screen.getByText("Document")).toBeTruthy();
+    expect(screen.getByText("Beginner")).toBeTruthy();
+    expect(screen.getByText("Intermediate")).toBeTruthy();
+    expect(screen.getByText("Advanced")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Save item" })).toHaveLength(3);
+
+    const renderedText = treeText(screen.toJSON());
+    expect(renderedText.indexOf("Research question introduction")).toBeLessThan(renderedText.indexOf("Research methods chapter"));
+    expect(renderedText.indexOf("Research methods chapter")).toBeLessThan(renderedText.indexOf("Advanced research design notes"));
+  });
+
   it("does not repeat programme abilities below themes when course outcomes are available", () => {
     const curriculumContract: ProgrammeCurriculumContract = {
       status: "available",

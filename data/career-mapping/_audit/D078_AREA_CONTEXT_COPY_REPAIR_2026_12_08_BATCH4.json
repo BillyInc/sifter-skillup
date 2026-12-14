@@ -1,0 +1,571 @@
+{
+  "as_of": "2026-12-08",
+  "status": "applied_copy_only_batch",
+  "scope": "Seven existing selectable Politics, Governance and Public Policy area items, their seven task-item edge explanations and embedded task contexts, plus four official source registry entries.",
+  "source_search": {
+    "queries": [
+      "OECD guidance on decision-linked citizen participation, inclusion, response and feedback",
+      "OECD Regulatory Impact Assessment principles and minimum elements",
+      "Nigerian Safety Investigation Bureau rulemaking handbook definition and limits of RIA",
+      "Nigerian NILDS Legislative Oversight Manual community scorecard stages, outputs and limits"
+    ],
+    "source_ids": [
+      "src:d078-oecd-ria-2020",
+      "src:d078-oecd-citizen-participation-2022",
+      "src:d078-nilds-oversight-manual-2022",
+      "src:d078-nsib-rulemaking-handbook-2023"
+    ],
+    "limits": "OECD material is methodological guidance, not Nigerian law. The NSIB rulemaking handbook is bureau-specific. The NILDS manual supports a Nigerian legislative/service-oversight example but does not establish causal impact or formal audit conclusions."
+  },
+  "counts": {
+    "item_nodes_rewritten": 7,
+    "student_visible_task_item_edge_explanations_rewritten": 7,
+    "embedded_task_context_explanations_rewritten": 7,
+    "new_source_registry_records": 4
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-competency-inclusion-response-accountability",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Select participation arrangements that fit people and the decision, notice who may be excluded, and document how contributions receive a public or participant-facing response.",
+        "plain_language_meaning": "Select participation arrangements that fit people and the decision, notice who may be excluded, and document how contributions receive a public or participant-facing response.",
+        "why_it_matters": "An inclusion and response checklist or log connecting participant groups, access supports, input themes, decision-maker response and follow-up.",
+        "field_context": "Select participation arrangements that fit people and the decision, notice who may be excluded, and document how contributions receive a public or participant-facing response.",
+        "contextual_use": null,
+        "learner_output": "An inclusion and response checklist or log connecting participant groups, access supports, input themes, decision-maker response and follow-up.",
+        "limitations": [
+          "A checklist cannot guarantee equitable voice",
+          "Response tracking does not guarantee policy change",
+          "Data protection and safety require context-specific review"
+        ],
+        "prerequisites": [
+          "Participation purpose and decision scope",
+          "Understanding of accessibility and local context",
+          "A named response owner"
+        ],
+        "valid_alternatives": [
+          "Multiple participation channels when one format excludes groups",
+          "Targeted outreach or supported participation where open invitation is insufficient"
+        ],
+        "complements": [
+          "Stakeholder mapping",
+          "Facilitation and accessible communication",
+          "Consultation synthesis"
+        ]
+      },
+      "fields_after": {
+        "meaning": "An inclusive participation plan explains how people affected by a public decision can contribute and what access support may help them take part. Closing the feedback loop means telling participants how their input was considered and what happened next; it does not promise that their proposal will be adopted.",
+        "plain_language_meaning": "An inclusive participation plan explains how people affected by a public decision can contribute and what access support may help them take part. Closing the feedback loop means telling participants how their input was considered and what happened next; it does not promise that their proposal will be adopted.",
+        "why_it_matters": "If a public decision is still open to change, a clear response plan helps people understand whether their input reached the decision-maker and how it was used.",
+        "field_context": "In Politics, Governance and Public Policy, participation should connect to a named decision and the body responsible for it. The process should also make clear who may respond to the contributions and when.",
+        "contextual_use": "Before inviting views on a local service plan, identify what can still change, which affected groups may face barriers, what support they need, who will record the input and who will explain the authority's response afterward.",
+        "learner_output": "An inclusion and response plan naming the decision, who can contribute, access supports, how input will be recorded, who will consider it, and how participants will hear what happened.",
+        "limitations": [
+          "A checklist cannot guarantee that every group has an equal voice or that the authority will change its decision.",
+          "Tracking a response does not guarantee policy change.",
+          "Privacy and safety safeguards depend on the people, information and setting involved."
+        ],
+        "prerequisites": [
+          "A clear participation purpose and a decision that can still be influenced.",
+          "Knowledge of who may be affected and what could make it harder for them to take part.",
+          "A named person or body responsible for responding to contributions."
+        ],
+        "valid_alternatives": [
+          "Offer more than one way to take part, such as online and in-person options, when one format may exclude people.",
+          "Use targeted invitations or supported participation when an open invitation alone is unlikely to reach affected groups."
+        ],
+        "complements": [
+          "Map affected people and groups before designing the invitation.",
+          "Facilitation—helping a group discuss the question fairly and stay on topic.",
+          "Summarize the views received and explain the authority's response."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-oecd-citizen-participation-2022"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-competency-options-impact-analysis",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Use explicit objectives, feasible alternatives, affected-group evidence, expected effects and implementation constraints to make regulatory options comparable for an Area 3 policy decision.",
+        "plain_language_meaning": "Use explicit objectives, feasible alternatives, affected-group evidence, expected effects and implementation constraints to make regulatory options comparable for an Area 3 policy decision.",
+        "why_it_matters": "A transparent option comparison with assumptions, trade-offs, evidence strength, distributional effects, consultation input and uncertainty; the analyst explains what is known and what is not.",
+        "field_context": "Use explicit objectives, feasible alternatives, affected-group evidence, expected effects and implementation constraints to make regulatory options comparable for an Area 3 policy decision.",
+        "contextual_use": null,
+        "learner_output": "A transparent option comparison with assumptions, trade-offs, evidence strength, distributional effects, consultation input and uncertainty; the analyst explains what is known and what is not.",
+        "limitations": [
+          "Chosen criteria and weights involve judgement",
+          "A complete-looking matrix can conceal missing evidence",
+          "Assessment does not confer regulatory authority or legal expertise"
+        ],
+        "prerequisites": [
+          "RIA or options-analysis method knowledge",
+          "Evidence appraisal",
+          "Ability to identify affected groups and distinguish evidence from value judgement"
+        ],
+        "valid_alternatives": [
+          "Qualitative multi-criteria comparison when monetisation is inappropriate",
+          "Rapid options screening when evidence or decision scale is limited"
+        ],
+        "complements": [
+          "Stakeholder mapping (baseline)",
+          "Cost-benefit or distributional techniques when suitable",
+          "Plain-language policy brief (baseline)"
+        ]
+      },
+      "fields_after": {
+        "meaning": "Compare realistic rule choices by asking how each may address a stated problem and what effects it could have. An affected-group impact is who may benefit, face a cost or experience a change in access; it should be described for the evidence available, not assumed.",
+        "plain_language_meaning": "Compare realistic rule choices by asking how each may address a stated problem and what effects it could have. An affected-group impact is who may benefit, face a cost or experience a change in access; it should be described for the evidence available, not assumed.",
+        "why_it_matters": "Comparing options makes the goal, evidence, assumptions and trade-offs visible, so a reader can see why one option appears more suitable and what remains uncertain.",
+        "field_context": "For a regulatory-impact assessment, compare the proposed rule with keeping the current arrangement and with feasible non-rule options. Consider effects on different people or organizations as well as implementation constraints.",
+        "contextual_use": "When assessing a proposed or existing rule, state the problem and objective, compare feasible options, and record the evidence for likely benefits, costs and other effects. Identify who may gain or bear a burden, and distinguish measured evidence from judgement.",
+        "learner_output": "An options table showing the objective, each feasible choice, evidence about likely effects, who may be affected, implementation limits and important unknowns.",
+        "limitations": [
+          "Choosing comparison criteria involves judgement; state them so readers can see what mattered.",
+          "A filled-in table can still hide missing evidence or groups who were not considered.",
+          "An analysis supports decision-makers; it does not give the learner authority to issue a rule or legal advice."
+        ],
+        "prerequisites": [
+          "Know the steps for comparing a rule with realistic alternatives.",
+          "Be able to check what a source supports and where it is uncertain.",
+          "Identify affected groups and separate evidence from value judgements."
+        ],
+        "valid_alternatives": [
+          "A multi-criteria comparison scores options against several stated goals when putting effects into money would be misleading or unsuitable.",
+          "A short initial screen can compare the main options when the decision is small or the available evidence is limited; record what that quick review leaves unanswered."
+        ],
+        "complements": [
+          "Map who may be affected and who has information about the decision.",
+          "Compare costs and benefits, or how effects differ across groups, when the evidence and question support those calculations.",
+          "Write a short policy brief that states the evidence, judgement and uncertainty separately."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-oecd-ria-2020",
+        "src:d078-nsib-rulemaking-handbook-2023"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-knowledge-regulatory-policy-cycle",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Know how rulemaking, consultation, implementation, monitoring and later review relate so an RIA is scoped to the actual decision and institutional cycle.",
+        "plain_language_meaning": "Know how rulemaking, consultation, implementation, monitoring and later review relate so an RIA is scoped to the actual decision and institutional cycle.",
+        "why_it_matters": "A process map identifying the decision point, responsible institution, affected parties, implementation/enforcement setting and possible review stage.",
+        "field_context": "Know how rulemaking, consultation, implementation, monitoring and later review relate so an RIA is scoped to the actual decision and institutional cycle.",
+        "contextual_use": null,
+        "learner_output": "A process map identifying the decision point, responsible institution, affected parties, implementation/enforcement setting and possible review stage.",
+        "limitations": [
+          "No single cycle describes every jurisdiction or regulator",
+          "A process map does not establish legality or predict compliance"
+        ],
+        "prerequisites": [
+          "A bounded policy question",
+          "Basic institutional and source literacy"
+        ],
+        "valid_alternatives": [
+          "Jurisdiction-specific administrative or legal process mapping where formal authority is central"
+        ],
+        "complements": [
+          "Political institutions/public authority (baseline)",
+          "RIA method",
+          "Policy-process document analysis"
+        ]
+      },
+      "fields_after": {
+        "meaning": "The regulatory policy cycle is the set of steps around a rule: identifying a problem, preparing or changing a rule, asking for views, putting it into practice, checking how it works and reviewing it later. The exact steps and responsible bodies depend on the jurisdiction and regulator.",
+        "plain_language_meaning": "The regulatory policy cycle is the set of steps around a rule: identifying a problem, preparing or changing a rule, asking for views, putting it into practice, checking how it works and reviewing it later. The exact steps and responsible bodies depend on the jurisdiction and regulator.",
+        "why_it_matters": "Knowing where a decision sits helps an analyst find the right evidence and see whether advice can still affect the rule or should instead examine its implementation.",
+        "field_context": "In regulatory assessment, this knowledge connects an options review to the authority, decision point, implementation setting and later review. Use the actual process for the rule being studied rather than assuming every regulator follows one template.",
+        "contextual_use": "For a specific rule, identify who has authority, whether the rule is proposed or already in force, when affected people can comment, who puts it into practice, and what records can show how it works. Check the current process for that regulator and place.",
+        "learner_output": "A simple process map naming the rule, decision point, responsible body, opportunity to comment, implementing organization, records to check and possible review stage.",
+        "limitations": [
+          "There is no single cycle that describes every regulator or jurisdiction.",
+          "A process map does not prove that a rule is lawful, followed or effective."
+        ],
+        "prerequisites": [
+          "A focused question about a rule or regulatory decision.",
+          "The ability to identify an institution and check whether a source is current and authoritative."
+        ],
+        "valid_alternatives": [
+          "Map the specific administrative or legal steps when formal authority or required procedure is the main question; use current official sources for that jurisdiction."
+        ],
+        "complements": [
+          "Identify the public body and rules relevant to the decision.",
+          "Use the RIA method to compare options where that assessment fits the task.",
+          "Review policy documents to see what process and responsibilities they describe."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-oecd-ria-2020",
+        "src:d078-nsib-rulemaking-handbook-2023"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-community-scorecard",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Bring community evidence and service-provider evidence into a structured local dialogue about a service or public project. The Nigerian legislative manual specifically describes community-level performance assessment, input tracking, provider self-evaluation and an interface meeting.",
+        "plain_language_meaning": "Bring community evidence and service-provider evidence into a structured local dialogue about a service or public project. The Nigerian legislative manual specifically describes community-level performance assessment, input tracking, provider self-evaluation and an interface meeting.",
+        "why_it_matters": "A scorecard and input-tracking/action matrix with the service or project scope, community-defined criteria, recorded observations, provider response, jointly agreed actions and follow-up.",
+        "field_context": "Bring community evidence and service-provider evidence into a structured local dialogue about a service or public project. The Nigerian legislative manual specifically describes community-level performance assessment, input tracking, provider self-evaluation and an interface meeting.",
+        "contextual_use": null,
+        "learner_output": "A scorecard and input-tracking/action matrix with the service or project scope, community-defined criteria, recorded observations, provider response, jointly agreed actions and follow-up.",
+        "limitations": [
+          "The manual describes method stages, not validated causal impact",
+          "Local participation can be unequal",
+          "A score is not statutory audit evidence or proof of wrongdoing",
+          "Transfer to another service requires adaptation"
+        ],
+        "prerequisites": [
+          "Defined local unit and service/project",
+          "Scoping and participation plan",
+          "Facilitator and basic community/facility evidence",
+          "Provider engagement and follow-up route"
+        ],
+        "valid_alternatives": [
+          "Citizen report card",
+          "Social audit",
+          "Legislative site visit or administrative monitoring",
+          "Public hearing when the task is formal oversight"
+        ],
+        "complements": [
+          "Baseline programme evaluation",
+          "Budget/expenditure record review",
+          "Citizen participation design",
+          "Public project monitoring"
+        ]
+      },
+      "fields_after": {
+        "meaning": "A community scorecard is a structured local discussion in which service users and providers compare how a specific public service is working against criteria the community helps set. They record evidence, discuss gaps and agree on actions and follow-up. It is a way to seek a clear response from service providers, not a formal financial or legal audit.",
+        "plain_language_meaning": "A community scorecard is a structured local discussion in which service users and providers compare how a specific public service is working against criteria the community helps set. They record evidence, discuss gaps and agree on actions and follow-up. It is a way to seek a clear response from service providers, not a formal financial or legal audit.",
+        "why_it_matters": "It gives community members and service providers a shared record of what is working, what evidence is missing and which local improvements need follow-up.",
+        "field_context": "In public-service oversight, the method is locally scoped: community members discuss a service, providers review their own performance, and both sides meet to agree on possible actions. The Nigerian legislative manual gives school-service examples such as textbooks, class size and furniture.",
+        "contextual_use": "For a local school-service question, compare community observations about items such as textbooks or classroom furniture with relevant project or service records. Record how service users and providers explain the gap, agree on follow-up and note what remains unverified.",
+        "learner_output": "A community scorecard listing the service, community-chosen measures and evidence, plus an action log naming the provider response, agreed next step and follow-up date.",
+        "limitations": [
+          "A scorecard records a local discussion and assessment; it does not by itself show that the service caused an outcome to change.",
+          "A difference between a record and a community account raises a question to check; it does not prove wrongdoing.",
+          "Participation may be unequal, and a result from one service or location may not fit another without adaptation.",
+          "A scorecard is not a formal audit or proof of financial misconduct."
+        ],
+        "prerequisites": [
+          "A clearly defined community, service or project to examine.",
+          "A plan for safe, inclusive participation and for which evidence will be discussed.",
+          "A person able to guide the discussion and a way for service providers to respond.",
+          "An agreed route for recording actions and checking them later."
+        ],
+        "valid_alternatives": [
+          "A citizen report card gathers service users' ratings or experiences; a community scorecard adds a structured discussion with providers and action planning.",
+          "A social audit examines public work or spending with community evidence; it is related but is not the same as a scorecard dialogue.",
+          "A legislative site visit lets an elected body inspect a service or project as part of formal oversight.",
+          "A public hearing gathers views in a formal session; use it when the task requires that process, not as a substitute for local follow-up."
+        ],
+        "complements": [
+          "Programme evaluation—examine how a service is designed, delivered and what changes are observed.",
+          "Review budget and expenditure records when they are relevant and available.",
+          "Use a participation plan to decide who can contribute and how their input will be handled.",
+          "Compare community accounts with service records or direct observation where safe and appropriate."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-nilds-oversight-manual-2022"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-participation-design",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Plan a meaningful route for citizens to contribute lived experience and evidence to an open public decision. This is narrower than the baseline stakeholder map: it specifies the participation process and the authority's response obligations.",
+        "plain_language_meaning": "Plan a meaningful route for citizens to contribute lived experience and evidence to an open public decision. This is narrower than the baseline stakeholder map: it specifies the participation process and the authority's response obligations.",
+        "why_it_matters": "A process plan with decision scope, method, participant inclusion/recruitment, accessible information, facilitation, resources, analysis, feedback-to-participants and follow-up/evaluation.",
+        "field_context": "Plan a meaningful route for citizens to contribute lived experience and evidence to an open public decision. This is narrower than the baseline stakeholder map: it specifies the participation process and the authority's response obligations.",
+        "contextual_use": null,
+        "learner_output": "A process plan with decision scope, method, participant inclusion/recruitment, accessible information, facilitation, resources, analysis, feedback-to-participants and follow-up/evaluation.",
+        "limitations": [
+          "Participation is not automatically representative or binding",
+          "Token participation can undermine trust",
+          "OECD examples need local adaptation",
+          "Input cannot guarantee adoption"
+        ],
+        "prerequisites": [
+          "A decision still open to influence",
+          "Clear purpose and scope",
+          "Participant and access analysis",
+          "Time, budget, staff and authority commitment to respond"
+        ],
+        "valid_alternatives": [
+          "Information-only approach if no participation input is sought",
+          "Targeted consultation or public hearing for limited input",
+          "Representative deliberation for suitable complex value-laden questions"
+        ],
+        "complements": [
+          "Baseline stakeholder mapping",
+          "Consultation, civic monitoring, citizen science or deliberative methods",
+          "Policy brief communication"
+        ]
+      },
+      "fields_after": {
+        "meaning": "Citizen participation is a planned way for the public or affected groups to contribute views or evidence to a public decision. Designing the process means deciding what is still open, who can take part, how they can contribute, and how decision-makers will consider and respond to the input.",
+        "plain_language_meaning": "Citizen participation is a planned way for the public or affected groups to contribute views or evidence to a public decision. Designing the process means deciding what is still open, who can take part, how they can contribute, and how decision-makers will consider and respond to the input.",
+        "why_it_matters": "A clear plan helps match the way people are invited to the decision being made, make participation accessible and explain what the authority can do with the input.",
+        "field_context": "In Politics, Governance and Public Policy, this method supports a decision-linked process. It is useful only when the responsible body has a genuine opportunity to consider public input and can explain what follows.",
+        "contextual_use": "Before asking for views on a policy or service, confirm that the decision is still open, define what input could affect, identify groups who may face barriers, choose a suitable format, and state how the authority will respond. Do not promise that every suggestion will be adopted.",
+        "learner_output": "A participation plan naming the decision and purpose, who can contribute, format and access supports, staff and time needed, how input will be summarized, and how participants will receive a response.",
+        "limitations": [
+          "A participation process is not automatically representative of everyone affected or binding on the decision-maker.",
+          "Asking for input without a real decision link or response plan can create expectations the authority cannot meet.",
+          "OECD examples need to be adapted to the responsible institution and local setting.",
+          "Public input cannot guarantee a particular policy choice."
+        ],
+        "prerequisites": [
+          "A decision that is still open to influence.",
+          "A clear purpose and scope for the public input.",
+          "An understanding of who may take part and what access support they need.",
+          "Time, resources and a named authority willing to consider and respond to the input."
+        ],
+        "valid_alternatives": [
+          "An information-only approach explains a decision but does not collect public input.",
+          "A targeted consultation invites specified groups to comment; a public hearing is a formal session for receiving public views.",
+          "A deliberative process gives a selected group time to examine evidence and discuss a complex question; it needs more preparation than a simple comment period."
+        ],
+        "complements": [
+          "Map the people and organizations affected before choosing whom to invite.",
+          "Use consultation, community monitoring or citizen science when the method fits the purpose and evidence needs.",
+          "Report the findings in a brief that distinguishes public input from measured evidence and recommendations."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-oecd-citizen-participation-2022"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-ria",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "A structured ex-ante or review-stage method for clarifying a regulatory problem, objectives, alternatives and likely effects. In Area 3 it supports scrutiny of a proposed rule or existing regulatory instrument before policy advice is offered.",
+        "plain_language_meaning": "A structured ex-ante or review-stage method for clarifying a regulatory problem, objectives, alternatives and likely effects. In Area 3 it supports scrutiny of a proposed rule or existing regulatory instrument before policy advice is offered.",
+        "why_it_matters": "Produce an options matrix/RIA document that compares the status quo, regulatory options and feasible non-regulatory alternatives; records evidence and consultation; and states cost, benefit, distributional, implementation and uncertainty limits.",
+        "field_context": "A structured ex-ante or review-stage method for clarifying a regulatory problem, objectives, alternatives and likely effects. In Area 3 it supports scrutiny of a proposed rule or existing regulatory instrument before policy advice is offered.",
+        "contextual_use": null,
+        "learner_output": "Produce an options matrix/RIA document that compares the status quo, regulatory options and feasible non-regulatory alternatives; records evidence and consultation; and states cost, benefit, distributional, implementation and uncertainty limits.",
+        "limitations": [
+          "Does not decide values or adoption",
+          "Cannot remove uncertainty or quantify every effect",
+          "OECD method is not Nigerian law",
+          "Nigerian launch evidence does not prove universal local coverage"
+        ],
+        "prerequisites": [
+          "A defined rulemaking or regulatory decision",
+          "Basic policy/evidence literacy",
+          "Relevant legal and institutional context",
+          "Data and analytical resources proportionate to decision scale"
+        ],
+        "valid_alternatives": [
+          "Proportionate options screening",
+          "Non-regulatory option or no-change baseline",
+          "Ex-post evaluation for an existing regulation"
+        ],
+        "complements": [
+          "D078-A03-method-policy-evidence-review (baseline)",
+          "D078-A03-skill-stakeholder-mapping (baseline)",
+          "Consultation, economic/social impact analysis, monitoring and ex-post review"
+        ]
+      },
+      "fields_after": {
+        "meaning": "Regulatory impact assessment (RIA) is a structured review of a proposed or existing rule. It clarifies the problem and goal, compares the rule with realistic alternatives, and examines likely effects, costs and benefits using evidence. It supports decision-makers; it does not decide whether a rule should be adopted.",
+        "plain_language_meaning": "Regulatory impact assessment (RIA) is a structured review of a proposed or existing rule. It clarifies the problem and goal, compares the rule with realistic alternatives, and examines likely effects, costs and benefits using evidence. It supports decision-makers; it does not decide whether a rule should be adopted.",
+        "why_it_matters": "Comparing likely effects before a decision can show whether a rule addresses the stated problem, what other choices are possible, who may be affected and what the evidence cannot yet establish.",
+        "field_context": "In Politics, Governance and Public Policy, RIA is a method for examining rulemaking or reviewing an existing rule. OECD material describes general practice; the Nigerian Safety Investigation Bureau handbook is a specific agency example, not a process for every regulator.",
+        "contextual_use": "For a rulemaking question, compare the current arrangement, the proposed rule and feasible non-rule options. State the problem and objective, gather evidence about likely effects and costs, identify groups who may be affected, and explain uncertainty and how implementation could be checked.",
+        "learner_output": "An options table and short assessment explaining the problem, goal, choices compared, evidence about likely benefits and costs, affected groups, implementation concerns and remaining uncertainty.",
+        "limitations": [
+          "RIA informs a decision; it does not settle value choices or give the analyst authority to make the rule.",
+          "The assessment cannot remove uncertainty or measure every possible effect.",
+          "OECD guidance is not Nigerian law; check current rules for the responsible authority.",
+          "A Nigerian agency example does not prove that the same procedure applies across the country."
+        ],
+        "prerequisites": [
+          "A defined rule or regulatory decision to examine.",
+          "The ability to compare evidence and identify what remains unknown.",
+          "Knowledge of the relevant authority and its current process.",
+          "Enough data and analytical support for the size and importance of the decision."
+        ],
+        "valid_alternatives": [
+          "A proportionate first screen compares the main choices briefly when the issue is limited; state what that screen does not assess.",
+          "Keeping the current arrangement and a non-rule response are options to compare within an RIA, not separate methods that replace it.",
+          "For an existing rule, a review after implementation examines what happened; it answers a different question from predicting likely effects before a decision."
+        ],
+        "complements": [
+          "Review policy evidence and explain its strengths and gaps.",
+          "Map affected people and organizations so the comparison does not overlook who may bear costs.",
+          "Consult affected groups, then monitor how the rule works and review it after implementation where the process calls for this."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-oecd-ria-2020",
+        "src:d078-nsib-rulemaking-handbook-2023"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-skill-public-evidence-tracking",
+      "area_id": "D078:politics-governance-public-policy",
+      "fields_before": {
+        "meaning": "Connect a budget/project/service commitment to available records and community observations without treating either source as self-validating.",
+        "plain_language_meaning": "Connect a budget/project/service commitment to available records and community observations without treating either source as self-validating.",
+        "why_it_matters": "A source-linked tracking matrix that records the commitment, source date/location, observed status, evidence gaps, community account, responsible body response and next verification step.",
+        "field_context": "Connect a budget/project/service commitment to available records and community observations without treating either source as self-validating.",
+        "contextual_use": null,
+        "learner_output": "A source-linked tracking matrix that records the commitment, source date/location, observed status, evidence gaps, community account, responsible body response and next verification step.",
+        "limitations": [
+          "A discrepancy flags a question; it does not prove misconduct",
+          "Portal or document data may be incomplete or stale",
+          "No universal national scorecard standard was located"
+        ],
+        "prerequisites": [
+          "Defined commitment or service standard",
+          "Basic document and source-tracing ability",
+          "Safe, consent-aware collection of community accounts"
+        ],
+        "valid_alternatives": [
+          "Administrative dashboard review where field access is unavailable",
+          "Formal audit when statutory financial assurance is required"
+        ],
+        "complements": [
+          "Community scorecard",
+          "Official statistics and budget literacy",
+          "Field observation or service-user feedback"
+        ]
+      },
+      "fields_after": {
+        "meaning": "Track a public commitment—such as a stated project, budget item or service standard—against dated official records and community observations. Record where each piece of information came from and what has not been checked; neither a document nor an account should be treated as proof by itself.",
+        "plain_language_meaning": "Track a public commitment—such as a stated project, budget item or service standard—against dated official records and community observations. Record where each piece of information came from and what has not been checked; neither a document nor an account should be treated as proof by itself.",
+        "why_it_matters": "A source-linked record helps readers see what was promised, what evidence was found, what differs and what should be verified next without turning a gap into an accusation.",
+        "field_context": "In local service oversight, this can connect a public project or service promise with budget, project or service records and what community members report. The Nigerian oversight manual includes input tracking and follow-up as parts of a community scorecard process.",
+        "contextual_use": "For a defined service or project, record the commitment and source date, compare it with available public records and safely gathered community accounts, note differences and missing information, then identify who could verify the next step. A difference is a question to investigate, not proof of misconduct.",
+        "learner_output": "A tracking table linking each commitment to its source and date, recorded status, community evidence, unresolved gap, responsible body response and next verification step.",
+        "limitations": [
+          "A difference between a promise and available evidence does not by itself prove misconduct.",
+          "Public portals and documents may be incomplete, delayed or out of date; record the date checked.",
+          "A community account can identify an issue but may not represent every service user.",
+          "This tracking table is not a formal financial audit or statutory assurance."
+        ],
+        "prerequisites": [
+          "A defined commitment, service or public standard to check.",
+          "The ability to record where a document came from and when it was published.",
+          "A safe and permission-aware plan for gathering community accounts."
+        ],
+        "valid_alternatives": [
+          "Review an official administrative dashboard when field access is not available; state that the dashboard may not show every local experience.",
+          "Use a formal audit when the question requires an independent financial examination under the applicable rules."
+        ],
+        "complements": [
+          "Use a community scorecard when service users and providers can discuss evidence and agree local actions.",
+          "Read official statistics and budget records to understand what was measured or funded.",
+          "Use direct observation or service-user feedback when safe, permitted and relevant."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-nilds-oversight-manual-2022",
+        "src:d078-tool-imonitor-2026-12-03"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-regulatory-impact-assessment->area_enrichment_item:d078-a34-a03-competency-options-impact-analysis",
+      "pair": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment|area_enrichment_item:d078-a34-a03-competency-options-impact-analysis",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "When comparing rule options, state the problem and goal, examine realistic alternatives, and show what evidence suggests about likely effects on different groups. Make assumptions and missing evidence visible; an options table informs the decision but does not make it."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-regulatory-impact-assessment->area_enrichment_item:d078-a34-a03-knowledge-regulatory-policy-cycle",
+      "pair": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment|area_enrichment_item:d078-a34-a03-knowledge-regulatory-policy-cycle",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this context to locate the decision in the specific regulator's process: who has authority, whether the rule is proposed or active, when views can be given, who implements it and what records can be checked later. Procedures differ by authority and jurisdiction."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-regulatory-impact-assessment->area_enrichment_item:d078-a34-a03-method-ria",
+      "pair": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment|area_enrichment_item:d078-a34-a03-method-ria",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a regulatory impact assessment to compare a proposed or existing rule with realistic alternatives, including non-rule options where relevant. State the problem, evidence, likely effects, costs and uncertainties; it supports the responsible authority and does not itself make the rule."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-citizen-participation-process->area_enrichment_item:d078-a34-a03-competency-inclusion-response-accountability",
+      "pair": "area-task:d078-politics-governance-public-policy-citizen-participation-process|area_enrichment_item:d078-a34-a03-competency-inclusion-response-accountability",
+      "old_explanation": "The source contract places this area learning option under Design a decision-linked citizen participation process. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a decision-linked participation process, plan who may be left out, what access support may help, how contributions will be recorded, and who will tell participants how the authority considered them. A response plan supports accountability; it does not promise that public suggestions will be adopted."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-citizen-participation-process->area_enrichment_item:d078-a34-a03-method-participation-design",
+      "pair": "area-task:d078-politics-governance-public-policy-citizen-participation-process|area_enrichment_item:d078-a34-a03-method-participation-design",
+      "old_explanation": "The source contract places this area learning option under Design a decision-linked citizen participation process. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when a public decision is still open and the authority can consider public input. Choose a format that fits the question and affected groups, plan access and response, and explain what input can influence. Participation is not automatically representative or binding."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight->area_enrichment_item:d078-a34-a03-method-community-scorecard",
+      "pair": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight|area_enrichment_item:d078-a34-a03-method-community-scorecard",
+      "old_explanation": "The source contract places this area learning option under Use community evidence and public records in local service oversight. Whether it is useful depends on your question and output.",
+      "new_explanation": "For local service oversight, bring service-user evidence and relevant public records into a structured discussion with providers, then record agreed actions and follow-up. A community scorecard can flag issues to verify; it is not a formal audit or proof of wrongdoing."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight->area_enrichment_item:d078-a34-a03-skill-public-evidence-tracking",
+      "pair": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight|area_enrichment_item:d078-a34-a03-skill-public-evidence-tracking",
+      "old_explanation": "The source contract places this area learning option under Use community evidence and public records in local service oversight. Whether it is useful depends on your question and output.",
+      "new_explanation": "Link a defined public commitment to dated official records and safely gathered community observations. Record gaps and the next verification step; a mismatch prompts follow-up but does not establish misconduct or replace a formal audit."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-competency-inclusion-response-accountability",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-citizen-participation-process",
+      "old_explanation": "The source contract places this area learning option under Design a decision-linked citizen participation process. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a decision-linked participation process, plan who may be left out, what access support may help, how contributions will be recorded, and who will tell participants how the authority considered them. A response plan supports accountability; it does not promise that public suggestions will be adopted."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-competency-options-impact-analysis",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "When comparing rule options, state the problem and goal, examine realistic alternatives, and show what evidence suggests about likely effects on different groups. Make assumptions and missing evidence visible; an options table informs the decision but does not make it."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-knowledge-regulatory-policy-cycle",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this context to locate the decision in the specific regulator's process: who has authority, whether the rule is proposed or active, when views can be given, who implements it and what records can be checked later. Procedures differ by authority and jurisdiction."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-community-scorecard",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+      "old_explanation": "The source contract places this area learning option under Use community evidence and public records in local service oversight. Whether it is useful depends on your question and output.",
+      "new_explanation": "For local service oversight, bring service-user evidence and relevant public records into a structured discussion with providers, then record agreed actions and follow-up. A community scorecard can flag issues to verify; it is not a formal audit or proof of wrongdoing."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-participation-design",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-citizen-participation-process",
+      "old_explanation": "The source contract places this area learning option under Design a decision-linked citizen participation process. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when a public decision is still open and the authority can consider public input. Choose a format that fits the question and affected groups, plan access and response, and explain what input can influence. Participation is not automatically representative or binding."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-method-ria",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-regulatory-impact-assessment",
+      "old_explanation": "The source contract places this area learning option under Assess proposed or existing regulation against feasible alternatives. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a regulatory impact assessment to compare a proposed or existing rule with realistic alternatives, including non-rule options where relevant. State the problem, evidence, likely effects, costs and uncertainties; it supports the responsible authority and does not itself make the rule."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a34-a03-skill-public-evidence-tracking",
+      "task_family_id": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+      "old_explanation": "The source contract places this area learning option under Use community evidence and public records in local service oversight. Whether it is useful depends on your question and output.",
+      "new_explanation": "Link a defined public commitment to dated official records and safely gathered community observations. Record gaps and the next verification step; a mismatch prompts follow-up but does not establish misconduct or replace a formal audit."
+    }
+  ],
+  "protected_graph_hash_before": "08bd7571d5822b53672a43790eed52b0e8c68f5cb416b919fdad98e05e42073b",
+  "protected_graph_hash_after": "08bd7571d5822b53672a43790eed52b0e8c68f5cb416b919fdad98e05e42073b",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection and rendered first-use checks remain open."
+}

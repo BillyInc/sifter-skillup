@@ -1,0 +1,1021 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_MEDIA_LITERATURE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 7,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 7
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_or_africa_specific_source_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "NOUN mass-communication, journalism, film-literature and media-law courseware",
+    "Nigerian Press Council, National Broadcasting Commission, Nigerian Copyright Commission and NHRC sources",
+    "UNESCO, WIPO and NPTEL learning materials",
+    "African and open media/literature textbooks and university video lessons"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:159:literature-essential",
+      "target_name": "literature",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-cnm-intro-literature-book",
+          "locator": "Start with genres and close reading before moving from text to screen."
+        },
+        {
+          "resource_id": "d078-role-media-noun-mac324",
+          "locator": "Use the Nigerian course for literature-film links, Nollywood, criticism and review."
+        },
+        {
+          "resource_id": "d078-role-media-intermedial-studies-book",
+          "locator": "Extend analysis across literature, film, news and digital media."
+        },
+        {
+          "resource_id": "d078-role-media-yale-literature-lecture",
+          "locator": "Advance to literary theory and competing frameworks for interpretation."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:19:communication-studies-essential",
+      "target_name": "communication studies",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-noun-mac111",
+          "locator": "Build core communication concepts and compare print, broadcast, film and online forms."
+        },
+        {
+          "resource_id": "d078-role-media-crashcourse-literacy-1",
+          "locator": "Watch a short beginner lesson on media messages and their effects."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-intro-video",
+          "locator": "Add a sociology-led lecture on media and communication as social phenomena."
+        },
+        {
+          "resource_id": "d078-role-media-african-media-society-book",
+          "locator": "Situate media meanings in African social and cultural settings."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-sociology-course",
+          "locator": "Progress through 42 lessons from media basics to theory, representation and digital change."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-africa-news-video",
+          "locator": "Analyse how news representations construct images of Africa."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:31:media-law-optional",
+      "target_name": "media law",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-news-reporting-book",
+          "locator": "Compare reporting-law and ethics concepts; its legal examples are U.S.-specific."
+        },
+        {
+          "resource_id": "d078-role-media-noun-mac411",
+          "locator": "Use the Nigerian course map for legal themes, then verify rules in current primary sources."
+        },
+        {
+          "resource_id": "d078-role-media-nigerian-press-code",
+          "locator": "Apply the Nigerian press code to accuracy, privacy, sources, attribution and accountability."
+        },
+        {
+          "resource_id": "d078-role-media-mcsn-copyright-act-video",
+          "locator": "Watch a Nigerian rights-sector explanation of copyright for creators and media users."
+        },
+        {
+          "resource_id": "d078-role-media-nbc-code-sixth-edition",
+          "locator": "Check current Nigerian broadcast-content and industry standards."
+        },
+        {
+          "resource_id": "d078-role-media-nbc-code-addendum-2026",
+          "locator": "Read the amendment together with the Sixth Edition, not in isolation."
+        },
+        {
+          "resource_id": "d078-role-media-ncc-copyright-act-2022",
+          "locator": "Read the current Nigerian statute for copyright in media works and broadcasts."
+        },
+        {
+          "resource_id": "d078-role-media-nhrc-expression-advisory-2025",
+          "locator": "Study Nigerian freedom-of-expression guidance for journalists and digital speakers."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:32:media-studies-essential",
+      "target_name": "media studies",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-noun-mac111",
+          "locator": "Start with mass communication, media forms and their social role in a Nigerian course."
+        },
+        {
+          "resource_id": "d078-role-media-african-media-society-book",
+          "locator": "Use African media cases to connect culture, society and representation."
+        },
+        {
+          "resource_id": "d078-role-media-studies-101-book",
+          "locator": "Study semiotics, institutions, audiences, identity and media political economy."
+        },
+        {
+          "resource_id": "d078-role-media-crashcourse-literacy-4",
+          "locator": "Examine how audiences process messages before analysing media effects."
+        },
+        {
+          "resource_id": "d078-role-media-minnesota-media-culture-book",
+          "locator": "Use Chapters 14-15 for ethics and regulation; treat U.S. law examples as comparative."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-sociology-course",
+          "locator": "Advance through sociological media theories, representation, digital media and AI."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-africa-news-video",
+          "locator": "Apply representation analysis to African news coverage."
+        },
+        {
+          "resource_id": "d078-role-media-unesco-disinformation-handbook",
+          "locator": "Develop advanced journalism-literacy and verification analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:49:types-of-media-essential",
+      "target_name": "types of media",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-noun-mac111",
+          "locator": "Compare Nigerian course examples across print, broadcast, film and online media."
+        },
+        {
+          "resource_id": "d078-role-media-crashcourse-literacy-1",
+          "locator": "Get a concise entry to media messages and how forms shape them."
+        },
+        {
+          "resource_id": "d078-role-media-african-media-society-book",
+          "locator": "Compare African media forms with their cultural and social settings."
+        },
+        {
+          "resource_id": "d078-role-media-noun-mac324",
+          "locator": "Use film and cinema as media forms, including Nigerian production and audiences."
+        },
+        {
+          "resource_id": "d078-role-media-studies-101-book",
+          "locator": "Extend to media platforms, institutions, audiences and representation."
+        },
+        {
+          "resource_id": "d078-role-media-crashcourse-literacy-4",
+          "locator": "Analyse how audiences interpret messages across media."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-sociology-course",
+          "locator": "Follow lessons on print media, television and communication technologies."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:7:journalism-optional",
+      "target_name": "journalism",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-noun-mac121",
+          "locator": "Begin with Nigerian news reporting across print, broadcast and online settings."
+        },
+        {
+          "resource_id": "d078-role-media-news-reporting-book",
+          "locator": "Practise sourcing, verification and news writing; contextualise its U.S. law chapter."
+        },
+        {
+          "resource_id": "d078-role-media-noun-mac225",
+          "locator": "Build intermediate interview, news-gathering and publishable-story skills."
+        },
+        {
+          "resource_id": "d078-role-media-nigerian-press-code",
+          "locator": "Apply Nigerian standards for fairness, privacy, sources and copyright."
+        },
+        {
+          "resource_id": "d078-role-media-up-news-literacy-video",
+          "locator": "Watch a university journalism lesson on evaluating news and media."
+        },
+        {
+          "resource_id": "d078-role-media-nptel-africa-news-video",
+          "locator": "Critically examine representation in African news coverage."
+        },
+        {
+          "resource_id": "d078-role-media-unesco-disinformation-handbook",
+          "locator": "Advance to practical verification and disinformation curriculum."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:114:copyright-legislation-optional",
+      "target_name": "copyright legislation",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-media-wipo-copyright-guide",
+          "locator": "Learn global copyright and related-rights concepts before Nigerian statute."
+        },
+        {
+          "resource_id": "d078-role-media-noun-mac411",
+          "locator": "Review a Nigerian media-law course's copyright unit; cross-check its older legal text."
+        },
+        {
+          "resource_id": "d078-role-media-nigerian-press-code",
+          "locator": "Apply Nigerian journalism rules on attribution and copyright compliance."
+        },
+        {
+          "resource_id": "d078-role-media-wipo-copyright-video",
+          "locator": "Use WIPO's mobile-app examples to understand copyright in digital products."
+        },
+        {
+          "resource_id": "d078-role-media-mcsn-copyright-act-video",
+          "locator": "See a Nigerian music-rights organisation explain practical Act issues."
+        },
+        {
+          "resource_id": "d078-role-media-ncc-copyright-act-2022",
+          "locator": "Read the authoritative Nigerian Copyright Act and its exceptions, licences and rights."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-media-noun-mac111",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN MAC 111: Introduction to Mass Communication",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://nou.edu.ng/coursewarecontent/MAC%20111.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/MAC%20111.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-noun-mac111",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Begin with core concepts, media forms and mass communication; the guide uses Nigerian examples and is written for new learners.",
+        "access_terms": "Free public courseware for reading; the link does not grant rights to redistribute the PDF.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware and course description checked; the introductory level, media forms and Nigerian examples are stated in the guide."
+      }
+    },
+    {
+      "id": "d078-role-media-noun-mac121",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN MAC 121: Introduction to News Reporting and Writing",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 12,
+      "url": "https://nou.edu.ng/coursewarecontent/MAC%20121.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/MAC%20121.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-noun-mac121",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Introductory Nigerian courseware on print, broadcast and online journalism, news writing, reporting and professional ethics.",
+        "access_terms": "Free public courseware for reading; treat legal content as a study outline and verify current law separately.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware opened; title, reporting scope and Nigeria-specific context checked. Older legal references are not used as current law."
+      }
+    },
+    {
+      "id": "d078-role-media-noun-mac225",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN MAC 225: News Writing and Reporting",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://nou.edu.ng/coursewarecontent/MAC%20225%20%282%29.pdf#page=4",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/MAC%20225%20%282%29.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-noun-mac225",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Practise news gathering, interviews and publishable print or broadcast stories; the guide includes assignments and legal/ethical cautions.",
+        "access_terms": "Free public courseware for reading; the link does not grant rights to redistribute the PDF.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware opened; the learning objectives, reporting activities and law/ethics unit were checked."
+      }
+    },
+    {
+      "id": "d078-role-media-noun-mac324",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN MAC 324: Film, Cinema and Literature",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 34,
+      "url": "https://www.nou.edu.ng/coursewarecontent/MAC%20324%20FILM%2C%20CINEMA%20AND%20LITERATURE.pdf#page=1",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/MAC%20324%20FILM%2C%20CINEMA%20AND%20LITERATURE.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-noun-mac324",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Connect literature with film as communication: Nigerian film history, Nollywood, production, criticism, review and film-literature comparison.",
+        "access_terms": "Free public courseware for reading; the link does not grant rights to redistribute the PDF.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN course guide opened; its objectives and modules explicitly cover Nigerian film, literature, criticism and review."
+      }
+    },
+    {
+      "id": "d078-role-media-noun-mac411",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN MAC 411: Media Law and Ethics (foundational course guide)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 36,
+      "url": "https://nou.edu.ng/coursewarecontent/MAC%20411%20MEDIA%20LAW%20AND%20ETHICS.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/MAC%20411%20MEDIA%20LAW%20AND%20ETHICS.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-noun-mac411",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Use its Nigerian media-law course structure for concepts such as defamation, sources, contempt, copyright and ethics; cross-check every law against current primary sources.",
+        "access_terms": "Free public courseware for reading; some legal references are older and must not replace current statutes or regulator codes.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN guide and its law/ethics modules checked; identified as a conceptual course guide, not current legal authority."
+      }
+    },
+    {
+      "id": "d078-role-media-nigerian-press-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Code of Ethics for Nigerian Journalists",
+      "provider": "Nigerian Press Council",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://presscouncil.gov.ng/code-of-ethics/",
+      "sourceUrl": "https://presscouncil.gov.ng/code-of-ethics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nigerian-press-code",
+        "source_type": "official Nigerian press-regulator ethics code",
+        "locator": "Apply Nigerian standards for editorial independence, accuracy, privacy, confidentiality, public interest, attribution and copyright.",
+        "access_terms": "Free official webpage; consult the council's current publications for amendments or replacement guidance.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official Nigerian Press Council page opened; code provisions on accuracy, privacy, sources, access to information, plagiarism and copyright checked."
+      }
+    },
+    {
+      "id": "d078-role-media-nbc-code-sixth-edition",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Broadcasting Code: Sixth Edition",
+      "provider": "National Broadcasting Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://www.nbc.gov.ng/assets/uploads/2026/01/NBC-Brochure-CODE.pdf",
+      "sourceUrl": "https://www.nbc.gov.ng/regulations.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nbc-code-sixth-edition",
+        "source_type": "official Nigerian broadcast-regulator code PDF",
+        "locator": "Primary Nigerian broadcast standards for programme content, advertising, political broadcasting, children's programming, local content and technical standards.",
+        "access_terms": "Free regulator-hosted PDF; use with the separately published addendum and re-check the regulator's current-edition label.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The official NBC regulatory library lists this linked Sixth Edition as the current code; the linked PDF binary was not independently rendered in the browser tool."
+      }
+    },
+    {
+      "id": "d078-role-media-nbc-code-addendum-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Broadcasting Code: Sixth Edition Addendum",
+      "provider": "National Broadcasting Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 62,
+      "url": "https://www.nbc.gov.ng/assets/uploads/2026/02/NBC-Brochure-6TH-EDITION-AMENDED-addendum.pdf",
+      "sourceUrl": "https://www.nbc.gov.ng/regulations.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nbc-code-addendum-2026",
+        "source_type": "official Nigerian broadcast-regulator amendment PDF",
+        "locator": "Read alongside the Sixth Edition: the NBC identifies this document as an amendment to the current Nigeria Broadcasting Code.",
+        "access_terms": "Free regulator-hosted PDF; check the NBC library for later amendments before relying on a provision.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The official NBC regulatory library labels the linked Sixth Edition addendum as an amendment; the linked PDF binary was not independently rendered in the browser tool."
+      }
+    },
+    {
+      "id": "d078-role-media-ncc-copyright-act-2022",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Copyright Act, 2022 (Nigeria; Act No. 8 of 2023)",
+      "provider": "Nigerian Copyright Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 64,
+      "url": "https://www.copyright.gov.ng/CopyrightAct/CopyrightAct2023FinalPublication1.pdf#page=7",
+      "sourceUrl": "https://www.copyright.gov.ng/CopyrightAct/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-ncc-copyright-act-2022",
+        "source_type": "official Nigerian Copyright Commission statute PDF",
+        "locator": "Primary statute covering eligible works, literary and audiovisual rights, exceptions, licences, infringement, online content and performers' rights.",
+        "access_terms": "Free official statute PDF; educational reading only, not legal advice or permission to reuse protected works.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "The Commission's Act page links this 68-page gazetted Copyright Act; title, Act number, assent date and relevant sections checked."
+      }
+    },
+    {
+      "id": "d078-role-media-nhrc-expression-advisory-2025",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Freedom of Expression in Nigeria: NHRC Advisory on the Cybercrimes Act Amendment",
+      "provider": "National Human Rights Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 66,
+      "url": "https://www.nigeriarights.gov.ng/files/NHRC%20Advisory%20on%20Right%20to%20Freedom%20of%20Expression%20in%20Nigeria.pdf#page=1",
+      "sourceUrl": "https://www.nigeriarights.gov.ng/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nhrc-expression-advisory-2025",
+        "source_type": "official Nigerian human-rights commission legal advisory PDF",
+        "locator": "Read the 2025 Nigerian rights advisory for freedom-of-expression principles and the 2024 Cybercrimes Act amendment as they affect journalists and digital speakers.",
+        "access_terms": "Free official advisory for education; check later legislation and obtain qualified advice for live legal decisions.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NHRC PDF opened; publication date, audience and analysis of the 2024 Cybercrimes Act amendment and expression rights checked."
+      }
+    },
+    {
+      "id": "d078-role-media-mcsn-copyright-act-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Nigerian Copyright Act 2022: A Guide for Right Owners and Users",
+      "provider": "Musical Copyright Society Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 44,
+      "url": "https://www.youtube.com/watch?v=_Q29YFq1IEg",
+      "sourceUrl": "https://www.youtube.com/watch?v=_Q29YFq1IEg",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-mcsn-copyright-act-video",
+        "source_type": "Nigerian collective-management-organisation educational video",
+        "locator": "A Nigerian rights-management explainer focused on creators, music use and rights-owner practice; pair it with the full Act and do not generalise its music examples to every work.",
+        "access_terms": "Free public YouTube video, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "MCSN channel attribution, video title, publication metadata and description of its Nigerian Act/music-rights focus checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-wipo-copyright-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Understanding Copyright and Related Rights",
+      "provider": "World Intellectual Property Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.wipo.int/edocs/pubdocs/en/wipo_pub_909_2016.pdf#page=4",
+      "sourceUrl": "https://www.wipo.int/publications/en/details.jsp?id=4080",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-wipo-copyright-guide",
+        "source_type": "international intellectual-property learning publication",
+        "locator": "Plain-language global introduction to copyright and related rights; use it to orient before studying Nigeria's current Copyright Act.",
+        "access_terms": "Free WIPO publication to read; it is not country-specific legal guidance and its publication date should be noted.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official WIPO publication record and linked PDF checked; scope is a non-specialist international introduction, not jurisdiction-specific advice."
+      }
+    },
+    {
+      "id": "d078-role-media-wipo-copyright-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WIPO Mobile Apps IP Course: Module 2, Copyright",
+      "provider": "World Intellectual Property Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 42,
+      "url": "https://multimedia.wipo.int/wipo/en/ip/wipo_ip_mobile_app_module_2-720p.mp4",
+      "sourceUrl": "https://www.wipo.int/en/web/mobile-apps/index",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-wipo-copyright-video",
+        "source_type": "official international intellectual-property course video",
+        "locator": "WIPO's copyright module uses mobile-app examples to explain intellectual property; compare its international overview with Nigeria's Copyright Act.",
+        "access_terms": "Free WIPO-hosted video; playback was not independently verified and the module is not Nigeria-specific legal advice.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "WIPO course page lists Module 2 as copyright and provides a video and PDF; direct MP4 link captured, playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-crashcourse-literacy-1",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Media Literacy: Crash Course Media Literacy #1",
+      "provider": "CrashCourse",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 14,
+      "url": "https://www.youtube.com/watch?v=AD7N-1Mj-DU",
+      "sourceUrl": "https://www.youtube.com/watch?v=AD7N-1Mj-DU",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-crashcourse-literacy-1",
+        "source_type": "public educational video lesson",
+        "locator": "Short entry lesson on how media messages work and how to begin distinguishing media messages from their effects.",
+        "access_terms": "Free public YouTube video, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "CrashCourse title and indexed lesson description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-crashcourse-literacy-4",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Media and the Mind: Crash Course Media Literacy #4",
+      "provider": "CrashCourse",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 46,
+      "url": "https://www.youtube.com/watch?v=TAdkzxB4WFo",
+      "sourceUrl": "https://www.youtube.com/watch?v=TAdkzxB4WFo",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-crashcourse-literacy-4",
+        "source_type": "public educational video lesson",
+        "locator": "Build on introductory literacy by examining how people process media messages and how that shapes interpretation.",
+        "access_terms": "Free public YouTube video, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "CrashCourse episode title and indexed description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-nptel-intro-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NPTEL: Introduction to Media and Communication",
+      "provider": "NPTEL, Indian Institute of Technology Guwahati; Prof. Rituparna Patgiri",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 16,
+      "url": "https://www.youtube.com/watch?v=2X-v9aljMvY",
+      "sourceUrl": "https://nptel.ac.in/courses/109103002?tab=lessons",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nptel-intro-video",
+        "source_type": "university sociology lecture video",
+        "locator": "Lecture 1 opens a sociology-led course by framing media and communication as linked social phenomena.",
+        "access_terms": "Free public NPTEL YouTube lecture, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "NPTEL channel, lecture title, instructor, department and course attribution checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-nptel-africa-news-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NPTEL: African Representations in News Media",
+      "provider": "NPTEL, Indian Institute of Technology Guwahati; Prof. Rituparna Patgiri",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 52,
+      "url": "https://www.youtube.com/watch?v=TkwJseyrrtM",
+      "sourceUrl": "https://nptel.ac.in/courses/109103002?tab=lessons",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nptel-africa-news-video",
+        "source_type": "university sociology lecture video",
+        "locator": "Advanced comparative lecture for examining how Africa is represented in news; use it to develop critical framing questions, not as a Nigeria-only case.",
+        "access_terms": "Free public NPTEL YouTube lecture, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "NPTEL course and indexed lecture title/description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-nptel-sociology-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NPTEL Sociology of Media and Communication: 42-lesson course",
+      "provider": "NPTEL, Indian Institute of Technology Guwahati",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://nptel.ac.in/courses/109103002?tab=lessons",
+      "sourceUrl": "https://nptel.ac.in/courses/109103002",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-nptel-sociology-course",
+        "source_type": "official university open online course",
+        "locator": "Progress from media basics and print/television to sociological theory, representation, digital media, social change and AI; lessons are marked Watch only.",
+        "access_terms": "Course lessons are free to watch; a certificate and exam may require paid enrolment. Course examples are not Nigeria-specific.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NPTEL course page checked for 8 weeks, 42 lessons, course scope, lesson sequence and Watch-only access; certificate is separate."
+      }
+    },
+    {
+      "id": "d078-role-media-african-media-society-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Media & Society: A Pocket Textbook",
+      "provider": "Marion Walton and collaborators",
+      "region": "africa",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 32,
+      "url": "https://marionwalton.github.io/media-and-society/",
+      "sourceUrl": "https://marionwalton.github.io/media-and-society/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-african-media-society-book",
+        "source_type": "open African media-studies textbook",
+        "locator": "African media and society text using cultural studies and social semiotics; connect media forms to local contexts rather than importing U.S.-only cases.",
+        "access_terms": "Free online book and PDF under CC BY-SA 4.0; attribution and share-alike apply to reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted book, African focus, online/PDF availability and CC BY-SA 4.0 license checked."
+      }
+    },
+    {
+      "id": "d078-role-media-studies-101-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Media Studies 101",
+      "provider": "Open textbook contributors; hosted by eCampusOntario Open Library",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 38,
+      "url": "https://openlibrary-repo.ecampusontario.ca/jspui/bitstream/123456789/279/1/Media-Studies-101-1487109354.pdf#page=10",
+      "sourceUrl": "https://mediatexthack.wordpress.com/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-studies-101-book",
+        "source_type": "open media-studies textbook PDF",
+        "locator": "Open textbook on media analysis, communication and culture, semiotics, institutions, political economy, audiences and representation.",
+        "access_terms": "Free PDF under CC BY 4.0; attribution is required for reuse. Examples may need Nigerian contextualisation.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Open textbook metadata, contents and CC BY 4.0 license checked; direct eCampusOntario PDF link captured."
+      }
+    },
+    {
+      "id": "d078-role-media-news-reporting-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Media News and Reporting: A Guide for Beginning Journalists",
+      "provider": "Joelle Milholm; Arapahoe Community College Pressbooks",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 28,
+      "url": "https://pressbooks.ccconline.org/medianewsandreporting/",
+      "sourceUrl": "https://pressbooks.ccconline.org/medianewsandreporting/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-news-reporting-book",
+        "source_type": "open journalism textbook",
+        "locator": "Practical reporting text on gathering and verifying information, news writing, ethics and law; use its U.S.-specific legal examples only for comparison.",
+        "access_terms": "Free online book under CC BY-NC-SA 4.0 except where noted; attribution, non-commercial and share-alike conditions apply to reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted book, author, journalism scope, ethics/law chapters and CC BY-NC-SA 4.0 license checked."
+      }
+    },
+    {
+      "id": "d078-role-media-minnesota-media-culture-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Understanding Media and Culture: An Introduction to Mass Communication",
+      "provider": "University of Minnesota Libraries Publishing",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 48,
+      "url": "https://open.lib.umn.edu/mediaandculture/open/download?type=pdf#page=740",
+      "sourceUrl": "https://open.lib.umn.edu/mediaandculture/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-minnesota-media-culture-book",
+        "source_type": "open introductory mass-communication textbook PDF",
+        "locator": "Use Chapters 14-15 for media ethics, regulation, law, censorship and ownership; U.S.-specific legal examples are comparative, not Nigerian guidance.",
+        "access_terms": "Free full-text PDF under CC BY-NC-SA; the 2010 text is not substantially updated, so use its concepts, not its current-law claims.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "University-hosted full text, chapter contents, stated 2010 edition context and CC BY-NC-SA license checked."
+      }
+    },
+    {
+      "id": "d078-role-media-unesco-disinformation-handbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Journalism, Fake News and Disinformation: Handbook for Journalism Education and Training",
+      "provider": "UNESCO; edited by Cherilyn Ireton and Julie Posetti",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 54,
+      "url": "https://unesdoc.unesco.org/in/documentViewer.xhtml?ark=%2Fark%3A%2F48223%2Fpf0000265552%2FPDF%2F265552eng.pdf&file=%2Fin%2Frest%2FannotationSVC%2FDownloadWatermarkedAttachment%2Fattach_upload_b32bbe07-eead-4498-8d19-f4e32251a6d7%3F_%3D265552eng.pdf&id=p%3A%3Ausmarcdef_0000265552&locale=en&multi=true&v=2.1.196",
+      "sourceUrl": "https://www.unesco.org/en/articles/journalism-fake-news-disinformation",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-unesco-disinformation-handbook",
+        "source_type": "international journalism-education handbook PDF",
+        "locator": "Advanced journalism-education handbook on information disorder, verification and disinformation; use modules for fact-checking and digital verification practice.",
+        "access_terms": "Free UNESCO publication; its open-license terms permit reuse with attribution under CC BY-SA 3.0 IGO.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "UNESCO publication record checked for title, 2018 date, journalism-education purpose and verification modules; direct English document link captured."
+      }
+    },
+    {
+      "id": "d078-role-media-cnm-intro-literature-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Literature",
+      "provider": "Central New Mexico Community College OER",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 18,
+      "url": "https://nmoer.pressbooks.pub/introductiontoliterature/",
+      "sourceUrl": "https://nmoer.pressbooks.pub/introductiontoliterature/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-cnm-intro-literature-book",
+        "source_type": "open introductory literature textbook",
+        "locator": "Start with literary genres, close reading and basic analysis before connecting written works with film and other media.",
+        "access_terms": "Free online book under CC BY 4.0; attribution is required for reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted book contents and introductory scope checked; license recorded from its title-page metadata."
+      }
+    },
+    {
+      "id": "d078-role-media-intermedial-studies-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Intermedial Studies: An Introduction to Meaning Across Media",
+      "provider": "Linnaeus University; edited by Lars Elleström",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 56,
+      "url": "https://lnu.diva-portal.org/smash/get/diva2%3A1616190/FULLTEXT01.pdf#page=14",
+      "sourceUrl": "https://lnu.diva-portal.org/smash/record.jsf?pid=diva2%3A1616190",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-intermedial-studies-book",
+        "source_type": "scholarly open textbook PDF",
+        "locator": "Advanced theory for analysing meaning across literature, film, news, digital and other media; apply its concepts to Nigerian texts and screen works.",
+        "access_terms": "Free PDF under CC BY-NC-ND 4.0; attribution required, non-commercial sharing only, and no derivatives without permission.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Linnaeus University repository record, book scope, 2022 publication and CC BY-NC-ND 4.0 license checked."
+      }
+    },
+    {
+      "id": "d078-role-media-yale-literature-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Open Yale ENGL 300: Introduction to Theory of Literature, Lecture 1",
+      "provider": "Yale University; Professor Paul H. Fry",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 58,
+      "url": "https://www.youtube.com/watch?v=4YY4CTSQ8nY",
+      "sourceUrl": "https://oyc.yale.edu/english/engl-300/lecture-1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-yale-literature-lecture",
+        "source_type": "university lecture video",
+        "locator": "Lecture introduces literary theory, asks what literature is and does, and models how critical frameworks shape interpretation.",
+        "access_terms": "Free public YaleCourses video, subject to YouTube availability and terms; recorded in 2009 and playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "YaleCourses title, course attribution, lecturer and indexed description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-media-up-news-literacy-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Media (News) Literacy",
+      "provider": "University of the Philippines Department of Journalism",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 43,
+      "url": "https://www.youtube.com/watch?v=5f2SuPLlc40",
+      "sourceUrl": "https://www.youtube.com/watch?v=5f2SuPLlc40",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-media-up-news-literacy-video",
+        "source_type": "university journalism media-literacy video",
+        "locator": "University journalism-department lesson introduces news/media literacy; pair it with Nigerian press standards and practice on local news examples.",
+        "access_terms": "Free public YouTube video, subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "University of the Philippines Journalism Department attribution and indexed project description checked; playback was not independently verified."
+      }
+    }
+  ]
+}

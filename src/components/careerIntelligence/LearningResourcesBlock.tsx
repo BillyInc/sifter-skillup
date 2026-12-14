@@ -6,14 +6,39 @@ import { careerData } from "../../lib/careerData";
 import { SectionLabel } from "./RedesignPrimitives";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { isStudentResource } from "./resourceLinks";
+import { LearningResourceBadge } from "./LearningResourceBadge";
+import { sortLearningResources } from "./learningResourcePresentation";
+import { CompactResourceRow } from "./CompactResourceRow";
 
 export interface LearningResourcesBlockProps {
   resources?: CareerLearningResource[];
   title?: string;
   style?: ViewStyle;
   /** Compact, individual external-link buttons for orientation references. */
-  presentation?: "standard" | "buttons";
+  presentation?: "standard" | "buttons" | "compact";
   buttonLabel?: string;
+  contextLevel?: "programme" | "domain" | "subgroup" | "role";
+}
+
+const RESOURCE_OWNERS_BY_SURFACE: Record<NonNullable<LearningResourcesBlockProps["contextLevel"]>, string[]> = {
+  programme: ["programme"],
+  domain: ["domain"],
+  subgroup: ["domain", "subgroup"],
+  role: ["domain", "subgroup", "role"],
+};
+
+function isAllowedOnSurface(resource: CareerLearningResource, contextLevel?: LearningResourcesBlockProps["contextLevel"]): boolean {
+  return isStudentResource(resource)
+    && (!contextLevel || RESOURCE_OWNERS_BY_SURFACE[contextLevel].includes(resource.ownershipScope));
+}
+
+function resourceOwnerContext(resource: CareerLearningResource): NonNullable<LearningResourcesBlockProps["contextLevel"]> | undefined {
+  return resource.ownershipScope === "programme"
+    || resource.ownershipScope === "domain"
+    || resource.ownershipScope === "subgroup"
+    || resource.ownershipScope === "role"
+    ? resource.ownershipScope
+    : undefined;
 }
 
 const GROUPS: {
@@ -92,6 +117,7 @@ export function LearningResourcesBlock({
   style,
   presentation = "standard",
   buttonLabel = "Learn more",
+  contextLevel,
 }: LearningResourcesBlockProps) {
   const { colors } = useTheme();
   const [saved, setSaved] = React.useState<Record<string, boolean>>({});
@@ -102,16 +128,16 @@ export function LearningResourcesBlock({
     const unique = new Map<string, CareerLearningResource>();
     for (const resource of resources ?? []) {
       if (!resource.url) continue;
-      if (!isStudentResource(resource)) continue;
-      unique.set(`${resource.resourceType}|${resource.targetName}|${resource.provider}`, resource);
+      if (!isAllowedOnSurface(resource, contextLevel)) continue;
+      const locator = String(resource.sourceProvenance?.locator ?? resource.sourceProvenance?.section ?? "").trim().toLowerCase();
+      unique.set(`${resource.url.trim().toLowerCase()}|${locator}`, resource);
     }
     return GROUPS.map((group) => ({
       ...group,
-      resources: Array.from(unique.values())
-        .filter((resource) => group.types.includes(resource.resourceType))
-        ,
+      resources: sortLearningResources(Array.from(unique.values())
+        .filter((resource) => group.types.includes(resource.resourceType))),
     })).filter((group) => group.resources.length > 0);
-  }, [resources]);
+  }, [contextLevel, resources]);
 
   // Hydrate from the account-owned saved-items collection so the bookmark
   // state survives navigation, refreshes, and the mobile/web handoff. Guests
@@ -158,6 +184,61 @@ export function LearningResourcesBlock({
     );
   }
 
+  const saveResource = async (resource: CareerLearningResource) => {
+    const key = resource.url?.trim();
+    if (!key || saved[key] || saving[key]) return;
+    setSaving((current) => ({ ...current, [key]: true }));
+    try {
+      const result = await careerData.saveItem("resource", key, resourceTitle(resource));
+      if (result.status === "real") {
+        setSaved((current) => ({ ...current, [key]: true }));
+        setSaveNotice("Saved to My World");
+      } else {
+        setSaveNotice(result.meta?.notice ?? "Sign in to save resources to My World.");
+      }
+    } catch {
+      setSaveNotice("Could not save this resource yet. Try again.");
+    } finally {
+      setSaving((current) => ({ ...current, [key]: false }));
+    }
+  };
+
+  if (presentation === "compact") {
+    const compactResources = grouped.flatMap((group) => group.resources);
+    const expanded = Boolean(expandedStages.compact);
+    const visibleResources = expanded ? compactResources : compactResources.slice(0, 4);
+    return (
+      <View style={[styles.compactContainer, style]}>
+        <Text accessibilityRole="header" style={[styles.compactTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{title}</Text>
+        <Text style={[styles.compactIntro, { color: colors.textRole.secondary }]}>Each link is a separate optional resource. Open one if it fits what you want to learn now.</Text>
+        <View style={styles.compactRows}>
+          {visibleResources.map((resource) => (
+            <View key={`${resource.url}|${resource.sourceProvenance?.locator ?? resource.targetName}`} style={styles.compactResource}>
+              <CompactResourceRow
+                resource={resource}
+                contextLevel={resourceOwnerContext(resource)}
+                saved={Boolean(saved[resource.url])}
+                onSave={() => { void saveResource(resource); }}
+              />
+              <View style={styles.compactMeta}>
+                <LearningResourceBadge resource={resource} />
+                <Text style={[styles.meta, { color: colors.textRole.muted }]}>{resource.provider} · {accessLabel(resource)}</Text>
+              </View>
+              {typeof resource.sourceProvenance?.locator === "string" ? (
+                <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {resource.sourceProvenance.locator}</Text>
+              ) : null}
+              {resource.description ? (
+                <Text style={[styles.description, { color: colors.textRole.secondary }]} numberOfLines={3}>Why this resource is here: {resource.description}</Text>
+              ) : null}
+            </View>
+          ))}
+        </View>
+        {compactResources.length > 4 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpandedStages((current) => ({ ...current, compact: !expanded }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{expanded ? "Show fewer resources" : `See all ${compactResources.length} resources`}</Text></Pressable> : null}
+        {saveNotice ? <Text accessibilityLiveRegion="polite" style={[styles.saveNotice, { color: colors.textRole.muted }]}>{saveNotice}</Text> : null}
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, style]}>
       <SectionLabel>{title}</SectionLabel>
@@ -190,9 +271,13 @@ export function LearningResourcesBlock({
                 <Text style={[styles.name, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>
                   {resourceTitle(resource)}
                 </Text>
+                <LearningResourceBadge resource={resource} />
                 <Text style={[styles.meta, { color: colors.textRole.muted }]}>
                   {resourceKind(resource)} · {resource.provider} · {accessLabel(resource)}
                 </Text>
+                {typeof resource.sourceProvenance?.locator === "string" ? (
+                  <Text style={[styles.description, { color: colors.textRole.secondary }]}>Where to start: {resource.sourceProvenance.locator}</Text>
+                ) : null}
                 {resource.description ? (
                   <Text style={[styles.description, { color: colors.textRole.secondary }]} numberOfLines={3}>
                     Why this resource is here: {resource.description}
@@ -203,24 +288,9 @@ export function LearningResourcesBlock({
                 <ExternalLinkGuard url={resource.url} label={openLabel(resource)} description={resource.description || `This opens the resource recorded for ${resourceTitle(resource)}.`} textStyle={[styles.open, { color: colors.accentRole.action }]} />
                 <Pressable
                   accessibilityRole="button"
-                  onPress={async (event) => {
+                  onPress={(event) => {
                     event.stopPropagation();
-                    const key = resource.url;
-                    if (saved[key] || saving[key]) return;
-                    setSaving((current) => ({ ...current, [key]: true }));
-                    try {
-                      const result = await careerData.saveItem("resource", key, resourceTitle(resource));
-                      if (result.status === "real") {
-                        setSaved((current) => ({ ...current, [key]: true }));
-                        setSaveNotice("Saved to My World");
-                      } else {
-                        setSaveNotice(result.meta?.notice ?? "Sign in to save resources to My World.");
-                      }
-                    } catch {
-                      setSaveNotice("Could not save this resource yet. Try again.");
-                    } finally {
-                      setSaving((current) => ({ ...current, [key]: false }));
-                    }
+                    void saveResource(resource);
                   }}
                   accessibilityLabel={saved[resource.url] ? "Resource saved" : "Save resource"}
                   accessibilityState={{ disabled: Boolean(saved[resource.url] || saving[resource.url]) }}
@@ -244,6 +314,12 @@ export default LearningResourcesBlock;
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.md },
+  compactContainer: { gap: Spacing.sm, paddingTop: Spacing.xs },
+  compactTitle: { fontSize: 16, lineHeight: 22 },
+  compactIntro: { fontSize: 14, lineHeight: 20 },
+  compactRows: { gap: Spacing.sm },
+  compactResource: { gap: 4 },
+  compactMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: Spacing.xs, paddingLeft: Spacing.xs },
   buttonList: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   resourceButton: { minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   resourceButtonText: { fontSize: FontSize.sm, fontWeight: "800", textDecorationLine: "none" },

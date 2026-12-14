@@ -1,0 +1,532 @@
+{
+  "schema_version": "2026-12-04.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-21",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "case-study-and-comparative-case-design",
+      "node_id": "domain-item:case-study-and-comparative-case-design",
+      "item_name": "Case-study and comparative-case design",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-case-study-bennett-playlist", "d078-b21-nigeria-archives"]
+    },
+    {
+      "item_key": "d078-document-analysis",
+      "node_id": "domain-item:d078-document-analysis",
+      "item_name": "Document and content analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-document-analysis-bowen-pdf", "d078-b21-content-analysis-corrigall-video", "d078-b21-nigeria-archives"]
+    },
+    {
+      "item_key": "d078-interviews",
+      "node_id": "domain-item:d078-interviews",
+      "item_name": "Interviews",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-interview-probing-video", "d078-b21-interview-probing-tactics-video"]
+    },
+    {
+      "item_key": "d078-mixed-methods",
+      "node_id": "domain-item:d078-mixed-methods",
+      "item_name": "Mixed methods (combining numerical and qualitative evidence when justified)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-mixed-methods-uva-mixing", "d078-b21-mixed-methods-uva-design", "d078-b21-mixed-methods-nih-best-practices"]
+    },
+    {
+      "item_key": "d078-observation-ethnography",
+      "node_id": "domain-item:d078-observation-ethnography",
+      "item_name": "Observation and ethnographic approaches",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-observation-ethnography-uva-intro", "d078-b21-observation-participant-uva", "d078-b21-observation-field-notes", "d078-b21-observation-interpretation"]
+    },
+    {
+      "item_key": "d078-qualitative-approach",
+      "node_id": "domain-item:d078-qualitative-approach",
+      "item_name": "Qualitative methods (working with words, observations and meaning)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b21-qual-writing-uva", "d078-b21-qual-ethics-uva", "d078-b21-qual-research-ethics-noun"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b21-case-study-bennett-playlist",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Case Study Research Methods — Andrew Bennett course playlist",
+      "provider": "Center for Qualitative and Multi-Method Inquiry, Syracuse University; Andrew Bennett, Georgetown University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.youtube.com/playlist?list=PLHSdeF_XXoRanMCWKX_kOajjpdoIloAyy",
+      "sourceUrl": "https://www.maxwell.syr.edu/research/center-for-qualitative-and-multi-method-inquiry/institute-for-qualitative-multi-method-research/resources-and-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "syracuse-bennett-case-study-methods-playlist",
+        "source_type": "university methods-course video playlist",
+        "locator": "Nineteen-part playlist; case-study design, process tracing, multimethod research, interviews and archival research.",
+        "access_terms": "Free to view on YouTube; playlist metadata is confirmed on the Syracuse University course page. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "syracuse_university_course_scope_and_playlist_link_checked; youtube_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-document-analysis-bowen-pdf",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Document Analysis as a Qualitative Research Method — Bowen (2009)",
+      "provider": "Qualitative Research Journal; copy hosted by Universidade Federal de Santa Maria",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://www.ufsm.br/app/uploads/sites/479/2023/06/Bowen-2009.pdf",
+      "sourceUrl": "https://doi.org/10.3316/QRJ0902027",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bowen-document-analysis-qualitative-research-method-2009",
+        "source_type": "peer-reviewed methods article",
+        "locator": "Full article, pp. 27–40; definitions, document selection, procedure, strengths, limits and worked study example.",
+        "access_terms": "Full-text PDF is publicly accessible from a university host; publisher reuse rights are not implied.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "article_title_author_journal_and_fulltext_content_checked"
+      }
+    },
+    {
+      "id": "d078-b21-content-analysis-corrigall-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Practical Introduction to Content Analysis — Catherine Corrigall-Brown",
+      "provider": "Western University Statistics and Data Series; Catherine Corrigall-Brown, University of British Columbia",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=HUKPf00Z1Ms",
+      "sourceUrl": "https://www.ph-freiburg.de/phhr/methodenportal/informationsportal-forschungsmethoden/themenbereich-26-qualitative-inhaltsanalyse.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "corrigall-brown-practical-introduction-content-analysis-video",
+        "source_type": "university research-methods lecture recording",
+        "locator": "Recorded lecture; content-analysis aims, procedures, analytical scenarios and applied study examples.",
+        "access_terms": "Free to view on YouTube; the university methods portal identifies the video and its subject. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "university_methods_portal_video_title_speaker_scope_and_direct_url_checked; youtube_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-nigeria-archives",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Archives of Nigeria — archive search and publications",
+      "provider": "National Archives of Nigeria; Federal Ministry of Information and National Orientation",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://nationalarchives.gov.ng/",
+      "sourceUrl": "https://fmino.gov.ng/departments/national-archives/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "national-archives-of-nigeria-digital-archives",
+        "source_type": "national archival search portal",
+        "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics.",
+        "access_terms": "Public landing page; account login is requested for digitised records. Availability, download terms and any fees were not established.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "portal_and_federal_ministry_affiliation_checked; digitised_record_login_requirement_checked"
+      }
+    },
+    {
+      "id": "d078-b21-interview-probing-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Probing and prompting — UvA Qualitative Methods 4.5",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=8h4ky2im3xU",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-4-5-probing-prompting",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 4, lesson 4.5; directive and suggestive probes and prompting techniques.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel, date and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_date_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-interview-probing-tactics-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Probing tactics — UvA Qualitative Methods 4.6",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=976zp84bQcw",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-4-6-probing-tactics",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 4, lesson 4.6; accommodating, encouraging and challenging probing tactics.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel, date and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_date_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-mixed-methods-uva-mixing",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Mixing Methods — UvA Qualitative Methods 6.2",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=9-SNYJ2cEkw",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-6-2-mixing-methods",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 6, lesson 6.2; four positions on mixing methods.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-mixed-methods-uva-design",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to do mixed methods — UvA Qualitative Methods 6.3",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=FXzlUv23pAg",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-6-3-how-to-do-mixed-methods",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-mixed-methods-nih-best-practices",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Best Practices for Mixed Methods Research in the Health Sciences",
+      "provider": "Office of Behavioral and Social Sciences Research, U.S. National Institutes of Health",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://obssr.od.nih.gov/research-resources/mixed-methods-research",
+      "sourceUrl": "https://obssr.od.nih.gov/research-resources/mixed-methods-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nih-obssr-best-practices-mixed-methods-health-sciences",
+        "source_type": "government research-methods report and section downloads",
+        "locator": "Nature and Design of Mixed Methods Research; download the section PDF from the page contents.",
+        "access_terms": "Free to read and download. Developed for health-sciences research applications; use its design material without treating NIH application guidance as a universal requirement.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_nih_obssr_page_authorship_sections_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b21-observation-ethnography-uva-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ethnography and observation — UvA Qualitative Methods 2.1",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=Tn_L0lhCOfY",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-2-1-ethnography-observation",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 2, lesson 2.1; ethnography and observation, origins and characteristics.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-observation-participant-uva",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Participant Observation — UvA Qualitative Methods 2.2",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=fDNYzPDlfRA",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-2-2-participant-observation",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 2, lesson 2.2; definition and role of participant observation.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-observation-field-notes",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Field Notes — UvA Qualitative Methods 2.7",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=qqYMThH-qi0",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-2-7-field-notes",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 2, lesson 2.7; what to record, why to record it, structured and unstructured observation notes.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel, date and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_date_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-observation-interpretation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Observation and Interpretation — UvA Qualitative Methods 2.9",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=rWGyTOR0KVQ",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-2-9-observation-interpretation",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 2, lesson 2.9; observation versus interpretation and thick description.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-qual-writing-uva",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Qualitative Writing — UvA Qualitative Methods 6.1",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=GoWMzLJ2tzU",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-6-1-qualitative-writing",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 6, lesson 6.1; representation, realist/confessional/impressionist writing and reflexivity.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-qual-ethics-uva",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Five Focal Points in Ethics — UvA Qualitative Methods 6.4",
+      "provider": "Research Methods and Statistics, Faculty of Social and Behavioural Sciences, University of Amsterdam",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=DZhD6uIbby8",
+      "sourceUrl": "https://www.youtube.com/@researchmethodsandstatisti2134",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uva-qualitative-methods-6-4-five-focal-points-ethics",
+        "source_type": "university qualitative-methods video lesson",
+        "locator": "Module 6, lesson 6.4; consent, privacy, harm, exploitation, future research and ethical standpoints.",
+        "access_terms": "Free to view on YouTube; indexed page title, channel and description checked. Direct player playback, runtime and captions were not verified by the available web fetch.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "youtube_result_title_channel_and_description_checked; player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b21-qual-research-ethics-noun",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Policy on Research Ethics — National Open University of Nigeria",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://dqa.nou.edu.ng/wp-content/uploads/2025/01/Edited_Policy-on-Research-Ethics.pdf",
+      "sourceUrl": "https://dqa.nou.edu.ng/wp-content/uploads/2025/01/Edited_Policy-on-Research-Ethics.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-policy-on-research-ethics-2024",
+        "source_type": "Nigerian university research-ethics policy",
+        "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations.",
+        "access_terms": "Free PDF. This is NOUN institutional policy and an example of Nigerian requirements; it is not a universal national rule for every institution.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_noun_host_policy_title_approval_date_and_humanities_research_scope_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:case-study-and-comparative-case-design",
+      "resources": [
+        {"resource_id": "d078-b21-case-study-bennett-playlist", "locator": "Nineteen-part case-study methods course playlist; includes case selection, research design, process tracing, interviews and archival research."},
+        {"resource_id": "d078-b21-nigeria-archives", "locator": "Explore Archives and Search Digitised Archives as a Nigeria-specific archival source portal; account login is requested for digitised-record access."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-document-analysis",
+      "resources": [
+        {"resource_id": "d078-b21-document-analysis-bowen-pdf", "locator": "Full article, pp. 27–40; document sources, analysis procedure, evidence evaluation, strengths and limitations."},
+        {"resource_id": "d078-b21-content-analysis-corrigall-video", "locator": "Full recorded lecture; content-analysis aims, procedures, analytical scenarios and applied examples."},
+        {"resource_id": "d078-b21-nigeria-archives", "locator": "Explore Archives, Search Digitised Archives and Discover Publications; digitised-record access requests account login."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-interviews",
+      "resources": [
+        {"resource_id": "d078-b21-interview-probing-video", "locator": "Module 4, lesson 4.5; direct and suggestive probing and prompting techniques."},
+        {"resource_id": "d078-b21-interview-probing-tactics-video", "locator": "Module 4, lesson 4.6; accommodating, encouraging and challenging probing tactics."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-mixed-methods",
+      "resources": [
+        {"resource_id": "d078-b21-mixed-methods-uva-mixing", "locator": "Module 6, lesson 6.2; viewpoints on when and why methods are mixed."},
+        {"resource_id": "d078-b21-mixed-methods-uva-design", "locator": "Module 6, lesson 6.3; design typologies by function, sequence, priority and research-cycle position."},
+        {"resource_id": "d078-b21-mixed-methods-nih-best-practices", "locator": "Nature and Design section; integration of qualitative and quantitative methods. NIH application guidance is health-sciences oriented."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-observation-ethnography",
+      "resources": [
+        {"resource_id": "d078-b21-observation-ethnography-uva-intro", "locator": "Module 2, lesson 2.1; ethnography, observation and origins/characteristics."},
+        {"resource_id": "d078-b21-observation-participant-uva", "locator": "Module 2, lesson 2.2; participant observation."},
+        {"resource_id": "d078-b21-observation-field-notes", "locator": "Module 2, lesson 2.7; recording field notes and structured/unstructured observation."},
+        {"resource_id": "d078-b21-observation-interpretation", "locator": "Module 2, lesson 2.9; observation, interpretation and thick description."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-qualitative-approach",
+      "resources": [
+        {"resource_id": "d078-b21-qual-writing-uva", "locator": "Module 6, lesson 6.1; writing, representation and reflexivity."},
+        {"resource_id": "d078-b21-qual-ethics-uva", "locator": "Module 6, lesson 6.4; consent, privacy, potential harm and research ethics decisions."},
+        {"resource_id": "d078-b21-qual-research-ethics-noun", "locator": "Section 8.1; NOUN's human-participant ethics-review policy for humanities research methods."}
+      ]
+    }
+  ]
+}

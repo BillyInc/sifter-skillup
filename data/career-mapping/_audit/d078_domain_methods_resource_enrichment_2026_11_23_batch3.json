@@ -1,0 +1,1065 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-23",
+  "status": "locally_prepared_not_live",
+  "context_level": "domain",
+  "context_key": "D078",
+  "scope_note": "Six canonical D078 domain learning items with ordered resource links and exact locators.",
+  "batch_closure_rule": "Review the six fixed item bundles for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context where relevant. A missing core resource remains open; optional-format no-hits are recorded after bounded search. This batch does not close the full domain or later area and role stages.",
+  "targets": [
+    {
+      "item_key": "experiments-quasi-experiments-and-causal-inference",
+      "node_id": "domain-item:experiments-quasi-experiments-and-causal-inference",
+      "item_name": "Experiments, quasi-experiments and causal inference",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method3-causal-jpal-course",
+        "d078-method3-causal-worldbank-handbook",
+        "d078-method3-causal-unicef-videos",
+        "d078-method3-causal-jpal-analysis"
+      ]
+    },
+    {
+      "item_key": "longitudinal-panel-and-multilevel-data",
+      "node_id": "domain-item:longitudinal-panel-and-multilevel-data",
+      "item_name": "Longitudinal, panel and multilevel data",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method3-longitudinal-ukds-module",
+        "d078-method3-longitudinal-nbs-panel",
+        "d078-method3-longitudinal-bristol-course",
+        "d078-method3-longitudinal-stata-webinar"
+      ]
+    },
+    {
+      "item_key": "measurement-and-operationalisation",
+      "node_id": "domain-item:measurement-and-operationalisation",
+      "item_name": "Turning ideas into observable measures",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method3-measure-openstax",
+        "d078-method3-measure-social-science-text",
+        "d078-method3-measure-fsa-cognitive-testing",
+        "d078-method3-measure-govuk-questionnaire"
+      ]
+    },
+    {
+      "item_key": "participatory-and-action-research",
+      "node_id": "domain-item:participatory-and-action-research",
+      "item_name": "Participatory and action research",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method3-par-reading-toolkit",
+        "d078-method3-par-online-toolkit",
+        "d078-method3-par-sas2-videos",
+        "d078-method3-par-who-video-toolkit"
+      ]
+    },
+    {
+      "item_key": "programme-evaluation-and-theory-of-change",
+      "node_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "item_name": "Programme evaluation and theory of change",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method3-evaluation-magenta-book",
+        "d078-method3-evaluation-unicef-toc",
+        "d078-method3-evaluation-switchboard-course",
+        "d078-method3-evaluation-worldbank-mooc"
+      ]
+    },
+    {
+      "item_key": "psychometrics-and-scale-construction",
+      "node_id": "domain-item:psychometrics-and-scale-construction",
+      "item_name": "Psychometrics and scale construction",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method3-psychometrics-uwo-module",
+        "d078-method3-psychometrics-open-guidelines",
+        "d078-method3-psychometrics-open-book",
+        "d078-method3-psychometrics-cosmin"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-method3-causal-jpal-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "J-PAL 101x: Evaluating Social Programs",
+      "provider": "Abdul Latif Jameel Poverty Action Lab",
+      "region": "global",
+      "accessType": "mixed",
+      "delivery": "Self-paced course is free to take; optional certificate costs extra and course dates/enrolment windows may vary.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.povertyactionlab.org/page/online-courses",
+      "sourceUrl": "https://www.povertyactionlab.org/page/online-courses",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jpal-online-courses-evaluating-social-programs",
+        "source_type": "research-institute online course catalogue",
+        "locator": "J-PAL 101x: Evaluating Social Programs description; course topics include theory of change, outcome measurement, design, threats to validity and generalizability.",
+        "access_terms": "Free to take; optional certificate is paid. Availability and course dates can change; check enrolment page.",
+        "scope_note": "Impact-evaluation course with randomized-evaluation emphasis; it does not imply every Sociology question should be randomized.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_course_catalogue_and_course_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-causal-worldbank-handbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Impact Evaluation in Practice, Second Edition",
+      "provider": "World Bank / Strategic Impact Evaluation Fund",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free handbook and supporting learning materials online.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.worldbank.org/en/programs/sief-trust-fund/publication/impact-evaluation-in-practice",
+      "sourceUrl": "https://www.worldbank.org/en/programs/sief-trust-fund/publication/impact-evaluation-in-practice",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "world-bank-impact-evaluation-in-practice-2e",
+        "source_type": "international development institution handbook",
+        "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation.",
+        "access_terms": "Free online access to the handbook; confirm individual linked material terms before reuse.",
+        "scope_note": "Development-programme examples; methods require adaptation to question, context, ethics and data availability.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_publication_page_and_handbook_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-causal-unicef-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNICEF Impact Evaluation Series: four short videos and briefs",
+      "provider": "UNICEF Agora",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online course page with four whiteboard videos and companion methodological briefs.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://agora.unicef.org/course/info.php?id=1272",
+      "sourceUrl": "https://agora.unicef.org/course/info.php?id=1272",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-agora-impact-evaluation-series",
+        "source_type": "UNICEF learning course and video series",
+        "locator": "Course overview, learning objectives and four video topics: building blocks, causal attribution, RCTs, and data collection and analysis.",
+        "access_terms": "Free to access on UNICEF Agora; platform registration/access conditions may apply.",
+        "scope_note": "Designed primarily for UNICEF staff and non-specialists; foundational overview rather than advanced identification training.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_course_description_and_video_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method3-causal-jpal-analysis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "J-PAL guide to data analysis for randomized evaluations",
+      "provider": "Abdul Latif Jameel Poverty Action Lab",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online methods guide with linked tutorials and materials.",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.povertyactionlab.org/resource/data-analysis",
+      "sourceUrl": "https://www.povertyactionlab.org/resource/data-analysis",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jpal-resource-data-analysis",
+        "source_type": "research-institute methods guide",
+        "locator": "Data Analysis guide overview; sections and linked materials on estimating causal impact, Stata modules and EGAP methods guides.",
+        "access_terms": "Free to read online; linked third-party materials may have their own conditions.",
+        "scope_note": "Focused on randomized evaluations and impact estimation; not a universal recipe for observational data.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_methods_page_and_linked_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method3-longitudinal-ukds-module",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: introduction to longitudinal data",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free interactive online learning module.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://trainingmodules.ukdataservice.ac.uk/longitudinal/",
+      "sourceUrl": "https://trainingmodules.ukdataservice.ac.uk/longitudinal/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-introduction-longitudinal-data",
+        "source_type": "national data service interactive module",
+        "locator": "Data Skills Module: Introduction to Longitudinal Data, overview and interactive learning content.",
+        "access_terms": "Free online module; check the current UK Data Service terms for linked datasets.",
+        "scope_note": "Introduces longitudinal data using UK-oriented examples; principles transfer, but local sampling and institutions differ.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_module_title_and_topic_checked"
+      }
+    },
+    {
+      "id": "d078-method3-longitudinal-nbs-panel",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria General Household Survey Panel 2023–2024: study documentation",
+      "provider": "National Bureau of Statistics Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "delivery": "Public study description and downloadable data subject to depositor terms and access procedures.",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82/study-description",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82/study-description",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-ghs-panel-wave5-study-description",
+        "source_type": "official Nigerian national statistics microdata catalogue",
+        "locator": "Study description for GHS-Panel Wave 5 (2023–2024), series information, sample design and three sets of longitudinal/cross-sectional weights.",
+        "access_terms": "Study description is publicly viewable. Microdata use requires following NBS catalogue registration, access and depositor conditions.",
+        "scope_note": "Nigeria-specific panel documentation; read sample refresh, attrition, weights and coverage cautions before analysis.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_nbs_catalogue_description_and_panel_design_checked"
+      }
+    },
+    {
+      "id": "d078-method3-longitudinal-bristol-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Bristol LEMMA multilevel modelling course",
+      "provider": "Centre for Multilevel Modelling, University of Bristol",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free graduated course; registration is required for course access.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://www.bristol.ac.uk/cmm/learning/online-course/index.html",
+      "sourceUrl": "https://www.bristol.ac.uk/cmm/learning/online-course/index.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bristol-lemma-online-course",
+        "source_type": "university methods course",
+        "locator": "LEMMA online course overview; graduated modules, practical lessons, software options, quizzes and videos.",
+        "access_terms": "Course materials are free; registration/login is required. Software-specific options include commercial packages.",
+        "scope_note": "Statistical methods course; software output does not substitute for design, measurement or missing-data reasoning.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_course_description_and_access_faq_checked"
+      }
+    },
+    {
+      "id": "d078-method3-longitudinal-stata-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Bristol multilevel modelling video and audio tutorials",
+      "provider": "Centre for Multilevel Modelling, University of Bristol",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Publicly listed university video and audio learning materials; some full course modules require registration.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.bristol.ac.uk/cmm/learning/",
+      "sourceUrl": "https://www.bristol.ac.uk/cmm/learning/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bristol-centre-multilevel-video-audio-materials",
+        "source_type": "university methods video collection",
+        "locator": "Training and learning resources page, Video and audio materials section, including multilevel-modelling tutorials and presentations.",
+        "access_terms": "Public resource listings are free; individual items and full LEMMA course materials may have separate registration/access conditions.",
+        "scope_note": "University methods resource with examples from several disciplines; confirm video availability and connect demonstrations to the learner's actual research design.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_learning_page_and_video_collection_description_checked"
+      }
+    },
+    {
+      "id": "d078-method3-measure-openstax",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Sociology 2e: operational definitions and measurement",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook chapter.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/introduction-sociology-2e/pages/2-1-approaches-to-sociological-research",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-2e/pages/2-1-approaches-to-sociological-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-sociology2e-operational-definitions",
+        "source_type": "publisher-hosted open textbook",
+        "locator": "Chapter 2.1, Approaches to Sociological Research; Ask a Question section on operational definitions, validity and reliability.",
+        "access_terms": "Free to read online under the displayed OpenStax license; follow attribution/reuse terms.",
+        "scope_note": "Introductory U.S.-oriented examples; use Nigerian concepts and language with local piloting rather than importing assumptions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_chapter_and_operational_definition_section_checked"
+      }
+    },
+    {
+      "id": "d078-method3-measure-social-science-text",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Science Research: measurement of constructs",
+      "provider": "Wilmington University Pressbooks",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook chapter.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://jwu.pressbooks.pub/socialscienceresearch/chapter/chapter-6-measurement-of-constructs/",
+      "sourceUrl": "https://jwu.pressbooks.pub/socialscienceresearch/chapter/chapter-6-measurement-of-constructs/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "wilmington-social-science-research-measurement-constructs",
+        "source_type": "university open textbook",
+        "locator": "Chapter 6, Measurement of Constructs; sections defining constructs, operationalisation and indicators.",
+        "access_terms": "Free online textbook; check the displayed book license before adapting or redistributing.",
+        "scope_note": "General social-science methods instruction; examples should be contextualised to the population and language being studied.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_textbook_chapter_and_topic_checked"
+      }
+    },
+    {
+      "id": "d078-method3-measure-fsa-cognitive-testing",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Questionnaire development and cognitive testing",
+      "provider": "UK Food Standards Agency",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public research-methods webpage.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.food.gov.uk/research/questionnaire-development-and-cognitive-testing",
+      "sourceUrl": "https://www.food.gov.uk/research/questionnaire-development-and-cognitive-testing",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "fsa-questionnaire-development-cognitive-testing",
+        "source_type": "government research-methods page",
+        "locator": "Questionnaire development and cognitive testing page; account of questionnaire drafting, cognitive interview procedure and testing new questions.",
+        "access_terms": "Free to read online; reuse follows UK government page terms.",
+        "scope_note": "Food-policy questionnaire case study; transfer the testing logic, not its substantive items, to Sociology.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_page_and_cognitive_interview_description_checked"
+      }
+    },
+    {
+      "id": "d078-method3-measure-govuk-questionnaire",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Government guidance on survey questionnaire testing and piloting",
+      "provider": "UK Competition and Markets Authority",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free government guidance page.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.gov.uk/government/publications/mergers-consumer-survey-evidence-design-and-presentation/good-practice-in-the-design-and-presentation-of-customer-survey-evidence-in-merger-cases",
+      "sourceUrl": "https://www.gov.uk/government/publications/mergers-consumer-survey-evidence-design-and-presentation/good-practice-in-the-design-and-presentation-of-customer-survey-evidence-in-merger-cases",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cma-good-practice-survey-evidence-cognitive-testing",
+        "source_type": "government survey-design guidance",
+        "locator": "Cognitive testing/Piloting section; retrospective interviews, comprehension and interpretation checks, questionnaire revision and pilot processes.",
+        "access_terms": "Free to read online under UK government open guidance terms.",
+        "scope_note": "Written for merger/customer survey evidence; apply principles selectively, not its domain-specific requirements.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_guidance_and_cognitive_testing_section_checked"
+      }
+    },
+    {
+      "id": "d078-method3-par-reading-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Participatory Action Research: a community-based research toolkit",
+      "provider": "University of Reading",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free PDF toolkit under Creative Commons BY-NC-SA 4.0.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://research.reading.ac.uk/community-based-research/wp-content/uploads/sites/114/2023/06/PAR-Toolkit-v10.pdf",
+      "sourceUrl": "https://research.reading.ac.uk/community-based-research/wp-content/uploads/sites/114/2023/06/PAR-Toolkit-v10.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "reading-participatory-action-research-toolkit-pdf",
+        "source_type": "university community-research toolkit",
+        "locator": "Contents and section 2, Eight Stages of Participatory Action Research; recruitment, relationship-building, data collection/analysis, findings and feedback.",
+        "access_terms": "Free PDF; text and graphics licensed CC BY-NC-SA 4.0. Attribute, use non-commercially and share adaptations under the same license.",
+        "scope_note": "Community-based research toolkit with examples from the UK; adapt governance, ethics and institutional requirements locally.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_pdf_contents_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-method3-par-online-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Reading online PAR toolkit and implementation notes",
+      "provider": "University of Reading Community-based Research",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free university toolkit page with guidance and linked media.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://research.reading.ac.uk/community-based-research/participatory-action-research-a-toolkit/",
+      "sourceUrl": "https://research.reading.ac.uk/community-based-research/participatory-action-research-a-toolkit/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "reading-community-based-research-par-page",
+        "source_type": "university community-research resource page",
+        "locator": "Toolkit overview and eight-stage description, including community research teams, local issues, recruiting participants, collecting/analysing data and feedback.",
+        "access_terms": "Free public university page; linked materials carry their own licenses.",
+        "scope_note": "Describes the University of Reading toolkit and UK project examples; not a substitute for local partner-led design.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_page_and_toolkit_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-par-sas2-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "SAS2 Dialogue: participatory research tools video introductions",
+      "provider": "SAS2 Dialogue",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public video collection; availability depends on the linked platform.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://www.participatoryactionresearch.net/services-9",
+      "sourceUrl": "https://www.participatoryactionresearch.net/services-9",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sas2-dialogue-participatory-tools-video-page",
+        "source_type": "participatory methods video collection",
+        "locator": "Tool Videos page; introductions to PAR theory, process design, ethics, activity mapping, planning, inquiry, evaluation and stakeholder roles.",
+        "access_terms": "Videos are publicly linked; streaming platform conditions and availability apply.",
+        "scope_note": "Selected SAS2 tools and brief introductions; examples are not universally appropriate or evidence of equitable participation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "publisher_video_listing_and_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method3-par-who-video-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WHO participatory-video toolkit for meaningful engagement",
+      "provider": "World Health Organization",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free WHO toolkit with practical planning and facilitation guidance.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.who.int/publications/i/item/9789240058910",
+      "sourceUrl": "https://www.who.int/publications/i/item/9789240058910",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "who-participatory-video-meaningful-engagement-toolkit",
+        "source_type": "WHO practical toolkit",
+        "locator": "Publication overview and downloadable toolkit sections on planning, preparing, equipping, facilitating, consent and using films; pilot cases in Canada, Jordan and Togo.",
+        "access_terms": "Free to read/download from WHO; follow WHO attribution and reuse terms.",
+        "scope_note": "Specifically focuses on engagement of older people and health ageing; adapt carefully and do not generalise this audience-specific approach.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "who_publication_description_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-evaluation-magenta-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Magenta Book: central government guidance on evaluation",
+      "provider": "HM Treasury and UK Evaluation Task Force",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free current online government evaluation handbook.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 10,
+      "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html",
+      "sourceUrl": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uk-magenta-book-evaluation-guidance-2026",
+        "source_type": "government evaluation handbook",
+        "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods.",
+        "access_terms": "Free to read online; UK government guidance terms apply.",
+        "scope_note": "Government policy evaluation guidance; use as a structured methods resource, not Nigerian law, a universal standard or a prescribed Sociology text.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "current_official_guidance_and_toc_section_checked"
+      }
+    },
+    {
+      "id": "d078-method3-evaluation-unicef-toc",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNICEF webinar on theory of change",
+      "provider": "UNICEF / BetterEvaluation",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free webinar resource page with presentation slides and recording links where available.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.betterevaluation.org/index.php/tools-resources/unicef-webinar-theory-change",
+      "sourceUrl": "https://www.betterevaluation.org/index.php/tools-resources/unicef-webinar-theory-change",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "betterevaluation-unicef-theory-of-change-webinar",
+        "source_type": "evaluation learning webinar and slide resource",
+        "locator": "UNICEF webinar page; linked presentation slides on theory of change and its use in evaluation.",
+        "access_terms": "Free public page and linked slides; access to any hosted recording depends on platform availability.",
+        "scope_note": "A webinar resource, not a complete evaluation design or proof that a programme's causal pathway is correct.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "resource_page_and_slide_link_checked"
+      }
+    },
+    {
+      "id": "d078-method3-evaluation-switchboard-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Theories of Change",
+      "provider": "Switchboard",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced online course; account/access conditions may apply.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://learning.switchboardta.org/courses/introduction-to-theories-of-change",
+      "sourceUrl": "https://learning.switchboardta.org/courses/introduction-to-theories-of-change",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "switchboard-introduction-theories-change-course",
+        "source_type": "nonprofit online learning course",
+        "locator": "Course overview and lesson sequence for Introduction to Theories of Change.",
+        "access_terms": "Listed as free; course platform may require an account and current availability should be checked.",
+        "scope_note": "Examples emphasize refugee/immigrant services; transfer the theory-building process while adapting examples and assumptions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "provider_course_page_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-evaluation-worldbank-mooc",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "World Bank impact evaluation course and learning materials",
+      "provider": "World Bank Strategic Impact Evaluation Fund",
+      "region": "global",
+      "accessType": "mixed",
+      "delivery": "Official page describes an edX impact-evaluation MOOC available to audit for free; certificate or some platform features may be paid.",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.worldbank.org/en/programs/sief-trust-fund",
+      "sourceUrl": "https://www.worldbank.org/en/programs/sief-trust-fund",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "world-bank-sief-impact-evaluation-mooc",
+        "source_type": "international development institution course catalogue",
+        "locator": "SIEF course/workshop information; reference to the edX MOOC Impact Evaluation Methods with Applications in Low- and Middle-Income Countries and free audit availability.",
+        "access_terms": "Course can be audited for free according to the World Bank page; edX registration and certificate terms may change.",
+        "scope_note": "Impact-evaluation course using LMIC examples; design choices remain question-, context- and ethics-dependent.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_sief_course_description_and_audit_terms_checked"
+      }
+    },
+    {
+      "id": "d078-method3-psychometrics-uwo-module",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Western Ontario: learning module in test construction",
+      "provider": "Western University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free educational video and module pages; linked software instructions may use open-source R.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.uwo.ca/fhs/tc/",
+      "sourceUrl": "https://www.uwo.ca/fhs/tc/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "western-test-construction-learning-module",
+        "source_type": "university video learning module",
+        "locator": "Learning objectives and module overview; fundamentals of test construction, item and scale quality, item writing, reliability, validity, factor analysis and item response theory.",
+        "access_terms": "Publicly available module; no course fee stated. Verify embedded media accessibility and current operation.",
+        "scope_note": "Designed for educational/test construction learning; use constructs and examples appropriate to Sociology and its target populations.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_module_description_and_learning_objectives_checked"
+      }
+    },
+    {
+      "id": "d078-method3-psychometrics-open-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Best-practice guidelines for developing and validating behavioral-science scales",
+      "provider": "Frontiers in Psychology / PubMed Central",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-access methods article.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11798685/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11798685/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "frontiers-scale-development-validation-best-practice-2025",
+        "source_type": "open-access peer-reviewed methods article",
+        "locator": "Five-phase framework and 18-step process: preliminary review, item development, scale construction, evaluation and finalization; includes population and sample considerations.",
+        "access_terms": "Open access under Creative Commons Attribution; follow article citation and license terms.",
+        "scope_note": "Psychological and behavioral-health scale focus; adapt methods with sociological theory and the intended population's language/context.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "peer_reviewed_article_and_open_license_checked"
+      }
+    },
+    {
+      "id": "d078-method3-psychometrics-open-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Advances in Psychometric Theory and Measurement: tutorials in R",
+      "provider": "Ellie Bastos Degobi",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open educational book with downloadable formats and R tutorials; CC BY-NC-SA 4.0.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://elliedegb.quarto.pub/psychometrics/",
+      "sourceUrl": "https://elliedegb.quarto.pub/psychometrics/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "degobi-psychometric-theory-measurement-open-book-2026",
+        "source_type": "open educational book",
+        "locator": "Book overview, chapter list and R tutorial guidance on score meaning, validity, reliability and psychometric analyses.",
+        "access_terms": "Free to read/download; licensed CC BY-NC-SA 4.0. Attribute, use non-commercially and share adaptations alike.",
+        "scope_note": "A current open educational resource maintained by its author; advanced theory and examples require appropriate statistical preparation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "author_book_page_license_and_tutorial_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method3-psychometrics-cosmin",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "COSMIN guidance on evaluating content validity",
+      "provider": "COSMIN initiative",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free downloadable methodology manual.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://www.cosmin.nl/wp-content/uploads/COSMIN_methodology-content-validity-prom_user-manual_v1.0.pdf",
+      "sourceUrl": "https://www.cosmin.nl/wp-content/uploads/COSMIN_methodology-content-validity-prom_user-manual_v1.0.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cosmin-content-validity-prom-user-manual",
+        "source_type": "measurement-property methodology manual",
+        "locator": "COSMIN user manual for content-validity assessment; construct description, item relevance, comprehensiveness and comprehensibility criteria.",
+        "access_terms": "Free PDF from COSMIN; check current site terms and cite the manual.",
+        "scope_note": "Developed for patient-reported outcome measures (PROMs); transfer the evaluation questions cautiously to sociological scales, not the clinical rating thresholds without justification.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_manual_and_scope_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:experiments-quasi-experiments-and-causal-inference",
+      "resources": [
+        {
+          "resource_id": "d078-method3-causal-jpal-course",
+          "locator": "J-PAL 101x description of when randomized evaluations can be used and how designs measure social-program impact."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Handbook overview and design chapters comparing experimental and quasi-experimental approaches."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Video 2, Strategies for Causal Attribution, and course learning objective distinguishing experimental and quasi-experimental designs."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Chapters on impact evaluation design, threats to validity and alternative identification strategies."
+        },
+        {
+          "resource_id": "d078-method3-causal-jpal-course",
+          "locator": "Course modules on developing a theory of change, measuring outcomes, design and common validity threats."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Videos on causal-attribution strategies and RCTs, accompanied by methodological briefs."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Design chapters and examples of stating comparison groups, outcomes, timing and assumptions."
+        },
+        {
+          "resource_id": "d078-method3-causal-jpal-analysis",
+          "locator": "Data Analysis guide sections on estimating impact and interpreting causal estimates."
+        },
+        {
+          "resource_id": "d078-method3-causal-jpal-analysis",
+          "locator": "Guide overview on estimation and linked methods guidance for causal impact analysis."
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Sections on validity threats and identification assumptions across impact-evaluation designs."
+        },
+        {
+          "resource_id": "d078-method3-causal-unicef-videos",
+          "locator": "Course objectives on generalizability and use of findings, plus case-based evaluation examples."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:longitudinal-panel-and-multilevel-data",
+      "resources": [
+        {
+          "resource_id": "d078-method3-longitudinal-ukds-module",
+          "locator": "Introduction to Longitudinal Data module overview and interactive material."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-bristol-course",
+          "locator": "LEMMA overview on multilevel structures, clustered observations and longitudinal data."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "NBS GHS Panel series information describing multiple waves and the long-panel sample."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-bristol-course",
+          "locator": "Course introduction to within- and between-cluster effects and repeated observations."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Study design, sample refresh, wave and weight descriptions for GHS-Panel Wave 5."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-ukds-module",
+          "locator": "Interactive module on the design and use of longitudinal data."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-bristol-course",
+          "locator": "LEMMA modules on research questions, data preparation, analysis and model interpretation."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-stata-webinar",
+          "locator": "Training and learning resources page, Video and audio materials section with multilevel-model tutorials and presentations."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-nbs-panel",
+          "locator": "Study description of attrition, sample refresh, coverage and analysis weights."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-bristol-course",
+          "locator": "LEMMA concepts and practical modules on clustered data and model interpretation."
+        },
+        {
+          "resource_id": "d078-method3-longitudinal-stata-webinar",
+          "locator": "Video and audio materials section with tutorials addressing multilevel structures and model interpretation."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:measurement-and-operationalisation",
+      "resources": [
+        {
+          "resource_id": "d078-method3-measure-openstax",
+          "locator": "Chapter 2.1, Ask a Question section on operational definitions and observable conditions."
+        },
+        {
+          "resource_id": "d078-method3-measure-social-science-text",
+          "locator": "Chapter 6 sections on constructs, conceptualisation, operationalisation and indicators."
+        },
+        {
+          "resource_id": "d078-method3-measure-openstax",
+          "locator": "Chapter 2.1 discussion of validity, reliability and operational definitions."
+        },
+        {
+          "resource_id": "d078-method3-measure-fsa-cognitive-testing",
+          "locator": "Cognitive interview description of understanding how respondents interpret questions."
+        },
+        {
+          "resource_id": "d078-method3-measure-fsa-cognitive-testing",
+          "locator": "Questionnaire development and cognitive testing process, including interviews after draft questions are prepared."
+        },
+        {
+          "resource_id": "d078-method3-measure-govuk-questionnaire",
+          "locator": "Cognitive testing/Piloting section on interviewing, revisions and testing the full survey process."
+        },
+        {
+          "resource_id": "d078-method3-measure-social-science-text",
+          "locator": "Chapter 6 framework connecting construct definitions to indicators."
+        },
+        {
+          "resource_id": "d078-method3-measure-govuk-questionnaire",
+          "locator": "Guidance on questionnaire wording, cognitive testing and pilot process."
+        },
+        {
+          "resource_id": "d078-method3-measure-openstax",
+          "locator": "Chapter 2.1 discussion of operational definitions, validity and reliability."
+        },
+        {
+          "resource_id": "d078-method3-measure-fsa-cognitive-testing",
+          "locator": "Cognitive-testing account of respondent comprehension and interpretation of questions."
+        },
+        {
+          "resource_id": "d078-method3-measure-govuk-questionnaire",
+          "locator": "Cognitive testing guidance on comprehension, interpretation and response error."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:participatory-and-action-research",
+      "resources": [
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Toolkit introduction and eight-stage PAR framework on community researchers and academics working together."
+        },
+        {
+          "resource_id": "d078-method3-par-online-toolkit",
+          "locator": "Toolkit overview describing everyday PAR practice and community-led local-issue research."
+        },
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Eight stages addressing issue selection, relationship building, data work, findings and feedback to participants."
+        },
+        {
+          "resource_id": "d078-method3-par-sas2-videos",
+          "locator": "Video listings on process design, ethics, activity mapping, inquiry and stakeholder roles."
+        },
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Eight-stage PAR guide covering recruitment, relationships, data collection/analysis, presentation and feedback."
+        },
+        {
+          "resource_id": "d078-method3-par-who-video-toolkit",
+          "locator": "Toolkit sections on planning, facilitation, consent and the use of films in dialogue."
+        },
+        {
+          "resource_id": "d078-method3-par-online-toolkit",
+          "locator": "Eight-stage process and practical considerations for teams, recruitment, analysis and feedback."
+        },
+        {
+          "resource_id": "d078-method3-par-sas2-videos",
+          "locator": "Examples on ethics, process design and stakeholder roles."
+        },
+        {
+          "resource_id": "d078-method3-par-sas2-videos",
+          "locator": "Videos on stakeholder roles, ethics and process design."
+        },
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Toolkit notes on relationship-building, agreement and the context of community research."
+        },
+        {
+          "resource_id": "d078-method3-par-reading-toolkit",
+          "locator": "Toolkit case examples and local-issue focus across PAR stages."
+        },
+        {
+          "resource_id": "d078-method3-par-who-video-toolkit",
+          "locator": "Publication scope notes pilot work in Canada, Jordan and Togo with older people."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "resources": [
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Executive summary definition of evaluation and section 2.2.1 on constructing a theory of change."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-switchboard-course",
+          "locator": "Course introduction and lessons on developing theories of change."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-unicef-toc",
+          "locator": "UNICEF webinar slides on theory of change and its role in evaluation."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Theory-based impact evaluation discussion on causal chains, assumptions, context and alternative explanations."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-switchboard-course",
+          "locator": "Course lessons on the purpose and construction of a theory of change."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Chapters 1–4 on scoping, evaluation types, design and data collection."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Section 2.2.1 on inputs, causal pathways, expected outcomes, assumptions and wider context."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-worldbank-mooc",
+          "locator": "MOOC course description on impact-evaluation methods and applications in LMICs."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Theory-based impact evaluation guidance on testing causal chains and ruling out alternative explanations."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-unicef-toc",
+          "locator": "Webinar resource on how theory of change is used within impact evaluation."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Sections on context, implementation, evaluation design and evidence quality."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-worldbank-mooc",
+          "locator": "LMIC impact-evaluation course scope and method modules."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:psychometrics-and-scale-construction",
+      "resources": [
+        {
+          "resource_id": "d078-method3-psychometrics-uwo-module",
+          "locator": "Module overview on measurement, item writing, test construction and psychometric foundations."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-guidelines",
+          "locator": "Scale-development framework phases for construct definition, item development, construction and evaluation."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-book",
+          "locator": "Book overview and chapters connecting score meaning, measurement models and defensible interpretation."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-cosmin",
+          "locator": "Content-validity criteria for relevance, comprehensiveness and comprehensibility to the target population."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-guidelines",
+          "locator": "Item-development and scale-evaluation phases, including target-population input, piloting and validation."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-uwo-module",
+          "locator": "Video modules on item writing, item analysis, factor analysis and item response theory."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-guidelines",
+          "locator": "Phases on construct definition, item pool, piloting, reliability/validity testing and finalization."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-book",
+          "locator": "R tutorials and guidance to connect analysis output to psychometric decisions."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-book",
+          "locator": "Chapters on validity, reliability, score interpretation and limits of psychometric indices."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-cosmin",
+          "locator": "Content-validity standards emphasize target-population relevance and comprehensibility."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-open-guidelines",
+          "locator": "Guidance on target-population evaluation and scale validation using independent samples or repeat data."
+        },
+        {
+          "resource_id": "d078-method3-psychometrics-cosmin",
+          "locator": "Criteria for relevance, comprehensiveness and comprehensibility for the target population."
+        }
+      ]
+    }
+  ]
+}

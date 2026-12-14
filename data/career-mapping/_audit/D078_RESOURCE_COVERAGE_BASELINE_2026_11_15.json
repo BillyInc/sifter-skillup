@@ -2,10 +2,12 @@
   "artifact_type": "d078_learning_resource_coverage_baseline",
   "artifact_id": "D078_RESOURCE_COVERAGE_BASELINE_2026_11_15",
   "audit_date": "2026-11-15",
+  "status": "historical_projection_reference_not_active_closure",
+  "active_closure_artifact": "data/career-mapping/_audit/D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
   "source_artifact": "data/career-mapping/_audit/D078_MASTER_GUIDED_EXPERIENCE_RECONCILIATION_2026_10_12.json",
   "source_reviewed_on": "2026-10-12",
-  "scope": "Current runtime-visible D078 domain, area and approved role-context learning items, plus Sociology overall and its 14 programme themes.",
-  "method_limit": "This baseline extracts current local runtime projections. It does not verify external URL reachability, item-resource fit, current access terms, video captions, or live Supabase state.",
+  "scope": "Historical runtime projection snapshot for D078 and Sociology programme records. Projection rows/counts are not canonical learning-target counts or active resource-enrichment blockers.",
+  "method_limit": "This historical baseline does not verify external URL reachability, item-resource fit, current access terms, video captions, or live Supabase state. Use stable canonical learning-item IDs and the focused 2026-11-24 inventory for active closure; do not use projection gaps as resource targets or remaining counts.",
   "counts": {
     "items_by_context": {
       "area": 150,

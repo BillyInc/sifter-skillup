@@ -1,0 +1,23 @@
+{
+  "as_of": "2026-12-09",
+  "status": "batch6_copy_and_sources_projected_with_guard",
+  "reason": "The full exporter remains blocked by an unrelated area-resource-ledger media-type validation; this sync applies only the copy/source delta recorded in the canonical graph and Batch 6 report.",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 4,
+  "nested_graph_contexts": 4,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property. The corresponding task-specific explanations are stored in the typed task-item relationship edges and were projected here.",
+  "new_source_records": [
+    "src:d078-mesa-first-model-docs-2026",
+    "src:d078-nigeria-data-protection-act-2023",
+    "src:d078-odd-agent-based-model-protocol-2020",
+    "src:d078-scikit-learn-user-guide-2026"
+  ],
+  "protected_runtime_hash_before": "f81b5af569bb94b4086f0f86b214ea67eb372e1a34dc5e6ddf41cf7e014a19f6",
+  "protected_runtime_hash_after": "f81b5af569bb94b4086f0f86b214ea67eb372e1a34dc5e6ddf41cf7e014a19f6",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed. Runtime data parity does not prove what a browser renders or what a first-time learner understands."
+}

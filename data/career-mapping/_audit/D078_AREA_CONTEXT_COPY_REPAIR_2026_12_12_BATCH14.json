@@ -1,0 +1,550 @@
+{
+  "as_of": "2026-12-12",
+  "status": "applied_copy_and_existing_relationship_explanation_repair",
+  "scope": "Four existing selectable Human Geography and Population Studies spatial learning items, three existing optional spatial tool choices, four task-link explanations and embedded contexts, one approved workflow explanation, and three reviewed tool-comparison explanations. Item lanes, ownership, edges, routes and sequence topology remain unchanged.",
+  "source_search": {
+    "queries": [
+      "Office for National Statistics choropleth maps rates geographic level and alternatives official guidance",
+      "GeoDa Center official tour spatial weights global Moran local Moran exploratory spatial data analysis",
+      "GeoPandas official GeoDataFrame reference CRS spatial joins overlay clipping",
+      "PySAL esda official guide global local spatial autocorrelation weights permutation inference",
+      "Anselin 1995 Local Indicators of Spatial Association LISA original definition",
+      "GeoDa Center glossary neighbor weights permutations and projection",
+      "U.S. Geological Survey geographic information system GIS definition",
+      "GeoPandas official projections coordinate reference systems and map measurement"
+    ],
+    "source_ids": [
+      "src:d078-ons-choropleth-guidance-2026-12-12",
+      "src:d078-geoda-exploring-spatial-data-2026-12-12",
+      "src:d078-geopandas-geodataframe-reference-2026-12-12",
+      "src:d078-pysal-esda-guide-2026-12-12",
+      "src:d078-anselin-lisa-1995",
+      "src:d078-geoda-glossary-2026-12-12",
+      "src:d078-usgs-geographic-information-system",
+      "src:d078-geopandas-projections-2026-12-12"
+    ],
+    "limits": "The ONS page is UK official-statistics mapping guidance and supports general display considerations, not every method rule. GeoDa, GeoPandas and esda have distinct capabilities; they are not interchangeable. Spatial association is not causal evidence, and results depend on data, units, boundaries, weights and statistical choices."
+  },
+  "counts": {
+    "item_nodes_rewritten": 7,
+    "task_edge_explanations_rewritten": 4,
+    "embedded_task_contexts_rewritten": 4,
+    "sequence_and_tool_comparison_explanations_rewritten": 4,
+    "total_edge_explanations_rewritten": 8,
+    "source_records_added": 8
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-concepts-and-place",
+      "item_type": "knowledge",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "useful_optional",
+      "fields_before": {
+        "meaning": "Knowledge of how place, scale, location and spatial distribution affect a social question.",
+        "plain_language_meaning": "Knowledge of how place, scale, location and spatial distribution affect a social question.",
+        "why_it_matters": "Sets the geographic unit, scale and interpretation frame before a map or spatial statistic is used.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A short place/scale framing note with the chosen unit and an explanation of why it fits the question.",
+        "limitations": [
+          "A map cannot make a weak construct valid or show causation.",
+          "Changing scale or boundaries can change the observed pattern."
+        ],
+        "prerequisites": [
+          "A bounded question about people, services, settlement or social conditions.",
+          "Basic data literacy and awareness that geographic units affect comparison."
+        ],
+        "valid_alternatives": [
+          "Non-spatial tabulation when location is not part of the question.",
+          "Qualitative place-based fieldwork when spatial measurement is not needed."
+        ],
+        "complements": [
+          "Population measures",
+          "Data provenance and metadata",
+          "Domain theory about the people or institutions being studied."
+        ]
+      },
+      "fields_after": {
+        "meaning": "Spatial thinking asks how location, distance, boundaries and geographic scale shape a social question. Geographic scale means the level being compared—for example, neighbourhoods, local government areas or states.",
+        "plain_language_meaning": "Spatial thinking asks how location, distance, boundaries and geographic scale shape a social question. Geographic scale means the level being compared—for example, neighbourhoods, local government areas or states.",
+        "why_it_matters": "Before measuring a pattern, decide which people, places and time period you mean. The same records can look different when grouped by different boundaries or levels.",
+        "field_context": "In Human Geography and Population Studies, this frames questions about where people live or move, how services are distributed, and how social conditions vary between places.",
+        "contextual_use": "Use this skippable grounding item when location is part of the question. Name the population, place unit and period you want to compare, and explain why that unit fits. If location does not change the question, continue without spatial analysis.",
+        "learner_output": "A short question note naming the population, geographic unit, time period and reason that this place-based comparison is useful.",
+        "limitations": [
+          "Administrative boundaries are measurement choices; changing them can change an area-level pattern.",
+          "An area average does not describe every person living there, and a difference between places does not explain its cause.",
+          "A spatial framing helps choose a question; it does not by itself provide reliable data or a valid analysis."
+        ],
+        "prerequisites": [
+          "A bounded question about people, services, settlement or social conditions.",
+          "A basic understanding that an area-level record describes a place or group, not necessarily each individual in it."
+        ],
+        "valid_alternatives": [
+          "If location does not affect the question, compare people or groups in a non-spatial table or statistical analysis.",
+          "If lived meaning and local experience matter more than measuring places, use well-documented interviews or fieldwork about place."
+        ],
+        "complements": [
+          "Population measures help define who or what is counted in each place.",
+          "Spatial data provenance and scale checks show whether the chosen places and periods can be compared.",
+          "Human-geography and population theory help interpret how migration, institutions and local conditions shape place."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-ons-choropleth-guidance-2026-12-12"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "item_type": "competency",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "conditional",
+      "fields_before": {
+        "meaning": "The ability to check where spatial data came from, what geographic unit it represents, its date, coverage and scale, and whether the comparison is defensible.",
+        "plain_language_meaning": "The ability to check where spatial data came from, what geographic unit it represents, its date, coverage and scale, and whether the comparison is defensible.",
+        "why_it_matters": "Prevents a learner from treating a map layer as self-explanatory or combining incompatible boundaries without checking.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A provenance table and a documented decision about geographic unit, time period and scale.",
+        "limitations": [
+          "Metadata checks do not repair biased or incomplete data.",
+          "Different boundaries can produce different patterns; no map is automatically neutral."
+        ],
+        "prerequisites": [
+          "A defined spatial question and data dictionary/metadata.",
+          "Understanding of administrative and analytical geographic units."
+        ],
+        "valid_alternatives": [
+          "Use a non-spatial dataset when geography is irrelevant.",
+          "Use qualitative place descriptions when precise spatial measurement is unavailable."
+        ],
+        "complements": [
+          "Research data stewardship",
+          "Map interpretation",
+          "NBS/NPC metadata or other official source documentation."
+        ]
+      },
+      "fields_after": {
+        "meaning": "Before comparing places, check where each map dataset came from, when and where it was collected, which geographic unit each record represents-for example, a neighbourhood or local government area-and how area boundaries were defined. Metadata means information about a dataset, such as its source, date, coverage and limits.",
+        "plain_language_meaning": "Before comparing places, check where each map dataset came from, when and where it was collected, which geographic unit each record represents-for example, a neighbourhood or local government area-and how area boundaries were defined. Metadata means information about a dataset, such as its source, date, coverage and limits.",
+        "why_it_matters": "A map can look precise while comparing different years, populations or boundary versions. A boundary version is the dated set of lines used to divide places; two datasets may use different boundaries even when area names look the same.",
+        "field_context": "For population or social-condition maps, this means checking census or survey dates, area codes, boundary versions, missing locations and whether each layer covers the same places.",
+        "contextual_use": "Use this optional check when the route uses mapped or area-level data. Record each source, date, area unit and boundary version-the edition of the map boundaries-and confirm that datasets cover matching places before joining or comparing them. You may learn these checks alongside the spatial method.",
+        "learner_output": "A compact source note listing each publisher, date, area unit, boundary edition, coverage, missing places and any reason datasets should not be combined.",
+        "limitations": [
+          "Metadata can reveal missing or mismatched coverage but cannot repair a biased, incomplete or poorly measured dataset.",
+          "Changing geographic boundaries can alter area comparisons, even when the underlying people or events have not changed.",
+          "Combining area-level records can hide differences between people within the same area."
+        ],
+        "prerequisites": [
+          "A defined place-based question and the dataset description or metadata note that lists its source, date and coverage.",
+          "Know whether each record describes a person or is summarized for an area."
+        ],
+        "valid_alternatives": [
+          "If comparable geographic information is unavailable, report the supported non-spatial result instead of assigning records to guessed places.",
+          "When place is relevant but precise boundaries are unavailable, describe the limits and use carefully sourced qualitative place evidence."
+        ],
+        "complements": [
+          "Spatial patterns, place and scale help choose a meaningful unit for the question.",
+          "Research-data stewardship helps record source, date, access and permitted use.",
+          "A geographic information system (GIS) organizes and displays location-linked data; GeoPandas is Python software for matching social records with map areas. Official census or survey notes can explain area codes and coverage."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-ons-choropleth-guidance-2026-12-12",
+        "src:d078-geopandas-geodataframe-reference-2026-12-12",
+        "src:d078-geopandas-projections-2026-12-12"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "item_type": "method",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "conditional",
+      "fields_before": {
+        "meaning": "A method for comparing social conditions across locations or scales using appropriate spatial data, map choices and analytical operations.",
+        "plain_language_meaning": "A method for comparing social conditions across locations or scales using appropriate spatial data, map choices and analytical operations.",
+        "why_it_matters": "Turns a place-related question into a map/table/analysis while keeping geographic units and uncertainty visible.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A map or spatial comparison accompanied by method, scale, source, missing-data and interpretation notes.",
+        "limitations": [
+          "Spatial association is not causation.",
+          "A GIS procedure does not validate the measure, data coverage or policy conclusion."
+        ],
+        "prerequisites": [
+          "Spatial question and fit-for-purpose geodata.",
+          "Provenance/scale checks and basic map reading."
+        ],
+        "valid_alternatives": [
+          "Non-GIS tabulation or charts.",
+          "Fieldwork, interviews or administrative-data analysis when spatial computation is not needed."
+        ],
+        "complements": [
+          "QGIS or another GIS",
+          "Descriptive statistics",
+          "Population and social theory."
+        ]
+      },
+      "fields_after": {
+        "meaning": "Spatial analysis uses maps and calculations to examine whether and how a social measure changes by location, distance, area boundaries or neighbouring places. For example, it can compare unemployment rates across local government areas, measure distance to clinics, or test whether nearby areas have similar values. A spatial statistic is a number calculated from location data to summarize a pattern; it does not explain its cause.",
+        "plain_language_meaning": "Spatial analysis uses maps and calculations to examine whether and how a social measure changes by location, distance, area boundaries or neighbouring places. For example, it can compare unemployment rates across local government areas, measure distance to clinics, or test whether nearby areas have similar values. A spatial statistic is a number calculated from location data to summarize a pattern; it does not explain its cause.",
+        "why_it_matters": "It can show whether access to services, population measures or another social condition varies across places, and whether nearby areas have similar or different values.",
+        "field_context": "In Human Geography and Population Studies, the spatial question determines the operation: compare area rates, measure distance to a service, or test whether a value clusters among neighbouring areas. The selected unit and data quality shape the result.",
+        "contextual_use": "Choose this optional method when location, distance, boundaries or neighbours are central to the question. Check the data and geographic units first, then choose a map or calculation that answers it. For a shaded-area map, use a rate-such as unemployed people per working-age population-when area populations differ; use a table or bar chart when that compares the places more clearly.",
+        "learner_output": "A map or table stating the question, area unit, period, source and calculation. If using a rate, show the count and population it is divided by; note missing areas and uncertain comparisons.",
+        "limitations": [
+          "A map or spatial statistic can describe an association; it does not show that location caused the outcome.",
+          "Results can change when boundaries, time periods, rate definitions or rules for neighbouring areas change.",
+          "A clear map cannot correct missing or mismatched data, and an area result should not be treated as an individual result."
+        ],
+        "prerequisites": [
+          "A question where location, distance, area or neighbouring places matter.",
+          "A check of data source, date, coverage and geographic units before interpreting mapped comparisons.",
+          "Basic understanding of counts and rates when comparing areas of different sizes or populations."
+        ],
+        "valid_alternatives": [
+          "Use a table or bar chart when the goal is to compare a small number of places and a map adds no useful geographic information.",
+          "Use interviews, fieldwork or service-record analysis when the question concerns experience or processes rather than a spatial pattern.",
+          "A geographic information system (GIS), software for analyzing and displaying location-linked data, can prepare and show a map. GIS is optional; the method should fit the question."
+        ],
+        "complements": [
+          "GeoDa supports interactive maps and selected clustering checks; GeoPandas supports repeatable Python joins and map-shape operations; PySAL esda calculates selected spatial-association statistics in Python. They do different jobs and can be combined.",
+          "Descriptive statistics help check the values being mapped; population and social theory help interpret why a pattern might matter.",
+          "Map communication makes the measure, areas, missing places and limits clear to readers."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-ons-choropleth-guidance-2026-12-12",
+        "src:d078-geoda-exploring-spatial-data-2026-12-12",
+        "src:d078-geopandas-geodataframe-reference-2026-12-12",
+        "src:d078-pysal-esda-guide-2026-12-12",
+        "src:d078-usgs-geographic-information-system"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-pattern-communication",
+      "item_type": "skill",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "conditional",
+      "fields_before": {
+        "meaning": "Communicate what a map or spatial table shows, what it does not show, and how scale, missingness and alternative explanations affect the conclusion.",
+        "plain_language_meaning": "Communicate what a map or spatial table shows, what it does not show, and how scale, missingness and alternative explanations affect the conclusion.",
+        "why_it_matters": "Connects the spatial result to a defensible social explanation rather than presenting a colourful map as proof.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A student-friendly map narrative with comparison, uncertainty and alternative explanations.",
+        "limitations": [
+          "Visual clarity can hide weak measurement or missing areas.",
+          "A local pattern is not automatically representative of every population or place."
+        ],
+        "prerequisites": [
+          "A map/table and its metadata.",
+          "Basic evidence appraisal and writing for the intended audience."
+        ],
+        "valid_alternatives": [
+          "A non-spatial narrative or table where the spatial claim cannot be supported."
+        ],
+        "complements": [
+          "QGIS or another visualisation tool",
+          "Domain knowledge",
+          "Evidence communication."
+        ]
+      },
+      "fields_after": {
+        "meaning": "Explain what a spatial map or table shows: which places differ, by how much, for which period and measure, and what the result cannot tell us. Name the geographic unit, any missing places and relevant uncertainty so readers can judge the comparison.",
+        "plain_language_meaning": "Explain what a spatial map or table shows: which places differ, by how much, for which period and measure, and what the result cannot tell us. Name the geographic unit, any missing places and relevant uncertainty so readers can judge the comparison.",
+        "why_it_matters": "A colourful map can make a weak comparison look certain. Naming the measure, place unit and limits helps readers avoid treating a visible pattern as its cause or as the experience of every person there.",
+        "field_context": "For a Human Geography or Population Studies report, connect the map to the population and place-based question. Explain whether values are counts or rates, what areas are missing, and which other explanations remain possible.",
+        "contextual_use": "Use this optional skill after a map, table or spatial statistic-a number calculated from location data to describe a pattern. Describe the result first, then state the period, geographic unit, measure and which places or records are missing. Separate observed differences from possible explanations; use a table or chart if it makes the comparison clearer.",
+        "learner_output": "A short map caption or report paragraph stating the question, measure, geographic unit, period, main pattern, missing places or uncertainty, and at least one explanation the analysis cannot distinguish.",
+        "limitations": [
+          "Clear writing cannot make an invalid measure or incomparable data valid.",
+          "A cluster or map pattern does not identify its cause without a design and evidence that support that claim.",
+          "Area-level results do not automatically represent each resident, and a map may omit places with unavailable data."
+        ],
+        "prerequisites": [
+          "A map, calculated location measure or table with its source and geographic unit recorded.",
+          "Be able to check how well the evidence supports a conclusion and separate an observed result from an explanation."
+        ],
+        "valid_alternatives": [
+          "Use a labelled table or bar chart when it gives a more direct comparison than a map.",
+          "Use a text-only account of the available evidence when map coverage or data quality is too weak to support a spatial claim."
+        ],
+        "complements": [
+          "Spatial analysis supplies the result to explain; evidence checking helps separate observation from interpretation.",
+          "A geographic information system (GIS), a computer system for analyzing and displaying location-linked information, can prepare or show a map. The author still explains the measure, geographic unit and limits.",
+          "Audience-focused writing makes the conclusion readable without removing uncertainty or other possible explanations."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-ons-choropleth-guidance-2026-12-12",
+        "src:d078-geoda-exploring-spatial-data-2026-12-12"
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-geoda",
+      "item_type": "tool",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "optional",
+      "fields_before": {
+        "meaning": "GeoDa is a free graphical application for exploring spatial patterns in place-based data, including maps, global/local spatial autocorrelation and selected basic spatial regression.",
+        "plain_language_meaning": null,
+        "why_it_matters": "It helps connect maps with exploratory spatial statistics without requiring a programming workflow.",
+        "field_context": null,
+        "contextual_use": "Use GeoDa when you want a point-and-click exploration of aggregate area data—for example, to ask whether nearby areas have similar values or where local clusters/outliers appear.",
+        "learner_output": "A GeoDa project with the area units, chosen spatial weights, map/statistic output and a short interpretation of any cluster or outlier.",
+        "limitations": [
+          "GeoDa is geared to aggregate spatial datasets and has documented scale limits; clusters show spatial association, not why it occurs."
+        ],
+        "prerequisites": null,
+        "valid_alternatives": null,
+        "complements": null
+      },
+      "fields_after": {
+        "meaning": "GeoDa is a free desktop program for interactive maps and spatial-data exploration. Its global Moran's I summarizes whether similar values occur in neighbouring areas across the whole study area. Local Indicators of Spatial Association (LISA) check individual areas for groups of nearby places with similar values or a place unlike nearby areas; Local Moran's I is one such measure. Both require a stated neighbour rule.",
+        "plain_language_meaning": "GeoDa is a free desktop program for interactive maps and spatial-data exploration. Its global Moran's I summarizes whether similar values occur in neighbouring areas across the whole study area. Local Indicators of Spatial Association (LISA) check individual areas for groups of nearby places with similar values or a place unlike nearby areas; Local Moran's I is one such measure. Both require a stated neighbour rule.",
+        "why_it_matters": "Menus and linked maps let you explore these patterns without writing a program. The result still depends on the measure and neighbour rule you choose, so record both.",
+        "field_context": "For population or social measures summarized by area, GeoDa can map the values and check whether similar values cluster across the study area or around particular areas.",
+        "contextual_use": "Use GeoDa when the question asks whether values for population, services or social conditions cluster by area. Select the measure and neighbour rule, inspect the map and statistic, and compare the result with the data and study plan. A cluster is a pattern to investigate, not an explanation of why it occurred.",
+        "learner_output": "A saved GeoDa project or analysis note listing the measure, areas compared, neighbour rule, map, chosen statistic and a cautious interpretation that does not claim cause.",
+        "limitations": [
+          "A cluster or association does not explain why it exists or prove that one condition caused another.",
+          "Results depend on the measure, area boundaries and rule for deciding which places are neighbours.",
+          "GeoDa is not a general program for cleaning or joining every data table; source files may need preparation in another tool first."
+        ],
+        "prerequisites": [
+          "A place-based question and a measure linked to location points, such as clinic sites, or to areas, such as population by local government area.",
+          "Know that the neighbour rule defines which areas the analysis compares with each other."
+        ],
+        "valid_alternatives": [
+          "PySAL esda calculates selected global and local spatial statistics in Python, a programming language; it suits a code-based analysis that can be saved and repeated.",
+          "QGIS or ArcGIS are geographic information systems for preparing and displaying map data. They can complement GeoDa; their general mapping tools do not provide exactly the same focused clustering workflow.",
+          "A table or non-spatial analysis is better when the question does not depend on place or neighbouring areas."
+        ],
+        "complements": [
+          "A neighbour rule explains which areas contribute to each Moran statistic; report the rule because a different choice can change the result.",
+          "GeoPandas can match social records with map areas before an analysis; it does not replace GeoDa's interactive clustering checks.",
+          "A map-communication skill helps report the measure, geographic unit and limits without overclaiming."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-geoda-exploring-spatial-data-2026-12-12",
+        "src:d078-anselin-lisa-1995",
+        "src:d078-geoda-glossary-2026-12-12"
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-geopandas",
+      "item_type": "tool",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "optional",
+      "fields_before": {
+        "meaning": "GeoPandas is a Python library for working with geographic vector tables; it can join features by location, clip or overlay boundaries and preserve attributes in a scripted workflow.",
+        "plain_language_meaning": null,
+        "why_it_matters": "It makes spatial data preparation and joins reproducible before mapping or statistical analysis.",
+        "field_context": null,
+        "contextual_use": "Use GeoPandas when you can code in Python and need repeatable data preparation, a spatial join or an overlay—for example, attaching area characteristics to geocoded service locations.",
+        "learner_output": "A notebook with input layers, coordinate reference systems, spatial join/overlay steps, row-count checks and an exported result layer.",
+        "limitations": [
+          "Operations are planar; choose an appropriate projected coordinate system for distance/area work and inspect duplicates or unmatched features."
+        ],
+        "prerequisites": null,
+        "valid_alternatives": null,
+        "complements": null
+      },
+      "fields_after": {
+        "meaning": "GeoPandas is a set of tools for Python, a programming language, that lets data tables carry map shapes alongside social data. It can read and save map files, match a record to the area it falls inside, combine or trim map shapes, and save the steps as computer instructions that can be checked and repeated.",
+        "plain_language_meaning": "GeoPandas is a set of tools for Python, a programming language, that lets data tables carry map shapes alongside social data. It can read and save map files, match a record to the area it falls inside, combine or trim map shapes, and save the steps as computer instructions that can be checked and repeated.",
+        "why_it_matters": "Matching a survey, population or service record to the area it falls inside connects social information with the right boundaries. A saved set of instructions makes these preparation steps easier to repeat and review.",
+        "field_context": "In Human Geography and Population Studies, GeoPandas can match population, service or social-condition records with local boundary files before mapping or comparing places.",
+        "contextual_use": "Use GeoPandas when map-data preparation needs to be repeated in Python-for example, matching a population table to local government boundaries. A coordinate is a number that marks a location; check the map's coordinate system, the rules linking those numbers to Earth, before combining data or measuring distance and area.",
+        "learner_output": "A saved Python analysis showing its data sources, coordinate system, record-to-area matches, unmatched places, map-shape operations and resulting map-data file or comparison table.",
+        "limitations": [
+          "GeoPandas requires Python coding and does not provide the same menu-based workflow as QGIS, ArcGIS or GeoDa.",
+          "It prepares and changes map data; to test whether neighboring places have similar values, use a method such as PySAL esda.",
+          "Distance or area calculations need a projection-a way to show part of Earth's curved surface on a flat map-chosen for the study area. A poor choice can distort measurements."
+        ],
+        "prerequisites": [
+          "Basic Python data handling and map files with area definitions that match the social records.",
+          "Know what a coordinate system is and check that the source boundaries and records refer to comparable places."
+        ],
+        "valid_alternatives": [
+          "QGIS or ArcGIS provide menu-based geographic information systems (GIS) for loading, matching and mapping spatial data.",
+          "GeoDa can explore selected area patterns after data are prepared; it does not replace GeoPandas for every table or map-shape operation.",
+          "Use a non-spatial table or chart when geography is not needed to answer the question."
+        ],
+        "complements": [
+          "PySAL esda calculates selected spatial-association statistics from prepared map data; GeoPandas prepares and matches the data but does not provide those tests.",
+          "GeoDa provides interactive maps and selected clustering checks using prepared area values.",
+          "Coordinate-system and source checks help prevent incorrect record-to-area matches or distance and area measurements."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-geopandas-geodataframe-reference-2026-12-12",
+        "src:d078-geopandas-projections-2026-12-12",
+        "src:d078-usgs-geographic-information-system"
+      ]
+    },
+    {
+      "node_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "item_type": "tool",
+      "area_id": "D078:human-geography-population",
+      "requirement_lane": "optional",
+      "fields_before": {
+        "meaning": "PySAL esda is a Python library for exploratory spatial statistics, including Moran's I, local indicators of spatial association and spatial hot-spot or clustering measures.",
+        "plain_language_meaning": null,
+        "why_it_matters": "It can quantify whether place-based values cluster and flag locations for further investigation.",
+        "field_context": null,
+        "contextual_use": "Use PySAL esda after preparing spatial units and a justified weights matrix when you want to test or map global/local spatial association patterns.",
+        "learner_output": "A notebook stating the spatial units and weights, the chosen global or local statistic, permutation settings, results and a map of exploratory clusters/outliers.",
+        "limitations": [
+          "Results depend on spatial weights and multiple exploratory tests; spatial clustering does not establish a mechanism or causal effect."
+        ],
+        "prerequisites": null,
+        "valid_alternatives": null,
+        "complements": null
+      },
+      "fields_after": {
+        "meaning": "PySAL esda provides spatial-analysis methods for Python, a programming language. Global Moran's I summarizes whether similar values occur among neighbours across the study area. Local Indicators of Spatial Association (LISA) check patterns around individual areas; Local Moran's I is one LISA measure. Each calculation requires a rule defining which places count as neighbours.",
+        "plain_language_meaning": "PySAL esda provides spatial-analysis methods for Python, a programming language. Global Moran's I summarizes whether similar values occur among neighbours across the study area. Local Indicators of Spatial Association (LISA) check patterns around individual areas; Local Moran's I is one LISA measure. Each calculation requires a rule defining which places count as neighbours.",
+        "why_it_matters": "The overall measure summarizes a pattern across the study area; the local measure points to particular areas for closer inspection. They answer different questions.",
+        "field_context": "For social or population measures attached to areas, esda can test whether area values cluster or differ from nearby values in saved Python code whose steps can be checked and repeated.",
+        "contextual_use": "Use esda after preparing comparable area data and deciding which places count as neighbours. Choose a global measure for the overall pattern or a local one to inspect specific areas. If using permutations-repeatedly reshuffling values to compare the observed pattern with random arrangements-record the settings and how you handle chance findings from testing many areas.",
+        "learner_output": "A saved Python analysis recording the measure, areas compared, neighbour rule, statistic, any reshuffling settings, results and a cautious interpretation of local findings.",
+        "limitations": [
+          "Exploratory clusters identify patterns to investigate; they do not explain causes or establish that a place is exceptional in every context.",
+          "Results can change with the neighbour rule, area boundaries, data quality and checking choices.",
+          "Testing many areas can produce chance findings; report how you checked or accounted for them.",
+          "esda does not itself clean or match every map dataset, and it requires Python coding."
+        ],
+        "prerequisites": [
+          "Python basics and a social or population measure attached to comparable map areas.",
+          "A justified neighbour rule and an understanding that overall and local measures answer different questions."
+        ],
+        "valid_alternatives": [
+          "GeoDa offers interactive maps and overlapping global or local Moran checks; choose it for menu-based exploration, while esda suits a saved Python-code workflow.",
+          "Use GeoPandas to match records with areas or prepare map shapes; it does not replace esda's spatial-association statistics.",
+          "A descriptive table or non-spatial model is preferable if neighbouring places are not part of the question."
+        ],
+        "complements": [
+          "GeoPandas can match records to areas and prepare map data for esda.",
+          "Source and scale checks help ensure the area values are comparable.",
+          "GeoDa can provide interactive maps for selected clustering checks; using both tools does not guarantee identical settings or results."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-pysal-esda-guide-2026-12-12",
+        "src:d078-anselin-lisa-1995",
+        "src:d078-geoda-glossary-2026-12-12"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-spatial-patterns->area_enrichment_item:d078-human-geography-population-spatial-concepts-and-place",
+      "source": "area-task:d078-human-geography-population-spatial-patterns",
+      "target": "area_enrichment_item:d078-human-geography-population-spatial-concepts-and-place",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "When the question depends on where people, services or social conditions are located, this optional starting item helps you decide which places and scale to compare. Name the population and geographic unit; if location is irrelevant to the question, skip spatial analysis."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-spatial-patterns->area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "source": "area-task:d078-human-geography-population-spatial-patterns",
+      "target": "area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this optional check when the task uses mapped or area-level data: confirm that the sources cover compatible places, boundary versions and dates before interpreting a pattern. Metadata helps reveal mismatches; it cannot repair missing or biased data."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-spatial-patterns->area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "source": "area-task:d078-human-geography-population-spatial-patterns",
+      "target": "area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose this conditional method when location, distance, boundaries or neighbouring areas are part of the question. Match the map or calculation to that question, use suitable rates when comparing differently sized populations, and do not treat a spatial pattern as proof of cause."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-human-geography-population-spatial-patterns->area_enrichment_item:d078-human-geography-population-spatial-pattern-communication",
+      "source": "area-task:d078-human-geography-population-spatial-patterns",
+      "target": "area_enrichment_item:d078-human-geography-population-spatial-pattern-communication",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "After a spatial comparison, use this optional skill to state what differs, by which measure, unit and period, and which places or data are missing. Separate the observed pattern from possible explanations; use a table or chart if it communicates the comparison more clearly."
+    },
+    {
+      "edge_id": "role-tool-alternative:role-d078-22-geographer:d078-tool-geoda:d078-tool-geopandas",
+      "source": "area_tool_option:d078-hg-tool-geoda",
+      "target": "area_tool_option:d078-hg-tool-geopandas",
+      "relationship": "tool_alternative_for_role_task",
+      "edge_scope": "sequence_or_tool_comparison",
+      "old_explanation": "In Human Geography and Population Studies, a geographer may interpret places and spatial patterns. GeoDa can explore spatial clustering and spatial association, producing a GeoDa project with area units; Python with GeoPandas can process and join vector geography, producing a GeoPandas notebook with layers and coordinate systems. Both are optional.",
+      "new_explanation": "For a geographer comparing population or social conditions across places, GeoDa offers an interactive workspace for maps and exploratory spatial statistics, while GeoPandas provides scripted Python joins and geometry operations. They can support different steps of the same study; choose by the task and workflow, not as interchangeable software."
+    },
+    {
+      "edge_id": "role-tool-alternative:role-d078-22-geographer:d078-tool-geoda:d078-tool-pysal-esda",
+      "source": "area_tool_option:d078-hg-tool-geoda",
+      "target": "area_tool_option:d078-hg-tool-pysal-esda",
+      "relationship": "tool_alternative_for_role_task",
+      "edge_scope": "sequence_or_tool_comparison",
+      "old_explanation": "In Human Geography and Population Studies, a geographer may interpret places and spatial patterns. GeoDa can explore spatial clustering and spatial association, producing a GeoDa project with area units; PySAL esda can calculate selected exploratory spatial statistics, producing a PySAL esda notebook with the spatial weights. Both are optional.",
+      "new_explanation": "For exploratory spatial clustering, GeoDa and PySAL esda overlap on selected global and local spatial-association statistics. GeoDa is an interactive desktop workflow; esda runs in Python and records the analysis in code. Both require a justified neighbour rule, and neither establishes a cause."
+    },
+    {
+      "edge_id": "role-tool-alternative:role-d078-22-geographer:d078-tool-pysal-esda:d078-tool-geoda",
+      "source": "area_tool_option:d078-hg-tool-pysal-esda",
+      "target": "area_tool_option:d078-hg-tool-geoda",
+      "relationship": "tool_alternative_for_role_task",
+      "edge_scope": "sequence_or_tool_comparison",
+      "old_explanation": "In Human Geography and Population Studies, a geographer may interpret places and spatial patterns. PySAL esda can calculate selected exploratory spatial statistics, producing a PySAL esda notebook with the spatial weights; GeoDa can explore spatial clustering and spatial association, producing a GeoDa project with area units. Both are optional.",
+      "new_explanation": "For a geographer checking area-level clusters, PySAL esda calculates selected global or local spatial statistics in Python; GeoDa offers a graphical workspace for overlapping Moran analyses and maps. Choose code-based reproducibility or interactive exploration for the immediate task; results still depend on the same data and neighbour choices."
+    },
+    {
+      "edge_id": "area-sequence:direct-area-order:13-workflow",
+      "source": "area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "target": "area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "relationship": "builds_on",
+      "edge_scope": "sequence_or_tool_comparison",
+      "old_explanation": "Spatial data provenance, geographic units and scale builds on Spatial analysis and map-based comparison: A method for comparing social conditions across locations or scales using appropriate spatial data, map choices and analytical operations. This grounding supports the more focused work described by The ability to check where spatial data came from, what geographic unit it represents, its date, coverage and scale, and whether the comparison is defensible. The connection is optional and non-blocking; use the narrower item only when the question, evidence and route call for it.",
+      "new_explanation": "First learn what spatial analysis can answer; then use this focused check to judge whether the data and geographic units support that analysis. Record the source, date, coverage, boundary version and area unit before interpreting a mapped result. You may learn the two together, and this is an optional workflow link rather than a progression gate."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-concepts-and-place",
+      "task_family_id": "area-task:d078-human-geography-population-spatial-patterns",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "When the question depends on where people, services or social conditions are located, this optional starting item helps you decide which places and scale to compare. Name the population and geographic unit; if location is irrelevant to the question, skip spatial analysis."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "task_family_id": "area-task:d078-human-geography-population-spatial-patterns",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this optional check when the task uses mapped or area-level data: confirm that the sources cover compatible places, boundary versions and dates before interpreting a pattern. Metadata helps reveal mismatches; it cannot repair missing or biased data."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "task_family_id": "area-task:d078-human-geography-population-spatial-patterns",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose this conditional method when location, distance, boundaries or neighbouring areas are part of the question. Match the map or calculation to that question, use suitable rates when comparing differently sized populations, and do not treat a spatial pattern as proof of cause."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-human-geography-population-spatial-pattern-communication",
+      "task_family_id": "area-task:d078-human-geography-population-spatial-patterns",
+      "old_explanation": "The source contract places this area learning option under Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.. Whether it is useful depends on your question and output.",
+      "new_explanation": "After a spatial comparison, use this optional skill to state what differs, by which measure, unit and period, and which places or data are missing. Separate the observed pattern from possible explanations; use a table or chart if it communicates the comparison more clearly."
+    }
+  ],
+  "protected_graph_hash_before": "3704e75d8853394270e845395a93b16214f93cb8ceae34d981e1e738b5b35c3e",
+  "protected_graph_hash_after": "3704e75d8853394270e845395a93b16214f93cb8ceae34d981e1e738b5b35c3e",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; data projection and structural checks do not prove rendered acceptance or learner comprehension."
+}

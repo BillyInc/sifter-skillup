@@ -1,0 +1,499 @@
+{
+  "schema_version": "2026-12-04.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-23",
+  "content_scope": "resource_links_only",
+  "target_count": 7,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "graph-theory-concepts-for-networks",
+      "node_id": "domain-knowledge:graph-theory-concepts-for-networks",
+      "item_name": "Graph concepts for network data",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b23-ukds-sna-slides", "d078-b23-springer-sna-r-chapter", "d078-b23-ncrm-sna-basics-video"]
+    },
+    {
+      "item_key": "network-analysis",
+      "node_id": "domain-method:network-analysis",
+      "item_name": "Network analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b23-ukds-sna-slides", "d078-b23-springer-sna-r-chapter", "d078-b23-ncrm-sna-basics-video", "d078-b23-statnet-intro-sna-tutorial"]
+    },
+    {
+      "item_key": "social-network-analysis",
+      "node_id": "domain-method:social-network-analysis",
+      "item_name": "Social network analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b23-ukds-sna-slides", "d078-b23-springer-sna-r-chapter", "d078-b23-ncrm-sna-basics-video", "d078-b23-ncrm-qualitative-sna-video"]
+    },
+    {
+      "item_key": "d078-exponential-random-graph-models",
+      "node_id": "domain-item:d078-exponential-random-graph-models",
+      "item_name": "Exponential-family random graph models (ERGMs)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b23-chass-ergm-video", "d078-b23-statnet-ergm-tutorial", "d078-b23-cran-ergm-vignette", "d078-b23-statnet-advanced-ergm-tutorial"]
+    },
+    {
+      "item_key": "d078-statnet-ergm-tool",
+      "node_id": "domain-item:d078-statnet-ergm-tool",
+      "item_name": "Statnet ergm for social network models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b23-cran-ergm-package", "d078-b23-statnet-ergm-tutorial", "d078-b23-cran-ergm-vignette", "d078-b23-cran-ergm-reference-manual"]
+    },
+    {
+      "item_key": "d078-odd-agent-model-documentation",
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "item_name": "ODD protocol for documenting agent-based models",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b23-jasss-odd-update", "d078-b23-ncrm-odd-d-video"]
+    },
+    {
+      "item_key": "d078-scenario-analysis",
+      "node_id": "domain-item:d078-scenario-analysis",
+      "item_name": "Scenario analysis across plausible futures",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b23-unicef-nigeria-2050-workshop-report"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b23-ukds-sna-slides",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Social Network Analysis",
+      "provider": "UK Data Service / University of Manchester",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://ukdataservice.ac.uk/app/uploads/introtosocialnetwork.pdf",
+      "sourceUrl": "https://ukdataservice.ac.uk/app/uploads/introtosocialnetwork.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uk-data-service-introduction-social-network-analysis-slides-2022",
+        "source_type": "national data service workshop slides",
+        "locator": "PDF pp. 3–8: network perspective, research questions, nodes and edges, directed and weighted networks, and one-mode/two-mode networks.",
+        "access_terms": "Free direct PDF download.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "direct_pdf_opened_and_slides_checked"
+      }
+    },
+    {
+      "id": "d078-b23-springer-sna-r-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Network Analysis: A Primer, a Guide and a Tutorial in R",
+      "provider": "Springer Nature / Saqr, López-Pernas, Conde-González et al.",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://link.springer.com/content/pdf/10.1007/978-3-031-54464-4_15.pdf?pdf=inline+link",
+      "sourceUrl": "https://link.springer.com/content/pdf/10.1007/978-3-031-54464-4_15.pdf?pdf=inline+link",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "springer-open-access-sna-primer-r-tutorial-2024",
+        "source_type": "open-access academic book chapter",
+        "locator": "Sections 1–2 and worked analysis: network concepts and types, real-world R data workflow, graph-level measures, and centralities.",
+        "access_terms": "Open-access chapter; the publisher page identifies the chapter as fully accessible under a Creative Commons Attribution 4.0 licence.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "publisher_open_access_page_and_direct_chapter_pdf_checked"
+      }
+    },
+    {
+      "id": "d078-b23-ncrm-sna-basics-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What is Social Network Analysis?",
+      "provider": "National Centre for Research Methods / Martin Everett",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 35,
+      "url": "https://repository.ncrm.ac.uk/resources/video/?id=9561",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/video/?id=9561",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-martin-everett-what-is-social-network-analysis-video",
+        "source_type": "research-methods training video",
+        "locator": "Embedded video: actors/nodes, edges and the relational definition of a social network.",
+        "access_terms": "Free public video page; player availability and captions depend on the host.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "publisher_video_page_title_and_scope_checked_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b23-statnet-intro-sna-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Network Analysis Tools in R",
+      "provider": "Statnet Development Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 55,
+      "url": "https://statnet.org/workshop-intro-sna-tools/",
+      "sourceUrl": "https://statnet.org/workshop-intro-sna-tools/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statnet-introduction-network-analysis-tools-r-tutorial",
+        "source_type": "official open-source software workshop tutorial",
+        "locator": "Self-guided tutorial sections on creating network objects, importing edgelists, and calculating network measures in R/statnet.",
+        "access_terms": "Free public tutorial; running code requires R and the relevant open-source Statnet packages.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_tutorial_and_practical_examples_checked"
+      }
+    },
+    {
+      "id": "d078-b23-ncrm-qualitative-sna-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What is SNA using qualitative methods?",
+      "provider": "National Centre for Research Methods / Nick Crossley and Gemma Edwards",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 45,
+      "url": "https://repository.ncrm.ac.uk/resources/video/?id=9663",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/video/?id=9663",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-crossley-edwards-qualitative-social-network-analysis-video",
+        "source_type": "research-methods training video",
+        "locator": "Embedded video: using mixed methods in social network analysis.",
+        "access_terms": "Free public video page; player availability and captions depend on the host.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "publisher_video_page_title_and_scope_checked_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b23-chass-ergm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Statistical Models in Social Network Analysis",
+      "provider": "Boston University Faculty of Computing & Data Sciences / Neha Gondal",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=U6BPH4vfEWU",
+      "sourceUrl": "https://www.youtube.com/watch?v=U6BPH4vfEWU",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "bu-chass-statistical-models-social-network-analysis-video-2024",
+        "source_type": "university research-methods video",
+        "locator": "Lecture sections on ERGMs, QAP and SAOM, with sociology and organizational-network examples.",
+        "access_terms": "Free public YouTube video; player availability, runtime and captions were not independently verified.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_channel_video_metadata_and_scope_checked_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b23-statnet-ergm-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Exponential Random Graph Models using statnet",
+      "provider": "Statnet Development Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://statnet.org/workshop-ergm/ergm_tutorial.html",
+      "sourceUrl": "https://statnet.org/workshop-ergm/ergm_tutorial.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statnet-official-ergm-self-study-tutorial",
+        "source_type": "official open-source software workshop tutorial",
+        "locator": "Self-study tutorial with example data and code: model specification, estimation, interpretation, convergence, goodness-of-fit, model comparison, and simulation.",
+        "access_terms": "Free public tutorial; executing examples requires R and the open-source network and ergm packages.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_tutorial_opened_prerequisites_and_workflow_checked"
+      }
+    },
+    {
+      "id": "d078-b23-cran-ergm-vignette",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Exponential-family Random Graph Models with ergm",
+      "provider": "CRAN / Statnet Development Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://cran.r-project.org/web/packages/ergm/vignettes/ergm.html",
+      "sourceUrl": "https://cran.r-project.org/web/packages/ergm/vignettes/ergm.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cran-ergm-introduction-vignette",
+        "source_type": "official R package vignette",
+        "locator": "Sections 1–2 and model specification examples: ERGM terms, network input formats, model fitting and interpretation.",
+        "access_terms": "Free public HTML vignette; running code requires R and ergm.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "cran_vignette_opened_version_and_example_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b23-statnet-advanced-ergm-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Advanced Features of the ergm Package for Modeling Networks",
+      "provider": "Statnet Development Team",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://statnet.org/workshop-advanced-ergm/advanced_ergm_tutorial.html",
+      "sourceUrl": "https://statnet.org/workshop-advanced-ergm/advanced_ergm_tutorial.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statnet-advanced-ergm-workshop-tutorial",
+        "source_type": "official open-source software workshop tutorial",
+        "locator": "Advanced tutorial sections on structural constraints, estimation tuning, term operators, missingness, and multilayer/multimode models.",
+        "access_terms": "Free public tutorial; familiarity with R and ergm is a stated prerequisite.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "official_tutorial_and_stated_prerequisites_checked"
+      }
+    },
+    {
+      "id": "d078-b23-cran-ergm-package",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ergm package for fitting, simulating and diagnosing network models",
+      "provider": "CRAN / Statnet Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://cran.r-project.org/web/packages/ergm/",
+      "sourceUrl": "https://cran.r-project.org/web/packages/ergm/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cran-ergm-package-reference-and-download-page",
+        "source_type": "official R package repository entry",
+        "locator": "Package overview, installation metadata, reference manual, vignettes and source links.",
+        "access_terms": "Free open-source R package and documentation; installation requires a compatible R environment.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "cran_package_entry_and_documentation_links_checked"
+      }
+    },
+    {
+      "id": "d078-b23-cran-ergm-reference-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ergm package reference manual",
+      "provider": "CRAN / Statnet Project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://cran.r-project.org/web/packages/ergm/refman/ergm.html",
+      "sourceUrl": "https://cran.r-project.org/web/packages/ergm/refman/ergm.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cran-ergm-reference-manual",
+        "source_type": "official R package reference manual",
+        "locator": "ergm() reference entry: formula, response, reference measures, constraints, estimation, control options and supporting functions.",
+        "access_terms": "Free public HTML manual for the open-source CRAN package.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "cran_reference_entry_opened_and_function_specification_checked"
+      }
+    },
+    {
+      "id": "d078-b23-jasss-odd-update",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The ODD Protocol for Describing Agent-Based and Other Simulation Models: A Second Update",
+      "provider": "Journal of Artificial Societies and Social Simulation / Grimm et al.",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://jasss.soc.surrey.ac.uk/23/2/7.html",
+      "sourceUrl": "https://jasss.soc.surrey.ac.uk/23/2/7.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jasss-odd-protocol-second-update-2020",
+        "source_type": "open-access peer-reviewed methods article",
+        "locator": "Sections describing the seven ODD elements, model documentation structure, replication, rationale, and evaluation.",
+        "access_terms": "Free public full-text article; reuse follows the journal's stated terms.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "full_text_opened_abstract_and_seven_element_structure_checked"
+      }
+    },
+    {
+      "id": "d078-b23-ncrm-odd-d-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Documentation of agent-based models: ODD+D",
+      "provider": "National Centre for Research Methods / André Grow",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://repository.ncrm.ac.uk/resources/video/?id=4508",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/video/?id=4508",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-andre-grow-odd-d-agent-based-model-documentation-video",
+        "source_type": "research-methods training video",
+        "locator": "Embedded video on the ODD+D standard for documenting and reporting agent-based models.",
+        "access_terms": "Free public video page; ODD+D extends the ODD protocol with decision-making concepts.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "publisher_video_page_title_and_ODD_D_scope_checked_player_runtime_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b23-unicef-nigeria-2050-workshop-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria in 2050: The possible futures we should anticipate",
+      "provider": "UNICEF Nigeria / Office of the Vice President OSPRE",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.unicef.org/nigeria/media/15431/file/Nigeria%202050%20Scenarios%20Building%20Workshop%20Report%202026.pdf.pdf",
+      "sourceUrl": "https://www.unicef.org/nigeria/media/15431/file/Nigeria%202050%20Scenarios%20Building%20Workshop%20Report%202026.pdf.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-nigeria-2050-scenarios-building-workshop-report-2026",
+        "source_type": "official Nigerian foresight workshop report",
+        "locator": "Section 1.3 Methodology (PDF p. 15); Section 3 scenario stories (PDF pp. 19–53); four Nigeria 2050 scenarios.",
+        "access_terms": "Free direct PDF download.",
+        "accessed_on": "2026-12-04",
+        "verification_status": "direct_pdf_opened_table_of_contents_methodology_and_scenario_sections_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-knowledge:graph-theory-concepts-for-networks",
+      "resources": [
+        {"resource_id": "d078-b23-ukds-sna-slides", "locator": "PDF pp. 3–8: the network perspective, nodes and edges, directed/undirected ties, weighted/unweighted ties, and one-mode/two-mode networks."},
+        {"resource_id": "d078-b23-springer-sna-r-chapter", "locator": "Sections 1–2: definitions and types of networks, vertices and edges, and graph-level and node-level measures."},
+        {"resource_id": "d078-b23-ncrm-sna-basics-video", "locator": "Embedded video: actors/nodes, edges and the relational definition of a social network."}
+      ]
+    },
+    {
+      "node_id": "domain-method:network-analysis",
+      "resources": [
+        {"resource_id": "d078-b23-ukds-sna-slides", "locator": "PDF pp. 12–23: paths, components, density, centrality, community detection, edge-list and adjacency-matrix formats, and software options."},
+        {"resource_id": "d078-b23-springer-sna-r-chapter", "locator": "Worked real-world R analysis: graph-level measures, centralities, and interpretation."},
+        {"resource_id": "d078-b23-ncrm-sna-basics-video", "locator": "Embedded video: network relations represented as actors/nodes connected by edges."},
+        {"resource_id": "d078-b23-statnet-intro-sna-tutorial", "locator": "Self-guided R tutorial: create network objects, import edgelists, calculate network measures, and complete the linked practicals."}
+      ]
+    },
+    {
+      "node_id": "domain-method:social-network-analysis",
+      "resources": [
+        {"resource_id": "d078-b23-ukds-sna-slides", "locator": "PDF pp. 3–23: social-network questions, tie and network types, measures, data formats, and an applied analysis sequence."},
+        {"resource_id": "d078-b23-springer-sna-r-chapter", "locator": "Worked R analysis of network data, graph-level properties, centralities, and interpretation."},
+        {"resource_id": "d078-b23-ncrm-sna-basics-video", "locator": "Embedded video: foundational actors, nodes, edges and social-network structure."},
+        {"resource_id": "d078-b23-ncrm-qualitative-sna-video", "locator": "Embedded video: using qualitative methods and mixed methods in social network analysis."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-exponential-random-graph-models",
+      "resources": [
+        {"resource_id": "d078-b23-chass-ergm-video", "locator": "Lecture sections introducing ERGM, QAP and SAOM, with sociological and organizational-network examples."},
+        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Self-study sections on ERGM model specification, estimation, interpretation, diagnostics, comparison and simulation."},
+        {"resource_id": "d078-b23-cran-ergm-vignette", "locator": "Sections 1–2 and worked model examples: ERGM terms, network inputs, fitting and interpretation."},
+        {"resource_id": "d078-b23-statnet-advanced-ergm-tutorial", "locator": "Advanced sections on structural constraints, estimation tuning, term operators, missingness and multilayer/multimode ERGMs."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-statnet-ergm-tool",
+      "resources": [
+        {"resource_id": "d078-b23-cran-ergm-package", "locator": "Package overview, installation metadata, reference manual, vignettes and source links."},
+        {"resource_id": "d078-b23-statnet-ergm-tutorial", "locator": "Official tool walkthrough using example data and executable R code for fitting and checking ERGMs."},
+        {"resource_id": "d078-b23-cran-ergm-vignette", "locator": "Installation commands and worked examples using the ergm package in R."},
+        {"resource_id": "d078-b23-cran-ergm-reference-manual", "locator": "ergm() reference entry: formula, response, reference measures, constraints, estimation and control options."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-odd-agent-model-documentation",
+      "resources": [
+        {"resource_id": "d078-b23-jasss-odd-update", "locator": "Full-text article sections defining the seven ODD elements and the updated model-description structure."},
+        {"resource_id": "d078-b23-ncrm-odd-d-video", "locator": "Embedded video on ODD+D documentation and reporting for agent-based models; complementary extension, not a replacement for ODD."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-scenario-analysis",
+      "resources": [
+        {"resource_id": "d078-b23-unicef-nigeria-2050-workshop-report", "locator": "Section 1.3 methodology and Section 3 scenario stories: participatory foresight process and four plausible Nigerian futures."}
+      ]
+    }
+  ]
+}

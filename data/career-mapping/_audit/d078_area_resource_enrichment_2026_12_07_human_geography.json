@@ -1,0 +1,741 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_human_geography_area_resources_2026_12_07",
+  "content_scope": "resource_links_only",
+  "area_id": "D078:human-geography-population",
+  "target_count": 18,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed_for_this_bounded_batch",
+  "merge_existing_resources": true,
+  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+  "targets": [
+    {
+      "target_id": "area-task:d078-human-geography-population-core-task-family",
+      "target_name": "Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows. Target: Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Data and Resources: Nigeria administrative-boundary shapefile resource; catalogue lists states/local-government boundary coverage, update date and attribution licence. Target: Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-human-geography-population-population-change",
+      "target_name": "Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs. Target: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-human-geography-population-spatial-patterns",
+      "target_name": "Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-geoda-global-moran",
+          "locator": "Chapter: Moran's I, Moran scatterplot, permutation inference, spatial weights and reproducibility/random seed. Target: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.."
+        },
+        {
+          "resource_id": "d078-b27-geoda-global-video",
+          "locator": "Video title/topic: global Moran's I and spatial autocorrelation. Target: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.."
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Volume 1 table of contents: basic/rate mapping, exploratory analysis, spatial weights, global spatial autocorrelation and local indicators. Target: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.."
+        }
+      ]
+    },
+    {
+      "target_id": "area:d078-human-geography-population",
+      "target_name": "Human Geography and Population Studies",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: Human Geography and Population Studies."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows. Target: Human Geography and Population Studies."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Human Geography and Population Studies."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Data and Resources: Nigeria administrative-boundary shapefile resource; catalogue lists states/local-government boundary coverage, update date and attribution licence. Target: Human Geography and Population Studies."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+      "target_name": "Geographical random forest for spatially varying prediction",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-pysal-models",
+          "locator": "Preliminaries and prerequisites; sections Spatial Weights, Spatial Lag Model, Spatial Error Model, SLX and Spatial Durbin; practice section on alternative weights and misspecification. Target: Geographical random forest for spatially varying prediction."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Geographical random forest for spatially varying prediction."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs. Target: Geographical random forest for spatially varying prediction."
+        },
+        {
+          "resource_id": "d078-spatial-geoda-clustering-video",
+          "locator": "Recorded 2025 Spatial Cluster Analysis course demo; description names SCHC, SKATER and REDCAP. Target: Geographical random forest for spatially varying prediction."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-census-survey-admin-appraisal",
+      "target_name": "Appraise census, survey and administrative population data",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Appraise census, survey and administrative population data."
+        },
+        {
+          "resource_id": "d078-b27-nbs-time-use",
+          "locator": "Study description: target population, three-stage stratified design, sample description and Get Microdata access route. Target: Appraise census, survey and administrative population data."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Appraise census, survey and administrative population data."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Appraise census, survey and administrative population data."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-demographic-estimation-projection",
+      "target_name": "Population estimation and projection with uncertainty",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Population estimation and projection with uncertainty."
+        },
+        {
+          "resource_id": "d078-b27-worldpop-nigeria",
+          "locator": "Release statement and data description: Nigeria gridded population estimates, age/sex groups and administrative aggregation; read boundary and model-year caveats. Target: Population estimation and projection with uncertainty."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs. Target: Population estimation and projection with uncertainty."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Population estimation and projection with uncertainty."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-migration-urbanisation-interpretation",
+      "target_name": "Interpret migration and urbanisation patterns",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Interpret migration and urbanisation patterns."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08. Target: Interpret migration and urbanisation patterns."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: Interpret migration and urbanisation patterns."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Interpret migration and urbanisation patterns."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows. Target: Interpret migration and urbanisation patterns."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-population-measures",
+      "target_name": "Population measures and demographic change",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Population measures and demographic change."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Population measures and demographic change."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Population measures and demographic change."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Population measures and demographic change."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs. Target: Population measures and demographic change."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-qgis-spatial-tool",
+      "target_name": "QGIS for a human-geography spatial workflow",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: QGIS for a human-geography spatial workflow."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows. Target: QGIS for a human-geography spatial workflow."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: QGIS for a human-geography spatial workflow."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Data and Resources: Nigeria administrative-boundary shapefile resource; catalogue lists states/local-government boundary coverage, update date and attribution licence. Target: QGIS for a human-geography spatial workflow."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-spatial-analysis-method",
+      "target_name": "Spatial analysis and map-based comparison",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-geoda-global-moran",
+          "locator": "Chapter: Moran's I, Moran scatterplot, permutation inference, spatial weights and reproducibility/random seed. Target: Spatial analysis and map-based comparison."
+        },
+        {
+          "resource_id": "d078-b27-geoda-global-video",
+          "locator": "Video title/topic: global Moran's I and spatial autocorrelation. Target: Spatial analysis and map-based comparison."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: Spatial analysis and map-based comparison."
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Volume 1 table of contents: basic/rate mapping, exploratory analysis, spatial weights, global spatial autocorrelation and local indicators. Target: Spatial analysis and map-based comparison."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Sections 5–8 for spatial data types and loading; sections 11–13 for symbology, map composition and select by location; section 14 for additional resources. Target: Spatial analysis and map-based comparison."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-spatial-concepts-and-place",
+      "target_name": "Spatial patterns, place and scale",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Volume 1 table of contents: basic/rate mapping, exploratory analysis, spatial weights, global spatial autocorrelation and local indicators. Target: Spatial patterns, place and scale."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Spatial patterns, place and scale."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08. Target: Spatial patterns, place and scale."
+        },
+        {
+          "resource_id": "d078-b27-worldpop-nigeria",
+          "locator": "Release statement and data description: Nigeria gridded population estimates, age/sex groups and administrative aggregation; read boundary and model-year caveats. Target: Spatial patterns, place and scale."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-spatial-data-provenance-scale",
+      "target_name": "Spatial data provenance, geographic units and scale",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Modules 2–6 for maps, data and vector analysis; module 6.4 for spatial statistics; module 13 for the final map assessment; module 18 for processing workflows. Target: Spatial data provenance, geographic units and scale."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs. Target: Spatial data provenance, geographic units and scale."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08. Target: Spatial data provenance, geographic units and scale."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Spatial data provenance, geographic units and scale."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-human-geography-population-spatial-pattern-communication",
+      "target_name": "Explain spatial patterns without overclaiming",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b27-geoda-local-moran",
+          "locator": "Chapter: Local Moran, LISA cluster/outlier maps, randomization inference and multiple-comparison adjustments. Target: Explain spatial patterns without overclaiming."
+        },
+        {
+          "resource_id": "d078-b27-geoda-local-video",
+          "locator": "Video title/topic: local Moran statistics and LISA cluster analysis. Target: Explain spatial patterns without overclaiming."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Data and Resources: Nigeria administrative-boundary shapefile resource; catalogue lists states/local-government boundary coverage, update date and attribution licence. Target: Explain spatial patterns without overclaiming."
+        },
+        {
+          "resource_id": "d078-spatial-geoda-volume-1",
+          "locator": "Volume 1 table of contents: basic/rate mapping, exploratory analysis, spatial weights, global spatial autocorrelation and local indicators. Target: Explain spatial patterns without overclaiming."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise. Target: Explain spatial patterns without overclaiming."
+        }
+      ]
+    },
+    {
+      "target_id": "area_tool_option:d078-hg-tool-arcgis-spatial-analyst",
+      "target_name": "ArcGIS Spatial Analyst",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-human-geography-arcgis-spatial-analyst",
+          "locator": "Product overview and purchase/licence section; identifies raster analysis, suitability modelling, density, spatial patterns and extension licensing. Target: ArcGIS Spatial Analyst."
+        },
+        {
+          "resource_id": "d078-area-human-geography-arcgis-analyst-guide",
+          "locator": "Introduction and toolset summary for raster/vector analysis, suitability, interpolation, hydrology and statistical analysis; the page marks the capabilities as requiring a Spatial Analyst license. Target: ArcGIS Spatial Analyst."
+        },
+        {
+          "resource_id": "d078-area-human-geography-arcgis-video",
+          "locator": "Esri overview of Spatial Analyst modelling, visualization and statistical-analysis capabilities; older video, so pair it with current documentation and license details. Target: ArcGIS Spatial Analyst."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: ArcGIS Spatial Analyst."
+        }
+      ]
+    },
+    {
+      "target_id": "area_tool_option:d078-hg-tool-geoda",
+      "target_name": "GeoDa",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-human-geography-geoda-software",
+          "locator": "Download page lists current GeoDa release and Windows, macOS and Linux builds; the project identifies GeoDa as free/open-source software under GPL v3. Target: GeoDa."
+        },
+        {
+          "resource_id": "d078-b27-geoda-global-moran",
+          "locator": "Chapter: Moran's I, Moran scatterplot, permutation inference, spatial weights and reproducibility/random seed. Target: GeoDa."
+        },
+        {
+          "resource_id": "d078-b27-geoda-global-video",
+          "locator": "Video title/topic: global Moran's I and spatial autocorrelation. Target: GeoDa."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Data and Resources: Nigeria administrative-boundary shapefile resource; catalogue lists states/local-government boundary coverage, update date and attribution licence. Target: GeoDa."
+        }
+      ]
+    },
+    {
+      "target_id": "area_tool_option:d078-hg-tool-geopandas",
+      "target_name": "GeoPandas",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-human-geography-geopandas-install",
+          "locator": "Installation instructions for conda/conda-forge, pip and dependencies; the project recommends conda to reduce geospatial dependency problems. Target: GeoPandas."
+        },
+        {
+          "resource_id": "d078-area-human-geography-geopandas-intro",
+          "locator": "Introduction tutorial: read/write vector files, GeoDataFrame/GeoSeries, geometry relations, map plotting and spatial operations. Target: GeoPandas."
+        },
+        {
+          "resource_id": "d078-area-human-geography-geopandas-user-guide",
+          "locator": "User-guide sections for reading/writing spatial data, CRS/projections, map-making, spatial joins, aggregation, geometric operations and indexing. Target: GeoPandas."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08. Target: GeoPandas."
+        }
+      ]
+    },
+    {
+      "target_id": "area_tool_option:d078-hg-tool-pysal-esda",
+      "target_name": "PySAL esda",
+      "area_id": "D078:human-geography-population",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-human-geography-pysal-esda-install",
+          "locator": "Official ESDA installation page; covers released PyPI and conda-forge packages and distinguishes development installs from stable releases. Target: PySAL esda."
+        },
+        {
+          "resource_id": "d078-area-human-geography-pysal-esda-local-moran",
+          "locator": "Worked notebook for spatial weights, local Moran’s I, permutation inference, Moran scatterplots and LISA cluster/outlier mapping. Target: PySAL esda."
+        },
+        {
+          "resource_id": "d078-b27-geoda-local-video",
+          "locator": "Video title/topic: local Moran statistics and LISA cluster analysis. Target: PySAL esda."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license. Target: PySAL esda."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-area-human-geography-arcgis-spatial-analyst",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Esri ArcGIS Spatial Analyst: product and license information",
+      "provider": "Esri",
+      "region": "global",
+      "accessType": "paid",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.esri.com/en-us/arcgis/products/arcgis-spatial-analyst/overview",
+      "sourceUrl": "https://www.esri.com/en-us/arcgis/products/arcgis-spatial-analyst/overview",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-arcgis-spatial-analyst",
+        "source_type": "official GIS software product and license page",
+        "locator": "Product overview and purchase/licence section; identifies raster analysis, suitability modelling, density, spatial patterns and extension licensing.",
+        "access_terms": "Spatial Analyst is a licensed extension and Esri states the product is included with a Professional Plus user-type license; do not imply that a free license is available.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_esri_product_page_and_current_license_notice_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-arcgis-analyst-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ArcGIS Pro documentation: Get started with Spatial Analyst",
+      "provider": "Esri ArcGIS Pro Documentation",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 41,
+      "url": "https://pro.arcgis.com/en/pro-app/3.4/help/analysis/spatial-analyst/basics/get-started-with-spatial-analyst-in-arcgis-pro.htm",
+      "sourceUrl": "https://pro.arcgis.com/en/pro-app/3.4/help/analysis/spatial-analyst/basics/get-started-with-spatial-analyst-in-arcgis-pro.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-arcgis-analyst-guide",
+        "source_type": "official GIS software technical documentation",
+        "locator": "Introduction and toolset summary for raster/vector analysis, suitability, interpolation, hydrology and statistical analysis; the page marks the capabilities as requiring a Spatial Analyst license.",
+        "access_terms": "Documentation is publicly readable; using Spatial Analyst tools requires the relevant Esri license.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_esri_documentation_opened_and_license_requirement_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-arcgis-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Esri video: ArcGIS Spatial Analyst overview",
+      "provider": "Esri",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 42,
+      "url": "https://www.youtube.com/watch?v=_SBLBkP9O9I",
+      "sourceUrl": "https://www.youtube.com/watch?v=_SBLBkP9O9I",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-arcgis-video",
+        "source_type": "official GIS software training video",
+        "locator": "Esri overview of Spatial Analyst modelling, visualization and statistical-analysis capabilities; older video, so pair it with current documentation and license details.",
+        "access_terms": "Free public Esri YouTube video; it predates current ArcGIS Pro licensing and should not be treated as current product/pricing guidance.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_esri_video_listing_and_description_checked_playback_not_independently_verified"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-geoda-software",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoDa: free spatial data science software and downloads",
+      "provider": "GeoDa Center / University of Chicago Center for Spatial Data Science",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 43,
+      "url": "https://geodacenter.github.io/download/",
+      "sourceUrl": "https://geodacenter.github.io/download/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-geoda-software",
+        "source_type": "official open-source spatial software download page",
+        "locator": "Download page lists current GeoDa release and Windows, macOS and Linux builds; the project identifies GeoDa as free/open-source software under GPL v3.",
+        "access_terms": "Free software under GPL v3; check the current release notes and platform requirements before installing.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_geoda_download_page_and_release_license_information_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-geopandas-install",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoPandas installation and software requirements",
+      "provider": "GeoPandas project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 44,
+      "url": "https://geopandas.org/en/stable/getting_started/install.html",
+      "sourceUrl": "https://geopandas.org/en/stable/getting_started/install.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-geopandas-install",
+        "source_type": "official open-source Python software documentation",
+        "locator": "Installation instructions for conda/conda-forge, pip and dependencies; the project recommends conda to reduce geospatial dependency problems.",
+        "access_terms": "Free open-source software and documentation; local Python and geospatial dependencies are required.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_geopandas_installation_docs_opened_and_dependency_advice_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-geopandas-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoPandas getting-started tutorial",
+      "provider": "GeoPandas project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 45,
+      "url": "https://docs.geopandas.org/en/stable/getting_started/introduction.html",
+      "sourceUrl": "https://docs.geopandas.org/en/stable/getting_started/introduction.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-geopandas-intro",
+        "source_type": "official open-source geospatial Python tutorial",
+        "locator": "Introduction tutorial: read/write vector files, GeoDataFrame/GeoSeries, geometry relations, map plotting and spatial operations.",
+        "access_terms": "Free online tutorial; example data are not Nigerian and should be replaced with documented Nigerian boundaries/population data for local analysis.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_geopandas_tutorial_opened_and_examples_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-geopandas-user-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GeoPandas user guide: projections, maps and spatial joins",
+      "provider": "GeoPandas project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 46,
+      "url": "https://geopandas.org/en/stable/docs/user_guide.html",
+      "sourceUrl": "https://geopandas.org/en/stable/docs/user_guide.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-geopandas-user-guide",
+        "source_type": "official open-source geospatial Python documentation",
+        "locator": "User-guide sections for reading/writing spatial data, CRS/projections, map-making, spatial joins, aggregation, geometric operations and indexing.",
+        "access_terms": "Free documentation; follow the versioned stable guide and use the companion installation instructions for compatible dependencies.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_geopandas_user_guide_opened_and_topic_index_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-pysal-esda-install",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PySAL ESDA: installation and exploratory spatial analysis software",
+      "provider": "PySAL project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 47,
+      "url": "https://esda.readthedocs.io/en/latest/installation.html",
+      "sourceUrl": "https://esda.readthedocs.io/en/latest/installation.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-pysal-esda-install",
+        "source_type": "official open-source spatial-statistics software documentation",
+        "locator": "Official ESDA installation page; covers released PyPI and conda-forge packages and distinguishes development installs from stable releases.",
+        "access_terms": "Free open-source Python package; requires a Python environment and compatible spatial-data dependencies.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_pysal_esda_installation_docs_opened_and_install_commands_checked"
+      }
+    },
+    {
+      "id": "d078-area-human-geography-pysal-esda-local-moran",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PySAL ESDA: Local Spatial Autocorrelation with Moran’s I",
+      "provider": "PySAL project",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "advanced",
+      "sequenceOrder": 48,
+      "url": "https://pysal.org/esda/stable/user-guide/local_spatial_autocorrelation.html",
+      "sourceUrl": "https://pysal.org/esda/stable/user-guide/local_spatial_autocorrelation.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-area-human-geography-pysal-esda-local-moran",
+        "source_type": "official open-source spatial-statistics tutorial",
+        "locator": "Worked notebook for spatial weights, local Moran’s I, permutation inference, Moran scatterplots and LISA cluster/outlier mapping.",
+        "access_terms": "Free online tutorial and open-source package; understand spatial weights and multiple-testing/inference cautions before interpreting local clusters.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_pysal_tutorial_opened_and_code_and_inference_topics_checked"
+      }
+    }
+  ]
+}

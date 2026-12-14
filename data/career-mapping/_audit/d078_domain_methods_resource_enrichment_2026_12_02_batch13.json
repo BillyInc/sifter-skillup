@@ -1,0 +1,547 @@
+{
+  "schema_version": "2026-12-02.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-13",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-society-and-social-world-knowledge",
+      "node_id": "runtime-item:domain:d078:d078-society-and-social-world-knowledge",
+      "item_name": "Society and the social world: relationships, cultures, communities and institutions",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b13-society-ui-100-level", "d078-b13-society-nuc-ccmas"]
+    },
+    {
+      "item_key": "d078_python",
+      "node_id": "domain-item:d078-python",
+      "item_name": "Python",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b13-python-py4e-book", "d078-b13-python-py4e-course", "d078-b13-python-video"]
+    },
+    {
+      "item_key": "d078_statsmodels",
+      "node_id": "domain-item:d078-statsmodels",
+      "item_name": "statsmodels",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b13-statsmodels-start", "d078-b13-statsmodels-examples", "d078-b13-statsmodels-video"]
+    },
+    {
+      "item_key": "discourse_and_conversation_analysis",
+      "node_id": "domain-item:discourse-and-conversation-analysis",
+      "item_name": "Discourse and conversation analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b13-discourse-lboro-ca", "d078-b13-discourse-ncrm-transcription", "d078-b13-discourse-coventry-guide"]
+    },
+    {
+      "item_key": "experiments_quasi_experiments_and_causal_inference",
+      "node_id": "domain-item:experiments-quasi-experiments-and-causal-inference",
+      "item_name": "Experiments, quasi-experiments and causal inference",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b13-causal-jpal-intro", "d078-b13-causal-jpal-video", "d078-b13-causal-govuk-qed"]
+    },
+    {
+      "item_key": "focus_groups_and_workshops",
+      "node_id": "domain-item:focus-groups-and-workshops",
+      "item_name": "Focus groups and workshops",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b13-focus-ipa-guide", "d078-b13-focus-wisconsin-video"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b13-society-ui-100-level",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Ibadan Sociology 100-level course list and descriptions (2024/2025)",
+      "provider": "Department of Sociology, University of Ibadan",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public departmental PDF with 100-level Sociology course listings and course descriptions.",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 60,
+      "url": "https://ui.edu.ng/sites/default/files/Sociology%20100%20L%20Courses%202024_2025.pdf#page=1",
+      "sourceUrl": "https://ui.edu.ng/sites/default/files/Sociology%20100%20L%20Courses%202024_2025.pdf#page=1",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ui-sociology-100-level-course-list-2024-2025",
+        "source_type": "official Nigerian university department course document",
+        "locator": "PDF pages 1 and 3-5: 100-level course list and descriptions, including introductory sociology, anthropology, psychology, population studies and ICT/social order.",
+        "access_terms": "Public university PDF; free to read. It documents the University of Ibadan course offering for the stated session and is not a national prescription.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_pdf_opened_and_course_list_and_descriptions_checked"
+      }
+    },
+    {
+      "id": "d078-b13-society-nuc-ccmas",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NUC Core Curriculum and Minimum Academic Standards: Social Sciences, B.Sc. Sociology",
+      "provider": "National Universities Commission, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public Nigerian Social Sciences CCMAS PDF, including the Sociology programme overview and course framework.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 70,
+      "url": "https://www.nuc.edu.ng/wp-content/uploads/2026/03/Social-Sciences-CCMAS-FINAL-2023-A.pdf#page=320",
+      "sourceUrl": "https://www.nuc.edu.ng/wp-content/uploads/2026/03/Social-Sciences-CCMAS-FINAL-2023-A.pdf#page=320",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nuc-social-sciences-ccmas-bsc-sociology",
+        "source_type": "Nigerian national university curriculum standard",
+        "locator": "Printed pages 319 onward: B.Sc. Sociology overview, objectives, stated employability skills and undergraduate course framework.",
+        "access_terms": "Public open-access PDF; the document states CC BY-SA 3.0 IGO for its text content. Check the stated license before reuse or redistribution.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_pdf_opened_and_sociology_overview_and_curriculum_sections_checked"
+      }
+    },
+    {
+      "id": "d078-b13-python-py4e-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Python for Everybody: Exploring Data in Python 3",
+      "provider": "Charles R. Severance / University of Michigan",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open textbook page linking free PDF, HTML and EPUB editions plus code and data files.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://umsi.py4e.com/book",
+      "sourceUrl": "https://umsi.py4e.com/book",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "py4e-free-book-and-data-files",
+        "source_type": "University of Michigan open programming textbook",
+        "locator": "Book page: introduction, downloadable formats, sample code and data files; the text frames Python around data-analysis problems.",
+        "access_terms": "Free online and downloadable editions; the page states Creative Commons Attribution 4.0. Check the license terms before adapting or redistributing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_book_page_opened_and_free_formats_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-b13-python-py4e-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Python for Everybody free online course",
+      "provider": "Charles R. Severance / University of Michigan",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Course site with free materials, lectures, book, exercises and autograded assignments; account enables course-tracking features.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://umsi.py4e.com/",
+      "sourceUrl": "https://umsi.py4e.com/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "umich-py4e-free-course",
+        "source_type": "University of Michigan free online course site",
+        "locator": "Course home: free learning materials, lectures, book and assignments; the course site describes its global online course and autograder features.",
+        "access_terms": "Learning materials are free. Creating an account is required for gradebook, autograded assignments and discussion features; verify current site availability.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_course_site_listing_checked_for_materials_and_account_features"
+      }
+    },
+    {
+      "id": "d078-b13-python-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Python for Everybody: full university Python course",
+      "provider": "freeCodeCamp.org (Charles Severance course recording)",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link to a full-course video; use the University of Michigan course site for the associated book and exercises.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=8DvywoWv6fI",
+      "sourceUrl": "https://www.youtube.com/watch?v=8DvywoWv6fI",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "freecodecamp-python-for-everybody-video",
+        "source_type": "third-party YouTube course-video listing",
+        "locator": "YouTube listing title identifies a full University Python course, based on Charles Severance's Python for Everybody materials.",
+        "access_terms": "Public YouTube listing; player playback, captions, duration and current availability were not verified. The official course site remains the authoritative companion for text and exercises.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_title_and_course_identity_checked_player_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b13-statsmodels-start",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "statsmodels getting-started case study",
+      "provider": "statsmodels project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Official case study using raw data to estimate a model and draw diagnostic plots.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 10,
+      "url": "https://www.statsmodels.org/stable/gettingstarted.html",
+      "sourceUrl": "https://www.statsmodels.org/stable/gettingstarted.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-official-getting-started-case-study",
+        "source_type": "official statistical-software tutorial",
+        "locator": "Getting started: load a dataset, specify and fit an OLS model, inspect output and run diagnostic checks/plots.",
+        "access_terms": "Public documentation and examples are free to read; installing the Python package requires a compatible Python environment.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_documentation_opened_and_raw_data_to_model_and_diagnostics_workflow_checked"
+      }
+    },
+    {
+      "id": "d078-b13-statsmodels-examples",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "statsmodels applied examples and notebooks",
+      "provider": "statsmodels project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Official examples index linking notebooks and plain Python scripts for regression, diagnostics, generalized linear models and other methods.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://www.statsmodels.org/stable/examples/",
+      "sourceUrl": "https://www.statsmodels.org/stable/examples/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statsmodels-official-applied-examples",
+        "source_type": "official statistical-software examples index",
+        "locator": "Examples sections for OLS, regression diagnostics, mixed-effects models, generalized linear models, discrete choice and treatment-effect estimation; notebook and script formats are linked.",
+        "access_terms": "Public documentation and example code are free to read; check individual example dependencies and data-source terms before use.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_examples_index_opened_and_methods_and_notebook_script_formats_checked"
+      }
+    },
+    {
+      "id": "d078-b13-statsmodels-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Linear regression in Python with statsmodels",
+      "provider": "Data Science For Everyone",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link to a worked linear-regression tutorial using statsmodels.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=9vtmeWm5kSk",
+      "sourceUrl": "https://www.youtube.com/watch?v=9vtmeWm5kSk",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "data-science-for-everyone-statsmodels-linear-regression-video",
+        "source_type": "YouTube tutorial listing by an independent educational channel",
+        "locator": "Video listing and chapters describe simple and multiple linear regression, OLS fitting, regression output and model evaluation.",
+        "access_terms": "Public YouTube listing; player playback, captions and current availability were not verified. Pair with the official statsmodels documentation for exact API details.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "video_listing_title_description_and_chapter_metadata_checked_player_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b13-discourse-lboro-ca",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Loughborough introduction to conversation analysis tutorial",
+      "provider": "Discourse and Rhetoric Group, Loughborough University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free university tutorial with audio/video examples, transcription, notation, anonymisation and worked analysis pages.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://learn.lboro.ac.uk/ludata/cx/ca-tutorials/sitemenu.htm",
+      "sourceUrl": "https://learn.lboro.ac.uk/ludata/cx/ca-tutorials/sitemenu.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "loughborough-conversation-analysis-intro-tutorial",
+        "source_type": "university-hosted conversation-analysis teaching tutorial",
+        "locator": "Tutorial contents: introduction, transcription, notation, anonymising data, audio/video extracts and two worked analysis examples.",
+        "access_terms": "Public university tutorial. The site states it was last updated in 2017; linked media may depend on browser and network compatibility.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_tutorial_opened_and_sections_and_last_updated_date_checked"
+      }
+    },
+    {
+      "id": "d078-b13-discourse-ncrm-transcription",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Decoding Human Interaction: transcription conventions for conversation analysis",
+      "provider": "National Centre for Research Methods / Alexa Hepburn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Research-methods video resource with embedded video, downloadable transcript and slides.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://repository.ncrm.ac.uk/resources/online/all/decoding_human_interaction",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/decoding_human_interaction",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-decoding-human-interaction-ca-transcription",
+        "source_type": "National Centre for Research Methods online teaching resource",
+        "locator": "Resource page: conversation-analysis transcription conventions, transcript layout, timing/sequence, delivery/intonation, plus transcript and slide downloads.",
+        "access_terms": "Public resource page with linked transcript and slides; embedded video playback and captions depend on the linked player.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "ncrm_resource_page_opened_and_video_transcript_slides_and_topics_checked"
+      }
+    },
+    {
+      "id": "d078-b13-discourse-coventry-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to conduct a psychological discourse analysis",
+      "provider": "Simon Goodman / Critical Approaches to Discourse Analysis across Disciplines; Coventry University repository",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Open repository PDF introducing discursive psychology and a staged discourse-analysis workflow.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://pure.coventry.ac.uk/ws/portalfiles/portal/13360859/09_Goodman.pdf#page=2",
+      "sourceUrl": "https://pure.coventry.ac.uk/ws/portalfiles/portal/13360859/09_Goodman.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "goodman-2017-how-to-conduct-psychological-discourse-analysis",
+        "source_type": "peer-reviewed open-access methods article in a university repository",
+        "locator": "Pages 142-153: discursive-psychology framing and a practical sequence covering question, data, corpus, transcription, analysis and reporting.",
+        "access_terms": "Repository permits download for personal non-commercial research or study. Copyright remains with the author/rightsholders; extensive quotation or redistribution requires permission.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "repository_pdf_opened_and_method_scope_workflow_and_access_terms_checked"
+      }
+    },
+    {
+      "id": "d078-b13-causal-jpal-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to randomized evaluations",
+      "provider": "Abdul Latif Jameel Poverty Action Lab (J-PAL)",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Non-technical learning resource explaining randomized evaluations, when they are useful and when they may not fit.",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.povertyactionlab.org/resource/introduction-randomized-evaluations",
+      "sourceUrl": "https://www.povertyactionlab.org/resource/introduction-randomized-evaluations",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jpal-introduction-to-randomized-evaluations",
+        "source_type": "J-PAL research and teaching resource",
+        "locator": "Introduction and guidance on the use, limits and policy-research applications of randomized evaluations.",
+        "access_terms": "Publicly readable resource; linked course enrollment, video or exercise terms may differ by provider.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_jpal_resource_opened_and_scope_and_when_to_use_sections_checked"
+      }
+    },
+    {
+      "id": "d078-b13-causal-jpal-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Why Randomize?",
+      "provider": "J-PAL",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link from J-PAL's channel about randomized evaluation and causal impact.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=mSYm9M3taf0",
+      "sourceUrl": "https://www.youtube.com/watch?v=mSYm9M3taf0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "jpal-why-randomize-video",
+        "source_type": "official J-PAL YouTube video listing",
+        "locator": "Video listing title and J-PAL description: randomized evaluations and estimating the causal impact of an intervention.",
+        "access_terms": "Public YouTube listing; playback, duration and captions were not verified in the source checker and may vary by platform or region.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_channel_listing_and_description_checked_watch_page_metadata_not_rendered"
+      }
+    },
+    {
+      "id": "d078-b13-causal-govuk-qed",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Quasi-experimental study: comparative studies",
+      "provider": "UK Office for Health Improvement and Disparities",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public guidance covering comparison groups, before-after and time-series designs, causal methods and confounding.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.gov.uk/guidance/quasi-experimental-study-comparative-studies",
+      "sourceUrl": "https://www.gov.uk/guidance/quasi-experimental-study-comparative-studies",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uk-ohid-quasi-experimental-comparative-studies-guide",
+        "source_type": "official government research-method guidance",
+        "locator": "Sections on what QEDs can be used for, comparison groups, before-after assessment, time-series designs, confounding and causal methods.",
+        "access_terms": "Public guidance under the Open Government Licence v3.0 unless otherwise stated; examples are framed around digital health and should be read as method instruction, not Nigerian policy.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_guidance_page_opened_and_design_types_and_causal_limits_checked"
+      }
+    },
+    {
+      "id": "d078-b13-focus-ipa-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conducting Focus Groups: practical guidance for researchers",
+      "provider": "Innovations for Poverty Action Knowledge Hub",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Recently updated open guide covering preparation, teams, moderator skills, group scripts, facilitation and remote sessions.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://data.poverty-action.org/data-collection/qualitative-methods/focus-groups.html",
+      "sourceUrl": "https://data.poverty-action.org/data-collection/qualitative-methods/focus-groups.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ipa-knowledge-hub-conducting-focus-groups-2026",
+        "source_type": "research-practice field guide",
+        "locator": "Sections on planning, conducting, moderation, discussion scripts, online groups and a practical field guide; page states last modified 23 November 2026.",
+        "access_terms": "Publicly accessible under CC BY-SA; attribute and follow the license terms when adapting or redistributing.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "guide_opened_and_method_content_update_date_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-b13-focus-wisconsin-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Focus groups: when to use them as a data-collection method",
+      "provider": "University of Wisconsin-Madison Division of Extension",
+      "region": "global",
+      "accessType": "dynamic",
+      "delivery": "Direct YouTube watch link to an introductory Extension discussion of focus-group use.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=tz9e_a2Ob0g",
+      "sourceUrl": "https://www.youtube.com/watch?v=tz9e_a2Ob0g",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uw-madison-extension-when-to-use-focus-groups-video",
+        "source_type": "university Extension YouTube video listing",
+        "locator": "Video listing description identifies an introductory discussion of when focus groups are useful as a data-collection method.",
+        "access_terms": "Public YouTube listing; player playback, duration and caption availability were not verified and should be checked before publication.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "university_extension_listing_metadata_checked_player_not_rendered"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "runtime-item:domain:d078:d078-society-and-social-world-knowledge",
+      "resources": [
+        {"resource_id": "d078-b13-society-ui-100-level", "locator": "University of Ibadan 100-level Sociology course list and course descriptions, including introductory sociology and connected social-science courses."},
+        {"resource_id": "d078-b13-society-nuc-ccmas", "locator": "NUC B.Sc. Sociology programme overview and course framework in the Social Sciences CCMAS."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-python",
+      "resources": [
+        {"resource_id": "d078-b13-python-py4e-book", "locator": "Open textbook page with free formats, code samples and data files."},
+        {"resource_id": "d078-b13-python-py4e-course", "locator": "Free course site for lectures, book, exercises and autograded practice."},
+        {"resource_id": "d078-b13-python-video", "locator": "Full-course video listing; verify playback and captions before publication."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-statsmodels",
+      "resources": [
+        {"resource_id": "d078-b13-statsmodels-start", "locator": "Official case study from loading data through model fitting and diagnostics."},
+        {"resource_id": "d078-b13-statsmodels-examples", "locator": "Official applied notebooks and scripts for regression and other statistical models."},
+        {"resource_id": "d078-b13-statsmodels-video", "locator": "Independent tutorial listing for OLS and multiple regression using statsmodels; verify playback and captions."}
+      ]
+    },
+    {
+      "node_id": "domain-item:discourse-and-conversation-analysis",
+      "resources": [
+        {"resource_id": "d078-b13-discourse-lboro-ca", "locator": "University tutorial with transcription, notation, anonymising data, clips and worked analysis."},
+        {"resource_id": "d078-b13-discourse-ncrm-transcription", "locator": "NCRM video resource with downloadable transcript and slides on conversation-analysis transcription conventions."},
+        {"resource_id": "d078-b13-discourse-coventry-guide", "locator": "Open article gives a specific discursive-psychology approach and a staged analysis/reporting workflow."}
+      ]
+    },
+    {
+      "node_id": "domain-item:experiments-quasi-experiments-and-causal-inference",
+      "resources": [
+        {"resource_id": "d078-b13-causal-jpal-intro", "locator": "Non-technical introduction to randomized evaluations, use cases and limitations."},
+        {"resource_id": "d078-b13-causal-jpal-video", "locator": "Official J-PAL video listing on why researchers randomize; verify playback and captions."},
+        {"resource_id": "d078-b13-causal-govuk-qed", "locator": "Government guidance on quasi-experimental comparisons, before-after/time-series designs and causal limitations."}
+      ]
+    },
+    {
+      "node_id": "domain-item:focus-groups-and-workshops",
+      "resources": [
+        {"resource_id": "d078-b13-focus-ipa-guide", "locator": "Practical guide to focus-group planning, scripts, facilitation, moderation and online sessions."},
+        {"resource_id": "d078-b13-focus-wisconsin-video", "locator": "Extension video listing on when to use focus groups; verify playback and captions."}
+      ]
+    }
+  ]
+}

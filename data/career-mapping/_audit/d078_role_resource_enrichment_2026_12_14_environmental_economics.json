@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_14_ENVIRONMENTAL_ECONOMICS",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 2,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 2
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 5,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_context_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "OpenStax open microeconomics textbook chapter with its U.S.-example scope recorded",
+    "Free introductory Alison course and public CSF/MIT teaching videos with access and age caveats",
+    "MIT OpenCourseWare environmental economics notes and problem sets with external-reading limits recorded",
+    "NESREA direct Nigerian environment-policy PDF, World Bank Nigeria climate portal and 2026 country report"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:24:environmental-economics-optional",
+      "target_name": "environmental economics",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:16:economist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-env-econ-openstax-pollution-chapter",
+          "locator": "Build externality and social-cost foundations with worked problems."
+        },
+        {
+          "resource_id": "d078-role-env-econ-alison-introduction-course",
+          "locator": "Study the short course on valuation, discounting and policy instruments."
+        },
+        {
+          "resource_id": "d078-role-env-econ-csf-cost-benefit-video",
+          "locator": "Watch an introductory conservation cost-benefit example."
+        },
+        {
+          "resource_id": "d078-role-env-econ-mit-externalities-video",
+          "locator": "Deepen externality analysis with a university lecture."
+        },
+        {
+          "resource_id": "d078-role-env-econ-mit-policy-course",
+          "locator": "Practise environmental-policy analysis with notes and problem sets."
+        },
+        {
+          "resource_id": "d078-role-env-econ-nigeria-environment-policy-2016",
+          "locator": "Apply the principles to Nigeria’s environmental policy framework."
+        },
+        {
+          "resource_id": "d078-role-env-econ-world-bank-nigeria-climate-portal",
+          "locator": "Inspect Nigeria-specific climate evidence and model scenarios."
+        },
+        {
+          "resource_id": "d078-role-env-econ-nigeria-ccdr-2026",
+          "locator": "Analyse current Nigeria climate-development trade-offs and financing."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:95:environmental-economics-optional",
+      "target_name": "environmental economics",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-14",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-env-econ-openstax-pollution-chapter",
+          "locator": "Start with private versus social costs and pollution externalities."
+        },
+        {
+          "resource_id": "d078-role-env-econ-alison-introduction-course",
+          "locator": "Practise cost-benefit analysis, discounting and market-failure concepts."
+        },
+        {
+          "resource_id": "d078-role-env-econ-csf-cost-benefit-video",
+          "locator": "Use the short video to see a conservation appraisal example."
+        },
+        {
+          "resource_id": "d078-role-env-econ-mit-externalities-video",
+          "locator": "Review university-level externality analysis and response options."
+        },
+        {
+          "resource_id": "d078-role-env-econ-mit-policy-course",
+          "locator": "Extend to environmental valuation, regulation and policy problem sets."
+        },
+        {
+          "resource_id": "d078-role-env-econ-nigeria-environment-policy-2016",
+          "locator": "Ground instruments and valuation in Nigeria’s published policy framework."
+        },
+        {
+          "resource_id": "d078-role-env-econ-world-bank-nigeria-climate-portal",
+          "locator": "Explore Nigeria climate data while documenting scenarios and limits."
+        },
+        {
+          "resource_id": "d078-role-env-econ-nigeria-ccdr-2026",
+          "locator": "Study Nigeria’s 2026 sector pathways, economic effects and financing analysis."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-env-econ-openstax-pollution-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Principles of Microeconomics 3e: The Economics of Pollution",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/principles-microeconomics-3e/pages/12-1-the-economics-of-pollution",
+      "sourceUrl": "https://openstax.org/books/principles-microeconomics-3e/pages/12-1-the-economics-of-pollution",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-openstax-pollution-chapter",
+        "source_type": "open textbook chapter",
+        "locator": "Read Section 12.1 and complete its worked externality exercise; translate the framework using Nigerian evidence rather than its U.S. statistics.",
+        "access_terms": "Free web chapter and textbook PDF under CC BY-NC-SA. Published 2022; U.S. policy and emissions examples are not Nigerian estimates.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "OpenStax page confirms section learning objectives, worked exercises, publication date and reuse license."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-alison-introduction-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Alison: Introduction to Environmental Economics and Policy",
+      "provider": "Alison",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://alison.com/course/introduction-to-environmental-economics-and-policy",
+      "sourceUrl": "https://alison.com/course/introduction-to-environmental-economics-and-policy",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-alison-introduction-course",
+        "source_type": "free online course with video",
+        "locator": "Complete the 1.5–3-hour video course and review externalities, discounting, cost-benefit analysis and policy instruments.",
+        "access_terms": "Course study is free and includes video; Alison lists an optional paid certificate. Account or enrolment requirements may change.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Alison course page identifies beginner level, free access, 1.5–3-hour duration, video content and listed learning outcomes."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-csf-cost-benefit-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conservation Strategy Fund: Introduction to Cost-Benefit Analysis (Video)",
+      "provider": "Conservation Strategy Fund",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=7tdKkeNClPE",
+      "sourceUrl": "https://www.youtube.com/watch?v=7tdKkeNClPE",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-csf-cost-benefit-video",
+        "source_type": "direct educational YouTube video",
+        "locator": "Watch the conservation-policy example distinguishing private and social costs and benefits before attempting a local appraisal.",
+        "access_terms": "Free public YouTube video. Published 2014; use for core reasoning, not current environmental rules, prices or Nigerian data.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "The official CSF video listing describes its introductory cost-benefit lesson and conservation-economics learning series."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-mit-externalities-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT OpenCourseWare: Externalities (Video Lecture)",
+      "provider": "MIT OpenCourseWare, 14.01 Principles of Microeconomics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=EDGRxqnILUM",
+      "sourceUrl": "https://www.youtube.com/watch?v=EDGRxqnILUM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-mit-externalities-video",
+        "source_type": "official MIT OpenCourseWare YouTube lecture",
+        "locator": "Work through the MIT lecture on spillovers and policy responses; compare the example with a Nigerian environmental case.",
+        "access_terms": "Free public YouTube lecture under CC BY-NC-SA. The Fall 2023 course example teaches theory and is not Nigeria-specific advice.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "MIT OpenCourseWare channel listing identifies the lecture, Fall 2023 course, instructor and Creative Commons license."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-mit-policy-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT OpenCourseWare 14.42: Environmental Policy and Economics",
+      "provider": "Massachusetts Institute of Technology OpenCourseWare",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://ocw.mit.edu/courses/14-42-environmental-policy-and-economics-spring-2011/",
+      "sourceUrl": "https://ocw.mit.edu/courses/14-42-environmental-policy-and-economics-spring-2011/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-mit-policy-course",
+        "source_type": "open university course materials",
+        "locator": "Use the lecture notes and problem sets on externalities, benefit-cost analysis, valuation and regulation; select free materials and exercises.",
+        "access_terms": "Course page, lecture notes and problem sets are free. As taught in 2011; some assigned readings are copyrighted or may require payment.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "MIT course page confirms undergraduate level, Spring 2011 date, cost-benefit learning objectives, notes and problem sets."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-nigeria-environment-policy-2016",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria National Policy on the Environment (Revised 2016 PDF)",
+      "provider": "National Environmental Standards and Regulations Enforcement Agency, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://nesrea.gov.ng/wp-content/uploads/2025/05/nig176320.pdf",
+      "sourceUrl": "https://nesrea.gov.ng/policies-guidelines/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-nigeria-environment-policy-2016",
+        "source_type": "official Nigerian environmental policy PDF",
+        "locator": "Read the economic principles and policy sections on polluter-pays, user-pays, environmental valuation and integrating costs into decisions.",
+        "access_terms": "Free direct 58-page NESREA-hosted PDF, revised 2016. Treat as a policy framework, not a current substitute for laws or later regulations.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Direct NESREA PDF was opened; title, revision date, economic instruments and polluter/user-pays sections were checked."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-world-bank-nigeria-climate-portal",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "World Bank Climate Change Knowledge Portal: Nigeria",
+      "provider": "World Bank Group",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://climateknowledgeportal.worldbank.org/country/nigeria",
+      "sourceUrl": "https://climateknowledgeportal.worldbank.org/country/nigeria",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-world-bank-nigeria-climate-portal",
+        "source_type": "interactive country climate-data tool",
+        "locator": "Inspect Nigeria climate history, projections and exposure layers; record dataset, period, scenario and limits before economic valuation.",
+        "access_terms": "Free interactive portal. Climate observations and model projections are not monetary damages or causal economic estimates; cite each dataset and scenario.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "World Bank portal description identifies Nigeria-specific historical climate data, CMIP6 projections and exposure/vulnerability layers."
+      }
+    },
+    {
+      "id": "d078-role-env-econ-nigeria-ccdr-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "World Bank Nigeria Country Climate and Development Report (2026 PDF)",
+      "provider": "World Bank Group",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://openknowledge.worldbank.org/server/api/core/bitstreams/0a281033-2819-43ff-9444-7e07b8a42594/content",
+      "sourceUrl": "https://documents.worldbank.org/en/publication/documents-reports/documentdetail/099060526102562549",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-env-econ-nigeria-ccdr-2026",
+        "source_type": "Nigeria country climate-development report PDF",
+        "locator": "Study Chapters 3–5 for sector policy and investment, long-run economic and poverty effects, and financing options; distinguish scenarios from observed outcomes.",
+        "access_terms": "Free direct 3.2 MB World Bank PDF, published 2026, CC BY-NC-ND 3.0 IGO. Modeled scenarios are not deterministic forecasts or causal estimates.",
+        "accessed_on": "2026-12-14",
+        "verification_status": "Official World Bank record confirms the 2026 report and scope; its ORIGINAL PDF bitstream metadata and direct endpoint were verified, including HTTP 200."
+      }
+    }
+  ]
+}

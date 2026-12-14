@@ -1,0 +1,496 @@
+{
+  "as_of": "2026-12-10",
+  "status": "applied_copy_and_explanation_only_batch",
+  "scope": "Four existing selectable Economics area items, their four existing task links, and two existing prerequisite explanations. No graph membership or order changed.",
+  "source_search": {
+    "queries": [
+      "official Mesa documentation for agent-based models and collected outputs",
+      "American Economic Association applied econometrics, causal identification, robustness and causal ML",
+      "World Bank Impact Evaluation in Practice counterfactuals and comparison-design assumptions",
+      "Chernozhukov et al. double/debiased machine learning and cross-fitting",
+      "Casevo preprint: language-model agents and scope of demonstration"
+    ],
+    "source_ids": [
+      "src:d078-mesa-abm-docs-2026",
+      "src:d078-casevo-preprint-2024",
+      "src:d078-aea-applied-econometrics-jep-2017",
+      "src:d078-world-bank-impact-evaluation-2e",
+      "src:d078-double-debiased-ml-econometrics-journal-2018"
+    ],
+    "limits": "ABM and Casevo simulation outputs follow model rules and are not automatically real-world forecasts. Econometric association is not causal by default. Evaluation designs rely on distinct assumptions. Double/debiased ML reduces particular overfitting/regularization concerns under its conditions but does not create identification."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "task_edge_explanations_rewritten": 4,
+    "embedded_task_contexts_rewritten": 4,
+    "existing_prerequisite_edge_explanations_rewritten": 2,
+    "source_records_added": 5
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-econ-agent-based-modeling",
+      "area_id": "D078:economics-applied-analysis",
+      "fields_before": {
+        "label": "Agent-based economic modelling (Python/Mesa or another justified platform)",
+        "meaning": "A simulation approach that represents actors and their rules/interactions, then studies how system-level economic patterns can emerge under specified conditions.",
+        "plain_language_meaning": "A simulation approach that represents actors and their rules/interactions, then studies how system-level economic patterns can emerge under specified conditions.",
+        "why_it_matters": "Implement a simple economic mechanism (for example, exchange or wealth distribution), run repeated scenarios, collect model/agent-level measures, and test sensitivity to rules and initial conditions.",
+        "field_context": "Useful for questions about interaction, adaptation, networks, and emergence that are difficult to express only with aggregate equations; not required for routine economic analysis.",
+        "contextual_use": null,
+        "learner_output": "Implement a simple economic mechanism (for example, exchange or wealth distribution), run repeated scenarios, collect model/agent-level measures, and test sensitivity to rules and initial conditions.",
+        "limitations": [
+          "Results depend on programmed rules and parameter choices.",
+          "Simulation is not a causal estimate or forecast without additional validation.",
+          "A visually compelling animation is not evidence of empirical validity."
+        ],
+        "prerequisites": [
+          "economic concepts and explicit behavioral assumptions",
+          "Python basics for Mesa",
+          "probability/simulation reasoning"
+        ],
+        "valid_alternatives": [
+          "analytic mathematical model",
+          "spreadsheet scenario analysis",
+          "Mesa for general Python ABM",
+          "Casevo only for a research question that specifically benefits from LLM-driven agents"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors",
+        "meaning": "Agent-based modelling (ABM) represents people, firms or other actors separately in a computer simulation, a runnable simplified model of a process. The researcher gives each actor rules for decisions and interaction, then runs the model to see what group or market patterns those rules produce. The result shows what follows from the assumptions; it does not automatically show what happens in a real economy.",
+        "plain_language_meaning": "Agent-based modelling (ABM) represents people, firms or other actors separately in a computer simulation, a runnable simplified model of a process. The researcher gives each actor rules for decisions and interaction, then runs the model to see what group or market patterns those rules produce. The result shows what follows from the assumptions; it does not automatically show what happens in a real economy.",
+        "why_it_matters": "Use it when an economic question depends on separate households, businesses or institutions responding to one another—for example, exchange or how wealth is spread—and one average or equation would hide those interactions. Change plausible rules or starting values, such as how much each household initially owns, and compare repeated runs. These are scenarios from the model, not forecasts or measured policy effects.",
+        "field_context": "For an economic model, state what each actor represents, what resources or information it has, how it chooses, and which other actors it can affect. Those are modeling choices, not direct observations of every real person's behaviour. Compare the resulting patterns with relevant evidence where possible and show which conclusions change when the rules change.",
+        "contextual_use": "Use ABM for this task when a market or group pattern depends on interacting decisions. Model households, their resources and exchange rules, run repeated rounds, and compare how wealth is spread under different rules. Skip it when a summary of observed data or a simpler model written as equations answers the question.",
+        "learner_output": "A small, documented simulation with a description of its actors and decision rules, starting values such as each household's initial resources, results from repeated runs, a comparison of alternative rules, and a note showing what the model cannot establish about real households or markets.",
+        "limitations": [
+          "Results depend on the actors, rules, starting values and interactions the researcher programmed; changing them can change the result.",
+          "Repeated runs show how the model behaves under its rules. They do not by themselves measure uncertainty about a real policy effect or prove that actual households behave that way.",
+          "A clear animation or detailed model is not evidence that its assumptions match the economy; compare the model with relevant data and explain remaining gaps."
+        ],
+        "prerequisites": [
+          "Basic economic ideas related to the question, such as resources, exchange, prices or incentives.",
+          "A clear account of who or what the simulated actors represent and the evidence behind their decision rules.",
+          "Basic Python programming for Mesa, or the equivalent skills for another justified platform; know that code is the instructions, while ABM is the modeling approach."
+        ],
+        "valid_alternatives": [
+          "Use an equation-based economic model when the mechanism can be described without representing many separately interacting actors.",
+          "Use a spreadsheet scenario when there are only a few actors, steps and assumptions that can be checked by hand.",
+          "Mesa is a Python framework for building ABMs, not a different research method. Casevo is a more specialized research framework using language-model agents; use it only when language-based agent decisions are central and its limits can be checked."
+        ],
+        "complements": [
+          "Mesa supplies reusable Python components for model actors, visualization and collecting model or actor results; the researcher still defines the economic question and rules.",
+          "Sensitivity checks rerun a model after changing plausible rules or starting values, to show which findings depend on those choices.",
+          "Casevo adds large language models (computer systems that generate text) to simulated agents. Its research paper demonstrates one debate scenario; it does not establish that generated agents reproduce real voters or predict election results."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-mesa-abm-docs-2026",
+        "src:d078-casevo-preprint-2024"
+      ],
+      "fields_after_before_census_tightening": {
+        "label": "Agent-based economic modelling: simulate decisions and interactions among households, firms or other actors",
+        "meaning": "Agent-based modelling (ABM) represents people, firms or other actors as separate units in a computer simulation: a runnable, simplified model of how a process could work. The researcher states how each unit makes decisions and interacts, then runs the model to see what group or market patterns those rules can produce. A pattern that appears from many interactions is a model result: it shows what follows from the programmed assumptions, not automatically what happens in a real economy.",
+        "plain_language_meaning": "Agent-based modelling (ABM) represents people, firms or other actors as separate units in a computer simulation: a runnable, simplified model of how a process could work. The researcher states how each unit makes decisions and interacts, then runs the model to see what group or market patterns those rules can produce. A pattern that appears from many interactions is a model result: it shows what follows from the programmed assumptions, not automatically what happens in a real economy.",
+        "why_it_matters": "Use it when an economic question depends on separate households, businesses or institutions responding to one another—for example, exchange or how wealth is spread—and one average or equation would hide those interactions. Change plausible rules or starting values, such as how much each household initially owns, and compare repeated runs. These are scenarios from the model, not forecasts or measured policy effects.",
+        "field_context": "For an economic model, state what each actor represents, what resources or information it has, how it chooses, and which other actors it can affect. Those are modeling choices, not direct observations of every real person's behaviour. Compare the resulting patterns with relevant evidence where possible and show which conclusions change when the rules change.",
+        "contextual_use": "For the task of exploring how economic choices affect one another, choose ABM when the question is about how decisions and interactions could produce a wider market or group pattern. For a simple exchange example, define households, their resources and exchange rules, run many rounds, and compare how wealth is spread under alternative rules. Skip ABM when the task only needs a summary of observed data or a simpler model written as equations.",
+        "learner_output": "A small, documented simulation with a description of its actors and decision rules, starting values such as each household's initial resources, results from repeated runs, a comparison of alternative rules, and a note showing what the model cannot establish about real households or markets.",
+        "limitations": [
+          "Results depend on the actors, rules, starting values and interactions the researcher programmed; changing them can change the result.",
+          "Repeated runs show how the model behaves under its rules. They do not by themselves measure uncertainty about a real policy effect or prove that actual households behave that way.",
+          "A clear animation or detailed model is not evidence that its assumptions match the economy; compare the model with relevant data and explain remaining gaps."
+        ],
+        "prerequisites": [
+          "Basic economic ideas related to the question, such as resources, exchange, prices or incentives.",
+          "A clear account of who or what the simulated actors represent and the evidence behind their decision rules.",
+          "Basic Python programming for Mesa, or the equivalent skills for another justified platform; know that code is the instructions, while ABM is the modeling approach."
+        ],
+        "valid_alternatives": [
+          "Use an equation-based economic model when the mechanism can be described without representing many separately interacting actors.",
+          "Use a spreadsheet scenario when there are only a few actors, steps and assumptions that can be checked by hand.",
+          "Mesa is a Python framework for building ABMs, not a different research method. Casevo is a more specialized research framework using language-model agents; use it only when language-based agent decisions are central and its limits can be checked."
+        ],
+        "complements": [
+          "Mesa supplies reusable Python components for model actors, visualization and collecting model or actor results; the researcher still defines the economic question and rules.",
+          "Sensitivity checks rerun a model after changing plausible rules or starting values, to show which findings depend on those choices.",
+          "Casevo adds large language models (computer systems that generate text) to simulated agents. Its research paper demonstrates one debate scenario; it does not establish that generated agents reproduce real voters or predict election results."
+        ]
+      }
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-applied-econometrics",
+      "area_id": "D078:economics-applied-analysis",
+      "fields_before": {
+        "label": "Applied econometric analysis with assumptions and diagnostics",
+        "meaning": "Statistical methods used to estimate and assess economic relationships using observed data.",
+        "plain_language_meaning": "Statistical methods used to estimate and assess economic relationships using observed data.",
+        "why_it_matters": "Prepare a suitable dataset, define the estimand/model, inspect assumptions and diagnostics, run sensitivity checks, and report estimates with uncertainty and scope.",
+        "field_context": "Econometrics adds economic interpretation and identification questions to general statistics; not all economic questions require regression or advanced econometrics.",
+        "contextual_use": null,
+        "learner_output": "Prepare a suitable dataset, define the estimand/model, inspect assumptions and diagnostics, run sensitivity checks, and report estimates with uncertainty and scope.",
+        "limitations": [
+          "Regression association does not by itself establish causality.",
+          "Bad measurement, selection, omitted variables, or misspecification can invalidate interpretation."
+        ],
+        "prerequisites": [
+          "probability/statistics",
+          "economic measurement",
+          "data cleaning",
+          "model assumptions"
+        ],
+        "valid_alternatives": [
+          "descriptive analysis",
+          "experimental or quasi-experimental design",
+          "time-series or panel methods where justified"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Applied econometrics: estimate economic relationships and check what the results depend on",
+        "meaning": "Econometrics uses statistical models—a mathematical summary of measured information—to study economic data such as prices, wages, employment or spending. It estimates how measured quantities relate while accounting for the factors included in the model. A relationship in observed data is an association; it does not by itself show that one quantity caused another.",
+        "plain_language_meaning": "Econometrics uses statistical models—a mathematical summary of measured information—to study economic data such as prices, wages, employment or spending. It estimates how measured quantities relate while accounting for the factors included in the model. A relationship in observed data is an association; it does not by itself show that one quantity caused another.",
+        "why_it_matters": "State the exact relationship or effect to estimate. Check model assumptions (conditions the calculation relies on) and diagnostic checks (patterns the model fails to explain). Repeat the analysis with reasonable data or model choices and report uncertainty (how precise the estimate is). A causal effect (a change attributed to a policy) also needs a study design that supports it.",
+        "field_context": "In economics, the meaning of an estimate depends on how prices, income, employment or other quantities were measured and how the data were collected. Applied econometrics connects statistical analysis to economic questions; fitting a model to data does not by itself show cause and effect. Explain the population, period, measures and assumptions behind each result.",
+        "contextual_use": "For building and analyzing economic evidence, first make a clear table of the relevant measures, then choose a statistical model that matches the question and data. For example, estimate how wages vary with education and experience, check whether the model leaves a systematic pattern unexplained, and compare reasonable model choices. Describe this as a relationship unless a separate study design justifies claiming that one factor caused another.",
+        "learner_output": "A short analysis note that states the question, measures and period; gives the estimated relationship or effect and its uncertainty (how precise the estimate is); describes the model checks and other reasonable model choices; and explains which people, places and decisions the result does and does not cover.",
+        "limitations": [
+          "An estimate from a fitted statistical model can reflect a missing factor, inaccurate measurement, or who entered the dataset; the calculation alone cannot rule these out.",
+          "Model checks can reveal some problems but cannot prove every assumption is true or that the chosen measures represent the intended economic idea.",
+          "A result for one population or period may not apply to another market, policy or time. State the scope instead of treating the estimate as universal."
+        ],
+        "prerequisites": [
+          "Basic statistics, including averages, variation and how samples differ from the wider group they represent.",
+          "Economic measurement: what each variable (a recorded feature such as a person's wage or education) represents, who or what each row represents, and when the information was collected.",
+          "Data preparation and a research question that distinguishes describing a pattern from estimating a causal effect."
+        ],
+        "valid_alternatives": [
+          "Use descriptive analysis to summarize levels and differences when the question asks what the data show, not how quantities relate after accounting for other factors.",
+          "Use randomized assignment or another credible causal-evaluation design when the question is whether a policy caused a change; explain how its comparison supports that claim and what assumptions it needs.",
+          "Use time-series methods for measurements of one market across time, or panel-data methods when the same people, firms or places are recorded repeatedly. These methods fit those data structures but still need suitable assumptions."
+        ],
+        "complements": [
+          "Economic theory helps explain why a relationship may occur; the statistical estimate shows how it appears in the selected data, subject to the model and measurement choices.",
+          "Causal evaluation adds a design for estimating what an intervention changed. It builds on careful economic measurement but is not required for every econometric question.",
+          "Causal machine learning can extend econometric analysis when there is a defensible causal design and many measured factors; it does not replace that design."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aea-applied-econometrics-jep-2017"
+      ],
+      "fields_after_before_census_tightening": {
+        "label": "Applied econometrics: estimate economic relationships and check what the results depend on",
+        "meaning": "Econometrics uses statistical models—a mathematical summary of measured information—to study economic data such as prices, wages, employment or spending. It estimates how measured quantities relate while accounting for the factors included in the model. A relationship in observed data is an association; it does not by itself show that one quantity caused another.",
+        "plain_language_meaning": "Econometrics uses statistical models—a mathematical summary of measured information—to study economic data such as prices, wages, employment or spending. It estimates how measured quantities relate while accounting for the factors included in the model. A relationship in observed data is an association; it does not by itself show that one quantity caused another.",
+        "why_it_matters": "Before calculating, state the exact relationship or effect you want to estimate. Check the model assumptions (conditions the calculation relies on) and diagnostics (checks for patterns the model fails to explain). Repeat the analysis under reasonable data or model choices to see whether the conclusion changes, and report uncertainty (how precise the estimate is). A causal effect—the difference attributed to a change or policy—also needs a study design that supports that claim.",
+        "field_context": "In economics, the meaning of an estimate depends on how prices, income, employment or other quantities were measured and how the data were collected. Applied econometrics connects statistical analysis to economic questions; fitting a model to data does not by itself show cause and effect. Explain the population, period, measures and assumptions behind each result.",
+        "contextual_use": "For building and analyzing economic evidence, first make a clear table of the relevant measures, then choose a statistical model that matches the question and data. For example, estimate how wages vary with education and experience, check whether the model leaves a systematic pattern unexplained, and compare reasonable model choices. Describe this as a relationship unless a separate study design justifies claiming that one factor caused another.",
+        "learner_output": "A short analysis note that states the question, measures and period; gives the estimated relationship or effect and its uncertainty (how precise the estimate is); describes the model checks and other reasonable model choices; and explains which people, places and decisions the result does and does not cover.",
+        "limitations": [
+          "An estimate from a fitted statistical model can reflect a missing factor, inaccurate measurement, or who entered the dataset; the calculation alone cannot rule these out.",
+          "Model checks can reveal some problems but cannot prove every assumption is true or that the chosen measures represent the intended economic idea.",
+          "A result for one population or period may not apply to another market, policy or time. State the scope instead of treating the estimate as universal."
+        ],
+        "prerequisites": [
+          "Basic statistics, including averages, variation and how samples differ from the wider group they represent.",
+          "Economic measurement: what each variable (a recorded feature such as a person's wage or education) represents, who or what each row represents, and when the information was collected.",
+          "Data preparation and a research question that distinguishes describing a pattern from estimating a causal effect."
+        ],
+        "valid_alternatives": [
+          "Use descriptive analysis to summarize levels and differences when the question asks what the data show, not how quantities relate after accounting for other factors.",
+          "Use randomized assignment or another credible causal-evaluation design when the question is whether a policy caused a change; explain how its comparison supports that claim and what assumptions it needs.",
+          "Use time-series methods for measurements of one market across time, or panel-data methods when the same people, firms or places are recorded repeatedly. These methods fit those data structures but still need suitable assumptions."
+        ],
+        "complements": [
+          "Economic theory helps explain why a relationship may occur; the statistical estimate shows how it appears in the selected data, subject to the model and measurement choices.",
+          "Causal evaluation adds a design for estimating what an intervention changed. It builds on careful economic measurement but is not required for every econometric question.",
+          "Causal machine learning can extend econometric analysis when there is a defensible causal design and many measured factors; it does not replace that design."
+        ]
+      }
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-causal-evaluation",
+      "area_id": "D078:economics-applied-analysis",
+      "fields_before": {
+        "label": "Impact evaluation and causal-inference design",
+        "meaning": "A set of designs for estimating what changed because of an intervention, by constructing a credible comparison for what would likely have happened without it.",
+        "plain_language_meaning": "A set of designs for estimating what changed because of an intervention, by constructing a credible comparison for what would likely have happened without it.",
+        "why_it_matters": "Define treatment, outcome, unit and time; choose an identification strategy (experimental or suitable quasi-experimental); examine assumptions, implementation and threats; report effect estimates and uncertainty.",
+        "field_context": "Economics applies these methods to policy/programme questions, but methods are also used across social sciences; this area record owns the economic policy application.",
+        "contextual_use": null,
+        "learner_output": "Define treatment, outcome, unit and time; choose an identification strategy (experimental or suitable quasi-experimental); examine assumptions, implementation and threats; report effect estimates and uncertainty.",
+        "limitations": [
+          "No method removes assumptions or implementation challenges.",
+          "A statistically estimated effect may not generalize to another population or context.",
+          "Ethical and political considerations matter."
+        ],
+        "prerequisites": [
+          "statistics and causal reasoning",
+          "programme/policy knowledge",
+          "data quality and ethical design"
+        ],
+        "valid_alternatives": [
+          "randomized assignment",
+          "difference-in-differences",
+          "regression discontinuity",
+          "instrumental variables",
+          "matching; each has distinct assumptions, not interchangeable defaults"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Estimate whether a programme caused a change using a credible comparison",
+        "meaning": "Impact evaluation asks whether an intervention (a programme, policy or service) changed an outcome (a result measured for people, firms or places). Since we cannot observe the same unit both with and without it, researchers estimate a counterfactual (what likely would have happened without it). The difference between participants' outcomes and that estimated comparison is the causal effect, if the design's conditions hold.",
+        "plain_language_meaning": "Impact evaluation asks whether an intervention (a programme, policy or service) changed an outcome (a result measured for people, firms or places). Since we cannot observe the same unit both with and without it, researchers estimate a counterfactual (what likely would have happened without it). The difference between participants' outcomes and that estimated comparison is the causal effect, if the design's conditions hold.",
+        "why_it_matters": "Define what was offered, who or what could receive it, the result to measure and the time period. Then choose how to estimate the counterfactual and check whether delivery, missing records or other events weaken the comparison. A before-and-after change alone cannot show that the intervention caused it, because other things may have changed at the same time.",
+        "field_context": "Economic and public-policy evaluations may examine employment, income, prices, service use or business activity. The design determines what effect can be estimated and for whom. Report implementation and context alongside the estimate; an effect found for one programme or population is not automatically the effect expected elsewhere.",
+        "contextual_use": "Use this item to ask what changed because of an economic or public-policy programme, beyond whether it met its targets. Define the programme, outcome, who could receive it and when. Choose a comparison design whose conditions fit how the programme was introduced and the available records. If no credible comparison exists, report delivery and observed change without claiming the programme caused them.",
+        "learner_output": "An evaluation plan and report naming the intervention, measured outcome, people or places covered, comparison design and the conditions it relies on; checks on delivery and data quality; the estimated change and its uncertainty (how precise it is); and a clear statement of who the result may apply to.",
+        "limitations": [
+          "No comparison design removes all assumptions. Explain why the comparison represents what would have happened without the intervention.",
+          "A well-estimated effect may still apply only to the studied people, places, version of the programme or time period.",
+          "Ethics, consent, practical delivery and who is excluded from the data affect what can be evaluated and how findings should be used."
+        ],
+        "prerequisites": [
+          "A clear programme or policy description, including who was offered it, when and how it was delivered.",
+          "Basic statistics and a defined outcome measured for suitable people, firms or places over time.",
+          "A comparison plan that states the assumptions needed to estimate what would have happened without the intervention."
+        ],
+        "valid_alternatives": [
+          "Randomized assignment uses chance to decide who is offered a programme. When ethical and practical, this can create a strong comparison; check whether people take up what they were offered and whether the programme affects people outside the assigned group.",
+          "Difference-in-differences compares the before-to-after change in an affected group with the change in a comparison group. It relies on the groups having moved along similar trends before the programme, absent the intervention.",
+          "Regression discontinuity compares units just above and below an eligibility cutoff. It is useful near that threshold when people cannot precisely manipulate their score and those close to the cutoff are otherwise comparable.",
+          "An instrumental-variable design uses a separate source of variation that changes programme participation but affects the outcome only through that participation. The researcher must defend this condition with evidence and subject knowledge.",
+          "Matching builds a comparison from nonparticipants who look similar to participants on recorded characteristics. It cannot balance unrecorded differences, so a causal interpretation requires a strong assumption that those unrecorded differences do not drive participation and outcomes."
+        ],
+        "complements": [
+          "Economic measurement defines the outcome consistently, such as employment or household spending, before and after the programme.",
+          "Implementation records explain who received the programme and whether delivery differed across places or groups; they help interpret the estimated effect.",
+          "Cost analysis can compare the resources used with the measured benefits, but it answers a different question from whether the programme caused a change."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-world-bank-impact-evaluation-2e"
+      ],
+      "fields_after_before_census_tightening": {
+        "label": "Impact evaluation: estimate what changed because of an economic or public-policy intervention",
+        "meaning": "Impact evaluation asks whether an intervention—a programme, policy or service—changed an outcome, meaning a result measured for people, firms or places. Because the same unit cannot be observed both with and without the intervention at the same time, researchers estimate a counterfactual: what would likely have happened without it. The difference between the outcome for participants and that estimated comparison is the causal effect, if the design's conditions hold.",
+        "plain_language_meaning": "Impact evaluation asks whether an intervention—a programme, policy or service—changed an outcome, meaning a result measured for people, firms or places. Because the same unit cannot be observed both with and without the intervention at the same time, researchers estimate a counterfactual: what would likely have happened without it. The difference between the outcome for participants and that estimated comparison is the causal effect, if the design's conditions hold.",
+        "why_it_matters": "Define what was offered, who or what could receive it, the result to measure and the time period. Then choose how to estimate the counterfactual and check whether delivery, missing records or other events weaken the comparison. A before-and-after change alone cannot show that the intervention caused it, because other things may have changed at the same time.",
+        "field_context": "Economic and public-policy evaluations may examine employment, income, prices, service use or business activity. The design determines what effect can be estimated and for whom. Report implementation and context alongside the estimate; an effect found for one programme or population is not automatically the effect expected elsewhere.",
+        "contextual_use": "For evaluating an economic or public-policy intervention, use this item when the question asks what changed because of the programme, not only whether its targets were met. Specify the intervention, outcome, who could receive it and when, then select a comparison design whose conditions fit how the programme was introduced and which records are available. If no credible comparison can be built, report delivery and observed change without claiming that the programme caused the change.",
+        "learner_output": "An evaluation plan and report naming the intervention, measured outcome, people or places covered, comparison design and the conditions it relies on; checks on delivery and data quality; the estimated change and its uncertainty (how precise it is); and a clear statement of who the result may apply to.",
+        "limitations": [
+          "No comparison design removes all assumptions. Explain why the comparison represents what would have happened without the intervention.",
+          "A well-estimated effect may still apply only to the studied people, places, version of the programme or time period.",
+          "Ethics, consent, practical delivery and who is excluded from the data affect what can be evaluated and how findings should be used."
+        ],
+        "prerequisites": [
+          "A clear programme or policy description, including who was offered it, when and how it was delivered.",
+          "Basic statistics and a defined outcome measured for suitable people, firms or places over time.",
+          "A comparison plan that states the assumptions needed to estimate what would have happened without the intervention."
+        ],
+        "valid_alternatives": [
+          "Randomized assignment uses chance to decide who is offered a programme. When ethical and practical, this can create a strong comparison; check whether people take up what they were offered and whether the programme affects people outside the assigned group.",
+          "Difference-in-differences compares the before-to-after change in an affected group with the change in a comparison group. It relies on the groups having moved along similar trends before the programme, absent the intervention.",
+          "Regression discontinuity compares units just above and below an eligibility cutoff. It is useful near that threshold when people cannot precisely manipulate their score and those close to the cutoff are otherwise comparable.",
+          "An instrumental-variable design uses a separate source of variation that changes programme participation but affects the outcome only through that participation. The researcher must defend this condition with evidence and subject knowledge.",
+          "Matching builds a comparison from nonparticipants who look similar to participants on recorded characteristics. It cannot balance unrecorded differences, so a causal interpretation requires a strong assumption that those unrecorded differences do not drive participation and outcomes."
+        ],
+        "complements": [
+          "Economic measurement defines the outcome consistently, such as employment or household spending, before and after the programme.",
+          "Implementation records explain who received the programme and whether delivery differed across places or groups; they help interpret the estimated effect.",
+          "Cost analysis can compare the resources used with the measured benefits, but it answers a different question from whether the programme caused a change."
+        ]
+      }
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-causal-ml",
+      "area_id": "D078:economics-applied-analysis",
+      "fields_before": {
+        "label": "Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified)",
+        "meaning": "Methods that use flexible prediction tools to help estimate causal effects under specific identification frameworks, such as high-dimensional adjustment or variation in treatment effects.",
+        "plain_language_meaning": "Methods that use flexible prediction tools to help estimate causal effects under specific identification frameworks, such as high-dimensional adjustment or variation in treatment effects.",
+        "why_it_matters": "Define the causal estimand and identification strategy first; use cross-fitting or other required procedure; report diagnostics, robustness, uncertainty, and why the ML method is appropriate.",
+        "field_context": "A specialist extension for economic empirical research with rich covariates or heterogeneous effects, not a general-purpose replacement for econometrics or causal design.",
+        "contextual_use": null,
+        "learner_output": "Define the causal estimand and identification strategy first; use cross-fitting or other required procedure; report diagnostics, robustness, uncertainty, and why the ML method is appropriate.",
+        "limitations": [
+          "Do not use ML prediction as a substitute for causal identification.",
+          "Small samples, poor overlap, leakage, and model selection can undermine estimates.",
+          "Advanced method; no claim of universal occupational requirement."
+        ],
+        "prerequisites": [
+          "econometrics and causal identification",
+          "statistical learning basics",
+          "programming and validation"
+        ],
+        "valid_alternatives": [
+          "conventional econometric specification when adequate",
+          "pre-specified subgroup analysis",
+          "descriptive/predictive ML with explicitly non-causal claims"
+        ],
+        "complements": []
+      },
+      "fields_after": {
+        "label": "Estimate whether a programme caused a change when many measured factors matter",
+        "meaning": "Causal machine learning uses computer methods that learn patterns from examples to estimate a causal effect (the outcome difference attributed to an intervention). Double/debiased machine learning predicts measured background factors, adjusts the effect estimate to reduce sensitivity to prediction errors, and uses cross-fitting (fit prediction models on one part of the data, check them on another, then rotate). It still needs a credible comparison and supporting assumptions.",
+        "plain_language_meaning": "Causal machine learning uses computer methods that learn patterns from examples to estimate a causal effect (the outcome difference attributed to an intervention). Double/debiased machine learning predicts measured background factors, adjusts the effect estimate to reduce sensitivity to prediction errors, and uses cross-fitting (fit prediction models on one part of the data, check them on another, then rotate). It still needs a credible comparison and supporting assumptions.",
+        "why_it_matters": "This specialist extension can help when a causal question has many measured factors that are hard to represent with one simple formula, or when the effect may differ across clearly defined groups. Overfitting means a model fits its training records too closely and then predicts poorly on new records; cross-fitting helps limit that problem. The target effect and causal assumptions must be specified first.",
+        "field_context": "In economic policy research, causal machine learning can flexibly account for many recorded factors when estimating a defined programme effect. It belongs after the question, the comparison used to estimate what would have happened without the programme, and the conditions behind that comparison are clear. The method can estimate different effects across groups, but the data must support fair comparisons within those groups.",
+        "contextual_use": "Use double/debiased machine learning only when a credible comparison estimates what would likely have happened without the programme and many measured factors justify flexible models. Define the effect, split records for cross-fitting, check that intervention and comparison cases have similar backgrounds, and compare with a simpler model. If the task is only prediction, do not present it as what the programme caused.",
+        "learner_output": "A report on the causal estimate that states the effect being estimated, intervention and comparison design, measured factors, how the data were split and reused, checks for comparable cases, uncertainty (how precise the estimate is), differences across groups if supported, and why a simpler model was or was not adequate.",
+        "limitations": [
+          "Flexible models cannot fix an unconvincing comparison, missing important factors, inaccurate measures or a weak causal design.",
+          "If some types of people appear only in the intervention group or only in the comparison group, their outcomes cannot be fairly compared from these data; report that gap instead of extrapolating silently.",
+          "Many group comparisons can produce unstable findings, especially when each group has few records. Treat differences between groups as uncertain and explain how those groups were chosen."
+        ],
+        "prerequisites": [
+          "Applied econometrics and knowledge of how to set up a credible comparison: define the effect and explain why the comparison can support it.",
+          "Basic machine learning and data splitting, including why records used to check predictions should not also be used to fit them.",
+          "Probability and statistics, plus enough programming to repeat the analysis and inspect its checks."
+        ],
+        "valid_alternatives": [
+          "Use a conventional econometric model when a smaller set of factors and a clearly stated relationship can be represented adequately and checked.",
+          "Use estimates for a small, pre-planned set of groups when there is a clear reason to compare them and enough data; do not search many groups and report only the largest differences.",
+          "Use predictive machine learning when the task is to predict a future or not-yet-known outcome. Prediction answers who or what is likely to have it; it does not answer what a policy caused."
+        ],
+        "complements": [
+          "Applied econometrics establishes the effect to estimate, what the data mean and how to check the model; causal machine learning depends on these foundations.",
+          "Randomized or suitable non-randomized comparison designs provide the causal comparison; machine learning may help account for many recorded factors within that design.",
+          "Sensitivity checks repeat the analysis under reasonable alternative choices. Comparing them with the flexible model shows whether those choices materially change the estimated effect."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aea-applied-econometrics-jep-2017",
+        "src:d078-double-debiased-ml-econometrics-journal-2018"
+      ],
+      "fields_after_before_census_tightening": {
+        "label": "Causal machine learning: estimate a defined effect when many measured factors matter",
+        "meaning": "Causal machine learning combines machine learning—computer methods that learn patterns from examples—with a research plan for estimating a causal effect, the difference in an outcome attributed to an intervention. The double/debiased method uses flexible models for many measured background factors, a correction designed to make the effect estimate less sensitive to prediction errors, and cross-fitting: split the data into parts, fit prediction models on other parts, then rotate the parts. These steps aim to limit some estimation errors, including overfitting (fitting training records too closely); it does not replace a credible comparison or the conditions needed to interpret it as cause and effect.",
+        "plain_language_meaning": "Causal machine learning combines machine learning—computer methods that learn patterns from examples—with a research plan for estimating a causal effect, the difference in an outcome attributed to an intervention. The double/debiased method uses flexible models for many measured background factors, a correction designed to make the effect estimate less sensitive to prediction errors, and cross-fitting: split the data into parts, fit prediction models on other parts, then rotate the parts. These steps aim to limit some estimation errors, including overfitting (fitting training records too closely); it does not replace a credible comparison or the conditions needed to interpret it as cause and effect.",
+        "why_it_matters": "This specialist extension can help when a causal question has many measured factors that are hard to represent with one simple formula, or when the effect may differ across clearly defined groups. Overfitting means a model fits its training records too closely and then predicts poorly on new records; cross-fitting helps limit that problem. The target effect and causal assumptions must be specified first.",
+        "field_context": "In economic policy research, causal machine learning can flexibly account for many recorded factors when estimating a defined programme effect. It belongs after the question, the comparison used to estimate what would have happened without the programme, and the conditions behind that comparison are clear. The method can estimate different effects across groups, but the data must support fair comparisons within those groups.",
+        "contextual_use": "For evaluating an intervention, consider double/debiased machine learning only when a credible comparison design can estimate what would likely have happened without the programme and the dataset contains many relevant measured factors. Define the effect first, split the data for cross-fitting, check whether intervention and comparison cases have similar backgrounds, and compare the result with a simpler model that fits the question. If the purpose is only to predict an outcome, label it prediction rather than an estimate of what the intervention caused.",
+        "learner_output": "A report on the causal estimate that states the effect being estimated, intervention and comparison design, measured factors, how the data were split and reused, checks for comparable cases, uncertainty (how precise the estimate is), differences across groups if supported, and why a simpler model was or was not adequate.",
+        "limitations": [
+          "Flexible models cannot fix an unconvincing comparison, missing important factors, inaccurate measures or a weak causal design.",
+          "If some types of people appear only in the intervention group or only in the comparison group, their outcomes cannot be fairly compared from these data; report that gap instead of extrapolating silently.",
+          "Many group comparisons can produce unstable findings, especially when each group has few records. Treat differences between groups as uncertain and explain how those groups were chosen."
+        ],
+        "prerequisites": [
+          "Applied econometrics and knowledge of how to set up a credible comparison: define the effect and explain why the comparison can support it.",
+          "Basic machine learning and data splitting, including why records used to check predictions should not also be used to fit them.",
+          "Probability and statistics, plus enough programming to repeat the analysis and inspect its checks."
+        ],
+        "valid_alternatives": [
+          "Use a conventional econometric model when a smaller set of factors and a clearly stated relationship can be represented adequately and checked.",
+          "Use estimates for a small, pre-planned set of groups when there is a clear reason to compare them and enough data; do not search many groups and report only the largest differences.",
+          "Use predictive machine learning when the task is to predict a future or not-yet-known outcome. Prediction answers who or what is likely to have it; it does not answer what a policy caused."
+        ],
+        "complements": [
+          "Applied econometrics establishes the effect to estimate, what the data mean and how to check the model; causal machine learning depends on these foundations.",
+          "Randomized or suitable non-randomized comparison designs provide the causal comparison; machine learning may help account for many recorded factors within that design.",
+          "Sensitivity checks repeat the analysis under reasonable alternative choices. Comparing them with the flexible model shows whether those choices materially change the estimated effect."
+        ]
+      }
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-econ-computational-economic-scenarios->area_enrichment_item:d078-econ-agent-based-modeling",
+      "pair": "area-task:d078-econ-computational-economic-scenarios|area_enrichment_item:d078-econ-agent-based-modeling",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Explore economic mechanisms with computational and simulation models. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use agent-based modelling for this task when the economic pattern depends on separate households, firms or other actors making decisions and interacting. State the actors, rules and starting values at the beginning, then compare repeated runs. A simulated result follows from those assumptions; it does not by itself forecast the economy or estimate a real policy effect."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-econ-construct-and-analyze-data->area_enrichment_item:d078-econ-applied-econometrics",
+      "pair": "area-task:d078-econ-construct-and-analyze-data|area_enrichment_item:d078-econ-applied-econometrics",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Build and analyze economic evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this task, use applied econometrics when the question asks how measured economic quantities relate after accounting for stated factors. Explain the measures and model checks, and call a result causal only if a separate evaluation design supports that claim. Descriptive summaries may be enough when the task only asks what the data contain."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-econ-policy-and-program-evaluation->area_enrichment_item:d078-econ-causal-evaluation",
+      "pair": "area-task:d078-econ-policy-and-program-evaluation|area_enrichment_item:d078-econ-causal-evaluation",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Evaluate economic or public-policy interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose impact evaluation for this task only when the question asks what an intervention changed. Define the measured outcome and comparison, explain why the design estimates what would have happened without the programme, and report its assumptions. If the available records support only delivery or before-and-after description, do not label that change a causal impact."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-econ-policy-and-program-evaluation->area_enrichment_item:d078-econ-causal-ml",
+      "pair": "area-task:d078-econ-policy-and-program-evaluation|area_enrichment_item:d078-econ-causal-ml",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Evaluate economic or public-policy interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "This optional extension fits the evaluation task only after a credible comparison estimates what would likely have happened without the programme and many measured factors justify flexible models. It can help estimate a defined effect or supported differences across groups; it cannot create the comparison, repair missing factors or turn a prediction score into an effect caused by policy."
+    },
+    {
+      "edge_id": "area-sequence:sequence:d078-applied-econometrics-to-causal-ml",
+      "pair": "area_enrichment_item:d078-econ-applied-econometrics|area_enrichment_item:d078-econ-causal-ml",
+      "relationship": "prerequisite_for",
+      "old_explanation": "Causal machine learning adds flexible prediction tools to a causal-effect question, so first learn how econometric analysis states the target effect, identification assumptions and diagnostics. This applies only to the causal-ML route; predictive machine learning does not inherit this prerequisite.",
+      "new_explanation": "Causal machine learning depends on first defining the effect, the comparison that estimates what would have happened without the intervention, the conditions behind that comparison and the model checks used in applied econometrics. It adds flexible prediction models and cross-fitting (fitting prediction models on separate parts of the data) for some data-rich causal questions; it does not replace that foundation. This prerequisite applies only to the causal-ML route, not to prediction or every econometric analysis."
+    },
+    {
+      "edge_id": "area-sequence:sequence:d078-agent-based-modeling-to-casevo",
+      "pair": "area_enrichment_item:d078-econ-agent-based-modeling|domain-item:d078-casevo-tool",
+      "relationship": "prerequisite_for",
+      "old_explanation": "CASEVO is a specialist framework for cognitive-agent social simulations. Learn the agent rules, interactions and simulation checks first so its prompts, network and repeated runs have a defined model to implement. This sequence applies only to the CASEVO/ABM route, not every language-model simulation.",
+      "new_explanation": "Learn to describe the simulated actors, their rules, interactions and collected results before using Casevo. Casevo adds large language models (computer systems that generate text) to simulated agents, so the researcher must also check what input instructions (prompts) produce and whether repeated runs support the intended question. Its 2024 preprint demonstrates a debate scenario; it does not establish that generated agents represent real voters. This prerequisite applies only to the Casevo route, not to ABM generally."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-econ-agent-based-modeling",
+      "task_family_id": "area-task:d078-econ-computational-economic-scenarios",
+      "old_explanation": "The source contract places this area learning option under Explore economic mechanisms with computational and simulation models. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use agent-based modelling for this task when the economic pattern depends on separate households, firms or other actors making decisions and interacting. State the actors, rules and starting values at the beginning, then compare repeated runs. A simulated result follows from those assumptions; it does not by itself forecast the economy or estimate a real policy effect."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-applied-econometrics",
+      "task_family_id": "area-task:d078-econ-construct-and-analyze-data",
+      "old_explanation": "The source contract places this area learning option under Build and analyze economic evidence. Whether it is useful depends on your question and output.",
+      "new_explanation": "For this task, use applied econometrics when the question asks how measured economic quantities relate after accounting for stated factors. Explain the measures and model checks, and call a result causal only if a separate evaluation design supports that claim. Descriptive summaries may be enough when the task only asks what the data contain."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-causal-evaluation",
+      "task_family_id": "area-task:d078-econ-policy-and-program-evaluation",
+      "old_explanation": "The source contract places this area learning option under Evaluate economic or public-policy interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose impact evaluation for this task only when the question asks what an intervention changed. Define the measured outcome and comparison, explain why the design estimates what would have happened without the programme, and report its assumptions. If the available records support only delivery or before-and-after description, do not label that change a causal impact."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-econ-causal-ml",
+      "task_family_id": "area-task:d078-econ-policy-and-program-evaluation",
+      "old_explanation": "The source contract places this area learning option under Evaluate economic or public-policy interventions. Whether it is useful depends on your question and output.",
+      "new_explanation": "This optional extension fits the evaluation task only after a credible comparison estimates what would likely have happened without the programme and many measured factors justify flexible models. It can help estimate a defined effect or supported differences across groups; it cannot create the comparison, repair missing factors or turn a prediction score into an effect caused by policy."
+    }
+  ],
+  "protected_graph_hash_before": "f9311ca9131d313ebba2fe689327a687a778d1c11d5e545dc8fcfcb366efa788",
+  "protected_graph_hash_after": "f9311ca9131d313ebba2fe689327a687a778d1c11d5e545dc8fcfcb366efa788",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection, rendered first-use checks and learner comprehension remain open.",
+  "post_census_copy_tightening": {
+    "reason": "The census flagged long item definitions/context fields and specialist terms exposed in titles. These explanations were shortened and the two titles were recast in plain language while retaining first-use definitions, source limits and method distinctions.",
+    "changed_fields": [
+      "area_enrichment_item:d078-econ-agent-based-modeling.meaning",
+      "area_enrichment_item:d078-econ-agent-based-modeling.plain_language_meaning",
+      "area_enrichment_item:d078-econ-agent-based-modeling.contextual_use",
+      "area_enrichment_item:d078-econ-applied-econometrics.why_it_matters",
+      "area_enrichment_item:d078-econ-causal-evaluation.label",
+      "area_enrichment_item:d078-econ-causal-evaluation.meaning",
+      "area_enrichment_item:d078-econ-causal-evaluation.plain_language_meaning",
+      "area_enrichment_item:d078-econ-causal-evaluation.contextual_use",
+      "area_enrichment_item:d078-econ-causal-ml.label",
+      "area_enrichment_item:d078-econ-causal-ml.meaning",
+      "area_enrichment_item:d078-econ-causal-ml.plain_language_meaning",
+      "area_enrichment_item:d078-econ-causal-ml.contextual_use"
+    ],
+    "source_claims_changed": false,
+    "scope_changed": false
+  }
+}

@@ -28,6 +28,7 @@ import type {
   LearningPlanStack,
   LearningPlanStackSet,
 } from "../../lib/guidedLearningPlan";
+import type { CareerLearningResource } from "../../types/career";
 import { learningPlanRelationshipScopeMatches, learningPlanRouteKey } from "../../lib/guidedLearningPlan";
 import { studentContextSections, studentFacingCopy, studentItemLimitations, studentOutputCopy, studentReasonCopy } from "../../lib/studentExplanation";
 import { studentSafeUrl } from "../../lib/studentCareerBoundary";
@@ -37,6 +38,7 @@ import { RouteButton } from "./RouteButton";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { SaveButton } from "./SaveButton";
 import { LearningResourceBadge } from "./LearningResourceBadge";
+import { LearningResourcesBlock } from "./LearningResourcesBlock";
 import { sortLearningResources } from "./learningResourcePresentation";
 
 export type GuidedLearningTrayMode = "icon" | "compact" | "mid" | "full";
@@ -78,6 +80,7 @@ export interface D078TrayContext {
   choices: D078TrayChoice[];
   foundations: string[];
   selectedItems: D078TrayItem[];
+  learningResources?: CareerLearningResource[];
   areaLabel?: string;
   areaId?: string;
   roleLabel?: string;
@@ -779,6 +782,10 @@ export function GuidedLearningTray({
               </View>)}
             </View>) : <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>No additional items selected. The foundations and selected methods remain part of this route.</Text>}
           </View>
+          {route.learningResources?.length ? <View style={styles.d078Section}>
+            <Text style={[styles.d078Heading, { color: colors.textRole.primary }]}>Field resources carried on this route</Text>
+            <LearningResourcesBlock resources={route.learningResources} title="Open or save these learning resources" />
+          </View> : null}
         </View>;
         })}
         {stackSet.stacks.map((stack) => {

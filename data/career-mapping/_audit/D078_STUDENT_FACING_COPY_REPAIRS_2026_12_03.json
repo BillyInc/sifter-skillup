@@ -1,0 +1,102 @@
+{
+  "as_of": "2026-12-03",
+  "copy_only": true,
+  "changed_nodes_and_fields": {
+    "domain-item:d078-computational-social-research": [
+      "meaning"
+    ],
+    "domain-item:d078-mesa-tool": [
+      "meaning"
+    ],
+    "domain-item:d078-jasp-tool": [
+      "meaning"
+    ],
+    "domain-item:d078-excel-data-tool": [
+      "learner_output"
+    ],
+    "area-task:d078-sociology-social-anthropology-qualitative-interview": [
+      "learner_output"
+    ],
+    "area_enrichment_item:d078-econ-nigeria-microdata": [
+      "learner_output",
+      "meaning",
+      "plain_language_meaning",
+      "why_it_matters"
+    ],
+    "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting": [
+      "why_it_matters"
+    ],
+    "area_enrichment_item:econ-a1": [
+      "why_it_matters"
+    ],
+    "area_enrichment_item:econ-c2": [
+      "why_it_matters"
+    ],
+    "role-item:146:international-business-essential": [
+      "learner_output",
+      "task_output",
+      "why_it_matters"
+    ],
+    "role-item:147:international-commercial-transactions-rules-optional": [
+      "learner_output",
+      "limitations",
+      "meaning",
+      "plain_language_meaning",
+      "task_output",
+      "what_it_is",
+      "why_it_matters"
+    ],
+    "role-item:150:international-trade-optional": [
+      "learner_output",
+      "task_output",
+      "why_it_matters"
+    ],
+    "role-item:152:interpret-pedigree-charts-essential": [
+      "learner_output",
+      "limitations",
+      "meaning",
+      "plain_language_meaning",
+      "task_output",
+      "what_it_is",
+      "why_it_matters"
+    ],
+    "role-item:154:legal-requirements-in-the-social-sector-essential": [
+      "learner_output",
+      "limitations",
+      "task_output",
+      "why_it_matters"
+    ],
+    "role-item:155:legal-research-optional": [
+      "learner_output",
+      "limitations",
+      "task_output",
+      "why_it_matters"
+    ],
+    "role-item:62:applied-zoology-optional": [
+      "condition",
+      "contextual_use",
+      "learner_output",
+      "meaning",
+      "plain_language_meaning",
+      "task_output",
+      "what_it_is",
+      "why_it_matters"
+    ]
+  },
+  "source_references_added_to_nodes": {
+    "area-task:d078-sociology-social-anthropology-qualitative-interview": [
+      "src:d078-openlearn-qualitative-interview-guide",
+      "src:d078-ufl-qualitative-interview-guide"
+    ],
+    "domain-item:d078-excel-data-tool": [
+      "src:d078-microsoft-pivottable-overview"
+    ]
+  },
+  "source_registry_ids_added": [],
+  "graph_nodes": 1899,
+  "graph_edges": 12655,
+  "routes_and_selection_structure_unchanged": true,
+  "requirement_and_ownership_fields_unchanged": true,
+  "graph_runtime_copy_matches": true,
+  "compressed_graph_matches_json": true
+}

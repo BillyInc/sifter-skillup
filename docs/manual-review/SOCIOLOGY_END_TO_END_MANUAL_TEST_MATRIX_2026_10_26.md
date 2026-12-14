@@ -2,6 +2,8 @@
 
 **Purpose:** Run each package independently from its named test account, through the saved route, and into report printing or download. One package equals one student account; never carry selections from another package forward. Each package names the exact programme, institution, subject combination, method/design, area, task focus, role, items and tools to select. The generated route inventory states what should appear immediately after each selection.
 
+**Last regenerated:** 2026-12-01 from graph `2026-12-01.d078-method-area-role-route-graph.v15` (SHA-256 `232cc32f93fd9736d2e1766d357bcfe3e9d5f95d136efd942e2eb2126074f134`) using `data/career-mapping/_audit/build_sociology_e2e_route_inventory_2026_11_07.py`. All 39 pack menus were regenerated from that graph; the matrix contract suite passed 14 tests. The builder was verified idempotent across consecutive runs. This is local artifact validation, not a rendered-browser or live-Supabase pass.
+
 ## Click-by-click checks required in every package
 
 Follow these steps in order. Each package below gives that student's exact subjects, institution, method/design, area, item, tool and role choices.
@@ -11,8 +13,8 @@ Follow these steps in order. Each package below gives that student's exact subje
 3. **Programme page.** The checkmark is on the same row as “Sociology”, at the far right. Tap it once: it becomes selected and the pinned tray immediately gains the programme and that package's institution context. Confirm the programme page shows themes with their own outcomes and attached resources; do not expect a duplicate outcome list or a placeholder resource button. Its Sociology-to-domain explanation distinguishes course learning from additional D078 learning and does not claim the degree teaches every domain item.
 4. **Domain overview and pre-method foundations.** Open **Social Sciences & Behavioural Research**. Verify the overview and all three automatically selected compulsory foundations. Before touching a method, make a separate choice about **Society and the social world: relationships, cultures, communities and institutions**: each package must explicitly say whether to select it or leave it unselected. If selected, verify its tray row appears immediately; if skipped, verify it remains absent. It is useful, skippable field orientation—not a fourth compulsory foundation. The remaining method-dependent Layer 2 and Layer 3 choices must wait until a method/design is selected. The methods grid follows the foundations and orientation; there is no Continue button or acknowledgement gate.
 5. **Select method(s) and combination design.** Only after completing the pre-method foundation choice, select the package's method or methods. After selecting one method, use **Add another method** only when the package asks for a combined route; compatible choices appear then, not before. For ordinary combinations, select the exact named design after selecting all its component methods. For participatory inquiry, select **Participatory and action research**, add the package's evidence method, then select the exact named design **Choose evidence methods with participants**. That design replaces the separate method cards and shows evidence-method choices inside it; any additional evidence method is selected there. The named design's selected component methods—not an automatic union of their separate routes—determine downstream choices. A participatory frame by itself is not a completed route.
-6. **Complete the selected method's domain-learning stage before proceeding to an area.** After choosing the method or named combination, the method-linked domain items and tools must be presented before the area section in the page flow. Each package names (a) the exact route-linked domain item(s)/tool(s) to select, (b) at least one visible option to skip, and (c) any exact alternative pair to compare. If an item is not in that package's generated route menu, stop and record a mismatch; do not substitute a similarly named item from another route. Expand each named item with **See more**, review what it means and how it connects to the selected method/design, then tap **Add this** and confirm its tray row appears immediately. Complete the listed select/skip/compare checks before opening an area. These choices may be skippable; this sequence check does not turn every option into a progression blocker. If the area section appears before the method-learning section or a tester can open an area before completing this stage, record a display-flow failure.
-7. **Area foundation, task-family focus, then area learning.** Open the package's named area only after step 6. The area's own foundation choices must come first. Each pack explicitly selects or skips the foundation it tests; where the graph records none, proceed directly to task-family choices. These foundations are selectable and skippable, not blockers. Next choose none, one, or the package's stated multiple task-family focus(es). Selecting none preserves the general area route; selecting a focus reveals only that focus's linked area items and the tools attached to those exact items. Do not repeat an item already selected as the area foundation. After the focus choice, select the exact area item(s)/tool(s) named by the package, skip another named option, and compare a graph-recorded alternative where specified. Check the separate card explanations, conditions, relationships and learning-resource rationale. Do not promote task-family membership into a prerequisite or treat tools as qualifications. Do not open a role until this area-stage check is complete. If the rendered UI does not show the area foundation before its task-family choices, or fails to reveal the focus-linked items and their attached tools after selection, record an acceptance failure.
+6. **Method-owned domain learning before area learning.** After choosing the method or named combination, show its Layer 2/Layer 3 choices and the other items, alternatives, and tools owned by that method/design before the area stage. Each package names (a) exact route-linked domain choices to select, (b) a visible choice to skip, and (c) any exact alternative pair to compare. If a named item is absent from that route's menu, stop and record a mismatch; do not substitute an item from another route. Expand the named cards, review their route explanations, and verify each tap updates the tray immediately. This is an ordered display/review stage, not a demand to select every optional item or a blocker: perform the package's select/skip/compare actions, then continue to an area. The area must not appear before the method-owned learning stage, but skipping its optional choices must still allow the supported area route.
+7. **Area foundation, task-family focus, then area-owned learning before roles.** In the selected area, show its optional foundation (when the graph has one), task-family or baseline choice, family-specific preparation (when present), then the area-owned items, alternatives, and tools linked to that context. Each pack says which choices to select, skip, or compare. Selecting no task family preserves the supported baseline route; selecting one or more focuses reveals only their reviewed additions. These choices are not universal blockers: after checking the displayed sequence and completing the pack's select/skip/compare actions, continue to a supported role even when optional area choices were skipped. Do not promote task-family membership into a prerequisite or treat tools as qualifications. The role stage must not be shown ahead of the area learning stage; a skipped optional area item must not suppress the supported role route.
 8. **Check explanations and tools at each stage.** For domain, area, and role items, expand each named card with **See more**. Verify the explanation, why it matters in this context, how it relates to the chosen route, any output/limits, relationship details, and learning-link rationale are separated and understandable. Add only the named item; verify its tray row appears immediately. Select the named tool, inspect its purpose and route context, and inspect the named alternative without adding it. If replacing one tool with another, verify the old choice is removed. Tools are optional choices, not blockers or qualifications.
 9. **Area-to-role transition and role items/tools.** In **Roles in this area for your selected methods**, verify the named role appears and open it from this area. The role page must retain the programme, institution, foundations, method/design, area, and earlier item/tool selections. Expand **From your route** and confirm it distinguishes selected domain learning from selected area learning before role-owned additions. Confirm role-owned learning items and **Tools by purpose** are separately selectable from area-owned items/tools. Add the exact role item and role tool named in this package. If a tool name also appeared in the area, verify its distinct role-specific explanation. Do not call a general role task “method-specific” unless the graph explicitly does so.
 10. **Tray and saved route.** Verify the fixed tray updates at each selection without waiting for save and remains available while navigating the logged-in account until closed. A selected Society/social-world foundation or area foundation must appear in the tray; a skipped one must not. Confirm the window-style controls cycle collapsed → mid → large → mid, and minimize returns to collapsed. Delete a selected item only after the in-tray confirmation; cancel once to verify it remains, then confirm a deletion and verify it disappears. Save, open **My World**, and verify the saved route has this student's programme, institution context, Social Sciences, methods/design, selected areas, selected roles and only selected items/tools. Return to the route and verify unselected alternatives, methods, areas, roles, foundations and items are absent.
@@ -24,7 +26,7 @@ Follow these steps in order. Each package below gives that student's exact subje
 
 ## Coverage and expected common results
 
-The 38 manual packages cover all 23 graph method nodes, all nine named combined designs, all seven canonical areas, and all 19 student-visible roles, including one multi-area package. They include no-focus, selected/skipped optional foundation, method-item, area-item and role-item choices; tool choices; graph-recorded alternatives; deselection/restoration; and report checks. The graph's 207 declared route plans are checked by local route-completeness tests; this document is the rendered click-through set, not a claim that a person must manually replay every mathematically possible optional-checkbox subset.
+The 39 manual packages cover all 23 graph method nodes, all nine named combined designs, all seven canonical areas, and all 19 student-visible roles, including one multi-area package. They include selected/skipped optional foundations, method-item, area-item and role-item choices; tool choices; graph-recorded alternatives; deselection/restoration; and report checks. The graph's declared route plans are checked by local route-completeness tests; this document is the rendered click-through set, not a claim that a person must manually replay every mathematically possible optional-checkbox subset.
 
 For every package:
 
@@ -174,9 +176,9 @@ Each package below is a separate SS3 account. Use the exact subjects and univers
 - **Student/account:** Ibrahim Danjuma — `d078-ss3-archival-18`. **Matcher selections:** SS3; O-level: English Language, Government, Mathematics, Economics, Christian Religious Studies, Biology; UTME: Use of English, Government, Economics, History; programme result: Sociology; after opening it, select university: Kwara State University.
 
 - **D078 click path:** Use only **Pack 18** in the graph-exact inventory below for every D078 action. Follow the listed order: three already-selected compulsory foundations → select or skip the optional Society choice → method/design → its linked domain items and tools → area foundation → task-family choice → linked area items and tools → role in that area → role-task-linked items and tools → tray, save, My World, and print.
-### Package 19 — Mixed methods as a single broad method choice
+### Package 19 — Agent-based modelling through an economic-adviser route
 
-- **Student/account:** Maryam Sani — `d078-ss3-mixed-19`. **Matcher selections:** SS3; O-level: English Language, Government, Mathematics, Economics, Christian Religious Studies, Biology; UTME: Use of English, Government, Economics, History; programme result: Sociology; after opening it, select university: Lagos State University.
+- **Student/account:** Maryam Sani — `d078-ss3-abm-economic-adviser-19`. **Matcher selections:** SS3; O-level: English Language, Government, Mathematics, Economics, Christian Religious Studies, Biology; UTME: Use of English, Government, Economics, History; programme result: Sociology; after opening it, select university: Lagos State University.
 
 - **D078 click path:** Use only **Pack 19** in the graph-exact inventory below for every D078 action. Follow the listed order: three already-selected compulsory foundations → select or skip the optional Society choice → method/design → its linked domain items and tools → area foundation → task-family choice → linked area items and tools → role in that area → role-task-linked items and tools → tray, save, My World, and print.
 ### Package 20 — Evidence synthesis
@@ -278,10 +280,15 @@ Every package below uses its own SS3 test identity, repeats its full O-level and
 - **Student/account:** Chidinma Okafor — `d078-undergraduate-case-study-two-areas-38`. **Undergraduate setup:** Select Federal University Birnin Kebbi as the university context and **Sociology** as the programme. Do not use the O-level or Unified Tertiary Matriculation Examination matcher. The route opens directly to the undergraduate Sociology programme with its university context.
 - **D078 click path:** Use only **Pack 38** in the graph-exact inventory below for every D078 action. Follow the listed order: three already-selected compulsory foundations → select or skip the optional Society choice → method/design → its linked domain items and tools → area foundation → task-family choice → linked area items and tools → role in that area → role-task-linked items and tools → tray, save, My World, and print.
 
+### Package 39 — Mixed methods through social research and evaluation
+
+- **Student/account:** Madu Eze — `d078-ss3-mixed-social-research-39`. **Matcher selections:** SS3; O-level: English Language (C6); Government (C6); Mathematics (P8); Economics (C6); Christian Religious Studies (C6); Biology (C6). UTME: Use of English (fixed); Government; Economics; History. Submit both subject groups and confirm the exact **Sociology** result. Open Sociology, then select **University of Calabar** from its Sociology offerings.
+- **D078 click path:** Use only **Pack 39** in the graph-exact inventory below for every D078 action. Follow the listed order: three already-selected compulsory foundations → select or skip the optional Society choice → method/design → its linked domain items and tools → area foundation → task-family choice → linked area items and tools → role in that area → role-task-linked items and tools → tray, save, My World, and print.
+
 <!-- GENERATED GRAPH-EXACT ROUTE INVENTORY START -->
 ## Graph-exact expected menus for every student pack
 
-The package sections above identify the student and give the exact matcher/account setup. This generated section is the sole authority for D078 click actions; it replaces older D078 prose so no pack can send the student downstream early. The graph contract is validated for every route before this document is written. Required screen order: three already-selected compulsory domain foundations → the optional Society and the social world choice (select or skip) → method or methods → the exact named design when supported → that route's domain learning and tools → selected area and its optional foundation → task-family choice(s) → only the selected focus's area learning and attached tools → role within that area → only reviewed role-task-linked learning/tools → tray, save, My World and print. Optional choices stay optional. Within a stage, use only explicit reviewed sequence edges; otherwise choices are parallel, not alphabetically ordered or guessed.
+The package sections above identify the student and give the exact matcher/account setup. This generated section is the sole authority for D078 click actions; it replaces older D078 prose so no pack can send the student downstream early. The graph contract is validated for every route before this document is written. Required screen order: three already-selected compulsory domain foundations → the optional Society and the social world choice (select or skip) → method or methods → the exact named design when supported → that route's domain learning and tools → selected area and its optional foundation → task-family choice(s) → only the selected focus's area learning and attached tools → role within that area → only reviewed role-task-linked learning/tools → tray, save, My World and print. Optional choices stay optional. Within a stage, follow reviewed sequence edges and requirement lanes. Where no pairwise order is recorded, keep choices in their graph-defined stage and group; do not infer a prerequisite, sequence, or parallel relationship.
 
 ### Pack 1: exact screen-by-screen route and selections
 
@@ -302,11 +309,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Quantitative methods (working with numbers).
 - **Route context:** Turning ideas into observable measures is linked to Quantitative methods (working with numbers).
 - **Route context:** Finding and organising research sources is linked to Quantitative methods (working with numbers).
@@ -315,10 +322,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Quantitative methods (working with numbers).
 - **Route context:** Organise and protect research information when a project uses data is linked to Quantitative methods (working with numbers).
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Quantitative methods (working with numbers).
@@ -326,48 +333,50 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Quantitative methods (working with numbers):**
 _Useful and optional:_
-- Sensitivity and robustness analysis for quantitative findings â€” useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- ANOVA: group, factorial and repeated-measures comparisons â€” useful and optional
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Exponential-family random graph models (ERGMs) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Friedman rank test for matched or blocked groups â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Logistic regression for binary outcomes â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Regularized linear regression: ridge, LASSO and elastic net â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spatial autocorrelation: Moran's I and local indicators (LISA) â€” useful and optional
-- Spatial regression: spatial lag and spatial error models â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
-- Quantitative methods (working with numbers) â€” use only when its stated condition applies; condition: Choose this approach when a question needs numerical measurement, counting, comparison or a statistical summary; it is an option, not a requirement for every route.
+- Sensitivity and robustness analysis for quantitative findings — useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Longitudinal, panel and multilevel data — useful and optional
+- ANOVA: group, factorial and repeated-measures comparisons — useful and optional
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Exponential-family random graph models (ERGMs) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Friedman rank test for matched or blocked groups — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Logistic regression for binary outcomes — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Regularized linear regression: ridge, LASSO and elastic net — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Spatial autocorrelation: Moran's I and local indicators (LISA) — useful and optional
+- Spatial regression: spatial lag and spatial error models — useful and optional
+- Spearman rank correlation — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
+- Quantitative methods (working with numbers) — use only when its stated condition applies; condition: Choose this approach when a question needs numerical measurement, counting, comparison or a statistical summary; it is an option, not a requirement for every route.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
+- Excel for organizing and summarising structured data
 - EViews for econometric time-series analysis
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
+- Pandas for cleaning and combining tabular research data
 - Python
 - Qualtrics for online survey design and response management
 - R mirt package for item response theory
@@ -425,18 +434,24 @@ The task-family focus is selected only after the method/design and area. Select 
 - Python
 - Statsmodels
 - Jupyter
+- Checking reliability, validity and uncertainty
+- Keeping a clear, repeatable research record
+- SPSS for statistical analysis when the project calls for it
+- Jamovi for introductory quantitative social-science analysis
 **Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
 - Applied econometric analysis with assumptions and diagnostics
 - Reproducible economic data analysis (R or Python; select a workflow)
 - Reproducible research workflow and data documentation
+- Economic inference and policy-claim discipline
 **Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
 - **Business economics researcher** — Research economic conditions, organisations, markets or strategy; analyse relevant evidence to explain a business/economic position and communicate implications.
 - **Economic adviser** — Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.
 - **Economist** — Research economic issues, analyse economic/statistical data or models and explain economic patterns, forecasts or policy implications.
 **Exact area-stage menu for selected focus: Build and analyze economic evidence**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Applied econometric analysis with assumptions and diagnostics â€” use only when its stated condition applies; condition: Optional applied-economics method for estimating and checking economic relationships with observed data. Introduce only for a relevant economic question; regression alone does not establish causality. The linked CORE Econ material is a worked-data learning route, not a complete econometrics qualification.
-- Reproducible research workflow and data documentation â€” useful and optional
+- Applied econometric analysis with assumptions and diagnostics — use only when its stated condition applies; condition: Optional applied-economics method for estimating and checking economic relationships with observed data. Introduce only for a relevant economic question; regression alone does not establish causality. The linked CORE Econ material is a worked-data learning route, not a complete econometrics qualification.
+- Reproducible research workflow and data documentation — useful and optional
+- Economic inference and policy-claim discipline — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - Reproducible economic data analysis (R or Python; select a workflow)
 **Pack 1 action — Build and analyze economic evidence:**
@@ -447,8 +462,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 
 7. **Roles available from this area route:**
 - Economic adviser
-- Economic development coordinator
 - Economist
+- Economic development coordinator
 - Tax policy analyst
 - Business economics researcher
 - Economic policy officer
@@ -466,14 +481,14 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Spatial planning
 - Commercial law
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - Pandas for cleaning and combining tabular research data
 - R for statistical computing and data analysis
 - Stata for quantitative social-science workflows
-- Microsoft Excel
 - Microsoft Power BI
 **Pack 1 role action — role_task:role-task:d078:economist:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Project management**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Project management**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Mathematical modelling**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -494,20 +509,16 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Tree-ensemble machine learning for prediction and classification** with **Simple and multiple linear regression (ordinary least squares)**: For continuous-outcome prediction, compare nonlinear tree ensembles with a linear baseline on kept-back test data data. The choice is goal- and validation-dependent and neither model is causal by itself.
 - Compare **Count regression: Poisson and negative binomial models** with **Supervised machine learning for social-research prediction and classification**: Count regression provides an outcome-distribution-based inferential model; ML regressors may be compared for prediction but are not direct substitutes for its rate interpretation or inferential the result you set out to estimate.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Power BI** with **Microsoft Excel**: For this role task, Microsoft Excel is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Follow these reviewed route order relationships:
 - Quantitative methods (working with numbers) → Applied econometric analysis with assumptions and diagnostics (conditional_prerequisite; Check existing knowledge; do not force repetition or require a particular software package.)
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
@@ -525,10 +536,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Economics and Applied Economic Analysis
 - Understand economic choices, institutions and outcomes
 - Build and analyze economic evidence
-- Reproducible economic data analysis (R or Python; select a workflow)
 - Applied econometric analysis with assumptions and diagnostics
+- Reproducible economic data analysis (R or Python; select a workflow)
+- Stata for quantitative social-science workflows
 - Project management
-- Microsoft Excel
 - Economist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -553,11 +564,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Interviews.
 - **Route context:** Turning ideas into observable measures is linked to Interviews.
 - **Route context:** Finding and organising research sources is linked to Interviews.
@@ -566,10 +577,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Interviews.
 - **Route context:** Organise and protect research information when a project uses data is linked to Interviews.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Interviews.
@@ -577,27 +588,26 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Psychometrics and scale construction â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - Jamovi for introductory quantitative social-science analysis
 - Jupyter
 - MAXQDA for qualitative and mixed-methods analysis
-- NetworkX for analysing relationship data as a graph
 - Python
 - QualCoder for open-source qualitative analysis
 - Scikit-learn
@@ -616,9 +626,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 2 action — method_contribution:domain-item:d078-interviews:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Archival and historical research**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -674,10 +684,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
 **Exact area-stage menu for selected focus: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Choose between surveys, interviews, focus groups and document methods â€” choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
-- Protect participants and handle research data responsibly â€” use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
-- Turn a social question into a feasible study design â€” useful and optional
-- Sampling, measurement and representativeness â€” use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
+- Choose between surveys, interviews, focus groups and document methods — choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
+- Protect participants and handle research data responsibly — use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
+- Turn a social question into a feasible study design — useful and optional
+- Sampling, measurement and representativeness — use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
 Tools in this selected focus group, with their item relationship shown above:
 - KoboToolbox for electronic form collection
 - NVivo or Taguette for documented qualitative coding
@@ -722,7 +732,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Follow these reviewed route order relationships:
@@ -738,15 +748,15 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Interviews
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Social Research and Evaluation
 - Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
 - Turn a social question into a feasible study design
-- KoboToolbox for electronic form collection
 - Sampling, measurement and representativeness
-- Statistics
 - KoboToolbox for electronic form collection
+- KoboToolbox for electronic form collection
+- Statistics
 - Social work researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -771,11 +781,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Surveys and questionnaire design.
 - **Route context:** Turning ideas into observable measures is linked to Surveys and questionnaire design.
 - **Route context:** Finding and organising research sources is linked to Surveys and questionnaire design.
@@ -784,10 +794,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Surveys and questionnaire design.
 - **Route context:** Organise and protect research information when a project uses data is linked to Surveys and questionnaire design.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Surveys and questionnaire design.
@@ -795,39 +805,39 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - ODK for offline-capable field data collection
 - Python
@@ -837,6 +847,7 @@ _Tools attached to this method contribution; compare and select only what you pl
 - SAS/STAT for statistical modelling and survey analysis
 - Scikit-learn
 - Statsmodels
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
@@ -854,7 +865,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 **Pack 3 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -892,6 +903,7 @@ The task-family focus is selected only after the method/design and area. Select 
 - Jupyter
 - Scikit-learn
 - Jamovi for introductory quantitative social-science analysis
+- NVivo for organizing and coding substantial qualitative material
 **Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
 - Appraise census, survey and administrative population data
 - Population measures and demographic change
@@ -902,10 +914,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Demographer** — Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.
 **Exact area-stage menu for selected focus: Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Appraise census, survey and administrative population data â€” useful and optional
-- Population estimation and projection with uncertainty â€” useful and optional
-- Population measures and demographic change â€” use only when its stated condition applies; condition: Use when the question needs population counts, rates or change measures; define denominator and reference period.
-- Interpret migration and urbanisation patterns â€” use only when its stated condition applies; condition: Use when migration or settlement change is relevant; describe the population, period and source limits.
+- Appraise census, survey and administrative population data — useful and optional
+- Population estimation and projection with uncertainty — useful and optional
+- Population measures and demographic change — use only when its stated condition applies; condition: Use when the question needs population counts, rates or change measures; define denominator and reference period.
+- Interpret migration and urbanisation patterns — use only when its stated condition applies; condition: Use when migration or settlement change is relevant; describe the population, period and source limits.
 **Pack 3 action — Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.:**
 Select this pack's exact choice(s): **Appraise census, survey and administrative population data**, **Population measures and demographic change**, **Interpret migration and urbanisation patterns**.
 Follow this exact graph-reviewed order: **Appraise census, survey and administrative population data** → **Population measures and demographic change** → **Interpret migration and urbanisation patterns**.
@@ -914,8 +926,8 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Geographer
 - Genealogist
+- Geographer
 - Demographer
 After the area-learning check, open **Demographer** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Demographer: Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.**
@@ -929,14 +941,14 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Spatial planning
 - Multidisciplinary research
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - SPSS for statistical analysis when the project calls for it
 - R for statistical computing and data analysis
 - Stata for quantitative social-science workflows
-- Microsoft Excel
 - QGIS
 **Pack 3 role action — role_task:role-task:d078:demographer:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Quantitative analysis**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Quantitative analysis**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Urban planning**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -950,16 +962,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
 - Follow these reviewed route order relationships:
 - Population measures and demographic change → Interpret migration and urbanisation patterns (workflow; Use this order for demographic questions where measures are needed to interpret migration, urbanisation or population change; it is not required for every human-geography task.)
@@ -979,11 +988,11 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Human Geography and Population Studies
 - Spatial patterns, place and scale
 - Measure and explain population change using fertility, mortality and migration concepts, checking source coverage and assumptions before comparing estimates or projections.
+- Appraise census, survey and administrative population data
 - Population measures and demographic change
 - Interpret migration and urbanisation patterns
-- Appraise census, survey and administrative population data
+- Stata for quantitative social-science workflows
 - Quantitative analysis
-- Microsoft Excel
 - Demographer
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -1008,11 +1017,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Turning ideas into observable measures is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Finding and organising research sources is linked to Qualitative methods (working with words, observations and meaning).
@@ -1021,10 +1030,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Organise and protect research information when a project uses data is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Qualitative methods (working with words, observations and meaning).
@@ -1032,15 +1041,15 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Qualitative methods (working with words, observations and meaning):**
 _Useful and optional:_
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Critical discourse analysis (CDA) â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Critical discourse analysis (CDA) — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -1060,9 +1069,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 4 action — method_contribution:domain-item:d078-qualitative-approach:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Discourse and conversation analysis**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Focus groups and workshops**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -1097,11 +1106,15 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Use interviews, observation or documents to understand interaction**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Qualitative interview, observation and document inquiry â€” use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
+- Qualitative interview, observation and document inquiry — use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
 Tools in this selected focus group, with their item relationship shown above:
 - NVivo or Taguette for qualitative coding
+- NVivo
+- Taguette
 **Pack 4 action — Use interviews, observation or documents to understand interaction:**
-Select this pack's exact choice(s): **Qualitative interview, observation and document inquiry**, **NVivo or Taguette for qualitative coding**.
+Select this pack's exact choice(s): **NVivo**, **Qualitative interview, observation and document inquiry**.
+Compare **NVivo** with **Taguette**; for this pack select **NVivo** and leave **Taguette** unselected.
+Leave this exact visible choice unchecked for the skip test: **NVivo or Taguette for qualitative coding**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Qualitative interview, observation and document inquiry — compare and choose within this item context:**
@@ -1115,9 +1128,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -1148,10 +1161,11 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **NVivo** with **Taguette**: Both support qualitative coding, but their workflows differ: Taguette focuses on highlighting and tagging text documents, while NVivo provides a broader set of coding workflows, including manual and automatic coding into thematic nodes. Choose by the material you need to handle, project scale, collaboration needs, access and licensing; neither tool decides what a code means or replaces interpretation.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -1161,15 +1175,14 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Qualitative methods (working with words, observations and meaning)
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Discourse and conversation analysis
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Social Behaviour and Interaction
 - Use interviews, observation or documents to understand interaction
-- Qualitative interview, observation and document inquiry
-- NVivo or Taguette for qualitative coding
 - NVivo
-- Experimental psychology
+- Qualitative interview, observation and document inquiry
 - PsychoPy
+- Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -1195,10 +1208,10 @@ After those components are selected, choose **Measure a pattern, then explain it
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Finding and organising research sources is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Surveys and questionnaire design, Interviews.
@@ -1206,20 +1219,20 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Keeping a clear, repeatable research record is linked to Surveys and questionnaire design, Interviews.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -1231,48 +1244,52 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Surveys and questionnaire design:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Statsmodels
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Find and assess existing social data — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - ODK for offline-capable field data collection
 - Python
 - Qualtrics for online survey design and response management
 - R mirt package for item response theory
 - R psych package for reliability and factor analysis
 - SAS/STAT for statistical modelling and survey analysis
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
@@ -1295,12 +1312,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 5 action — method_contribution:domain-item:d078-interviews+domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**, **Statsmodels**.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 5 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Piloting questions before fieldwork**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -1340,8 +1358,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Tax policy analyst** — Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.
 **Exact area-stage menu for selected focus: Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Policy evidence review and options appraisal â€” use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
-- Policy brief and evidence communication â€” use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
+- Policy evidence review and options appraisal — use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
+- Policy brief and evidence communication — use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
 **Pack 5 action — Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.:**
 Select this pack's exact choice(s): **Policy evidence review and options appraisal**.
 Leave this exact visible choice unchecked for the skip test: **Policy brief and evidence communication**. Other unselected choices stay unchecked.
@@ -1371,14 +1389,14 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Scientific research methodology
 - Advise legislators
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - Pandas for cleaning and combining tabular research data
 - R for statistical computing and data analysis
 - Stata for quantitative social-science workflows
-- Microsoft Excel
 - Microsoft Power BI
 **Pack 5 role action — role_task:role-task:d078:economic-policy-officer:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Project management**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Project management**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **International commercial transactions rules**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -1392,28 +1410,25 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Power BI** with **Microsoft Excel**: For this role task, Microsoft Excel is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Surveys and questionnaire design** with **Interviews**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -1426,8 +1441,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Measure a pattern, then explain it
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
-- Archival and historical research
 - MAXQDA for qualitative and mixed-methods analysis
+- Archival and historical research
 - AI-assisted annotation of social-research text, with human validation
 - Statsmodels
 - Fisher's exact test for categorical counts
@@ -1436,8 +1451,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Political institutions, public authority and policy process
 - Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.
 - Policy evidence review and options appraisal
+- Stata for quantitative social-science workflows
 - Project management
-- Microsoft Excel
 - Economic policy officer
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -1463,10 +1478,10 @@ After those components are selected, choose **Compare survey and interview evide
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Finding and organising research sources is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Surveys and questionnaire design, Interviews.
@@ -1474,18 +1489,18 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Surveys and questionnaire design, Interviews.
 - **Route context:** Keeping a clear, repeatable research record is linked to Surveys and questionnaire design, Interviews.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -1496,43 +1511,46 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Surveys and questionnaire design:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Find and assess existing social data — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - ODK for offline-capable field data collection
 - Python
@@ -1542,6 +1560,7 @@ _Tools attached to this method contribution; compare and select only what you pl
 - SAS/STAT for statistical modelling and survey analysis
 - Scikit-learn
 - Statsmodels
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
@@ -1564,12 +1583,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 6 action — method_contribution:domain-item:d078-interviews+domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 6 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Experiments, quasi-experiments and causal inference**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -1625,20 +1645,30 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Ethical, cultural and reflexive judgement â€” use only when its stated condition applies; condition: Identify power, cultural assumptions, potential harm, consent/privacy needs and how researcher position may affect questions and interpretation.
-- Behavioural research design and measurement â€” use only when its stated condition applies; condition: Specify question, population, constructs, design, measures, analysis, ethics and what conclusions the design permits.
+- Ethical, cultural and reflexive judgement — use only when its stated condition applies; condition: Identify power, cultural assumptions, potential harm, consent/privacy needs and how researcher position may affect questions and interpretation.
+- Behavioural research design and measurement — use only when its stated condition applies; condition: Specify question, population, constructs, design, measures, analysis, ethics and what conclusions the design permits.
+Tools in this selected focus group, with their item relationship shown above:
+- LimeSurvey
+- OpenSesame
+- PsychoPy
+- PsyToolkit
 **Pack 6 action — Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.:**
-Select this pack's exact choice(s): **Ethical, cultural and reflexive judgement**.
+Select this pack's exact choice(s): **PsychoPy**, **Ethical, cultural and reflexive judgement**.
+Compare **PsychoPy** with **OpenSesame**; for this pack select **PsychoPy** and leave **OpenSesame** unselected.
 Leave this exact visible choice unchecked for the skip test: **Behavioural research design and measurement**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Exact area-stage menu for selected focus: Use interviews, observation or documents to understand interaction**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Qualitative interview, observation and document inquiry â€” use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
+- Qualitative interview, observation and document inquiry — use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
 Tools in this selected focus group, with their item relationship shown above:
 - NVivo or Taguette for qualitative coding
+- NVivo
+- Taguette
 **Pack 6 action — Use interviews, observation or documents to understand interaction:**
-Select this pack's exact choice(s): **Qualitative interview, observation and document inquiry**, **NVivo or Taguette for qualitative coding**.
+Select this pack's exact choice(s): **NVivo**, **Qualitative interview, observation and document inquiry**.
+Compare **NVivo** with **Taguette**; for this pack select **NVivo** and leave **Taguette** unselected.
+Leave this exact visible choice unchecked for the skip test: **NVivo or Taguette for qualitative coding**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Behavioural research design and measurement — compare and choose within this item context:**
@@ -1663,9 +1693,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -1719,23 +1749,26 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
+- Compare **LimeSurvey** with **Qualtrics for online survey design and response management**: Both can implement online surveys; deployment, respondent management, privacy and institutional access affect fit.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Surveys and questionnaire design** with **Interviews**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
+- Compare **NVivo** with **Taguette**: Both support qualitative coding, but their workflows differ: Taguette focuses on highlighting and tagging text documents, while NVivo provides a broader set of coding workflows, including manual and automatic coding into thematic nodes. Choose by the material you need to handle, project scale, collaboration needs, access and licensing; neither tool decides what a code means or replaces interpretation.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -1747,19 +1780,18 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare survey and interview evidence
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
-- Discourse and conversation analysis
 - MAXQDA for qualitative and mixed-methods analysis
+- Discourse and conversation analysis
 - AI-assisted annotation of social-research text, with human validation
 - Fisher's exact test for categorical counts
 - Power BI for social-research reporting and interactive dashboards
 - Social Behaviour and Interaction
 - Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.
 - Use interviews, observation or documents to understand interaction
-- Ethical, cultural and reflexive judgement
-- Qualitative interview, observation and document inquiry
-- NVivo or Taguette for qualitative coding
 - PsychoPy
+- Ethical, cultural and reflexive judgement
 - NVivo
+- Qualitative interview, observation and document inquiry
 - Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -1786,10 +1818,10 @@ After those components are selected, choose **Compare what people say with situa
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Interviews, Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Interviews, Observation and ethnographic approaches.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Interviews, Observation and ethnographic approaches.
@@ -1797,17 +1829,17 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Interviews, Observation and ethnographic approaches.
 - **Route context:** Keeping a clear, repeatable research record is linked to Interviews, Observation and ethnographic approaches.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - Jamovi for introductory quantitative social-science analysis
@@ -1815,20 +1847,21 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Observation and ethnographic approaches:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Jupyter
-- NetworkX for analysing relationship data as a graph
 - Python
 - QualCoder for open-source qualitative analysis
 - Scikit-learn
@@ -1847,8 +1880,8 @@ Leave this exact visible choice unchecked for the skip test: **Ethics for AI-ass
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 7 action — method_contribution:domain-item:d078-interviews:**
-Select this pack's exact choice(s): **Programme evaluation and theory of change**, **Dedoose for collaborative qualitative and mixed-methods analysis**.
-Leave this exact visible choice unchecked for the skip test: **Evidence synthesis: systematic reviews and scoping reviews**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**, **Dedoose for collaborative qualitative and mixed-methods analysis**.
+Leave this exact visible choice unchecked for the skip test: **Programme evaluation and theory of change**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 7 action — method_contribution:domain-item:d078-interviews+domain-item:d078-observation-ethnography:**
@@ -1909,10 +1942,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
 **Exact area-stage menu for selected focus: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Choose between surveys, interviews, focus groups and document methods â€” choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
-- Protect participants and handle research data responsibly â€” use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
-- Turn a social question into a feasible study design â€” useful and optional
-- Sampling, measurement and representativeness â€” use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
+- Choose between surveys, interviews, focus groups and document methods — choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
+- Protect participants and handle research data responsibly — use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
+- Turn a social question into a feasible study design — useful and optional
+- Sampling, measurement and representativeness — use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
 Tools in this selected focus group, with their item relationship shown above:
 - KoboToolbox for electronic form collection
 - NVivo or Taguette for documented qualitative coding
@@ -1956,7 +1989,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -1980,17 +2013,17 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare what people say with situated observation
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
+- AI-assisted annotation of social-research text, with human validation
 - Dedoose for collaborative qualitative and mixed-methods analysis
-- Programme evaluation and theory of change
 - QualCoder for open-source qualitative analysis
 - Archival and historical research
 - Social Research and Evaluation
 - Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
 - Turn a social question into a feasible study design
-- KoboToolbox for electronic form collection
 - Sampling, measurement and representativeness
-- Market research
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
+- Market research
 - Statistician
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -2016,10 +2049,10 @@ After those components are selected, choose **Choose evidence methods with parti
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Participatory and action research, Interviews.
 - **Route context:** Finding and organising research sources is linked to Participatory and action research, Interviews.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Participatory and action research, Interviews.
@@ -2027,36 +2060,38 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Participatory and action research, Interviews.
 - **Route context:** Keeping a clear, repeatable research record is linked to Participatory and action research, Interviews.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
+- MAXQDA for qualitative and mixed-methods analysis
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
-- MAXQDA for qualitative and mixed-methods analysis
 - QualCoder for open-source qualitative analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Participatory and action research:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
+- KoboToolbox for electronic form collection
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Participatory and action research:**
 _Useful and optional:_
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- NetworkX for analysing relationship data as a graph
 - ODK for offline-capable field data collection
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 8 action — Field-wide knowledge and useful learning:**
@@ -2076,14 +2111,13 @@ Leave this exact visible choice unchecked for the skip test: **AI-assisted annot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 8 action — method_contribution:domain-item:d078-interviews+domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Focus groups and workshops**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Focus groups and workshops**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Participatory and action research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 8 action — method_contribution:domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **Investigate how AI systems affect people, groups and institutions**, **NetworkX for analysing relationship data as a graph**.
-Leave this exact visible choice unchecked for the skip test: **ODK for offline-capable field data collection**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Investigate how AI systems affect people, groups and institutions**, **ODK for offline-capable field data collection**.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -2114,8 +2148,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Anthropologist** — Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.
 **Exact area-stage menu for selected focus: Gather situated evidence through fieldwork**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Ethnographic fieldwork and participant observation â€” useful and optional
-- Qualitative interviewing and focus-group facilitation â€” useful and optional
+- Ethnographic fieldwork and participant observation — useful and optional
+- Qualitative interviewing and focus-group facilitation — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
 **Pack 8 action — Gather situated evidence through fieldwork:**
@@ -2125,13 +2159,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Anthropologist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Anthropologist: Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.**
 **Role learning group 1: role_task:role-task:d078:anthropologist**
@@ -2151,8 +2185,8 @@ Role-task tools for this exact context:
 - Tropy
 - Zotero
 **Pack 8 role action — role_task:role-task:d078:anthropologist:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Religious studies**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Religious studies**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Archaeology**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -2162,9 +2196,9 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Tropy** with **Zotero**: For this role task, Zotero is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -2176,16 +2210,16 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Choose evidence methods with participants
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
-- Piloting questions before fieldwork
 - MAXQDA for qualitative and mixed-methods analysis
-- NVivo for organizing and coding substantial qualitative material
+- Piloting questions before fieldwork
+- Taguette for highlighting and coding documents
 - Focus groups and workshops
-- NetworkX for analysing relationship data as a graph
 - Investigate how AI systems affect people, groups and institutions
+- ODK for offline-capable field data collection
 - Sociology and Social Anthropology
 - Gather situated evidence through fieldwork
-- Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
 - Ethnographic fieldwork and participant observation
+- Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
 - Religious studies
 - Anthropologist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -2211,11 +2245,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Agent-based modelling of social processes.
 - **Route context:** Turning ideas into observable measures is linked to Agent-based modelling of social processes.
 - **Route context:** Finding and organising research sources is linked to Agent-based modelling of social processes.
@@ -2224,10 +2258,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Agent-based modelling of social processes.
 - **Route context:** Organise and protect research information when a project uses data is linked to Agent-based modelling of social processes.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Agent-based modelling of social processes.
@@ -2235,15 +2269,16 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Agent-based modelling of social processes:**
 _Useful and optional:_
-- Agent-based modelling of social processes â€” use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critically test AI-generated social responses or agents in exploratory simulations â€” optional; condition: Experimental simulation option for an explicit agent-based modelling question. Synthetic outputs are not human participants, representative survey responses, or evidence of actual population behaviour.
-- ODD protocol for documenting agent-based models â€” useful and optional
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Critically test AI-generated social responses or agents in exploratory simulations — optional; condition: Experimental simulation option for an explicit agent-based modelling question. Synthetic outputs are not human participants, representative survey responses, or evidence of actual population behaviour.
+- Agent-based modelling of social processes — use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
+- Experiments, quasi-experiments and causal inference — useful and optional
+- ODD protocol for documenting agent-based models — useful and optional
+- Scenario analysis across plausible futures — useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
-- NetworkX for analysing relationship data as a graph
+- NetLogo for agent-based social simulation
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 9 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -2256,8 +2291,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 9 action — method_contribution:domain-item:d078-agent-based-modeling:**
-Select this pack's exact choice(s): **Agent-based modelling of social processes**, **Power BI for social-research reporting and interactive dashboards**.
-Leave this exact visible choice unchecked for the skip test: **Experiments, quasi-experiments and causal inference**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Critically test AI-generated social responses or agents in exploratory simulations**, **Power BI for social-research reporting and interactive dashboards**.
+Compare **Critically test AI-generated social responses or agents in exploratory simulations** with **Scenario analysis across plausible futures**; for this pack select **Critically test AI-generated social responses or agents in exploratory simulations** and leave **Scenario analysis across plausible futures** unselected.
+Leave this exact visible choice unchecked for the skip test: **Validate and document AI use in a research workflow**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -2273,24 +2309,68 @@ Open **Computational and Digital Social Science**. Before selecting any task fam
 6. **Task-family focus, then area learning/tools:**
 Select only the task-family focus or focuses named for this pack; every other focus remains unchecked. A selected focus reveals only its own reviewed area learning and tools. Selecting no focus is also valid and uses only the graph's general-area group.
 - Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.
-No task-family focus is selected in this pack. The general route for the area remains available; this is a valid path and must not block progression.
-**No-focus route: general area learning and tools shown when no task-family card is selected:**
-**Useful and conditional route choices (skippable unless the card's stated need applies):**
-- Agent-based economic modelling (Python/Mesa or another justified platform) â€” use only when its stated condition applies; condition: Optional specialist method for studying how stated economic actors, rules and interactions may generate broader patterns. A simulation is a model under assumptions, not an empirical forecast or proof about real people.
-**Pack 9 action — general_area_route_without_task_family_focus:**
-Select this pack's exact choice(s): **Agent-based economic modelling (Python/Mesa or another justified platform)**.
+The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
+**Selected task family: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.**
+**Domain learning that supports this focus (carry it forward only if already selected; never auto-add it):**
+- Experiments, quasi-experiments and causal inference
+- Ethics for AI-assisted and digital-trace research
+- Casevo for cognitive-agent social-simulation experiments
+- Mesa for building agent-based social simulations in Python
+- Agent-based modelling of social processes
+- NetworkX for analysing relationship data as a graph
+**Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
+- Mesa for building agent-based social simulations in Python
+- Casevo for cognitive-agent social-simulation experiments
+**Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
+- **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
+**Exact area-stage menu for selected focus: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.**
+Tools in this selected focus group, with their item relationship shown above:
+- Mesa for building agent-based social simulations in Python
+- Casevo for cognitive-agent social-simulation experiments
+**Pack 9 action — Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.:**
+Select this pack's exact choice(s): **Mesa for building agent-based social simulations in Python**.
+Leave this exact visible choice unchecked for the skip test: **Casevo for cognitive-agent social-simulation experiments**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
 - Statistician
 After the area-learning check, open **Statistician** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
-No task-family focus was selected, so this pack must not display standalone role learning items or tools. The role overview remains available.
+**Role-task context after opening Statistician: Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.**
+**Role learning group 1: role_task:role-task:d078:statistician**
+Role learning choices in the `useful_optional` lane (select or skip; no prerequisite is inferred):
+- Market research
+- Marketing analytics
+- Mathematical modelling
+- Social network analysis
+- Algorithms
+- Biometrics
+- Computer simulation
+- Multidisciplinary research
+Role-task tools for this exact context:
+- Pandas for cleaning and combining tabular research data
+- SPSS for statistical analysis when the project calls for it
+- R for statistical computing and data analysis
+- Stata for quantitative social-science workflows
+- Jupyter Notebook
+**Pack 9 role action — role_task:role-task:d078:statistician:**
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Market research**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
+Leave this exact visible choice unchecked for the skip test: **Marketing analytics**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- No typed, source-reviewed alternative pair is attached to these exact route choices; do not invent one from similar names.
-- Follow these reviewed route order relationships:
-- Agent-based economic modelling (Python/Mesa or another justified platform) → Casevo for cognitive-agent social-simulation experiments (conditional_prerequisite; Apply only to the CASEVO/ABM route; do not treat agent-based modelling as a prerequisite for every LLM simulation.)
+- Compare **Critically test AI-generated social responses or agents in exploratory simulations** with **Scenario analysis across plausible futures**: Both are optional ways to explore a question, but they do different work. Scenario analysis compares plausible future conditions; synthetic respondents generate model-produced answers or agents for an experimental simulation. Choose by the question, label generated material as synthetic, and do not treat it as evidence of what real people think or do.
+- Compare **Mesa for building agent-based social simulations in Python** with **NetLogo for agent-based social simulation**: Mesa and NetLogo are different agent-based modelling environments. Choose one according to the model, programming workflow and learning goal.
+- Compare **Casevo for cognitive-agent social-simulation experiments** with **NetLogo for agent-based social simulation**: NetLogo is a general-purpose multi-agent modelling environment; Casevo is a narrower cognitive-agent workflow.
+- Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -2301,10 +2381,14 @@ No task-family focus was selected, so this pack must not display standalone role
 - Agent-based modelling of social processes
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
+- Critically test AI-generated social responses or agents in exploratory simulations
 - Power BI for social-research reporting and interactive dashboards
 - Computational and Digital Social Science
 - Translate a social question into a computational task
-- Agent-based economic modelling (Python/Mesa or another justified platform)
+- Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.
+- Mesa for building agent-based social simulations in Python
+- Stata for quantitative social-science workflows
+- Market research
 - Statistician
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -2329,11 +2413,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Social network analysis.
 - **Route context:** Turning ideas into observable measures is linked to Social network analysis.
 - **Route context:** Finding and organising research sources is linked to Social network analysis.
@@ -2342,10 +2426,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Social network analysis.
 - **Route context:** Organise and protect research information when a project uses data is linked to Social network analysis.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Social network analysis.
@@ -2353,15 +2437,15 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Social network analysis:**
 _Useful and optional:_
-- Network analysis â€” useful edge; condition: Choose Network Analysis when the research question concerns the structure of connections among defined people, organisations or other entities.
-- Agent-based modelling of social processes â€” use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Exponential-family random graph models (ERGMs) â€” useful and optional
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Agent-based modelling of social processes — use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Exponential-family random graph models (ERGMs) — useful and optional
+- Graph concepts for network data — useful edge; condition: Show this optional preparation only after a learner chooses Network Analysis or Social Network Analysis, when graph concepts are needed to understand the chosen measure.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
-- NetworkX for analysing relationship data as a graph
+- R/igraph for social network analysis
 - Statnet ergm for social network models
 - Gephi for visualising relationship data
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -2376,7 +2460,8 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 10 action — method_contribution:domain-method:social-network-analysis:**
-Select this pack's exact choice(s): **Network analysis**, **Power BI for social-research reporting and interactive dashboards**.
+Select this pack's exact choice(s): **Gephi for visualising relationship data**, **Validate and document AI use in a research workflow**.
+Compare **Gephi for visualising relationship data** with **R/igraph for social network analysis**; for this pack select **Gephi for visualising relationship data** and leave **R/igraph for social network analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Agent-based modelling of social processes**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -2395,30 +2480,74 @@ Open **Sociology and Social Anthropology**. Before selecting any task family, fo
 Select only the task-family focus or focuses named for this pack; every other focus remains unchecked. A selected focus reveals only its own reviewed area learning and tools. Selecting no focus is also valid and uses only the graph's general-area group.
 - Study digitally mediated social patterns with computational methods
 - Explore social mechanisms with agent-based simulation
-No task-family focus is selected in this pack. The general route for the area remains available; this is a valid path and must not block progression.
-**No-focus route: general area learning and tools shown when no task-family card is selected:**
-**Useful and conditional route choices (skippable unless the card's stated need applies):**
-- Agent-based economic modelling (Python/Mesa or another justified platform) â€” use only when its stated condition applies; condition: Optional specialist method for studying how stated economic actors, rules and interactions may generate broader patterns. A simulation is a model under assumptions, not an empirical forecast or proof about real people.
-**Pack 10 action — general_area_route_without_task_family_focus:**
-Select this pack's exact choice(s): **Agent-based economic modelling (Python/Mesa or another justified platform)**.
+The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
+**Selected task family: Study digitally mediated social patterns with computational methods**
+**Domain learning that supports this focus (carry it forward only if already selected; never auto-add it):**
+- Ethics for AI-assisted and digital-trace research
+- Python
+- Scikit-learn
+- NetworkX for analysing relationship data as a graph
+**Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
+- Digital trace data provenance, access, and ethics
+- Social network analysis (Gephi or R/Python alternatives)
+- Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)
+- LLM-generated synthetic respondents for pilot testing (not human evidence)
+**Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
+- **Sociologist** — Study how people interact and organise into groups, institutions and societies; gather or interpret evidence and explain social patterns.
+- **Media scientist** — Study how media forms, institutions and use relate to society; document media practices or audience responses and interpret their social significance.
+- **Anthropologist** — Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.
+**Exact area-stage menu for selected focus: Study digitally mediated social patterns with computational methods**
+Requirement lane `useful_optional` — these are the area items for this focus:
+- Digital trace data provenance, access, and ethics — use only when its stated condition applies; condition: Write a data-source and access log covering platform, collection time, inclusion/exclusion, API or terms, personal-data risk, consent/expectation, and known coverage gaps.
+- Social network analysis (Gephi or R/Python alternatives) — use only when its stated condition applies; condition: Create a documented node/edge table, define what counts as a tie, calculate question-appropriate network measures, and make a readable graph with interpretation cautions.
+- LLM-generated synthetic respondents for pilot testing (not human evidence) — use only when its stated condition applies; condition: A clearly labelled pilot artifact listing prompts, model/version, generated variation, failure cases, and revisions to test with actual people or established pretesting methods.
+Tools in this selected focus group, with their item relationship shown above:
+- Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)
+**Pack 10 action — Study digitally mediated social patterns with computational methods:**
+Select this pack's exact choice(s): **Digital trace data provenance, access, and ethics**, **Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)**.
+Leave this exact visible choice unchecked for the skip test: **Social network analysis (Gephi or R/Python alternatives)**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Sociologist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
-No task-family focus was selected, so this pack must not display standalone role learning items or tools. The role overview remains available.
+**Role-task context after opening Sociologist: Study how people interact and organise into groups, institutions and societies; gather or interpret evidence and explain social patterns.**
+**Role learning group 1: role_task:role-task:d078:sociologist**
+Role learning choices in the `useful_optional` lane (select or skip; no prerequisite is inferred):
+- Religious studies
+- Interpret current data
+- Legal studies
+- History
+- European integration
+- Gather data
+- Political science
+- Interview techniques
+- Social network analysis
+- Spatial planning
+Role-task tools for this exact context:
+- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
+- Gephi for visualising relationship data
+- SPSS for statistical analysis when the project calls for it
+- KoboToolbox for electronic form collection
+**Pack 10 role action — role_task:role-task:d078:sociologist:**
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Religious studies**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Interpret current data**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- No typed, source-reviewed alternative pair is attached to these exact route choices; do not invent one from similar names.
-- Follow these reviewed route order relationships:
-- Agent-based economic modelling (Python/Mesa or another justified platform) → Casevo for cognitive-agent social-simulation experiments (conditional_prerequisite; Apply only to the CASEVO/ABM route; do not treat agent-based modelling as a prerequisite for every LLM simulation.)
+- Compare **Gephi for visualising relationship data** with **R/igraph for social network analysis**: Gephi and R/igraph are distinct network analysis/visualisation workflows. Choose according to the analysis and communication task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -2428,10 +2557,14 @@ No task-family focus was selected, so this pack must not display standalone role
 - Social network analysis
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Power BI for social-research reporting and interactive dashboards
-- Network analysis
+- Gephi for visualising relationship data
+- Validate and document AI use in a research workflow
 - Sociology and Social Anthropology
-- Agent-based economic modelling (Python/Mesa or another justified platform)
+- Study digitally mediated social patterns with computational methods
+- Digital trace data provenance, access, and ethics
+- Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)
+- Taguette for highlighting and coding documents
+- Religious studies
 - Sociologist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -2456,11 +2589,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Spatial analysis and mapping with suitable social data.
 - **Route context:** Turning ideas into observable measures is linked to Spatial analysis and mapping with suitable social data.
 - **Route context:** Finding and organising research sources is linked to Spatial analysis and mapping with suitable social data.
@@ -2469,10 +2602,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Spatial analysis and mapping with suitable social data.
 - **Route context:** Organise and protect research information when a project uses data is linked to Spatial analysis and mapping with suitable social data.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Spatial analysis and mapping with suitable social data.
@@ -2480,14 +2613,14 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Spatial analysis and mapping with suitable social data:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Spatial autocorrelation: Moran's I and local indicators (LISA) â€” useful and optional
-- Spatial regression: spatial lag and spatial error models â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Spatial autocorrelation: Moran's I and local indicators (LISA) — useful and optional
+- Spatial regression: spatial lag and spatial error models — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
@@ -2508,8 +2641,8 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 11 action — method_contribution:domain-item:d078-spatial-social-analysis:**
-Select this pack's exact choice(s): **Archival and historical research**, **Power BI for social-research reporting and interactive dashboards**.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Use AI cautiously to assist cross-source social-data harmonisation**, **Power BI for social-research reporting and interactive dashboards**.
+Leave this exact visible choice unchecked for the skip test: **Use AI to draft or improve research-data metadata, then curate and verify it**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -2555,15 +2688,20 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Demographer** — Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.
 **Exact area-stage menu for selected focus: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Spatial data provenance, geographic units and scale â€” use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
-- Spatial analysis and map-based comparison â€” use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
-- Explain spatial patterns without overclaiming â€” use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
-- Geographical random forest for spatially varying prediction â€” useful and optional
+- Spatial data provenance, geographic units and scale — use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
+- Spatial analysis and map-based comparison — use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
+- Explain spatial patterns without overclaiming — use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Geographical random forest for spatially varying prediction — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - QGIS for a human-geography spatial workflow
+- ArcGIS Spatial Analyst
+- GeoDa
+- GeoPandas
+- PySAL esda
 **Pack 11 action — Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.:**
-Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **QGIS for a human-geography spatial workflow**.
+Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **GeoDa**.
 Follow this exact graph-reviewed order: **Spatial data provenance, geographic units and scale** → **Spatial analysis and map-based comparison**.
+Compare **GeoDa** with **PySAL esda**; for this pack select **GeoDa** and leave **PySAL esda** unselected.
 Leave this exact visible choice unchecked for the skip test: **Explain spatial patterns without overclaiming**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -2580,8 +2718,8 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Geographer
 - Genealogist
+- Geographer
 - Demographer
 After the area-learning check, open **Geographer** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Geographer: Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.**
@@ -2629,13 +2767,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Spatial analysis and mapping with suitable social data
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
+- Use AI cautiously to assist cross-source social-data harmonisation
 - Power BI for social-research reporting and interactive dashboards
 - Human Geography and Population Studies
 - Spatial patterns, place and scale
 - Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.
 - Spatial data provenance, geographic units and scale
-- QGIS for a human-geography spatial workflow
 - Spatial analysis and map-based comparison
 - GeoDa
 - Geographic information systems
@@ -2663,11 +2800,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Experiments, quasi-experiments and causal inference.
 - **Route context:** Turning ideas into observable measures is linked to Experiments, quasi-experiments and causal inference.
 - **Route context:** Finding and organising research sources is linked to Experiments, quasi-experiments and causal inference.
@@ -2676,10 +2813,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Experiments, quasi-experiments and causal inference.
 - **Route context:** Organise and protect research information when a project uses data is linked to Experiments, quasi-experiments and causal inference.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Experiments, quasi-experiments and causal inference.
@@ -2687,38 +2824,37 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Experiments, quasi-experiments and causal inference:**
 _Useful and optional:_
-- Sensitivity and robustness analysis for quantitative findings â€” useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Psychometrics and scale construction â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- ANOVA: group, factorial and repeated-measures comparisons â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Friedman rank test for matched or blocked groups â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Logistic regression for binary outcomes â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Process tracing for within-case causal mechanisms â€” useful and optional
-- Regularized linear regression: ridge, LASSO and elastic net â€” useful and optional
-- Spatial regression: spatial lag and spatial error models â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Sensitivity and robustness analysis for quantitative findings — useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- ANOVA: group, factorial and repeated-measures comparisons — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Friedman rank test for matched or blocked groups — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Logistic regression for binary outcomes — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Process tracing for within-case causal mechanisms — useful and optional
+- Regularized linear regression: ridge, LASSO and elastic net — useful and optional
+- Spatial regression: spatial lag and spatial error models — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - EViews for econometric time-series analysis
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
-- NetworkX for analysing relationship data as a graph
 - Python
 - SAS/STAT for statistical modelling and survey analysis
 - Scikit-learn
@@ -2797,10 +2933,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
 **Exact area-stage menu for selected focus: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Choose between surveys, interviews, focus groups and document methods â€” choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
-- Protect participants and handle research data responsibly â€” use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
-- Turn a social question into a feasible study design â€” useful and optional
-- Sampling, measurement and representativeness â€” use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
+- Choose between surveys, interviews, focus groups and document methods — choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
+- Protect participants and handle research data responsibly — use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
+- Turn a social question into a feasible study design — useful and optional
+- Sampling, measurement and representativeness — use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
 Tools in this selected focus group, with their item relationship shown above:
 - KoboToolbox for electronic form collection
 - NVivo or Taguette for documented qualitative coding
@@ -2846,9 +2982,9 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Probit regression for binary outcomes** with **Logistic regression for binary outcomes**: Probit and logit are alternative link functions for a binomial model of a binary outcome. Compare fit and predicted probabilities/marginal effects rather than raw coefficient scales.
 - Compare **Regularized linear regression: ridge, LASSO and elastic net** with **Simple and multiple linear regression (ordinary least squares)**: For high-dimensional or prediction-focused work with collinearity, penalized regression can stabilize or select coefficients relative to OLS. Shrinkage changes estimation and interpretation, so this is a conditional specialist extension rather than a default replacement.
 - Compare **Count regression: Poisson and negative binomial models** with **Supervised machine learning for social-research prediction and classification**: Count regression provides an outcome-distribution-based inferential model; ML regressors may be compared for prediction but are not direct substitutes for its rate interpretation or inferential the result you set out to estimate.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -2873,10 +3009,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Social Research and Evaluation
 - Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
 - Turn a social question into a feasible study design
-- KoboToolbox for electronic form collection
 - Sampling, measurement and representativeness
-- Market research
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
+- Market research
 - Statistician
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -2901,11 +3037,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Focus groups and workshops.
 - **Route context:** Turning ideas into observable measures is linked to Focus groups and workshops.
 - **Route context:** Finding and organising research sources is linked to Focus groups and workshops.
@@ -2914,10 +3050,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Focus groups and workshops.
 - **Route context:** Organise and protect research information when a project uses data is linked to Focus groups and workshops.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Focus groups and workshops.
@@ -2925,19 +3061,18 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Focus groups and workshops:**
 _Useful and optional:_
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - MAXQDA for qualitative and mixed-methods analysis
-- NetworkX for analysing relationship data as a graph
 - QualCoder for open-source qualitative analysis
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
@@ -2953,9 +3088,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 13 action — method_contribution:domain-item:focus-groups-and-workshops:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Case-study and comparative-case design**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -2991,11 +3126,15 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Use interviews, observation or documents to understand interaction**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Qualitative interview, observation and document inquiry â€” use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
+- Qualitative interview, observation and document inquiry — use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
 Tools in this selected focus group, with their item relationship shown above:
 - NVivo or Taguette for qualitative coding
+- NVivo
+- Taguette
 **Pack 13 action — Use interviews, observation or documents to understand interaction:**
-Select this pack's exact choice(s): **Qualitative interview, observation and document inquiry**, **NVivo or Taguette for qualitative coding**.
+Select this pack's exact choice(s): **NVivo**, **Qualitative interview, observation and document inquiry**.
+Compare **NVivo** with **Taguette**; for this pack select **NVivo** and leave **Taguette** unselected.
+Leave this exact visible choice unchecked for the skip test: **NVivo or Taguette for qualitative coding**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Qualitative interview, observation and document inquiry — compare and choose within this item context:**
@@ -3009,9 +3148,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -3042,10 +3181,11 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **NVivo** with **Taguette**: Both support qualitative coding, but their workflows differ: Taguette focuses on highlighting and tagging text documents, while NVivo provides a broader set of coding workflows, including manual and automatic coding into thematic nodes. Choose by the material you need to handle, project scale, collaboration needs, access and licensing; neither tool decides what a code means or replaces interpretation.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -3056,16 +3196,15 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Focus groups and workshops
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Case-study and comparative-case design
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Social Behaviour and Interaction
 - Social-behavioural concepts and construct meaning
 - Use interviews, observation or documents to understand interaction
-- Qualitative interview, observation and document inquiry
-- NVivo or Taguette for qualitative coding
 - NVivo
-- Experimental psychology
+- Qualitative interview, observation and document inquiry
 - PsychoPy
+- Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -3090,11 +3229,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Observation and ethnographic approaches.
 - **Route context:** Turning ideas into observable measures is linked to Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Observation and ethnographic approaches.
@@ -3103,10 +3242,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Observation and ethnographic approaches.
 - **Route context:** Organise and protect research information when a project uses data is linked to Observation and ethnographic approaches.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Observation and ethnographic approaches.
@@ -3114,13 +3253,14 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Observation and ethnographic approaches:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - QualCoder for open-source qualitative analysis
+- KoboToolbox for electronic form collection
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -3155,27 +3295,67 @@ Select only the task-family focus or focuses named for this pack; every other fo
 - Gather situated evidence through fieldwork
 - Interpret qualitative and mixed-method evidence
 - Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.
-No task-family focus is selected in this pack. The general route for the area remains available; this is a valid path and must not block progression.
-**No-focus route: general area learning and tools shown when no task-family card is selected:**
-- No general area-owned items or tools are recorded for this route.
-**Pack 14 action — general_area_route_without_task_family_focus:**
-- No selectable item or tool is recorded in this group.
+The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
+**Selected task family: Gather situated evidence through fieldwork**
+**Domain learning that supports this focus (carry it forward only if already selected; never auto-add it):**
+- Focus groups and workshops
+- Participatory and action research
+**Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
+- Ethnographic fieldwork and participant observation
+- Qualitative interviewing and focus-group facilitation
+- Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
+**Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
+- **Anthropologist** — Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.
+**Exact area-stage menu for selected focus: Gather situated evidence through fieldwork**
+Requirement lane `useful_optional` — these are the area items for this focus:
+- Ethnographic fieldwork and participant observation — useful and optional
+- Qualitative interviewing and focus-group facilitation — useful and optional
+Tools in this selected focus group, with their item relationship shown above:
+- Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
+**Pack 14 action — Gather situated evidence through fieldwork:**
+Select this pack's exact choice(s): **Ethnographic fieldwork and participant observation**, **Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)**.
+Leave this exact visible choice unchecked for the skip test: **Qualitative interviewing and focus-group facilitation**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
-After the area-learning check, open **Genealogist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
-No task-family focus was selected, so this pack must not display standalone role learning items or tools. The role overview remains available.
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
+After the area-learning check, open **Anthropologist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
+**Role-task context after opening Anthropologist: Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.**
+**Role learning group 1: role_task:role-task:d078:anthropologist**
+Role learning choices in the `useful_optional` lane (select or skip; no prerequisite is inferred):
+- Religious studies
+- Archaeology
+- History
+- Osteology
+- Paleography
+- Politics
+- Interview techniques
+- Sanskrit
+Role-task tools for this exact context:
+- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
+- KoboToolbox for electronic form collection
+- Tropy
+- Zotero
+**Pack 14 role action — role_task:role-task:d078:anthropologist:**
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Religious studies**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Archaeology**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
+- Compare **Tropy** with **Zotero**: For this role task, Zotero is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -3188,7 +3368,12 @@ No task-family focus was selected, so this pack must not display standalone role
 - QualCoder for open-source qualitative analysis
 - Focus groups and workshops
 - Sociology and Social Anthropology
-- Genealogist
+- Gather situated evidence through fieldwork
+- Ethnographic fieldwork and participant observation
+- Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)
+- Taguette for highlighting and coding documents
+- Religious studies
+- Anthropologist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
 10. **Save, My World, and print/download.** Save the route, open My World, restore this exact selection, and print/download. Confirm the report identifies this package's student name and username, attached institution, exact Sociology programme, Social Sciences, selected method(s)/design, area(s), task focus(es), role(s), and only the rows listed in this pack's final tray state. Skipped choices and unselected alternatives must not appear. Sociology alone is not proof of institution affiliation; if the export reports a missing institution, stop and record the profile attachment issue instead of substituting another university.
@@ -3212,11 +3397,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Document and content analysis.
 - **Route context:** Turning ideas into observable measures is linked to Document and content analysis.
 - **Route context:** Finding and organising research sources is linked to Document and content analysis.
@@ -3225,10 +3410,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Document and content analysis.
 - **Route context:** Organise and protect research information when a project uses data is linked to Document and content analysis.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Document and content analysis.
@@ -3236,30 +3421,29 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critical discourse analysis (CDA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Critical discourse analysis (CDA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Hugging Face Transformers for pretrained NLP models
 - Jupyter
 - MAXQDA for qualitative and mixed-methods analysis
-- NetworkX for analysing relationship data as a graph
 - NLTK for teaching and prototyping language-data analysis
 - Python
 - QualCoder for open-source qualitative analysis
@@ -3281,9 +3465,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 15 action — method_contribution:domain-item:d078-document-analysis:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Archival and historical research**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Use AI cautiously to assist cross-source social-data harmonisation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **AI-assisted annotation of social-research text, with human validation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -3339,10 +3523,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
 **Exact area-stage menu for selected focus: Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Choose between surveys, interviews, focus groups and document methods â€” choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
-- Protect participants and handle research data responsibly â€” use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
-- Turn a social question into a feasible study design â€” useful and optional
-- Sampling, measurement and representativeness â€” use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
+- Choose between surveys, interviews, focus groups and document methods — choose one alternative; condition: Choose among surveys, interviews, focus groups or documents according to the question; these are alternatives, not a cumulative checklist.
+- Protect participants and handle research data responsibly — use only when its stated condition applies; condition: Apply safeguards when a project involves people or sensitive/identifiable data; follow Nigerian law and institutional review where applicable.
+- Turn a social question into a feasible study design — useful and optional
+- Sampling, measurement and representativeness — use only when its stated condition applies; condition: Use when selecting people/cases or measuring a concept; state who or what the evidence can represent.
 Tools in this selected focus group, with their item relationship shown above:
 - KoboToolbox for electronic form collection
 - NVivo or Taguette for documented qualitative coding
@@ -3385,7 +3569,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -3404,15 +3588,15 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Document and content analysis
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
 - MAXQDA for qualitative and mixed-methods analysis
+- Use AI cautiously to assist cross-source social-data harmonisation
 - Social Research and Evaluation
 - Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
 - Turn a social question into a feasible study design
-- KoboToolbox for electronic form collection
 - Sampling, measurement and representativeness
-- Market research
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
+- Market research
 - Statistician
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -3437,11 +3621,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Discourse and conversation analysis.
 - **Route context:** Turning ideas into observable measures is linked to Discourse and conversation analysis.
 - **Route context:** Finding and organising research sources is linked to Discourse and conversation analysis.
@@ -3450,10 +3634,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Discourse and conversation analysis.
 - **Route context:** Organise and protect research information when a project uses data is linked to Discourse and conversation analysis.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Discourse and conversation analysis.
@@ -3461,22 +3645,21 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Discourse and conversation analysis:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Critical discourse analysis (CDA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Critical discourse analysis (CDA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Hugging Face Transformers for pretrained NLP models
 - Jupyter
 - MAXQDA for qualitative and mixed-methods analysis
-- NetworkX for analysing relationship data as a graph
 - NLTK for teaching and prototyping language-data analysis
 - Python
 - QualCoder for open-source qualitative analysis
@@ -3498,9 +3681,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 16 action — method_contribution:domain-item:discourse-and-conversation-analysis:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Archival and historical research**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -3541,8 +3724,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Tax policy analyst** — Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.
 **Exact area-stage menu for selected focus: Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Policy evidence review and options appraisal â€” use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
-- Policy brief and evidence communication â€” use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
+- Policy evidence review and options appraisal — use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
+- Policy brief and evidence communication — use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
 **Pack 16 action — Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.:**
 Select this pack's exact choice(s): **Policy evidence review and options appraisal**.
 Leave this exact visible choice unchecked for the skip test: **Policy brief and evidence communication**. Other unselected choices stay unchecked.
@@ -3585,11 +3768,11 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -3599,13 +3782,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Discourse and conversation analysis
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Politics, Governance and Public Policy
 - Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.
 - Policy evidence review and options appraisal
-- European political studies
 - Stata for quantitative social-science workflows
+- European political studies
 - Political scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -3630,11 +3813,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Case-study and comparative-case design.
 - **Route context:** Turning ideas into observable measures is linked to Case-study and comparative-case design.
 - **Route context:** Finding and organising research sources is linked to Case-study and comparative-case design.
@@ -3643,10 +3826,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Case-study and comparative-case design.
 - **Route context:** Organise and protect research information when a project uses data is linked to Case-study and comparative-case design.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Case-study and comparative-case design.
@@ -3654,18 +3837,16 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Process tracing for within-case causal mechanisms â€” useful and optional
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Process tracing for within-case causal mechanisms — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Python
 - Scikit-learn
-- Tropy for organizing photographs of archival material
-- Zotero for collecting and citing research sources
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -3680,9 +3861,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 17 action — method_contribution:domain-item:case-study-and-comparative-case-design:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Archival and historical research**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Investigate how AI systems affect people, groups and institutions**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -3718,22 +3899,22 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Anthropologist** — Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.
 **Exact area-stage menu for selected focus: Analyze existing qualitative, documentary, and archival evidence**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Secondary qualitative-data analysis and provenance assessment â€” useful and optional
-- Systematic document and media analysis â€” useful and optional
+- Systematic document and media analysis — useful and optional
+- Secondary qualitative-data analysis and provenance assessment — useful and optional
 **Pack 17 action — Analyze existing qualitative, documentary, and archival evidence:**
-Select this pack's exact choice(s): **Secondary qualitative-data analysis and provenance assessment**.
-Leave this exact visible choice unchecked for the skip test: **Systematic document and media analysis**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Systematic document and media analysis**.
+Leave this exact visible choice unchecked for the skip test: **Secondary qualitative-data analysis and provenance assessment**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Archaeologist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Archaeologist: Survey or excavate material traces, record context and provenance, analyse finds and interpret past human activity; site protection and permissions constrain the work.**
 **Role learning group 1: role_task:role-task:d078:archaeologist**
@@ -3764,10 +3945,10 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **OpenDroneMap** with **QGIS**: For this role task, QGIS is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Tropy** with **Zotero**: For this role task, Zotero is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -3778,12 +3959,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Case-study and comparative-case design
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- NVivo for organizing and coding substantial qualitative material
-- Archival and historical research
+- Taguette for highlighting and coding documents
+- Investigate how AI systems affect people, groups and institutions
 - Sociology and Social Anthropology
 - Understand social structures, culture and social change
 - Analyze existing qualitative, documentary, and archival evidence
-- Secondary qualitative-data analysis and provenance assessment
+- Systematic document and media analysis
 - OpenDroneMap
 - Excavation techniques
 - Archaeologist
@@ -3810,11 +3991,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Archival and historical research.
 - **Route context:** Turning ideas into observable measures is linked to Archival and historical research.
 - **Route context:** Finding and organising research sources is linked to Archival and historical research.
@@ -3823,10 +4004,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Archival and historical research.
 - **Route context:** Organise and protect research information when a project uses data is linked to Archival and historical research.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Archival and historical research.
@@ -3834,19 +4015,17 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Archival and historical research:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Process tracing for within-case causal mechanisms â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Process tracing for within-case causal mechanisms — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Python
 - Scikit-learn
-- Tropy for organizing photographs of archival material
-- Zotero for collecting and citing research sources
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -3861,9 +4040,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 18 action — method_contribution:domain-item:archival-and-historical-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Archival and historical research**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Use AI cautiously to assist cross-source social-data harmonisation**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Use AI to draft or improve research-data metadata, then curate and verify it**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -3898,22 +4077,22 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Anthropologist** — Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.
 **Exact area-stage menu for selected focus: Analyze existing qualitative, documentary, and archival evidence**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Secondary qualitative-data analysis and provenance assessment â€” useful and optional
-- Systematic document and media analysis â€” useful and optional
+- Systematic document and media analysis — useful and optional
+- Secondary qualitative-data analysis and provenance assessment — useful and optional
 **Pack 18 action — Analyze existing qualitative, documentary, and archival evidence:**
-Select this pack's exact choice(s): **Secondary qualitative-data analysis and provenance assessment**.
-Leave this exact visible choice unchecked for the skip test: **Systematic document and media analysis**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Systematic document and media analysis**.
+Leave this exact visible choice unchecked for the skip test: **Secondary qualitative-data analysis and provenance assessment**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Genealogist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Genealogist: Trace family relationships and life events across records, evaluate conflicts in sources and present a documented lineage or narrative.**
 **Role learning group 1: role_task:role-task:d078:genealogist**
@@ -3958,9 +4137,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Tropy** with **Zotero**: For this role task, Zotero is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -3970,12 +4149,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Archival and historical research
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
+- Use AI cautiously to assist cross-source social-data harmonisation
 - Sociology and Social Anthropology
 - Analyze existing qualitative, documentary, and archival evidence
-- Secondary qualitative-data analysis and provenance assessment
-- Genomics
+- Systematic document and media analysis
 - Tropy
+- Genomics
 - Genealogist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -3983,7 +4163,7 @@ Only these selected learning rows, the three compulsory foundations, the selecte
 
 ### Pack 19: exact screen-by-screen route and selections
 
-**Route key:** `method-area-route:d078-mixed-methods:economics-applied-analysis`
+**Route key:** `method-area-route:d078-agent-based-modeling:economics-applied-analysis`
 
 1. **Social Sciences domain entry.** Confirm these three compulsory foundation cards are already selected:
 - Frame a researchable social question and choose a fitting design
@@ -3994,51 +4174,45 @@ Only these selected learning rows, the three compulsory foundations, the selecte
 **Pack 19 pre-method action:** select **Society and the social world: relationships, cultures, communities and institutions**. Then verify that the methods are available either way. If selected, its tray row appears immediately; if skipped, no row appears and the next stage is still methods. It is never a fourth compulsory foundation.
 
 3. **Method/design choice, only after the Society select-or-skip check.** Select these exact method card(s):
-- Mixed methods (combining numerical and qualitative evidence when justified)
+- Agent-based modelling of social processes
 This is a single-method route. The method remains usable on its own; a combined design should appear only if the learner adds a compatible method and the graph has an exact supported design for that selected set.
 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
-- **Route context:** Find and assess existing social data is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Turning ideas into observable measures is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Finding and organising research sources is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Checking reliability, validity and uncertainty is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Sampling and knowing what evidence represents is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
+- **Route context:** Find and assess existing social data is linked to Agent-based modelling of social processes.
+- **Route context:** Turning ideas into observable measures is linked to Agent-based modelling of social processes.
+- **Route context:** Finding and organising research sources is linked to Agent-based modelling of social processes.
+- **Route context:** Checking reliability, validity and uncertainty is linked to Agent-based modelling of social processes.
+- **Route context:** Sampling and knowing what evidence represents is linked to Agent-based modelling of social processes.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
-- **Route context:** Ethics for AI-assisted and digital-trace research is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Organise and protect research information when a project uses data is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Mixed methods (combining numerical and qualitative evidence when justified).
-- **Route context:** Keeping a clear, repeatable research record is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- **Route context:** Ethics for AI-assisted and digital-trace research is linked to Agent-based modelling of social processes.
+- **Route context:** Organise and protect research information when a project uses data is linked to Agent-based modelling of social processes.
+- **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Agent-based modelling of social processes.
+- **Route context:** Keeping a clear, repeatable research record is linked to Agent-based modelling of social processes.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
-**Method-linked choices: Mixed methods (combining numerical and qualitative evidence when justified):**
+**Method-linked choices: Agent-based modelling of social processes:**
 _Useful and optional:_
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Quantitative methods (working with numbers) â€” use only when its stated condition applies; condition: Choose this approach when a question needs numerical measurement, counting, comparison or a statistical summary; it is an option, not a requirement for every route.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Critically test AI-generated social responses or agents in exploratory simulations — optional; condition: Experimental simulation option for an explicit agent-based modelling question. Synthetic outputs are not human participants, representative survey responses, or evidence of actual population behaviour.
+- Agent-based modelling of social processes — use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
+- ODD protocol for documenting agent-based models — useful and optional
+- Scenario analysis across plausible futures — useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- Dedoose for collaborative qualitative and mixed-methods analysis
-- MAXQDA for qualitative and mixed-methods analysis
-- Stata for quantitative social-science workflows
-- R for statistical computing and data analysis
-- Taguette for highlighting and coding documents
-- NVivo for organizing and coding substantial qualitative material
-- SPSS for statistical analysis when the project calls for it
+- Power BI for social-research reporting and interactive dashboards
+- Tableau for social-research visualisation and dashboards
+- NetLogo for agent-based social simulation
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 19 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -4050,19 +4224,17 @@ Select this pack's exact choice(s): **Plan research responsibly when people or s
 Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
-**Pack 19 action — method_contribution:domain-item:d078-mixed-methods:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Case-study and comparative-case design**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
-Leave this exact visible choice unchecked for the skip test: **Experiments, quasi-experiments and causal inference**. Other unselected choices stay unchecked.
+**Pack 19 action — method_contribution:domain-item:d078-agent-based-modeling:**
+Select this pack's exact choice(s): **Critically test AI-generated social responses or agents in exploratory simulations**, **Power BI for social-research reporting and interactive dashboards**.
+Compare **Critically test AI-generated social responses or agents in exploratory simulations** with **Scenario analysis across plausible futures**; for this pack select **Critically test AI-generated social responses or agents in exploratory simulations** and leave **Scenario analysis across plausible futures** unselected.
+Leave this exact visible choice unchecked for the skip test: **Validate and document AI use in a research workflow**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 5. **Area choices after completing domain learning.** Expected areas on this exact method/design route:
 - Computational and Digital Social Science
 - Economics and Applied Economic Analysis
-- Politics, Governance and Public Policy
 - Social Behaviour and Interaction
-- Social Research and Evaluation
 - Sociology and Social Anthropology
 Open **Economics and Applied Economic Analysis**. Before selecting any task family, follow this pack's explicit select-or-skip action for the area's foundation; it is skippable, not a progression blocker:
 - Understand economic choices, institutions and outcomes
@@ -4070,34 +4242,95 @@ Open **Economics and Applied Economic Analysis**. Before selecting any task fami
 
 6. **Task-family focus, then area learning/tools:**
 Select only the task-family focus or focuses named for this pack; every other focus remains unchecked. A selected focus reveals only its own reviewed area learning and tools. Selecting no focus is also valid and uses only the graph's general-area group.
-- Evaluate economic or public-policy interventions
-No task-family focus is selected in this pack. The general route for the area remains available; this is a valid path and must not block progression.
-**No-focus route: general area learning and tools shown when no task-family card is selected:**
-**Useful and conditional route choices (skippable unless the card's stated need applies):**
-- Applied econometric analysis with assumptions and diagnostics â€” use only when its stated condition applies; condition: Optional applied-economics method for estimating and checking economic relationships with observed data. Introduce only for a relevant economic question; regression alone does not establish causality. The linked CORE Econ material is a worked-data learning route, not a complete econometrics qualification.
-**Pack 19 action — general_area_route_without_task_family_focus:**
-Select this pack's exact choice(s): **Applied econometric analysis with assumptions and diagnostics**.
+- Explore economic mechanisms with computational and simulation models
+The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
+**Selected task family: Explore economic mechanisms with computational and simulation models**
+**Domain learning that supports this focus (carry it forward only if already selected; never auto-add it):**
+- Casevo for cognitive-agent social-simulation experiments
+- Mesa for building agent-based social simulations in Python
+- Agent-based modelling of social processes
+**Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
+- Agent-based economic modelling (Python/Mesa or another justified platform)
+- Casevo for cognitive-agent social-simulation experiments
+**Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
+- **Business economics researcher** — Research economic conditions, organisations, markets or strategy; analyse relevant evidence to explain a business/economic position and communicate implications.
+- **Economic policy officer** — Examine economic conditions and policy options, monitor evidence on relevant outcomes and contribute analysis or recommendations to policy design/implementation.
+- **Economic adviser** — Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.
+- **Economist** — Research economic issues, analyse economic/statistical data or models and explain economic patterns, forecasts or policy implications.
+- **Economic development coordinator** — Coordinate evidence-informed economic-development initiatives by analysing local conditions, convening partners and tracking implementation or outcomes.
+- **Tax policy analyst** — Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.
+**Exact area-stage menu for selected focus: Explore economic mechanisms with computational and simulation models**
+Requirement lane `useful_optional` — these are the area items for this focus:
+- Agent-based economic modelling (Python/Mesa or another justified platform) — use only when its stated condition applies; condition: Optional specialist method for studying how stated economic actors, rules and interactions may generate broader patterns. A simulation is a model under assumptions, not an empirical forecast or proof about real people.
+Tools in this selected focus group, with their item relationship shown above:
+- Casevo for cognitive-agent social-simulation experiments
+**Pack 19 action — Explore economic mechanisms with computational and simulation models:**
+Select this pack's exact choice(s): **Agent-based economic modelling (Python/Mesa or another justified platform)**, **Casevo for cognitive-agent social-simulation experiments**.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
 - Economic adviser
-- Economic development coordinator
 - Economist
+- Economic development coordinator
 - Tax policy analyst
 - Business economics researcher
 - Economic policy officer
 After the area-learning check, open **Economic Adviser** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
-No task-family focus was selected, so this pack must not display standalone role learning items or tools. The role overview remains available.
+**Role-task context after opening Economic Adviser: Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.**
+**Role learning group 1: role_task:role-task:d078:economic-adviser**
+Role learning choices in the `useful_optional` lane (select or skip; no prerequisite is inferred):
+- Maintain relations with local representatives
+- Liaise with local authorities
+- Financial forecasting
+- Government policy implementation
+- Analyse market financial trends
+- Inspect government expenditures
+- Liaise with local authorities
+- Apply statistical analysis techniques
+- Maintain relations with local representatives
+- Market analysis
+- Business analysis
+- Company policies
+- Develop organisational policies
+- Environmental economics
+- Organisational policies
+- Scientific research methodology
+- Strategic planning
+- Civil law
+- Financial forecasting
+- Business analysis
+- Market analysis
+- Company policies
+- Develop organisational policies
+- Environmental economics
+- Government policy implementation
+- Public finance
+- Civil law
+- Inspect government expenditures
+- Politics
+Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
+- Pandas for cleaning and combining tabular research data
+- R for statistical computing and data analysis
+- Stata for quantitative social-science workflows
+- Microsoft Power BI
+**Pack 19 role action — role_task:role-task:d078:economic-adviser:**
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Maintain relations with local representatives**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
+Leave this exact visible choice unchecked for the skip test: **Liaise with local authorities**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Critically test AI-generated social responses or agents in exploratory simulations** with **Scenario analysis across plausible futures**: Both are optional ways to explore a question, but they do different work. Scenario analysis compares plausible future conditions; synthetic respondents generate model-produced answers or agents for an experimental simulation. Choose by the question, label generated material as synthetic, and do not treat it as evidence of what real people think or do.
+- Compare **Casevo for cognitive-agent social-simulation experiments** with **NetLogo for agent-based social simulation**: NetLogo is a general-purpose multi-agent modelling environment; Casevo is a narrower cognitive-agent workflow.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Follow these reviewed route order relationships:
-- Quantitative methods (working with numbers) → Applied econometric analysis with assumptions and diagnostics (conditional_prerequisite; Check existing knowledge; do not force repetition or require a particular software package.)
-- Applied econometric analysis with assumptions and diagnostics → Machine learning for causal questions (double/debiased ML or heterogeneous effects when justified) (conditional_prerequisite; Apply only when the learner chooses causal-effect estimation/causal ML; this is not a general prerequisite for predictive machine learning.)
+- Agent-based economic modelling (Python/Mesa or another justified platform) → Casevo for cognitive-agent social-simulation experiments (conditional_prerequisite; Apply only to the CASEVO/ABM route; do not treat agent-based modelling as a prerequisite for every LLM simulation.)
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -4105,14 +4338,18 @@ No task-family focus was selected, so this pack must not display standalone role
 - Evaluate evidence and explain what it can and cannot show
 - Communicate findings for the intended audience
 - Society and the social world: relationships, cultures, communities and institutions
-- Mixed methods (combining numerical and qualitative evidence when justified)
+- Agent-based modelling of social processes
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- NVivo for organizing and coding substantial qualitative material
-- Case-study and comparative-case design
+- Critically test AI-generated social responses or agents in exploratory simulations
+- Power BI for social-research reporting and interactive dashboards
 - Economics and Applied Economic Analysis
 - Understand economic choices, institutions and outcomes
-- Applied econometric analysis with assumptions and diagnostics
+- Explore economic mechanisms with computational and simulation models
+- Agent-based economic modelling (Python/Mesa or another justified platform)
+- Casevo for cognitive-agent social-simulation experiments
+- Stata for quantitative social-science workflows
+- Maintain relations with local representatives
 - Economic adviser
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -4137,11 +4374,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Evidence synthesis: systematic reviews and scoping reviews.
 - **Route context:** Turning ideas into observable measures is linked to Evidence synthesis: systematic reviews and scoping reviews.
 - **Route context:** Finding and organising research sources is linked to Evidence synthesis: systematic reviews and scoping reviews.
@@ -4150,10 +4387,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Evidence synthesis: systematic reviews and scoping reviews.
 - **Route context:** Organise and protect research information when a project uses data is linked to Evidence synthesis: systematic reviews and scoping reviews.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Evidence synthesis: systematic reviews and scoping reviews.
@@ -4161,15 +4398,15 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Evidence synthesis: systematic reviews and scoping reviews:**
 _Useful and optional:_
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Jamovi for introductory quantitative social-science analysis
 - Jupyter
@@ -4189,8 +4426,8 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 20 action — method_contribution:domain-item:systematic-and-scoping-evidence-synthesis:**
-Select this pack's exact choice(s): **Case-study and comparative-case design**, **Jamovi for introductory quantitative social-science analysis**.
-Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**, **Jamovi for introductory quantitative social-science analysis**.
+Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -4208,7 +4445,7 @@ Open **Social Research and Evaluation**. Before selecting any task family, follo
 
 6. **Task-family focus, then area learning/tools:**
 Select only the task-family focus or focuses named for this pack; every other focus remains unchecked. A selected focus reveals only its own reviewed area learning and tools. Selecting no focus is also valid and uses only the graph's general-area group.
-- Design, conduct and interpret qualitative, quantitative and mixed-method research to answer social questions and evaluate programmes or policies.
+- Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
 - Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
 The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
 **Selected task family: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
@@ -4243,10 +4480,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Social work researcher** — Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.
 **Exact area-stage menu for selected focus: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Describe how a programme is expected to produce change â€” useful and optional
-- Select evaluation questions, design and credible evidence â€” useful and optional
-- Use a quantitative analysis workflow only when the design supports it â€” use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
-- Turn findings into usable, transparent recommendations â€” useful and optional
+- Describe how a programme is expected to produce change — useful and optional
+- Select evaluation questions, design and credible evidence — useful and optional
+- Use a quantitative analysis workflow only when the design supports it — use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
+- Turn findings into usable, transparent recommendations — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - IBM SPSS for a justified social-data analysis
 **Pack 20 action — Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.:**
@@ -4289,6 +4526,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Follow these reviewed route order relationships:
+- Turn a social question into a feasible study design → Sampling, measurement and representativeness (workflow; Frame the research question before deciding what sample and measures can answer it; these activities can be learned together.)
 - Describe how a programme is expected to produce change → Select evaluation questions, design and credible evidence (workflow; Use this order when the evaluation uses a programme theory or logic model; a descriptive review may not need one.)
 - Select evaluation questions, design and credible evidence → Use a quantitative analysis workflow only when the design supports it (workflow; When the selected evaluation design calls for quantitative analysis, choose an analysis that fits its question, comparison, data, and design. Skip this branch when quantitative analysis is not suitable.)
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
@@ -4300,16 +4538,16 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Evidence synthesis: systematic reviews and scoping reviews
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Case-study and comparative-case design
+- AI-assisted annotation of social-research text, with human validation
 - Jamovi for introductory quantitative social-science analysis
 - Social Research and Evaluation
 - Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
-- Use a quantitative analysis workflow only when the design supports it
-- Select evaluation questions, design and credible evidence
-- IBM SPSS for a justified social-data analysis
 - Describe how a programme is expected to produce change
-- Statistics
+- Select evaluation questions, design and credible evidence
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
 - KoboToolbox for electronic form collection
+- Statistics
 - Social work researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -4334,11 +4572,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Programme evaluation and theory of change.
 - **Route context:** Turning ideas into observable measures is linked to Programme evaluation and theory of change.
 - **Route context:** Finding and organising research sources is linked to Programme evaluation and theory of change.
@@ -4347,10 +4585,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Programme evaluation and theory of change.
 - **Route context:** Organise and protect research information when a project uses data is linked to Programme evaluation and theory of change.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Programme evaluation and theory of change.
@@ -4358,30 +4596,30 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Programme evaluation and theory of change:**
 _Useful and optional:_
-- Sensitivity and robustness analysis for quantitative findings â€” useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
-- Scenario analysis across plausible futures â€” useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Logistic regression for binary outcomes â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Process tracing for within-case causal mechanisms â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
+- Sensitivity and robustness analysis for quantitative findings — useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
+- Scenario analysis across plausible futures — useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Count regression: Poisson and negative binomial models — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Logistic regression for binary outcomes — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Process tracing for within-case causal mechanisms — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - ODK for offline-capable field data collection
 - Python
@@ -4455,10 +4693,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Social work researcher** — Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.
 **Exact area-stage menu for selected focus: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Describe how a programme is expected to produce change â€” useful and optional
-- Select evaluation questions, design and credible evidence â€” useful and optional
-- Use a quantitative analysis workflow only when the design supports it â€” use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
-- Turn findings into usable, transparent recommendations â€” useful and optional
+- Describe how a programme is expected to produce change — useful and optional
+- Select evaluation questions, design and credible evidence — useful and optional
+- Use a quantitative analysis workflow only when the design supports it — use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
+- Turn findings into usable, transparent recommendations — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - IBM SPSS for a justified social-data analysis
 **Pack 21 action — Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.:**
@@ -4499,8 +4737,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 
 8. **Alternatives and order checks:**
 - Compare **Probit regression for binary outcomes** with **Logistic regression for binary outcomes**: Probit and logit are alternative link functions for a binomial model of a binary outcome. Compare fit and predicted probabilities/marginal effects rather than raw coefficient scales.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -4519,16 +4757,16 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Programme evaluation and theory of change
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Power BI for social-research reporting and interactive dashboards
 - Probit regression for binary outcomes
+- Power BI for social-research reporting and interactive dashboards
 - Social Research and Evaluation
 - Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
-- Use a quantitative analysis workflow only when the design supports it
-- Select evaluation questions, design and credible evidence
-- IBM SPSS for a justified social-data analysis
 - Describe how a programme is expected to produce change
-- Statistics
+- Select evaluation questions, design and credible evidence
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
 - KoboToolbox for electronic form collection
+- Statistics
 - Social work researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -4553,11 +4791,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Psychometrics and scale construction.
 - **Route context:** Turning ideas into observable measures is linked to Psychometrics and scale construction.
 - **Route context:** Finding and organising research sources is linked to Psychometrics and scale construction.
@@ -4566,10 +4804,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Psychometrics and scale construction.
 - **Route context:** Organise and protect research information when a project uses data is linked to Psychometrics and scale construction.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Psychometrics and scale construction.
@@ -4577,25 +4815,25 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Psychometrics and scale construction:**
 _Useful and optional:_
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- ANOVA: group, factorial and repeated-measures comparisons â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Logistic regression for binary outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- ANOVA: group, factorial and repeated-measures comparisons — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Logistic regression for binary outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Spearman rank correlation — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - Python
 - R mirt package for item response theory
@@ -4663,10 +4901,14 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Behavioural scientist** — Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.
 **Exact area-stage menu for selected focus: Analyse behavioural data when the question requires measurement**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Operationalise, analyse and communicate behavioural measures â€” use only when its stated condition applies; condition: Operationalise a construct, check measure quality, analyse data using an appropriate method and explain results and limitations.
-- R, Python, SPSS or Stata as analysis alternatives â€” use only when its stated condition applies; condition: Import a permitted dataset, clean/code variables, produce descriptive or inferential analysis and document reproducible steps in a selected tool.
+- Operationalise, analyse and communicate behavioural measures — use only when its stated condition applies; condition: Operationalise a construct, check measure quality, analyse data using an appropriate method and explain results and limitations.
+- R, Python, SPSS or Stata as analysis alternatives — use only when its stated condition applies; condition: Import a permitted dataset, clean/code variables, produce descriptive or inferential analysis and document reproducible steps in a selected tool.
+Tools in this selected focus group, with their item relationship shown above:
+- R
+- SPSS
 **Pack 22 action — Analyse behavioural data when the question requires measurement:**
-Select this pack's exact choice(s): **Operationalise, analyse and communicate behavioural measures**.
+Select this pack's exact choice(s): **R**, **Operationalise, analyse and communicate behavioural measures**.
+Compare **R** with **SPSS**; for this pack select **R** and leave **SPSS** unselected.
 Leave this exact visible choice unchecked for the skip test: **R, Python, SPSS or Stata as analysis alternatives**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -4681,9 +4923,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -4712,16 +4954,17 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **R** with **SPSS**: R, Python, SPSS and Stata can each support suitable quantitative analyses, but they do not have identical procedures or workflows. Choose based on the analysis, data design, reproducibility, institutional access and the learner's goal; learning all four is not required.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -4731,14 +4974,14 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Psychometrics and scale construction
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Power BI for social-research reporting and interactive dashboards
 - Spearman rank correlation
+- Power BI for social-research reporting and interactive dashboards
 - Social Behaviour and Interaction
 - Analyse behavioural data when the question requires measurement
-- Operationalise, analyse and communicate behavioural measures
 - R
-- Experimental psychology
+- Operationalise, analyse and communicate behavioural measures
 - PsychoPy
+- Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -4763,11 +5006,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Longitudinal, panel and multilevel data.
 - **Route context:** Turning ideas into observable measures is linked to Longitudinal, panel and multilevel data.
 - **Route context:** Finding and organising research sources is linked to Longitudinal, panel and multilevel data.
@@ -4776,10 +5019,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Longitudinal, panel and multilevel data.
 - **Route context:** Organise and protect research information when a project uses data is linked to Longitudinal, panel and multilevel data.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Longitudinal, panel and multilevel data.
@@ -4787,24 +5030,24 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Longitudinal, panel and multilevel data:**
 _Useful and optional:_
-- Sensitivity and robustness analysis for quantitative findings â€” useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- ANOVA: group, factorial and repeated-measures comparisons â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Friedman rank test for matched or blocked groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Spatial autocorrelation: Moran's I and local indicators (LISA) â€” useful and optional
-- Spatial regression: spatial lag and spatial error models â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
-- Quantitative methods (working with numbers) â€” use only when its stated condition applies; condition: Choose this approach when a question needs numerical measurement, counting, comparison or a statistical summary; it is an option, not a requirement for every route.
+- Sensitivity and robustness analysis for quantitative findings — useful edge; condition: Use sensitivity or robustness checks when a quantitative result depends on uncertain inputs, modelling choices or assumptions that could materially change the conclusion.
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Longitudinal, panel and multilevel data — useful and optional
+- ANOVA: group, factorial and repeated-measures comparisons — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Friedman rank test for matched or blocked groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Spatial autocorrelation: Moran's I and local indicators (LISA) — useful and optional
+- Spatial regression: spatial lag and spatial error models — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
+- Quantitative methods (working with numbers) — use only when its stated condition applies; condition: Choose this approach when a question needs numerical measurement, counting, comparison or a statistical summary; it is an option, not a requirement for every route.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - EViews for econometric time-series analysis
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - Python
 - SAS/STAT for statistical modelling and survey analysis
@@ -4856,18 +5099,24 @@ The task-family focus is selected only after the method/design and area. Select 
 - Python
 - Statsmodels
 - Jupyter
+- Checking reliability, validity and uncertainty
+- Keeping a clear, repeatable research record
+- SPSS for statistical analysis when the project calls for it
+- Jamovi for introductory quantitative social-science analysis
 **Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
 - Applied econometric analysis with assumptions and diagnostics
 - Reproducible economic data analysis (R or Python; select a workflow)
 - Reproducible research workflow and data documentation
+- Economic inference and policy-claim discipline
 **Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
 - **Business economics researcher** — Research economic conditions, organisations, markets or strategy; analyse relevant evidence to explain a business/economic position and communicate implications.
 - **Economic adviser** — Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.
 - **Economist** — Research economic issues, analyse economic/statistical data or models and explain economic patterns, forecasts or policy implications.
 **Exact area-stage menu for selected focus: Build and analyze economic evidence**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Applied econometric analysis with assumptions and diagnostics â€” use only when its stated condition applies; condition: Optional applied-economics method for estimating and checking economic relationships with observed data. Introduce only for a relevant economic question; regression alone does not establish causality. The linked CORE Econ material is a worked-data learning route, not a complete econometrics qualification.
-- Reproducible research workflow and data documentation â€” useful and optional
+- Applied econometric analysis with assumptions and diagnostics — use only when its stated condition applies; condition: Optional applied-economics method for estimating and checking economic relationships with observed data. Introduce only for a relevant economic question; regression alone does not establish causality. The linked CORE Econ material is a worked-data learning route, not a complete econometrics qualification.
+- Reproducible research workflow and data documentation — useful and optional
+- Economic inference and policy-claim discipline — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - Reproducible economic data analysis (R or Python; select a workflow)
 **Pack 23 action — Build and analyze economic evidence:**
@@ -4878,8 +5127,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 
 7. **Roles available from this area route:**
 - Economic adviser
-- Economic development coordinator
 - Economist
+- Economic development coordinator
 - Tax policy analyst
 - Business economics researcher
 - Economic policy officer
@@ -4902,34 +5151,30 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Mathematical economics
 - Business analytics
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - Pandas for cleaning and combining tabular research data
 - R for statistical computing and data analysis
 - Stata for quantitative social-science workflows
-- Microsoft Excel
 - Microsoft Power BI
 **Pack 23 role action — role_task:role-task:d078:business-economics-researcher:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Execute analytical mathematical calculations**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Execute analytical mathematical calculations**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Financial analysis**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
 - Compare **Friedman rank test for matched or blocked groups** with **ANOVA: group, factorial and repeated-measures comparisons**: For complete matched blocks with one observation per condition, a rank-based repeated comparison can be an alternative to an appropriate repeated-measures ANOVA. It does not handle every unbalanced or incomplete design.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Power BI** with **Microsoft Excel**: For this role task, Microsoft Excel is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Follow these reviewed route order relationships:
 - Quantitative methods (working with numbers) → Applied econometric analysis with assumptions and diagnostics (conditional_prerequisite; Check existing knowledge; do not force repetition or require a particular software package.)
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
@@ -4947,10 +5192,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Economics and Applied Economic Analysis
 - Understand economic choices, institutions and outcomes
 - Build and analyze economic evidence
-- Reproducible economic data analysis (R or Python; select a workflow)
 - Applied econometric analysis with assumptions and diagnostics
+- Reproducible economic data analysis (R or Python; select a workflow)
+- Stata for quantitative social-science workflows
 - Execute analytical mathematical calculations
-- Microsoft Excel
 - Business economics researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -4975,11 +5220,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Network analysis.
 - **Route context:** Turning ideas into observable measures is linked to Network analysis.
 - **Route context:** Finding and organising research sources is linked to Network analysis.
@@ -4988,10 +5233,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Network analysis.
 - **Route context:** Organise and protect research information when a project uses data is linked to Network analysis.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Network analysis.
@@ -4999,14 +5244,16 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Network analysis:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Exponential-family random graph models (ERGMs) â€” useful and optional
+- Social network analysis — useful edge; condition: Choose Social Network Analysis when the question is specifically about social ties or relationship patterns among people, groups or organisations.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Exponential-family random graph models (ERGMs) — useful and optional
+- Graph concepts for network data — useful edge; condition: Show this optional preparation only after a learner chooses Network Analysis or Social Network Analysis, when graph concepts are needed to understand the chosen measure.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
-- NetworkX for analysing relationship data as a graph
+- R/igraph for social network analysis
 - Statnet ergm for social network models
 - Gephi for visualising relationship data
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -5021,8 +5268,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 24 action — method_contribution:domain-method:network-analysis:**
-Select this pack's exact choice(s): **Archival and historical research**, **Power BI for social-research reporting and interactive dashboards**.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Gephi for visualising relationship data**, **Social network analysis**.
+Compare **Gephi for visualising relationship data** with **R/igraph for social network analysis**; for this pack select **Gephi for visualising relationship data** and leave **R/igraph for social network analysis** unselected.
+Leave this exact visible choice unchecked for the skip test: **Validate and document AI use in a research workflow**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -5051,7 +5299,7 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Political scientist** — Study political systems, institutions, public opinion or political behaviour; analyse documents, events or data and communicate findings about political processes.
 **Exact area-stage menu for selected focus: Understand institutions, authority and policy processes**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Stakeholder and affected-group mapping â€” use only when its stated condition applies; condition: Prepare an actor map naming interests, influence, likely effects, missing voices and engagement routes for a bounded policy question.
+- Stakeholder and affected-group mapping — use only when its stated condition applies; condition: Prepare an actor map naming interests, influence, likely effects, missing voices and engagement routes for a bounded policy question.
 **Pack 24 action — Understand institutions, authority and policy processes:**
 Select this pack's exact choice(s): **Stakeholder and affected-group mapping**.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
@@ -5090,10 +5338,11 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
+- Compare **Gephi for visualising relationship data** with **R/igraph for social network analysis**: Gephi and R/igraph are distinct network analysis/visualisation workflows. Choose according to the analysis and communication task.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -5103,13 +5352,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Network analysis
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
-- Power BI for social-research reporting and interactive dashboards
+- Gephi for visualising relationship data
+- Social network analysis
 - Politics, Governance and Public Policy
 - Understand institutions, authority and policy processes
 - Stakeholder and affected-group mapping
-- European political studies
 - Stata for quantitative social-science workflows
+- European political studies
 - Political scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -5134,11 +5383,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Computational and digital social-research methods.
 - **Route context:** Turning ideas into observable measures is linked to Computational and digital social-research methods.
 - **Route context:** Finding and organising research sources is linked to Computational and digital social-research methods.
@@ -5147,10 +5396,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Computational and digital social-research methods.
 - **Route context:** Organise and protect research information when a project uses data is linked to Computational and digital social-research methods.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Computational and digital social-research methods.
@@ -5158,37 +5407,38 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Computational and digital social-research methods:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Agent-based modelling of social processes â€” use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Psychometrics and scale construction â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critical discourse analysis (CDA) â€” useful and optional
-- Exponential-family random graph models (ERGMs) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
-- ODD protocol for documenting agent-based models â€” useful and optional
-- Regularized linear regression: ridge, LASSO and elastic net â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Agent-based modelling of social processes — use only when its stated condition applies; condition: Use agent-based modelling when a stated theory or mechanism can be represented as interacting agents and a simulation can help explore possible patterns; simulation output is not evidence that real people will behave that way.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Critical discourse analysis (CDA) — useful and optional
+- Exponential-family random graph models (ERGMs) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Natural language processing and computational text mining — useful and optional
+- ODD protocol for documenting agent-based models — useful and optional
+- Regularized linear regression: ridge, LASSO and elastic net — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
+- Excel for organizing and summarising structured data
 - Hugging Face Transformers for pretrained NLP models
 - Jupyter
 - Matplotlib for creating Python charts
-- NetworkX for analysing relationship data as a graph
 - NLTK for teaching and prototyping language-data analysis
+- Pandas for cleaning and combining tabular research data
 - Python
 - Quanteda for quantitative text analysis in R
 - Scikit-learn
@@ -5211,9 +5461,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 25 action — method_contribution:domain-item:d078-computational-social-research:**
-Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Archival and historical research**.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Use AI cautiously to assist cross-source social-data harmonisation**.
 Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI to draft or improve research-data metadata, then curate and verify it**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -5264,19 +5514,18 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Statistician** — Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.
 **Exact area-stage menu for selected focus: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Agent-based modelling for a stated social mechanism â€” useful and optional
-- Translate a social question into a computational task â€” useful and optional; condition: Useful as an area starting point; review it or skip it according to prior knowledge and the work you select.
-- Track data provenance, permissions and digital-research risk â€” useful and optional
-- Clean and document a social-science dataset reproducibly â€” useful and optional
-- Interpretable statistical modelling when the question and design justify it â€” use only when its stated condition applies; condition: Optional quantitative route; requires suitable design, assumptions, diagnostics and interpretation, not code alone.
+- Agent-based modelling for a stated social mechanism — useful and optional
+- Track data provenance, permissions and digital-research risk — useful and optional
+- Clean and document a social-science dataset reproducibly — useful and optional
+- Interpretable statistical modelling when the question and design justify it — use only when its stated condition applies; condition: Optional quantitative route; requires suitable design, assumptions, diagnostics and interpretation, not code alone.
 Tools in this selected focus group, with their item relationship shown above:
-- Jupyter for an explained, repeatable workflow
-- Pandas for cleaning and combining tabular research data
 - Python for a social-science data workflow
 - R for social-science data analysis
+- Jupyter for an explained, repeatable workflow
+- Pandas for cleaning and combining tabular research data
 **Pack 25 action — Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.:**
-Select this pack's exact choice(s): **Translate a social question into a computational task**, **Track data provenance, permissions and digital-research risk**, **Clean and document a social-science dataset reproducibly**, **Interpretable statistical modelling when the question and design justify it**, **R for social-science data analysis**.
-Follow this exact graph-reviewed order: **Translate a social question into a computational task** → **Track data provenance, permissions and digital-research risk** → **Clean and document a social-science dataset reproducibly** → **Interpretable statistical modelling when the question and design justify it**.
+Select this pack's exact choice(s): **Clean and document a social-science dataset reproducibly**, **Interpretable statistical modelling when the question and design justify it**, **R for social-science data analysis**.
+Follow this exact graph-reviewed order: **Clean and document a social-science dataset reproducibly** → **Interpretable statistical modelling when the question and design justify it**.
 Compare **R for social-science data analysis** with **Python for a social-science data workflow**; for this pack select **R for social-science data analysis** and leave **Python for a social-science data workflow** unselected.
 Leave this exact visible choice unchecked for the skip test: **Agent-based modelling for a stated social mechanism**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
@@ -5318,7 +5567,6 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **R for social-science data analysis** with **Python for a social-science data workflow**: R and Python are two programming workflows that can support social-science data analysis. Choose the one that fits the task, available skills and reproducibility needs; learning both is optional, not a required sequence.
 - Follow these reviewed route order relationships:
-- Agent-based economic modelling (Python/Mesa or another justified platform) → Casevo for cognitive-agent social-simulation experiments (conditional_prerequisite; Apply only to the CASEVO/ABM route; do not treat agent-based modelling as a prerequisite for every LLM simulation.)
 - Clean and document a social-science dataset reproducibly → Interpretable statistical modelling when the question and design justify it (workflow; Use this order when the selected route fits a statistical model to a dataset; cleaning and model interpretation can be taught together.)
 - Translate a social question into a computational task → Track data provenance, permissions and digital-research risk (workflow; Before accessing, collecting, or reusing digital data for a computational question, check where it came from, whether the planned use is permitted, and what privacy or harm risks apply. This safeguard is specific to the project.)
 - Define the construct, platform scope and sampling limits of digital traces → Analyse digital text with human validation and error reporting (workflow; For a digital-text classification task, define what the text represents, which platform or records are in scope, and how the sample was selected before making classification claims. Keep a human or non-computational alternative available when classification is not suitable.)
@@ -5334,15 +5582,14 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Computational and digital social-research methods
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Archival and historical research
 - Stata for quantitative social-science workflows
+- Use AI cautiously to assist cross-source social-data harmonisation
 - Computational and Digital Social Science
 - Translate a social question into a computational task
 - Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.
 - Clean and document a social-science dataset reproducibly
 - Interpretable statistical modelling when the question and design justify it
 - R for social-science data analysis
-- Track data provenance, permissions and digital-research risk
 - Market research
 - Statistician
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -5369,10 +5616,10 @@ After those components are selected, choose **Choose evidence methods with parti
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Participatory and action research, Observation and ethnographic approaches.
@@ -5380,8 +5627,8 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Keeping a clear, repeatable research record is linked to Participatory and action research, Observation and ethnographic approaches.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -5392,12 +5639,14 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Observation and ethnographic approaches, Participatory and action research:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Participatory and action research:**
 _Tools attached to this method contribution; compare and select only what you plan to use:_
@@ -5419,8 +5668,8 @@ Leave this exact visible choice unchecked for the skip test: **QualCoder for ope
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 26 action — method_contribution:domain-item:d078-observation-ethnography+domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Focus groups and workshops**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Focus groups and workshops**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Participatory and action research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -5472,16 +5721,21 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Demographer** — Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.
 **Exact area-stage menu for selected focus: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Geographical random forest for spatially varying prediction â€” useful and optional
-- Spatial data provenance, geographic units and scale â€” use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
-- Spatial analysis and map-based comparison â€” use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
-- Explain spatial patterns without overclaiming â€” use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Spatial data provenance, geographic units and scale — use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
+- Spatial analysis and map-based comparison — use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
+- Explain spatial patterns without overclaiming — use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Geographical random forest for spatially varying prediction — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - QGIS for a human-geography spatial workflow
+- ArcGIS Spatial Analyst
+- GeoDa
+- GeoPandas
+- PySAL esda
 **Pack 26 action — Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.:**
-Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **QGIS for a human-geography spatial workflow**.
+Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **GeoDa**.
 Follow this exact graph-reviewed order: **Spatial data provenance, geographic units and scale** → **Spatial analysis and map-based comparison**.
-Leave this exact visible choice unchecked for the skip test: **Geographical random forest for spatially varying prediction**. Other unselected choices stay unchecked.
+Compare **GeoDa** with **PySAL esda**; for this pack select **GeoDa** and leave **PySAL esda** unselected.
+Leave this exact visible choice unchecked for the skip test: **Explain spatial patterns without overclaiming**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Spatial analysis and map-based comparison — compare and choose within this item context:**
@@ -5497,8 +5751,8 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Geographer
 - Genealogist
+- Geographer
 - Demographer
 After the area-learning check, open **Geographer** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Geographer: Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.**
@@ -5527,7 +5781,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 8. **Alternatives and order checks:**
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **GeoDa** with **PySAL esda**: Both support exploratory spatial statistics such as spatial autocorrelation; compare interface, workflow and analytic needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **QGIS** with **GeoDa**: For this role task, GeoDa is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **QGIS** with **ArcGIS Spatial Analyst**: For this role task, ArcGIS Pro Spatial Analyst is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **GeoDa** with **GeoPandas**: For this role task, Python with GeoPandas is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -5548,13 +5802,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
 - ATLAS.ti for qualitative data coding and retrieval
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Focus groups and workshops
 - ODK for offline-capable field data collection
 - Human Geography and Population Studies
 - Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.
 - Spatial data provenance, geographic units and scale
-- QGIS for a human-geography spatial workflow
 - Spatial analysis and map-based comparison
 - GeoDa
 - Geographic information systems
@@ -5583,10 +5836,10 @@ After those components are selected, choose **Explore first, measure next** (`co
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design.
 - **Route context:** Finding and organising research sources is linked to Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design.
@@ -5594,23 +5847,23 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design.
 - **Route context:** Keeping a clear, repeatable research record is linked to Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Qualitative methods (working with words, observations and meaning):**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Critical discourse analysis (CDA) â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Critical discourse analysis (CDA) — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -5622,48 +5875,52 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Qualitative methods (working with words, observations and meaning), Surveys and questionnaire design:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Find and assess existing social data — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Statsmodels
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - ODK for offline-capable field data collection
 - Python
 - Qualtrics for online survey design and response management
 - R mirt package for item response theory
 - R psych package for reliability and factor analysis
 - SAS/STAT for statistical modelling and survey analysis
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
@@ -5686,12 +5943,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 27 action — method_contribution:domain-item:d078-qualitative-approach+domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**, **Statsmodels**.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 27 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Piloting questions before fieldwork**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -5732,8 +5990,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Tax policy analyst** — Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.
 **Exact area-stage menu for selected focus: Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Policy evidence review and options appraisal â€” use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
-- Policy brief and evidence communication â€” use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
+- Policy evidence review and options appraisal — use only when its stated condition applies; condition: Summarize what is known, assess source quality and applicability, identify evidence gaps, and compare feasible options without presenting the review as a complete systematic review unless its protocol warrants that label.
+- Policy brief and evidence communication — use only when its stated condition applies; condition: Turn an evidence review into a short brief with issue, evidence, options, trade-offs, recommendation conditions and references.
 **Pack 27 action — Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.:**
 Select this pack's exact choice(s): **Policy evidence review and options appraisal**.
 Leave this exact visible choice unchecked for the skip test: **Policy brief and evidence communication**. Other unselected choices stay unchecked.
@@ -5766,14 +6024,14 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Cadastral taxation
 - Politics
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - Pandas for cleaning and combining tabular research data
 - R for statistical computing and data analysis
 - Stata for quantitative social-science workflows
-- Microsoft Excel
 - Microsoft Power BI
 **Pack 27 role action — role_task:role-task:d078:tax-policy-analyst:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Fraud detection**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Stata for quantitative social-science workflows**, **Fraud detection**.
+Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**; for this pack select **Stata for quantitative social-science workflows** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Business analysis**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -5787,27 +6045,24 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Power BI** with **Microsoft Excel**: For this role task, Microsoft Excel is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Pandas for cleaning and combining tabular research data** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -5820,8 +6075,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Explore first, measure next
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
-- Archival and historical research
 - MAXQDA for qualitative and mixed-methods analysis
+- Archival and historical research
 - AI-assisted annotation of social-research text, with human validation
 - Statsmodels
 - Fisher's exact test for categorical counts
@@ -5830,8 +6085,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Political institutions, public authority and policy process
 - Turn a governance or public-policy question into a bounded evidence review: identify institutions and affected groups, compare evidence and options, then state a reasoned finding with uncertainty and trade-offs.
 - Policy evidence review and options appraisal
+- Stata for quantitative social-science workflows
 - Fraud detection
-- Microsoft Excel
 - Tax policy analyst
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -5857,10 +6112,10 @@ After those components are selected, choose **Use group discussion to shape a su
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Focus groups and workshops, Surveys and questionnaire design.
 - **Route context:** Finding and organising research sources is linked to Focus groups and workshops, Surveys and questionnaire design.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Focus groups and workshops, Surveys and questionnaire design.
@@ -5868,45 +6123,46 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Focus groups and workshops, Surveys and questionnaire design.
 - **Route context:** Keeping a clear, repeatable research record is linked to Focus groups and workshops, Surveys and questionnaire design.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Find and assess existing social data — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - ODK for offline-capable field data collection
 - Python
@@ -5916,20 +6172,23 @@ _Tools attached to this method contribution; compare and select only what you pl
 - SAS/STAT for statistical modelling and survey analysis
 - Scikit-learn
 - Statsmodels
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design, Focus groups and workshops:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Focus groups and workshops:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -5951,11 +6210,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 **Pack 28 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 28 action — method_contribution:domain-item:d078-survey-method+domain-item:focus-groups-and-workshops:**
 Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 28 action — method_contribution:domain-item:focus-groups-and-workshops:**
@@ -6010,15 +6270,20 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Demographer** — Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.
 **Exact area-stage menu for selected focus: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Spatial data provenance, geographic units and scale â€” use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
-- Spatial analysis and map-based comparison â€” use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
-- Explain spatial patterns without overclaiming â€” use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
-- Geographical random forest for spatially varying prediction â€” useful and optional
+- Spatial data provenance, geographic units and scale — use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
+- Spatial analysis and map-based comparison — use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
+- Explain spatial patterns without overclaiming — use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Geographical random forest for spatially varying prediction — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - QGIS for a human-geography spatial workflow
+- ArcGIS Spatial Analyst
+- GeoDa
+- GeoPandas
+- PySAL esda
 **Pack 28 action — Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.:**
-Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **QGIS for a human-geography spatial workflow**.
+Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **GeoDa**.
 Follow this exact graph-reviewed order: **Spatial data provenance, geographic units and scale** → **Spatial analysis and map-based comparison**.
+Compare **GeoDa** with **PySAL esda**; for this pack select **GeoDa** and leave **PySAL esda** unselected.
 Leave this exact visible choice unchecked for the skip test: **Explain spatial patterns without overclaiming**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -6035,8 +6300,8 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Geographer
 - Genealogist
+- Geographer
 - Demographer
 After the area-learning check, open **Geographer** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Geographer: Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.**
@@ -6071,16 +6336,16 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
 - Compare **GeoDa** with **PySAL esda**: Both support exploratory spatial statistics such as spatial autocorrelation; compare interface, workflow and analytic needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -6090,6 +6355,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **GeoPandas** with **QGIS**: For this role task, QGIS is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **GeoPandas** with **ArcGIS Spatial Analyst**: For this role task, ArcGIS Pro Spatial Analyst is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **ArcGIS Spatial Analyst** with **GeoDa**: For this role task, GeoDa is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
 - Follow these reviewed route order relationships:
 - Population measures and demographic change → Interpret migration and urbanisation patterns (workflow; Use this order for demographic questions where measures are needed to interpret migration, urbanisation or population change; it is not required for every human-geography task.)
 - Appraise census, survey and administrative population data → Population measures and demographic change (workflow; When deriving a population measure from a census, survey, or administrative source, first check how that source was collected, defined, and covered. This is a task workflow, not a requirement to take a separate course first.)
@@ -6112,7 +6378,6 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Human Geography and Population Studies
 - Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.
 - Spatial data provenance, geographic units and scale
-- QGIS for a human-geography spatial workflow
 - Spatial analysis and map-based comparison
 - GeoDa
 - Geographic information systems
@@ -6141,10 +6406,10 @@ After those components are selected, choose **Use group discussion to interpret 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Surveys and questionnaire design, Focus groups and workshops.
 - **Route context:** Finding and organising research sources is linked to Surveys and questionnaire design, Focus groups and workshops.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Surveys and questionnaire design, Focus groups and workshops.
@@ -6152,45 +6417,46 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Surveys and questionnaire design, Focus groups and workshops.
 - **Route context:** Keeping a clear, repeatable research record is linked to Surveys and questionnaire design, Focus groups and workshops.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Find and assess existing social data — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
 - Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
+- JASP for graphical statistical analysis
 - Jupyter
 - ODK for offline-capable field data collection
 - Python
@@ -6200,28 +6466,30 @@ _Tools attached to this method contribution; compare and select only what you pl
 - SAS/STAT for statistical modelling and survey analysis
 - Scikit-learn
 - Statsmodels
+- KoboToolbox for electronic form collection
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design, Focus groups and workshops:**
 _Useful and optional:_
-- Longitudinal, panel and multilevel data â€” useful and optional
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Longitudinal, panel and multilevel data — useful and optional
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Focus groups and workshops:**
 _Useful and optional:_
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - MAXQDA for qualitative and mixed-methods analysis
-- NetworkX for analysing relationship data as a graph
 - QualCoder for open-source qualitative analysis
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
@@ -6239,12 +6507,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 **Pack 29 action — method_contribution:domain-item:d078-survey-method:**
 Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
-Leave this exact visible choice unchecked for the skip test: **Experiments, quasi-experiments and causal inference**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Use AI cautiously to assist cross-source social-data harmonisation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 29 action — method_contribution:domain-item:d078-survey-method+domain-item:focus-groups-and-workshops:**
-Select this pack's exact choice(s): **Longitudinal, panel and multilevel data**.
-Leave this exact visible choice unchecked for the skip test: **AI-assisted annotation of social-research text, with human validation**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **AI-assisted annotation of social-research text, with human validation**.
+Leave this exact visible choice unchecked for the skip test: **Longitudinal, panel and multilevel data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 29 action — method_contribution:domain-item:focus-groups-and-workshops:**
@@ -6293,10 +6561,16 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Behavioural scientist** — Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.
 **Exact area-stage menu for selected focus: Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Ethical, cultural and reflexive judgement â€” use only when its stated condition applies; condition: Identify power, cultural assumptions, potential harm, consent/privacy needs and how researcher position may affect questions and interpretation.
-- Behavioural research design and measurement â€” use only when its stated condition applies; condition: Specify question, population, constructs, design, measures, analysis, ethics and what conclusions the design permits.
+- Ethical, cultural and reflexive judgement — use only when its stated condition applies; condition: Identify power, cultural assumptions, potential harm, consent/privacy needs and how researcher position may affect questions and interpretation.
+- Behavioural research design and measurement — use only when its stated condition applies; condition: Specify question, population, constructs, design, measures, analysis, ethics and what conclusions the design permits.
+Tools in this selected focus group, with their item relationship shown above:
+- LimeSurvey
+- OpenSesame
+- PsychoPy
+- PsyToolkit
 **Pack 29 action — Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.:**
-Select this pack's exact choice(s): **Ethical, cultural and reflexive judgement**.
+Select this pack's exact choice(s): **PsychoPy**, **Ethical, cultural and reflexive judgement**.
+Compare **PsychoPy** with **OpenSesame**; for this pack select **PsychoPy** and leave **OpenSesame** unselected.
 Leave this exact visible choice unchecked for the skip test: **Behavioural research design and measurement**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -6313,9 +6587,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -6348,22 +6622,24 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**: Both support organizing, coding and retrieving qualitative material; compare workflow and access needs.
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
+- Compare **LimeSurvey** with **Qualtrics for online survey design and response management**: Both can implement online surveys; deployment, respondent management, privacy and institutional access affect fit.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -6378,14 +6654,14 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Keeping a clear, repeatable research record
 - Fisher's exact test for categorical counts
 - Power BI for social-research reporting and interactive dashboards
-- Longitudinal, panel and multilevel data
-- Case-study and comparative-case design
+- AI-assisted annotation of social-research text, with human validation
 - MAXQDA for qualitative and mixed-methods analysis
+- Case-study and comparative-case design
 - Social Behaviour and Interaction
 - Social-behavioural concepts and construct meaning
 - Study a defined behaviour or social-psychological process by selecting suitable measures and an observational, survey, interview or experimental design; evaluate reliability, validity and ethical limits.
-- Ethical, cultural and reflexive judgement
 - PsychoPy
+- Ethical, cultural and reflexive judgement
 - Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -6414,10 +6690,10 @@ After those components are selected, choose **Build a case study from complement
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
@@ -6425,33 +6701,35 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Keeping a clear, repeatable research record is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design:**
 _Useful and optional:_
-- Process tracing for within-case causal mechanisms â€” useful and optional
+- Process tracing for within-case causal mechanisms — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Document and content analysis:**
 _Useful and optional:_
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Find and assess existing social data — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Document and content analysis, Interviews, Observation and ethnographic approaches:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Jupyter
-- NetworkX for analysing relationship data as a graph
 - Python
 - Scikit-learn
 - Statsmodels
@@ -6460,20 +6738,20 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Interviews:**
 _Useful and optional:_
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Jamovi for introductory quantitative social-science analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis:**
 _Useful and optional:_
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critical discourse analysis (CDA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Critical discourse analysis (CDA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Hugging Face Transformers for pretrained NLP models
 - NLTK for teaching and prototyping language-data analysis
@@ -6482,7 +6760,7 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis, Interviews:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - MAXQDA for qualitative and mixed-methods analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -6493,13 +6771,13 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Observation and ethnographic approaches:**
 _Useful and optional:_
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 30 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -6517,11 +6795,12 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 30 action — method_contribution:domain-item:case-study-and-comparative-case-design+domain-item:d078-document-analysis:**
 Select this pack's exact choice(s): **Investigate how AI systems affect people, groups and institutions**.
+Leave this exact visible choice unchecked for the skip test: **Find and assess existing social data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 30 action — method_contribution:domain-item:case-study-and-comparative-case-design+domain-item:d078-document-analysis+domain-item:d078-interviews+domain-item:d078-observation-ethnography:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Archival and historical research**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Archival and historical research**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -6597,10 +6876,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Social work researcher** — Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.
 **Exact area-stage menu for selected focus: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Describe how a programme is expected to produce change â€” useful and optional
-- Select evaluation questions, design and credible evidence â€” useful and optional
-- Use a quantitative analysis workflow only when the design supports it â€” use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
-- Turn findings into usable, transparent recommendations â€” useful and optional
+- Describe how a programme is expected to produce change — useful and optional
+- Select evaluation questions, design and credible evidence — useful and optional
+- Use a quantitative analysis workflow only when the design supports it — use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
+- Turn findings into usable, transparent recommendations — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - IBM SPSS for a justified social-data analysis
 **Pack 30 action — Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.:**
@@ -6644,7 +6923,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Document and content analysis** with **Interviews**: Documents, interviews, surveys and observation provide different kinds of evidence. A learner can compare them as possible routes, or combine them when the question and design justify using more than one.
@@ -6669,10 +6948,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Keeping a clear, repeatable research record
 - Process tracing for within-case causal mechanisms
 - Investigate how AI systems affect people, groups and institutions
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Archival and historical research
-- Jamovi for introductory quantitative social-science analysis
 - Programme evaluation and theory of change
+- Jamovi for introductory quantitative social-science analysis
 - Use AI cautiously to assist cross-source social-data harmonisation
 - Hugging Face Transformers for pretrained NLP models
 - AI-assisted annotation of social-research text, with human validation
@@ -6683,12 +6962,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Conversation analysis (CA) of talk-in-interaction
 - Social Research and Evaluation
 - Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
-- Use a quantitative analysis workflow only when the design supports it
-- Select evaluation questions, design and credible evidence
-- IBM SPSS for a justified social-data analysis
 - Describe how a programme is expected to produce change
-- Statistics
+- Select evaluation questions, design and credible evidence
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
 - KoboToolbox for electronic form collection
+- Statistics
 - Social work researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -6714,10 +6993,10 @@ After those components are selected, choose **Use documents to support an interv
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Document and content analysis, Interviews.
 - **Route context:** Finding and organising research sources is linked to Document and content analysis, Interviews.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Document and content analysis, Interviews.
@@ -6725,26 +7004,27 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Document and content analysis, Interviews.
 - **Route context:** Keeping a clear, repeatable research record is linked to Document and content analysis, Interviews.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critical discourse analysis (CDA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Critical discourse analysis (CDA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
+- Find and assess existing social data — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Hugging Face Transformers for pretrained NLP models
 - NLTK for teaching and prototyping language-data analysis
@@ -6755,7 +7035,9 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis, Interviews:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - MAXQDA for qualitative and mixed-methods analysis
@@ -6765,13 +7047,14 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Dedoose for collaborative qualitative and mixed-methods analysis
+- KoboToolbox for electronic form collection
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 31 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -6784,14 +7067,14 @@ Leave this exact visible choice unchecked for the skip test: **Ethics for AI-ass
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 31 action — method_contribution:domain-item:d078-document-analysis:**
-Select this pack's exact choice(s): **Archival and historical research**, **Hugging Face Transformers for pretrained NLP models**.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Use AI cautiously to assist cross-source social-data harmonisation**, **Hugging Face Transformers for pretrained NLP models**.
+Leave this exact visible choice unchecked for the skip test: **Investigate how AI systems affect people, groups and institutions**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 31 action — method_contribution:domain-item:d078-document-analysis+domain-item:d078-interviews:**
 Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **ATLAS.ti for qualitative data coding and retrieval**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 31 action — method_contribution:domain-item:d078-interviews:**
@@ -6837,8 +7120,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Thematic/framework analysis with an auditable codebook â€” useful and optional
-- Reflexive, auditable interpretation â€” useful and optional
+- Thematic/framework analysis with an auditable codebook — useful and optional
+- Reflexive, auditable interpretation — useful and optional
 **Pack 31 action — Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.:**
 Select this pack's exact choice(s): **Thematic/framework analysis with an auditable codebook**.
 Leave this exact visible choice unchecked for the skip test: **Reflexive, auditable interpretation**. Other unselected choices stay unchecked.
@@ -6846,13 +7129,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Media Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Media Scientist: Study how media forms, institutions and use relate to society; document media practices or audience responses and interpret their social significance.**
 **Role learning group 1: role_task:role-task:d078:media-scientist**
@@ -6874,8 +7157,8 @@ Role-task tools for this exact context:
 - Media Cloud
 - YouTube Data API
 **Pack 31 role action — role_task:role-task:d078:media-scientist:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Project management**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Project management**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **History of literature**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -6885,9 +7168,9 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Document and content analysis** with **Interviews**: Documents, interviews, surveys and observation provide different kinds of evidence. A learner can compare them as possible routes, or combine them when the question and design justify using more than one.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -6900,17 +7183,17 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Use documents to support an interview
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
+- Use AI cautiously to assist cross-source social-data harmonisation
 - Hugging Face Transformers for pretrained NLP models
-- Archival and historical research
-- AI-assisted annotation of social-research text, with human validation
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Focus groups and workshops
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - Sociology and Social Anthropology
 - Understand social structures, culture and social change
 - Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.
 - Thematic/framework analysis with an auditable codebook
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Project management
 - Media scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -6937,10 +7220,10 @@ After those components are selected, choose **Choose evidence methods with parti
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Participatory and action research, Focus groups and workshops.
 - **Route context:** Finding and organising research sources is linked to Participatory and action research, Focus groups and workshops.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Participatory and action research, Focus groups and workshops.
@@ -6948,39 +7231,40 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Participatory and action research, Focus groups and workshops.
 - **Route context:** Keeping a clear, repeatable research record is linked to Participatory and action research, Focus groups and workshops.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Focus groups and workshops:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
+- MAXQDA for qualitative and mixed-methods analysis
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
-- MAXQDA for qualitative and mixed-methods analysis
 - QualCoder for open-source qualitative analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Focus groups and workshops, Participatory and action research:**
 _Useful and optional:_
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- NetworkX for analysing relationship data as a graph
-- Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Participatory and action research:**
 _Useful and optional:_
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ODK for offline-capable field data collection
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -7001,8 +7285,8 @@ Leave this exact visible choice unchecked for the skip test: **Interpretative ph
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 32 action — method_contribution:domain-item:focus-groups-and-workshops+domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Case-study and comparative-case design**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Case-study and comparative-case design**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -7045,11 +7329,15 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Use interviews, observation or documents to understand interaction**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Qualitative interview, observation and document inquiry â€” use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
+- Qualitative interview, observation and document inquiry — use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
 Tools in this selected focus group, with their item relationship shown above:
 - NVivo or Taguette for qualitative coding
+- NVivo
+- Taguette
 **Pack 32 action — Use interviews, observation or documents to understand interaction:**
-Select this pack's exact choice(s): **Qualitative interview, observation and document inquiry**, **NVivo or Taguette for qualitative coding**.
+Select this pack's exact choice(s): **NVivo**, **Qualitative interview, observation and document inquiry**.
+Compare **NVivo** with **Taguette**; for this pack select **NVivo** and leave **Taguette** unselected.
+Leave this exact visible choice unchecked for the skip test: **NVivo or Taguette for qualitative coding**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Qualitative interview, observation and document inquiry — compare and choose within this item context:**
@@ -7063,9 +7351,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Behavioural Scientist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Behavioural Scientist: Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.**
 **Role learning group 1: role_task:role-task:d078:behavioural-scientist**
@@ -7096,10 +7384,11 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **PsychoPy** with **OpenSesame**: Both build behavioural experiments; compare required components, online runtime and hardware support.
 - Compare **PsychoPy** with **PsyToolkit**: Both support behavioural experiment workflows; compare the required design and online/offline constraints.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **OpenSesame** with **PsyToolkit**: For this role task, PsyToolkit is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **NVivo** with **Taguette**: Both support qualitative coding, but their workflows differ: Taguette focuses on highlighting and tagging text documents, while NVivo provides a broader set of coding workflows, including manual and automatic coding into thematic nodes. Choose by the material you need to handle, project scale, collaboration needs, access and licensing; neither tool decides what a code means or replaces interpretation.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -7111,19 +7400,18 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Choose evidence methods with participants
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
-- AI-assisted annotation of social-research text, with human validation
 - MAXQDA for qualitative and mixed-methods analysis
-- NVivo for organizing and coding substantial qualitative material
+- AI-assisted annotation of social-research text, with human validation
+- Taguette for highlighting and coding documents
 - Case-study and comparative-case design
 - Experiments, quasi-experiments and causal inference
 - ODK for offline-capable field data collection
 - Social Behaviour and Interaction
 - Use interviews, observation or documents to understand interaction
-- Qualitative interview, observation and document inquiry
-- NVivo or Taguette for qualitative coding
 - NVivo
-- Experimental psychology
+- Qualitative interview, observation and document inquiry
 - PsychoPy
+- Experimental psychology
 - Behavioural scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -7149,10 +7437,10 @@ After those components are selected, choose **Choose evidence methods with parti
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Participatory and action research, Surveys and questionnaire design.
 - **Route context:** Finding and organising research sources is linked to Participatory and action research, Surveys and questionnaire design.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Participatory and action research, Surveys and questionnaire design.
@@ -7160,67 +7448,72 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Participatory and action research, Surveys and questionnaire design.
 - **Route context:** Keeping a clear, repeatable research record is linked to Participatory and action research, Surveys and questionnaire design.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design:**
 _Useful and optional:_
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Use AI to draft or improve research-data metadata, then curate and verify it â€” optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Barnard's unconditional exact test for 2×2 tables â€” useful and optional
-- Boschloo's unconditional exact test for 2×2 tables â€” useful and optional
-- Chi-square tests for categorical counts and association â€” useful and optional
-- Confirmatory factor analysis (CFA) â€” useful and optional
-- Count regression: Poisson and negative binomial models â€” useful and optional
-- Exploratory factor analysis (EFA) â€” useful and optional
-- Fisher's exact test for categorical counts â€” useful and optional
-- Item response theory (IRT) and differential item functioning â€” useful and optional
-- Kendall rank correlation â€” useful and optional
-- Kruskal–Wallis rank test for independent groups â€” useful and optional
-- Simple and multiple linear regression (ordinary least squares) â€” useful and optional
-- Machine learning for survey nonresponse adjustment â€” useful and optional
-- Multinomial logistic regression for unordered categorical outcomes â€” useful and optional
-- Ordinal regression for ordered categorical outcomes â€” useful and optional
-- Pearson product-moment correlation â€” useful and optional
-- Probit regression for binary outcomes â€” useful and optional
-- Scale reliability estimation: alpha, omega and alternatives â€” useful and optional
-- Spearman rank correlation â€” useful and optional
-- One-sample, independent-samples and paired t-tests â€” useful and optional
-- Wilcoxon rank-sum and signed-rank tests â€” useful and optional
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Use AI to draft or improve research-data metadata, then curate and verify it — optional; condition: Optional experimental support for drafting or reviewing metadata. A human curator checks every field against the source and repository schema.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Find and assess existing social data — useful and optional
+- Barnard's unconditional exact test for 2×2 tables — useful and optional
+- Boschloo's unconditional exact test for 2×2 tables — useful and optional
+- Chi-square tests for categorical counts and association — useful and optional
+- Confirmatory factor analysis (CFA) — useful and optional
+- Count regression: Poisson and negative binomial models — useful and optional
+- Exploratory factor analysis (EFA) — useful and optional
+- Fisher's exact test for categorical counts — useful and optional
+- Item response theory (IRT) and differential item functioning — useful and optional
+- Kendall rank correlation — useful and optional
+- Kruskal–Wallis rank test for independent groups — useful and optional
+- Simple and multiple linear regression (ordinary least squares) — useful and optional
+- Machine learning for survey nonresponse adjustment — useful and optional
+- Multinomial logistic regression for unordered categorical outcomes — useful and optional
+- Ordinal regression for ordered categorical outcomes — useful and optional
+- Pearson product-moment correlation — useful and optional
+- Probit regression for binary outcomes — useful and optional
+- Scale reliability estimation: alpha, omega and alternatives — useful and optional
+- Spearman rank correlation — useful and optional
+- One-sample, independent-samples and paired t-tests — useful and optional
+- Wilcoxon rank-sum and signed-rank tests — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
+- Jamovi for introductory quantitative social-science analysis
+- Python
+- Statsmodels
+- KoboToolbox for electronic form collection
 - Power BI for social-research reporting and interactive dashboards
 - Tableau for social-research visualisation and dashboards
-- Jamovi for introductory quantitative social-science analysis
-- JASP, menu-based software for statistical analysis
-- Python
-- Qualtrics for online survey design and response management
-- R mirt package for item response theory
-- R psych package for reliability and factor analysis
+- JASP for graphical statistical analysis
 - SAS/STAT for statistical modelling and survey analysis
-- Statsmodels
+- Qualtrics for online survey design and response management
+- R psych package for reliability and factor analysis
+- R mirt package for item response theory
 - Stata for quantitative social-science workflows
 - R for statistical computing and data analysis
 - SPSS for statistical analysis when the project calls for it
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Surveys and questionnaire design, Participatory and action research:**
+_Useful and optional:_
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ODK for offline-capable field data collection
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Participatory and action research:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 33 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -7233,18 +7526,19 @@ Leave this exact visible choice unchecked for the skip test: **Ethics for AI-ass
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 33 action — method_contribution:domain-item:d078-survey-method:**
-Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Power BI for social-research reporting and interactive dashboards**.
+Select this pack's exact choice(s): **Fisher's exact test for categorical counts**, **Jamovi for introductory quantitative social-science analysis**.
 Compare **Fisher's exact test for categorical counts** with **Chi-square tests for categorical counts and association**; for this pack select **Fisher's exact test for categorical counts** and leave **Chi-square tests for categorical counts and association** unselected.
 Leave this exact visible choice unchecked for the skip test: **Piloting questions before fieldwork**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 33 action — method_contribution:domain-item:d078-survey-method+domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **ODK for offline-capable field data collection**.
+Select this pack's exact choice(s): **Organise and protect research information when a project uses data**, **ODK for offline-capable field data collection**.
+Leave this exact visible choice unchecked for the skip test: **Plan research responsibly when people or sensitive data are involved**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 33 action — method_contribution:domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Focus groups and workshops**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Focus groups and workshops**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Participatory and action research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -7276,8 +7570,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Economic development coordinator** — Coordinate evidence-informed economic-development initiatives by analysing local conditions, convening partners and tracking implementation or outcomes.
 **Exact area-stage menu for selected focus: Design a decision-linked citizen participation process**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Plan inclusive participation and close the feedback loop â€” use only when its stated condition applies; condition: Maintain an inclusion-and-response log connecting groups, access supports, input themes, official responses and follow-up actions.
-- Design, deliver and review a citizen participation process â€” use only when its stated condition applies; condition: Create a participation plan with decision scope, participants, accessible information, method, facilitation, analysis, response and follow-up.
+- Plan inclusive participation and close the feedback loop — use only when its stated condition applies; condition: Maintain an inclusion-and-response log connecting groups, access supports, input themes, official responses and follow-up actions.
+- Design, deliver and review a citizen participation process — use only when its stated condition applies; condition: Create a participation plan with decision scope, participants, accessible information, method, facilitation, analysis, response and follow-up.
 **Pack 33 action — Design a decision-linked citizen participation process:**
 Select this pack's exact choice(s): **Plan inclusive participation and close the feedback loop**.
 Leave this exact visible choice unchecked for the skip test: **Design, deliver and review a citizen participation process**. Other unselected choices stay unchecked.
@@ -7309,14 +7603,14 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Assess risk factors
 - Carry out strategic research
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - KoboToolbox for electronic form collection
 - R for statistical computing and data analysis
-- Microsoft Excel
 - Microsoft Power BI
 - QGIS
 **Pack 33 role action — role_task:role-task:d078:economic-development-coordinator:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Statistics**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Microsoft Power BI**, **Statistics**.
+Compare **Microsoft Power BI** with **R for statistical computing and data analysis**; for this pack select **Microsoft Power BI** and leave **R for statistical computing and data analysis** unselected.
 Leave this exact visible choice unchecked for the skip test: **Liaise with local authorities**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -7330,20 +7624,17 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Kendall rank correlation** with **Pearson product-moment correlation**: For the same association question, Kendall is a rank-based alternative when concordance, ordinal measurement or tie handling better fits than Pearson's linear association.
 - Compare **Kendall rank correlation** with **Spearman rank correlation**: Choose between rank coefficients by the result you set out to estimate, tie pattern, sample and inferential procedure; Kendall tau and Spearman rho are related but not numerically interchangeable.
 - Compare **Item response theory (IRT) and differential item functioning** with **Confirmatory factor analysis (CFA)**: IRT and CFA can address measurement structure and comparability through different model frameworks. Choose according to item response format, the result you set out to estimate, sample and assumptions rather than treating scores as equivalent.
-- Compare **JASP, menu-based software for statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
-- Compare **JASP, menu-based software for statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
-- Compare **JASP, menu-based software for statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
+- Compare **JASP for graphical statistical analysis** with **SAS/STAT for statistical modelling and survey analysis**: Both document common inferential procedures; choose based on the exact model, access and reproducibility needs.
+- Compare **JASP for graphical statistical analysis** with **Jamovi for introductory quantitative social-science analysis**: Both provide graphical workflows for common statistical procedures; choose based on analysis coverage, reproducibility and access.
+- Compare **JASP for graphical statistical analysis** with **SPSS for statistical analysis when the project calls for it**: Both support common introductory tests and models; procedures and licensing differ, so compare the required analysis.
 - Compare **Qualtrics for online survey design and response management** with **ODK for offline-capable field data collection**: Both can implement digital questionnaires; online panel workflows and offline field collection have different strengths.
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **Stata for quantitative social-science workflows**: For this role task, Stata is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Power BI** with **Microsoft Excel**: For this role task, Microsoft Excel is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Microsoft Power BI** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **Microsoft Excel** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Surveys and questionnaire design** with **Find and assess existing social data**: A survey, interview, observation or existing-data route may answer a question using different evidence. Choose by the question and data needed; these routes can also be combined when the design explains why.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -7357,16 +7648,17 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
 - Fisher's exact test for categorical counts
-- Power BI for social-research reporting and interactive dashboards
+- Jamovi for introductory quantitative social-science analysis
+- Organise and protect research information when a project uses data
 - ODK for offline-capable field data collection
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Focus groups and workshops
 - Politics, Governance and Public Policy
 - Political institutions, public authority and policy process
 - Design a decision-linked citizen participation process
 - Plan inclusive participation and close the feedback loop
+- Microsoft Power BI
 - Statistics
-- Microsoft Excel
 - Economic development coordinator
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -7392,10 +7684,10 @@ After those components are selected, choose **Choose evidence methods with parti
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Participatory and action research, Observation and ethnographic approaches.
@@ -7403,8 +7695,8 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Participatory and action research, Observation and ethnographic approaches.
 - **Route context:** Keeping a clear, repeatable research record is linked to Participatory and action research, Observation and ethnographic approaches.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -7415,12 +7707,14 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Observation and ethnographic approaches, Participatory and action research:**
 _Useful and optional:_
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
-- Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Participatory and action research:**
 _Tools attached to this method contribution; compare and select only what you plan to use:_
@@ -7442,8 +7736,8 @@ Leave this exact visible choice unchecked for the skip test: **QualCoder for ope
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 34 action — method_contribution:domain-item:d078-observation-ethnography+domain-item:participatory-and-action-research:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Focus groups and workshops**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Focus groups and workshops**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Participatory and action research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -7495,16 +7789,21 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Demographer** — Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.
 **Exact area-stage menu for selected focus: Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Geographical random forest for spatially varying prediction â€” useful and optional
-- Spatial data provenance, geographic units and scale â€” use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
-- Spatial analysis and map-based comparison â€” use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
-- Explain spatial patterns without overclaiming â€” use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Spatial data provenance, geographic units and scale — use only when its stated condition applies; condition: Use when geographic units, coverage, reference period or map scale affect interpretation; inspect data access and anonymisation.
+- Spatial analysis and map-based comparison — use only when its stated condition applies; condition: Optional method for questions where spatial pattern or distance is relevant; maps do not establish causation.
+- Explain spatial patterns without overclaiming — use only when its stated condition applies; condition: Use when explaining a mapped pattern; state data, scale and uncertainty limits and avoid causal overclaiming.
+- Geographical random forest for spatially varying prediction — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - QGIS for a human-geography spatial workflow
+- ArcGIS Spatial Analyst
+- GeoDa
+- GeoPandas
+- PySAL esda
 **Pack 34 action — Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.:**
-Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **QGIS for a human-geography spatial workflow**.
+Select this pack's exact choice(s): **Spatial data provenance, geographic units and scale**, **Spatial analysis and map-based comparison**, **GeoDa**.
 Follow this exact graph-reviewed order: **Spatial data provenance, geographic units and scale** → **Spatial analysis and map-based comparison**.
-Leave this exact visible choice unchecked for the skip test: **Geographical random forest for spatially varying prediction**. Other unselected choices stay unchecked.
+Compare **GeoDa** with **PySAL esda**; for this pack select **GeoDa** and leave **PySAL esda** unselected.
+Leave this exact visible choice unchecked for the skip test: **Explain spatial patterns without overclaiming**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Spatial analysis and map-based comparison — compare and choose within this item context:**
@@ -7520,8 +7819,8 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Geographer
 - Genealogist
+- Geographer
 - Demographer
 After the area-learning check, open **Geographer** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Geographer: Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.**
@@ -7550,7 +7849,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 8. **Alternatives and order checks:**
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
 - Compare **GeoDa** with **PySAL esda**: Both support exploratory spatial statistics such as spatial autocorrelation; compare interface, workflow and analytic needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **QGIS** with **GeoDa**: For this role task, GeoDa is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **QGIS** with **ArcGIS Spatial Analyst**: For this role task, ArcGIS Pro Spatial Analyst is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **GeoDa** with **GeoPandas**: For this role task, Python with GeoPandas is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
@@ -7572,14 +7871,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Finding and organising research sources
 - Keeping a clear, repeatable research record
 - ATLAS.ti for qualitative data coding and retrieval
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Focus groups and workshops
 - ODK for offline-capable field data collection
 - Human Geography and Population Studies
 - Spatial patterns, place and scale
 - Describe how people, services or social conditions vary across places and scales by checking spatial data provenance, geographic units and map choices before interpreting a pattern.
 - Spatial data provenance, geographic units and scale
-- QGIS for a human-geography spatial workflow
 - Spatial analysis and map-based comparison
 - GeoDa
 - Geographic information systems
@@ -7607,11 +7905,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Scenario analysis across plausible futures.
 - **Route context:** Turning ideas into observable measures is linked to Scenario analysis across plausible futures.
 - **Route context:** Finding and organising research sources is linked to Scenario analysis across plausible futures.
@@ -7620,10 +7918,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Scenario analysis across plausible futures.
 - **Route context:** Organise and protect research information when a project uses data is linked to Scenario analysis across plausible futures.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Scenario analysis across plausible futures.
@@ -7631,7 +7929,7 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Scenario analysis across plausible futures:**
 _Useful and optional:_
-- Scenario analysis across plausible futures â€” useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
+- Scenario analysis across plausible futures — useful edge; condition: Use scenario analysis when the question is about how a policy, programme or social system could respond to several plausible future conditions, rather than predicting one certain future.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 35 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -7667,7 +7965,7 @@ No separate selected-domain-item support edge is recorded for this focus.
 - **Political scientist** — Study political systems, institutions, public opinion or political behaviour; analyse documents, events or data and communicate findings about political processes.
 **Exact area-stage menu for selected focus: Explore plausible futures and stress-test policy choices**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Build policy scenarios and test a strategy against them â€” useful and optional; condition: Only when the selected policy question concerns plausible future conditions or strategy resilience.
+- Build policy scenarios and test a strategy against them — useful and optional; condition: Only when the selected policy question concerns plausible future conditions or strategy resilience.
 **Pack 35 action — Explore plausible futures and stress-test policy choices:**
 Select this pack's exact choice(s): **Build policy scenarios and test a strategy against them**.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
@@ -7707,7 +8005,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -7722,8 +8020,8 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Political institutions, public authority and policy process
 - Explore plausible futures and stress-test policy choices
 - Build policy scenarios and test a strategy against them
-- European political studies
 - Stata for quantitative social-science workflows
+- European political studies
 - Political scientist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -7748,11 +8046,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Case-study and comparative-case design.
 - **Route context:** Turning ideas into observable measures is linked to Case-study and comparative-case design.
 - **Route context:** Finding and organising research sources is linked to Case-study and comparative-case design.
@@ -7761,10 +8059,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Case-study and comparative-case design.
 - **Route context:** Organise and protect research information when a project uses data is linked to Case-study and comparative-case design.
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Case-study and comparative-case design.
@@ -7772,18 +8070,16 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
-- Process tracing for within-case causal mechanisms â€” useful and optional
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Longitudinal, panel and multilevel data — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Process tracing for within-case causal mechanisms — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Python
 - Scikit-learn
-- Tropy for organizing photographs of archival material
-- Zotero for collecting and citing research sources
 - Taguette for highlighting and coding documents
 - NVivo for organizing and coding substantial qualitative material
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -7798,9 +8094,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 36 action — method_contribution:domain-item:case-study-and-comparative-case-design:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Archival and historical research**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
-Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Investigate how AI systems affect people, groups and institutions**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Archival and historical research**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -7842,8 +8138,8 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Thematic/framework analysis with an auditable codebook â€” useful and optional
-- Reflexive, auditable interpretation â€” useful and optional
+- Thematic/framework analysis with an auditable codebook — useful and optional
+- Reflexive, auditable interpretation — useful and optional
 **Pack 36 action — Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.:**
 Select this pack's exact choice(s): **Thematic/framework analysis with an auditable codebook**.
 Leave this exact visible choice unchecked for the skip test: **Reflexive, auditable interpretation**. Other unselected choices stay unchecked.
@@ -7851,13 +8147,13 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 After the area-learning check, open **Criminologist** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Criminologist: Investigate social and psychological conditions related to crime and justice; compare evidence about patterns and possible responses without inferring individual guilt or clinical diagnosis.**
 **Role learning group 1: role_task:role-task:d078:criminologist**
@@ -7868,22 +8164,20 @@ Role learning choices in the `useful_optional` lane (select or skip; no prerequi
 - Manage database
 - Write research proposals
 Role-task tools for this exact context:
+- Excel for organizing and summarising structured data
 - NVivo for organizing and coding substantial qualitative material
 - Gephi for visualising relationship data
 - R for statistical computing and data analysis
-- Microsoft Excel
 - QGIS
 **Pack 36 role action — role_task:role-task:d078:criminologist:**
-Select this pack's exact choice(s): **Microsoft Excel**, **Forensic psychiatry**.
-Compare **Microsoft Excel** with **R for statistical computing and data analysis**; for this pack select **Microsoft Excel** and leave **R for statistical computing and data analysis** unselected.
+Select this pack's exact choice(s): **Forensic psychiatry**, **Excel for organizing and summarising structured data**.
 Leave this exact visible choice unchecked for the skip test: **International security studies**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 8. **Alternatives and order checks:**
-- Compare **Microsoft Excel** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -7893,13 +8187,13 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Case-study and comparative-case design
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- NVivo for organizing and coding substantial qualitative material
-- Archival and historical research
+- Taguette for highlighting and coding documents
+- Investigate how AI systems affect people, groups and institutions
 - Sociology and Social Anthropology
 - Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.
 - Thematic/framework analysis with an auditable codebook
 - Forensic psychiatry
-- Microsoft Excel
+- Excel for organizing and summarising structured data
 - Criminologist
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
@@ -7924,11 +8218,11 @@ This is a single-method route. The method remains usable on its own; a combined 
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Find and assess existing social data â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Find and assess existing social data is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Turning ideas into observable measures is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Finding and organising research sources is linked to Qualitative methods (working with words, observations and meaning).
@@ -7937,10 +8231,10 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Plan research responsibly when people or sensitive data are involved â€” useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
-- Organise and protect research information when a project uses data â€” use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Organise and protect research information when a project uses data is linked to Qualitative methods (working with words, observations and meaning).
 - **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Qualitative methods (working with words, observations and meaning).
@@ -7948,15 +8242,15 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Qualitative methods (working with words, observations and meaning):**
 _Useful and optional:_
-- Discourse and conversation analysis â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
-- Critical discourse analysis (CDA) â€” useful and optional
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Discourse and conversation analysis — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
+- Critical discourse analysis (CDA) — useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - ATLAS.ti for qualitative data coding and retrieval
 - Dedoose for collaborative qualitative and mixed-methods analysis
@@ -7976,9 +8270,9 @@ Leave this exact visible choice unchecked for the skip test: **Organise and prot
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 37 action — method_contribution:domain-item:d078-qualitative-approach:**
-Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **Discourse and conversation analysis**.
+Select this pack's exact choice(s): **MAXQDA for qualitative and mixed-methods analysis**, **AI-assisted annotation of social-research text, with human validation**.
 Compare **MAXQDA for qualitative and mixed-methods analysis** with **ATLAS.ti for qualitative data coding and retrieval**; for this pack select **MAXQDA for qualitative and mixed-methods analysis** and leave **ATLAS.ti for qualitative data coding and retrieval** unselected.
-Leave this exact visible choice unchecked for the skip test: **Focus groups and workshops**. Other unselected choices stay unchecked.
+Leave this exact visible choice unchecked for the skip test: **Discourse and conversation analysis**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
@@ -8013,11 +8307,15 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 **Exact area-stage menu for selected focus: Use interviews, observation or documents to understand interaction**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Qualitative interview, observation and document inquiry â€” use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
+- Qualitative interview, observation and document inquiry — use only when its stated condition applies; condition: Plan and conduct ethical interviews/observation/document analysis, preserve context, code material and report evidence-backed themes and counterexamples.
 Tools in this selected focus group, with their item relationship shown above:
 - NVivo or Taguette for qualitative coding
+- NVivo
+- Taguette
 **Pack 37 action — Use interviews, observation or documents to understand interaction:**
-Select this pack's exact choice(s): **Qualitative interview, observation and document inquiry**, **NVivo or Taguette for qualitative coding**.
+Select this pack's exact choice(s): **NVivo**, **Qualitative interview, observation and document inquiry**.
+Compare **NVivo** with **Taguette**; for this pack select **NVivo** and leave **Taguette** unselected.
+Leave this exact visible choice unchecked for the skip test: **NVivo or Taguette for qualitative coding**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Tools for Qualitative interview, observation and document inquiry — compare and choose within this item context:**
@@ -8031,9 +8329,9 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 
 7. **Roles available from this area route:**
-- Behavioural scientist
 - Thanatology researcher
 - Criminologist
+- Behavioural scientist
 After the area-learning check, open **Thanatology Researcher** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
 **Role-task context after opening Thanatology Researcher: Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.**
 **Role learning group 1: role_task:role-task:d078:thanatology-researcher**
@@ -8051,8 +8349,8 @@ Role-task tools for this exact context:
 - KoboToolbox for electronic form collection
 - R for statistical computing and data analysis
 **Pack 37 role action — role_task:role-task:d078:thanatology-researcher:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Ethics**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Ethics**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Archaeology**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -8062,9 +8360,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
-- No reviewed relative-order edge is recorded among these route choices. They remain parallel/skippable; do not impose an alphabetical or guessed order.
+- Compare **NVivo** with **Taguette**: Both support qualitative coding, but their workflows differ: Taguette focuses on highlighting and tagging text documents, while NVivo provides a broader set of coding workflows, including manual and automatic coding into thematic nodes. Choose by the material you need to handle, project scale, collaboration needs, access and licensing; neither tool decides what a code means or replaces interpretation.
+- No reviewed relative-order edge is recorded among these route choices. Keep them within their graph-defined stage and group, preserve each item's requirement lane, and do not infer a prerequisite, teaching sequence, or parallel relationship. Skip only choices whose own status allows it.
 - Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
 
 9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
@@ -8075,15 +8374,14 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Qualitative methods (working with words, observations and meaning)
 - Finding and organising research sources
 - Plan research responsibly when people or sensitive data are involved
-- Discourse and conversation analysis
 - MAXQDA for qualitative and mixed-methods analysis
+- AI-assisted annotation of social-research text, with human validation
 - Social Behaviour and Interaction
 - Social-behavioural concepts and construct meaning
 - Use interviews, observation or documents to understand interaction
-- Qualitative interview, observation and document inquiry
-- NVivo or Taguette for qualitative coding
 - NVivo
-- NVivo for organizing and coding substantial qualitative material
+- Qualitative interview, observation and document inquiry
+- Taguette for highlighting and coding documents
 - Ethics
 - Thanatology researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
@@ -8112,10 +8410,10 @@ After those components are selected, choose **Build a case study from complement
 4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
 **Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
 _Useful and optional:_
-- Finding and organising research sources â€” useful and optional
-- Sampling and knowing what evidence represents â€” useful and optional
-- Turning ideas into observable measures â€” useful and optional
-- Checking reliability, validity and uncertainty â€” useful and optional
+- Finding and organising research sources — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
 - **Route context:** Turning ideas into observable measures is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Finding and organising research sources is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Checking reliability, validity and uncertainty is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
@@ -8123,33 +8421,35 @@ _Useful and optional:_
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
 _Useful and optional:_
-- Keeping a clear, repeatable research record â€” useful and optional
-- Ethics for AI-assisted and digital-trace research â€” use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
 - **Route context:** Ethics for AI-assisted and digital-trace research is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - **Route context:** Keeping a clear, repeatable research record is linked to Case-study and comparative-case design, Interviews, Document and content analysis, Observation and ethnographic approaches.
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design:**
 _Useful and optional:_
-- Process tracing for within-case causal mechanisms â€” useful and optional
+- Process tracing for within-case causal mechanisms — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Document and content analysis:**
 _Useful and optional:_
-- Investigate how AI systems affect people, groups and institutions â€” use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Investigate how AI systems affect people, groups and institutions — use only when its stated condition applies; condition: Optional when the research question concerns an AI system's effects on people, groups, or institutions; scope the assessment and involve affected stakeholders where appropriate.
+- Find and assess existing social data — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Document and content analysis, Interviews, Observation and ethnographic approaches:**
 _Useful and optional:_
-- Archival and historical research â€” use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
-- Case-study and comparative-case design â€” use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
-- Discourse and conversation analysis â€” useful and optional
-- Experiments, quasi-experiments and causal inference â€” useful and optional
-- Focus groups and workshops â€” use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
-- Longitudinal, panel and multilevel data â€” useful and optional
-- Participatory and action research â€” use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
-- Piloting questions before fieldwork â€” use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
-- Psychometrics and scale construction â€” useful and optional
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Psychometrics and scale construction — useful and optional
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Jupyter
-- NetworkX for analysing relationship data as a graph
 - Python
 - Scikit-learn
 - Statsmodels
@@ -8158,20 +8458,20 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Case-study and comparative-case design, Interviews:**
 _Useful and optional:_
-- Programme evaluation and theory of change â€” use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
-- Evidence synthesis: systematic reviews and scoping reviews â€” use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Jamovi for introductory quantitative social-science analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis:**
 _Useful and optional:_
-- Use AI cautiously to assist cross-source social-data harmonisation â€” optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
-- Validate and document AI use in a research workflow â€” use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
-- Critical discourse analysis (CDA) â€” useful and optional
-- LLM-assisted measurement of constructs in social text â€” useful and optional
-- Natural language processing and computational text mining â€” useful and optional
-- Supervised machine learning for social-research prediction and classification â€” useful and optional
-- Tree-ensemble machine learning for prediction and classification â€” useful and optional
+- Use AI cautiously to assist cross-source social-data harmonisation — optional; condition: Experimental optional support for comparing existing datasets. Verify every proposed mapping against source codebooks, populations, measures, periods, and transformation rules.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Critical discourse analysis (CDA) — useful and optional
+- LLM-assisted measurement of constructs in social text — useful and optional
+- Natural language processing and computational text mining — useful and optional
+- Supervised machine learning for social-research prediction and classification — useful and optional
+- Tree-ensemble machine learning for prediction and classification — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Hugging Face Transformers for pretrained NLP models
 - NLTK for teaching and prototyping language-data analysis
@@ -8180,7 +8480,7 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Document and content analysis, Interviews:**
 _Useful and optional:_
-- AI-assisted annotation of social-research text, with human validation â€” optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - MAXQDA for qualitative and mixed-methods analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
@@ -8191,13 +8491,13 @@ _Tools attached to this method contribution; compare and select only what you pl
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews:**
 _Useful and optional:_
-- Interpretative phenomenological analysis (IPA) â€” useful and optional
+- Interpretative phenomenological analysis (IPA) — useful and optional
 _Tools attached to this method contribution; compare and select only what you plan to use:_
 - Dedoose for collaborative qualitative and mixed-methods analysis
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Method-linked choices: Interviews, Observation and ethnographic approaches:**
 _Useful and optional:_
-- Conversation analysis (CA) of talk-in-interaction â€” useful and optional
+- Conversation analysis (CA) of talk-in-interaction — useful and optional
 - This group is skippable; its placement organizes the route and does not make it a prerequisite.
 **Pack 38 action — Field-wide knowledge and useful learning:**
 Select this pack's exact choice(s): **Finding and organising research sources**.
@@ -8215,11 +8515,12 @@ After each tap, only the selected card is checked and only its row is added to t
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 38 action — method_contribution:domain-item:case-study-and-comparative-case-design+domain-item:d078-document-analysis:**
 Select this pack's exact choice(s): **Investigate how AI systems affect people, groups and institutions**.
+Leave this exact visible choice unchecked for the skip test: **Find and assess existing social data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 **Pack 38 action — method_contribution:domain-item:case-study-and-comparative-case-design+domain-item:d078-document-analysis+domain-item:d078-interviews+domain-item:d078-observation-ethnography:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Archival and historical research**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Archival and historical research**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Case-study and comparative-case design**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -8295,10 +8596,10 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Social work researcher** — Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.
 **Exact area-stage menu for selected focus: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
 Requirement lane `useful_optional` — these are the area items for this focus:
-- Describe how a programme is expected to produce change â€” useful and optional
-- Select evaluation questions, design and credible evidence â€” useful and optional
-- Use a quantitative analysis workflow only when the design supports it â€” use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
-- Turn findings into usable, transparent recommendations â€” useful and optional
+- Describe how a programme is expected to produce change — useful and optional
+- Select evaluation questions, design and credible evidence — useful and optional
+- Use a quantitative analysis workflow only when the design supports it — use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
+- Turn findings into usable, transparent recommendations — useful and optional
 Tools in this selected focus group, with their item relationship shown above:
 - IBM SPSS for a justified social-data analysis
 **Pack 38 action — Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.:**
@@ -8371,21 +8672,21 @@ The task-family focus is selected only after the method/design and area. Select 
 - **Thanatology researcher** — Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.
 Exact additional-area menu for **Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.**:
 Requirement lane `useful_optional`:
-- Thematic/framework analysis with an auditable codebook â€” useful and optional
-- Reflexive, auditable interpretation â€” useful and optional
+- Thematic/framework analysis with an auditable codebook — useful and optional
+- Reflexive, auditable interpretation — useful and optional
 **Pack 38 action — Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.:**
 Select this pack's exact choice(s): **Thematic/framework analysis with an auditable codebook**.
 Leave this exact visible choice unchecked for the skip test: **Reflexive, auditable interpretation**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
 Roles available in this additional area:
-- Media scientist
-- Archaeologist
-- Criminologist
-- Sociologist
-- Anthropologist
 - Genealogist
 - Thanatology researcher
+- Anthropologist
+- Criminologist
+- Sociologist
+- Media scientist
+- Archaeologist
 Open the selected additional role **Sociologist** only after this area's learning check.
 **Role-task context after opening Sociologist: Study how people interact and organise into groups, institutions and societies; gather or interpret evidence and explain social patterns.**
 **Role learning group 1: role_task:role-task:d078:sociologist**
@@ -8407,8 +8708,8 @@ Role-task tools for this exact context:
 - SPSS for statistical analysis when the project calls for it
 - KoboToolbox for electronic form collection
 **Pack 38 role action — role_task:role-task:d078:sociologist:**
-Select this pack's exact choice(s): **NVivo for organizing and coding substantial qualitative material**, **Religious studies**.
-Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**; for this pack select **NVivo for organizing and coding substantial qualitative material** and leave **Taguette for highlighting and coding documents** unselected.
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **Religious studies**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
 Leave this exact visible choice unchecked for the skip test: **Interpret current data**. Other unselected choices stay unchecked.
 After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
 Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
@@ -8418,7 +8719,7 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Compare **MAXQDA for qualitative and mixed-methods analysis** with **QualCoder for open-source qualitative analysis**: Both support qualitative coding and retrieval; one is commercial and one is open source.
 - Compare **ATLAS.ti for qualitative data coding and retrieval** with **Dedoose for collaborative qualitative and mixed-methods analysis**: Both can support coded qualitative projects; collaboration and mixed-method needs may influence the choice.
 - Compare **QualCoder for open-source qualitative analysis** with **Taguette for highlighting and coding documents**: Both support document coding workflows; choose according to collaboration, data types and installation needs.
-- Compare **NVivo for organizing and coding substantial qualitative material** with **Taguette for highlighting and coding documents**: For this role task, Taguette is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
 - Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
 - Compare **Document and content analysis** with **Interviews**: Documents, interviews, surveys and observation provide different kinds of evidence. A learner can compare them as possible routes, or combine them when the question and design justify using more than one.
@@ -8443,10 +8744,10 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Keeping a clear, repeatable research record
 - Process tracing for within-case causal mechanisms
 - Investigate how AI systems affect people, groups and institutions
-- NVivo for organizing and coding substantial qualitative material
+- Taguette for highlighting and coding documents
 - Archival and historical research
-- Jamovi for introductory quantitative social-science analysis
 - Programme evaluation and theory of change
+- Jamovi for introductory quantitative social-science analysis
 - Use AI cautiously to assist cross-source social-data harmonisation
 - Hugging Face Transformers for pretrained NLP models
 - AI-assisted annotation of social-research text, with human validation
@@ -8457,12 +8758,12 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Conversation analysis (CA) of talk-in-interaction
 - Social Research and Evaluation
 - Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
-- Use a quantitative analysis workflow only when the design supports it
-- Select evaluation questions, design and credible evidence
-- IBM SPSS for a justified social-data analysis
 - Describe how a programme is expected to produce change
-- Statistics
+- Select evaluation questions, design and credible evidence
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
 - KoboToolbox for electronic form collection
+- Statistics
 - Social work researcher
 - Understand social structures, culture and social change
 - Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.
@@ -8470,6 +8771,218 @@ Toggle one selected optional card off and confirm its tray row disappears; toggl
 - Sociologist
 - Sociology and Social Anthropology
 - Religious studies
+Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
+
+10. **Save, My World, and print/download.** Save the route, open My World, restore this exact selection, and print/download. Confirm the report identifies this package's student name and username, attached institution, exact Sociology programme, Social Sciences, selected method(s)/design, area(s), task focus(es), role(s), and only the rows listed in this pack's final tray state. Skipped choices and unselected alternatives must not appear. Sociology alone is not proof of institution affiliation; if the export reports a missing institution, stop and record the profile attachment issue instead of substituting another university.
+
+### Pack 39: exact screen-by-screen route and selections
+
+**Route key:** `method-area-route:d078-mixed-methods:social-research-evaluation`
+
+1. **Social Sciences domain entry.** Confirm these three compulsory foundation cards are already selected:
+- Frame a researchable social question and choose a fitting design
+- Evaluate evidence and explain what it can and cannot show
+- Communicate findings for the intended audience
+2. **Optional Society choice, before any method appears or is selected.** This is a separate selectable orientation between the compulsory foundations and the method grid:
+- Society and the social world: relationships, cultures, communities and institutions
+**Pack 39 pre-method action:** select **Society and the social world: relationships, cultures, communities and institutions**. Then verify that the methods are available either way. If selected, its tray row appears immediately; if skipped, no row appears and the next stage is still methods. It is never a fourth compulsory foundation.
+
+3. **Method/design choice, only after the Society select-or-skip check.** Select these exact method card(s):
+- Mixed methods (combining numerical and qualitative evidence when justified)
+This is a single-method route. The method remains usable on its own; a combined design should appear only if the learner adds a compatible method and the graph has an exact supported design for that selected set.
+
+4. **After method/design selection and before opening an area: domain learning and tools.** Only the groups and cards in this exact route menu should appear. For every group, perform the generated select/skip/compare actions immediately below its menu; no area is opened until this stage is checked.
+**Field-wide knowledge and useful learning (Layer 2; optional, route-linked choices):**
+_Useful and optional:_
+- Finding and organising research sources — useful and optional
+- Find and assess existing social data — useful and optional
+- Sampling and knowing what evidence represents — useful and optional
+- Turning ideas into observable measures — useful and optional
+- Checking reliability, validity and uncertainty — useful and optional
+- **Route context:** Find and assess existing social data is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Turning ideas into observable measures is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Finding and organising research sources is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Checking reliability, validity and uncertainty is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Sampling and knowing what evidence represents is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- This group is skippable; its placement organizes the route and does not make it a prerequisite.
+**Research practices and conditional preparation (Layer 3; optional, route-linked choices):**
+_Useful and optional:_
+- Plan research responsibly when people or sensitive data are involved — useful edge; condition: Choose this preparation when the selected research task will involve people or identifiable/sensitive information. Use it before collecting or using that information to identify consent, privacy, possible harm and the permissions or review that apply.
+- Organise and protect research information when a project uses data — use only when its stated condition applies; condition: Use this when a project creates, receives, stores or shares research information and needs to document what it contains, protect it and control access.
+- Keeping a clear, repeatable research record — useful and optional
+- Ethics for AI-assisted and digital-trace research — use only when its stated condition applies; condition: Assess human oversight, data quality, provenance, consent, privacy, bias and disclosure when AI or online traces are used.
+- **Route context:** Ethics for AI-assisted and digital-trace research is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Organise and protect research information when a project uses data is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Plan research responsibly when people or sensitive data are involved is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- **Route context:** Keeping a clear, repeatable research record is linked to Mixed methods (combining numerical and qualitative evidence when justified).
+- This group is skippable; its placement organizes the route and does not make it a prerequisite.
+**Method-linked choices: Mixed methods (combining numerical and qualitative evidence when justified):**
+_Useful and optional:_
+- AI-assisted annotation of social-research text, with human validation — optional; condition: Optional experimental support on a justified text-analysis task. Compare model annotations with human-coded examples and retain human interpretive responsibility.
+- Validate and document AI use in a research workflow — use only when its stated condition applies; condition: Use only when AI is used in the selected workflow; record the system, version, task, data context, checks, and required disclosure.
+- Archival and historical research — use only when its stated condition applies; condition: Use records and archives as evidence while checking provenance, context and gaps.
+- Case-study and comparative-case design — use only when its stated condition applies; condition: Set defensible boundaries around a case and compare cases without treating one example as universal.
+- Discourse and conversation analysis — useful and optional
+- Experiments, quasi-experiments and causal inference — useful and optional
+- Focus groups and workshops — use only when its stated condition applies; condition: Study how people discuss a topic together and how group interaction shapes evidence.
+- Longitudinal, panel and multilevel data — useful and optional
+- Participatory and action research — use only when its stated condition applies; condition: Involve affected communities in framing questions, design, interpretation or action.
+- Piloting questions before fieldwork — use only when its stated condition applies; condition: Test whether research questions are understood as intended before fieldwork.
+- Programme evaluation and theory of change — use only when its stated condition applies; condition: Assess what changed, for whom, why, under what conditions and at what cost.
+- Psychometrics and scale construction — useful and optional
+- Evidence synthesis: systematic reviews and scoping reviews — use only when its stated condition applies; condition: Find, screen, assess and combine existing studies rather than collecting new data by default.
+_Tools attached to this method contribution; compare and select only what you plan to use:_
+- Dedoose for collaborative qualitative and mixed-methods analysis
+- Jamovi for introductory quantitative social-science analysis
+- Jupyter
+- MAXQDA for qualitative and mixed-methods analysis
+- Python
+- Scikit-learn
+- Statsmodels
+- Stata for quantitative social-science workflows
+- R for statistical computing and data analysis
+- Taguette for highlighting and coding documents
+- NVivo for organizing and coding substantial qualitative material
+- SPSS for statistical analysis when the project calls for it
+- This group is skippable; its placement organizes the route and does not make it a prerequisite.
+**Pack 39 action — Field-wide knowledge and useful learning:**
+Select this pack's exact choice(s): **Finding and organising research sources**.
+Leave this exact visible choice unchecked for the skip test: **Find and assess existing social data**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
+**Pack 39 action — Research practices and conditional preparation:**
+Select this pack's exact choice(s): **Plan research responsibly when people or sensitive data are involved**.
+Leave this exact visible choice unchecked for the skip test: **Organise and protect research information when a project uses data**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
+**Pack 39 action — method_contribution:domain-item:d078-mixed-methods:**
+Select this pack's exact choice(s): **Taguette for highlighting and coding documents**, **AI-assisted annotation of social-research text, with human validation**.
+Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**; for this pack select **Taguette for highlighting and coding documents** and leave **NVivo for organizing and coding substantial qualitative material** unselected.
+Leave this exact visible choice unchecked for the skip test: **Validate and document AI use in a research workflow**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
+
+5. **Area choices after completing domain learning.** Expected areas on this exact method/design route:
+- Computational and Digital Social Science
+- Economics and Applied Economic Analysis
+- Politics, Governance and Public Policy
+- Social Behaviour and Interaction
+- Social Research and Evaluation
+- Sociology and Social Anthropology
+Open **Social Research and Evaluation**. Before selecting any task family, follow this pack's explicit select-or-skip action for the area's foundation; it is skippable, not a progression blocker:
+- No separate area-foundation item is recorded for this route.
+**Area-foundation action:** none; this route begins directly with its task-family choices.
+
+6. **Task-family focus, then area learning/tools:**
+Select only the task-family focus or focuses named for this pack; every other focus remains unchecked. A selected focus reveals only its own reviewed area learning and tools. Selecting no focus is also valid and uses only the graph's general-area group.
+- Translate a social question into a feasible study design by defining purpose, population, evidence, sampling, method, ethics and the limits of the planned inference.
+- Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
+The task-family focus is selected only after the method/design and area. Select the exact focus card(s) named below; do not add unselected focus cards.
+**Selected task family: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
+**Domain learning that supports this focus (carry it forward only if already selected; never auto-add it):**
+- Sampling and knowing what evidence represents
+- Turning ideas into observable measures
+- Checking reliability, validity and uncertainty
+- Focus groups and workshops
+- Case-study and comparative-case design
+- Participatory and action research
+- Experiments, quasi-experiments and causal inference
+- Programme evaluation and theory of change
+- Longitudinal, panel and multilevel data
+- Evidence synthesis: systematic reviews and scoping reviews
+- R for statistical computing and data analysis
+- Stata for quantitative social-science workflows
+- Ethics for AI-assisted and digital-trace research
+- NVivo for organizing and coding substantial qualitative material
+- SPSS for statistical analysis when the project calls for it
+- Python
+- Statsmodels
+- Jupyter
+- Scikit-learn
+- Jamovi for introductory quantitative social-science analysis
+**Area learning linked to this focus — useful and conditional; preserve the item's own condition and skippability:**
+- Describe how a programme is expected to produce change
+- Select evaluation questions, design and credible evidence
+- Turn findings into usable, transparent recommendations
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
+**Role-task connections opened downstream by this focus (role-owned cards stay hidden until a role is opened):**
+- **Social work researcher** — Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.
+**Exact area-stage menu for selected focus: Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.**
+Requirement lane `useful_optional` — these are the area items for this focus:
+- Describe how a programme is expected to produce change — useful and optional
+- Select evaluation questions, design and credible evidence — useful and optional
+- Use a quantitative analysis workflow only when the design supports it — use only when its stated condition applies; condition: Optional analysis path only when measurement, sample and design support quantitative analysis; qualitative or descriptive alternatives may fit better.
+- Turn findings into usable, transparent recommendations — useful and optional
+Tools in this selected focus group, with their item relationship shown above:
+- IBM SPSS for a justified social-data analysis
+**Pack 39 action — Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.:**
+Select this pack's exact choice(s): **Describe how a programme is expected to produce change**, **Select evaluation questions, design and credible evidence**, **Use a quantitative analysis workflow only when the design supports it**, **IBM SPSS for a justified social-data analysis**.
+Follow this exact graph-reviewed order: **Describe how a programme is expected to produce change** → **Select evaluation questions, design and credible evidence** → **Use a quantitative analysis workflow only when the design supports it**.
+Leave this exact visible choice unchecked for the skip test: **Turn findings into usable, transparent recommendations**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
+
+7. **Roles available from this area route:**
+- Statistician
+- Social work researcher
+After the area-learning check, open **Social Work Researcher** from this area. Role learning cards remain hidden until the role itself is open, and only an exact selected-family-to-role-task link may reveal them.
+**Role-task context after opening Social Work Researcher: Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.**
+**Role learning group 1: role_task:role-task:d078:social-work-researcher**
+Role learning choices in the `useful_optional` lane (select or skip; no prerequisite is inferred):
+- Statistics
+- Legal requirements in the social sector
+- Meet standards of practice in social services
+- Policy analysis
+- Research design
+- Action research
+- Sociology
+- Apply problem solving in social service
+- Apply quality standards in social services
+Role-task tools for this exact context:
+- NVivo for organizing and coding substantial qualitative material
+- SPSS for statistical analysis when the project calls for it
+- KoboToolbox for electronic form collection
+- R for statistical computing and data analysis
+- REDCap
+**Pack 39 role action — role_task:role-task:d078:social-work-researcher:**
+Select this pack's exact choice(s): **KoboToolbox for electronic form collection**, **Statistics**.
+Compare **KoboToolbox for electronic form collection** with **REDCap**; for this pack select **KoboToolbox for electronic form collection** and leave **REDCap** unselected.
+Leave this exact visible choice unchecked for the skip test: **Legal requirements in the social sector**. Other unselected choices stay unchecked.
+After each tap, only the selected card is checked and only its row is added to the tray; this choice alone does not change the downstream route.
+Toggle one selected optional card off and confirm its tray row disappears; toggle it back on before continuing so the pack's final selected set is restored.
+
+8. **Alternatives and order checks:**
+- Compare **Taguette for highlighting and coding documents** with **NVivo for organizing and coding substantial qualitative material**: Taguette and NVivo are separate qualitative-analysis products. Compare project size, coding/retrieval needs, collaboration, licensing, and data-handling terms; the software does not decide what a passage means.
+- Compare **Stata for quantitative social-science workflows** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **KoboToolbox for electronic form collection** with **REDCap**: For this role task, REDCap is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **SPSS for statistical analysis when the project calls for it** with **R for statistical computing and data analysis**: For this role task, R for statistical computing is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Compare **Stata for quantitative social-science workflows** with **SPSS for statistical analysis when the project calls for it**: For this role task, IBM SPSS Statistics is another possible tool route when its workflow, access and task fit better. The tools are alternatives for this use case, not interchangeable for every task.
+- Follow these reviewed route order relationships:
+- Turn a social question into a feasible study design → Sampling, measurement and representativeness (workflow; Frame the research question before deciding what sample and measures can answer it; these activities can be learned together.)
+- Describe how a programme is expected to produce change → Select evaluation questions, design and credible evidence (workflow; Use this order when the evaluation uses a programme theory or logic model; a descriptive review may not need one.)
+- Select evaluation questions, design and credible evidence → Use a quantitative analysis workflow only when the design supports it (workflow; When the selected evaluation design calls for quantitative analysis, choose an analysis that fits its question, comparison, data, and design. Skip this branch when quantitative analysis is not suitable.)
+- Deselecting any optional item/tool removes it from the route and saved selection; it must not block the next stage. Returning to an earlier stage must preserve other still-selected choices.
+
+9. **Exact final tray state for this pack (plus the package's Sociology programme and named institution):**
+- Frame a researchable social question and choose a fitting design
+- Evaluate evidence and explain what it can and cannot show
+- Communicate findings for the intended audience
+- Society and the social world: relationships, cultures, communities and institutions
+- Mixed methods (combining numerical and qualitative evidence when justified)
+- Finding and organising research sources
+- Plan research responsibly when people or sensitive data are involved
+- Taguette for highlighting and coding documents
+- AI-assisted annotation of social-research text, with human validation
+- Social Research and Evaluation
+- Evaluate a programme by clarifying intended use and stakeholders, describing context and implementation, selecting credible evidence and methods, and reporting justified conclusions and limitations.
+- Describe how a programme is expected to produce change
+- Select evaluation questions, design and credible evidence
+- Use a quantitative analysis workflow only when the design supports it
+- IBM SPSS for a justified social-data analysis
+- KoboToolbox for electronic form collection
+- Statistics
+- Social work researcher
 Only these selected learning rows, the three compulsory foundations, the selected method/design, the chosen area(s), and the chosen role(s) belong in this pack's final route. Skipped items, tools and alternatives are absent. Save this exact state before leaving the route.
 
 10. **Save, My World, and print/download.** Save the route, open My World, restore this exact selection, and print/download. Confirm the report identifies this package's student name and username, attached institution, exact Sociology programme, Social Sciences, selected method(s)/design, area(s), task focus(es), role(s), and only the rows listed in this pack's final tray state. Skipped choices and unselected alternatives must not appear. Sociology alone is not proof of institution affiliation; if the export reports a missing institution, stop and record the profile attachment issue instead of substituting another university.

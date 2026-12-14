@@ -1,0 +1,26 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_12_BATCH13.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 4,
+  "nested_graph_contexts": 4,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-aapor-responsible-ai-survey-research-2026",
+    "src:d078-aoir-internet-research-ethics-3-2020",
+    "src:d078-ashwin-llm-qual-analysis-bias-2025",
+    "src:d078-epjds-llm-qual-coding-2025",
+    "src:d078-frontiers-synthetic-respondents-review-2026",
+    "src:d078-pnas-llm-social-data-realism-2026",
+    "src:d078-ukds-computational-social-science"
+  ],
+  "protected_runtime_hash_before": "ce5f3ac0ccbcadb14e255bfbd6093a218e805300d3ab085b4636a4ee9daba9fb",
+  "protected_runtime_hash_after": "ce5f3ac0ccbcadb14e255bfbd6093a218e805300d3ab085b4636a4ee9daba9fb",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

@@ -132,3 +132,25 @@ e2e*.json
 # .json.gz; CI and the deploy workflows gunzip them before building.
 data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json
 data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json
+
+# Machine-local and scratch files; never include them in a project push.
+.claude/settings.local.json
+tmp/
+data/career-mapping/_audit/tmpg03vcdvh
+data/career-mapping/_audit/tmpk3ivsw6w
+
+# Large generated audit and seed files are stored in their gzip transport form.
+backend/seed_subject_options.sql
+backend/seed_subject_rule_records.sql
+data/career-mapping/_audit/course_and_jamb_mapping_audit_2026-09-11.json
+data/career-mapping/_audit/D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json
+data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json
+data/career-mapping/_audit/D078_REQUIREMENT_LANE_DISPOSITION_2026_10_20.json
+data/career-mapping/_audit/D078_REQUIREMENT_LANE_REPAIR_SUMMARY_2026_10_20.json
+data/career-mapping/_audit/D078_RESOURCE_COVERAGE_BASELINE_2026_11_16.json
+data/career-mapping/_audit/D078_RESOURCE_COVERAGE_CENSUS_2026_11_16.json
+data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_11_07.json
+data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_02.json
+data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_03.json
+data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_04.json
+data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json

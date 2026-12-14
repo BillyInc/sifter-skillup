@@ -1,0 +1,741 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_10_POLICY_GOVERNANCE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 19,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 19
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 politics, economics and social-research area resources",
+    "closed D078 methods and policy-area resources"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:100:maintain-relations-with-local-representatives-optional",
+      "target_name": "maintain relations with local representatives",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and presentation of evidence"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion, integrity and feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment methods and stakeholder participation"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: What is my role as Citizen in the Entire Budget Process?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:101:liaise-with-local-authorities-optional",
+      "target_name": "liaise with local authorities",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; stakeholder inclusion and feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment and participation methods"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: What is my role as Citizen in the Entire Budget Process?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:137:good-governance-optional",
+      "target_name": "good governance",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics"
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "locator": "Section 5.12, Community Scorecard and Service Oversight"
+        },
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "Lawmaking: committee consideration, public hearings and amendments"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview; six-module public-policy problem-solving course"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:138:government-policy-essential",
+      "target_name": "government policy",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview; six-module public-policy problem-solving course"
+        },
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "National Assembly Processes: Lawmaking"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "POL111 courseware, Elements of Political Science"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:139:government-policy-implementation-optional",
+      "target_name": "government policy implementation",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course modules on policy problem-solving and evaluation"
+        },
+        {
+          "resource_id": "d078-b14-evaluation-ondo-manual",
+          "locator": "Printed pp. 9–10; results chain, indicators and monitoring and evaluation"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-imonitor-portal",
+          "locator": "I-Monitor portal: project implementation monitoring"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
+          "locator": "Module 2, policy-problem analysis and social-program evaluation"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: How can I Monitor the Budget?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:145:inspect-government-expenditures-optional",
+      "target_name": "inspect government expenditures",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "GFSM 2014 chapters on expense, fiscal statistics and fiscal analysis"
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "locator": "Manual section 5.12, oversight and community scorecard stages"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: How can I Monitor the Budget?"
+        },
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "locator": "Video description: Nigeria's 2026 appropriation process and legislative review"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:157:liaise-with-local-authorities-essential",
+      "target_name": "liaise with local authorities",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion and stakeholder feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment and participation methods"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: What is my role as Citizen in the Entire Budget Process?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:158:liaise-with-local-authorities-optional",
+      "target_name": "liaise with local authorities",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion and feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment and stakeholder participation methods"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: What is my role as Citizen in the Entire Budget Process?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:161:maintain-relations-with-local-representatives-optional",
+      "target_name": "maintain relations with local representatives",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion and feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment and participation methods"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: What is my role as Citizen in the Entire Budget Process?"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:173:monitor-national-economy-essential",
+      "target_name": "monitor national economy",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: GDP, prices, exchange rates and monetary series"
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 modules on national income, inflation, unemployment and growth"
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "locator": "Video: Why Government Finance Statistics Manual?"
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Doing Economics project index and applied data activities"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:21:consider-economic-criteria-in-decision-making-essential",
+      "target_name": "consider economic criteria in decision making",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index; applied data-analysis projects"
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 modules on macroeconomic concepts and government"
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series"
+        },
+        {
+          "resource_id": "d078-area-econ-imf-fiscal-video",
+          "locator": "Video: Why Government Finance Statistics Manual?"
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Video: Why Economics Needs Data"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:22:develop-economic-policies-essential",
+      "target_name": "develop economic policies",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; designing and presenting policy research"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course modules on public-policy problems and evaluation"
+        },
+        {
+          "resource_id": "d078-area-econ-noun-principles-macro",
+          "locator": "ECO 122 modules on macroeconomics and government"
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Data and Statistics index: Nigerian macroeconomic series"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:28:maintain-relations-with-local-representatives-essential",
+      "target_name": "maintain relations with local representatives",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; evidence for policy proposals"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion and feedback"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community needs assessment and stakeholder participation"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: citizen participation in the budget process"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:29:maintain-relationships-with-government-agencies-essential",
+      "target_name": "maintain relationships with government agencies",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "Lawmaking: stakeholder consultation and committee consideration"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: participation in the budget process"
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Participation-process design steps; inclusion, integrity and feedback"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:36:policy-analysis-optional",
+      "target_name": "policy analysis",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer",
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; research design, data analysis and written evidence"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course modules on public-policy problem-solving"
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "POL111 courseware, Elements of Political Science"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
+          "locator": "Module 2, policy-problem analysis and programme evaluation"
+        },
+        {
+          "resource_id": "d078-area-pol-budget-office-faq-budget-monitoring",
+          "locator": "FAQ: budget preparation, participation and monitoring"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:56:advise-legislators-essential",
+      "target_name": "advise legislators",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "Lawmaking: drafting, scrutiny, readings and committee consideration"
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "locator": "Manual section 5.12, committee and community oversight procedures"
+        },
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; research and presentation of policy evidence"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:57:advise-on-legislative-acts-essential",
+      "target_name": "advise on legislative acts",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "Lawmaking: drafting and scrutiny; readings and committee consideration"
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "locator": "Legislative Oversight Manual contents and section 5.12"
+        },
+        {
+          "resource_id": "d078-role-policy-openlearn-policy-advocacy-course",
+          "locator": "Course learning outcomes; policy research and evidence presentation"
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "POL111 courseware, Elements of Political Science"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:68:assess-risk-factors-essential",
+      "target_name": "assess risk factors",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-policy-worldbank-risk-assessment-template",
+          "locator": "Annex II: Project Risk Assessment Template; risk matrix and mitigation fields"
+        },
+        {
+          "resource_id": "d078-method5-scenario-gov-toolkit",
+          "locator": "Futures Toolkit, Scenarios section"
+        },
+        {
+          "resource_id": "d078-method5-scenario-finland-video",
+          "locator": "Video: Alternative Futures—Participatory Scenario Thinking"
+        },
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6; community assessment methods"
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:88:good-governance-optional",
+      "target_name": "good governance",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics"
+        },
+        {
+          "resource_id": "d078-area-pol-nilds-legislative-oversight-manual",
+          "locator": "Section 5.12, Community Scorecard and Service Oversight"
+        },
+        {
+          "resource_id": "d078-role-policy-nass-legislative-process",
+          "locator": "Lawmaking: committee consideration, public hearings and amendments"
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview; public-policy problem-solving modules"
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "Video: Defining Public Policy"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-policy-openlearn-policy-advocacy-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Carrying out research for policy and advocacy work",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 860,
+      "url": "https://www.open.edu/openlearn/society-politics-law/carrying-out-research-policy-and-advocacy-work/content-section-0/",
+      "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/carrying-out-research-policy-and-advocacy-work/content-section-0/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-policy-openlearn-policy-advocacy-course",
+        "source_type": "official Open University free course",
+        "locator": "Course description and learning outcomes; course sections on research design, ethics, empirical research, data analysis and written evidence.",
+        "access_terms": "Free OpenLearn course; account is needed for course activities and a statement of participation. Third-party materials retain their own terms.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Official OpenLearn course page opened; course scope, learning outcomes, level, duration and free access checked."
+      }
+    },
+    {
+      "id": "d078-role-policy-nass-legislative-process",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Assembly legislative process: bills, scrutiny and committee stages",
+      "provider": "National Assembly of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 861,
+      "url": "https://www.nass.gov.ng/themes/newnass/legislative-process.html",
+      "sourceUrl": "https://www.nass.gov.ng/themes/newnass/legislative-process.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-policy-nass-legislative-process",
+        "source_type": "official Nigerian National Assembly process page",
+        "locator": "Lawmaking section: drafting and scrutiny; first, second and third readings; committee consideration and report.",
+        "access_terms": "Public official information page; it summarizes the process and is not legal advice or a substitute for current Acts and Standing Orders.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "National Assembly page opened; lawmaking stages, committee scrutiny and official institutional attribution checked."
+      }
+    },
+    {
+      "id": "d078-role-policy-worldbank-risk-assessment-template",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Project Risk Assessment Template: likelihood, impact and mitigation",
+      "provider": "World Bank Documents & Reports",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 862,
+      "url": "https://documents1.worldbank.org/curated/en/099031925090533356/pdf/P176570-67932102-7ebe-4acd-b452-06d18c27aa07.pdf#page=47",
+      "sourceUrl": "https://documents1.worldbank.org/curated/en/099031925090533356/pdf/P176570-67932102-7ebe-4acd-b452-06d18c27aa07.pdf#page=47",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-policy-worldbank-risk-assessment-template",
+        "source_type": "World Bank project document PDF",
+        "locator": "Annex II, Project Risk Assessment Template: definitions of probability and impact, risk matrix, project risk table and mitigation fields (PDF pp. 46–48).",
+        "access_terms": "Public PDF. The template is project- and sector-specific; link to the original and do not present it as a universal risk standard.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "World Bank PDF opened; Annex II title, likelihood/impact matrix and mitigation fields checked."
+      }
+    }
+  ]
+}

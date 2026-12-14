@@ -1,0 +1,605 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_10_HERITAGE_ARCHIVE_LITERATURE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 6,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 6
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed role archaeology resources in the 2026-12-10 archive/heritage batch",
+    "official Nigerian university courseware, archival collections and institutional pages"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:112:family-law-optional",
+      "target_name": "family law",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-family-noun-law343-family-law-courseware",
+          "locator": "Use the course contents to identify Nigerian family-law concepts and jurisdiction-specific terms; the 2010 courseware is not current legal advice."
+        },
+        {
+          "resource_id": "d078-role-family-npc-civil-registration",
+          "locator": "Read the official description of Nigeria's civil-registration system; this covers birth and death registration, not all family events."
+        },
+        {
+          "resource_id": "d078-role-family-customary-court-records-ifla",
+          "locator": "Study the OAU Yoruba customary-court archival case to see how dated records document family relations; access to underlying files is not implied."
+        },
+        {
+          "resource_id": "d078-role-family-customary-marriage-video",
+          "locator": "Use the Nigerian practitioner explanation to recognize customary-marriage terminology only; verify the historical law and locality independently."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:122:family-law-optional",
+      "target_name": "family law",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-family-noun-law343-family-law-courseware",
+          "locator": "Use the course contents to identify Nigerian family-law concepts and jurisdiction-specific terms; the 2010 courseware is not current legal advice."
+        },
+        {
+          "resource_id": "d078-role-family-npc-civil-registration",
+          "locator": "Read the official description of Nigeria's civil-registration system; this covers birth and death registration, not all family events."
+        },
+        {
+          "resource_id": "d078-role-family-customary-court-records-ifla",
+          "locator": "Study the OAU Yoruba customary-court archival case to see how dated records document family relations; access to underlying files is not implied."
+        },
+        {
+          "resource_id": "d078-role-family-customary-marriage-video",
+          "locator": "Use the Nigerian practitioner explanation to recognize customary-marriage terminology only; verify the historical law and locality independently."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:115:suggest-revision-of-manuscripts-optional",
+      "target_name": "suggest revision of manuscripts",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-manuscript-elsevier-review-course",
+          "locator": "Work through the structured module on writing constructive, section-by-section review feedback; free registration is required."
+        },
+        {
+          "resource_id": "d078-role-manuscript-elsevier-review-video",
+          "locator": "Use the video for review-article-specific criteria and compare those criteria with the assigned manuscript type."
+        },
+        {
+          "resource_id": "d078-role-manuscript-cope-reviewer-guidelines",
+          "locator": "Check confidentiality, conflicts, competence and constructive-comment ethics before making editorial suggestions."
+        },
+        {
+          "resource_id": "d078-role-manuscript-nigerian-communication-review-policy",
+          "locator": "Compare a Nigerian communication journal's editorial and peer-review rules; these apply to that journal, not universally."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:119:excavation-techniques-essential",
+      "target_name": "excavation techniques",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-archaeology-digging-oer-textbook",
+          "locator": "Read the OER chapters on site formation, survey and excavation, including the learner activities."
+        },
+        {
+          "resource_id": "d078-role-archaeology-openlearn-world-archaeology",
+          "locator": "Use this free course for introductory excavation context and interpretation of archaeological evidence."
+        },
+        {
+          "resource_id": "d078-role-archaeology-ife-sungbo-project-video",
+          "locator": "Observe a Nigerian project's excavation rationale; the video is an example, not a field-safety or authorization manual."
+        },
+        {
+          "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+          "locator": "Compare the report's Nigerian undergraduate fieldwork methods, recording and limitations."
+        },
+        {
+          "resource_id": "d078-role-archaeology-odate-interactive-textbook",
+          "locator": "Use the advanced digital textbook for data workflows after supervised archaeological field-method training."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:141:history-of-literature-optional",
+      "target_name": "history of literature",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-literature-noun-eng113-courseware",
+          "locator": "Follow the introductory Nigerian literature units from oral tradition through written literature and colonial-era context."
+        },
+        {
+          "resource_id": "d078-role-literature-noun-eng113-video-library",
+          "locator": "Watch the short NOUN lesson videos on oral forms, performance, history, colonialism and literary development."
+        },
+        {
+          "resource_id": "d078-role-literature-noun-eng114-course-overview",
+          "locator": "Use the follow-on course page to locate the intermediate Nigerian-literature units and related courseware."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:67:art-history-optional",
+      "target_name": "art history",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-art-history-noun-courseware",
+          "locator": "Read the Nigerian art-history unit as an introductory outline, then verify claims with specialist scholarship."
+        },
+        {
+          "resource_id": "d078-role-art-history-smarthistory-textbook",
+          "locator": "Use the open textbook's global methods and comparative chapters to structure visual and contextual analysis."
+        },
+        {
+          "resource_id": "d078-role-art-history-met-nok-terracottas",
+          "locator": "Study this museum-curated Nigerian Nok case and note where the evidence remains uncertain."
+        },
+        {
+          "resource_id": "d078-role-art-history-penn-benin-lecture",
+          "locator": "Compare a scholarly Benin court-art lecture with Nigerian art-history courseware and local-context sources."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-family-noun-law343-family-law-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PPL343 Family Law I: Nigerian family-law courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 820,
+      "url": "https://nou.edu.ng/coursewarecontent/LAW%20343%20Family%20law%20I.pdf#page=17",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/LAW%20343%20Family%20law%20I.pdf#page=17",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-family-noun-law343-family-law-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Courseware contents include sources and nature of family law, Nigerian court systems, statutory and customary marriage, and legal effects. The courseware was first printed in 2010; use it to understand terminology in historical records, not as current legal advice.",
+        "access_terms": "Public PDF access through NOUN. The university prohibits commercial/financial use of its e-courseware; link to the original and do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN-hosted PDF opened; title, institutional attribution, publication date and relevant contents checked."
+      }
+    },
+    {
+      "id": "d078-role-family-npc-civil-registration",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Civil registration in Nigeria: National Population Commission overview",
+      "provider": "National Population Commission of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 821,
+      "url": "https://www.nationalpopulation.gov.ng/civil-registration",
+      "sourceUrl": "https://www.nationalpopulation.gov.ng/civil-registration",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-family-npc-civil-registration",
+        "source_type": "official Nigerian civil-registration agency information page",
+        "locator": "Official overview of Nigeria's civil-registration system and birth/death registration. Use it to understand where civil-event records originate; it does not establish that every family event or customary marriage was registered or that records are publicly accessible.",
+        "access_terms": "Public government information page. Record access, proof requirements and fees depend on the applicable authority and record; this is not legal advice.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "National Population Commission page checked for responsible agency and stated registration scope."
+      }
+    },
+    {
+      "id": "d078-role-family-customary-court-records-ifla",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Digitising endangered customary court records at OAU: Nigerian archival case study",
+      "provider": "International Federation of Library Associations and Institutions / Hezekiah Oluwasanmi Library, Obafemi Awolowo University",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 822,
+      "url": "https://library.ifla.org/2116/1/160-adeagbo-en.pdf#page=2",
+      "sourceUrl": "https://library.ifla.org/2116/1/160-adeagbo-en.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-family-customary-court-records-ifla",
+        "source_type": "Nigerian university-library archival digitisation report",
+        "locator": "Pages 2–3 describe the Yoruba customary-court collection at OAU, its colonial-era dates and records concerning family relations, marriage, inheritance and social life. The collection is historically and regionally bounded; sensitive records may have restricted access.",
+        "access_terms": "Public conference paper PDF. Its descriptions do not grant access to underlying sensitive court files; copyright and reuse rights remain with the publisher/authors.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "PDF opened; repository, collection, date range, subject coverage and sensitivity caveat checked."
+      }
+    },
+    {
+      "id": "d078-role-family-customary-marriage-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Customary Marriage in Nigeria: practitioner explainer",
+      "provider": "Mary Odedele, Esq.",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 823,
+      "url": "https://www.youtube.com/watch?v=-U6idZObZ30",
+      "sourceUrl": "https://www.youtube.com/watch?v=-U6idZObZ30",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-family-customary-marriage-video",
+        "source_type": "Nigerian practitioner educational video",
+        "locator": "A Nigerian legal practitioner discusses dissolution of customary marriage. Use only to recognize terminology and questions for source-checking; procedures vary by applicable custom and jurisdiction, and the video is not legal advice or a substitute for current primary law.",
+        "access_terms": "Public YouTube video; playback, captions and regional access were not independently verified. Do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Direct video title, publisher attribution and description checked; playback and captions not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-manuscript-elsevier-review-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to Review a Manuscript: structured reviewer training",
+      "provider": "Elsevier Researcher Academy",
+      "region": "global",
+      "accessType": "dynamic",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 824,
+      "url": "https://origin.researcheracademy.elsevier.com/navigating-peer-review/becoming-peer-reviewer/review-manuscript",
+      "sourceUrl": "https://origin.researcheracademy.elsevier.com/navigating-peer-review/becoming-peer-reviewer/review-manuscript",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-manuscript-elsevier-review-course",
+        "source_type": "publisher peer-review training module",
+        "locator": "Interactive 40-minute module on evaluating manuscript sections and writing a clear, constructive review report. Registering for a free account is required; apply the process only when formally invited and competent in the manuscript's subject and methods.",
+        "access_terms": "Free access is listed, but account registration is required. Publisher-specific instruction, not a substitute for the journal's reviewer policy or field-specific standards.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Researcher Academy page checked for module scope, duration, register requirement and learning outcomes."
+      }
+    },
+    {
+      "id": "d078-role-manuscript-elsevier-review-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Reviewing a Review Article: focused reviewer training video",
+      "provider": "Elsevier Researcher Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 825,
+      "url": "https://www.youtube.com/watch?v=MFEBmw9CN1k",
+      "sourceUrl": "https://www.youtube.com/watch?v=MFEBmw9CN1k",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-manuscript-elsevier-review-video",
+        "source_type": "publisher peer-review training video",
+        "locator": "Video explains what to assess when reviewing a review article, including synthesis and editorial usefulness. The content is specifically about review articles, not a general evaluation rubric for every manuscript type.",
+        "access_terms": "Public YouTube video; playback, captions and regional access were not independently verified. The linked course may require a free account; do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Direct video title, publisher attribution and course description checked; playback and captions not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-manuscript-cope-reviewer-guidelines",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "COPE Ethical Guidelines for Peer Reviewers",
+      "provider": "Committee on Publication Ethics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 826,
+      "url": "https://publicationethics.org/resources/guidelines/cope-ethical-guidelines-peer-reviewers",
+      "sourceUrl": "https://publicationethics.org/resources/guidelines/cope-ethical-guidelines-peer-reviewers",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-manuscript-cope-reviewer-guidelines",
+        "source_type": "publication-ethics reviewer guideline",
+        "locator": "Use the guidance on confidentiality, conflicts of interest, competence, respectful comments and not appropriating unpublished material. Check the current journal instructions as well; COPE provides ethical guidance rather than a field-specific content rubric.",
+        "access_terms": "Public guideline page. Follow the source's terms and the applicable journal's policy; do not disclose confidential submissions.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "COPE page and its stated reviewer-ethics scope checked."
+      }
+    },
+    {
+      "id": "d078-role-manuscript-nigerian-communication-review-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian Journal of Communication Review: editorial and peer-review policies",
+      "provider": "Nigerian Journal of Communication Review",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 827,
+      "url": "https://www.ncommreview.com/policies",
+      "sourceUrl": "https://www.ncommreview.com/policies",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-manuscript-nigerian-communication-review-policy",
+        "source_type": "Nigerian scholarly journal editorial policy",
+        "locator": "Nigeria-based communication journal policies cover peer review, editorial decisions, corrections, retractions, privacy and responsible authorship. Treat these as an example of one journal's policy, not a universal Nigerian or communication-field standard.",
+        "access_terms": "Public journal policy page; publication policies can change, so check the journal's current version when reviewing for it.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Journal policy page checked for Nigerian publication context and stated editorial/ethics coverage."
+      }
+    },
+    {
+      "id": "d078-role-literature-noun-eng113-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ENG113 Introduction to Nigerian Literature I: courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 828,
+      "url": "https://nou.edu.ng/coursewarecontent/Eng%20113%20-%20Introduction%20to%20Nigerian%20Literature%20I.pdf?amp=1#page=9",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/Eng%20113%20-%20Introduction%20to%20Nigerian%20Literature%20I.pdf?amp=1#page=9",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-literature-noun-eng113-courseware",
+        "source_type": "official Nigerian university literature courseware",
+        "locator": "NOUN courseware traces Nigerian literature from oral forms to written literature, including oral narrative, performance, history and colonial-era writing. Use the unit sequence as a structured introduction; it is a course resource, not a complete literary canon.",
+        "access_terms": "Public PDF access. NOUN prohibits commercial/financial use of its e-courseware; link to the original and do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN PDF opened; course title, Nigerian scope and unit sequence checked."
+      }
+    },
+    {
+      "id": "d078-role-literature-noun-eng113-video-library",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ENG113 Introduction to Nigerian Literature I: lesson videos",
+      "provider": "National Open University of Nigeria Instructional Videos Library",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 829,
+      "url": "https://videos.nou.edu.ng/product/61",
+      "sourceUrl": "https://videos.nou.edu.ng/product/61",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-literature-noun-eng113-video-library",
+        "source_type": "official Nigerian university instructional video course",
+        "locator": "Course page lists short lessons on oral narrative, oral poetry, performance, Nigerian history and literature, colonialism and the development of Nigerian literature. Streaming availability and captions may vary; use with the courseware rather than as a standalone history.",
+        "access_terms": "Public course page with embedded lessons; playback, captions and any account requirements may vary. Do not rehost video files.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN video-library page checked for course identity, lesson titles and Nigerian-context learning outcomes."
+      }
+    },
+    {
+      "id": "d078-role-literature-noun-eng114-course-overview",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ENG114 Introduction to Nigerian Literature II: course overview",
+      "provider": "National Open University of Nigeria Digital Asset Management System",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 830,
+      "url": "https://digital.nou.edu.ng/courses/eng114-introduction-nigerian-literature-0",
+      "sourceUrl": "https://digital.nou.edu.ng/courses/eng114-introduction-nigerian-literature-0",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-literature-noun-eng114-course-overview",
+        "source_type": "official Nigerian university course catalogue page",
+        "locator": "Course overview for the follow-on study of Nigerian literature, useful for locating its units and relating literary periods to historical contexts. Course-page media may require browser scripting; use the linked NOUN courseware for sustained study.",
+        "access_terms": "Public catalogue page; page and media availability can change. NOUN's e-courseware terms apply to linked course materials.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN Digital course page and its course identity checked; embedded-media access not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-art-history-noun-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Art History and the Development of Nigerian Art: NOUN courseware unit",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 831,
+      "url": "https://nou.edu.ng/coursewarecontent/ECE%20311_0.pdf#page=212",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ECE%20311_0.pdf#page=212",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-art-history-noun-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Unit 15 introduces art-history methods and discusses traditional, transitional and modern Nigerian art and selected artists. This is courseware embedded in an education course; use its Nigerian overview critically and supplement it with specialist art-history scholarship.",
+        "access_terms": "Public PDF. NOUN restricts e-courseware to educational use and prohibits commercial/financial use; link to the source rather than redistributing it.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN PDF pages 212 onward checked for art-history definition, Nigerian-period outline and course context."
+      }
+    },
+    {
+      "id": "d078-role-art-history-smarthistory-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Reframing Art History: open multimedia textbook",
+      "provider": "Smarthistory",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 832,
+      "url": "https://smarthistory.org/reframing-art-history/",
+      "sourceUrl": "https://smarthistory.org/reframing-art-history/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-art-history-smarthistory-textbook",
+        "source_type": "open multimedia art-history textbook",
+        "locator": "Open multimedia chapters introduce global art-historical interpretation and methods. Use it for comparative framing and visual analysis; its global coverage does not replace Nigerian or community-based interpretation.",
+        "access_terms": "Public open textbook; individual media and images have their own rights notices. Link to the source and verify component licenses before reuse.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Smarthistory textbook page checked for open multimedia format and global art-history scope."
+      }
+    },
+    {
+      "id": "d078-role-art-history-met-nok-terracottas",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nok Terracottas: Nigerian material-culture case study",
+      "provider": "The Metropolitan Museum of Art, Heilbrunn Timeline of Art History",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 833,
+      "url": "https://www.metmuseum.org/essays/nok-terracottas-500-b-c-200-a-d",
+      "sourceUrl": "https://www.metmuseum.org/essays/nok-terracottas-500-b-c-200-a-d",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-art-history-met-nok-terracottas",
+        "source_type": "museum-curated Nigerian art-history essay",
+        "locator": "Curatorial essay on Nok terracotta objects from present-day Nigeria, with historical and material context. The essay notes that much about Nok society remains unknown; do not turn museum interpretation into settled claims about identity or meaning.",
+        "access_terms": "Public museum essay. Image rights and reproduction permissions vary; link to the museum and do not assume images are open licensed.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Met essay checked for site, object scope, cautious interpretation and publication details."
+      }
+    },
+    {
+      "id": "d078-role-art-history-penn-benin-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria's Benin Kingdom: art-history lecture",
+      "provider": "Penn Museum",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 834,
+      "url": "https://www.youtube.com/watch?v=t4MaBsqbLMw",
+      "sourceUrl": "https://www.youtube.com/watch?v=t4MaBsqbLMw",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-art-history-penn-benin-lecture",
+        "source_type": "university-museum art-history lecture video",
+        "locator": "Lecture by art historian Kathy Curnow examines Benin court art and political history. It is a scholarly case lecture, not a survey of all Nigerian art; playback, captions and regional availability depend on YouTube.",
+        "access_terms": "Public YouTube lecture; playback and captions were not independently verified. Do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Penn Museum video title, presenter description and Nigerian Benin focus checked; playback and captions not independently verified."
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ route-specific explanations.
 from __future__ import annotations
 
 import json
+import gzip
 import re
 from collections import Counter, defaultdict
 from itertools import combinations as choose_combinations
@@ -588,7 +589,13 @@ SOURCE_REGISTRY = {
 
 
 def load_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    compressed_path = path.with_suffix(path.suffix + ".gz")
+    if compressed_path.exists():
+        with gzip.open(compressed_path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    raise FileNotFoundError(f"Neither the source JSON nor its compressed transport exists: {path} / {compressed_path}")
 
 
 def short_node(node: dict) -> dict:
@@ -774,6 +781,7 @@ def main() -> None:
     items_by_task: dict[str, list[str]] = defaultdict(list)
     domain_items_by_task: dict[str, list[str]] = defaultdict(list)
     tools_by_item: dict[str, list[str]] = defaultdict(list)
+    tool_support_edges_by_pair: dict[tuple[str, str], dict] = {}
     for edge in base_edges:
         if (edge.get("relationship") in {
                     "candidate_domain_item_task_route",
@@ -789,8 +797,14 @@ def main() -> None:
     for edge in base_edges:
         if (edge.get("source", "").startswith("area_enrichment_item:")
                 and edge.get("target", "").startswith("area_tool_option:")
-                and edge.get("target") in base_nodes):
+                and edge.get("target") in base_nodes
+                and edge.get("relationship") == "supports"
+                and edge.get("status") == "approved_non_sequence_support"
+                and edge.get("sequence_policy") == "none"
+                and edge.get("blocking_policy") == "never"
+                and edge.get("source_refs")):
             tools_by_item[edge["source"]].append(edge["target"])
+            tool_support_edges_by_pair[(edge["source"], edge["target"])] = edge
     role_items_by_role: dict[str, list[str]] = defaultdict(list)
     for edge in base_edges:
         if edge.get("relationship") == "role_item_candidate_for_role" and edge.get("source") in base_nodes and edge.get("target") in role_nodes:
@@ -864,6 +878,40 @@ def main() -> None:
         if any(e["id"] == edge_id for e in edges):
             return
         edges.append({"id": edge_id, "source": source, "target": target, "relationship": relationship, **kwargs})
+
+    def add_area_tool_support_edge(item_id: str, tool_id: str) -> None:
+        source_edge = tool_support_edges_by_pair.get((item_id, tool_id))
+        if not source_edge:
+            raise ValueError(f"Area tool route has no approved source support edge: {item_id} -> {tool_id}")
+        source_urls = [str(value) for value in source_edge.get("source_refs", []) if str(value).startswith("https://")]
+        if not source_urls:
+            raise ValueError(f"Area tool support edge has no usable source URLs: {source_edge.get('id')}")
+        support_references = [
+            {"url": url, "source_role": "area_item_tool_support_evidence"}
+            for url in source_urls
+        ]
+        target = node_map.get(tool_id, {})
+        add_edge(
+            item_id,
+            tool_id,
+            "area_item_has_contextual_tool_option",
+            status="resolved_ready_for_use",
+            student_visible=True,
+            selectable=target.get("student_selectable") is not False,
+            evidence_basis="reviewed_area_item_tool_support",
+            source_references=support_references,
+            source_refs=source_urls,
+            source_support_edge_id=source_edge.get("id"),
+            source_review_status=source_edge.get("status"),
+            requirement_lane=target.get("requirement_lane") or "useful_or_conditional",
+            recommendation_only=True,
+            sequence_approved=False,
+            sequence_policy="none",
+            blocking_policy="never",
+            skippable=True,
+            explanation=(source_edge.get("rationale") or
+                         "This optional tool supports the linked area learning item when the learner's task calls for it."),
+        )
 
     # Keep the curriculum's actual hierarchy and the programme-to-domain
     # evidence links intact. In particular, outcomes remain grouped under the
@@ -1128,8 +1176,8 @@ def main() -> None:
     networkx_id = "domain-item:d078-networkx-tool"
     gephi_id = "domain-item:d078-social-network-tool"
     if all(node_id in node_map for node_id in (network_id, sna_id, graph_knowledge_id, networkx_id, gephi_id)):
-        add_edge(sna_id, network_id, "specialist_extension_of",
-                 explanation="Social network analysis applies network-analysis ideas to relationships among social actors.",
+        add_edge(network_id, sna_id, "specialist_extension_of",
+                 explanation="Social network analysis is an optional specialist branch of network analysis for questions about relationships among social actors.",
                  blocks_progression=False)
         for method_id in (network_id, sna_id):
             add_edge(graph_knowledge_id, method_id, "conditional_conceptual_preparation_for",
@@ -1144,6 +1192,25 @@ def main() -> None:
         add_edge(gephi_id, sna_id, "works_with",
                  explanation="Gephi can support visual exploration after actors, ties, network boundary and data quality are defined.",
                  blocks_progression=False)
+    def is_area_owned_route_item(item_id: str) -> bool:
+        node = node_map.get(item_id, {})
+        return (
+            node.get("display_stage") == "area"
+            or node.get("kind") in {
+                "area_foundation", "area_enrichment_item", "area_learning_item",
+                "area_tool_option", "area_tool_application_reference",
+            }
+            or item_id.startswith(("area-item:", "area_foundation:", "area_enrichment_item:", "area_learning_item:"))
+        )
+
+    def is_tool_route_item(item_id: str) -> bool:
+        node = node_map.get(item_id, {})
+        return (
+            "tool" in item_id
+            or node.get("item_type") in {"tool", "programming_language", "python_library", "computational_environment"}
+            or node.get("kind") in {"area_tool_option", "area_tool_application_reference"}
+        )
+
     for (method_id, area_id), route in sorted(method_routes.items()):
         area_node_id = area_nodes[area_id]["id"]
         route_node_id = f"method-area-route:{method_id.split(':', 1)[-1]}:{area_id.split(':', 1)[-1]}"
@@ -1151,11 +1218,29 @@ def main() -> None:
         area_items = sorted({item for task_id in tasks for item in items_by_task.get(task_id, [])})
         task_domain_items = sorted({item for task_id in tasks for item in domain_items_by_task.get(task_id, [])})
         area_tools = sorted({tool for item_id in area_items for tool in tools_by_item.get(item_id, [])})
-        domain_downstream = sorted(
+        downstream_candidates = sorted(
             method_downstream_by_method.get(method_id, set())
             | {target_id for target_id, _, _ in METHOD_DOWNSTREAM_LINKS.get(method_id, []) if target_id in node_map}
         )
-        domain_tools = sorted({item_id for item_id in domain_downstream if "tool" in item_id or node_map[item_id].get("item_type") == "tool"})
+        domain_downstream: list[str] = []
+        for item_id in downstream_candidates:
+            node = node_map[item_id]
+            if is_area_owned_route_item(item_id):
+                # Area-owned content must not leak into the pre-area method
+                # lane or into a different area's route. Keep a matching
+                # owner-specific item/tool on the selected area's branch.
+                owner_area_id = node.get("area_id")
+                if owner_area_id and owner_area_id != area_id:
+                    continue
+                if is_tool_route_item(item_id):
+                    area_tools.append(item_id)
+                else:
+                    area_items.append(item_id)
+                continue
+            domain_downstream.append(item_id)
+        area_items = sorted(set(area_items))
+        area_tools = sorted(set(area_tools))
+        domain_tools = sorted(item_id for item_id in domain_downstream if is_tool_route_item(item_id))
         roles = roles_by_area.get(area_id, [])
         role_route_ids = []
         nodes.append({
@@ -1190,8 +1275,7 @@ def main() -> None:
             for item_id in items_by_task.get(task_id, []):
                 add_edge(task_id, item_id, "task_has_area_learning_item", requirement_lane=node_map.get(item_id, {}).get("requirement_lane"))
                 for tool_id in tools_by_item.get(item_id, []):
-                    add_edge(item_id, tool_id, "area_item_has_contextual_tool_option", requirement_lane="optional_or_conditional",
-                             explanation="The tool supports this specific area item only when its use case fits; it is not a method prerequisite or proof of competence.")
+                    add_area_tool_support_edge(item_id, tool_id)
             for item_id in domain_items_by_task.get(task_id, []):
                 add_edge(item_id, task_id, "domain_item_supports_area_task",
                          evidence_basis="existing_reviewed_graph_relationship",
@@ -1265,6 +1349,14 @@ def main() -> None:
         if not additions:
             continue
         for item_id in additions:
+            if is_area_owned_route_item(item_id):
+                owner_area_id = node_map[item_id].get("area_id")
+                if owner_area_id and owner_area_id != route["area_id"]:
+                    continue
+                field = "tool_ids" if is_tool_route_item(item_id) else "area_item_ids"
+                if item_id not in route[field]:
+                    route[field].append(item_id)
+                continue
             if item_id not in route["domain_downstream_item_ids"]:
                 route["domain_downstream_item_ids"].append(item_id)
             if item_id not in route["available_item_ids"]:
@@ -1289,7 +1381,11 @@ def main() -> None:
     if economics_route and economics_timeseries in node_map:
         for key in ("area_item_ids", "available_item_ids"):
             economics_route[key] = sorted(set(economics_route[key]) | {economics_timeseries})
-        if eviews_tool in node_map:
+        if eviews_tool in node_map and (
+            not is_area_owned_route_item(eviews_tool)
+            or not node_map[eviews_tool].get("area_id")
+            or node_map[eviews_tool].get("area_id") == economics_route["area_id"]
+        ):
             economics_route["tool_ids"] = sorted(set(economics_route["tool_ids"]) | {eviews_tool})
         route_node = node_map[economics_route["route_node_id"]]
         for key in ("area_item_ids", "available_item_ids", "tool_ids"):
@@ -1450,9 +1546,7 @@ def main() -> None:
                         add_edge(task_id, item_id, "task_has_area_learning_item",
                                  requirement_lane=node_map.get(item_id, {}).get("requirement_lane"))
                         for tool_id in tools_by_item.get(item_id, []):
-                            add_edge(item_id, tool_id, "area_item_has_contextual_tool_option",
-                                     requirement_lane="optional_or_conditional",
-                                     explanation="This tool is an option for the linked area item when its use case fits; it is not a prerequisite.")
+                            add_area_tool_support_edge(item_id, tool_id)
                 for item_id in sorted(set(contribution["task_linked_domain_item_ids"] + contribution["domain_downstream_item_ids"])):
                     add_edge(contribution_id, item_id, "method_contribution_reveals_domain_item",
                              method_id=contribution["method_id"],
@@ -2091,7 +2185,7 @@ def main() -> None:
                     (edge["source"], edge["target"], edge["relationship"]) for edge in edges
                 }
                 for source, target, relationship in (
-                    ("domain-method:social-network-analysis", "domain-method:network-analysis", "specialist_extension_of"),
+                    ("domain-method:network-analysis", "domain-method:social-network-analysis", "specialist_extension_of"),
                     ("domain-knowledge:graph-theory-concepts-for-networks", "domain-method:network-analysis", "conditional_conceptual_preparation_for"),
                     ("domain-knowledge:graph-theory-concepts-for-networks", "domain-method:social-network-analysis", "conditional_conceptual_preparation_for"),
                     ("domain-item:d078-networkx-tool", "domain-method:network-analysis", "tool_for"),

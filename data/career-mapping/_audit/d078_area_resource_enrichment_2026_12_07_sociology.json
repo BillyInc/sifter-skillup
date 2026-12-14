@@ -1,0 +1,1223 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_sociology_area_resources_2026_12_07",
+  "content_scope": "resource_links_only",
+  "area_id": "D078:sociology-social-anthropology",
+  "target_count": 34,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed_for_this_bounded_batch",
+  "merge_existing_resources": true,
+  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+  "targets": [
+    {
+      "target_id": "area-foundation:d078-sociology-social-anthropology-social-concepts",
+      "target_name": "Understand social structures, culture and social change",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css111-intro-sociology",
+          "locator": "Module 1, Unit 1, Definition of Sociology, printed pp.1-7; course guide pp.1-7 for aims and study structure. Target: Understand social structures, culture and social change."
+        },
+        {
+          "resource_id": "d078-society-noun-video",
+          "locator": "Full introductory lecture; duration and caption availability not verified Target: Understand social structures, culture and social change."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Chapter 1, section 1.1, What Is Sociology? Target: Understand social structures, culture and social change."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Video 1, The social world; embedded player and transcript on the page. Target: Understand social structures, culture and social change."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Understand social structures, culture and social change."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "target_name": "Study digitally mediated social patterns with computational methods",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Study digitally mediated social patterns with computational methods."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Study digitally mediated social patterns with computational methods."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Study digitally mediated social patterns with computational methods."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Study digitally mediated social patterns with computational methods."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Study digitally mediated social patterns with computational methods."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-design-bounded-inquiry",
+      "target_name": "Turn a social question into a researchable inquiry",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Turn a social question into a researchable inquiry."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Chapter 2, section 2.2, Research Methods. Target: Turn a social question into a researchable inquiry."
+        },
+        {
+          "resource_id": "d078-method5-rq-upv-video",
+          "locator": "Video description and lecture on defining the research question, objective, motivation and method choice. Target: Turn a social question into a researchable inquiry."
+        },
+        {
+          "resource_id": "d078-b11-question-noun-des311",
+          "locator": "Module 1 research-process diagram: careful observation and social problem/gap identification, research questions and tentative answers; printed page 16 (PDF viewer page 22). Target: Turn a social question into a researchable inquiry."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-fieldwork-and-community-evidence",
+      "target_name": "Gather situated evidence through fieldwork",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Gather situated evidence through fieldwork."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations. Target: Gather situated evidence through fieldwork."
+        },
+        {
+          "resource_id": "d078-b21-observation-ethnography-uva-intro",
+          "locator": "Module 2, lesson 2.1; ethnography and observation, origins and characteristics. Target: Gather situated evidence through fieldwork."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Gather situated evidence through fieldwork."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Gather situated evidence through fieldwork."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-qualitative-and-mixed-analysis",
+      "target_name": "Interpret qualitative and mixed-method evidence",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b11-qualitative-noun-des311",
+          "locator": "Module 1, section 3.3, Qualitative research: Designs and methods; printed page 16 (PDF viewer page 22). Target: Interpret qualitative and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Interpret qualitative and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Interpret qualitative and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-b21-mixed-methods-uva-design",
+          "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle. Target: Interpret qualitative and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Sections 'The Nature and Design of Mixed Methods Research' and 'Overall Recommendations'; see discussion of sequence, priority, integration and design rationale. Target: Interpret qualitative and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Interpret qualitative and mixed-method evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-secondary-and-documentary-research",
+      "target_name": "Analyze existing qualitative, documentary, and archival evidence",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b21-document-analysis-bowen-pdf",
+          "locator": "Full article, pp. 27–40; definitions, document selection, procedure, strengths, limits and worked study example. Target: Analyze existing qualitative, documentary, and archival evidence."
+        },
+        {
+          "resource_id": "d078-b21-content-analysis-corrigall-video",
+          "locator": "Recorded lecture; content-analysis aims, procedures, analytical scenarios and applied study examples. Target: Analyze existing qualitative, documentary, and archival evidence."
+        },
+        {
+          "resource_id": "d078-b21-nigeria-archives",
+          "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics. Target: Analyze existing qualitative, documentary, and archival evidence."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-guide",
+          "locator": "Agenda and sections What is secondary data, Methodology of reusing data, Finding your data and making sense of it, Documentation, and quantitative/qualitative examples. Target: Analyze existing qualitative, documentary, and archival evidence."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-video",
+          "locator": "Workshop description: pros and cons of reuse, data origins, quantitative and qualitative secondary analysis, context, sampling, ethics and a practical data-finding demonstration. Target: Analyze existing qualitative, documentary, and archival evidence."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Analyze existing qualitative, documentary, and archival evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "target_name": "Design and analyze social survey evidence",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: Design and analyze social survey evidence."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Design and analyze social survey evidence."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: Design and analyze social survey evidence."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Design and analyze social survey evidence."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Design and analyze social survey evidence."
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Basic XLSForm structure; survey, choices and settings sheets; question types; optional logic/constraint columns; upload, preview and validation. Target: Design and analyze social survey evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-sociology-social-anthropology-core-task-family",
+      "target_name": "Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css111-intro-sociology",
+          "locator": "Module 1, Unit 1, Definition of Sociology, printed pp.1-7; course guide pp.1-7 for aims and study structure. Target: Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.."
+        },
+        {
+          "resource_id": "d078-society-noun-video",
+          "locator": "Full introductory lecture; duration and caption availability not verified Target: Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Chapter 1, section 1.1, What Is Sociology? Target: Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Video 1, The social world; embedded player and transcript on the page. Target: Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Study social relationships, institutions, culture, inequality, communities and social change through theoretical and empirical inquiry.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+      "target_name": "Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.."
+        },
+        {
+          "resource_id": "d078-b21-observation-field-notes",
+          "locator": "Module 2, lesson 2.7; what to record, why to record it, structured and unstructured observation notes. Target: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-sociology-social-anthropology-qualitative-interview",
+      "target_name": "Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Course overview and sections 1.1 on when interviews are useful and 2.4 on recording, consent and practicalities. Target: Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.."
+        },
+        {
+          "resource_id": "d078-b10-interviews-yale-basics-video",
+          "locator": "Module 3 on qualitative interviews within Yale's six-module qualitative research methods series Target: Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.."
+        },
+        {
+          "resource_id": "d078-b10-interviews-noun-ethics",
+          "locator": "Page 6: humanities research involving interviews, focus groups, surveys, or observation should follow the institutional ethics review process Target: Plan and conduct a qualitative interview to understand how people describe an experience, relationship or institution; record consent and context, then preserve a traceable account for analysis.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-01",
+      "target_name": "Conduct bounded qualitative field inquiry",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Conduct bounded qualitative field inquiry."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations. Target: Conduct bounded qualitative field inquiry."
+        },
+        {
+          "resource_id": "d078-b21-observation-ethnography-uva-intro",
+          "locator": "Module 2, lesson 2.1; ethnography and observation, origins and characteristics. Target: Conduct bounded qualitative field inquiry."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Conduct bounded qualitative field inquiry."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Conduct bounded qualitative field inquiry."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-02",
+      "target_name": "Interpret and compare qualitative material",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b11-qualitative-noun-des311",
+          "locator": "Module 1, section 3.3, Qualitative research: Designs and methods; printed page 16 (PDF viewer page 22). Target: Interpret and compare qualitative material."
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Interpret and compare qualitative material."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Interpret and compare qualitative material."
+        },
+        {
+          "resource_id": "d078-b21-mixed-methods-uva-design",
+          "locator": "Module 6, lesson 6.3; mixed-method typologies by function, sequence, priority and place in the research cycle. Target: Interpret and compare qualitative material."
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Sections 'The Nature and Design of Mixed Methods Research' and 'Overall Recommendations'; see discussion of sequence, priority, integration and design rationale. Target: Interpret and compare qualitative material."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Interpret and compare qualitative material."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-03",
+      "target_name": "Analyse digital text and trace data for a social question",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Analyse digital text and trace data for a social question."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Analyse digital text and trace data for a social question."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Analyse digital text and trace data for a social question."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Analyse digital text and trace data for a social question."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Analyse digital text and trace data for a social question."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-04",
+      "target_name": "Use AI to assist human-led annotation or qualitative coding",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-acm-human-ai-thematic-analysis-video",
+          "locator": "Conference presentation by the authors of the CHI 2024 user study; findings and design recommendations on researcher collaboration with ChatGPT in thematic analysis. Target: Use AI to assist human-led annotation or qualitative coding."
+        },
+        {
+          "resource_id": "d078-b26-llm-evaluation-primer",
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Use AI to assist human-led annotation or qualitative coding."
+        },
+        {
+          "resource_id": "d078-b26-codebook-llms-paper",
+          "locator": "Five-stage framework: prepare codebook, test basic model behavior, evaluate zero-shot accuracy, analyze errors and fine-tune; illustrates with human-coded political texts and datasets. Target: Use AI to assist human-led annotation or qualitative coding."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Use AI to assist human-led annotation or qualitative coding."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Use AI to assist human-led annotation or qualitative coding."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-05",
+      "target_name": "Explore social mechanisms with agent-based simulation",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "NCRM video description: Dr André Grow introduces ABM basics and examples of questions the method can address. Target: Explore social mechanisms with agent-based simulation."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-tutorial",
+          "locator": "NetLogo User Manual Tutorial 1: Models; opening the Models Library and running a sample model. Target: Explore social mechanisms with agent-based simulation."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-procedures",
+          "locator": "NetLogo 7.0.4 Tutorial 3: Procedures; agents and procedures, model setup/go, experimentation, variables, plots and the complete model example. Target: Explore social mechanisms with agent-based simulation."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course overview and block links; modelling language, tailoring models, statistical analysis, experimental design and documentation. Target: Explore social mechanisms with agent-based simulation."
+        },
+        {
+          "resource_id": "d078-method4-abm-validation-article",
+          "locator": "Article sections on empirical social research motivations, data incorporation, validation, sensitivity analysis and methodological recommendations. Target: Explore social mechanisms with agent-based simulation."
+        },
+        {
+          "resource_id": "d078-b27-lagos-abm-paper",
+          "locator": "Abstract and full-text PDF: Lagos agent-based MATSim scenario built from household travel-survey data; conference paper, not a Casevo implementation. Target: Explore social mechanisms with agent-based simulation."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:soc-06",
+      "target_name": "Use AI to draft, edit or translate survey questions, then cognitively pretest them",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-responsible-ai-survey-pdf",
+          "locator": "Direct 101-page report: sections 3.4.1-3.4.3 on AI question writing/editing/translation; section 4 on validity, performance, sensitivity and reliability; section 6 on human-subject protections. Target: Use AI to draft, edit or translate survey questions, then cognitively pretest them."
+        },
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: Use AI to draft, edit or translate survey questions, then cognitively pretest them."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Use AI to draft, edit or translate survey questions, then cognitively pretest them."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: Use AI to draft, edit or translate survey questions, then cognitively pretest them."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Use AI to draft, edit or translate survey questions, then cognitively pretest them."
+        }
+      ]
+    },
+    {
+      "target_id": "area:d078-sociology-social-anthropology",
+      "target_name": "Sociology and Social Anthropology",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css111-intro-sociology",
+          "locator": "Module 1, Unit 1, Definition of Sociology, printed pp.1-7; course guide pp.1-7 for aims and study structure. Target: Sociology and Social Anthropology."
+        },
+        {
+          "resource_id": "d078-society-noun-video",
+          "locator": "Full introductory lecture; duration and caption availability not verified Target: Sociology and Social Anthropology."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Chapter 1, section 1.1, What Is Sociology? Target: Sociology and Social Anthropology."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Video 1, The social world; embedded player and transcript on the page. Target: Sociology and Social Anthropology."
+        },
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units. Target: Sociology and Social Anthropology."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-ai-survey-question-drafting",
+      "target_name": "Human-reviewed AI assistance for survey question drafting",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-responsible-ai-survey-pdf",
+          "locator": "Direct 101-page report: sections 3.4.1-3.4.3 on AI question writing/editing/translation; section 4 on validity, performance, sensitivity and reliability; section 6 on human-subject protections. Target: Human-reviewed AI assistance for survey question drafting."
+        },
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: Human-reviewed AI assistance for survey question drafting."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Human-reviewed AI assistance for survey question drafting."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: Human-reviewed AI assistance for survey question drafting."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Human-reviewed AI assistance for survey question drafting."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-caqdas-taguette-nvivo",
+      "target_name": "Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-taguette-guide",
+          "locator": "Getting Started sections: open Taguette, start a project, add documents, create tags, highlight text and export. Target: Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)."
+        },
+        {
+          "resource_id": "d078-b11-taguette-iassist-webinar",
+          "locator": "Webinar listing describes document upload, analysis and export workflows presented by Taguette contributor Vicky Rampin. Target: Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)."
+        },
+        {
+          "resource_id": "d078-b18-qualcoder-docs",
+          "locator": "Documentation overview and linked chapters for QualCoder installation, project management and coding with text, image, audio and video data. Target: Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)."
+        },
+        {
+          "resource_id": "d078-b18-qualcoder-video",
+          "locator": "QualCoder project video index links to this tutorial under its 3.5 materials; use current official documentation for current-release differences. Target: Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Computer-assisted qualitative analysis (Taguette / NVivo as distinct options)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-digital-trace-ethics",
+      "target_name": "Digital trace data provenance, access, and ethics",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Digital trace data provenance, access, and ethics."
+        },
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Digital trace data provenance, access, and ethics."
+        },
+        {
+          "resource_id": "d078-method4-digital-webscraping-ethics",
+          "locator": "Final video ‘Ethics-and-conclusion’ in the NCRM Web scraping and Covid-19 series; transcript download is listed beneath the video. Target: Digital trace data provenance, access, and ethics."
+        },
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Digital trace data provenance, access, and ethics."
+        },
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "locator": "Official PDF, Articles 1–2 on application and material context of personal-data processing. Target: Digital trace data provenance, access, and ethics."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-document-analysis",
+      "target_name": "Systematic document and media analysis",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b21-document-analysis-bowen-pdf",
+          "locator": "Full article, pp. 27–40; definitions, document selection, procedure, strengths, limits and worked study example. Target: Systematic document and media analysis."
+        },
+        {
+          "resource_id": "d078-b21-content-analysis-corrigall-video",
+          "locator": "Recorded lecture; content-analysis aims, procedures, analytical scenarios and applied study examples. Target: Systematic document and media analysis."
+        },
+        {
+          "resource_id": "d078-b21-nigeria-archives",
+          "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics. Target: Systematic document and media analysis."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-guide",
+          "locator": "Agenda and sections What is secondary data, Methodology of reusing data, Finding your data and making sense of it, Documentation, and quantitative/qualitative examples. Target: Systematic document and media analysis."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-video",
+          "locator": "Workshop description: pros and cons of reuse, data origins, quantitative and qualitative secondary analysis, context, sampling, ethics and a practical data-finding demonstration. Target: Systematic document and media analysis."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Systematic document and media analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-ethnographic-fieldwork",
+      "target_name": "Ethnographic fieldwork and participant observation",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Ethnographic fieldwork and participant observation."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations. Target: Ethnographic fieldwork and participant observation."
+        },
+        {
+          "resource_id": "d078-b21-observation-ethnography-uva-intro",
+          "locator": "Module 2, lesson 2.1; ethnography and observation, origins and characteristics. Target: Ethnographic fieldwork and participant observation."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Ethnographic fieldwork and participant observation."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Ethnographic fieldwork and participant observation."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-interview-focusgroup",
+      "target_name": "Qualitative interviewing and focus-group facilitation",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Course overview and sections 1.1 on when interviews are useful and 2.4 on recording, consent and practicalities. Target: Qualitative interviewing and focus-group facilitation."
+        },
+        {
+          "resource_id": "d078-b10-interviews-yale-basics-video",
+          "locator": "Module 3 on qualitative interviews within Yale's six-module qualitative research methods series Target: Qualitative interviewing and focus-group facilitation."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Qualitative interviewing and focus-group facilitation."
+        },
+        {
+          "resource_id": "d078-b10-interviews-noun-ethics",
+          "locator": "Page 6: humanities research involving interviews, focus groups, surveys, or observation should follow the institutional ethics review process Target: Qualitative interviewing and focus-group facilitation."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-kobo-survey-field",
+      "target_name": "Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Basic XLSForm structure; survey, choices and settings sheets; question types; optional logic/constraint columns; upload, preview and validation. Target: Digital field-survey collection (KoboToolbox / KoboCollect or alternatives)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-llm-assisted-coding",
+      "target_name": "Human-validated LLM-assisted qualitative coding and retrieval",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-acm-human-ai-thematic-analysis-video",
+          "locator": "Conference presentation by the authors of the CHI 2024 user study; findings and design recommendations on researcher collaboration with ChatGPT in thematic analysis. Target: Human-validated LLM-assisted qualitative coding and retrieval."
+        },
+        {
+          "resource_id": "d078-b26-llm-evaluation-primer",
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Human-validated LLM-assisted qualitative coding and retrieval."
+        },
+        {
+          "resource_id": "d078-b26-codebook-llms-paper",
+          "locator": "Five-stage framework: prepare codebook, test basic model behavior, evaluate zero-shot accuracy, analyze errors and fine-tune; illustrates with human-coded political texts and datasets. Target: Human-validated LLM-assisted qualitative coding and retrieval."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Human-validated LLM-assisted qualitative coding and retrieval."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Human-validated LLM-assisted qualitative coding and retrieval."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-llm-synthetic-pilot",
+      "target_name": "LLM-generated synthetic respondents for pilot testing (not human evidence)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-responsible-ai-survey-pdf",
+          "locator": "Direct 101-page report: sections 3.4.1-3.4.3 on AI question writing/editing/translation; section 4 on validity, performance, sensitivity and reliability; section 6 on human-subject protections. Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        },
+        {
+          "resource_id": "d078-area-pnas-synthetic-respondent-study",
+          "locator": "Use the results, methodological limitations, data/materials statement and integrity implications; this is a critical appraisal source, not an implementation guide for automating or disguising survey submissions. Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        },
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: LLM-generated synthetic respondents for pilot testing (not human evidence)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-quant-text-r",
+      "target_name": "Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Quantitative text analysis in R (quanteda) or Python (NLTK/spaCy alternatives)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "target_name": "Secondary qualitative-data analysis and provenance assessment",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-ukds-secondary-guide",
+          "locator": "Agenda and sections What is secondary data, Methodology of reusing data, Finding your data and making sense of it, Documentation, and quantitative/qualitative examples. Target: Secondary qualitative-data analysis and provenance assessment."
+        },
+        {
+          "resource_id": "d078-method2-ukds-secondary-video",
+          "locator": "Workshop description: pros and cons of reuse, data origins, quantitative and qualitative secondary analysis, context, sampling, ethics and a practical data-finding demonstration. Target: Secondary qualitative-data analysis and provenance assessment."
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Secondary qualitative-data analysis and provenance assessment."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Secondary qualitative-data analysis and provenance assessment."
+        },
+        {
+          "resource_id": "d078-b11-qualitative-noun-des311",
+          "locator": "Module 1, section 3.3, Qualitative research: Designs and methods; printed page 16 (PDF viewer page 22). Target: Secondary qualitative-data analysis and provenance assessment."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Secondary qualitative-data analysis and provenance assessment."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-social-network-analysis",
+      "target_name": "Social network analysis (Gephi or R/Python alternatives)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b23-ncrm-sna-basics-video",
+          "locator": "Embedded video: actors/nodes, edges and the relational definition of a social network. Target: Social network analysis (Gephi or R/Python alternatives)."
+        },
+        {
+          "resource_id": "d078-network-gephi-quickstart",
+          "locator": "Quickstart steps for opening Gephi Lite, importing a Source/Target CSV, laying out a graph, and viewing network metrics. Target: Social network analysis (Gephi or R/Python alternatives)."
+        },
+        {
+          "resource_id": "d078-network-oyo-sna-case",
+          "locator": "Abstract; Materials and methods; Results; sections reporting network design, measures, and Gephi analysis. Target: Social network analysis (Gephi or R/Python alternatives)."
+        },
+        {
+          "resource_id": "d078-network-barabasi-graph-theory",
+          "locator": "Sections 2.1–2.4 and 2.12: nodes, links, directed/undirected graphs, degree, paths, distances, graph representations, and exercises. Target: Social network analysis (Gephi or R/Python alternatives)."
+        },
+        {
+          "resource_id": "d078-network-grandjean-gephi-video",
+          "locator": "00:00 introduction; 00:58 one-mode data; 03:14 visualization; 08:00 modularity and betweenness; 11:33 two-mode data; 14:38 projection. Target: Social network analysis (Gephi or R/Python alternatives)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-survey-analysis-r",
+      "target_name": "Design-aware analysis of social survey data (R or documented alternatives)",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Design-aware analysis of social survey data (R or documented alternatives)."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-household-questionnaire",
+          "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings. Target: Design-aware analysis of social survey data (R or documented alternatives)."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-diary-questionnaire",
+          "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day. Target: Design-aware analysis of social survey data (R or documented alternatives)."
+        },
+        {
+          "resource_id": "d078-method-ukds-survey-data",
+          "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples. Target: Design-aware analysis of social survey data (R or documented alternatives)."
+        },
+        {
+          "resource_id": "d078-b12-secondary-nbs-method-video",
+          "locator": "Video listing: overview of the revised Nigeria Labour Force Survey methodology; use alongside the catalogue documentation for the specific release. Target: Design-aware analysis of social survey data (R or documented alternatives)."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-survey-design",
+      "target_name": "Social survey design, sampling, and question pretesting",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-aapor-survey-best-practices-pdf",
+          "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting. Target: Social survey design, sampling, and question pretesting."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design. Target: Social survey design, sampling, and question pretesting."
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section. Target: Social survey design, sampling, and question pretesting."
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100. Target: Social survey design, sampling, and question pretesting."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12). Target: Social survey design, sampling, and question pretesting."
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Basic XLSForm structure; survey, choices and settings sheets; question types; optional logic/constraint columns; upload, preview and validation. Target: Social survey design, sampling, and question pretesting."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-soc-thematic-analysis",
+      "target_name": "Thematic/framework analysis with an auditable codebook",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Thematic/framework analysis with an auditable codebook."
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Thematic/framework analysis with an auditable codebook."
+        },
+        {
+          "resource_id": "d078-area-acm-human-ai-thematic-analysis-video",
+          "locator": "Conference presentation by the authors of the CHI 2024 user study; findings and design recommendations on researcher collaboration with ChatGPT in thematic analysis. Target: Thematic/framework analysis with an auditable codebook."
+        },
+        {
+          "resource_id": "d078-b26-llm-evaluation-primer",
+          "locator": "Checklist and worked appendix for LLM-assisted social-science text coding: define concepts, preregister prompts/settings, use human validation, inspect bias, stability, access and replication conditions. Target: Thematic/framework analysis with an auditable codebook."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Thematic/framework analysis with an auditable codebook."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:soc-c2",
+      "target_name": "Reflexive, auditable interpretation",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'. Target: Reflexive, auditable interpretation."
+        },
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Contents, chapters 12 (Focus Groups), 13 (Participant Observation), 14 (Deep Ethnography), 16 (Archival and Historical Research), and 17 (Content Analysis). Target: Reflexive, auditable interpretation."
+        },
+        {
+          "resource_id": "d078-b21-observation-field-notes",
+          "locator": "Module 2, lesson 2.7; what to record, why to record it, structured and unstructured observation notes. Target: Reflexive, auditable interpretation."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations. Target: Reflexive, auditable interpretation."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Approved 7 October 2024; section 8.1, human-subjects research in humanities, including interviews, focus groups, surveys and observations. Target: Reflexive, auditable interpretation."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:soc-m3",
+      "target_name": "Agent-based modelling of social mechanisms",
+      "area_id": "D078:sociology-social-anthropology",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-07",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-abm-video",
+          "locator": "NCRM video description: Dr André Grow introduces ABM basics and examples of questions the method can address. Target: Agent-based modelling of social mechanisms."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-tutorial",
+          "locator": "NetLogo User Manual Tutorial 1: Models; opening the Models Library and running a sample model. Target: Agent-based modelling of social mechanisms."
+        },
+        {
+          "resource_id": "d078-method4-abm-netlogo-procedures",
+          "locator": "NetLogo 7.0.4 Tutorial 3: Procedures; agents and procedures, model setup/go, experimentation, variables, plots and the complete model example. Target: Agent-based modelling of social mechanisms."
+        },
+        {
+          "resource_id": "d078-method4-abm-social-research-course",
+          "locator": "Course overview and block links; modelling language, tailoring models, statistical analysis, experimental design and documentation. Target: Agent-based modelling of social mechanisms."
+        },
+        {
+          "resource_id": "d078-method4-abm-validation-article",
+          "locator": "Article sections on empirical social research motivations, data incorporation, validation, sensitivity analysis and methodological recommendations. Target: Agent-based modelling of social mechanisms."
+        },
+        {
+          "resource_id": "d078-b27-lagos-abm-paper",
+          "locator": "Abstract and full-text PDF: Lagos agent-based MATSim scenario built from household travel-survey data; conference paper, not a Casevo implementation. Target: Agent-based modelling of social mechanisms."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-area-noun-css132-ethnography-pdf",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CSS 132: Ethnography of Nigeria (courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 15,
+      "url": "https://nou.edu.ng/coursewarecontent/CSS%20132%20Ethnography%20of%20Nigeria.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS%20132%20Ethnography%20of%20Nigeria.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-css132-ethnography-courseware-2004",
+        "source_type": "Nigerian public university courseware",
+        "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations.",
+        "access_terms": "Direct public PDF, free to read; NOUN courseware first published 2004. Source states the course was designed for BA Criminology and Security Studies and is also an elective in related programmes; do not represent it as a current required Sociology course.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_pdf_opened_title_course_scope_and_unit_contents_checked"
+      }
+    },
+    {
+      "id": "d078-area-noun-css132-ethnography-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CSS 132 lesson video: Ethnography",
+      "provider": "National Open University of Nigeria Instructional Videos Library",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://videos.nou.edu.ng/node/1836",
+      "sourceUrl": "https://videos.nou.edu.ng/node/1836",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-css132-ethnography-lesson-video",
+        "source_type": "Nigerian university instructional video listing",
+        "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations.",
+        "access_terms": "Direct lesson page with a Vimeo embed. The NOUN video site displays login/register links; account and playback requirements or charges were not established. Kept as dynamic-access optional resource, not represented as confirmed free playback.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_lesson_page_and_duration_checked_playback_and_account_terms_unverified"
+      }
+    },
+    {
+      "id": "d078-area-aapor-survey-best-practices-pdf",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "AAPOR Best Practices for Survey Research (direct PDF)",
+      "provider": "American Association for Public Opinion Research",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://aapor.org/wp-content/uploads/2023/06/Survey-Best-Practices.pdf",
+      "sourceUrl": "https://aapor.org/standards-and-ethics/best-practices/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "aapor-survey-best-practices-direct-pdf-2022",
+        "source_type": "professional association survey-methods guidance",
+        "locator": "Direct 9-page PDF, updated March 2022; sections 2-4 on sample design, questionnaire wording, pretesting and fielding; section 5 on analysis and reporting.",
+        "access_terms": "Free direct PDF. Pair with Nigerian instruments and sampling context; the guide is not a Nigerian legal or population standard.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "direct_pdf_opened_contents_and_pretesting_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-aapor-responsible-ai-survey-pdf",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "AAPOR Responsible AI Integration in Survey Research (direct PDF)",
+      "provider": "American Association for Public Opinion Research",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://aapor.org/wp-content/uploads/2026/05/Responsible-AI-Integration-In-Survey-Research.pdf",
+      "sourceUrl": "https://aapor.org/announcements/task-force-on-responsible-ai-integration-in-survey-research-report/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "aapor-responsible-ai-in-survey-research-2026-direct-pdf",
+        "source_type": "professional association task-force report",
+        "locator": "Direct 101-page report: sections 3.4.1-3.4.3 on AI question writing/editing/translation; section 4 on validity, performance, sensitivity and reliability; section 6 on human-subject protections.",
+        "access_terms": "Free direct PDF. Report is survey-specific; use alongside Nigerian courseware, institutional ethics review and applicable Nigerian data-protection requirements.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "official_direct_pdf_opened_contents_and_relevant_sections_checked"
+      }
+    },
+    {
+      "id": "d078-area-acm-human-ai-thematic-analysis-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ACM CHI 2024: Human-AI collaboration in thematic analysis",
+      "provider": "ACM SIGCHI",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 25,
+      "url": "https://www.youtube.com/watch?v=5NGWycmK4Nw",
+      "sourceUrl": "https://www.youtube.com/watch?v=5NGWycmK4Nw",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "acm-chi-2024-human-ai-thematic-analysis-video",
+        "source_type": "ACM CHI conference presentation",
+        "locator": "Conference presentation by the authors of the CHI 2024 user study; findings and design recommendations on researcher collaboration with ChatGPT in thematic analysis.",
+        "access_terms": "Public YouTube listing from the verified ACM SIGCHI channel. Listing and description checked; playback was not independently verified.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "verified_acm_sigchi_channel_listing_and_description_checked_playback_unverified"
+      }
+    },
+    {
+      "id": "d078-area-pnas-synthetic-respondent-study",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Critical case study: LLM synthetic respondents and online survey integrity",
+      "provider": "Proceedings of the National Academy of Sciences",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://www.pnas.org/doi/10.1073/pnas.2518075122",
+      "sourceUrl": "https://www.pnas.org/doi/10.1073/pnas.2518075122",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pnas-2025-llm-synthetic-respondents-survey-integrity",
+        "source_type": "peer-reviewed research article and methodological cautionary case study",
+        "locator": "Use the results, methodological limitations, data/materials statement and integrity implications; this is a critical appraisal source, not an implementation guide for automating or disguising survey submissions.",
+        "access_terms": "Free open-access article under CC BY-NC-ND 4.0; link to the article and do not redistribute or adapt the text.",
+        "accessed_on": "2026-12-07",
+        "verification_status": "publisher_article_opened_publication_and_license_checked"
+      }
+    }
+  ]
+}

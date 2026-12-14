@@ -16,21 +16,34 @@ import {
   selectD078Area,
   selectD078Role,
   toggleD078Method,
+  toggleD078TaskFamily,
 } from "@/lib/d078RouteProjection";
 
 describe("D078 role-item learner meaning", () => {
   it("frames role items as route context, not universal employer tasks or job-readiness proof", () => {
     const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-interviews");
     const areaId = "D078:sociology-social-anthropology";
-    const routeRole = projectD078Route({ ...methodSelection, areaId }).visibleRoles.find((role) =>
-      role.areaId === areaId && role.taskContexts.some((task) => task.roleItemIds.length > 0),
-    );
+    const areaSelection = selectD078Area(methodSelection, areaId);
+    const taskFamilyIds = projectD078Route(areaSelection).taskFamilyIdsByArea[areaId] ?? [];
+    let selection = areaSelection;
+    let routeRole = undefined as ReturnType<typeof projectD078Route>["visibleRoles"][number] | undefined;
+    for (const taskFamilyId of taskFamilyIds) {
+      const candidateSelection = toggleD078TaskFamily(areaSelection, areaId, taskFamilyId);
+      const candidateRole = projectD078Route(candidateSelection).visibleRoles.find((role) =>
+        role.areaId === areaId && role.taskContexts.some((task) => task.roleItemIds.length > 0),
+      );
+      if (candidateRole) {
+        selection = candidateSelection;
+        routeRole = candidateRole;
+        break;
+      }
+    }
     expect(routeRole).toBeTruthy();
     const taskContext = routeRole!.taskContexts.find((task) => task.roleItemIds.length > 0)!;
     const taskItem = d078Node(taskContext.roleItemIds[0]);
     expect(taskItem).toBeTruthy();
 
-    const selection = selectD078Role(selectD078Area(methodSelection, areaId), routeRole!.roleId);
+    selection = selectD078Role(selection, routeRole!.roleId);
     const { unmount } = render(<ThemeProvider><D078RoleRoute
       areaId={areaId}
       roleId={routeRole!.roleId}
@@ -42,7 +55,7 @@ describe("D078 role-item learner meaning", () => {
     /></ThemeProvider>);
 
     expect(screen.getByText("Learning linked to this role task")).toBeTruthy();
-    expect(screen.getByText(taskContext.familyLabel)).toBeTruthy();
+    expect(screen.getAllByText(taskContext.familyLabel).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: `Add ${taskItem!.label} to your learning` })).toBeTruthy();
     expect(screen.queryByText("Role learning within this selected path")).toBeNull();
     expect(screen.queryByText("Other learning options for this role")).toBeNull();

@@ -1,0 +1,347 @@
+{
+  "as_of": "2026-12-08",
+  "status": "applied_copy_only_batch",
+  "scope": "Four existing selectable Social Behaviour and Interaction area items, their four task-item edge explanations and embedded task contexts, plus two official Python data-analysis source records.",
+  "source_search": {
+    "queries": [
+      "official introductory sources on qualitative interviews, observation and document research strengths/limits",
+      "APA undergraduate psychology guidance on operational definitions, measurement and scientific reasoning",
+      "OpenStax social psychology explanation of how situations and groups relate to individual behaviour",
+      "official documentation for R, Python, pandas, statsmodels, SPSS and Stata analysis capabilities"
+    ],
+    "new_source_ids": [
+      "src:d078-pandas-data-analysis-2026",
+      "src:d078-statsmodels-statistical-models-2026"
+    ],
+    "existing_source_ids_attached": [
+      "APA_GUIDELINES",
+      "external:ibm-spss-regression-2026",
+      "external:r-project-about-2026",
+      "external:stata-why-use-stata-2026",
+      "src:d078-openstax-social-psychology",
+      "src:d078-tool-python-2026-12-03"
+    ],
+    "limits": "Official and university sources support method and software descriptions; they do not establish that a particular measure, software procedure or conclusion fits every study. Nigerian task context remains tied to the existing D078 area/task records."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "student_visible_task_item_edge_explanations_rewritten": 4,
+    "embedded_task_context_explanations_rewritten": 4,
+    "new_source_registry_records": 2,
+    "existing_source_references_attached": 8
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-qualitative-group-inquiry",
+      "area_id": "D078:psychology-social-behaviour",
+      "fields_before": {
+        "meaning": "A set of methods for understanding meaning, interaction and institutional practice from words, observed activity or documents.",
+        "plain_language_meaning": "A set of methods for understanding meaning, interaction and institutional practice from words, observed activity or documents.",
+        "why_it_matters": "The source contract places this area learning option under Use interviews, observation or documents to understand interaction. Whether it is useful depends on your question and output.",
+        "field_context": "It is appropriate when the question needs depth, context or participants' accounts rather than only a numerical estimate.",
+        "contextual_use": null,
+        "learner_output": "A consent-aware field record, documented coding framework and evidence-grounded interpretation.",
+        "limitations": [
+          "Qualitative evidence can explain meanings and variation but does not automatically estimate prevalence or establish causation."
+        ],
+        "prerequisites": [
+          "A bounded question or decision need, basic evidence literacy, and the ability to distinguish a source from an interpretation.",
+          "Ethics, permissions, confidentiality and applicable Nigerian or other jurisdictional rules when people or sensitive data are involved.",
+          "A focused question, access/consent plan and analytic approach"
+        ],
+        "valid_alternatives": [
+          "Survey, secondary-data analysis or experiment when those better answer the question"
+        ],
+        "complements": [
+          "Thematic coding",
+          "Reflexivity",
+          "Triangulation with documents or survey evidence"
+        ]
+      },
+      "fields_after": {
+        "meaning": "Qualitative research uses words, people's accounts and observed actions to understand what people mean and how they interact. Here, interviews let people describe experiences, observation records what happens in a setting, and document analysis examines existing written or digital records.",
+        "plain_language_meaning": "Qualitative research uses words, people's accounts and observed actions to understand what people mean and how they interact. Here, interviews let people describe experiences, observation records what happens in a setting, and document analysis examines existing written or digital records.",
+        "why_it_matters": "These approaches help when a question asks how people experience or make sense of an interaction, not only how often it happens. Choose the approach that can provide the evidence your question needs.",
+        "field_context": "In Social Behaviour and Interaction, the focus is how people respond to one another and to group or institutional settings. Interviews, observation and records can each answer a different part of that question.",
+        "contextual_use": "For a study of participation in a group, interviews can show how members describe taking part, observation can record how interaction unfolds, and meeting notes or rules can show the written context. Use sources that fit the question and that you can access with appropriate permission.",
+        "learner_output": "A field note recording what was observed or said, a coding guide—a list of categories used to sort the material—and a short interpretation that points to the supporting evidence.",
+        "limitations": [
+          "These methods can explain meanings and differences in experience, but one account or setting cannot show how common a view is across a wider population.",
+          "Interviews, observation or document analysis alone do not show that one factor caused another."
+        ],
+        "prerequisites": [
+          "A clear study question and the ability to distinguish what a source says from the researcher's explanation.",
+          "A plan for access, consent, privacy and safeguarding that follows the rules for the study setting.",
+          "A plan for who or what can be observed or interviewed, how permission will be handled, and how notes or records will be organized."
+        ],
+        "valid_alternatives": [
+          "A survey can compare answers from more people; existing statistics or records can answer questions with information already collected; and an experiment—a study that deliberately assigns a condition—can test a planned change when that design is appropriate and ethical. These approaches do not provide the same detail as an interview or observation."
+        ],
+        "complements": [
+          "Thematic analysis—grouping recurring ideas in words or observations.",
+          "Reflexive notes—recording how the researcher's choices or position may affect the study.",
+          "Compare accounts with documents or survey findings when each source answers a related part of the question."
+        ]
+      },
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-group-pattern-interpretation",
+      "area_id": "D078:psychology-social-behaviour",
+      "fields_before": {
+        "meaning": "Reading evidence about groups while keeping the inference at the level supported by the data and avoiding unsupported claims about individual people.",
+        "plain_language_meaning": "Reading evidence about groups while keeping the inference at the level supported by the data and avoiding unsupported claims about individual people.",
+        "why_it_matters": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+        "field_context": "This is a practical interpretation skill for research, participation, programme and community questions.",
+        "contextual_use": null,
+        "learner_output": "A findings narrative that states who/what was studied, what pattern was observed and what cannot be inferred.",
+        "limitations": [
+          "It cannot eliminate all bias or turn limited evidence into a universal cultural claim.",
+          "A polished chart or model does not remove sampling, construct, language or power limitations."
+        ],
+        "prerequisites": [
+          "A bounded question or decision need, basic evidence literacy, and the ability to distinguish a source from an interpretation.",
+          "Ethics, permissions, confidentiality and applicable Nigerian or other jurisdictional rules when people or sensitive data are involved."
+        ],
+        "valid_alternatives": [
+          "Structured coding, comparative tables or statistical models depending on the evidence"
+        ],
+        "complements": [
+          "Bias/measurement checks",
+          "Cultural competence",
+          "Uncertainty communication"
+        ]
+      },
+      "fields_after": {
+        "meaning": "In social-behaviour research, a group pattern is a similarity or difference found across groups, settings or times. Describe it at the level measured: a group average or survey result does not tell you what every member thinks or does.",
+        "plain_language_meaning": "In social-behaviour research, a group pattern is a similarity or difference found across groups, settings or times. Describe it at the level measured: a group average or survey result does not tell you what every member thinks or does.",
+        "why_it_matters": "Keeping a group finding at the group level helps prevent a result from becoming an unsupported claim or stereotype about an individual or an entire community.",
+        "field_context": "When studying how identity, group membership or institutions relate to attitudes and participation, this skill helps describe the evidence without treating group membership as a complete explanation.",
+        "contextual_use": "When comparing groups' reported attitudes or participation, name the groups, setting and measure; consider other reasons for the difference; and report only what the evidence shows. For example, a gap in average survey answers does not reveal what any one person believes.",
+        "learner_output": "A short findings note naming the groups and evidence, describing the observed pattern, and stating what the results cannot tell us about an individual or a wider group.",
+        "limitations": [
+          "Careful wording cannot remove every bias or turn limited evidence into a claim about all people or cultures.",
+          "Check who was included, how the question or measure was used, which languages and settings were covered, and whose views may be missing. A chart or model does not fix these gaps."
+        ],
+        "prerequisites": [
+          "A clear question and the ability to distinguish a recorded result from an explanation of that result.",
+          "Appropriate permission and privacy safeguards when people or sensitive information are involved."
+        ],
+        "valid_alternatives": [
+          "Organize interview or observation material into clear categories, compare the measured results in a table, or use a statistical calculation suited to the data. The choice depends on the question and the evidence available."
+        ],
+        "complements": [
+          "Check who answered, how questions were worded and whether groups had a fair chance to take part.",
+          "Explain uncertainty—what is not yet known or how much the result may vary.",
+          "Consider cultural and setting differences before comparing groups."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-openstax-social-psychology"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-measurement-analysis",
+      "area_id": "D078:psychology-social-behaviour",
+      "fields_before": {
+        "meaning": "Turning a behavioural idea into a documented measure, checking the data and explaining numerical results with uncertainty.",
+        "plain_language_meaning": "Turning a behavioural idea into a documented measure, checking the data and explaining numerical results with uncertainty.",
+        "why_it_matters": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+        "field_context": "It helps a learner move from a concept such as participation or attitude to an evidence-backed, bounded interpretation.",
+        "contextual_use": null,
+        "learner_output": "A reproducible analysis note with data dictionary, measure rationale, tables/figures and limitations.",
+        "limitations": [
+          "Software output does not prove the measure is valid, the sample represents a population or the association is causal."
+        ],
+        "prerequisites": [
+          "A bounded question or decision need, basic evidence literacy, and the ability to distinguish a source from an interpretation.",
+          "Ethics, permissions, confidentiality and applicable Nigerian or other jurisdictional rules when people or sensitive data are involved.",
+          "A defined construct, measure and data-quality plan"
+        ],
+        "valid_alternatives": [
+          "Qualitative analysis or mixed methods when numerical measurement cannot answer the question alone"
+        ],
+        "complements": [
+          "R/Python/SPSS/Stata alternatives",
+          "Visualisation",
+          "Reliability/validity review"
+        ]
+      },
+      "fields_after": {
+        "meaning": "To operationalise an idea means to define how you will observe or measure it in this study. If you study participation, for example, decide whether you will record attendance, speaking, voting or another specific action. Then analyse the records and explain what the measure can and cannot show.",
+        "plain_language_meaning": "To operationalise an idea means to define how you will observe or measure it in this study. If you study participation, for example, decide whether you will record attendance, speaking, voting or another specific action. Then analyse the records and explain what the measure can and cannot show.",
+        "why_it_matters": "A clear measure lets another reader see what was counted or scored and judge whether it answers the question. It prevents a broad idea such as participation from being treated as if it had only one meaning.",
+        "field_context": "In Social Behaviour and Interaction, this skill connects ideas such as attitudes or participation to answers, observations or other recorded information. The specific measure depends on the behaviour, group and question being studied.",
+        "contextual_use": "When a task needs numerical evidence about behaviour or attitudes, define what will be asked, counted or scored; check how the information was recorded; and compare results only in ways the data support. State uncertainty and do not describe a relationship as proof that one factor caused another.",
+        "learner_output": "A short analysis note explaining the idea being measured, how it was recorded, the main result, and one limit of the measure or data.",
+        "limitations": [
+          "A calculation cannot by itself show that the measure captures the idea you intended, that the people studied reflect a wider population, or that one factor caused another."
+        ],
+        "prerequisites": [
+          "A clear question and the ability to read a table of data and distinguish a result from an explanation.",
+          "Follow required ethics, permission, privacy and data-protection rules for the study setting.",
+          "A defined behaviour or idea, a suitable measure and a plan for checking the recorded data."
+        ],
+        "valid_alternatives": [
+          "Use interviews, observations or document analysis when the question is about meaning or experience; combine those with numerical evidence when each answers a different part of the question. Mixed methods means using and explaining both kinds of evidence in one study."
+        ],
+        "complements": [
+          "Choose one analysis program from the related software options; first check that it supports the calculation the question needs.",
+          "Visualisation—charts that help readers see measured patterns.",
+          "Check whether the measure gives consistent results and captures the idea it is meant to represent."
+        ]
+      },
+      "added_source_ids": [
+        "APA_GUIDELINES"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-tools-quantitative-alternatives",
+      "area_id": "D078:psychology-social-behaviour",
+      "fields_before": {
+        "meaning": "Different software routes for organising, analysing and presenting numerical social-behaviour data; they are alternatives selected by task, access, team and reproducibility needs.",
+        "plain_language_meaning": "Different software routes for organising, analysing and presenting numerical social-behaviour data; they are alternatives selected by task, access, team and reproducibility needs.",
+        "why_it_matters": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+        "field_context": "At this area checkpoint, the learner sees why one route might be chosen for a task; learning a tool does not replace measurement, design or interpretation.",
+        "contextual_use": null,
+        "learner_output": "A clean dataset and analysis/report produced in one selected software route with a reproducible record.",
+        "limitations": [
+          "No package or software proves competence, appropriate inference, ethical use or professional psychology status."
+        ],
+        "prerequisites": [
+          "A bounded question or decision need, basic evidence literacy, and the ability to distinguish a source from an interpretation.",
+          "Ethics, permissions, confidentiality and applicable Nigerian or other jurisdictional rules when people or sensitive data are involved.",
+          "Basic data literacy and a chosen analysis plan"
+        ],
+        "valid_alternatives": [
+          "R, Python, SPSS and Stata are alternative workflow choices for a given analysis unless a specific project requires interoperability"
+        ],
+        "complements": [
+          "Data dictionary",
+          "Visualisation",
+          "Statistical reasoning"
+        ]
+      },
+      "fields_after": {
+        "meaning": "R, Python, SPSS and Stata are software choices for organizing, analysing and presenting numerical data. R is a language and environment built for statistical computing and graphics; Python is a general programming language, with libraries such as pandas and statsmodels adding table handling and statistical functions; SPSS and Stata are statistical software packages. They overlap but are not identical, and no learner needs all four for one task.",
+        "plain_language_meaning": "R, Python, SPSS and Stata are software choices for organizing, analysing and presenting numerical data. R is a language and environment built for statistical computing and graphics; Python is a general programming language, with libraries such as pandas and statsmodels adding table handling and statistical functions; SPSS and Stata are statistical software packages. They overlap but are not identical, and no learner needs all four for one task.",
+        "why_it_matters": "A suitable program can help organize records, run the planned calculation and keep a clear record of the steps. The research question, measure and analysis choice still come first; software does not make those choices for you.",
+        "field_context": "For measured behaviour or attitudes, these are optional ways to carry out an analysis after the question, measure and method have been chosen. The right choice depends on the procedure needed, available access, team practice and how the work will be checked or repeated.",
+        "contextual_use": "First decide what behaviour or attitude you will measure and which calculation answers the question. Then choose one program that supports that calculation and fits your access and team needs. Save the commands or steps and report how you checked the result; follow applicable data privacy rules.",
+        "learner_output": "A checked data table, a saved analysis file or script—a set of computer instructions—and a short result summary with steps another person can inspect or repeat.",
+        "limitations": [
+          "Using a program does not show that you chose the right calculation, interpreted results correctly, protected participants' information or are qualified to practise psychology.",
+          "The programs do not support every procedure in the same way. Check the exact feature, version, license and team requirements before choosing one."
+        ],
+        "prerequisites": [
+          "A clear question, an analysis plan and the ability to read a table of data.",
+          "Follow required permissions, privacy and data-protection rules for the study setting."
+        ],
+        "valid_alternatives": [
+          "R, Python, SPSS and Stata support overlapping analyses, but differ in features, cost or access, menus and commands, and how work is recorded. Choose one that supports the exact procedure and fits the project's access, team and reproducibility needs; they are not interchangeable for every method."
+        ],
+        "complements": [
+          "A data dictionary—a short guide to what each column and code in the data means.",
+          "Visualisation—charts that help readers see patterns in the measured data.",
+          "Statistical reasoning—choosing and interpreting a calculation that fits the question and data."
+        ]
+      },
+      "added_source_ids": [
+        "external:r-project-about-2026",
+        "src:d078-tool-python-2026-12-03",
+        "external:ibm-spss-regression-2026",
+        "external:stata-why-use-stata-2026",
+        "src:d078-pandas-data-analysis-2026",
+        "src:d078-statsmodels-statistical-models-2026"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-group-identity-and-participation->area_enrichment_item:d078-a04-skill-group-pattern-interpretation",
+      "pair": "area-task:d078-psychology-social-behaviour-group-identity-and-participation|area_enrichment_item:d078-a04-skill-group-pattern-interpretation",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this for a question comparing how identity, group membership or setting relates to attitudes or participation. Name the groups and measure, consider other explanations, and describe the pattern only for the people and setting studied; do not assume it describes every person."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-qualitative-group-inquiry->area_enrichment_item:d078-a04-method-qualitative-group-inquiry",
+      "pair": "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry|area_enrichment_item:d078-a04-method-qualitative-group-inquiry",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Use interviews, observation or documents to understand interaction. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a group-interaction question, interviews help learners hear how participants describe an experience, observation records what happens, and document review shows what written rules or accounts say. Choose the source that fits the question and access plan; this optional link does not require every method."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis->area_enrichment_item:d078-a04-skill-measurement-analysis",
+      "pair": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis|area_enrichment_item:d078-a04-skill-measurement-analysis",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when the task needs a numerical measure of behaviour or attitudes. Define what will be asked, counted or scored, check that it fits the question, and explain what the result can and cannot show. This supports careful analysis; it does not make one measure compulsory for every task."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis->area_enrichment_item:d078-a04-tools-quantitative-alternatives",
+      "pair": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis|area_enrichment_item:d078-a04-tools-quantitative-alternatives",
+      "relationship": "task_has_area_learning_item",
+      "old_explanation": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose one software route after deciding the measure and analysis. R, Python, SPSS and Stata offer overlapping but not identical features; select a program that supports the planned calculation and fits access, team and record-keeping needs. This tool choice is optional."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-a04-method-qualitative-group-inquiry",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-qualitative-group-inquiry",
+      "old_explanation": "The source contract places this area learning option under Use interviews, observation or documents to understand interaction. Whether it is useful depends on your question and output.",
+      "new_explanation": "For a group-interaction question, interviews help learners hear how participants describe an experience, observation records what happens, and document review shows what written rules or accounts say. Choose the source that fits the question and access plan; this optional link does not require every method."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-group-pattern-interpretation",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+      "old_explanation": "The source contract places this area learning option under Examine how identity, group membership, social context or institutions relate to attitudes and participation, comparing appropriate evidence and alternative explanations.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this for a question comparing how identity, group membership or setting relates to attitudes or participation. Name the groups and measure, consider other explanations, and describe the pattern only for the people and setting studied; do not assume it describes every person."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-measurement-analysis",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this when the task needs a numerical measure of behaviour or attitudes. Define what will be asked, counted or scored, check that it fits the question, and explain what the result can and cannot show. This supports careful analysis; it does not make one measure compulsory for every task."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-tools-quantitative-alternatives",
+      "task_family_id": "area-task:d078-psychology-social-behaviour-quantitative-behavioural-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse behavioural data when the question requires measurement. Whether it is useful depends on your question and output.",
+      "new_explanation": "Choose one software route after deciding the measure and analysis. R, Python, SPSS and Stata offer overlapping but not identical features; select a program that supports the planned calculation and fits access, team and record-keeping needs. This tool choice is optional."
+    }
+  ],
+  "source_attachments": [
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-group-pattern-interpretation",
+      "source_ids": [
+        "src:d078-openstax-social-psychology"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-skill-measurement-analysis",
+      "source_ids": [
+        "APA_GUIDELINES"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-a04-tools-quantitative-alternatives",
+      "source_ids": [
+        "external:r-project-about-2026",
+        "src:d078-tool-python-2026-12-03",
+        "external:ibm-spss-regression-2026",
+        "external:stata-why-use-stata-2026",
+        "src:d078-pandas-data-analysis-2026",
+        "src:d078-statsmodels-statistical-models-2026"
+      ]
+    }
+  ],
+  "protected_graph_hash_before": "de9d08ccb07b6da3a0749953ef06dd290692048273758ad096d8d1b770545bf3",
+  "protected_graph_hash_after": "de9d08ccb07b6da3a0749953ef06dd290692048273758ad096d8d1b770545bf3",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection and rendered first-use checks remain open."
+}

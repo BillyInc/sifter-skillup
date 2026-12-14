@@ -13,6 +13,8 @@ import { PersistentLearningPlanDockProvider } from "@/components/careerIntellige
 import { pending, real } from "@/types/career";
 import type { GuidanceReportPath } from "@/lib/careerData";
 import type { CareerLearningResource } from "@/types/career";
+import { resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
+import { learningResourceMediaLabel } from "@/components/careerIntelligence/learningResourcePresentation";
 import { d078ShareInputFromSnapshot } from "@/lib/d078Snapshot";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import {
@@ -58,11 +60,14 @@ import {
 } from "@/lib/d078RouteProjection";
 
 const INTERVIEWS = "domain-item:d078-interviews";
+const ARCHIVAL_RESEARCH = "domain-item:archival-and-historical-research";
+const CAUSAL_INFERENCE = "domain-item:experiments-quasi-experiments-and-causal-inference";
 const CHI_SQUARE = "domain-item:d078-chi-square-tests";
 const INTERVIEW_OBSERVATION = "combo:interview-and-observation";
 const QUALITATIVE = "domain-item:d078-qualitative-approach";
 const QUANTITATIVE = "domain-item:d078-quantitative-approach";
 const SURVEY = "domain-item:d078-survey-method";
+const SPATIAL_ANALYSIS = "domain-item:d078-spatial-social-analysis";
 const isToolItemNode = (node?: { item_type?: string; kind?: string }) =>
   ["tool", "programming_language", "python_library", "computational_environment"].includes(node?.item_type ?? "")
   || node?.kind === "area_tool_option" || node?.kind === "area_tool_application_reference";
@@ -78,6 +83,57 @@ const hasProgressiveEdge = (leftId: string, rightId: string) => d078GraphDataFor
 );
 const SOCIETY_KNOWLEDGE = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
 const PROGRAMME_KEY = "programme-1::D078";
+
+function focusAreaFamily(
+  selection: typeof INITIAL_D078_SELECTION,
+  areaId: string,
+  familyId?: string,
+) {
+  const graph = d078GraphDataForTests();
+  const preparedArea = selectD078Area(selection, areaId);
+  const familyCandidates = familyId
+    ? [familyId]
+    : projectD078Route(preparedArea).taskFamilyIdsByArea[areaId] ?? [];
+  for (const targetFamilyId of familyCandidates) {
+    const requiredIds = graph.nodes_by_id[targetFamilyId]?.required_selected_domain_item_ids ?? [];
+    const withRequirements = {
+      ...preparedArea,
+      addedItemIds: [...new Set([...preparedArea.addedItemIds, ...requiredIds])],
+    };
+    if (!projectD078Route(withRequirements).taskFamilyIdsByArea[areaId]?.includes(targetFamilyId)) continue;
+    return toggleD078TaskFamily(withRequirements, areaId, targetFamilyId);
+  }
+  return preparedArea;
+}
+
+function focusFamilyForRole(
+  selection: typeof INITIAL_D078_SELECTION,
+  areaId: string,
+  roleId: string,
+) {
+  const graph = d078GraphDataForTests();
+  const availableFamilies = projectD078Route(selectD078Area(selection, areaId)).taskFamilyIdsByArea[areaId] ?? [];
+  const familyId = graph.typed_relationship_edges.find((edge) => {
+    if (edge.relationship !== "area_task_family_supports_role_task" || edge.status !== "resolved_ready_for_use") return false;
+    if (!availableFamilies.includes(edge.sourceId)) return false;
+    const task = graph.nodes_by_id[edge.targetId];
+    return task?.role_id === roleId && Array.isArray(task.area_ids) && task.area_ids.includes(areaId);
+  })?.sourceId;
+  return focusAreaFamily(selection, areaId, familyId);
+}
+
+function focusFirstRole(selection: typeof INITIAL_D078_SELECTION, areaId: string) {
+  const areaSelection = focusAreaFamily(selection, areaId);
+  const role = projectD078Route(areaSelection).visibleRoles.find((candidate) => candidate.areaId === areaId);
+  if (role) return { selection: areaSelection, role };
+  const firstFamily = projectD078Route(selectD078Area(selection, areaId)).taskFamilyIdsByArea[areaId]?.[0];
+  if (firstFamily) {
+    const focused = focusAreaFamily(selection, areaId, firstFamily);
+    const focusedRole = projectD078Route(focused).visibleRoles.find((candidate) => candidate.areaId === areaId);
+    if (focusedRole) return { selection: focused, role: focusedRole };
+  }
+  return { selection: areaSelection, role: undefined };
+}
 
 function JourneyHarness({ initial = INITIAL_D078_SELECTION }: { initial?: typeof INITIAL_D078_SELECTION }) {
   const [selection, setSelection] = useState(initial);
@@ -142,9 +198,11 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("records an area-item selection from the area page for current-interest analytics", async () => {
     const analytics = jest.spyOn(API, "trackLearningInterest").mockResolvedValue(undefined as never);
-    const selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
+    const areaId = "D078:sociology-social-anthropology";
+    const selection = focusAreaFamily(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), areaId);
     const projection = projectD078Route(selection);
-    const area = projection.visibleAreas.find((entry) => (projection.areaItemIdsByArea[entry.areaId] ?? []).length > 0)!;
+    const area = projection.visibleAreas.find((entry) => entry.areaId === areaId
+      && (projection.areaItemIdsByArea[entry.areaId] ?? []).length > 0)!;
     const itemId = projection.areaItemIdsByArea[area.areaId][0];
     const item = d078Node(itemId)!;
 
@@ -174,8 +232,12 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("records a role-item selection from the role page for current-interest analytics", async () => {
     const analytics = jest.spyOn(API, "trackLearningInterest").mockResolvedValue(undefined as never);
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selection).visibleRoles.find((entry) => entry.areaId === "D078:sociology-social-anthropology")!;
+    const routedRole = focusFirstRole(
+      toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS),
+      "D078:sociology-social-anthropology",
+    );
+    let selection = routedRole.selection;
+    const role = routedRole.role!;
     selection = selectD078Area(selection, role.areaId);
     selection = selectD078Role(selection, role.roleId);
     const itemId = projectD078Route(selection).roleItemIds[0];
@@ -611,12 +673,196 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByTestId("guided-learning-tray")).toHaveLength(1);
   });
 
+  it("renders the Sociology area bundle and carries selected task links into the tray", () => {
+    const areaId = "D078:sociology-social-anthropology";
+    const selection = focusAreaFamily(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), areaId);
+    const familyId = selection.taskFamilyIdsByArea?.[areaId]?.[0];
+    expect(familyId).toBeTruthy();
+    const familyResource = (d078Node(familyId!)?.resources as CareerLearningResource[] | undefined)?.find((resource) => resource.region === "nigeria");
+    expect(familyResource).toBeTruthy();
+
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={areaId}
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId }}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    expect(screen.getByText("Learning resources for Sociology and Social Anthropology")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this work focus")).toBeTruthy();
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+    expect(screen.getAllByText(familyResource!.targetName).length).toBeGreaterThan(0);
+  });
+
+  it("renders Human Geography resources with media badges and save controls", () => {
+    const areaId = "D078:human-geography-population";
+    const selection = focusAreaFamily(toggleD078Method(INITIAL_D078_SELECTION, SPATIAL_ANALYSIS), areaId);
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={areaId}
+      initialSelection={selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId }}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    expect(screen.getByText("Learning resources for Human Geography and Population Studies")).toBeTruthy();
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Examine people, place, migration, settlement, population change and spatial patterns in social and economic life.")).toBeNull();
+  });
+
   it("keeps Build out of the domain learning flow", () => {
     const rendered = render(<ThemeProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></ThemeProvider>);
     expect(rendered.queryByTestId("d078-build-domain-entry")).toBeNull();
     expect(screen.getByText("Knowledge of society and the social world")).toBeTruthy();
+    expect(screen.getByText("What this domain means")).toBeTruthy();
+    expect(screen.getAllByText(/What are the social sciences/).length).toBeGreaterThan(0);
+    expect(screen.getByText("Ordered learning resources for this field")).toBeTruthy();
+    expect(screen.getByText("Video")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText("Sources for this field overview")).toBeNull();
     expect(screen.queryByText("What this path does not establish")).toBeNull();
+  });
+
+  it("carries the reviewed domain resource bundle into the learning tray", () => {
+    const initialSelection = { ...toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), domainInPlan: true };
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+
+    expect(screen.getByText("Field resources carried on this route")).toBeTruthy();
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+  });
+
+  it("carries selected domain-item resources into the learning tray", () => {
+    const initialSelection = toggleD078Method(INITIAL_D078_SELECTION, SPATIAL_ANALYSIS);
+    expect(initialSelection.methodIds).toContain(SPATIAL_ANALYSIS);
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
+  });
+
+  it("shows the spatial item's ordered resource bundle with media labels and My World save controls", () => {
+    const item = d078Node(SPATIAL_ANALYSIS)!;
+    render(<ThemeProvider><ItemCard id={SPATIAL_ANALYSIS} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+
+    expect(screen.getByText("How this relates to your Sociology curriculum")).toBeTruthy();
+    expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
+    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+  });
+
+  it("shows method-specific resources with type labels and carries them into the saveable plan tray", () => {
+    const initialSelection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
+    const item = d078Node(INTERVIEWS)!;
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
+  });
+
+  it("shows the second-batch archival learning bundle and carries it into the plan tray", () => {
+    const initialSelection = toggleD078Method(INITIAL_D078_SELECTION, ARCHIVAL_RESEARCH);
+    const item = d078Node(ARCHIVAL_RESEARCH)!;
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
+    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
+  });
+
+  it("shows third-batch causal-inference resources and carries them into the plan tray", () => {
+    const initialSelection = toggleD078Method(INITIAL_D078_SELECTION, CAUSAL_INFERENCE);
+    const item = d078Node(CAUSAL_INFERENCE)!;
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><D078MethodAwareJourney
+      domainKey="D078"
+      programmeName="Sociology"
+      guidanceContext={{ domainId: "D078" }}
+      initialSelection={initialSelection}
+    /></PersistentLearningPlanDockProvider></ThemeProvider>);
+
+    fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
+    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+
+    fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
+    expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
+    expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
+  });
+
+  it("shows fourth-batch data-care resources with source types and My World save controls", () => {
+    const itemId = "domain-item:d078-care-for-research-data";
+    const item = d078Node(itemId)!;
+    render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    expect(screen.getAllByText(/Introduction to Research Data Management/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+  });
+
+  it("shows fifth-batch research-ethics resources with Nigerian references and save controls", () => {
+    const itemId = "domain-item:d078-responsible-research";
+    const item = d078Node(itemId)!;
+    render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    expect(screen.getAllByText(/Becoming an Ethical Researcher/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/National Code for Health Research Ethics/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
   });
 
   it("lets the learner select and remove the pre-method society knowledge item", () => {
@@ -903,6 +1149,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(StyleSheet.flatten(title.props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
     const summary = screen.getByText(meaning);
     expect(StyleSheet.flatten(summary.props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(summary.props.numberOfLines).toBe(2);
     expect(StyleSheet.flatten(screen.getByText("Step 1 of 3").props.style)).toMatchObject({ fontSize: 13, lineHeight: 18 });
     let card = title.parent;
     while (card && !(card.type === View && StyleSheet.flatten(card.props.style).padding === 12)) card = card.parent;
@@ -911,8 +1158,8 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: new RegExp(`^See more about ${node.label}`) }));
     const explanations = screen.getAllByText(meaning);
-    expect(explanations).toHaveLength(2);
-    expect(StyleSheet.flatten(explanations[1].props.style)).toMatchObject({ fontSize: 16, lineHeight: 24 });
+    expect(explanations).toHaveLength(1);
+    expect(StyleSheet.flatten(explanations[0].props.style)).toMatchObject({ fontSize: 16, lineHeight: 24 });
     expect(StyleSheet.flatten(screen.getByText("What it is").props.style)).toMatchObject({ fontSize: 16, lineHeight: 22 });
     let expandedSections = screen.getByText("What it is").parent;
     while (expandedSections && !(expandedSections.type === View
@@ -1101,8 +1348,10 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("returns to the picker when the open role loses its last supporting method and Undo restores that role", () => {
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    selection = selectD078Area(selection, "D078:sociology-social-anthropology");
+    let selection = focusAreaFamily(
+      toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS),
+      "D078:sociology-social-anthropology",
+    );
     const role = projectD078Route(selection).visibleRoles.find((entry) => entry.areaId === selection.areaId);
     expect(role).toBeTruthy();
     const roleSelection = selectD078Role(selection, role!.roleId);
@@ -1113,8 +1362,9 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("does not resolve or open a D078 role until its selected area is explicit", () => {
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selection).visibleRoles[0];
+    const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    let selection = route.selection;
+    const role = route.role;
     expect(role).toBeTruthy();
     expect(resolveD078RoleRouteId(selection, undefined, role!.roleId, role!.label)).toBeUndefined();
     expect(resolveD078RoleRouteId(selection, role!.areaId, role!.roleId, role!.label)).toBe(role!.roleId);
@@ -1125,9 +1375,10 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("renders the safe fallback instead of a role page when a role URL has no selected area", () => {
-    const selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selection).visibleRoles[0];
+    const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    const role = route.role;
     expect(role).toBeTruthy();
+    const selection = { ...route.selection, areaId: undefined, roleId: undefined };
 
     render(<ThemeProvider><D078RoleRoute
       roleId={role!.roleId}
@@ -1139,21 +1390,24 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></ThemeProvider>);
 
     expect(screen.getByText("This role is not in your selected route")).toBeTruthy();
-    expect(screen.getByText("Roles appear after you choose a method, open one of its areas, and select a role connected to that area.")).toBeTruthy();
+    expect(screen.getByText("Roles appear after you choose a method, open one of its areas, and choose a type of work with a reviewed connection to the role.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Back to Social Sciences domain" })).toBeTruthy();
     expect(screen.queryByText(new RegExp(`^${role!.label}$`, "i"))).toBeNull();
   });
 
   it("renders a role only when the explicit selected area contains that role", () => {
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selection).visibleRoles.find((entry) => entry.areaId === "D078:sociology-social-anthropology");
+    let selection = focusAreaFamily(
+      toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS),
+      "D078:sociology-social-anthropology",
+    );
+    const role = projectD078Route(selection).visibleRoles.find((entry) => entry.areaId === selection.areaId);
     expect(role).toBeTruthy();
     const roleRouteProjection = projectD078Route(selection);
     const carriedDomainItemId = roleRouteProjection.domainItemIdsByArea[role!.areaId]?.find((id) => d078Node(id));
     const carriedAreaItemId = roleRouteProjection.areaItemIdsByArea[role!.areaId]?.find((id) => d078Node(id));
     expect(carriedDomainItemId).toBeTruthy();
     expect(carriedAreaItemId).toBeTruthy();
-    selection = { ...selection, addedItemIds: [carriedDomainItemId!, carriedAreaItemId!] };
+    selection = { ...selection, addedItemIds: [...new Set([...selection.addedItemIds, carriedDomainItemId!, carriedAreaItemId!])] };
 
     render(<ThemeProvider><D078RoleRoute
       areaId="D078:economics-applied-analysis"
@@ -1169,22 +1423,15 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getByRole("button", { name: "Back to area" })).toBeTruthy();
     expect(screen.queryByText(new RegExp(`^${role!.label}$`, "i"))).toBeNull();
 
-    selection = selectD078Area(selection, role!.areaId);
-    const graph = d078GraphDataForTests();
-    const taskFamilyId = projectD078Route(selection).taskFamilyIdsByArea[role!.areaId]?.find((familyId) =>
-      graph.typed_relationship_edges.some((edge) => {
-        if (edge.sourceId !== familyId || edge.relationship !== "area_task_family_supports_role_task" || edge.status !== "resolved_ready_for_use") return false;
-        const task = graph.nodes_by_id[edge.targetId];
-        return task?.kind === "role_task_family" && task.role_id === role!.roleId
-          && Array.isArray(task.area_ids) && task.area_ids.includes(role!.areaId);
-      }),
-    );
-    expect(taskFamilyId).toBeTruthy();
-    selection = toggleD078TaskFamily(selection, role!.areaId, taskFamilyId!);
     const focusedProjection = projectD078Route(selection);
+    expect(focusedProjection.visibleRoles.some((entry) => entry.roleId === role!.roleId && entry.areaId === role!.areaId)).toBe(true);
+    const graph = d078GraphDataForTests();
+    const taskFamilyId = focusedProjection.visibleRoles
+      .find((entry) => entry.roleId === role!.roleId && entry.areaId === role!.areaId)?.taskContexts[0]?.familyId;
+    expect(taskFamilyId).toBeTruthy();
     const focusedAreaItemId = focusedProjection.areaItemIdsByArea[role!.areaId]?.find((id) => d078Node(id));
     expect(focusedAreaItemId).toBeTruthy();
-    selection = { ...selection, addedItemIds: [carriedDomainItemId!, focusedAreaItemId!] };
+    selection = { ...selection, addedItemIds: [...new Set([...selection.addedItemIds, carriedDomainItemId!, focusedAreaItemId!])] };
     selection = selectD078Role(selection, role!.roleId);
     const { unmount } = render(<ThemeProvider><D078RoleRoute
       areaId={role!.areaId}
@@ -1252,9 +1499,125 @@ describe("D078 method-aware journey UI acceptance", () => {
     unmount();
   });
 
+  it("renders role and role-task resources from their role-owned bundles", () => {
+    const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    let selection = route.selection;
+    const role = route.role;
+    expect(role).toBeTruthy();
+    selection = selectD078Area(selection, role!.areaId);
+    selection = selectD078Role(selection, role!.roleId);
+    const roleResources = (d078Node(role!.roleId)?.resources ?? []) as CareerLearningResource[];
+    const taskResources = (d078Node(role!.taskContexts[0]?.taskId ?? "")?.resources ?? []) as CareerLearningResource[];
+    expect(roleResources.some((resource) => resource.resourceType === "role_reference")).toBe(true);
+    expect(taskResources.some((resource) => resource.ownershipScope === "role")).toBe(true);
+
+    render(<ThemeProvider><D078RoleRoute
+      areaId={role!.areaId}
+      roleId={role!.roleId}
+      roleName={role!.label}
+      roleKey={`D078|${role!.label}`}
+      initialSelection={selection}
+      roles={[]}
+      roleResources={roleResources}
+      guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
+    /></ThemeProvider>);
+
+    expect(screen.getByText("Learning resources for this role")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this role task")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows typed resources and save controls on an expanded role-item card", () => {
+    const itemId = "role-item:104:genealogy-essential";
+    const item = d078Node(itemId);
+    const resources = (item?.resources ?? []) as CareerLearningResource[];
+    expect(resources.length).toBeGreaterThanOrEqual(3);
+
+    render(<ThemeProvider><ItemCard
+      id={itemId}
+      selection={{
+        ...INITIAL_D078_SELECTION,
+        areaId: "D078:sociology-social-anthropology",
+        roleId: "role:D078:12:genealogist",
+      }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "See more about genealogy" }));
+    expect(screen.getByText("Learning resources for this item")).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "See all 5 resources" }));
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Web page").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save genealogy:/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows the complete environmental-economics resource bundle with type labels and save controls", () => {
+    const itemId = "role-item:24:environmental-economics-optional";
+    const item = d078Node(itemId);
+    const resources = (item?.resources ?? []) as CareerLearningResource[];
+    expect(resources).toHaveLength(8);
+    expect(resources.map((resource) => resource.sequenceOrder)).toEqual([10, 20, 30, 40, 50, 60, 70, 80]);
+
+    render(<ThemeProvider><ItemCard
+      id={itemId}
+      selection={{
+        ...INITIAL_D078_SELECTION,
+        areaId: "D078:sociology-social-anthropology",
+        roleId: "role:D078:24:economic-adviser",
+      }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "See more about environmental economics" }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 8 resources" }));
+    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save environmental economics:/ }).length).toBeGreaterThan(0);
+  });
+
+  it("shows the complete cartography resource bundle with type labels and save controls", () => {
+    const itemId = "role-item:78:cartography-optional";
+    const item = d078Node(itemId);
+    const resources = (item?.resources ?? []) as CareerLearningResource[];
+    expect(resources).toHaveLength(10);
+    expect(resources.map((resource) => resource.sequenceOrder)).toEqual([10, 30, 40, 50, 55, 60, 70, 80, 90, 100]);
+
+    render(<ThemeProvider><ItemCard
+      id={itemId}
+      selection={{
+        ...INITIAL_D078_SELECTION,
+        areaId: "D078:human-geography-population",
+        roleId: "role:D078:22:geographer",
+      }}
+      roleItem
+      resources={[]}
+      contextLevel="role"
+    /></ThemeProvider>);
+
+    fireEvent.press(screen.getByRole("button", { name: "See more about cartography" }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 10 resources" }));
+    expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Software").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dataset").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Tutorial").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Save cartography:/ }).length).toBeGreaterThan(0);
+  });
+
   it("returns from a role to the method picker with the complete prior role route available for Undo", () => {
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selection).visibleRoles.find((entry) => entry.areaId === "D078:sociology-social-anthropology");
+    const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    let selection = route.selection;
+    const role = route.role;
     expect(role).toBeTruthy();
     selection = selectD078Area(selection, role!.areaId);
     selection = selectD078Role(selection, role!.roleId);
@@ -1311,8 +1674,9 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("shows and clears Undo when a reused field journey receives changed route query state", () => {
-    const selected = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    const role = projectD078Route(selected).visibleRoles.find((entry) => entry.areaId === "D078:sociology-social-anthropology");
+    const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    const selected = route.selection;
+    const role = route.role;
     expect(role).toBeTruthy();
     const prior = selectD078Role(selectD078Area(selected, role!.areaId), role!.roleId);
     const props = {
@@ -1333,8 +1697,12 @@ describe("D078 method-aware journey UI acceptance", () => {
 
   it("reveals and keeps both role tools from an explicitly linked alternative pair", () => {
     const graph = d078GraphDataForTests();
-    let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
     const areaId = "D078:psychology-social-behaviour";
+    let selection = focusFamilyForRole(
+      toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS),
+      areaId,
+      "role:D078:9:behavioural-scientist",
+    );
     const role = projectD078Route(selection).visibleRoles.find((entry) =>
       entry.roleId === "role:D078:9:behavioural-scientist" && entry.areaId === areaId,
     );
@@ -1473,5 +1841,24 @@ describe("D078 method-aware journey UI acceptance", () => {
       d078SelectionsByRoute: { [PROGRAMME_KEY]: { methodIds: [], combinationIds: [], componentMethodIds: {}, addedItemIds: [] } },
     } }, "programme-1");
     expect(fieldOnly).toMatchObject({ methodIds: [], combinationIds: [], areaId: undefined, roleId: undefined, addedItemIds: [] });
+  });
+
+  it("projects the curated Sociology area links with learner-visible media types and preserves hidden tasks", () => {
+    const nodes = d078GraphDataForTests().nodes_by_id;
+    const areaId = "D078:sociology-social-anthropology";
+    const area = nodes["area:d078-sociology-social-anthropology"];
+    const tool = nodes["area_enrichment_item:d078-soc-caqdas-taguette-nvivo"];
+    const areaResources = area.resources as CareerLearningResource[];
+    const toolResources = resourcesForItem(tool.resources as CareerLearningResource[], "tool", tool.label);
+
+    expect(areaResources.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(areaResources.map((resource) => resource.mediaType)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(areaResources.map((resource) => resource.learningLevel)).size).toBeGreaterThanOrEqual(2);
+    expect(areaResources.every((resource) => resource.ownershipScope === "subgroup")).toBe(true);
+    expect(toolResources.length).toBeGreaterThanOrEqual(3);
+    expect(toolResources.every((resource) => resource.resourceType === "tool_learning")).toBe(true);
+    expect(new Set(toolResources.map((resource) => learningResourceMediaLabel(resource))).size).toBeGreaterThanOrEqual(3);
+    expect(nodes["area-task:d078-social-anthro-design-bounded-inquiry"]).toBeUndefined();
+    expect(nodes["area-task:soc-04"]).toBeUndefined();
   });
 });

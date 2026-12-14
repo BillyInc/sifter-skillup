@@ -1,0 +1,565 @@
+{
+  "schema_version": 1,
+  "batch_id": "d078_computational_digital_area_resources_2026_12_08",
+  "content_scope": "resource_links_only",
+  "area_id": "D078:computational-digital-social-science",
+  "target_count": 18,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed_for_this_bounded_batch",
+  "merge_existing_resources": true,
+  "sources_reused_from": "D078_DOMAIN_LEARNING_RESOURCE_INVENTORY_2026_11_24.json",
+  "targets": [
+    {
+      "target_id": "area-task:d078-computational-digital-social-science-core-task-family",
+      "target_name": "Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.."
+        },
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Use computational, digital-trace and data-intensive approaches to investigate social processes, digital technology and society, while applying social theory, research design and ethical interpretation.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+      "target_name": "Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        },
+        {
+          "resource_id": "d078-method4-digital-webscraping-ethics",
+          "locator": "Final video ‘Ethics-and-conclusion’ in the NCRM Web scraping and Covid-19 series; transcript download is listed beneath the video. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-video",
+          "locator": "Video title and description identify a beginner introduction to the quanteda R text-analysis package and point to presentation materials; playback, runtime and captions were not independently verified. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        },
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.."
+        }
+      ]
+    },
+    {
+      "target_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "target_name": "Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Data Management Planning page; key considerations on aims/methods, responsibilities, institutional policy, storage, sharing and updating the plan. Target: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-documenting-module",
+          "locator": "Interactive module titled ‘Best practices for documenting data collections’. Target: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-workshop-video",
+          "locator": "Full workshop recording; description lists planning, organising, documenting, data quality, storage, backups, preservation, and sharing. Target: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.."
+        }
+      ]
+    },
+    {
+      "target_id": "area:d078-computational-digital-social-science",
+      "target_name": "Computational and Digital Social Science",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Computational and Digital Social Science."
+        },
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Computational and Digital Social Science."
+        },
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Computational and Digital Social Science."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Computational and Digital Social Science."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-agent-based-social-simulation",
+      "target_name": "Agent-based modelling for a stated social mechanism",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b9-mesa-first-model",
+          "locator": "Boltzmann Wealth Model: define a model and agents, then extend the model through the tutorial sequence Target: Agent-based modelling for a stated social mechanism."
+        },
+        {
+          "resource_id": "d078-b9-mesa-complexity-course",
+          "locator": "Session list 1–21; Sugarscape model development, agent behavior, data collection, and batch runs; starts at Session 1 Target: Agent-based modelling for a stated social mechanism."
+        },
+        {
+          "resource_id": "d078-b9-mesa-session1-video",
+          "locator": "Session 1: Introduction; first session of Agent-Based Models with Python: An Introduction to Mesa Target: Agent-based modelling for a stated social mechanism."
+        },
+        {
+          "resource_id": "d078-b27-lagos-abm-paper",
+          "locator": "Abstract and full-text PDF: Lagos agent-based MATSim scenario built from household travel-survey data; conference paper, not a Casevo implementation. Target: Agent-based modelling for a stated social mechanism."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-computational-question-formulation",
+      "target_name": "Translate a social question into a computational task",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Translate a social question into a computational task."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Translate a social question into a computational task."
+        },
+        {
+          "resource_id": "d078-method4-css-ukds-video",
+          "locator": "Full UK Data Service workshop recording, ‘How to become a computational social scientist’ (14 September 2026); event page describes the beginner-level agenda and slides. Target: Translate a social question into a computational task."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Translate a social question into a computational task."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-content-analysis-and-text-classification",
+      "target_name": "Analyse digital text with human validation and error reporting",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Analyse digital text with human validation and error reporting."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Analyse digital text with human validation and error reporting."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-video",
+          "locator": "Video title and description identify a beginner introduction to the quanteda R text-analysis package and point to presentation materials; playback, runtime and captions were not independently verified. Target: Analyse digital text with human validation and error reporting."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-quickstart",
+          "locator": "Current v4 quick start covers package installation, reading text, creating corpora, tokenization, document-feature matrices and companion quanteda.textmodels/textstats packages. Target: Analyse digital text with human validation and error reporting."
+        },
+        {
+          "resource_id": "d078-b19-spacy-training",
+          "locator": "Training guide sections on training data, configuration, training workflow and evaluation. Target: Analyse digital text with human validation and error reporting."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-data-provenance-and-digital-ethics",
+      "target_name": "Track data provenance, permissions and digital-research risk",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Track data provenance, permissions and digital-research risk."
+        },
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Track data provenance, permissions and digital-research risk."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Track data provenance, permissions and digital-research risk."
+        },
+        {
+          "resource_id": "d078-method4-digital-webscraping-ethics",
+          "locator": "Final video ‘Ethics-and-conclusion’ in the NCRM Web scraping and Covid-19 series; transcript download is listed beneath the video. Target: Track data provenance, permissions and digital-research risk."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Track data provenance, permissions and digital-research risk."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-digital-trace-construct-and-sampling",
+      "target_name": "Define the construct, platform scope and sampling limits of digital traces",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-digital-course",
+          "locator": "Course overview and manual; lectures, labs and solutions on digital trace data quality, ethics and analysis. Target: Define the construct, platform scope and sampling limits of digital traces."
+        },
+        {
+          "resource_id": "d078-method4-css-textbook",
+          "locator": "Book overview and contents for computational analysis of texts, networks and images with Python/R code. Target: Define the construct, platform scope and sampling limits of digital traces."
+        },
+        {
+          "resource_id": "d078-method4-digital-aoir-guidelines",
+          "locator": "Internet Research: Ethical Guidelines 3.0, full report; framing of internet research as human interaction, contextual ethical decision-making and research lifecycle considerations. Target: Define the construct, platform scope and sampling limits of digital traces."
+        },
+        {
+          "resource_id": "d078-method4-digital-nigeria-law",
+          "locator": "Nigeria Data Protection Act 2023, sections 24–25 on processing principles and lawful basis; sections 39–40 on security, confidentiality, and personal-data breaches. Target: Define the construct, platform scope and sampling limits of digital traces."
+        },
+        {
+          "resource_id": "d078-method4-digital-webscraping-ethics",
+          "locator": "Final video ‘Ethics-and-conclusion’ in the NCRM Web scraping and Covid-19 series; transcript download is listed beneath the video. Target: Define the construct, platform scope and sampling limits of digital traces."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-interpretable-statistical-modeling",
+      "target_name": "Interpretable statistical modelling when the question and design justify it",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-css-edinburgh-open-course",
+          "locator": "Course principal aim and linked topics/labs including question formulation, data collection, experiments, AI, text analysis, bias, fairness and ethics. Target: Interpretable statistical modelling when the question and design justify it."
+        },
+        {
+          "resource_id": "d078-b20-openstax-regression-equation",
+          "locator": "Section 12.3: least-squares line, residuals, prediction, assumptions and worked/try-it examples. Target: Interpretable statistical modelling when the question and design justify it."
+        },
+        {
+          "resource_id": "d078-b20-simple-regression-r-video",
+          "locator": "Whole video: fit a simple regression with lm, inspect model summary and residuals, produce confidence intervals and ANOVA output; linked practice dataset is available from the video page. Target: Interpretable statistical modelling when the question and design justify it."
+        },
+        {
+          "resource_id": "d078-b20-r-lm",
+          "locator": "Usage, formula specification, least-squares fitting, model output, residuals, examples and references for lm(). Target: Interpretable statistical modelling when the question and design justify it."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Interpretable statistical modelling when the question and design justify it."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-jupyter-reproducible-environment",
+      "target_name": "Jupyter for an explained, repeatable workflow",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b9-jupyter-notebook-basics",
+          "locator": "Notebook dashboard, file operations, cells, edit/command modes, and core interface examples Target: Jupyter for an explained, repeatable workflow."
+        },
+        {
+          "resource_id": "d078-b9-jupyter-notebook-manual",
+          "locator": "Notebook interface, running code, markdown cells, kernels, and notebook documents Target: Jupyter for an explained, repeatable workflow."
+        },
+        {
+          "resource_id": "d078-b9-jupyter-microsoft-video",
+          "locator": "00:00 installation; 00:50 environment; 02:29 text/code/visuals; 04:59 debugging; 05:22 variable explorer Target: Jupyter for an explained, repeatable workflow."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Jupyter for an explained, repeatable workflow."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-network-analysis-method",
+      "target_name": "Analyse relationships as networks when ties are the evidence",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-network-hanneman-data",
+          "locator": "Chapter 1: populations and samples, boundaries, levels of analysis, relations, tie sampling, multiple relations, and measurement scales. Target: Analyse relationships as networks when ties are the evidence."
+        },
+        {
+          "resource_id": "d078-b23-ukds-sna-slides",
+          "locator": "PDF pp. 3–8: network perspective, research questions, nodes and edges, directed and weighted networks, and one-mode/two-mode networks. Target: Analyse relationships as networks when ties are the evidence."
+        },
+        {
+          "resource_id": "d078-network-turing-structural-video",
+          "locator": "Full introductory class: preferential attachment, small worlds, homophily, the friendship paradox, and clustering. Target: Analyse relationships as networks when ties are the evidence."
+        },
+        {
+          "resource_id": "d078-network-oyo-sna-case",
+          "locator": "Abstract; Materials and methods; Results; sections reporting network design, measures, and Gephi analysis. Target: Analyse relationships as networks when ties are the evidence."
+        },
+        {
+          "resource_id": "d078-network-networkx-tutorial",
+          "locator": "Creating a graph; nodes and edges; graph properties; drawing; saving and reading graphs. Target: Analyse relationships as networks when ties are the evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-networkx-or-gephi",
+      "target_name": "NetworkX or Gephi for relationship data",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-network-networkx-tutorial",
+          "locator": "Creating a graph; nodes and edges; graph properties; drawing; saving and reading graphs. Target: NetworkX or Gephi for relationship data."
+        },
+        {
+          "resource_id": "d078-network-networkx-pydata-video",
+          "locator": "Full PyData Global tutorial using NetworkX and real-world datasets; video page description identifies it as a multi-part tutorial. Target: NetworkX or Gephi for relationship data."
+        },
+        {
+          "resource_id": "d078-network-gephi-lite-app",
+          "locator": "Launch the Gephi Lite web application and import a permitted graph file for practice. Target: NetworkX or Gephi for relationship data."
+        },
+        {
+          "resource_id": "d078-network-gephi-lite-docs",
+          "locator": "User manual sections on Gephi Lite features, network exploration, and analysis controls. Target: NetworkX or Gephi for relationship data."
+        },
+        {
+          "resource_id": "d078-network-oyo-sna-case",
+          "locator": "Abstract; Materials and methods; Results; sections reporting network design, measures, and Gephi analysis. Target: NetworkX or Gephi for relationship data."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-pandas-tabular-research-data",
+      "target_name": "pandas for cleaning and combining tabular research data",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
+          "locator": "Episodes 8–13 on reading data with pandas, selecting rows/columns, aggregation, joining DataFrames, and wide/long formats Target: pandas for cleaning and combining tabular research data."
+        },
+        {
+          "resource_id": "d078-b9-pandas-intro-tutorials",
+          "locator": "Lessons on reading/writing tables, selecting data, plotting, derived columns, summary statistics, reshaping, combining tables, time series, and text Target: pandas for cleaning and combining tabular research data."
+        },
+        {
+          "resource_id": "d078-b9-pandas-sicss-video",
+          "locator": "Full workshop: Python data cleaning and exploratory data analysis; video listing identifies SICSS Istanbul 2023 and social-science research audience Target: pandas for cleaning and combining tabular research data."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: pandas for cleaning and combining tabular research data."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-predictive-text-modeling",
+      "target_name": "Predict text only for a defined social question, with validation",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b26-naijasenti-paper",
+          "locator": "Paper describes collection, filtering, processing, annotation and model evaluation for Hausa, Igbo, Nigerian-Pidgin and Yorùbá sentiment text, including code-mixed tweets. Target: Predict text only for a defined social question, with validation."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Predict text only for a defined social question, with validation."
+        },
+        {
+          "resource_id": "d078-b9-sklearn-text-data",
+          "locator": "Text feature extraction and dimensionality reduction sequence; TfidfVectorizer, exercises, model-selection material, and linked pipeline lesson Target: Predict text only for a defined social question, with validation."
+        },
+        {
+          "resource_id": "d078-b19-spacy-training",
+          "locator": "Training guide sections on training data, configuration, training workflow and evaluation. Target: Predict text only for a defined social question, with validation."
+        },
+        {
+          "resource_id": "d078-b19-spacy-video",
+          "locator": "spaCy Universe project page titled Advanced NLP with spaCy — A free online course; linked YouTube video by Ines Montani. Target: Predict text only for a defined social question, with validation."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-python-social-data-workflow",
+      "target_name": "Python for a social-science data workflow",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
+          "locator": "Episodes 8–13 on reading data with pandas, selecting rows/columns, aggregation, joining DataFrames, and wide/long formats Target: Python for a social-science data workflow."
+        },
+        {
+          "resource_id": "d078-b13-python-py4e-book",
+          "locator": "Book page: introduction, downloadable formats, sample code and data files; the text frames Python around data-analysis problems. Target: Python for a social-science data workflow."
+        },
+        {
+          "resource_id": "d078-b13-python-video",
+          "locator": "YouTube listing title identifies a full University Python course, based on Charles Severance's Python for Everybody materials. Target: Python for a social-science data workflow."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: Python for a social-science data workflow."
+        },
+        {
+          "resource_id": "d078-b9-pandas-intro-tutorials",
+          "locator": "Lessons on reading/writing tables, selecting data, plotting, derived columns, summary statistics, reshaping, combining tables, time series, and text Target: Python for a social-science data workflow."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-r-social-data-workflow",
+      "target_name": "R for social-science data analysis",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-css-datacarpentry-r-socialsci-course",
+          "locator": "Learner View episode sequence: Introduction to R; Starting with Data; dplyr/tidyr data wrangling; ggplot2 visualization; optional R Markdown and JSON. No prior programming is required. Target: R for social-science data analysis."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-quickstart",
+          "locator": "Current v4 quick start covers package installation, reading text, creating corpora, tokenization, document-feature matrices and companion quanteda.textmodels/textstats packages. Target: R for social-science data analysis."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-video",
+          "locator": "Video title and description identify a beginner introduction to the quanteda R text-analysis package and point to presentation materials; playback, runtime and captions were not independently verified. Target: R for social-science data analysis."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-cran",
+          "locator": "CRAN package overview, installation, reference manual, vignettes and current package version; features include corpora, tokens, n-grams, DFM, dictionaries and text modelling. Target: R for social-science data analysis."
+        },
+        {
+          "resource_id": "d078-b26-naijasenti-data",
+          "locator": "Repository README links manually annotated sentiment data, sentiment/emotion lexicons, unlabeled corpora and stop-word lists for Hausa, Igbo, Nigerian-Pidgin and Yorùbá; paper reports collection and annotation procedures. Target: R for social-science data analysis."
+        },
+        {
+          "resource_id": "d078-b26-quanteda-joss-paper",
+          "locator": "JOSS paper describes quanteda’s package design and text-analysis capabilities; pair with current CRAN reference for version-specific function syntax. Target: R for social-science data analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "area_enrichment_item:d078-computational-digital-social-science-reproducible-data-cleaning",
+      "target_name": "Clean and document a social-science dataset reproducibly",
+      "area_id": "D078:computational-digital-social-science",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-08",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-data-ukds-guide",
+          "locator": "Data Management Planning page; key considerations on aims/methods, responsibilities, institutional policy, storage, sharing and updating the plan. Target: Clean and document a social-science dataset reproducibly."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-documenting-module",
+          "locator": "Interactive module titled ‘Best practices for documenting data collections’. Target: Clean and document a social-science dataset reproducibly."
+        },
+        {
+          "resource_id": "d078-method4-data-ukds-workshop-video",
+          "locator": "Full workshop recording; description lists planning, organising, documenting, data quality, storage, backups, preservation, and sharing. Target: Clean and document a social-science dataset reproducibly."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Catalogue record: study description, sampling, wave and documentation links; Get Microdata section for access route. Target: Clean and document a social-science dataset reproducibly."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access. Target: Clean and document a social-science dataset reproducibly."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-area-css-datacarpentry-r-socialsci-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Data Carpentry: R for Social Scientists",
+      "provider": "The Carpentries / Data Carpentry",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 49,
+      "url": "https://datacarpentry.github.io/r-socialsci/",
+      "sourceUrl": "https://datacarpentry.github.io/r-socialsci/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "datacarpentry-r-socialsci-learner-course",
+        "source_type": "open social-science data-literacy course",
+        "locator": "Learner View episode sequence: Introduction to R; Starting with Data; dplyr/tidyr data wrangling; ggplot2 visualization; optional R Markdown and JSON. No prior programming is required.",
+        "access_terms": "Free learner-facing materials; CC BY 4.0. Requires R, RStudio, tidyverse and here packages. Includes a SAFI sample dataset, which is not a Nigerian dataset.",
+        "accessed_on": "2026-12-08",
+        "verification_status": "official_learner_view_opened_episodes_prerequisites_dataset_and_license_checked"
+      }
+    }
+  ]
+}

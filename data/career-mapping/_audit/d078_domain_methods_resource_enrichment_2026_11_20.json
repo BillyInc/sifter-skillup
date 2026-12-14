@@ -1,0 +1,1025 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-28",
+  "status": "locally_prepared_not_live",
+  "context_level": "domain",
+  "context_key": "D078",
+  "scope_note": "Six canonical D078 domain learning items with ordered resource links and exact locators.",
+  "batch_closure_rule": "Review the six fixed item bundles for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context where relevant. A missing core resource remains open; optional-format no-hits are recorded after bounded search. This batch does not close the full domain or later area and role stages.",
+  "targets": [
+    {
+      "item_key": "d078-interviews",
+      "node_id": "domain-item:d078-interviews",
+      "item_name": "Interviews",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-openlearn-interviews",
+        "d078-method-ukds-interview-methods",
+        "d078-method-noun-css331"
+      ]
+    },
+    {
+      "item_key": "d078-survey-method",
+      "node_id": "domain-item:d078-survey-method",
+      "item_name": "Surveys and questionnaire design",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-11-27",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-pew-question-video",
+        "d078-method-pew-question-guide",
+        "d078-method-noun-css331",
+        "d078-method-kobo-xlsform-guide",
+        "d078-method-ukds-question-evaluation",
+        "d078-method-nbs-time-use-methodology",
+        "d078-method-nbs-time-use-household-questionnaire",
+        "d078-method-nbs-time-use-diary-questionnaire"
+      ]
+    },
+    {
+      "item_key": "sampling-recruitment-and-representativeness",
+      "node_id": "domain-item:sampling-recruitment-and-representativeness",
+      "item_name": "Sampling and knowing what evidence represents",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-11-28",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-ncrm-complex-samples-video",
+        "d078-method-ukds-survey-data",
+        "d078-method-openstax-sampling-practice",
+        "d078-method-nbs-time-use-catalog",
+        "d078-method-nbs-time-use-methodology",
+        "d078-method-nbs-ghs-panel-sampling",
+        "d078-method-ndhs-2024-summary"
+      ]
+    },
+    {
+      "item_key": "d078-mixed-methods",
+      "node_id": "domain-item:d078-mixed-methods",
+      "item_name": "Mixed methods (combining numerical and qualitative evidence when justified)",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-openlearn-interviews",
+        "d078-method-nih-mixed-methods",
+        "d078-method-nihr-mixed-video"
+      ]
+    },
+    {
+      "item_key": "d078-qualitative-approach",
+      "node_id": "domain-item:d078-qualitative-approach",
+      "item_name": "Qualitative methods (working with words, observations and meaning)",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-openlearn-interviews",
+        "d078-method-ukds-interview-methods",
+        "d078-method-noun-css331",
+        "d078-method-taguette-guide",
+        "d078-method-ukds-qualitative-data"
+      ]
+    },
+    {
+      "item_key": "d078-quantitative-approach",
+      "node_id": "domain-item:d078-quantitative-approach",
+      "item_name": "Quantitative methods (working with numbers)",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method-openstax-sociology",
+        "d078-method-ukds-survey-data",
+        "d078-method-ukds-weights-video",
+        "d078-method-noun-css331",
+        "d078-method-nbs-time-use-catalog",
+        "d078-method-ndhs-2024-summary",
+        "d078-method-r4ds"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-method-openstax-sociology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Introduction to Sociology 3e: Research Methods",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open textbook section; no course credit implied.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://openstax.org/books/introduction-sociology-3e/pages/2-2-research-methods",
+      "sourceUrl": "https://openstax.org/books/introduction-sociology-3e/pages/2-2-research-methods",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-introduction-sociology-3e-section-2-2",
+        "source_type": "publisher-hosted open textbook",
+        "locator": "Section 2.2 headings: Surveys, Field Research, Experiments and Secondary Data Analysis; learning objectives and method comparison table.",
+        "access_terms": "Free to read online. Follow the book's displayed license and attribution requirements before reusing or redistributing text.",
+        "scope_note": "Introductory Sociology teaching resource; examples are not a Nigerian curriculum prescription or local survey standard.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "publisher_page_and_section_contents_checked"
+      }
+    },
+    {
+      "id": "d078-method-openlearn-interviews",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: Conducting Qualitative Interviews",
+      "provider": "The Open University OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced course; OpenLearn account may be needed to record progress or receive a statement of participation.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.open.edu/openlearn/education-development/conducting-qualitative-interviews-introduction/content-section-0",
+      "sourceUrl": "https://www.open.edu/openlearn/education-development/conducting-qualitative-interviews-introduction/content-section-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-conducting-qualitative-interviews",
+        "source_type": "university open course",
+        "locator": "Course overview and sections 1.1 on when interviews are useful and 2.4 on recording, consent and practicalities.",
+        "access_terms": "Course material is free to study online; account and certificate options may have separate conditions. Do not redistribute course material.",
+        "scope_note": "Qualitative interviewing focus; examples and institutional ethics language need adaptation to a student's Nigerian institution and study.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_course_outline_and_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method-ukds-interview-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Teaching Resource—Interview Methods",
+      "provider": "UK Data Service / UK Data Archive",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free 393-page PDF teaching resource with interview schedules, extracts and exercises.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://ukdataservice.ac.uk/app/uploads/teachingresourceinterviewmethods.pdf",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/qualitative-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-teaching-resource-interview-methods-2022",
+        "source_type": "national data archive teaching resource",
+        "locator": "PDF pages 3–5 for interview rationale and typologies; page 34 onward for semi-structured interviews; page 388 for teaching activities.",
+        "access_terms": "Free to read online. Do not redistribute extracts; follow stated end-user licence and depositor conditions for any data reuse.",
+        "scope_note": "Examples use UK-held collections and are designed for methods teaching; adapt sampling, consent and governance to the Nigerian project and institution.",
+        "accessed_on": "2026-11-21",
+      "verification_status": "direct_pdf_and_interview_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method-noun-css331",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CSS331: Methods of Social Research",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF courseware; first printed in 2010. This link provides the document, not course registration or credit.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS%20331.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "noun-css331-methods-of-social-research",
+        "source_type": "Nigerian university courseware PDF",
+        "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100.",
+        "access_terms": "Free direct read from NOUN courseware; the document states All Rights Reserved, so no redistribution permission is assumed.",
+        "scope_note": "Nigerian higher-education methods context, but the course is not a Sociology curriculum item and its edition is older.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_173_page_pdf_checked_title_and_exact_printed_module_pages"
+      }
+    },
+    {
+      "id": "d078-method-pew-question-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Pew Methods 101: Question Wording video",
+      "provider": "Pew Research Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free short YouTube methods video; platform access and advertising may vary.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=eFzGdQrr2K8",
+      "sourceUrl": "https://www.pewresearch.org/writing-survey-questions/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pew-methods-101-question-wording-video",
+        "source_type": "research-centre methods video",
+        "locator": "Full 5:28 Methods 101: Question Wording video, embedded under Pew's Question wording section.",
+        "access_terms": "Free to watch on YouTube; do not redistribute the recording.",
+        "scope_note": "Pew public-opinion polling examples are U.S.-based; question wording principles need local language and context review.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "Pew_article_embed_and_YouTube_video_id_confirmed; channel_listing_reports_5m28s; captions_not_verified"
+      }
+    },
+    {
+      "id": "d078-method-pew-question-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Pew Research Center: Writing Survey Questions",
+      "provider": "Pew Research Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online methods guide.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.pewresearch.org/writing-survey-questions/",
+      "sourceUrl": "https://www.pewresearch.org/writing-survey-questions/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pew-writing-survey-questions",
+        "source_type": "research-centre methods guide",
+        "locator": "Headings: Question development, Question wording, Pretesting and Questionnaire design.",
+        "access_terms": "Free to read online; no reuse or redistribution rights are assumed.",
+        "scope_note": "Pew's own survey practice and public-opinion examples; not Nigerian official guidance.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_guide_sections_on_question_development_wording_order_and_pretesting_checked"
+      }
+    },
+    {
+      "id": "d078-method-ukds-question-evaluation",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Evaluating Survey Questions factsheet",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free direct PDF factsheet.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://dam.ukdataservice.ac.uk/media/262826/discover_evaluatingsurveyquestionsfactsheet.pdf",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/survey-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-evaluating-survey-questions-factsheet",
+        "source_type": "national data archive methods factsheet",
+        "locator": "Factsheet sections on the three question standards and methods of evaluation; pp. 4–6.",
+        "access_terms": "Free to download and read; copyright and reuse terms remain with the publisher.",
+        "scope_note": "Published examples are older and UK-oriented; the cognitive/usability checks require local pretesting.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_7_page_direct_pdf_opened_and_relevant_evaluation_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method-kobo-xlsform-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KoboToolbox documentation: Getting started with XLSForm",
+      "provider": "KoboToolbox Help Center",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free official online tutorial with a sample XLSForm and instructions for upload, preview, and validation.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://support.kobotoolbox.org/getting_started_xlsform.html",
+      "sourceUrl": "https://support.kobotoolbox.org/getting_started_xlsform.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "kobotoolbox-help-center-getting-started-xlsform",
+        "source_type": "official tool-provider tutorial and documentation",
+        "locator": "Basic XLSForm structure; survey, choices and settings sheets; question types; optional logic/constraint columns; upload, preview and validation.",
+        "access_terms": "Free to read; Help Center identifies CC BY-NC 4.0 terms. The sample XLSForm is a direct in-page resource.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_page_and_exact_sections_checked; last_updated_2026-07-17"
+      }
+    },
+    {
+      "id": "d078-method-nbs-time-use-household-questionnaire",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Nigeria Time Use Survey 2024: Household Questionnaire",
+      "provider": "National Bureau of Statistics Nigeria / UN Women",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF download from the official NBS Microdata catalog.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/download/1336",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/related-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-ntus-2024-household-questionnaire",
+        "source_type": "official Nigerian survey questionnaire PDF",
+        "locator": "Household Questionnaire sections: household members and care, household characteristics, agricultural household, and household earnings.",
+        "access_terms": "Free direct download; official catalog lists a PDF. No redistribution permission is assumed.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_catalog_title_contents_and_download_url_confirmed; direct_endpoint_serves_application_octet_stream"
+      }
+    },
+    {
+      "id": "d078-method-nbs-time-use-diary-questionnaire",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NBS Nigeria Time Use Survey 2024: 24-Hour Time Use Diary Questionnaire",
+      "provider": "National Bureau of Statistics Nigeria / UN Women",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF download from the official NBS Microdata catalog.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 90,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/download/1338",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/related-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-ntus-2024-time-use-diary-questionnaire",
+        "source_type": "official Nigerian survey questionnaire PDF",
+        "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day.",
+        "access_terms": "Free direct download; official catalog lists a PDF. No redistribution permission is assumed.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_catalog_title_contents_and_download_url_confirmed; direct_endpoint_serves_application_octet_stream"
+      }
+    },
+    {
+      "id": "d078-method-ukds-survey-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Introduction to Survey Data module",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced online data-skills module.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://trainingmodules.ukdataservice.ac.uk/surveys/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/survey-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-introduction-to-survey-data-module",
+        "source_type": "national data archive online course",
+        "locator": "Module: Introduction to survey data; linked from Survey data learning hub under survey weights and complex samples.",
+        "access_terms": "Free to access online. Data access and registration rules depend on the referenced UK collection.",
+        "scope_note": "Covers sample design and weighting with UK datasets; concepts transfer but local sampling frames and rules do not.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_learning_hub_and_module_link_checked"
+      }
+    },
+    {
+      "id": "d078-method-ncrm-complex-samples-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NCRM: Introduction to Complex Samples",
+      "provider": "National Centre for Research Methods / University of Edinburgh",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online lesson with an embedded 15-minute video, transcript download and slides.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://repository.ncrm.ac.uk/resources/online/all/introduction_to_complex_samples",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/introduction_to_complex_samples",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-introduction-to-complex-samples-connelly",
+        "source_type": "national research-methods centre video lesson",
+        "locator": "Full 15-minute video; the page also provides transcript and slide downloads.",
+        "access_terms": "Free to watch; transcript and slides are linked on the same page. Redistribution rights are not assumed.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_lesson_confirms_video_duration_transcript_and_slides; captions_not_verified"
+      }
+    },
+    {
+      "id": "d078-method-openstax-sampling-practice",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenStax Statistics: Chapter 1 sampling practice",
+      "provider": "OpenStax",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open-textbook practice page with sampling exercises.",
+      "mediaType": "practice",
+      "learningLevel": "beginner",
+      "sequenceOrder": 40,
+      "url": "https://openstax.org/books/statistics/pages/1-practice",
+      "sourceUrl": "https://openstax.org/books/statistics/pages/1-practice",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openstax-statistics-chapter-1-practice-sampling",
+        "source_type": "publisher-hosted open textbook practice",
+        "locator": "Chapter 1 Practice, exercises 14-17 on sampling types and exercises 24-25 on sampling choices and representativeness concerns.",
+        "access_terms": "Free to read online. The page displays the book's reuse and attribution terms; third-party components may have separate terms.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "publisher_practice_page_and_sampling_exercises_checked"
+      }
+    },
+    {
+      "id": "d078-method-nbs-time-use-methodology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Time Use Survey 2024: Methodology",
+      "provider": "National Bureau of Statistics Nigeria / UN Women",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF official Nigerian survey-methodology report.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/download/1339",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/related-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-nigeria-time-use-survey-2024-methodology",
+        "source_type": "official Nigerian government survey methodology report",
+        "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12).",
+        "access_terms": "Free public PDF link. Link to the official document; no redistribution permission is assumed.",
+        "scope_note": "Specific to NBS/UN Women Nigeria Time Use Survey 2024; dates, frame and operational choices should not be generalized to a different study.",
+        "accessed_on": "2026-11-27",
+        "verification_status": "official_catalog_record_and_download_url_checked; endpoint_returns_application_octet_stream_and_is_not_previewable_in_this_browser"
+      }
+    },
+    {
+      "id": "d078-method-nbs-time-use-catalog",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Time Use Survey 2024: Dataset and study documentation",
+      "provider": "National Bureau of Statistics Nigeria / UN Women",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "delivery": "Official microdata catalogue with documentation and report; registration or data-use approval may apply to the anonymized microdata.",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 45,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/178/related-materials",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-nigeria-time-use-survey-2024-catalogue",
+        "source_type": "official Nigerian microdata catalogue",
+        "locator": "NGA-NBS-NTUS-2024-v1.0 study record; associated methodology, study documentation, report and variables list.",
+        "access_terms": "Public catalogue and documents are linked without charge; anonymized data access may require account, application or acceptance of data-use conditions.",
+        "scope_note": "Official Nigeria Time Use Survey example; availability of microdata depends on current catalogue permissions and technical access.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_catalog_sampling_frame_design_and_weighting_sections_checked; microdata_access_conditions_not_exhaustively_tested"
+      }
+    },
+    {
+      "id": "d078-method-nbs-ghs-panel-sampling",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria General Household Survey-Panel Wave 5: sampling and weighting study record",
+      "provider": "National Bureau of Statistics Nigeria / The World Bank",
+      "region": "nigeria",
+      "accessType": "dynamic",
+      "delivery": "Free official study record and documentation; microdata access may require an account or data-use approval.",
+      "mediaType": "dataset",
+      "learningLevel": "advanced",
+      "sequenceOrder": 75,
+      "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/82",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-ghs-panel-wave5-sampling-weighting-record",
+        "source_type": "official Nigerian household-survey study record",
+        "locator": "Sampling Procedure, Deviations from the Sample Design, Response Rate and Weighting sections; includes refresh and long-panel components and separate cross-sectional and longitudinal weights.",
+        "access_terms": "The catalogue record is public. Microdata access may require registration and acceptance of the catalogue's current data-use conditions.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_nbs_catalog_sections_opened_and_checked; microdata_download_not_tested"
+      }
+    },
+    {
+      "id": "d078-method-ndhs-2024-summary",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Demographic and Health Survey 2024: Final Report",
+      "provider": "Federal Ministry of Health and Social Welfare Nigeria / National Population Commission / ICF",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free direct PDF national survey report.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://www.health.gov.ng/wp-content/uploads/2025/10/NDHS-2024-Final-Report_Disseminated17102025.pdf",
+      "sourceUrl": "https://www.health.gov.ng/wp-content/uploads/2025/10/NDHS-2024-Final-Report_Disseminated17102025.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-demographic-health-survey-2024-final-report",
+        "source_type": "official Nigerian government national survey final report",
+        "locator": "Chapter 1, section 1.2 Sample Design (printed p. 1); Appendix B, Estimates of Sampling Errors (printed p. 645 onward).",
+        "access_terms": "Free public PDF. Cite the report and observe any data-use conditions before using underlying microdata.",
+        "scope_note": "Topic is health and population; the summary report is not raw microdata and its sampling design is study-specific.",
+        "accessed_on": "2026-11-28",
+        "verification_status": "official_ministry_hosted_pdf_full_text_and_sample_design_section_checked; DHS-hosted_summary_endpoint_returned_403_and_was_replaced"
+      }
+    },
+    {
+      "id": "d078-method-ukds-weights-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Weights in Social Surveys video",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free short YouTube video; platform access and advertising may vary.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=Vllr4olp3N4",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/survey-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-weights-in-social-surveys-video",
+        "source_type": "national data archive methods video",
+        "locator": "Survey data learning hub, section Survey weights and complex samples; linked video 'Weights in social surveys'.",
+        "access_terms": "Free to watch on YouTube; do not redistribute the recording.",
+        "scope_note": "Uses UK Data Service survey examples; consult the Nigerian dataset's own weight and design documentation.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_learning_hub_video_link_checked"
+      }
+    },
+    {
+      "id": "d078-method-nih-mixed-methods",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NIH OBSSR: Best Practices for Mixed Methods Research",
+      "provider": "U.S. National Institutes of Health, Office of Behavioral and Social Sciences Research",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free direct PDF methods report.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 70,
+      "url": "https://obssr.od.nih.gov/sites/g/files/mnhszr296/files/Best_Practices_for_Mixed_Methods_Research.pdf",
+      "sourceUrl": "https://obssr.od.nih.gov/research-resources/mixed-methods-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nih-obssr-best-practices-mixed-methods-2011",
+        "source_type": "official research-methods report",
+        "locator": "Sections 'The Nature and Design of Mixed Methods Research' and 'Overall Recommendations'; see discussion of sequence, priority, integration and design rationale.",
+        "access_terms": "Free public PDF; publisher's attribution and reuse notices apply.",
+        "scope_note": "Explicitly titled best practices for mixed methods in the health sciences; older specialist resource, not a universal Sociology or Nigerian funding rule.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_resource_page_and_full_pdf_checked"
+      }
+    },
+    {
+      "id": "d078-method-nihr-mixed-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NIHR RSS Toolbox: Introduction to Mixed Methods webinar",
+      "provider": "NIHR Research Support Service Specialist Centre for Public Health",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free recorded webinar embedded in the NIHR methods page.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://rss-toolbox.nihr.ac.uk/video/introduction-to-mixed-methods/",
+      "sourceUrl": "https://rss-toolbox.nihr.ac.uk/video/introduction-to-mixed-methods/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nihr-rss-introduction-to-mixed-methods-webinar",
+        "source_type": "official public research-support webinar",
+        "locator": "Introduction to mixed methods video page and linked webinar summary.",
+        "access_terms": "Free to view on the NIHR RSS site; do not redistribute the recording.",
+        "scope_note": "Applied health/public services perspective; use as an example, not a mandated mixed-methods design.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_video_page_and_description_checked"
+      }
+    },
+    {
+      "id": "d078-method-ukds-qualitative-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UK Data Service: Qualitative Data learning hub",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free methods and teaching resource hub; individual archived collections may require registration or a data-use licence.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://ukdataservice.ac.uk/learning-hub/qualitative-data/",
+      "sourceUrl": "https://ukdataservice.ac.uk/learning-hub/qualitative-data/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ukds-qualitative-data-learning-hub",
+        "source_type": "national data archive learning hub",
+        "locator": "Sections 'Reusing qualitative data', 'Pioneers of qualitative research', 'Introducing QualiBank' and 'Teaching resources: qualitative data'.",
+        "access_terms": "Learning pages are free; archived data access follows each collection's registration, licence and ethical-use conditions.",
+        "scope_note": "UK data examples; use as a methods/secondary-analysis resource and check applicability and permissions locally.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_learning_hub_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method-taguette-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Taguette: Getting Started with qualitative document coding",
+      "provider": "Taguette open-source project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free web app or locally installed open-source tool; local setup is an option for sensitive practice data.",
+      "mediaType": "software",
+      "learningLevel": "beginner",
+      "sequenceOrder": 50,
+      "url": "https://www.taguette.org/getting-started.html",
+      "sourceUrl": "https://www.taguette.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "taguette-getting-started-guide",
+        "source_type": "official open-source software documentation",
+        "locator": "Getting Started sections: open Taguette, start a project, add documents, create tags, highlight text and export.",
+        "access_terms": "Free open-source tool and documentation. Do not upload identifiable or sensitive participant data to a hosted service without approved governance; local installation is available.",
+        "scope_note": "Supports document tagging and retrieval only; researcher interpretation, ethics and quality checks remain necessary.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_documentation_and_feature_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method-r4ds",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R for Data Science: Data transformation and visualisation",
+      "provider": "Posit / R for Data Science authors",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online book; installing R and an editor is optional for reading and required for coding practice.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://r4ds.hadley.nz/",
+      "sourceUrl": "https://r4ds.hadley.nz/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "r-for-data-science-2e-online-book",
+        "source_type": "open online technical book",
+        "locator": "Parts I–II: data visualisation and workflow; Parts III–IV: data transformation and import.",
+        "access_terms": "Free to read online; software downloads and book licensing are governed by their respective projects.",
+        "scope_note": "R workflow instruction; it does not teach research design, survey inference or causal identification by itself.",
+        "accessed_on": "2026-11-21",
+        "verification_status": "official_book_contents_and_access_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-interviews",
+      "resources": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Course overview and section 1.1"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, Surveys and comparison of method advantages/limits"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "PDF pp. 3–5 and 34 onward"
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, data collection/interview, printed p. 88"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "Semi-structured interview example and schedule, PDF pp. 34–48"
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, interview section"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "PDF pp. 4–5, interview purposes and sampling implications"
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-survey-method",
+      "resources": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, Surveys subsection and method-comparison learning objectives."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Official catalog contents: Sample Design (printed p. 6), Criteria for selection (p. 7), Survey Instruments (p. 8), Training for Fieldwork (p. 9), Fieldwork Arrangement (p. 10), Monitoring and Coordination (pp. 11-12)."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Question development, wording, pretesting, response options, question order, and questionnaire design sections."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Survey instruments and fieldwork sections, printed pp. 8–12"
+        },
+        {
+          "resource_id": "d078-method-pew-question-video",
+          "locator": "Full 5:28 Methods 101: Question Wording video embedded under Pew's Question wording section."
+        },
+        {
+          "resource_id": "d078-method-ukds-question-evaluation",
+          "locator": "Factsheet pp. 4–6, content/cognitive/usability standards and evaluation methods"
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, Unit 2: Questionnaire (printed pp. 93-99); Unit 3: Interview begins on printed p. 100."
+        },
+        {
+          "resource_id": "d078-method-pew-question-guide",
+          "locator": "Question wording and questionnaire design sections"
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Basic XLSForm structure; survey/choices/settings sheets; question types; optional logic and constraints; upload, preview, and validation."
+        },
+        {
+          "resource_id": "d078-method-ukds-question-evaluation",
+          "locator": "Factsheet sections on questionnaire evaluation"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-household-questionnaire",
+          "locator": "Household Questionnaire sections on household members and care, characteristics, agriculture, and earnings."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-diary-questionnaire",
+          "locator": "24-hour diary instrument for main and secondary activities, from 04:00 on the previous day through 03:59 on interview day."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:sampling-recruitment-and-representativeness",
+      "resources": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, survey population and sample discussion"
+        },
+        {
+          "resource_id": "d078-method-ndhs-2024-summary",
+          "locator": "Printed p. 1, sample and intended national/state and urban-rural estimates"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sample design and criteria for selection, printed pp. 6–7"
+        },
+        {
+          "resource_id": "d078-method-ukds-survey-data",
+          "locator": "Introduction to survey data module, sample design and weights"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sample design and selection criteria sections"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NTUS 2024 study record and related methodology"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, survey sample and representativeness discussion"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sample design, frame and selection sections"
+        },
+        {
+          "resource_id": "d078-method-ukds-survey-data",
+          "locator": "Sample design and weights module"
+        },
+        {
+          "resource_id": "d078-method-ncrm-complex-samples-video",
+          "locator": "Full 15-minute video on probability, multistage and stratified samples, weights, and representativeness; transcript and slides are available."
+        },
+        {
+          "resource_id": "d078-method-openstax-sampling-practice",
+          "locator": "Chapter 1 Practice, exercises 14-17 on sampling types and exercises 24-25 on sampling choices and representativeness concerns."
+        },
+        {
+          "resource_id": "d078-method-nbs-ghs-panel-sampling",
+          "locator": "Sampling Procedure, Deviations from the Sample Design, Response Rate and Weighting sections of the GHS-Panel Wave 5 record."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-mixed-methods",
+      "resources": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, discussion that studies may use one method or a combination"
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Nature and Design of Mixed Methods Research, reasons for using mixed methods"
+        },
+        {
+          "resource_id": "d078-method-nihr-mixed-video",
+          "locator": "Introduction to Mixed Methods webinar, designs and challenges"
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Nature and Design of Mixed Methods Research, general design steps and integration"
+        },
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Course sections on designing and conducting qualitative interviews"
+        },
+        {
+          "resource_id": "d078-method-nihr-mixed-video",
+          "locator": "Webinar discussion of study designs and considerations"
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Nature and Design of Mixed Methods Research, design rationale and integration guidance"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, selection of one or combined methods"
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Nature and Design section"
+        },
+        {
+          "resource_id": "d078-method-nih-mixed-methods",
+          "locator": "Teamwork, infrastructure, resources and training section"
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-qualitative-approach",
+      "resources": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, qualitative interview and field-research examples"
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Qualitative data section and examples"
+        },
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Section 1.1, when qualitative interviews are useful"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "PDF pp. 3–5 and typology examples"
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Qualitative data and secondary-analysis sections"
+        },
+        {
+          "resource_id": "d078-method-taguette-guide",
+          "locator": "Getting Started: add documents, create tags, highlight and export"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "Interview schedules, extracts and teaching activities"
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, data collection and interview sections"
+        },
+        {
+          "resource_id": "d078-method-ukds-interview-methods",
+          "locator": "PDF pp. 4–5, interview typologies and methodological variation"
+        },
+        {
+          "resource_id": "d078-method-taguette-guide",
+          "locator": "Getting Started feature overview"
+        },
+        {
+          "resource_id": "d078-method-ukds-qualitative-data",
+          "locator": "Qualitative-data reuse, documentation and ethical-access sections"
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-quantitative-approach",
+      "resources": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, survey and numerical evidence examples"
+        },
+        {
+          "resource_id": "d078-method-ukds-survey-data",
+          "locator": "Survey data module and analysis resources"
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "NTUS 2024 variables list, data documentation and report"
+        },
+        {
+          "resource_id": "d078-method-ukds-weights-video",
+          "locator": "Weights in social surveys video"
+        },
+        {
+          "resource_id": "d078-method-r4ds",
+          "locator": "Data visualisation, transformation and import sections"
+        },
+        {
+          "resource_id": "d078-method-ndhs-2024-summary",
+          "locator": "Printed pp. 1–2, Nigerian survey estimates and reporting"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, method choice and survey-data limitations"
+        },
+        {
+          "resource_id": "d078-method-noun-css331",
+          "locator": "Module 4, data collection sections"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, method advantages and challenges table"
+        },
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2, distinction between observed relationships and causal claims"
+        },
+        {
+          "resource_id": "d078-method-ukds-survey-data",
+          "locator": "Survey design, weights and documentation sections"
+        }
+      ]
+    }
+  ]
+}

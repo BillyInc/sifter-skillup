@@ -1,0 +1,329 @@
+{
+  "as_of": "2026-12-09",
+  "status": "applied_copy_only_batch",
+  "scope": "Four existing selectable Computational and Digital Social Science area items, their four task-item explanations and embedded task contexts, plus four official or peer-reviewed source records.",
+  "source_search": {
+    "queries": [
+      "Digital-trace error frameworks: platform-user selection, coverage, measurement and limits on population claims",
+      "Project Jupyter explanation of notebooks as documents combining code, text, data and outputs",
+      "NetworkX documentation on nodes, edges and graph representation",
+      "statsmodels documentation on regression models and diagnostics"
+    ],
+    "source_ids": [
+      "src:d078-total-error-digital-traces-sen-2021",
+      "src:d078-jupyter-notebook-docs-2026",
+      "src:d078-networkx-introduction-docs-2026",
+      "src:d078-statsmodels-regression-docs-2026"
+    ],
+    "limits": "The digital-trace article explains general error sources but does not diagnose every platform dataset. Jupyter, NetworkX and statsmodels document software behavior, not social validity, representativeness or causal identification. Existing network, sampling and model-design evidence remains attached to the nodes."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "student_visible_task_item_edge_explanations_rewritten": 4,
+    "embedded_task_context_explanations_rewritten": 4,
+    "new_source_registry_records": 4
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-digital-trace-construct-and-sampling",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Define the construct, platform scope and sampling limits of digital traces",
+        "meaning": "Knowledge of how digital traces are generated, what population/platform they cover, and how collection and sampling decisions affect interpretation.",
+        "plain_language_meaning": "Knowledge of how digital traces are generated, what population/platform they cover, and how collection and sampling decisions affect interpretation.",
+        "why_it_matters": "Prevents treating platform data as a neutral sample of society.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A digital-trace scope note with construct, platform/population, time window, access/permission and sampling limitations.",
+        "limitations": [
+          "Platform users may not represent the public; model output does not show prevalence, causation or human meaning automatically.",
+          "Terms-of-service and privacy issues vary."
+        ],
+        "prerequisites": [
+          "A defined social construct and lawful/ethical access.",
+          "Basic sampling and evidence appraisal."
+        ],
+        "valid_alternatives": [
+          "Interviews, surveys, documents or observation where digital traces are inaccessible or unrepresentative."
+        ],
+        "complements": [
+          "Content analysis",
+          "Data provenance",
+          "Human-reviewed validation examples."
+        ]
+      },
+      "fields_after": {
+        "label": "Digital-trace sampling: define what a platform records and who is represented",
+        "meaning": "Digital traces are records created when people use online services, such as posts, replies or account links. This item asks how a platform creates and selects those records, which users and time periods they cover, and what social idea they can measure. It helps define the study's scope; it does not make platform data a representative sample of everyone.",
+        "plain_language_meaning": "Digital traces are records created when people use online services, such as posts, replies or account links. This item asks how a platform creates and selects those records, which users and time periods they cover, and what social idea they can measure. It helps define the study's scope; it does not make platform data a representative sample of everyone.",
+        "why_it_matters": "If the question is about public opinion, activity on one platform shows only what its users did there and what the service recorded. Defining the platform, users, period and measured idea helps prevent claims about people the records do not cover.",
+        "field_context": "In Computational and Digital Social Science, this item sets the boundaries for research using records from websites, apps or other digital services. It asks whether the records measure the social idea of interest and which people or activity are missing before text or network analysis begins.",
+        "contextual_use": "Before classifying posts or mapping online relationships, name the idea being studied, explain what each record means, identify the platform and time period, and describe how records entered the sample. State whether the intended conclusion concerns the platform's recorded users or a wider group, and explain why that wider claim is or is not supported.",
+        "learner_output": "A digital-trace scope note defining the social idea being measured, the platform and records included, users and time period covered, selection method, access conditions and what the sample cannot represent.",
+        "limitations": [
+          "People who use a platform may differ from people who do not; a large number of records does not remove that difference.",
+          "Platform features and recording rules affect which actions leave a trace and how they appear in the data.",
+          "Access terms, privacy expectations and ethical duties depend on the data and proposed research use; a public page is not automatic permission for every use."
+        ],
+        "prerequisites": [
+          "A defined social idea to measure, such as reported concern about a policy; this is often called the study's construct.",
+          "A clear target group, time period and source of records.",
+          "Basic sampling and evidence appraisal, including who or what may be absent."
+        ],
+        "valid_alternatives": [
+          "Use interviews, surveys, documents or observation when platform records do not measure the idea or do not cover the people needed for the question.",
+          "Combine a platform source with another suitable source only when the sources can be compared responsibly and their differences are reported."
+        ],
+        "complements": [
+          "Content analysis examines what the selected text says or how it is categorized; the trace-scope review checks which text and users entered the dataset.",
+          "Data provenance records where the records came from, how they were collected and changed, and what access conditions applied.",
+          "Human-reviewed examples can check the meaning of computer-generated labels; they do not correct missing platform users or prove representativeness."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-total-error-digital-traces-sen-2021"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-interpretable-statistical-modeling",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Interpretable statistical modelling when the question and design justify it",
+        "meaning": "A statistical modelling route that uses a stated design, assumptions, uncertainty and interpretation rather than treating software output as an answer.",
+        "plain_language_meaning": "A statistical modelling route that uses a stated design, assumptions, uncertainty and interpretation rather than treating software output as an answer.",
+        "why_it_matters": "Adds modelling after research design, measurement and data preparation, not before them.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A model report with formula/variables, assumptions, diagnostics, uncertainty, alternatives and substantive interpretation.",
+        "limitations": [
+          "A fitted model is not causal proof; assumptions and omitted variables matter.",
+          "Technical model accuracy may not equal substantive validity or policy usefulness."
+        ],
+        "prerequisites": [
+          "Quantitative design, measurement, data preparation and basic statistical concepts.",
+          "Enough data and a defined estimand/question."
+        ],
+        "valid_alternatives": [
+          "Descriptive summary, qualitative analysis or a simpler model when the question/data do not support complex modelling."
+        ],
+        "complements": [
+          "R/Python/statsmodels/SPSS/Stata",
+          "Data-quality checks",
+          "Domain theory and uncertainty communication."
+        ]
+      },
+      "fields_after": {
+        "label": "Interpretable statistical modelling: explain what a model estimates and its limits",
+        "meaning": "Statistical modelling uses a mathematical description to summarize or estimate a relationship in data. An interpretable model is one the researcher can explain in terms of what each variable measures, what comparison or change the result describes, and what assumptions and uncertainty matter. A model can show an association; a causal conclusion needs a design and assumptions that support it.",
+        "plain_language_meaning": "Statistical modelling uses a mathematical description to summarize or estimate a relationship in data. An interpretable model is one the researcher can explain in terms of what each variable measures, what comparison or change the result describes, and what assumptions and uncertainty matter. A model can show an association; a causal conclusion needs a design and assumptions that support it.",
+        "why_it_matters": "A software summary is not an answer by itself. Explaining the measured variables, model assumptions and uncertainty helps readers see what comparison the result supports and where it may be misleading.",
+        "field_context": "In Computational and Digital Social Science, use statistical modelling only when the research question, measurements and study design support it. The method estimates a stated relationship from data; statistical software computes results but cannot establish that the measure or interpretation fits the social question.",
+        "contextual_use": "For a question about whether reported service use differs by access, define how access and use are measured, which people are compared, and why the selected model fits those records. Report the estimated relationship with uncertainty, check relevant model assumptions, and avoid describing an association as a programme effect unless the study design supports that conclusion.",
+        "learner_output": "A model report stating the question, measured variables, comparison, model form, assumptions and checks, estimate and uncertainty, alternative explanations, and a plain-language interpretation with limits.",
+        "limitations": [
+          "A fitted model is not causal proof; study design, measurement, omitted factors and assumptions affect the interpretation.",
+          "A model can fit the available records well while measuring the social idea poorly or failing to apply to another group or setting.",
+          "More complex models do not automatically produce more useful or trustworthy conclusions."
+        ],
+        "prerequisites": [
+          "A quantitative research design, suitable measurements and prepared data.",
+          "Basic statistical ideas, including uncertainty and the difference between an association and a cause.",
+          "A clearly stated result to estimate and enough appropriate data for the chosen model."
+        ],
+        "valid_alternatives": [
+          "Use descriptive summaries when the question is to report observed counts, averages or group differences without estimating a model.",
+          "Use qualitative analysis when the question concerns meaning, experience or process that the available numbers do not capture.",
+          "Use a simpler model when it answers the question with fewer assumptions and the data do not justify added complexity."
+        ],
+        "complements": [
+          "Statistical software such as statsmodels can fit models and produce diagnostics; the researcher remains responsible for checking the design, measurements and meaning.",
+          "Data-quality checks identify missing, inconsistent or implausible records before model fitting.",
+          "Domain knowledge helps decide whether the variables and comparison make sense for the social process being studied."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-statsmodels-regression-docs-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-jupyter-reproducible-environment",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Jupyter for an explained, repeatable workflow",
+        "meaning": "An interactive environment that keeps code, explanatory text, data and visualisations together in a shareable notebook.",
+        "plain_language_meaning": "An interactive environment that keeps code, explanatory text, data and visualisations together in a shareable notebook.",
+        "why_it_matters": "Makes computational decisions and outputs inspectable when a notebook format suits the project.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A notebook with narrative, code, inputs/outputs, versions, data dictionary and limitation notes.",
+        "limitations": [
+          "A notebook can preserve a flawed method or expose sensitive data; it is not a statistical method or ethics approval.",
+          "Shared notebooks need access/privacy review."
+        ],
+        "prerequisites": [
+          "A reproducible workflow and safe data handling.",
+          "Basic Python/R or another supported kernel as needed."
+        ],
+        "valid_alternatives": [
+          "Plain scripts plus documentation, RMarkdown or another reproducible reporting environment."
+        ],
+        "complements": [
+          "Python/R",
+          "pandas",
+          "Versioned project/data dictionary."
+        ]
+      },
+      "fields_after": {
+        "label": "Jupyter notebooks: record analysis steps with code, notes and results",
+        "meaning": "Jupyter is an interactive environment for computational notebooks—documents that can combine code, explanatory text, data outputs and visualizations. A notebook can make an analysis easier to inspect, but a repeatable workflow also needs accessible inputs, software versions, documented steps and safe handling of data.",
+        "plain_language_meaning": "Jupyter is an interactive environment for computational notebooks—documents that can combine code, explanatory text, data outputs and visualizations. A notebook can make an analysis easier to inspect, but a repeatable workflow also needs accessible inputs, software versions, documented steps and safe handling of data.",
+        "why_it_matters": "Keeping the code beside explanations and results can show a reader how a dataset was changed and analyzed. It also makes it easier to spot where a step is missing or a result was misunderstood.",
+        "field_context": "In Computational and Digital Social Science, Jupyter is an optional workspace for documenting data cleaning, analysis and charts. It is a software format, not a research method or a guarantee that the analysis can be rerun or trusted.",
+        "contextual_use": "For a bounded social-science dataset, use a notebook to explain each major step, show the code and output that follow it, and state why the step is appropriate. Record the data source and version, required software and any random seed, and remove or protect information that should not be shared before sending the notebook to another person.",
+        "learner_output": "A notebook with a short explanation of the question, data source and version, documented analysis steps, code and outputs, software requirements, interpretation and limits, plus a clear note on how to rerun it safely.",
+        "limitations": [
+          "A notebook can preserve a flawed analysis or produce a result that cannot be repeated; the format alone does not check the method.",
+          "A notebook may depend on files, software or settings that another reader does not have.",
+          "Sharing a notebook can expose personal data, credentials or private file paths if it is not checked first."
+        ],
+        "prerequisites": [
+          "A defined question and a documented data-handling plan.",
+          "Basic Python or R skills, depending on the notebook kernel—the language engine that runs its code cells.",
+          "A way to record input versions, software requirements and changes to the analysis."
+        ],
+        "valid_alternatives": [
+          "Use a plain code script with a README—an explanation of how to run it—when a linear workflow is easier to maintain.",
+          "Use R Markdown, Quarto or another reporting format when it better fits the team's tools and reproducibility needs."
+        ],
+        "complements": [
+          "Python or R runs the analysis code; Jupyter presents code, explanation and outputs together.",
+          "A data dictionary explains what each dataset field means; a notebook records how the analysis uses the data.",
+          "Version control records changes to the project files; it does not by itself document the social meaning or permission of the data."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-jupyter-notebook-docs-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-network-analysis-method",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Analyse relationships as networks when ties are the evidence",
+        "meaning": "A method for representing people, organisations or content as nodes and ties, then examining patterns such as connectivity or communities with clear definitions.",
+        "plain_language_meaning": "A method for representing people, organisations or content as nodes and ties, then examining patterns such as connectivity or communities with clear definitions.",
+        "why_it_matters": "Adds network analysis only when the research question concerns relationships rather than treating every table as a graph.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A documented network definition, source/provenance, graph construction, analysis, visualisation and interpretation limits.",
+        "limitations": [
+          "Centrality/community patterns are not automatically causal or representative.",
+          "Missing/constructed ties can change the network result."
+        ],
+        "prerequisites": [
+          "A defensible tie definition and data source.",
+          "Understanding that network boundaries and missing ties affect results."
+        ],
+        "valid_alternatives": [
+          "Ordinary tabulation or regression when relationships are not the object of study.",
+          "Manual relational coding for small cases."
+        ],
+        "complements": [
+          "NetworkX",
+          "Gephi",
+          "Qualitative network interpretation and domain theory."
+        ]
+      },
+      "fields_after": {
+        "label": "Network analysis: study recorded ties among people, groups or organizations",
+        "meaning": "Network analysis represents a defined set of people, groups or organizations as nodes and their recorded relationships as ties (also called edges). It examines patterns in those connections. The researcher must define what counts as a tie and which nodes belong in the network; software cannot decide whether that relationship is meaningful.",
+        "plain_language_meaning": "Network analysis represents a defined set of people, groups or organizations as nodes and their recorded relationships as ties (also called edges). It examines patterns in those connections. The researcher must define what counts as a tie and which nodes belong in the network; software cannot decide whether that relationship is meaningful.",
+        "why_it_matters": "When relationships are central to a question, a network can show who is connected, how connections are distributed or where groups form. If the relationship definition or records are incomplete, the picture can change substantially.",
+        "field_context": "In Computational and Digital Social Science, network analysis is relevant when the data contain relationships such as replies, referrals, collaboration or group membership. It is different from classifying what a text says; text-only data do not automatically provide valid relationship ties.",
+        "contextual_use": "For the linked digital-trace task, first check that the source records an interaction relevant to the question—for example, replies between public accounts if those replies are the relationship being studied. Define who or what counts as a node, which recorded event counts as a tie, the time period and missing connections, then analyze and explain the resulting pattern without treating it as proof of influence or cause.",
+        "learner_output": "A network-analysis report defining the nodes and ties, source and time period, missing or excluded connections, analysis performed, pattern shown, interpretation and limits on claims about influence, groups or the wider population.",
+        "limitations": [
+          "Measures such as centrality or community groups depend on the network boundary and tie definition; they do not automatically show social importance or causal influence.",
+          "Missing, private or platform-specific ties can change the network pattern and who appears central.",
+          "A network of recorded accounts or organizations is not necessarily a representative network of all people in a population."
+        ],
+        "prerequisites": [
+          "A research question where relationships are part of what needs to be explained.",
+          "A defensible definition of a node and tie, and a source that records the relevant relationship.",
+          "Awareness of network boundaries, missing ties, privacy and the limits of the source."
+        ],
+        "valid_alternatives": [
+          "Use ordinary tables or regression when the question concerns counts or outcomes rather than who is connected to whom.",
+          "Use careful manual relationship coding for a small case when automated network construction adds no clear value."
+        ],
+        "complements": [
+          "NetworkX is a Python library for constructing and analyzing graph data; it does not define the social meaning of a tie.",
+          "Gephi supports visual exploration and display of a supplied network; a layout is not evidence that the groups shown are real social communities.",
+          "Qualitative evidence and domain knowledge can help explain what recorded ties mean and what a network pattern leaves out."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-networkx-introduction-docs-2026"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-digital-trace-content-analysis->area_enrichment_item:d078-computational-digital-social-science-digital-trace-construct-and-sampling",
+      "pair": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis|area_enrichment_item:d078-computational-digital-social-science-digital-trace-construct-and-sampling",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Before classifying text or mapping relationships, define the social idea being studied, which users and records the platform includes, and how they were selected. This helps the learner judge who or what the source misses. It does not make the records representative of everyone or settle whether their use is permitted."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-digital-trace-content-analysis->area_enrichment_item:d078-computational-digital-social-science-network-analysis-method",
+      "pair": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis|area_enrichment_item:d078-computational-digital-social-science-network-analysis-method",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "This task link fits only when the digital traces contain relationships relevant to the question, such as recorded replies or referrals. Define who counts as a node and what recorded event counts as a tie; text classification alone does not create a network. The result describes recorded connections, not necessarily influence or the wider population."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-jupyter-reproducible-environment",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-jupyter-reproducible-environment",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a notebook when code, explanations and outputs together make this dataset workflow easier to inspect. Record inputs and software versions, explain important steps, and check that the notebook can be rerun without exposing protected data. A notebook is optional; a documented script can serve the same workflow."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-interpretable-statistical-modeling",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-interpretable-statistical-modeling",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a statistical model only when the question, measurements and study design support one. State what the variables mean, what comparison is estimated, and which assumptions and uncertainty matter; software output alone is not an interpretation, and an association is not automatically a cause."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-digital-trace-construct-and-sampling",
+      "task_family_id": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Before classifying text or mapping relationships, define the social idea being studied, which users and records the platform includes, and how they were selected. This helps the learner judge who or what the source misses. It does not make the records representative of everyone or settle whether their use is permitted."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-interpretable-statistical-modeling",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a statistical model only when the question, measurements and study design support one. State what the variables mean, what comparison is estimated, and which assumptions and uncertainty matter; software output alone is not an interpretation, and an association is not automatically a cause."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-jupyter-reproducible-environment",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use a notebook when code, explanations and outputs together make this dataset workflow easier to inspect. Record inputs and software versions, explain important steps, and check that the notebook can be rerun without exposing protected data. A notebook is optional; a documented script can serve the same workflow."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-network-analysis-method",
+      "task_family_id": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "This task link fits only when the digital traces contain relationships relevant to the question, such as recorded replies or referrals. Define who counts as a node and what recorded event counts as a tie; text classification alone does not create a network. The result describes recorded connections, not necessarily influence or the wider population."
+    }
+  ],
+  "protected_graph_hash_before": "59e2c27de24eb8b5c3e8aabb09959e7074c89bd462237beaf46aa997ef8523f2",
+  "protected_graph_hash_after": "59e2c27de24eb8b5c3e8aabb09959e7074c89bd462237beaf46aa997ef8523f2",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection and rendered first-use checks remain open."
+}

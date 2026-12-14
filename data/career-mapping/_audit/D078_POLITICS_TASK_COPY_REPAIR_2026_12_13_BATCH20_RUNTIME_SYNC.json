@@ -1,0 +1,12 @@
+{
+  "as_of": "2026-12-13",
+  "status": "guarded_batch20_politics_task_copy_projected",
+  "batch_report": "data/career-mapping/_audit/D078_POLITICS_TASK_COPY_REPAIR_2026_12_13_BATCH20.json",
+  "task_families": 9,
+  "copy_fields": 27,
+  "protected_runtime_hash_before": "2cc05e68b884d72ac723be6bf4e5bde69829daf7bbfd465c260f79879dea0e1a",
+  "protected_runtime_hash_after": "2cc05e68b884d72ac723be6bf4e5bde69829daf7bbfd465c260f79879dea0e1a",
+  "protected_hash_match": true,
+  "canonical_runtime_copy_match": true,
+  "rendered_review": "Not performed; data parity does not prove browser rendering or learner comprehension."
+}

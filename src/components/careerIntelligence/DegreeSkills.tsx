@@ -11,6 +11,15 @@ import { Feather } from "@expo/vector-icons";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import type { ProgrammeCurriculumContract, ProgrammeCurriculumOutcome, CareerLearningResource, ProgrammeThemeGuidance, ProgrammeThemeRelationship } from "@/types/career";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
+import { LearningResourceBadge } from "./LearningResourceBadge";
+import { SaveButton } from "./SaveButton";
+import {
+  learningResourceLevel,
+  learningResourceMediaType,
+  learningResourceSequenceOrder,
+  sortLearningResources,
+  type LearningResourceDescriptor,
+} from "./learningResourcePresentation";
 import { isStudentResource } from "./resourceLinks";
 import { programmeThemeForCourse, type ProgrammeThemeKey } from "./programmeCurriculumThemes";
 import { programmePreviewUnavailableMessage } from "@/lib/programmePreview";
@@ -170,10 +179,18 @@ function resourceMatchesTheme(resource: CareerLearningResource, theme: Theme): b
     if (!value || typeof value !== "object" || Array.isArray(value)) return [];
     return Object.keys(value as Record<string, unknown>).map((key) => key.toLocaleLowerCase());
   };
-  return explicitThemes.includes(theme.key.toLocaleLowerCase())
+  const explicitMatch = explicitThemes.includes(theme.key.toLocaleLowerCase())
     || explicitThemes.includes(theme.title.toLocaleLowerCase())
     || [...themeMap(provenance.theme_urls), ...themeMap(provenance.themeUrls)].includes(theme.key.toLocaleLowerCase())
     || [...themeMap(provenance.theme_descriptions), ...themeMap(provenance.themeDescriptions)].includes(theme.key.toLocaleLowerCase());
+  const fitStatus = themeValue(provenance.theme_fit_status ?? provenance.themeFitStatus, theme)?.toLocaleLowerCase();
+  return explicitMatch && fitStatus !== "adjacent" && fitStatus !== "rejected";
+}
+
+function themeResourceFitStatus(resource: CareerLearningResource, theme: Theme): "direct" | "partial" | "unverified" {
+  const provenance = resource.sourceProvenance ?? {};
+  const fitStatus = themeValue(provenance.theme_fit_status ?? provenance.themeFitStatus, theme)?.toLocaleLowerCase();
+  return fitStatus === "direct" || fitStatus === "partial" ? fitStatus : "unverified";
 }
 
 function resourcesForTheme(resources: CareerLearningResource[] | undefined, theme: Theme): CareerLearningResource[] {
@@ -185,8 +202,13 @@ function resourcesForTheme(resources: CareerLearningResource[] | undefined, them
   const seen = new Set<string>();
   return exact.filter((item) => {
     const url = programmeReadingUrl(item, theme).trim();
-    if (!url || seen.has(url)) return false;
-    seen.add(url);
+    const provenance = item.sourceProvenance ?? {};
+    const locator = themeValue(provenance.theme_locators, theme)
+      ?? themeValue(provenance.themeLocators, theme)
+      ?? (typeof provenance.locator === "string" ? provenance.locator : "");
+    const key = `${url.toLowerCase()}|${locator.toLowerCase()}`;
+    if (!url || seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }
@@ -233,7 +255,18 @@ function abilityLinesForTheme(theme: Theme): AbilityLine[] {
   return Array.from(distinct.values());
 }
 
-type ReadingRow = { id: string; kind: string; title: string; url: string; description: string; why: string };
+type ReadingRow = LearningResourceDescriptor & {
+  id: string;
+  kind: string;
+  title: string;
+  url: string;
+  description: string;
+  why: string;
+  locator?: string | null;
+  access?: string | null;
+  fitStatus?: "direct" | "partial" | "unverified";
+  learningNeed?: string | null;
+};
 
 function readingRowsForTheme(
   resources: CareerLearningResource[] | undefined,
@@ -241,16 +274,34 @@ function readingRowsForTheme(
   guidance: ProgrammeThemeGuidance[],
   relationships: ProgrammeThemeRelationship[],
 ): ReadingRow[] {
-  const rows: ReadingRow[] = resourcesForTheme(resources, theme).map((resource) => ({
-    id: `resource:${programmeReadingUrl(resource, theme)}`,
-    kind: programmeReadingLabel(resource),
-    title: resource.targetName,
-    url: programmeReadingUrl(resource, theme),
-    description: programmeReadingDescription(resource, theme) || "Optional reading to explore this theme.",
-    why: programmeReadingRationale(resource, theme),
-  }));
+  const rows: ReadingRow[] = resourcesForTheme(resources, theme).map((resource) => {
+    const url = programmeReadingUrl(resource, theme);
+    const sourceProvenance = resource.sourceProvenance ?? {};
+    const locator = themeValue(sourceProvenance.theme_locators, theme)
+      ?? themeValue(sourceProvenance.themeLocators, theme)
+      ?? (typeof sourceProvenance.locator === "string" ? sourceProvenance.locator : null);
+    return {
+      id: `resource:${url}:${locator ?? ""}`,
+      kind: programmeReadingLabel(resource),
+      title: resource.targetName,
+      url,
+      description: programmeReadingDescription(resource, theme) || "Optional learning material to explore this theme.",
+      why: programmeReadingRationale(resource, theme),
+      mediaType: learningResourceMediaType({ ...resource, title: resource.targetName, url, sourceProvenance }),
+      learningLevel: learningResourceLevel(resource),
+      sequenceOrder: learningResourceSequenceOrder(resource),
+      resourceType: resource.resourceType,
+      delivery: resource.delivery,
+      sourceProvenance,
+      locator,
+      access: resource.delivery || (resource.accessType === "free" ? "Free to access; confirm provider terms." : "Check current provider access."),
+      fitStatus: themeResourceFitStatus(resource, theme),
+      learningNeed: themeValue(sourceProvenance.theme_learning_needs ?? sourceProvenance.themeLearningNeeds, theme),
+    };
+  });
   guidance.forEach((item) => {
     if (!item.learningUrl) return;
+    const sourceProvenance = item.learningSourceReference ?? {};
     rows.push({
       id: `guidance:${item.itemKey}:${item.learningUrl}`,
       kind: item.learningResourceType === "open_course" ? "Open course" : "Learning resource",
@@ -258,10 +309,17 @@ function readingRowsForTheme(
       url: item.learningUrl,
       description: `${item.learningSourceReference.title || item.learningLabel}. Optional support, not a course requirement.`,
       why: item.contextualUse,
+      mediaType: learningResourceMediaType({ title: item.learningLabel, url: item.learningUrl, kind: item.learningResourceType, sourceProvenance }),
+      learningLevel: learningResourceLevel({ title: item.learningLabel, url: item.learningUrl, learningLevel: item.learningLevel, sourceProvenance }),
+      sequenceOrder: learningResourceSequenceOrder({ title: item.learningLabel, url: item.learningUrl, sourceProvenance }),
+      sourceProvenance,
+      locator: typeof sourceProvenance.locator === "string" ? sourceProvenance.locator : null,
+      access: item.learningAccess,
     });
   });
   relationships.forEach((item) => {
     if (!item.learningUrl) return;
+    const sourceProvenance = item.learningSourceReference ?? {};
     rows.push({
       id: `relationship:${item.relationshipKey}:${item.learningUrl}`,
       kind: item.learningResourceType === "open_course" ? "Open course" : "Learning resource",
@@ -269,15 +327,19 @@ function readingRowsForTheme(
       url: item.learningUrl,
       description: `${item.learningSourceReference.title || item.learningLabel}. Optional support for understanding this connection.`,
       why: item.learnerExplanation,
+      mediaType: learningResourceMediaType({ title: item.learningLabel, url: item.learningUrl, kind: item.learningResourceType, sourceProvenance }),
+      sourceProvenance,
+      locator: typeof sourceProvenance.locator === "string" ? sourceProvenance.locator : null,
     });
   });
   const seen = new Set<string>();
-  return rows.filter((row) => {
+  return sortLearningResources(rows.filter((row) => {
     const url = row.url.trim();
-    if (!url || seen.has(url)) return false;
-    seen.add(url);
+    const key = `${url.toLowerCase()}|${row.locator?.trim().toLowerCase() ?? ""}`;
+    if (!url || seen.has(key)) return false;
+    seen.add(key);
     return true;
-  });
+  }));
 }
 
 function mainSociologyReadings(resources: CareerLearningResource[] | undefined): CareerLearningResource[] {
@@ -310,9 +372,9 @@ function freeSociologyAlternatives(resources: CareerLearningResource[] | undefin
 export function ProgrammeBooksLink({ resources }: { resources?: CareerLearningResource[] }) {
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const books = mainSociologyReadings(resources);
-  const freeAlternatives = freeSociologyAlternatives(resources);
-  if (!books.length) return null;
+  const books = sortLearningResources(mainSociologyReadings(resources));
+  const freeAlternatives = sortLearningResources(freeSociologyAlternatives(resources));
+  if (!books.length && !freeAlternatives.length) return null;
   return (
     <View style={styles.booksLinkRow}>
       <TouchableOpacity
@@ -328,17 +390,23 @@ export function ProgrammeBooksLink({ resources }: { resources?: CareerLearningRe
       {expanded ? <View style={styles.booksList}>
         <Text style={[styles.booksGroupHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Optional Sociology books</Text>
         <Text style={[styles.booksGroupNote, { color: colors.textRole.secondary }]}>These books can deepen your understanding, but they are not required for every Sociology student. Access may depend on a library or purchase.</Text>
-        {books.map((book) => <ExternalLinkGuard key={book.id} url={book.url}
+        {books.map((book) => <View key={book.id} style={styles.bookResourceRow}>
+          <LearningResourceBadge resource={book} />
+          <ExternalLinkGuard url={book.url}
           label={book.targetName === "Sociology" ? "Sociology by Giddens and Sutton (9th edition) · publisher/library access" : `${book.targetName} · publisher/library access`}
           description={learnerCopy(book.description || "Optional Sociology reference book. It is not a confirmed required text for every university.")}
-          hideUnavailable style={styles.booksLinkButton} textStyle={styles.booksLinkText} />)}
+          hideUnavailable style={styles.booksLinkButton} textStyle={styles.booksLinkText} />
+          <SaveButton entityType="resource" entityId={book.url} label={book.targetName} compact />
+        </View>)}
         {freeAlternatives.length ? <View style={styles.freeAlternativeGroup}>
           <Text style={[styles.booksGroupHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Free learning materials</Text>
           <Text style={[styles.booksGroupNote, { color: colors.textRole.secondary }]}>These are separate free resources that cover some introductory Sociology themes. They are not free copies of the books listed above.</Text>
           {freeAlternatives.map((resource) => <View key={resource.id} style={styles.freeAlternativeRow}>
+            <LearningResourceBadge resource={resource} />
             <ExternalLinkGuard url={resource.url} label={resource.targetName}
               description={learnerCopy(resource.description || "Free Sociology learning material. Open it to read the resource and its access terms.")}
               hideUnavailable style={styles.booksLinkButton} textStyle={styles.booksLinkText} />
+            <SaveButton entityType="resource" entityId={resource.url} label={resource.targetName} compact />
             {resource.description ? <Text style={[styles.booksGroupNote, { color: colors.textRole.secondary }]}>{learnerCopy(resource.description)}</Text> : null}
           </View>)}
         </View> : null}
@@ -489,9 +557,19 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
           const readingBand = <View style={[styles.readingBand, { borderTopColor: colors.borderRole.subtle }]}>
             <Text style={[styles.readingBandTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Resources for this theme</Text>
             {readingRows.length ? readingRows.map((row) => <View key={row.id} style={styles.readingRow}>
-              <Text style={[styles.resourceKind, styles.readingKind, { color: colors.textRole.muted }]}>{row.kind}</Text>
+              <View style={styles.readingMetaRow}>
+                <LearningResourceBadge resource={row} />
+                <Text style={[styles.resourceKind, styles.readingKind, { color: colors.textRole.muted }]}>{row.kind}</Text>
+                {row.fitStatus ? <Text accessibilityLabel={row.fitStatus === "direct" ? "Direct fit for mapped theme need" : row.fitStatus === "partial" ? "Partial fit; supplementary only" : "Theme fit review pending"} style={[styles.resourceKind, styles.readingKind, { color: colors.textRole.muted }]}>{row.fitStatus === "direct" ? "Direct fit" : row.fitStatus === "partial" ? "Supplementary match" : "Fit review pending"}</Text> : null}
+              </View>
               <Text style={[styles.readingTitle, { color: colors.textRole.primary }]}>{learnerCopy(row.title, themeTerms)}</Text>
-              <ExternalLinkGuard url={row.url} label="Open" description={learnerCopy(row.description, themeTerms)} style={styles.readingOpen} textStyle={{ color: colors.accentRole.action, fontSize: 12, lineHeight: 17 }} />
+              {row.learningNeed ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Learning need: {learnerCopy(row.learningNeed, themeTerms)}</Text> : null}
+              {row.locator ? <Text style={[styles.courseMeta, { color: colors.textRole.secondary }]}>Where to start: {row.locator}</Text> : null}
+              {row.access ? <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{row.access}</Text> : null}
+              <View style={styles.readingActions}>
+                <ExternalLinkGuard url={row.url} label="Open" accessibilityLabel={`Open ${row.title}`} description={learnerCopy(row.description, themeTerms)} style={styles.readingOpen} textStyle={{ color: colors.accentRole.action, fontSize: 16, lineHeight: 20 }} />
+                <SaveButton entityType="resource" entityId={row.url} label={row.title} compact />
+              </View>
               {row.why ? <>
                 <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: expandedReadingWhy.has(row.id) }} onPress={() => setExpandedReadingWhy((current) => {
                   const next = new Set(current); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next;
@@ -526,7 +604,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
               }} style={styles.closedThemeContent}>
                 <Text accessibilityRole="header" style={[styles.themeTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{learnerCopy(theme.title, closedThemeTerms)}</Text>
                 <Text numberOfLines={2} style={[styles.closedThemeDescription, { color: colors.textRole.secondary }]}>{learnerCopy(THEME_META[theme.key].description, closedThemeTerms)}</Text>
-                <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{lines.length} {lines.length === 1 ? "theme outcome" : "theme outcomes"} · {readingRows.length} {readingRows.length === 1 ? "reading" : "readings"}</Text>
+                <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{lines.length} {lines.length === 1 ? "programme goal" : "programme goals"} · {readingRows.length} {readingRows.length === 1 ? "reading" : "readings"}</Text>
               </TouchableOpacity>{readingRows.length ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${readingRows.length} resources for ${theme.title}`} onPress={() => setOpenThemes((current) => toggleTheme(current, theme.key))} style={styles.themeResourcesButton}>
                 <Text style={[styles.resourceTinyLink, { color: colors.accentRole.action }]}>{`View ${readingRows.length} ${readingRows.length === 1 ? "resource" : "resources"}`}</Text>
               </TouchableOpacity> : null}</View> : <>
@@ -602,7 +680,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
           );
         })}
       </View>
-      {themes.length > INITIAL_THEMES ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={themesExpanded ? "Show fewer learning areas" : `See all ${themes.length} learning areas`} accessibilityState={{ expanded: themesExpanded }} onPress={() => setThemesExpanded((value) => !value)} style={styles.moreButton}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{themesExpanded ? "Show fewer learning areas" : `See all ${themes.length} learning areas`}</Text></TouchableOpacity> : null}
+      {themes.length > INITIAL_THEMES ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={themesExpanded ? "Show fewer programme themes" : `See all ${themes.length} programme themes`} accessibilityState={{ expanded: themesExpanded }} onPress={() => setThemesExpanded((value) => !value)} style={styles.moreButton}><Text style={[styles.moreText, { color: colors.accentRole.action }]}>{themesExpanded ? "Show fewer programme themes" : `See all ${themes.length} programme themes`}</Text></TouchableOpacity> : null}
 
       {/* Course outcomes already carry the programme's learning abilities and
           are shown in their relevant theme above. The separate ability list is
@@ -656,6 +734,8 @@ const styles = StyleSheet.create({
   readingBand: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, gap: 6, marginTop: 4 },
   readingBandTitle: { fontSize: 15, lineHeight: 22 },
   readingRow: { minHeight: 44, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4, paddingVertical: 2 },
+  readingMetaRow: { width: "100%", flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  readingActions: { flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   readingKind: { fontSize: 12, lineHeight: 17, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 6, backgroundColor: "rgba(120,120,120,0.08)" },
   readingTitle: { flex: 1, minWidth: 120, fontSize: 15, lineHeight: 22 },
   readingOpen: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 2 },
@@ -702,10 +782,11 @@ const styles = StyleSheet.create({
   booksLinkTrigger: { minHeight: 44, minWidth: 44, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 4 },
   booksLabel: { fontSize: 15, lineHeight: 22 },
   booksList: { gap: 2, paddingLeft: Spacing.sm },
+  bookResourceRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   booksGroupHeading: { fontSize: 15, lineHeight: 22, marginTop: Spacing.xs },
   booksGroupNote: { fontSize: 14, lineHeight: 20 },
   freeAlternativeGroup: { gap: 4, marginTop: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#D7DCE4" },
-  freeAlternativeRow: { gap: 2 },
+  freeAlternativeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   booksLinkButton: { minHeight: 44, minWidth: 44, alignSelf: "flex-start", paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, borderRadius: 0 },
   booksLinkText: { fontSize: 15, lineHeight: 22 },
   detailHeading: { fontSize: 20, lineHeight: 26, ...CompassFonts.bodySemibold },

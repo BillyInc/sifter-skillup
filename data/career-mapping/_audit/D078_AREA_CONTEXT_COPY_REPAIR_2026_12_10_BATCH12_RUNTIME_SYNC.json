@@ -1,0 +1,25 @@
+{
+  "as_of": "2026-12-12",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_10_BATCH12.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 6,
+  "nested_graph_contexts": 6,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-braun-clarke-ta-approach-distinctions-2022",
+    "src:d078-braun-clarke-thematic-analysis-2006",
+    "src:d078-gale-framework-method-2013",
+    "src:d078-magenta-qualitative-interviews-focusgroups-2026",
+    "src:d078-magenta-quality-qualitative-evaluation",
+    "src:d078-openstax-anthropology-fieldwork"
+  ],
+  "protected_runtime_hash_before": "aac9e2a9a611b2a51346097c6cccfbefa407bf447b269c3b268e9e0535fd2055",
+  "protected_runtime_hash_after": "aac9e2a9a611b2a51346097c6cccfbefa407bf447b269c3b268e9e0535fd2055",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

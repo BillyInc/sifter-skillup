@@ -48,6 +48,30 @@ def selectable_item_ids(route: dict[str, Any], nodes: dict[str, dict[str, Any]],
     }
 
 
+def runtime_tool_aliases(nodes: dict[str, dict[str, Any]]) -> dict[str, str]:
+    """Map canonical D078 domain-tool cards to their runtime contract node IDs.
+
+    The UI route keeps the canonical domain item ID so the same tool selection
+    is not duplicated between domain and role. Typed role/tool/task edges may
+    use the corresponding runtime node, whose contract reference identifies
+    that same D078 domain item.
+    """
+    aliases: dict[str, str] = {}
+    for runtime_id, node in nodes.items():
+        reference = node.get("runtime_contract_reference")
+        if (node.get("kind") != "runtime_learning_item" or not isinstance(reference, dict)
+                or reference.get("context_level") != "domain" or reference.get("context_key") != "D078"
+                or reference.get("item_type") != "tool"):
+            continue
+        item_key = str(reference.get("item_key") or "").strip()
+        canonical_id = f"domain-item:{item_key}" if item_key else ""
+        if canonical_id in nodes and is_tool_node(nodes[canonical_id]):
+            if canonical_id in aliases and aliases[canonical_id] != runtime_id:
+                raise ValueError(f"Ambiguous runtime tool alias for {canonical_id}")
+            aliases[canonical_id] = runtime_id
+    return aliases
+
+
 def main() -> None:
     graph = load_graph()
     nodes = {str(node["id"]): node for node in graph["nodes"]}
@@ -238,16 +262,32 @@ def main() -> None:
         and edge.get("status") == "resolved_ready_for_use"
         and edge.get("student_visible") is True
     }
+    task_tool_edge_pairs = {
+        (str(edge.get("source")), str(edge.get("target")))
+        for edge in graph.get("edges", [])
+        if edge.get("relationship") == "tool_supports_role_task"
+        and edge.get("status") == "resolved_ready_for_use"
+        and edge.get("student_visible") is True
+    }
+    tool_aliases = runtime_tool_aliases(nodes)
     checked_role_tool_routes = 0
+    alias_resolved_role_tool_routes = 0
     for route in role_tool_routes:
         checked_role_tool_routes += 1
         role_id, tool_id = str(route.get("role_id")), str(route.get("tool_node_id"))
+        task_id = str(route.get("task_node_id") or "")
         if role_id not in roles:
             errors.append(f"Role-tool option has unknown role: {role_id}")
         if tool_id not in nodes or not is_tool_node(nodes.get(tool_id, {})):
             errors.append(f"Role-tool option has unresolved/non-tool node: {role_id}/{tool_id}")
-        if (role_id, tool_id) not in role_tool_edge_pairs:
-            errors.append(f"Role-tool option lacks a visible typed role→tool edge: {role_id}/{tool_id}")
+        linked_tool_id = tool_id if (role_id, tool_id) in role_tool_edge_pairs and (tool_id, task_id) in task_tool_edge_pairs else None
+        if linked_tool_id is None:
+            runtime_id = tool_aliases.get(tool_id)
+            if runtime_id and (role_id, runtime_id) in role_tool_edge_pairs and (runtime_id, task_id) in task_tool_edge_pairs:
+                linked_tool_id = runtime_id
+                alias_resolved_role_tool_routes += 1
+        if linked_tool_id is None:
+            errors.append(f"Role-tool option lacks a visible role→tool→exact-task path: {role_id}/{tool_id}/{task_id}")
         if route.get("requirement_level") != "optional" or route.get("requirement_lane") != "useful_optional_edge":
             errors.append(f"Role-tool option is not explicitly optional: {role_id}/{tool_id}")
         if not route.get("contextual_use") or not route.get("expected_output"):
@@ -278,6 +318,7 @@ def main() -> None:
         "exact_item_selection_subsets_represented_across_route_contexts": str(subset_state_count),
         "item_selection_space_validation": "all selectable items are route-local independent toggles; every subset is represented symbolically",
         "role_tool_route_rows_checked": checked_role_tool_routes,
+        "role_tool_routes_resolved_through_runtime_contract_alias": alias_resolved_role_tool_routes,
         "roles_with_at_least_five_source_backed_optional_tool_choices": sum(
             len(tool_counts_by_role.get(role_id, set())) >= 5 for role_id in roles
         ),

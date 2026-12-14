@@ -1,0 +1,1259 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "audit_date": "2026-11-23",
+  "status": "locally_prepared_not_live",
+  "context_level": "domain",
+  "context_key": "D078",
+  "scope_note": "Six canonical D078 domain learning items with ordered resource links and exact locators.",
+  "batch_closure_rule": "Review the six fixed item bundles for direct access, exact locators, ordered learning levels, useful resource-type variety, source provenance, and Nigerian context where relevant. A missing core resource remains open; optional-format no-hits are recorded after bounded search. This batch does not close the full domain or later area and role stages.",
+  "targets": [
+    {
+      "item_key": "d078-research-question-design",
+      "node_id": "domain-item:d078-research-question-design",
+      "item_name": "Frame a researchable social question and choose a fitting design",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method5-rq-upv-video",
+        "d078-method5-rq-calgary-guide",
+        "d078-method5-rq-utc-open-textbook",
+        "d078-method5-rq-usf-textbook"
+      ]
+    },
+    {
+      "item_key": "d078-responsible-research",
+      "node_id": "domain-item:d078-responsible-research",
+      "item_name": "Plan research responsibly when people or sensitive data are involved",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method5-ethics-leicester-video",
+        "d078-method5-ethics-macquarie-training",
+        "d078-method5-ethics-openlearn-course",
+        "d078-method5-ethics-nhrec-code",
+        "d078-method5-nigeria-dpa",
+        "d078-method5-nigeria-gaid"
+      ]
+    },
+    {
+      "item_key": "d078-scenario-analysis",
+      "node_id": "domain-item:d078-scenario-analysis",
+      "item_name": "Scenario analysis across plausible futures",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method5-scenario-finland-video",
+        "d078-method5-scenario-gov-toolkit",
+        "d078-method5-scenario-tudelft-course",
+        "d078-method5-scenario-oecd-toolkit",
+        "d078-method5-scenario-nigeria2050"
+      ]
+    },
+    {
+      "item_key": "d078-sensitivity-and-robustness-analysis",
+      "node_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "item_name": "Sensitivity and robustness analysis for quantitative findings",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method5-sensitivity-ophi-video",
+        "d078-method5-sensitivity-konfound-videos",
+        "d078-method5-sensitivity-sensemakr-video",
+        "d078-method5-sensitivity-sensemakr-tool",
+        "d078-method5-sensitivity-sensemakr-paper",
+        "d078-method5-sensitivity-global-guide"
+      ]
+    },
+    {
+      "item_key": "discourse-and-conversation-analysis",
+      "node_id": "domain-item:discourse-and-conversation-analysis",
+      "item_name": "Discourse and conversation analysis",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-method5-discourse-mcmaster-video",
+        "d078-method5-discourse-uni-guide",
+        "d078-method5-discourse-ou-video",
+        "d078-method5-discourse-ncrm-video",
+        "d078-method5-discourse-albert-chapter"
+      ]
+    },
+    {
+      "item_key": "open-science-preregistration-and-reproducibility",
+      "node_id": "domain-item:open-science-preregistration-and-reproducibility",
+      "item_name": "Keeping a clear, repeatable research record",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-method5-open-science-prereg-video",
+        "d078-method5-open-science-osf-guide",
+        "d078-method5-open-science-osf-tool",
+        "d078-method5-open-science-turing-way",
+        "d078-method5-nigeria-dpa",
+        "d078-method5-nigeria-gaid"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-method5-rq-upv-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to Establish a Research Question",
+      "provider": "Universitat Politècnica de València",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public university video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=WG7y83afbXs",
+      "sourceUrl": "https://www.youtube.com/watch?v=WG7y83afbXs",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "upv-establish-research-question-video",
+        "source_type": "official university instructional video",
+        "locator": "Video description and lecture on defining the research question, objective, motivation and method choice.",
+        "access_terms": "Free to stream on the verified university YouTube channel; platform access and captions may vary.",
+        "scope_note": "Introductory framing lesson; its examples are not Nigerian population evidence and do not determine the design for every study.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "verified_university_youtube_video_and_description"
+      }
+    },
+    {
+      "id": "d078-method5-rq-calgary-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Undergraduate Research: Start Here — Developing a Research Question",
+      "provider": "University of Calgary Libraries",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public library learning guide with prompts and embedded video.",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://libguides.ucalgary.ca/guides/CUREs/starthere",
+      "sourceUrl": "https://libguides.ucalgary.ca/guides/CUREs/starthere",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "calgary-undergraduate-research-question-guide",
+        "source_type": "university library tutorial",
+        "locator": "Developing a Research Question section: topic, underlying problem, research question and feasibility prompts.",
+        "access_terms": "Free public learning guide; follow any linked video terms.",
+        "scope_note": "The examples are Canadian and illustrative; adapt prompts to the intended Nigerian population and local evidence rather than transferring factual claims.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_guide_and_question_prompts_checked"
+      }
+    },
+    {
+      "id": "d078-method5-rq-utc-open-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Quick Introduction to Empirical Social Science Research Methods",
+      "provider": "University of Tennessee at Chattanooga",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free undergraduate social-science methods textbook; author permits CC BY-NC-SA 4.0 reuse with attribution and non-commercial/share-alike terms.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://scholar.utc.edu/cgi/viewcontent.cgi?article=1003&context=oer",
+      "sourceUrl": "https://scholar.utc.edu/oer/1/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "utc-empirical-social-science-research-methods-textbook",
+        "source_type": "university open educational textbook",
+        "locator": "Table of contents: Identifying the research question and theory; conceptualisation and operationalisation; formal research designs; evaluating research.",
+        "access_terms": "Free direct ebook/PDF access; CC BY-NC-SA 4.0 as stated by the author. Link back to the repository record and retain attribution/non-commercial/share-alike terms.",
+        "scope_note": "A general undergraduate textbook; examples should be adapted to the student's research setting.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "repository_record_download_and_cc_license_checked"
+      }
+    },
+    {
+      "id": "d078-method5-rq-usf-textbook",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Science Research: Principles, Methods, and Practices",
+      "provider": "Anol Bhattacherjee / University of South Florida Global Text Project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free full-text social-science research textbook; CC BY-NC-SA 3.0.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://digitalcommons.usf.edu/cgi/viewcontent.cgi?article=1002&context=oa_textbooks",
+      "sourceUrl": "https://digitalcommons.usf.edu/oa_textbooks/3/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "usf-social-science-research-open-textbook",
+        "source_type": "university open textbook",
+        "locator": "Full text: foundational research concepts and process for social sciences, business, education, public health and related disciplines.",
+        "access_terms": "Free full-text download; CC BY-NC-SA 3.0 as stated by the repository. Attribute the author and follow non-commercial/share-alike terms.",
+        "scope_note": "The repository describes the intended audience as doctoral and graduate students; use as an advanced reference alongside an introductory methods course.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "repository_full_text_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-method5-ethics-leicester-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "People Studying People: Ethical Social Science Research",
+      "provider": "University of Leicester",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public university video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=Mmg1zBrVCLw",
+      "sourceUrl": "https://www.youtube.com/watch?v=Mmg1zBrVCLw",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "leicester-ethical-social-science-research-video",
+        "source_type": "official university course introduction video",
+        "locator": "University of Leicester video description: course scope and ethical appraisal framework for empirical social research and potential participants.",
+        "access_terms": "Free to stream on the University of Leicester YouTube channel.",
+        "scope_note": "Course-introduction video only; it does not provide Nigerian regulatory instructions or project clearance.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_channel_video_and_course_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-ethics-macquarie-training",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Human Research Ethics for the Social Sciences and Humanities",
+      "provider": "Macquarie University",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced online ethics module; the provider states CC BY-NC-SA for non-commercial use and adaptation.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://ethicstraining.mq.edu.au/index.php",
+      "sourceUrl": "https://ethicstraining.mq.edu.au/index.php",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "macquarie-social-sciences-humanities-ethics-training",
+        "source_type": "university self-paced research ethics training",
+        "locator": "Module overview and six parts covering human research ethics in social sciences and humanities.",
+        "access_terms": "Free educational resource; CC BY-NC-SA as stated by Macquarie, for non-commercial use/adaptation. Check current course access and registration requirements.",
+        "scope_note": "Australian university teaching resource; not a substitute for Nigerian law, institutional review or local community consultation.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "provider_course_terms_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-ethics-openlearn-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Becoming an Ethical Researcher",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free self-paced course; course content is accessible without signing in, while quizzes and badge tracking require an account.",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 30,
+      "url": "https://www.open.edu/openlearn/education-development/becoming-ethical-researcher/content-section-overview-0",
+      "sourceUrl": "https://www.open.edu/openlearn/education-development/becoming-ethical-researcher/content-section-overview-0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-becoming-ethical-researcher",
+        "source_type": "open university course",
+        "locator": "Course description, learning outcomes, participant-research scenarios and course level (advanced); the course states that access can begin without signing up.",
+        "access_terms": "Free course content; a free account is optional for quizzes, progress tracking and the statement/badge.",
+        "scope_note": "The Open University labels this Level 3/advanced and relates it to postgraduate learning; use its reasoning with local law and review requirements.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "openlearn_access_course_level_and_outcomes_checked"
+      }
+    },
+    {
+      "id": "d078-method5-ethics-nhrec-code",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Code for Health Research Ethics",
+      "provider": "National Health Research Ethics Committee of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official Nigerian primary-source PDF.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 40,
+      "url": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceUrl": "https://www.nhrec.net/nhrec/National_Code_for_Health_Research_Ethics_v7.0.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nhrec-national-code-health-research-ethics-v7",
+        "source_type": "Nigerian primary health-research ethics code",
+        "locator": "Section A states that the Code applies to health research involving human participants; sections on ethical principles, HREC responsibilities and review.",
+        "access_terms": "Free public official PDF. Cite the Code; do not treat it as a blanket approval or as a code governing every Sociology study.",
+        "scope_note": "The Code explicitly covers health research involving human participants. Determine whether a Sociology project falls within its scope and identify the appropriate institutional review route.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_nhrec_pdf_scope_and_sections_checked"
+      }
+    },
+    {
+      "id": "d078-method5-nigeria-dpa",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act 2023",
+      "provider": "Nigeria Data Protection Commission / Federal Republic of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official Act PDF hosted by the Nigeria Data Protection Commission.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 50,
+      "url": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceUrl": "https://ndpc.gov.ng/wp-content/uploads/2024/03/Nigeria_Data_Protection_Act_2023.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-data-protection-act-2023-official",
+        "source_type": "Nigerian primary legislation",
+        "locator": "Nigeria Data Protection Act 2023, Act No. 37; objectives, application and provisions on personal-data processing and data-subject rights.",
+        "access_terms": "Free official PDF. Read together with current Commission directives and guidance; cite the Act and use the authoritative current copy.",
+        "scope_note": "Educational primary source, not legal advice. Application depends on the facts, data, roles and current Nigerian rules.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "ndpc_hosted_act_confirmed_by_official_search_record"
+      }
+    },
+    {
+      "id": "d078-method5-nigeria-gaid",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Data Protection Act: General Application and Implementation Directive 2025",
+      "provider": "Nigeria Data Protection Commission",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free official Commission directive PDF.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "sourceUrl": "https://ndpc.gov.ng/wp-content/uploads/2025/03/NDP-ACT-GAID-2025-MARCH-20TH.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ndpc-ndp-act-gaid-2025",
+        "source_type": "Nigerian data-protection regulator directive",
+        "locator": "General Application and Implementation Directive 2025, articles on application, compliance measures, data controllers/processors and implementation duties.",
+        "access_terms": "Free official NDPC PDF; confirm the latest authoritative version and any later amendments or Commission guidance before project decisions.",
+        "scope_note": "Primary regulatory guidance for data-protection implementation, not a substitute for competent legal or institutional advice.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_ndpc_gaid_2025_pdf_checked"
+      }
+    },
+    {
+      "id": "d078-method5-scenario-finland-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Alternative Futures: Participatory Scenario Thinking",
+      "provider": "Finland Futures Research Centre, University of Turku",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public university video on YouTube; described for educational and workshop use.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=1pBWcBug_RI",
+      "sourceUrl": "https://www.youtube.com/watch?v=1pBWcBug_RI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "finland-futures-participatory-scenarios-video",
+        "source_type": "university futures-research instructional video",
+        "locator": "EU Foresight and Futures Research Methods Toolkit 06 video description: participatory scenarios and structured uncertainties.",
+        "access_terms": "Free to stream on the University of Turku Futures Research Centre YouTube channel; platform access and captions may vary.",
+        "scope_note": "Introductory method orientation; examples do not supply probabilities or guarantee a forecast.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_channel_and_video_description_checked"
+      }
+    },
+    {
+      "id": "d078-method5-scenario-gov-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Futures Toolkit: Scenarios",
+      "provider": "UK Government Office for Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public government method guide with structured tools and facilitation advice.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.gov.uk/government/publications/futures-toolkit-for-policy-makers-and-analysts/the-futures-toolkit-html",
+      "sourceUrl": "https://www.gov.uk/government/publications/futures-toolkit-for-policy-makers-and-analysts/the-futures-toolkit-html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uk-government-futures-toolkit-scenarios",
+        "source_type": "government futures-method tutorial",
+        "locator": "The Futures Toolkit HTML, Scenarios section: uses, scenario narratives, stakeholder participation, workshop requirements and cautions.",
+        "access_terms": "Free public government guidance; check any reuse terms before reproducing substantial material.",
+        "scope_note": "Developed for policy and strategy work; adapt to the Nigerian institutional and stakeholder setting rather than importing UK policy assumptions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_govuk_toolkit_scenarios_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-scenario-tudelft-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Exploring the Future: Scenario Analysis",
+      "provider": "Delft University of Technology OpenCourseWare",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-course module with video lessons, slides and a worked example; CC BY-NC-SA 4.0 for the underlying course.",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://ocw.tudelft.nl/course-lectures/exploring-the-future-scenario-analysis/",
+      "sourceUrl": "https://ocw.tudelft.nl/course-lectures/exploring-the-future-scenario-analysis/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "tudelft-open-course-scenario-analysis",
+        "source_type": "university open courseware",
+        "locator": "Exploring the future module videos: rationale, main steps, worked steps 1-3 and steps 4-7; course page states videos explain the method and its execution.",
+        "access_terms": "Free course access; page states CC BY-NC-SA 4.0 for the underlying course. Attribute and observe non-commercial/share-alike terms.",
+        "scope_note": "Worked example concerns an electricity system; translate steps to a social question and local evidence.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "tudelft_course_steps_and_license_checked"
+      }
+    },
+    {
+      "id": "d078-method5-scenario-oecd-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Strategic Foresight Toolkit for Resilient Public Policy",
+      "provider": "OECD",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public OECD report PDF with five method modules and facilitation guides.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2025/01/foresight-toolkit-for-resilient-public-policy_9ad1cd60/bcdd9304-en.pdf",
+      "sourceUrl": "https://www.oecd.org/en/publications/foresight-toolkit-for-resilient-public-policy_bcdd9304-en.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "oecd-strategic-foresight-toolkit-2025",
+        "source_type": "intergovernmental policy foresight report",
+        "locator": "Part 1 methodology and five sequential modules, including scenario construction and policy/strategy stress-testing.",
+        "access_terms": "Free public PDF. Attribute OECD as source; cite the report for any reuse.",
+        "scope_note": "Designed for government and organisational policy work; its scenarios are plausible futures, not predictions and not Nigerian policy recommendations.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_oecd_publication_and_direct_pdf_checked"
+      }
+    },
+    {
+      "id": "d078-method5-scenario-nigeria2050",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria 2050: Scenarios Building Brief",
+      "provider": "Office of the Vice President / Office for Strategic Preparedness and Resilience / UNICEF Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Free public Nigerian scenario-building brief PDF.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 50,
+      "url": "https://www.unicef.org/nigeria/media/15426/file/Scenarios%20Building%20Brief%202026.pdf.pdf",
+      "sourceUrl": "https://www.unicef.org/nigeria/reports/nigeria-2050-child-foresight-analysis-futures-literacy-and-intergenerational-equity",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigeria-2050-scenario-building-brief-2026",
+        "source_type": "official Nigerian foresight programme and UNICEF scenario brief",
+        "locator": "Nigeria 2050 Scenarios Building Brief 2026; scenario workshop process, participant perspectives and four plausible future stories.",
+        "access_terms": "Free public PDF hosted by UNICEF Nigeria; attribute the programme and report.",
+        "scope_note": "A specific child- and youth-centred national foresight exercise, not a probability-ranked forecast or claim about every Nigerian person's future.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_unicef_report_page_and_scenario_pdf_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-ophi-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Sensitivity, Robustness Analysis and Standard Errors",
+      "provider": "Oxford Poverty and Human Development Initiative",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public methods video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=LPKzuGpZ3nU",
+      "sourceUrl": "https://www.youtube.com/watch?v=LPKzuGpZ3nU",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ophi-sensitivity-robustness-standard-errors-video",
+        "source_type": "university research-methods video",
+        "locator": "OPHIOxford video title and public channel listing: sensitivity, robustness analysis and standard errors.",
+        "access_terms": "Free to stream on YouTube; platform access and captions may vary.",
+        "scope_note": "Brief orientation with limited public description; use as an introduction, not as a stand-alone procedure or universal robustness standard.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_ophioxford_video_listing_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-konfound-videos",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "KonFound-It! Sensitivity Analysis Video Library",
+      "provider": "KonFound-It! / U.S. Institute of Education Sciences-supported project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public video library covering sensitivity frameworks and applied demonstrations.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://konfound-it.org/page/videos/",
+      "sourceUrl": "https://konfound-it.org/page/videos/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "konfoundit-sensitivity-analysis-video-library",
+        "source_type": "education research project methods resource",
+        "locator": "Introductory Videos page: Introduction to Sensitivity Analysis, two frameworks, impact threshold of a confounding variable and robustness of inference examples.",
+        "access_terms": "Free public video links; external platforms' access and captions may vary.",
+        "scope_note": "The library focuses substantially on causal-inference sensitivity; select a video matching the design and estimand, not as a generic checklist for every quantitative study.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "project_video_library_and_topics_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-sensemakr-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A 15-Minute sensemakr Sensitivity-Analysis Tutorial",
+      "provider": "sensemakr authors / useR!",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free short tutorial video linked by the package authors.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=p3dfHj6ki68",
+      "sourceUrl": "https://github.com/carloscinelli/sensemakr",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sensemakr-useR-tutorial-video",
+        "source_type": "methods software tutorial video",
+        "locator": "sensemakr project documentation links its 15-minute useR! tutorial for sensitivity analysis.",
+        "access_terms": "Free to stream on YouTube; platform access and captions may vary.",
+        "scope_note": "Demonstrates a specific OLS omitted-variable-bias sensitivity approach; it is not a general method for every design or model.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "package_author_documentation_and_tutorial_link_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-sensemakr-tool",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "sensemakr for OLS Sensitivity Analysis",
+      "provider": "sensemakr project authors",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-source R/Stata tool with vignettes, tutorial and worked examples.",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://github.com/carloscinelli/sensemakr",
+      "sourceUrl": "https://github.com/carloscinelli/sensemakr",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sensemakr-open-source-tool-and-vignettes",
+        "source_type": "open-source statistical software and documentation",
+        "locator": "Project README, CRAN references and tutorial/vignette links describing sensitivity analysis for OLS omitted-variable bias.",
+        "access_terms": "Free open-source software and documentation; follow the project license and cite the associated methods paper.",
+        "scope_note": "Designed for OLS sensitivity to omitted-variable bias. It does not replace design-specific robustness checks or resolve all sources of bias.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "project_readme_and_vignette_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-sensemakr-paper",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Making Sense of Sensitivity: Extending Omitted Variable Bias",
+      "provider": "Cinelli, Ferwerda and Hazlett",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free full-text methods paper by the authors.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://chadhazlett.com/assets/papers/cinelli_ferwerda_hazlett_2024_sensemakr.pdf",
+      "sourceUrl": "https://github.com/carloscinelli/sensemakr",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cinelli-ferwerda-hazlett-sensemakr-methods-paper",
+        "source_type": "peer-reviewed quantitative methods paper",
+        "locator": "Full paper: sensitivity analysis for omitted-variable bias in linear regression and the robustness-value framework.",
+        "access_terms": "Free author-hosted full text; cite the published paper and observe publisher rights for redistribution.",
+        "scope_note": "Applies to a defined OLS omitted-variable-bias setting; methods assumptions and estimand must be checked before use.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "author_full_text_and_project_citation_checked"
+      }
+    },
+    {
+      "id": "d078-method5-sensitivity-global-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Sensitivity Analysis: A Practical Guide to Teaching",
+      "provider": "Open-access methods article / PubMed Central",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-access article with course-design and advanced global sensitivity material.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 60,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13080593/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13080593/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "sensitivity-analysis-practical-guide-teaching",
+        "source_type": "open-access methodological teaching article",
+        "locator": "Article sections on defining the scope of sensitivity analysis and its course formats, global methods, assumptions and interpretation.",
+        "access_terms": "Free full text via PubMed Central; verify the article's license before reproducing content.",
+        "scope_note": "The article surveys broader methods and may include technical domains beyond Sociology; use its principles with a method appropriate to the study's actual model and question.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "pmc_full_text_and_method_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-discourse-mcmaster-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "What Is Discourse Analysis?",
+      "provider": "McMaster University Libraries / Marcus Weaver-Hightower",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free introductory video; resource listing states institutional access is not required.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://library.mcmaster.ca/spark/what-discourse-analysis-video",
+      "sourceUrl": "https://library.mcmaster.ca/spark/what-discourse-analysis-video",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "mcmaster-what-is-discourse-analysis-video",
+        "source_type": "university library learning resource",
+        "locator": "Resource listing identifies a 16-minute introductory video by Marcus Weaver-Hightower and states that institutional access is not required.",
+        "access_terms": "Free public access according to the library listing; verify linked-player availability and captions.",
+        "scope_note": "Introduction to discourse analysis; it does not teach the full range of discourse or conversation-analytic traditions.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "library_resource_type_access_and_audience_checked"
+      }
+    },
+    {
+      "id": "d078-method5-discourse-uni-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Discourse Analysis and Conversation Analysis",
+      "provider": "University of Northern Iowa Research Methods",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public research-methods textbook chapter.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://researchmethods.uni.edu/chapter-five-qualitative-methods/chapter-five-qualitative-data-part-2",
+      "sourceUrl": "https://researchmethods.uni.edu/chapter-five-qualitative-methods/chapter-five-qualitative-data-part-2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uni-research-methods-discourse-conversation-analysis-chapter",
+        "source_type": "university research-methods textbook chapter",
+        "locator": "Discourse Analysis and Conversation Analysis section: communicative acts, meaning, conversational turn-taking, transcription and cultural context.",
+        "access_terms": "Free public chapter; cite the university text and follow any linked resource terms.",
+        "scope_note": "Introductory comparison, not a universal protocol; specific analytic traditions require more specialised reading and practice.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "university_chapter_and_method_comparison_checked"
+      }
+    },
+    {
+      "id": "d078-method5-discourse-ou-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Discursive Analysis in Critical Social Psychology",
+      "provider": "The Open University / OpenLearn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free Open University video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=JhxEziqofeI",
+      "sourceUrl": "https://www.youtube.com/watch?v=JhxEziqofeI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "openlearn-discursive-analysis-critical-social-psychology-video",
+        "source_type": "official open university lecture video",
+        "locator": "OpenLearn Critical Social Psychology lecture 23: Dr Bianca Rabbe describes discourse analysis and its use in studying self-talk and relationships.",
+        "access_terms": "Free to stream on the verified Open University YouTube channel.",
+        "scope_note": "One critical-social-psychology application; do not generalise it to every discourse-analytic approach or to conversation analysis.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "open_university_channel_video_and_description_checked"
+      }
+    },
+    {
+      "id": "d078-method5-discourse-ncrm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conversation Analysis and AI: Research Methods Discussion",
+      "provider": "National Centre for Research Methods",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public NCRM video recording.",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://repository.ncrm.ac.uk/resources/video/?id=4972",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/video/?id=4972",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-conversation-analysis-ai-discussion-2024",
+        "source_type": "national research methods centre video recording",
+        "locator": "NCRM recording: In Conversation with Cathy Pearl, Saul Albert and Elizabeth Stokoe — Conversation Analysis and AI, 15 November 2024.",
+        "access_terms": "Free public recording in the NCRM Resource Repository; player and captions subject to repository availability.",
+        "scope_note": "Advanced discussion of a developing application; it supplements, rather than replaces, introductory CA method teaching.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "ncrm_video_listing_and_recording_title_checked"
+      }
+    },
+    {
+      "id": "d078-method5-discourse-albert-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Conversation Analysis: Method and Worked Transcript",
+      "provider": "Saul Albert, author-hosted methods chapter",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free author-hosted full-text chapter; publisher reuse rights are not assumed.",
+      "mediaType": "document",
+      "learningLevel": "expert",
+      "sequenceOrder": 50,
+      "url": "https://saulalbert.net/wp-content/uploads/2017/07/Albert_2015_conversation_analysis-ch-handbook-discourse-process.pdf",
+      "sourceUrl": "https://saulalbert.net/wp-content/uploads/2017/07/Albert_2015_conversation_analysis-ch-handbook-discourse-process.pdf",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "saul-albert-conversation-analysis-methods-chapter",
+        "source_type": "author-hosted scholarly methods chapter",
+        "locator": "Chapter sections introducing CA, naturalistic interaction, systematic analysis and a worked video-transcription fragment.",
+        "access_terms": "Free to read from the author's public website; copyright/reuse license is not confirmed, so link for reading and do not redistribute the file.",
+        "scope_note": "Expert method chapter; CA findings rely on sequential detail and context and should not be reduced to isolated quotations.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "author_hosted_chapter_full_text_and_method_content_checked"
+      }
+    },
+    {
+      "id": "d078-method5-open-science-prereg-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Preregistration: A Plan, Not a Prison",
+      "provider": "Center for Open Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public Center for Open Science video on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.youtube.com/watch?v=NzZTtB2qkmg",
+      "sourceUrl": "https://www.youtube.com/watch?v=NzZTtB2qkmg",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "cos-preregistration-plan-not-prison-video",
+        "source_type": "open-science organisation instructional video",
+        "locator": "Center for Open Science video description: preregistration benefits, workflow and misconceptions.",
+        "access_terms": "Free to stream on the Center for Open Science YouTube channel.",
+        "scope_note": "Preregistration is one planning practice, not a guarantee of valid design, reproducibility or research quality.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "cos_video_channel_and_description_checked"
+      }
+    },
+    {
+      "id": "d078-method5-open-science-osf-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OSF Registrations and Preregistrations: Guide and Templates",
+      "provider": "Open Science Framework",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public support guide with design-specific templates and instructions.",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://help.osf.io/article/330-create-a-preregistration",
+      "sourceUrl": "https://help.osf.io/article/330-create-a-preregistration",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "osf-registrations-preregistrations-guide",
+        "source_type": "official platform help and methods guide",
+        "locator": "Guide sections on templates, effective preregistration practices, anonymisation/embargo and registration creation.",
+        "access_terms": "Free public support documentation. Template documents may open in Google Docs and their access terms may differ.",
+        "scope_note": "Choose a template that fits the research design and institution; registration does not itself make a project ethical or permit data sharing.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_osf_guide_templates_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-method5-open-science-osf-tool",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Open Science Framework Project and Registration Platform",
+      "provider": "Center for Open Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online platform for private or public projects and registrations; account required for project actions.",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://osf.io/",
+      "sourceUrl": "https://help.osf.io/article/342-faq",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "osf-free-research-workflow-platform",
+        "source_type": "open research platform",
+        "locator": "OSF support guide describes the platform as free/open-source and its project, registration and collaboration workflows.",
+        "access_terms": "Core platform access is free; account creation is needed for project actions. Review current platform and storage terms before uploading data.",
+        "scope_note": "A platform does not determine whether data are lawful or safe to share; apply consent, privacy, security and institutional review requirements first.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_osf_platform_and_access_guide_checked"
+      }
+    },
+    {
+      "id": "d078-method5-open-science-turing-way",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Turing Way: Guide for Reproducible Research",
+      "provider": "The Turing Way Community / Alan Turing Institute-originated open handbook",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free online open handbook under CC BY 4.0.",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://book.the-turing-way.org/reproducible-research/reproducible-research/",
+      "sourceUrl": "https://book.the-turing-way.org/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "turing-way-reproducible-research-guide",
+        "source_type": "open collaborative research handbook",
+        "locator": "Guide for Reproducible Research: definitions, importance and practices; the handbook states all content is free under CC BY.",
+        "access_terms": "Free online and reusable under CC BY 4.0; attribute the community and linked contributors.",
+        "scope_note": "The handbook's examples emphasize computational and data-science workflows; adapt practices for qualitative, sensitive and non-computational Sociology research.",
+        "accessed_on": "2026-11-23",
+        "verification_status": "official_turing_way_chapter_and_license_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-research-question-design",
+      "resources": [
+        {
+          "resource_id": "d078-method5-rq-upv-video",
+          "locator": "Video sections explaining what a research question is and how it relates to motivation, objective and method."
+        },
+        {
+          "resource_id": "d078-method5-rq-utc-open-textbook",
+          "locator": "Chapter heading: Identifying the research question (and an aside about theory)."
+        },
+        {
+          "resource_id": "d078-method5-rq-utc-open-textbook",
+          "locator": "Contents linking questions with concepts, formal research designs, evidence and evaluation."
+        },
+        {
+          "resource_id": "d078-method5-rq-usf-textbook",
+          "locator": "Full-text sections on theory, research design, measurement and the research process."
+        },
+        {
+          "resource_id": "d078-method5-rq-calgary-guide",
+          "locator": "Developing a Research Question prompts on a topic, problem, social significance, design and evidence access."
+        },
+        {
+          "resource_id": "d078-method5-rq-upv-video",
+          "locator": "Video discussion of motivation, a clear objective and method choice."
+        },
+        {
+          "resource_id": "d078-method5-rq-calgary-guide",
+          "locator": "Question-development and feasibility prompts in the undergraduate research guide."
+        },
+        {
+          "resource_id": "d078-method5-rq-utc-open-textbook",
+          "locator": "Chapter sequence from question and theory to concepts and research designs."
+        },
+        {
+          "resource_id": "d078-method5-rq-calgary-guide",
+          "locator": "Guide prompts to check whether evidence is available and a study fits the time available."
+        },
+        {
+          "resource_id": "d078-method5-rq-calgary-guide",
+          "locator": "Examples used in the guide's question-framing exercises."
+        },
+        {
+          "resource_id": "d078-method5-rq-usf-textbook",
+          "locator": "General social-science research text and non-Nigerian examples."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-responsible-research",
+      "resources": [
+        {
+          "resource_id": "d078-method5-ethics-leicester-video",
+          "locator": "Video introduces ethical appraisal for empirical social research and participants."
+        },
+        {
+          "resource_id": "d078-method5-ethics-openlearn-course",
+          "locator": "Course outcomes on anticipating ethical issues and planning, conducting and reporting human-participant research."
+        },
+        {
+          "resource_id": "d078-method5-ethics-macquarie-training",
+          "locator": "Six-part module on ethical issues in social-science and humanities human research."
+        },
+        {
+          "resource_id": "d078-method5-ethics-nhrec-code",
+          "locator": "Code sections on ethical principles, participant protections and ethics-committee responsibilities."
+        },
+        {
+          "resource_id": "d078-method5-ethics-macquarie-training",
+          "locator": "Social-science module scenarios and ethical review topics."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "locator": "Act provisions on processing personal data and data-subject protections."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-gaid",
+          "locator": "Directive articles on the Act's application and data-controller/processor implementation."
+        },
+        {
+          "resource_id": "d078-method5-ethics-openlearn-course",
+          "locator": "Course scenarios, reflective activities and learning outcomes for ethical decisions."
+        },
+        {
+          "resource_id": "d078-method5-ethics-macquarie-training",
+          "locator": "Module sections and comprehension quiz on social-science research ethics."
+        },
+        {
+          "resource_id": "d078-method5-ethics-nhrec-code",
+          "locator": "Section A expressly limits the Code to health research involving human participants in Nigeria."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "locator": "Primary Nigerian statute; scope and provisions depend on the data and processing context."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-gaid",
+          "locator": "Current Commission implementation directive for the Act."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-scenario-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-method5-scenario-finland-video",
+          "locator": "Video introduction to participatory scenarios and structured uncertainties."
+        },
+        {
+          "resource_id": "d078-method5-scenario-gov-toolkit",
+          "locator": "Scenarios section defines narratives of different possible futures and their uses."
+        },
+        {
+          "resource_id": "d078-method5-scenario-tudelft-course",
+          "locator": "Course rationale and sequence for using scenarios to examine future developments and avoid policy failure."
+        },
+        {
+          "resource_id": "d078-method5-scenario-oecd-toolkit",
+          "locator": "Five-module process from challenging assumptions to scenarios, strategy stress tests and actions."
+        },
+        {
+          "resource_id": "d078-method5-scenario-tudelft-course",
+          "locator": "Seven-step development sequence from a key question and drivers to scenario logic and evaluation."
+        },
+        {
+          "resource_id": "d078-method5-scenario-nigeria2050",
+          "locator": "Nigeria 2050 participatory workshops and four locally grounded scenario stories."
+        },
+        {
+          "resource_id": "d078-method5-scenario-gov-toolkit",
+          "locator": "Toolkit describes scenario narratives and visual representations as outputs."
+        },
+        {
+          "resource_id": "d078-method5-scenario-nigeria2050",
+          "locator": "Four Nigeria 2050 scenario stories and workshop report structure."
+        },
+        {
+          "resource_id": "d078-method5-scenario-gov-toolkit",
+          "locator": "Toolkit caution says scenarios represent possible futures, not a plan or prediction."
+        },
+        {
+          "resource_id": "d078-method5-scenario-oecd-toolkit",
+          "locator": "Report defines plausible disruptions and scenarios as inputs to stress-testing, not predictions."
+        },
+        {
+          "resource_id": "d078-method5-scenario-gov-toolkit",
+          "locator": "Toolkit guidance on involving a range of interested people and using diverse perspectives."
+        },
+        {
+          "resource_id": "d078-method5-scenario-nigeria2050",
+          "locator": "Workshop report records multi-stakeholder and youth participation in the Nigeria scenario-building process."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-method5-sensitivity-ophi-video",
+          "locator": "Video title and short lecture on sensitivity, robustness analysis and standard errors."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-konfound-videos",
+          "locator": "Video library includes introductory sensitivity frameworks and robustness-of-inference examples."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-global-guide",
+          "locator": "Article sections on defining the analysis scope and interpreting credible neighbourhoods of assumptions."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-paper",
+          "locator": "Paper develops robustness values for omitted-variable bias in linear regression."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-tool",
+          "locator": "Project documentation and vignettes for OLS omitted-variable-bias sensitivity analysis."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-video",
+          "locator": "Short useR! tutorial demonstrates sensemakr sensitivity analysis."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-konfound-videos",
+          "locator": "Video library includes distinct sensitivity frameworks and applied examples."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-tool",
+          "locator": "Worked OLS sensitivity outputs and robustness-value documentation."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-paper",
+          "locator": "Method paper defines sensitivity measures and their interpretation."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-global-guide",
+          "locator": "Article discusses defining an assumption neighbourhood and sensitivity-analysis scope."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-konfound-videos",
+          "locator": "Video library distinguishes multiple sensitivity frameworks and applications."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-tool",
+          "locator": "Project scope is sensitivity to omitted-variable bias in OLS."
+        },
+        {
+          "resource_id": "d078-method5-sensitivity-sensemakr-paper",
+          "locator": "Method assumptions for OLS omitted-variable-bias sensitivity."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:discourse-and-conversation-analysis",
+      "resources": [
+        {
+          "resource_id": "d078-method5-discourse-mcmaster-video",
+          "locator": "Introductory video for learners new to discourse analysis."
+        },
+        {
+          "resource_id": "d078-method5-discourse-uni-guide",
+          "locator": "Chapter distinguishes discourse meaning-making from conversation-analytic turn-taking and transcription."
+        },
+        {
+          "resource_id": "d078-method5-discourse-ou-video",
+          "locator": "Applied critical-social-psychology lecture on interpretative repertoires, subject positions and ideological dilemmas."
+        },
+        {
+          "resource_id": "d078-method5-discourse-albert-chapter",
+          "locator": "Methods chapter on analysing interaction and linking transcript detail to an analytic argument."
+        },
+        {
+          "resource_id": "d078-method5-discourse-uni-guide",
+          "locator": "Chapter discussion of detailed transcription and cultural context in discourse and conversation analysis."
+        },
+        {
+          "resource_id": "d078-method5-discourse-albert-chapter",
+          "locator": "Worked analysis of a video-transcribed interaction fragment."
+        },
+        {
+          "resource_id": "d078-method5-discourse-albert-chapter",
+          "locator": "Worked transcript fragment and discussion of how analysis supports an argument."
+        },
+        {
+          "resource_id": "d078-method5-discourse-ncrm-video",
+          "locator": "Specialist discussion on conversation analysis and a developing AI-related research topic."
+        },
+        {
+          "resource_id": "d078-method5-discourse-uni-guide",
+          "locator": "Chapter presents discourse analysis and conversation analysis as distinct interdisciplinary approaches."
+        },
+        {
+          "resource_id": "d078-method5-discourse-albert-chapter",
+          "locator": "Conversation-analysis chapter's method and worked transcript discussion."
+        },
+        {
+          "resource_id": "d078-method5-discourse-uni-guide",
+          "locator": "Text says interpretation is embedded in unique cultural understanding and uses detailed transcription."
+        },
+        {
+          "resource_id": "d078-method5-discourse-ou-video",
+          "locator": "Single applied critical-social-psychology case and its analytic concepts."
+        }
+      ]
+    },
+    {
+      "node_id": "domain-item:open-science-preregistration-and-reproducibility",
+      "resources": [
+        {
+          "resource_id": "d078-method5-open-science-prereg-video",
+          "locator": "Video describes preregistration as a documented plan that can be updated transparently."
+        },
+        {
+          "resource_id": "d078-method5-open-science-turing-way",
+          "locator": "Handbook definitions and practices for reproducible research, data, tools, code and results."
+        },
+        {
+          "resource_id": "d078-method5-open-science-osf-guide",
+          "locator": "Guide recommends specifying questions, methods, data, analysis, decision rules and later deviations."
+        },
+        {
+          "resource_id": "d078-method5-open-science-turing-way",
+          "locator": "Reproducible Research guide explains data, tools, code and results as linked components."
+        },
+        {
+          "resource_id": "d078-method5-open-science-osf-guide",
+          "locator": "Templates and instructions for selecting a registration type and recording a research plan."
+        },
+        {
+          "resource_id": "d078-method5-open-science-osf-tool",
+          "locator": "OSF project and registration workflow for organising materials and sharing decisions."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "locator": "Nigeria Data Protection Act provisions relevant to personal-data processing and protection."
+        },
+        {
+          "resource_id": "d078-method5-open-science-osf-guide",
+          "locator": "Preregistration templates and fields for planned methods, data and analysis."
+        },
+        {
+          "resource_id": "d078-method5-open-science-turing-way",
+          "locator": "Guide chapters on reproducibility, data documentation, version control and code/materials."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-dpa",
+          "locator": "Act scope and statutory provisions concerning personal-data processing and protections."
+        },
+        {
+          "resource_id": "d078-method5-nigeria-gaid",
+          "locator": "Commission directive on data-protection implementation and obligations."
+        },
+        {
+          "resource_id": "d078-method5-open-science-osf-guide",
+          "locator": "Guide notes template choice is design-specific and registrations can record changes."
+        },
+        {
+          "resource_id": "d078-method5-open-science-turing-way",
+          "locator": "Reproducibility guidance addresses records and workflow rather than proving substantive validity."
+        }
+      ]
+    }
+  ]
+}

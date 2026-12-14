@@ -125,14 +125,26 @@ SUBJECT_CODES = {
     # selectable Biology subject unless an authoritative JAMB subject cell
     # explicitly does so. Brochure mentions are not proof of a selectable
     # examination subject.
-    "agricultural science": "AGR", "agric science": "AGR", "agric. science": "AGR",
-    "agric. sc.": "AGR", "agric. sc": "AGR", "agric sc.": "AGR", "agric sc": "AGR",
-    "agriculture science": "AGR", "agric": "AGR", "agriculture": "AGRIC",
-    "health science": "HSC",
+    "agricultural science": "AGRIC", "agric science": "AGRIC", "agric. science": "AGRIC",
+    "agric. sc.": "AGRIC", "agric. sc": "AGRIC", "agric sc.": "AGRIC", "agric sc": "AGRIC",
+    "agriculture science": "AGRIC", "agric": "AGRIC", "agriculture": "AGRIC",
+    "introduction to agricultural science": "INT_AGR", "introduction to agric science": "INT_AGR",
+    "materials and workshop process and machining": "MAT_MACH",
+    "tractor layout power unit under carriage and auto electricity": "TRACTOR",
+    "transmission system": "TRANS_SYS", "implement and machine": "IMPL_MACH",
+    "principles of crop husbandry and land use": "CROP_HUSB",
+    "principle of crop husbandry and land use": "CROP_HUSB",
+    "crop husbandry and land use": "CROP_HUSB",
+    "materials and workshop processes": "MAT_WORK",
+    "construction and maintenance of agricultural machines": "AGR_MACH",
+    "building/engineering drawing": "TD",
+    "health science": "HSC", "health education": "HSC",
     "physical and health education": "PHE", "phe": "PHE",
-    "physical education": "PE", "health education": "HED",
+    "physical education": "PE",
     "animal husbandry": "ANH", "food and nutrition": "FSN", "foods and nutrition": "FSN", "food & nutrition": "FSN",
-    "computer studies": "CSC", "data processing": "DPR",
+    "computer studies": "CSC", "computer science": "CSCI",
+    "data processing": "DPR", "integrated science": "INTS",
+    "integrated sciences": "INTS",
     "economics": "ECON", "commerce": "COMM",
     "principles of accounts": "ACC", "principles of accounting": "ACC", "accounting": "ACC", "financial accounting": "ACC", "accounting/financial accounting": "ACC",
     "book keeping": "BOOKKEEP", "bookkeeping": "BOOKKEEP",
@@ -149,6 +161,7 @@ SUBJECT_CODES = {
     "social studies": "SOS", "civic education": "CIV", "civics": "CIV",
     "yoruba": "YOR", "yoruba language": "YOR", "hausa": "HAU", "hausa language": "HAU",
     "igbo": "IGB", "igbo language": "IGB", "french": "FRE", "arabic": "ARA",
+    "efik": "EFIK",
     "music": "MUS", "fine art": "ART", "fine arts": "ART", "art": "ART",
     "visual art": "ART", "visual arts": "ART",
     "home economics": "HEC", "home management": "HMG",
@@ -185,55 +198,62 @@ SUBJECT_CODES = {
 }
 
 # The catalogue is a union of exam layers, not a single exam list. Keep these
-# sets in sync with seed_subject_catalog.sql. The current official IBASS
-# Eligibility Checker exposes 23 selectable UTME subjects. The 2025 JAMB
-# officials' training manual lists 25, including Computer Studies and Physical
-# Health Education, but the current live eligibility picker omits those two.
-# Keep both as O'Level subjects; do not offer them as UTME choices unless the
-# current IBASS eligibility catalogue changes. Brochure prose naming a subject
-# outside the current picker is retained as source evidence, not a selectable
-# UTME option.
+# sets in sync with seed_subject_catalog.sql. JAMB's official 2026 training
+# manual lists 25 approved UTME subjects, including Computer Studies and
+# Physical and Health Education. The current IBASS Eligibility Checker UI
+# preselects English and exposes only 22 electives, omitting those two despite
+# their official approval. Use the official JAMB list for the matcher and keep
+# the checker discrepancy explicit; do not duplicate either subject because
+# both already exist as O'Level catalogue identities.
 UTME_CODES = {
     "ENG", "AGRIC", "ARA", "ART", "BIO", "CHEM", "CRS", "COMM",
     "ECON", "FRE", "GEO", "GOV", "HAU", "HEC", "HIS", "IGB", "IRS",
-    "LIT", "MATH", "MUS", "PHY", "ACC", "YOR",
+    "LIT", "MATH", "MUS", "PHY", "ACC", "YOR", "CSC", "PHE",
 }
 OLEVEL_CODES = {
-    "ENG", "MATH", "CIV", "PHY", "CHEM", "BIO", "AGR", "AGRIC", "FMATH", "HSC", "HED", "PE", "DPR", "BOOKKEEP", "HMG", "CLT", "TXT", "DYEB", "DYE_FIN", "BLEACH", "MEN_GARM", "LADY_GARM", "SPIN", "WEAVE", "SURFACE", "BCFS", "BAKERY", "NUTR", "CONSTR", "STOREKEEP",
+    "ENG", "MATH", "CIV", "PHY", "CHEM", "BIO", "AGRIC", "FMATH", "HSC", "PE", "DPR", "BOOKKEEP", "HMG", "CLT", "TXT", "DYEB", "DYE_FIN", "BLEACH", "MEN_GARM", "LADY_GARM", "SPIN", "WEAVE", "SURFACE", "BCFS", "BAKERY", "NUTR", "CONSTR", "STOREKEEP",
     "ENVS", "IT",
-    "PHE", "ANH", "FSN", "CSC", "ECON", "COMM", "ACC", "MKT", "INS",
+    "PHE", "ANH", "FSN", "CSC", "CSCI", "INTS", "ECON", "COMM", "ACC", "MKT", "INS",
     "OFP", "STORE", "GOV", "LIT", "GEO", "HIS", "CRS", "IRS", "SOS",
-    "YOR", "HAU", "IGB", "FRE", "ARA", "MUS", "ART", "HEC", "TD", "BLD",
+    "YOR", "HAU", "IGB", "EFIK", "FRE", "ARA", "MUS", "ART", "HEC", "TD", "BLD",
     "WWK", "MWK", "ELEC", "AUTO", "GMT", "CAT", "TOU", "BMETHOD", "STAT",
+    "INT_AGR", "MAT_MACH", "TRACTOR", "TRANS_SYS", "IMPL_MACH", "CROP_HUSB", "MAT_WORK", "AGR_MACH",
     "BRICK", "CONC", "WALL_FIN", "JOIN", "CARP", "DEC_PAINT", "LINING",
     "SIGN_DES", "WALL_HANG", "COLOR_GLAZE", "CERAM", "GRAPH_DES", "GRAPH_PRINT",
 }
 
 # category phrases -> catalog code lists
-SCIENCE = ["PHY", "CHEM", "BIO", "AGR", "GEO", "FMATH"]
+SCIENCE = ["PHY", "CHEM", "BIO", "AGR", "GEO", "FMATH", "CSCI", "INTS"]
+# WAEC's current Science subject group (2026 subject guidance) intersected
+# with the O'Level catalog. Health Education/Health Science is one WAEC paper
+# identity; Agriculture/Agricultural Science also shares one canonical code.
+# Sources: waecnigeria.org FAQ and the 2026 WAEC/NECO subject timetables.
+OLEVEL_SCIENCE = ["PHY", "CHEM", "BIO", "AGRIC", "GEO", "FMATH", "HSC", "PE", "FSN", "TD"]
 ARTS = ["LIT", "HIS", "CRS", "IRS", "GOV", "GEO", "MUS", "ART", "FRE", "ARA", "YOR", "HAU", "IGB"]
+OLEVEL_ARTS = [*ARTS, "EFIK"]
 SOCIAL = ["ECON", "GOV", "GEO", "COMM"]
 COMMERCIAL = ["ECON", "COMM", "ACC", "MKT"]
 ALL_UTME = sorted(UTME_CODES)
 ALL_OLEVEL = sorted(OLEVEL_CODES)
 
 CATEGORY_PATTERNS = [
-    (r"social\s+sciences?\s+(?:or|and/or|and|/)\s*commercial", sorted(set(SOCIAL + COMMERCIAL))),
-    (r"commercial\s+(?:or|and/or|and|/)\s*social\s+sciences?", sorted(set(SOCIAL + COMMERCIAL))),
-    (r"science\s*/\s*social\s+sciences?\b", sorted(set(SCIENCE + SOCIAL))),
-    (r"social\s+sciences?\s*/\s*science\b", sorted(set(SCIENCE + SOCIAL))),
-    (r"science\s+(?:or|and/or)\s+social\s+sciences?\b", sorted(set(SCIENCE + SOCIAL))),
-    (r"social\s+sciences?\s+(?:or|and/or)\s+science\b", sorted(set(SCIENCE + SOCIAL))),
-    (r"sciences?\s+(?:or|and/or|and|/)\s*social\s+sciences?", sorted(set(SCIENCE + SOCIAL))),
-    (r"social\s+sciences?\s+(?:or|and/or|and|/)\s*sciences?", sorted(set(SCIENCE + SOCIAL))),
-    (r"arts?\b.*social\s+sciences?\b", sorted(set(ARTS + SOCIAL))),
-    (r"social\s+sciences?\b.*arts?\b", sorted(set(ARTS + SOCIAL))),
-    (r"arts?\b\s*,?\s*(?:or|and/or|and|/)\s*social\s+sciences?\b", sorted(set(ARTS + SOCIAL))),
-    (r"social\s+sciences?\b\s*,?\s*(?:or|and/or|and|/)\s*arts?\b", sorted(set(ARTS + SOCIAL))),
-    (r"social\s+sciences?\b", SOCIAL),
-    (r"sciences?\b", SCIENCE),
-    (r"arts?\b", ARTS),
-    (r"commercial", COMMERCIAL),
+    (r"social\s+sciences?\s+(?:or|and/or|and|/)\s*commercial", ("social", "commercial")),
+    (r"commercial\s+(?:or|and/or|and|/)\s*social\s+sciences?", ("social", "commercial")),
+    (r"arts?\s+(?:or|and/or|and|/)\s*sciences?", ("arts", "science")),
+    (r"science\s*/\s*social\s+sciences?\b", ("science", "social")),
+    (r"social\s+sciences?\s*/\s*science\b", ("social", "science")),
+    (r"science\s+(?:or|and/or)\s+social\s+sciences?\b", ("science", "social")),
+    (r"social\s+sciences?\s+(?:or|and/or)\s+science\b", ("social", "science")),
+    (r"sciences?\s+(?:or|and/or|and|/)\s*social\s+sciences?", ("science", "social")),
+    (r"social\s+sciences?\s+(?:or|and/or|and|/)\s*sciences?", ("social", "science")),
+    (r"arts?\b.*social\s+sciences?\b", ("arts", "social")),
+    (r"social\s+sciences?\b.*arts?\b", ("arts", "social")),
+    (r"arts?\b\s*,?\s*(?:or|and/or|and|/)\s*social\s+sciences?\b", ("arts", "social")),
+    (r"social\s+sciences?\b\s*,?\s*(?:or|and/or|and|/)\s*arts?\b", ("arts", "social")),
+    (r"social\s+sciences?\b", ("social",)),
+    (r"sciences?\b", ("science",)),
+    (r"arts?\b", ("arts",)),
+    (r"commercial", ("commercial",)),
 ]
 
 NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5}
@@ -303,6 +323,19 @@ def resolve_token(tok, allowed_codes=None):
     return codes or None
 
 
+def resolve_choice_token(tok, allowed_codes=None):
+    """Resolve a selectable subject choice, including JAMB's religious alias."""
+    # The official IBASS Religious Studies row spells this selectable option as
+    # ``Christian Religious Studies/Islamic Studies``. There is no separate
+    # ``Religious Studies`` subject in the checker, so in a source clause that
+    # explicitly presents it as one choice, either selectable code is valid.
+    if norm(tok) in {"religious studies", "religious study", "religious knowledge"}:
+        allowed = set(allowed_codes or OLEVEL_CODES)
+        choices = sorted({"CRS", "IRS"} & allowed)
+        return choices or None
+    return resolve_token(tok, allowed_codes)
+
+
 def category_codes(phrase, allowed_codes=None):
     p = norm(phrase)
     # Do not mistake a named subject such as ``Environmental Science`` or
@@ -329,15 +362,24 @@ def category_codes(phrase, allowed_codes=None):
     if re.fullmatch(r"(?:any\s+)?subjects?", p):
         return sorted(set(allowed_codes or ALL_UTME))
     category_phrase = re.sub(r"\s+subjects?$", "", p)
-    for pat, codes in CATEGORY_PATTERNS:
+    is_olevel = allowed_codes is not None and set(allowed_codes) == OLEVEL_CODES
+    groups = {
+        "science": OLEVEL_SCIENCE if is_olevel else SCIENCE,
+        "arts": OLEVEL_ARTS if is_olevel else ARTS,
+        "social": SOCIAL,
+        "commercial": COMMERCIAL,
+    }
+    for pat, group_names in CATEGORY_PATTERNS:
         if re.fullmatch(pat, category_phrase):
+            codes = sorted(set().union(*(set(groups[name]) for name in group_names)))
             if allowed_codes is None:
                 return codes
             scoped_codes = []
             for code in codes:
                 # The current UTME selector calls the approved subject
                 # "Agriculture"; O-level source text commonly calls it
-                # "Agricultural Science". Keep their exam-layer IDs distinct.
+                # "Agricultural Science". Both labels resolve to the same
+                # canonical catalogue identity, AGRIC.
                 if code == "AGR" and code not in allowed_codes and "AGRIC" in allowed_codes:
                     code = "AGRIC"
                 if code in allowed_codes:
@@ -428,11 +470,47 @@ def parse_head(head, allowed_codes=None):
 
     return plain_parts(head)
 
+
+def parse_explicit_subject_pool(scope, allowed_codes):
+    """Resolve a source-enumerated subject list without guessing separators.
+
+    The list is accepted only when every token maps to a selectable subject.
+    Longest exact aliases protect names that themselves contain ``and``.
+    """
+    remaining = norm(scope)
+    codes = []
+    while remaining:
+        remaining = remaining.lstrip(" .,:;/")
+        remaining = re.sub(r"^(?:and|or)\b\s*", "", remaining, flags=re.I)
+        if not remaining:
+            break
+        for name in _NAMES_BY_LEN:
+            code = SUBJECT_CODES[name]
+            if code not in allowed_codes:
+                continue
+            match = re.match(re.escape(name) + r"(?![a-z0-9])", remaining, re.I)
+            if not match:
+                continue
+            codes.append(code)
+            remaining = remaining[match.end():]
+            break
+        else:
+            return None
+    return sorted(set(codes)) or None
+
 def preclean(seg):
     """Normalize brochure/PDF artifacts before grammar matching."""
     # Brochure extraction often leaves a parenthesis around a subject and can
     # split "another" into "an other" while repairing word boundaries.
     seg = seg.replace("&", " and ")
+    # Brochure prose sometimes writes ``Arts and the Social Sciences``. The
+    # definite article does not change the union of those subject families.
+    seg = re.sub(
+        r"\bthe\s+(?=(?:arts?|social\s+sciences?|sciences?)\b)",
+        "",
+        seg,
+        flags=re.I,
+    )
     # Remove a leading ordinal column marker emitted from a brochure cell;
     # it is layout metadata, not a subject or a rule condition.
     seg = re.sub(r"^\s*(?:[ivxlcdm]{1,6})\s*[.)]\s*", "", seg, flags=re.I)
@@ -496,7 +574,7 @@ def preclean(seg):
     return re.sub(r"\s+", " ", seg).strip()
 
 
-def parse_segment(seg, allowed_codes=None, context_codes=None):
+def parse_segment(seg, allowed_codes=None, context_codes=None, *, utme=False):
     """One ';'-separated segment -> list of ('required', code) | ('one_of', n, [codes])
     Returns None if the segment cannot be represented faithfully.
 
@@ -509,11 +587,10 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
     seg = re.sub(r"\bplus\b", "and", seg, flags=re.I)
     seg = re.sub(r"\b(?:of|from)\s+the\s+following:?\s*", "of ", seg, flags=re.I)
 
-    # Resolve a qualifier when the source gives the exact named/category
-    # scope in the same sentence, e.g. “one relevant subject from Government,
-    # History or Geography”. Do this before removing the word “relevant”; the
-    # generic fallback must never turn an unresolved qualifier into the entire
-    # exam catalogue.
+    # Resolve a qualifier only when the source gives an exact named-subject
+    # scope in the same clause, e.g. “one relevant subject from Government,
+    # History or Geography”. A faculty category (Arts, Science, etc.) is not
+    # enough: “relevant” still filters that category in a course-specific way.
     qualified = re.search(
         r"(?:\b(?:and|,|;)\s*)?(?P<number>one|two|three|four|1|2|3|4)\s+"
         r"(?:other\s+)?(?:relevant|suitable|appropriate|related|cognate|pertinent)\s+"
@@ -526,20 +603,17 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
         head = seg[:qualified.start()].strip(" .;,\t")
         head = re.sub(r"\b(?:and|any)\s*$", "", head, flags=re.I).strip(" .;,")
         results = parse_head(head, allowed_codes)
-        codes = []
         scope = qualified.group("scope")
-        category = category_codes(scope, allowed_codes)
-        if category:
-            codes.extend(category)
-        else:
-            for token in split_list(scope):
+        codes = []
+        scope_tokens = split_list(scope)
+        # Do not expand category wording under a relevance qualifier. Every
+        # scope member must resolve to an explicitly named catalogue subject.
+        if scope_tokens:
+            for token in scope_tokens:
                 resolved = resolve_token(token, allowed_codes)
                 if not resolved:
-                    category = category_codes(token, allowed_codes)
-                    if not category:
-                        codes = []
-                        break
-                    resolved = category
+                    codes = []
+                    break
                 codes.extend(resolved)
         if results is not None and codes:
             required_codes = {part[1] for part in results if part[0] == "required"}
@@ -548,16 +622,11 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
             if codes and minimum <= len(codes):
                 return results + [("one_of", minimum, codes)]
 
-    # An unresolved qualifier is not a licence to use every subject in the
-    # catalogue. Category wording such as “relevant Social Science subjects”
-    # is handled below by category_codes; only the nameless form is rejected.
-    if re.search(
-        r"\b(?:relevant|suitable|appropriate|related|cognate|pertinent)\s*subjects?\b",
-        seg,
-        re.I,
-    ):
+    # A qualifier anywhere in the remaining clause is unresolved. In
+    # particular, never delete “relevant” and then treat “Arts”, “Science”, or
+    # another category as if every member were accepted for this programme.
+    if re.search(r"\b(?:relevant|suitable|appropriate|related|cognate|pertinent)\b", seg, re.I):
         return None
-    seg = re.sub(r"\brelevant\s+", "", seg, flags=re.I)
     if not seg:
         return []
 
@@ -599,7 +668,7 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
             return sorted(set(category))
         codes = []
         for token in split_list(text):
-            resolved = resolve_token(token, allowed_codes)
+            resolved = resolve_choice_token(token, allowed_codes)
             if resolved:
                 codes.extend(resolved)
                 continue
@@ -608,6 +677,92 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
                 return None
             codes.extend(category)
         return sorted(set(codes)) or None
+
+    # Some exact JAMB rows define a numbered choice from named subjects plus
+    # an open subject family, e.g. "any two of Physics, Chemistry and any
+    # other Science subject". The count applies to the union of both sources;
+    # repeated named subjects in the category are counted once.
+    named_plus_category = re.fullmatch(
+        r"(?P<head>.+?)\s+and\s+(?:any\s+)?"
+        r"(?P<number>one|two|three|four|1|2|3|4)\s*"
+        r"(?:\(\s*\d\s*\))?\s+(?:of|from)\s+"
+        r"(?P<named>.+?)\s+and\s+(?:any\s+)?(?:other\s+)?"
+        r"(?P<category>arts?|social\s+sciences?|science|sciences?|commercial)\s+"
+        r"subjects?\.?",
+        seg,
+        re.I | re.S,
+    )
+    if named_plus_category:
+        head = parse_head(named_plus_category.group("head"), allowed_codes)
+        named_codes = group_codes(named_plus_category.group("named"))
+        family_codes = category_codes(
+            named_plus_category.group("category"), allowed_codes
+        )
+        number = NUM_WORDS[named_plus_category.group("number").lower()]
+        if head is not None and named_codes and family_codes:
+            required = {part[1] for part in head if part[0] == "required"}
+            choices = set(named_codes) | set(family_codes)
+            choices -= required
+            if utme:
+                choices.discard("ENG")
+                if number > 3:
+                    return None
+            if choices and number <= len(choices):
+                return head + [("one_of", number, sorted(choices))]
+
+    # A bare quantified pool is explicit: ``any three subjects`` means three
+    # distinct choices from the active exam catalogue. UTME's compulsory
+    # English is selected separately by the IBASS checker, so it cannot fill
+    # one of the three programme-specific slots.
+    generic_count = re.fullmatch(
+        r"(?:any\s+)?(?P<number>one|two|three|four|five|1|2|3|4|5)\s+subjects?\.?",
+        seg,
+        re.I,
+    )
+    if generic_count:
+        number = NUM_WORDS[generic_count.group("number").lower()]
+        choices = set(allowed_codes or ALL_UTME)
+        if utme:
+            choices.discard("ENG")
+            # English is already selected in the IBASS UTME checker, leaving
+            # at most three additional subject slots. Larger open counts are
+            # ambiguous or impossible for a UTME combination, so retain them
+            # for source review instead of creating an unmatchable rule.
+            if number > 3:
+                return None
+        if number > 0 and number <= len(choices):
+            return [("one_of", number, sorted(choices))]
+
+    # Some brochure cells put the count after "other": ``any other three
+    # subjects``. The explicit total determines the number of open slots;
+    # exclude required subjects and keep the new group distinct from any
+    # earlier alternative group.
+    other_count = re.match(
+        r"^(?P<head>.+?)\s+(?:and\s+)?(?:any\s+)?other\s+"
+        r"(?P<number>one|two|three|four|five|1|2|3|4|5)\s+subjects?\.?$",
+        seg,
+        re.I | re.S,
+    )
+    if other_count:
+        head = parse_head(other_count.group("head"), allowed_codes)
+        number = NUM_WORDS[other_count.group("number").lower()]
+        if head is not None:
+            required_codes = {part[1] for part in head if part[0] == "required"}
+            choices = set(allowed_codes or ALL_UTME) - required_codes
+            if utme:
+                choices.discard("ENG")
+                if number > 3:
+                    return None
+            if number > 0 and number <= len(choices):
+                distinct = "distinct_1" if any(part[0] == "one_of" for part in head) else None
+                normalized_head = [
+                    (part[0], part[1], part[2], distinct)
+                    if part[0] == "one_of" and distinct and len(part) == 3
+                    else part
+                    for part in head
+                ]
+                group = ("one_of", number, sorted(choices), distinct) if distinct else ("one_of", number, sorted(choices))
+                return normalized_head + [group]
 
     # A singular category-qualified choice may enumerate a narrower set:
     # ``any other Science subject from Further Mathematics and Biology or
@@ -703,7 +858,7 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
         if results is None:
             return None
         required_codes = {p[1] for p in results if p[0] == "required"}
-        alternatives = sorted(set((allowed_codes or ALL_UTME)) - required_codes)
+        alternatives = sorted(set(allowed_codes or ALL_UTME) - required_codes - ({"ENG"} if utme else set()))
         return results + [("one_of", n, alternatives)] if alternatives else None
     # Explicit numbered subjects from a named category, e.g. "two other
     # subjects in Arts or Social Sciences". This branch runs before the broad
@@ -789,7 +944,7 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
         codes = []
         n = NUM_WORDS.get((m.group(1) or "one").lower(), 1)
         for token in split_list(m.group(2)):
-            resolved = resolve_token(token, allowed_codes)
+            resolved = resolve_choice_token(token, allowed_codes)
             if resolved:
                 codes.extend(resolved)
             else:
@@ -802,7 +957,14 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
         codes = sorted(set(codes) - required_codes)
         return results + [("one_of", n, codes)] if codes else None
     # "X, Y and one (1) of A, B, C" — leading plain subjects then a group
-    m = re.search(r"(?:\b(?:and\s+)?(?:any\s+)?(?:other\s+)?(one|two|three|1|2|3)\s*(?:\(\s*\d\s*\))?\s+(?:other\s+)?(?:subjects?\s+)?(?:chosen\s+)?(?:of|from|in)\s+)(.+)$", seg, re.I | re.S)
+    m = re.search(
+        r"(?:\b(?:and\s+)?(?:any\s+)?(?:other\s+)?(one|two|three|1|2|3)"
+        r"\s*(?:\(\s*\d\s*\))?\s+(?:other\s+)?"
+        r"(?:(?:arts?|science|sciences?|social\s+sciences?|commercial)"
+        r"(?:\s+subjects?)?\s+)?(?:subjects?\s+)?(?:chosen\s+)?(?:of|from|in)\s+)(.+)$",
+        seg,
+        re.I | re.S,
+    )
     if m:
         n = NUM_WORDS.get(m.group(1).lower(), 1)
         head, tail = seg[:m.start()].strip(" .;,"), m.group(2)
@@ -811,7 +973,7 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
             return None
         codes = []
         for t in split_list(tail):
-            tc = resolve_token(t, allowed_codes)
+            tc = resolve_choice_token(t, allowed_codes)
             if tc:
                 codes.extend(tc)
             else:
@@ -913,7 +1075,7 @@ def parse_segment(seg, allowed_codes=None, context_codes=None):
         if results is None:
             return None
         required_codes = {p[1] for p in results if p[0] == "required"}
-        alternatives = sorted(set((allowed_codes or ALL_UTME)) - required_codes)
+        alternatives = sorted(set(allowed_codes or ALL_UTME) - required_codes - ({"ENG"} if utme else set()))
         return results + [("one_of", 1, alternatives)] if alternatives else None
     # comma list of plain subjects: "Biology, Mathematics, Economics, Geography"
     # Keep slash alternatives intact in a comma list; ``split_list`` is
@@ -955,10 +1117,10 @@ def parse_utme(text, allowed_codes=None, context_codes=None):
     # review-only, but this safe annotation should not poison an otherwise
     # structured rule.
     clean_text = re.sub(r"\(\s*same\s+as\s+in[^)]*\)", "", text, flags=re.I).strip()
-    # Brochure cells commonly retain the older/descriptive label
-    # "Agricultural Science" while the current approved UTME catalogue and
-    # IBASS picker label the selectable subject "Agriculture". Keep the
-    # O-level mapping distinct; this alias is only applied in UTME parsing.
+    # Brochure cells commonly retain the descriptive label "Agricultural
+    # Science" while the current approved UTME picker labels the same subject
+    # "Agriculture". Normalize the text to the picker label; both resolve to
+    # the shared AGRIC catalogue identity.
     clean_text = re.sub(
         r"\b(?:agricultural\s+science|agriculture\s+science|agric\.?\s+(?:science|sc\.?))\b",
         "Agriculture",
@@ -990,7 +1152,7 @@ def parse_utme(text, allowed_codes=None, context_codes=None):
         return None
     parts = []
     for seg in re.split(r";", clean_text):
-        r = parse_segment(seg, allowed_codes or UTME_CODES)
+        r = parse_segment(seg, allowed_codes or UTME_CODES, utme=True)
         if r is None:
             return None
         parts.extend(r)
@@ -1010,6 +1172,13 @@ def parse_utme(text, allowed_codes=None, context_codes=None):
         else:
             normalized_parts.append(part)
     parts = normalized_parts
+    if sum(part[0] == "one_of" for part in parts) > 1:
+        parts = [
+            (part[0], part[1], part[2], "distinct_1")
+            if part[0] == "one_of"
+            else part
+            for part in parts
+        ]
     # dedupe required
     seen, out = set(), []
     for p in parts:
@@ -1028,9 +1197,12 @@ OLEVEL_COUNT_RE = re.compile(
 )
 
 OLEVEL_PASS_CONDITION_RE = re.compile(
-    r"\b(?:a|at\s+least\s+one)\s+(?:o['â€™]?\s*level\s+)?pass\s+in\s+"
+    r"(?:\b(?:a|at\s+least\s+one)\s+(?:o['â€™]?\s*level\s+)?pass\s+in\s+"
     r"(?P<subject>[A-Za-z][A-Za-z .&/-]*?)\s+"
-    r"(?:is\s+required|required|must\s+be\s+obtained)\b",
+    r"(?:is\s+required|required|must\s+be\s+obtained)\b)"
+    r"|(?:\b(?:(?:and|plus|with)\s+)?(?:at\s+least\s+)?(?:a\s+)?"
+    r"(?:o['’]?\s*level\s+)?pass\s+in\s+"
+    r"(?P<subject_open>[A-Za-z][A-Za-z .&/-]*?)\s*(?=[.;,]|$))",
     re.I,
 )
 
@@ -1039,7 +1211,9 @@ def olevel_pass_conditions(text):
     """Extract explicit pass-only subjects without upgrading them to credits."""
     conditions = []
     for match in OLEVEL_PASS_CONDITION_RE.finditer(str(text or "")):
-        subject = re.sub(r"\s+", " ", match.group("subject")).strip(" .,:;-")
+        subject = re.sub(
+            r"\s+", " ", match.group("subject") or match.group("subject_open") or ""
+        ).strip(" .,:;-")
         code = subj_code(subject, OLEVEL_CODES)
         if code and code not in conditions:
             conditions.append(code)
@@ -1054,7 +1228,20 @@ def olevel_credit_text(text):
     return re.sub(r"\s+", " ", value).strip(" .;,:-")
 
 
-def parse_olevel(text, context_codes=None):
+def olevel_preferred_codes(text):
+    """Return advisory O'Level subjects described as preferred, not required."""
+    match = re.search(
+        r"\bpreferably\s+(?P<subject>[A-Za-z][A-Za-z .&/-]*?)\s*[.;,]?\s*$",
+        str(text or ""),
+        re.I,
+    )
+    if not match:
+        return []
+    code = subj_code(match.group("subject").strip(), OLEVEL_CODES)
+    return [code] if code else []
+
+
+def _parse_olevel(text, context_codes=None):
     """Parse O'Level wording; legacy ``context_codes`` is intentionally ignored."""
     """Return (total_credit_minimum, structured parts) for a national O-level rule.
 
@@ -1065,7 +1252,47 @@ def parse_olevel(text, context_codes=None):
     """
     if not text:
         return None
+    # Normalize the common printed ``'O' Level`` form, including a missing
+    # separator after the credit count in compact PDF cells (``Five (5)'O'
+    # Level``).
+    text = re.sub(
+        r"(?<![A-Za-z])['’]?O['’]?\s*Level\b",
+        "O Level",
+        str(text),
+        flags=re.I,
+    )
+    # Institution pages can spell the O'Level preamble as "Candidate should
+    # possess a Senior School Certificate with at least five credit passes".
+    # Normalize only that credential phrase; the original source text remains
+    # stored for display and audit.
+    text = re.sub(
+        r"^\s*candidates?\s+should\s+possess\s+(?:a\s+)?"
+        r"senior\s+school\s+certificate\s+with\s+at\s+least\s+",
+        "",
+        text,
+        flags=re.I,
+    )
+    # Institution wording may repeat the qualification credential after the
+    # pass count ("Five credit passes in the Senior School Certificate,
+    # including ..."). The credential is not a subject constraint.
+    text = re.sub(
+        r"\bcredit\s+pass(?:es)?\s+in\s+the\s+senior\s+school\s+certificate\s*,?\s*including\b",
+        "credit passes including",
+        text,
+        flags=re.I,
+    )
     text = olevel_credit_text(text)
+    # A terminal preference is advisory in the source wording. Preserve it in
+    # typed-rule metadata, but do not turn it into a hard eligibility group.
+    # If the preferred label is not a catalogue subject, leave the text intact
+    # so this rule remains review-only.
+    if olevel_preferred_codes(text):
+        text = re.sub(
+            r"[,;]?\s*preferably\s+[A-Za-z][A-Za-z .&/-]*?\s*[.;,]?\s*$",
+            "",
+            text,
+            flags=re.I,
+        ).strip(" .;,:-")
     if len(text) > 500 or REJECT_MARKERS.search(text):
         inline_same_as = re.match(
             r"^\s*same\s+as\s+in\s+[^()]+\((?P<body>.+)\)\s*[.]?\s*$",
@@ -1098,9 +1325,23 @@ def parse_olevel(text, context_codes=None):
         return None
     tail = text[count.end():].strip(" .;,:-")
     tail = re.sub(
-        r"^(?:credit\s+)?passes?\s+at\s+SSCE"
-        r"(?:\s*\(or\s+its\s+equivalent\))?\s+in\s+|"
-        r"^at\s+SSCE(?:\s*\(or\s+its\s+equivalent\))?\s+in\s+",
+        r"^(?:credit\s+)?pass(?:es)?\s+at\s+SSC(?:E)?"
+        r"(?:\s*\(or\s+its\s+equivalent\)|\s+or\s+equivalent)?\s+in\s+|"
+        r"^at\s+SSC(?:E)?"
+        r"(?:\s*\(or\s+its\s+equivalent\)|\s+or\s+equivalent)?\s+in\s+",
+        "",
+        tail,
+        flags=re.I,
+    )
+    # Some official cells use ``Five (5) SSC credit passes or equivalent
+    # including English Language and [named language]``. Remove only this
+    # credential/count preamble; the fixed credit total and following named
+    # subjects remain explicit and determine the open remainder.
+    tail = re.sub(
+        r"^(?:(?:ssc|ssce)\s+)?(?:credit\s+)?pass(?:es)?"
+        r"(?:\s*(?:\(\s*or\s+(?:its\s+)?equivalent\s*\)|"
+        r"or\s+(?:its\s+)?equivalent))?\s*"
+        r"(?:including|to\s+include|in)\s+",
         "",
         tail,
         flags=re.I,
@@ -1120,6 +1361,26 @@ def parse_olevel(text, context_codes=None):
     tail = re.sub(
         r"\b(arts?|social\s+sciences?|sciences?)(subjects?)\b",
         r"\1 \2",
+        tail,
+        flags=re.I,
+    )
+    tail = re.sub(
+        r"\bthe\s+(?=(?:arts?|social\s+sciences?|sciences?)\b)",
+        "",
+        tail,
+        flags=re.I,
+    )
+    # Repair two stable IBASS PDF extraction artifacts seen in science rows:
+    # ``English, Language`` and the joined ``Science subject`` token.
+    tail = re.sub(r"\bEnglish\s*,\s*Language\b", "English Language", tail, flags=re.I)
+    tail = re.sub(r"\bSciencesubject\b", "Science subject", tail, flags=re.I)
+    # A few cells omit the comma before a Government/History alternative.
+    # Restore the subject boundary instead of making English part of the
+    # alternative group.
+    tail = re.sub(
+        r"\b(English(?:\s+Language)?)\s+"
+        r"(?=(?:Government\s+or\s+History|History\s+or\s+Government)\b)",
+        r"\1, ",
         tail,
         flags=re.I,
     )
@@ -1146,7 +1407,7 @@ def parse_olevel(text, context_codes=None):
     if (
         (re.search(r"\bat\s+least\b", tail, re.I) and not named_minimum_from_list)
         or re.search(
-            r"\b(?:o['’]?\s*level\s+)?passes?\s+in\b|\b(?:tc\s*ii|ntc|nbc)\b",
+            r"\b(?:o['’]?\s*level\s+)?pass(?:es)?\s+in\b|\b(?:tc\s*ii|ntc|nbc)\b",
             tail,
             re.I,
         )
@@ -1156,6 +1417,120 @@ def parse_olevel(text, context_codes=None):
     # option; retain its official text for display instead.
     if not tail:
         return None
+
+    # A fixed O'Level credit total plus "any from" an exact, source-enumerated
+    # list means the unfilled credits must come from that list. Do not split
+    # arbitrary prose: every list token must resolve to a canonical subject.
+    any_from = re.fullmatch(
+        r"(?P<head>.+?)\s+and\s+any\s+from\s+(?P<scope>.+?)\.?",
+        tail,
+        re.I | re.S,
+    )
+    if any_from:
+        head = parse_head(any_from.group("head"), OLEVEL_CODES)
+        choices = parse_explicit_subject_pool(any_from.group("scope"), OLEVEL_CODES)
+        if head is not None and all(part[0] == "required" for part in head) and choices:
+            required = {part[1] for part in head}
+            choices = sorted(set(choices) - required)
+            remaining = n_min - len(required)
+            if remaining > 0 and remaining <= len(choices):
+                return n_min, head + [("one_of", remaining, choices)]
+
+    # Some exact O'Level clauses put one named alternative beside a second
+    # open category slot: ``English, Mathematics, Chemistry, Agricultural
+    # Science or Biology or Home Economics, and any other Science subject``.
+    # Split the named alternative from the required head at its comma before
+    # ``or``; the category group remains a separate, distinct credit.
+    other_category = re.search(
+        r",?\s+and\s+any\s+other\s+(?P<category>science|arts?|social\s+sciences?)"
+        r"\s+subjects?\.?$",
+        tail,
+        re.I,
+    )
+    if other_category:
+        prefix = tail[:other_category.start()].rstrip(" ,;")
+        first_or = re.search(r"\s+or\s+", prefix, re.I)
+        split_at = prefix.rfind(",", 0, first_or.start()) if first_or else -1
+        if first_or and split_at >= 0:
+            head = parse_head(prefix[:split_at], OLEVEL_CODES)
+            choice_codes = []
+            for token in split_list(prefix[split_at + 1:]):
+                resolved = resolve_choice_token(token, OLEVEL_CODES)
+                if not resolved:
+                    choice_codes = []
+                    break
+                choice_codes.extend(resolved)
+            category = category_codes(other_category.group("category"), OLEVEL_CODES)
+            if (
+                head is not None
+                and all(part[0] == "required" for part in head)
+                and choice_codes
+                and category
+            ):
+                required = {part[1] for part in head}
+                choice_codes = sorted(set(choice_codes) - required)
+                category = sorted(set(category) - required)
+                if choice_codes and category and len(required) + 2 <= n_min:
+                    distinct = "olevel_distinct_credit_subjects"
+                    parts = head + [
+                        ("one_of", 1, choice_codes, distinct),
+                        ("one_of", 1, category, distinct),
+                    ]
+                    remaining = n_min - len(required) - 2
+                    if remaining:
+                        parts.append((
+                            "one_of",
+                            remaining,
+                            sorted(set(OLEVEL_CODES) - required),
+                            distinct,
+                        ))
+                    return n_min, parts
+
+    # Some O'Level rows scope the entire credit set to two subject families,
+    # then name required subjects: ``five credits in Arts or Social Sciences
+    # to include English and Islamic Studies or Arabic``. English is explicitly
+    # required even if it is not included in the subject-family catalogue;
+    # the remaining scoped credits come from the stated family union.
+    scoped_inclusions = re.fullmatch(
+        r"(?P<scope>arts?\s+(?:or|and/or|and|/)\s*social\s+sciences?|"
+        r"social\s+sciences?\s+(?:or|and/or|and|/)\s*arts?)"
+        r"(?:\s+subjects?)?\s+(?:to\s+include|including|to\s+contain)\s+"
+        r"(?P<head>.+?)\.?",
+        tail,
+        re.I | re.S,
+    )
+    if scoped_inclusions:
+        head = parse_head(scoped_inclusions.group("head"), OLEVEL_CODES)
+        pool = category_codes(scoped_inclusions.group("scope"), OLEVEL_CODES)
+        if head is not None and pool:
+            explicit_count = sum(
+                1 if part[0] == "required" else int(part[1])
+                for part in head
+            )
+            required = {
+                part[1] for part in head if part[0] == "required"
+            }
+            if explicit_count <= n_min and "ENG" in required:
+                remaining = n_min - explicit_count
+                distinct = "olevel_scoped_credit_subjects"
+                groups = [
+                    (part[0], part[1], part[2], distinct)
+                    if part[0] == "one_of"
+                    else part
+                    for part in head
+                ]
+                scoped_choices = sorted(set(pool) - required)
+                if remaining == 0:
+                    return n_min, groups
+                if remaining <= len(scoped_choices):
+                    groups.append(("one_of", remaining, scoped_choices, distinct))
+                    return n_min, groups
+
+    # A fixed O-level credit total plus the explicit scope "any subjects"
+    # allows exactly that many distinct choices from the O-level catalogue.
+    # It does not imply English or Mathematics unless the source names them.
+    if re.fullmatch(r"(?:any\s+)?subjects?\.?", tail, re.I):
+        return n_min, [("one_of", n_min, sorted(OLEVEL_CODES))]
 
     sociology_fixed_pattern = re.fullmatch(
         r"government\s+or\s+history\s*,\s*english\s+language\s+and\s+"
@@ -1194,8 +1569,8 @@ def parse_olevel(text, context_codes=None):
             ("required", "ENG"),
             ("required", "MATH"),
             ("one_of", 1, ["ECON", "GOV", "HIS"], distinct),
-            ("one_of", 1, sorted(set(SCIENCE) & set(OLEVEL_CODES)), distinct),
-            ("one_of", 1, sorted(set(ARTS + SOCIAL) & set(OLEVEL_CODES)), distinct),
+            ("one_of", 1, sorted(set(OLEVEL_SCIENCE) & set(OLEVEL_CODES)), distinct),
+            ("one_of", 1, sorted(set(OLEVEL_ARTS + SOCIAL) & set(OLEVEL_CODES)), distinct),
         ]
 
     federal_kashere_sociology_variant = re.fullmatch(
@@ -1212,8 +1587,54 @@ def parse_olevel(text, context_codes=None):
             ("required", "ENG"),
             ("required", "MATH"),
             ("one_of", 1, ["GOV", "HIS"], distinct),
-            ("one_of", 2, sorted(set(ARTS + SOCIAL) & set(OLEVEL_CODES)), distinct),
+            ("one_of", 2, sorted(set(OLEVEL_ARTS + SOCIAL) & set(OLEVEL_CODES)), distinct),
         ]
+
+    # A fixed total plus ``one of the following subjects: A, B, C`` gives an
+    # exact choice group. Any remaining credits are derived later from the
+    # stated O'Level total, with distinctness enforced across the groups.
+    following_choice = re.fullmatch(
+        r"(?P<head>.+?)\s+and\s+one\s+of\s+the\s+following\s+subjects?\s*[:,]?\s*"
+        r"(?P<scope>.+?)\.?",
+        tail,
+        re.I | re.S,
+    )
+    if following_choice:
+        head = parse_head(following_choice.group("head"), OLEVEL_CODES)
+        choices = []
+        for token in split_list(following_choice.group("scope")):
+            resolved = resolve_choice_token(token, OLEVEL_CODES)
+            if not resolved:
+                choices = []
+                break
+            choices.extend(resolved)
+        if head is not None and choices:
+            required = {part[1] for part in head if part[0] == "required"}
+            choices = sorted(set(choices) - required)
+            if choices:
+                parts = head + [("one_of", 1, choices)]
+                explicit_count = sum(
+                    1 if part[0] == "required" else int(part[1])
+                    for part in parts
+                )
+                remaining = n_min - explicit_count
+                if remaining < 0:
+                    return None
+                if remaining:
+                    distinct = "olevel_distinct_credit_subjects"
+                    parts = [
+                        (part[0], part[1], part[2], distinct)
+                        if part[0] == "one_of"
+                        else part
+                        for part in parts
+                    ]
+                    parts.append((
+                        "one_of",
+                        remaining,
+                        sorted(set(OLEVEL_CODES) - required),
+                        distinct,
+                    ))
+                return n_min, parts
 
     # A fixed total and named head can safely be combined with an explicit
     # minimum number selected from a named source list.
@@ -1229,7 +1650,7 @@ def parse_olevel(text, context_codes=None):
         head = parse_head(listed_minimum.group("head"), OLEVEL_CODES)
         choices = []
         for token in split_list(listed_minimum.group("scope")):
-            resolved = resolve_token(token, OLEVEL_CODES)
+            resolved = resolve_choice_token(token, OLEVEL_CODES)
             if not resolved:
                 choices = []
                 break
@@ -1290,14 +1711,15 @@ def parse_olevel(text, context_codes=None):
         r"(?:(?:other)\s+)?"
         r"(?:(?P<number>one|two|three|four|1|2|3|4)\s*"
         r"(?:\(\s*\d\s*\))?\s+)?"
-        r"(?:(?:other|relevant)\s+)?"
+        r"(?:(?:other)\s+)?"
+        r"(?:(?P<qualifier>relevant|suitable|appropriate|related|cognate|pertinent)\s+)?"
         r"(?P<category>arts?|social\s+sciences?|science\s*/\s*social\s+sciences?|"
         r"social\s+sciences?\s*/\s*science|science|sciences?)"
         r"(?:\s+subjects?)?\.?$",
         tail,
         re.I | re.S,
     )
-    if category_tail:
+    if category_tail and not category_tail.group("qualifier"):
         head = parse_head(category_tail.group("head"), OLEVEL_CODES)
         category = category_codes(category_tail.group("category") + " subjects", OLEVEL_CODES)
         if head is not None and category and all(part[0] == "required" for part in head):
@@ -1353,18 +1775,15 @@ def parse_olevel(text, context_codes=None):
         head = parse_head(explicit_scope.group("head"), OLEVEL_CODES)
         scope_text = explicit_scope.group("scope")
         scope_codes = []
-        category = category_codes(scope_text, OLEVEL_CODES)
-        if category:
-            scope_codes.extend(category)
-        else:
-            for token in split_list(scope_text):
-                resolved = resolve_token(token, OLEVEL_CODES)
+        scope_tokens = split_list(scope_text)
+        # The qualifier is resolved only by a fully enumerated list of named
+        # subjects. Broad subject-family wording does not remove it.
+        if scope_tokens:
+            for token in scope_tokens:
+                resolved = resolve_choice_token(token, OLEVEL_CODES)
                 if not resolved:
-                    category = category_codes(token, OLEVEL_CODES)
-                    if not category:
-                        scope_codes = []
-                        break
-                    resolved = category
+                    scope_codes = []
+                    break
                 scope_codes.extend(resolved)
         if head is not None and scope_codes:
             required_codes = {part[1] for part in head if part[0] == "required"}
@@ -1401,7 +1820,7 @@ def parse_olevel(text, context_codes=None):
         r"^(?P<head>.+?)\s+(?:and|,)\s+(?:any\s+)?"
         r"(?:(?:other)\s+)?"
         r"(?P<number>one|two|three|four|1|2|3|4)\s+"
-        r"(?:(?:other|relevant)\s+)?subjects?\.?$",
+        r"(?:(?:other)\s+)?subjects?\.?$",
         tail,
         re.I | re.S,
     )
@@ -1497,16 +1916,35 @@ def parse_olevel(text, context_codes=None):
         1 if part[0] == "required" else int(part[1])
         for part in parts
     )
-    if explicit_count < n_min and not any(part[0] == "one_of" for part in parts):
+    if explicit_count < n_min:
         required_codes = {
             part[1]
             for part in parts
             if part[0] == "required"
         }
+        represented_choices = {
+            code
+            for part in parts
+            if part[0] == "one_of"
+            for code in part[2]
+        }
         choices = sorted(set(OLEVEL_CODES) - required_codes)
         remaining = n_min - explicit_count
         if remaining <= len(choices):
-            parts = parts + [("one_of", remaining, choices)]
+            # The exact O'Level credit total fixes the size of the unspecified
+            # remainder. Existing named/category choices and those open slots
+            # must be satisfied by distinct credits.
+            if represented_choices:
+                scope = "olevel_distinct_credit_subjects"
+                parts = [
+                    (part[0], part[1], part[2], scope)
+                    if part[0] == "one_of"
+                    else part
+                    for part in parts
+                ]
+                parts.append(("one_of", remaining, choices, scope))
+            else:
+                parts = parts + [("one_of", remaining, choices)]
     explicit_count = sum(
         1 if part[0] == "required" else int(part[1])
         for part in parts
@@ -1518,6 +1956,32 @@ def parse_olevel(text, context_codes=None):
     if explicit_count != n_min:
         return None
     return n_min, parts
+
+
+def parse_olevel(text, context_codes=None):
+    """Parse O'Level rules and make independently required subject groups distinct."""
+    parsed = _parse_olevel(text, context_codes)
+    if not parsed:
+        return parsed
+    minimum, parts = parsed
+    required = {part[1] for part in parts if part[0] == "required"}
+    normalized = []
+    for part in parts:
+        if part[0] != "one_of":
+            normalized.append(part)
+            continue
+        choices = sorted(set(part[2]) - required)
+        if not choices or int(part[1]) > len(choices):
+            return None
+        normalized.append(("one_of", part[1], choices, *part[3:]))
+    if sum(part[0] == "one_of" for part in normalized) > 1:
+        normalized = [
+            (part[0], part[1], part[2], "olevel_distinct_credit_subjects")
+            if part[0] == "one_of"
+            else part
+            for part in normalized
+        ]
+    return minimum, normalized
 
 
 def olevel_parts_are_matchable(text, parsed):
@@ -1539,8 +2003,8 @@ def olevel_parts_are_matchable(text, parsed):
     if not broad_group:
         return True
     source_scope_text = re.split(
-        r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-        r"(?:holders?|candidates?)?\b",
+        r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\b"
+        r"(?:\s+(?:holders?|candidates?))?\s*[,;:]?\s*",
         str(text or "").lower(),
         maxsplit=1,
         flags=re.I,
@@ -1563,23 +2027,12 @@ def olevel_parts_are_matchable(text, parsed):
         source_scope_text,
     ):
         return False
-    # When the brochure names all but one of the fixed credit places, the
-    # remaining place is genuinely open even if the prose only says
-    # ``including`` and does not repeat ``any other subject``. Do not widen
-    # this inference to multiple unmentioned places; that needs explicit
-    # source wording or institution-specific evidence.
-    minimum, _ = parsed
-    required_count = sum(1 for part in parts if part[0] == "required")
-    if required_count >= max(1, minimum - 1):
-        return True
-    return bool(re.search(
-        r"\bany\s+(?:(?:other|remaining|additional)\s+)?"
-        r"(?:(?:one|two|three|four|five|six|several)\s+(?:\(\d+\)\s*)?)?subjects?\b|"
-        r"\b(?:one|two|three|four|five|six|several)\s*(?:\(\d+\)\s*)?\s+"
-        r"(?:other|remaining|additional)\s+(?:\(\d+\)\s*)?subjects?\b|"
-        r"\bany\s+subject\b",
-        source_scope_text,
-    ))
+    # parse_olevel emits a catalogue-wide group only after reconciling the
+    # declared credit total with every named/category group. Unscoped
+    # relevance qualifiers were rejected before that point, so a remaining
+    # catalogue-wide group means the official cell leaves those credit places
+    # open. A fixed total can therefore resolve two or more open O'Level slots.
+    return True
 
 
 def main():

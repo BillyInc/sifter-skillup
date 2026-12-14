@@ -1,0 +1,1580 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_AND_TASK_RESOURCE_ENRICHMENT_2026_12_09_BATCH1",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 38,
+  "target_count_by_source_node_kind": {
+    "role": 19,
+    "role_task_family": 19
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "terminal D078 domain resource catalog, 115/115 targets closed",
+    "terminal D078 area resource ledgers, 201/201 targets closed",
+    "official NOUN and UNN courseware/course-module/video/archives pages opened on 2026-12-09"
+  ],
+  "targets": [
+    {
+      "target_id": "role:D078:10:political-scientist",
+      "target_name": "political scientist",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        },
+        {
+          "resource_id": "d078-area-pol-comparative-government-oer-textbook",
+          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method."
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic."
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations."
+        },
+        {
+          "resource_id": "d078-b25-process-nigeria-thesis",
+          "locator": "Abstract and empirical chapters: explicit process-tracing methodology applied to national and local implementation of Nigeria’s Conditional Grant Scheme, including two local-government case studies."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:11:economic-adviser",
+      "target_name": "economic adviser",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b14-openscience-unilag-policy",
+          "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-area-econ-aea-ai-agents",
+          "locator": "Open paper and reader guidance; examples include literature review, economic-data retrieval, econometric-code assistance and agent workflows. Read the paper’s limits and human-oversight cautions; it is not an endorsement of autonomous unsupervised analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:12:genealogist",
+      "target_name": "genealogist",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Portal overview identifies holdings in Nigerian political, economic, social and cultural history and routes users to digitised records, publications and research topics; access to specific records may require a visit or further permissions."
+        },
+        {
+          "resource_id": "d078-b10-archive-noun-ethics-policy",
+          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues"
+        },
+        {
+          "resource_id": "d078-b21-nigeria-archives",
+          "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Official login page for access to digitised records and repository collections; linked registration page requires a National Identification Number."
+        },
+        {
+          "resource_id": "d078-b10-docs-noun-ethics-policy",
+          "locator": "Page 6: humanities, archival, historical, online, and visual records may raise ethics concerns; apply institutional review requirements as relevant"
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:15:thanatology-researcher",
+      "target_name": "thanatology researcher",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations."
+        },
+        {
+          "resource_id": "d078-area-acm-human-ai-thematic-analysis-video",
+          "locator": "Conference presentation by the authors of the CHI 2024 user study; findings and design recommendations on researcher collaboration with ChatGPT in thematic analysis."
+        },
+        {
+          "resource_id": "d078-method2-olcreate-ethnography",
+          "locator": "Course section 5 on ethnography, self and intersubjectivity; discussion of the researcher becoming part of the social setting and observer-participant positioning."
+        },
+        {
+          "resource_id": "d078-b17-cda-general-framework",
+          "locator": "Framework overview and step-by-step application; includes methodological choices, analytic rigor and researcher standpoint."
+        },
+        {
+          "resource_id": "d078-method5-ethics-openlearn-course",
+          "locator": "Course description, learning outcomes, participant-research scenarios and course level (advanced); the course states that access can begin without signing up."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:16:economist",
+      "target_name": "economist",
+      "role_ids": [
+        "role:D078:16:economist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-area-econ-aea-ai-agents",
+          "locator": "Open paper and reader guidance; examples include literature review, economic-data retrieval, econometric-code assistance and agent workflows. Read the paper’s limits and human-oversight cautions; it is not an endorsement of autonomous unsupervised analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-inequality-python",
+          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:17:economic-development-coordinator",
+      "target_name": "economic development coordinator",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b14-par-katsina-toolkit",
+          "locator": "Printed p. 6: participatory community assessment methods, including household surveys, key-informant interviews, focus groups, community asset mapping and transect walks; templates appear in the final section."
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
+          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist."
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries."
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants."
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-regulatory-impact-assessment",
+          "locator": "Best-practice-principles section: assess problem and objectives, compare feasible alternatives and impacts, consult affected parties, and connect analysis with implementation, monitoring and review."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:18:statistician",
+      "target_name": "statistician",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements."
+        },
+        {
+          "resource_id": "d078-b20-ucla-logit-r-example",
+          "locator": "R example using glm(..., family='binomial'): data, model fit, coefficient/odds-ratio interpretation, predicted probabilities, fit indices and limitations."
+        },
+        {
+          "resource_id": "d078-b11-quant-openintro-ims",
+          "locator": "Second-edition online book; 32 interactive R tutorials and labs across data, exploratory analysis, regression, inference and modeling. Several labs list Jamovi among compatible software options."
+        },
+        {
+          "resource_id": "d078-b14-longitudinal-panel-video",
+          "locator": "YouTube video: Longitudinal Data Analysis Using R: An Introduction to Panel Data; public first-hour seminar excerpt introduces longitudinal panel data."
+        },
+        {
+          "resource_id": "d078-b16-anova-social-sciences-text",
+          "locator": "Book description identifies ANOVA, repeated-measures and mixed designs; the linked PDF is the full textbook."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:19:anthropologist",
+      "target_name": "anthropologist",
+      "role_ids": [
+        "role:D078:19:anthropologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-unn-sociology-anthropology-modules",
+          "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations."
+        },
+        {
+          "resource_id": "d078-b13-society-ui-100-level",
+          "locator": "PDF pages 1 and 3-5: 100-level course list and descriptions, including introductory sociology, anthropology, psychology, population studies and ICT/social order."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Sections on sample design (printed p. 6), selection criteria (p. 7), survey instruments (p. 8) and fieldwork (pp. 9–12)."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:1:criminologist",
+      "target_name": "criminologist",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-noun-css211-crime-courseware",
+          "locator": "PDF course guide and modules on delinquency, crime measurement, community reactions, criminological theories and criminal justice administration in Nigeria; use the contents and relevant units."
+        },
+        {
+          "resource_id": "d078-role-noun-css211-crime-video",
+          "locator": "Course listing and lesson titles cover delinquency, crime measurement, theoretical perspectives, Nigerian criminal/penal code, juvenile justice and community reaction. Listing confirmed; full playback, sign-in and fees were not checked."
+        },
+        {
+          "resource_id": "d078-role-unn-sociology-anthropology-modules",
+          "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations."
+        },
+        {
+          "resource_id": "d078-psych-nigeriawatch-database",
+          "locator": "Database FAQ explains event coverage and that reporting is based on analysis of ten national daily newspapers, supplemented by human-rights and police reports where available; use for event-pattern exploration and inspect source, coverage and reporting limits."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:21:tax-policy-analyst",
+      "target_name": "tax policy analyst",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-role-noun-pad810-policy-courseware",
+          "locator": "Course guide and modules on policy characteristics, methods and approaches, theories of policy-making, tools and the Nigeria-specific policy-implementation gap case. The source identifies this as postgraduate courseware."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:22:geographer",
+      "target_name": "geographer",
+      "role_ids": [
+        "role:D078:22:geographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise."
+        },
+        {
+          "resource_id": "d078-role-noun-css134-geography-courseware",
+          "locator": "Unit 6, Population: Size, Growth and Distribution; pages discuss Nigerian population size, growth, distribution and migration questions."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:24:demographer",
+      "target_name": "demographer",
+      "role_ids": [
+        "role:D078:24:demographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-noun-ehs319-demography-courseware",
+          "locator": "Course guide and main-course contents for NOUN EHS 319 Introduction to Demography; use relevant units on population measures and demographic analysis."
+        },
+        {
+          "resource_id": "d078-b12-secondary-ndhs-data-access",
+          "locator": "Study metadata and Access policy: account registration, project title and proposed analysis are required for a dataset request; some files require additional approval."
+        },
+        {
+          "resource_id": "d078-b19-odk-first-form",
+          "locator": "Tutorial steps and linked XLSForm template for constructing a school-census form with question types and form logic."
+        },
+        {
+          "resource_id": "d078-b12-secondary-ndhs-report",
+          "locator": "About the 2024 NDHS and sample design; subsequent chapters report population, household, health and social indicators."
+        },
+        {
+          "resource_id": "d078-method-ndhs-2024-summary",
+          "locator": "Chapter 1, section 1.2 Sample Design (printed p. 1); Appendix B, Estimates of Sampling Errors (printed p. 645 onward)."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:3:sociologist",
+      "target_name": "sociologist",
+      "role_ids": [
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-unn-sociology-anthropology-modules",
+          "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions."
+        },
+        {
+          "resource_id": "d078-b10-observation-pressbooks-ethnography",
+          "locator": "Chapter 9.1: when ethnography is useful and how researchers conduct it; chapter examples and practice questions"
+        },
+        {
+          "resource_id": "d078-society-noun-css111",
+          "locator": "Unit 1: definition and subject matter; Unit 2: society and culture"
+        },
+        {
+          "resource_id": "d078-method3-measure-openstax",
+          "locator": "Chapter 2.1, Approaches to Sociological Research; Ask a Question section on operational definitions, validity and reliability."
+        },
+        {
+          "resource_id": "d078-society-noun-nsc210",
+          "locator": "Course units on society, human relationships, groups, culture and institutions"
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:4:business-economics-researcher",
+      "target_name": "business economics researcher",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-inequality-python",
+          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data."
+        },
+        {
+          "resource_id": "d078-b17-cda-general-framework",
+          "locator": "Framework overview and step-by-step application; includes methodological choices, analytic rigor and researcher standpoint."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:5:media-scientist",
+      "target_name": "media scientist",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b10-archive-noun-ethics-policy",
+          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues"
+        },
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices."
+        },
+        {
+          "resource_id": "d078-b10-docs-pressbooks-content-analysis",
+          "locator": "Chapter 15.1: content-analysis approach, examples, and review/practice material"
+        },
+        {
+          "resource_id": "d078-b10-docs-nus-textual-visual-course",
+          "locator": "Course outline and exercises for textual/visual research, content analysis, discourse analysis, coding, and reporting"
+        },
+        {
+          "resource_id": "d078-b11-qualitative-oregon-text",
+          "locator": "Book contents include research design, research questions and approaches, interviews, focus groups, participant observation, content analysis, coding and analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:6:archaeologist",
+      "target_name": "archaeologist",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b21-nigeria-archives",
+          "locator": "Homepage sections: Explore Archives, Search Digitised Archives, Discover Publications and Research Topics."
+        },
+        {
+          "resource_id": "d078-b10-archive-udc-primary-source-video",
+          "locator": "Embedded 13-minute video: Michelle Y. Gordon analyzes a manuscript, including material features and historical/social context"
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Official login page for access to digitised records and repository collections; linked registration page requires a National Identification Number."
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives-video",
+          "locator": "Lecture description identifies National Archives of Nigeria at Ibadan, archival access and representation, preservation, and the need for critical reliable research using African collections."
+        },
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "locator": "Official PDF, Articles 1–2 on application and material context of personal-data processing."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:7:economic-policy-officer",
+      "target_name": "economic policy officer",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic."
+        },
+        {
+          "resource_id": "d078-role-noun-pad810-policy-courseware",
+          "locator": "Course guide and modules on policy characteristics, methods and approaches, theories of policy-making, tools and the Nigeria-specific policy-implementation gap case. The source identifies this as postgraduate courseware."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:8:social-work-researcher",
+      "target_name": "social work researcher",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-unn-social-work-modules",
+          "locator": "Departmental programme page lists social-work courses including field practice, casework, services, social policy, evaluation and SWK 214 Death, Loss and Grief."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups."
+        },
+        {
+          "resource_id": "d078-b14-evaluation-naca-case",
+          "locator": "PDF printed p. 26, Figure 11: monitoring and evaluation framework and pathways of change from interventions through outputs and outcomes to impact."
+        },
+        {
+          "resource_id": "d078-b14-evaluation-ondo-manual",
+          "locator": "Printed pp. 9-10: results chain as a basis for logical-framework and theory-of-change approaches; manual covers indicators, data collection, evaluation and reporting."
+        }
+      ]
+    },
+    {
+      "target_id": "role:D078:9:behavioural-scientist",
+      "target_name": "behavioural scientist",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-psych-noun-pad251-courseware",
+          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections."
+        },
+        {
+          "resource_id": "d078-psych-spsp-intro-video",
+          "locator": "OpenStax Psychology 2e Video Guide, Chapter 12, section 12.1, lists this SPSP professor-led introduction and suggests relating social-psychology principles to social media and behavioural economics."
+        },
+        {
+          "resource_id": "d078-psych-openstax-social-psychology",
+          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections."
+        },
+        {
+          "resource_id": "d078-psych-noun-pad251-video-library",
+          "locator": "PAD251 listing describes the instructional-video material-review for social psychology, attitudes and behaviour in communities and identifies the NOUN course and learning outcomes."
+        },
+        {
+          "resource_id": "d078-psych-nigeria-health-swap-sbcc-manual",
+          "locator": "Chapter 6, section 6.4.3, Social Behavioural Change Communications Strategy (PDF viewer around p. 183): audience segmentation, demand creation, health-service uptake and coordination across national and state implementation. Use as a dated programme-design example, not an evaluation result."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:anthropologist",
+      "target_name": "Study human life, culture, language, social organisation or change using contextual evidence, comparative interpretation and appropriate field or documentary methods.",
+      "role_ids": [
+        "role:D078:19:anthropologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-unn-sociology-anthropology-modules",
+          "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions."
+        },
+        {
+          "resource_id": "d078-society-noun-nsc210",
+          "locator": "Course units on society, human relationships, groups, culture and institutions"
+        },
+        {
+          "resource_id": "d078-b10-observation-uva-ethnography-video",
+          "locator": "Module 2.1, Ethnography: methods lecture within the university qualitative research course series"
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations."
+        },
+        {
+          "resource_id": "d078-b25-ipa-nigeria-case",
+          "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:archaeologist",
+      "target_name": "Survey or excavate material traces, record context and provenance, analyse finds and interpret past human activity; site protection and permissions constrain the work.",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method4-nigeria-gaid-2025",
+          "locator": "Official PDF, Articles 1–2 on application and material context of personal-data processing."
+        },
+        {
+          "resource_id": "d078-b10-archive-udc-primary-source-video",
+          "locator": "Embedded 13-minute video: Michelle Y. Gordon analyzes a manuscript, including material features and historical/social context"
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Portal overview identifies holdings in Nigerian political, economic, social and cultural history and routes users to digitised records, publications and research topics; access to specific records may require a visit or further permissions."
+        },
+        {
+          "resource_id": "d078-b10-docs-pressbooks-content-analysis",
+          "locator": "Chapter 15.1: content-analysis approach, examples, and review/practice material"
+        },
+        {
+          "resource_id": "d078-b10-mixed-ncrm-slides",
+          "locator": "27-page Community Studies slide deck; page 27 locates the mixed-methods material and study example"
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:behavioural-scientist",
+      "target_name": "Formulate evidence-based questions about behaviour in social settings, select suitable observation or measurement methods and interpret behaviour within its context.",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-psych-noun-pad251-courseware",
+          "locator": "Course contents and Units 1-5, including social psychology, social cognition, social perception, attitudes, persuasion, stereotypes, prejudice, groups, social influence, behaviour modification and research; PDF viewer pp. 7-9 and relevant module sections."
+        },
+        {
+          "resource_id": "d078-psych-noun-pad251-video-library",
+          "locator": "PAD251 listing describes the instructional-video material-review for social psychology, attitudes and behaviour in communities and identifies the NOUN course and learning outcomes."
+        },
+        {
+          "resource_id": "d078-psych-openstax-social-psychology",
+          "locator": "Chapter 12, sections 12.1-12.7: social psychology, self-presentation, attitudes and persuasion, conformity and obedience, aggression, prosocial behaviour, attraction and relationships; use the free book contents to move across sections."
+        },
+        {
+          "resource_id": "d078-b16-anova-research-methods-text",
+          "locator": "Analysis of Variance section and summary: one-way ANOVA, with within-subjects/repeated-measures and factorial variants noted."
+        },
+        {
+          "resource_id": "d078-b21-observation-ethnography-uva-intro",
+          "locator": "Module 2, lesson 2.1; ethnography and observation, origins and characteristics."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:business-economics-researcher",
+      "target_name": "Research economic conditions, organisations, markets or strategy; analyse relevant evidence to explain a business/economic position and communicate implications.",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-area-econ-dime-handbook",
+          "locator": "Chapters on empirical research planning, data management, analysis, reproducibility and publication; Appendix B indexes DIME Analytics tools and training resources."
+        },
+        {
+          "resource_id": "d078-area-econ-aea-ai-agents",
+          "locator": "Open paper and reader guidance; examples include literature review, economic-data retrieval, econometric-code assistance and agent workflows. Read the paper’s limits and human-oversight cautions; it is not an endorsement of autonomous unsupervised analysis."
+        },
+        {
+          "resource_id": "d078-method5-rq-usf-textbook",
+          "locator": "Full text: foundational research concepts and process for social sciences, business, education, public health and related disciplines."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:criminologist",
+      "target_name": "Investigate social and psychological conditions related to crime and justice; compare evidence about patterns and possible responses without inferring individual guilt or clinical diagnosis.",
+      "role_ids": [
+        "role:D078:1:criminologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-noun-css211-crime-courseware",
+          "locator": "PDF course guide and modules on delinquency, crime measurement, community reactions, criminological theories and criminal justice administration in Nigeria; use the contents and relevant units."
+        },
+        {
+          "resource_id": "d078-role-noun-css211-crime-video",
+          "locator": "Course listing and lesson titles cover delinquency, crime measurement, theoretical perspectives, Nigerian criminal/penal code, juvenile justice and community reaction. Listing confirmed; full playback, sign-in and fees were not checked."
+        },
+        {
+          "resource_id": "d078-role-unn-sociology-anthropology-modules",
+          "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions."
+        },
+        {
+          "resource_id": "d078-b22-ordinal-ncrm-workshop",
+          "locator": "Stata workshop: fit and interpret an ordinal model, calculate predicted probabilities and compare results with a multinomial model using Crime Survey for England and Wales teaching data."
+        },
+        {
+          "resource_id": "d078-method4-appraisal-nigeria-survey",
+          "locator": "Methodological Annex, Main Survey sample design and weighting procedure; replacement sample notes and coverage limitations."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:demographer",
+      "target_name": "Describe and analyse population size, composition and change using births, deaths, migration and related data; explain assumptions in estimates or projections.",
+      "role_ids": [
+        "role:D078:24:demographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-noun-css134-geography-courseware",
+          "locator": "Unit 6, Population: Size, Growth and Distribution; pages discuss Nigerian population size, growth, distribution and migration questions."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license."
+        },
+        {
+          "resource_id": "d078-b20-openstax-two-means",
+          "locator": "Section 10.1: independent groups, Welch two-sample t-test, assumptions, worked examples and calculator procedure."
+        },
+        {
+          "resource_id": "d078-role-noun-ehs319-demography-courseware",
+          "locator": "Course guide and main-course contents for NOUN EHS 319 Introduction to Demography; use relevant units on population measures and demographic analysis."
+        },
+        {
+          "resource_id": "d078-method-ndhs-2024-summary",
+          "locator": "Chapter 1, section 1.2 Sample Design (printed p. 1); Appendix B, Estimates of Sampling Errors (printed p. 645 onward)."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:economic-adviser",
+      "target_name": "Interpret economic conditions and evidence for an organisation or decision-maker and explain possible implications, scenarios or options.",
+      "role_ids": [
+        "role:D078:11:economic-adviser"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b14-openscience-unilag-policy",
+          "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-area-econ-aea-ai-agents",
+          "locator": "Open paper and reader guidance; examples include literature review, economic-data retrieval, econometric-code assistance and agent workflows. Read the paper’s limits and human-oversight cautions; it is not an endorsement of autonomous unsupervised analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:economic-development-coordinator",
+      "target_name": "Coordinate evidence-informed economic-development initiatives by analysing local conditions, convening partners and tracking implementation or outcomes.",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b14-evaluation-naca-case",
+          "locator": "PDF printed p. 26, Figure 11: monitoring and evaluation framework and pathways of change from interventions through outputs and outcomes to impact."
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-policy-evaluation-video",
+          "locator": "Module 2 videos on unpacking a public problem, tracing its causes, selecting intervention points and interpreting a randomized evaluation of a health-delivery programme in Bihar, India; the page links the full lecture playlist."
+        },
+        {
+          "resource_id": "d078-area-pol-stanford-solving-public-policy-problems-course",
+          "locator": "Course overview and six modules: problem-solving framework, public-sector cases, policy change and evaluation; module pages provide free mini-lectures and case material for learners in different countries."
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-citizen-participation-guidelines",
+          "locator": "Full report: principles and step-by-step participation-process design, including when to use different participation methods, inclusion, integrity, evaluation and feedback to participants."
+        },
+        {
+          "resource_id": "d078-area-pol-oecd-regulatory-impact-assessment",
+          "locator": "Best-practice-principles section: assess problem and objectives, compare feasible alternatives and impacts, consult affected parties, and connect analysis with implementation, monitoring and review."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:economic-policy-officer",
+      "target_name": "Examine economic conditions and policy options, monitor evidence on relevant outcomes and contribute analysis or recommendations to policy design/implementation.",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide."
+        },
+        {
+          "resource_id": "d078-role-noun-pad810-policy-courseware",
+          "locator": "Course guide and modules on policy characteristics, methods and approaches, theories of policy-making, tools and the Nigeria-specific policy-implementation gap case. The source identifies this as postgraduate courseware."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:economist",
+      "target_name": "Research economic issues, analyse economic/statistical data or models and explain economic patterns, forecasts or policy implications.",
+      "role_ids": [
+        "role:D078:16:economist"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b14-openscience-unilag-policy",
+          "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements."
+        },
+        {
+          "resource_id": "d078-area-econ-core-data-video",
+          "locator": "Official CORE Econ video discussing how tax records and other evidence inform economic analysis; use as a short orientation to empirical economics."
+        },
+        {
+          "resource_id": "d078-area-econ-core-doing-economics",
+          "locator": "Project index and access statement; projects provide stepwise data work in Excel, Google Sheets, R and Python, including difference-in-differences and Gini/Lorenz analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-aea-ai-agents",
+          "locator": "Open paper and reader guidance; examples include literature review, economic-data retrieval, econometric-code assistance and agent workflows. Read the paper’s limits and human-oversight cautions; it is not an endorsement of autonomous unsupervised analysis."
+        },
+        {
+          "resource_id": "d078-area-econ-core-inequality-python",
+          "locator": "Project 5.6 Python walk-through; Gini coefficient and Lorenz-curve analysis using income-distribution data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:genealogist",
+      "target_name": "Trace family relationships and life events across records, evaluate conflicts in sources and present a documented lineage or narrative.",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Portal overview identifies holdings in Nigerian political, economic, social and cultural history and routes users to digitised records, publications and research topics; access to specific records may require a visit or further permissions."
+        },
+        {
+          "resource_id": "d078-b15-zotero-database-video",
+          "locator": "Video description covers searching library databases, saving citation records, attaching full-text PDFs and organizing sources in Zotero 7."
+        },
+        {
+          "resource_id": "d078-b10-archive-noun-ethics-policy",
+          "locator": "Page 6: humanities research and archival, historical, online, and visual records can raise research ethics issues"
+        },
+        {
+          "resource_id": "d078-method2-nigeria-archives",
+          "locator": "Official login page for access to digitised records and repository collections; linked registration page requires a National Identification Number."
+        },
+        {
+          "resource_id": "d078-b10-docs-noun-ethics-policy",
+          "locator": "Page 6: humanities, archival, historical, online, and visual records may raise ethics concerns; apply institutional review requirements as relevant"
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:geographer",
+      "target_name": "Collect and interpret information about places and spatial patterns, including human activity, population, environment and links across scales.",
+      "role_ids": [
+        "role:D078:22:geographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "V3.0 release README: gridded population estimates (~100 m), data-release date 2025-08-29, modelled-population warning and CC BY 4.0 license."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Video timestamps: 04:14 GIS introduction; 25:57 tabular processing; 01:32:55 spatial analysis and mapping; 01:51:47 exercise."
+        },
+        {
+          "resource_id": "d078-role-noun-css134-geography-courseware",
+          "locator": "Unit 6, Population: Size, Growth and Distribution; pages discuss Nigerian population size, growth, distribution and migration questions."
+        },
+        {
+          "resource_id": "d078-spatial-osgof-npc-circular",
+          "locator": "Paragraphs 2–4: repository purpose, data themes, four boundary levels, and direction to liaise with NPC for geospatial needs."
+        },
+        {
+          "resource_id": "d078-spatial-un-nigeria-boundaries",
+          "locator": "Nigeria > Geospatial Datasets > Administrative units (Polygon); page lists file formats and last displayed update 2024-08-08."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:media-scientist",
+      "target_name": "Study how media forms, institutions and use relate to society; document media practices or audience responses and interpret their social significance.",
+      "role_ids": [
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-noun-css331-social-research",
+          "locator": "Course guide pp.1-8; Unit 1, section 3.1, Meaning of Social Research Method (printed p.3); use the contents for design, sampling, ethics, analysis and reporting units."
+        },
+        {
+          "resource_id": "d078-method4-communication-reading-guide",
+          "locator": "Guide sections on key messages, audience, policy context, evidence, implications and communication choices."
+        },
+        {
+          "resource_id": "d078-b9-pandas-sicss-video",
+          "locator": "Full workshop: Python data cleaning and exploratory data analysis; video listing identifies SICSS Istanbul 2023 and social-science research audience"
+        },
+        {
+          "resource_id": "d078-b10-docs-nus-textual-visual-course",
+          "locator": "Course outline and exercises for textual/visual research, content analysis, discourse analysis, coding, and reporting"
+        },
+        {
+          "resource_id": "d078-method5-open-science-turing-way",
+          "locator": "Guide for Reproducible Research: definitions, importance and practices; the handbook states all content is free under CC BY."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:political-scientist",
+      "target_name": "Study political systems, institutions, public opinion or political behaviour; analyse documents, events or data and communicate findings about political processes.",
+      "role_ids": [
+        "role:D078:10:political-scientist"
+      ],
+      "area_ids": [
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Section 1.3, Political Science: The Systematic Study of Politics; follow the free book contents for institutions, political behaviour, policy and international relations."
+        },
+        {
+          "resource_id": "d078-area-pol-lse-public-policy-definition-video",
+          "locator": "LSE Public Policy Analysis course video in which course convenor Daniel Berliner introduces core facets of public policy and policy decision-making; source metadata describes the lecture topic."
+        },
+        {
+          "resource_id": "d078-area-pol-comparative-government-oer-textbook",
+          "locator": "Book preface and contents: thematic chapters pair comparative-government concepts with country case studies; use the chapter contents for institutions, political systems and comparative method."
+        },
+        {
+          "resource_id": "d078-b25-process-nigeria-thesis",
+          "locator": "Abstract and empirical chapters: explicit process-tracing methodology applied to national and local implementation of Nigeria’s Conditional Grant Scheme, including two local-government case studies."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:social-work-researcher",
+      "target_name": "Design or manage research on social issues or social-service practice, gather and analyse evidence and report findings for service or policy learning.",
+      "role_ids": [
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-unn-social-work-modules",
+          "locator": "Departmental programme page lists social-work courses including field practice, casework, services, social policy, evaluation and SWK 214 Death, Loss and Grief."
+        },
+        {
+          "resource_id": "d078-area-sre-unicef-nigeria-gep3-final-evaluation",
+          "locator": "Evaluation purpose and objectives (report pp. 1-2; PDF viewer pp. 17-18): review of the programme theory of change, objectives, evaluation criteria, and methodology; mixed-methods design combines a longitudinal panel, household and school surveys, interviews, observation, document review and focus groups."
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "Video 1: The rationale and research design; NCRM page also links transcript and slides for the community-study example"
+        },
+        {
+          "resource_id": "d078-method3-causal-worldbank-handbook",
+          "locator": "Publication overview and handbook chapters on impact-evaluation design, randomization, matching, difference-in-differences, regression discontinuity and implementation."
+        },
+        {
+          "resource_id": "d078-method3-evaluation-magenta-book",
+          "locator": "Executive summary and chapters 1–4; section 2.2.1 on understanding an intervention and developing a theory of change; evaluation types and methods."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:sociologist",
+      "target_name": "Study how people interact and organise into groups, institutions and societies; gather or interpret evidence and explain social patterns.",
+      "role_ids": [
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-society-noun-nsc210",
+          "locator": "Course units on society, human relationships, groups, culture and institutions"
+        },
+        {
+          "resource_id": "d078-b10-observation-pressbooks-ethnography",
+          "locator": "Chapter 9.1: when ethnography is useful and how researchers conduct it; chapter examples and practice questions"
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "Video 1: The rationale and research design; NCRM page also links transcript and slides for the community-study example"
+        },
+        {
+          "resource_id": "d078-method3-measure-openstax",
+          "locator": "Chapter 2.1, Approaches to Sociological Research; Ask a Question section on operational definitions, validity and reliability."
+        },
+        {
+          "resource_id": "d078-b10-mixed-ncrm-slides",
+          "locator": "27-page Community Studies slide deck; page 27 locates the mixed-methods material and study example"
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:statistician",
+      "target_name": "Plan or apply statistical methods to collect, organise, analyse and interpret numerical data, then explain what estimates and uncertainty support.",
+      "role_ids": [
+        "role:D078:18:statistician"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-nbs-ghs-panel",
+          "locator": "Study identification and Data Access sections; Wave 5 panel description, topics and data-use agreement requirements."
+        },
+        {
+          "resource_id": "d078-b20-ucla-logit-r-example",
+          "locator": "R example using glm(..., family='binomial'): data, model fit, coefficient/odds-ratio interpretation, predicted probabilities, fit indices and limitations."
+        },
+        {
+          "resource_id": "d078-b22-multinomial-ncrm-workshop",
+          "locator": "Workshop aims and Stata exercise: fit and interpret a multinomial regression model and calculate predicted probabilities using the Crime Survey for England and Wales teaching data."
+        },
+        {
+          "resource_id": "d078-b22-ordinal-ncrm-workshop",
+          "locator": "Stata workshop: fit and interpret an ordinal model, calculate predicted probabilities and compare results with a multinomial model using Crime Survey for England and Wales teaching data."
+        },
+        {
+          "resource_id": "d078-b14-longitudinal-panel-video",
+          "locator": "YouTube video: Longitudinal Data Analysis Using R: An Introduction to Panel Data; public first-hour seminar excerpt introduces longitudinal panel data."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:tax-policy-analyst",
+      "target_name": "Analyse tax rules, fiscal data or policy proposals and estimate or explain possible revenue, distributional and administrative implications.",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-pol-plac-nigeria-appropriation-process-video",
+          "locator": "Video description: House Public Accounts Committee Chair Bamidele Salam discusses Nigeria's 2026 appropriation process and legislative review/monitoring. Use as a dated public-finance example, not a timeless or current-year budget guide."
+        },
+        {
+          "resource_id": "d078-area-econ-imf-gfsm-manual",
+          "locator": "GFSM 2014 chapters on the statistical framework, revenue, expense, assets/liabilities and fiscal analysis; use as a standard reference and note that the IMF has an active manual-update programme."
+        },
+        {
+          "resource_id": "d078-method4-data-nbs-privacy-policy",
+          "locator": "Data Privacy Policy page sections on public-use files, licensed files, the National Data Archive, and on-site data-enclave access."
+        },
+        {
+          "resource_id": "d078-area-econ-cbn-statistics",
+          "locator": "Links to GDP, inflation, exchange rates, money and credit, interest rates, reserves, public finance and statistical bulletins; follow the chosen series to its source and metadata."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Course guide and Module 1, including the course aims, political-science concepts and subfields; the contents also lead to public policy, political methodology, political institutions and Nigeria-relevant applications."
+        }
+      ]
+    },
+    {
+      "target_id": "role-task:d078:thanatology-researcher",
+      "target_name": "Investigate social, cultural or psychological aspects of death, dying, bereavement or related practices using a defined disciplinary question and evidence.",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-09",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Course guide, printed pages 1-4; Unit 1 Introduction to Ethnography of Nigeria; Unit 2 Socio-cultural Views and Concepts; Units 6-7 on social organisation and intergroup relations."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "CSS132 lesson Ethnography (listed duration 06:05); the same lesson page lists socio-cultural views, Nigerian peoples, social structure and intergroup relations."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Portal overview identifies holdings in Nigerian political, economic, social and cultural history and routes users to digitised records, publications and research topics; access to specific records may require a visit or further permissions."
+        },
+        {
+          "resource_id": "d078-b13-discourse-coventry-guide",
+          "locator": "Pages 142-153: discursive-psychology framing and a practical sequence covering question, data, corpus, transcription, analysis and reporting."
+        },
+        {
+          "resource_id": "d078-b24-reliability-flora-omega",
+          "locator": "Article tutorial: limits of relying mechanically on alpha; selecting among omega estimates based on factor structure; worked R calculations and applied examples."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-noun-css211-crime-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CSS 211: The Sociology of Crime and Delinquency (NOUN courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 600,
+      "url": "https://nou.edu.ng/coursewarecontent/CSS%20211.pdf",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS%20211.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-css211-crime-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "PDF course guide and modules on delinquency, crime measurement, community reactions, criminological theories and criminal justice administration in Nigeria; use the contents and relevant units.",
+        "access_terms": "Publicly served by NOUN. Publisher copyright applies; link to the PDF rather than rehosting it. The courseware is a Nigerian learning reference, not a universal curriculum prescription.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_NOUN_CSS211_PDF_opened_contents_and_crime_units_checked"
+      }
+    },
+    {
+      "id": "d078-role-noun-css211-crime-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CSS 211: The Sociology of Crime and Delinquency (NOUN instructional-video listing)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 601,
+      "url": "https://videos.nou.edu.ng/product/108",
+      "sourceUrl": "https://videos.nou.edu.ng/product/108",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-css211-crime-video",
+        "source_type": "official Nigerian university instructional-video listing",
+        "locator": "Course listing and lesson titles cover delinquency, crime measurement, theoretical perspectives, Nigerian criminal/penal code, juvenile justice and community reaction. Listing confirmed; full playback, sign-in and fees were not checked.",
+        "access_terms": "The course page is public. Video playback, enrollment requirements and price were not independently verified; no free full-video claim is made.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_NOUN_CSS211_video_listing_and_lesson_titles_checked_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-role-unn-social-work-modules",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Work course modules and field-practice curriculum (UNN)",
+      "provider": "University of Nigeria, Nsukka",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 602,
+      "url": "https://socialscs.unn.edu.ng/social-works-course-modules/",
+      "sourceUrl": "https://socialscs.unn.edu.ng/social-works-course-modules/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-unn-social-work-modules",
+        "source_type": "official Nigerian university departmental course-module page",
+        "locator": "Departmental programme page lists social-work courses including field practice, casework, services, social policy, evaluation and SWK 214 Death, Loss and Grief.",
+        "access_terms": "Public UNN departmental webpage. It lists the department's own course modules and is not a claim about all Nigerian programmes or a substitute for professional practice standards.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_UNN_social_work_modules_opened_and_field_practice_grief_courses_checked"
+      }
+    },
+    {
+      "id": "d078-role-noun-ehs319-demography-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "EHS 319: Introduction to Demography (NOUN courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 603,
+      "url": "https://nou.edu.ng/coursewarecontent/EHS%20319%20INTRODUCTION%20TO%20DEMOGRAPHY.pdf#page=2",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/EHS%20319%20INTRODUCTION%20TO%20DEMOGRAPHY.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-ehs319-demography-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Course guide and main-course contents for NOUN EHS 319 Introduction to Demography; use relevant units on population measures and demographic analysis.",
+        "access_terms": "Publicly served by NOUN. Publisher copyright applies; link to the source rather than rehosting it. Courseware edition and date should be checked before relying on specific figures.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_NOUN_EHS319_PDF_opened_title_and_course_contents_checked"
+      }
+    },
+    {
+      "id": "d078-role-noun-css134-geography-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CSS 134: Geography of Nigeria (NOUN population and settlement unit)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 604,
+      "url": "https://www.nou.edu.ng/coursewarecontent/CSS%20134%20GEOGRAPHY%20OF%20NIGERIA.pdf#page=66",
+      "sourceUrl": "https://www.nou.edu.ng/coursewarecontent/CSS%20134%20GEOGRAPHY%20OF%20NIGERIA.pdf#page=66",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-css134-geography-courseware",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Unit 6, Population: Size, Growth and Distribution; pages discuss Nigerian population size, growth, distribution and migration questions.",
+        "access_terms": "Publicly served by NOUN. Publisher copyright applies; link to the source rather than rehosting it. Population figures and policy references in older courseware require current-source cross-checking.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_NOUN_CSS134_PDF_opened_population_unit_and_Nigeria_context_checked"
+      }
+    },
+    {
+      "id": "d078-role-noun-pad810-policy-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "PAD 810: Public Policy Analysis (NOUN advanced courseware)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 605,
+      "url": "https://nou.edu.ng/coursewarecontent/PAD%20810%20PUBLIC%20POLICY%20ANALYSIS.pdf#page=2",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/PAD%20810%20PUBLIC%20POLICY%20ANALYSIS.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-pad810-policy-courseware",
+        "source_type": "official Nigerian university postgraduate courseware PDF",
+        "locator": "Course guide and modules on policy characteristics, methods and approaches, theories of policy-making, tools and the Nigeria-specific policy-implementation gap case. The source identifies this as postgraduate courseware.",
+        "access_terms": "Publicly served by NOUN. Publisher copyright applies; link to the source rather than rehosting it. This is an advanced reference, not an undergraduate course prescription.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_NOUN_PAD810_PDF_opened_course_level_scope_and_policy_modules_checked"
+      }
+    },
+    {
+      "id": "d078-role-unn-sociology-anthropology-modules",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Sociology and Anthropology course modules (UNN)",
+      "provider": "University of Nigeria, Nsukka",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 606,
+      "url": "https://socialscs.unn.edu.ng/sociology-anthropology-course-modules/",
+      "sourceUrl": "https://socialscs.unn.edu.ng/sociology-anthropology-course-modules/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-unn-sociology-anthropology-modules",
+        "source_type": "official Nigerian university departmental course-module page",
+        "locator": "Departmental modules include criminology and penology, social psychology, ethnography and other Nigerian sociology/anthropology course descriptions.",
+        "access_terms": "Public UNN departmental webpage. It documents UNN's own modules and is not a claim about all Nigerian programmes or a substitute for course enrolment.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_UNN_sociology_anthropology_modules_opened_criminology_and_social_psychology_sections_checked"
+      }
+    },
+    {
+      "id": "d078-role-national-archives-research-portal",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "National Archives of Nigeria: digitised records and research portal",
+      "provider": "National Archives of Nigeria",
+      "region": "nigeria",
+      "accessType": "mixed",
+      "mediaType": "webpage",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 607,
+      "url": "https://nationalarchives.gov.ng/",
+      "sourceUrl": "https://nationalarchives.gov.ng/",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-national-archives-research-portal",
+        "source_type": "official Nigerian government archive portal",
+        "locator": "Portal overview identifies holdings in Nigerian political, economic, social and cultural history and routes users to digitised records, publications and research topics; access to specific records may require a visit or further permissions.",
+        "access_terms": "Portal is public; record-level access, reproduction rights and research-room requirements vary and were not independently verified. Historical colonial records require critical contextualisation.",
+        "accessed_on": "2026-12-09",
+        "verification_status": "official_National_Archives_of_Nigeria_portal_opened_holdings_and_research_sections_checked_access_conditions_vary"
+      }
+    }
+  ]
+}

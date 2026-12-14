@@ -1,0 +1,28 @@
+{
+  "as_of": "2026-12-10",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_10_BATCH11.json",
+  "source_copy_nodes": 2,
+  "source_copy_fields": 22,
+  "task_edge_explanations": 9,
+  "nested_graph_contexts": 2,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-aea-data-code-policy-2026",
+    "src:d078-cbn-statistics-time-series-database",
+    "src:d078-eviews-time-series-tutorial",
+    "src:d078-fpp3-forecasting-3e",
+    "src:d078-imf-nowcasting-2025",
+    "src:d078-r-arima-documentation",
+    "src:d078-stata-time-series",
+    "src:d078-statsmodels-arima-tutorial",
+    "src:d078-world-bank-dime-reproducible-research"
+  ],
+  "protected_runtime_hash_before": "7c833635ac4b0ce737eb0e1f72256d97a9c3db3d139a9fd8c557789e2e78907d",
+  "protected_runtime_hash_after": "7c833635ac4b0ce737eb0e1f72256d97a9c3db3d139a9fd8c557789e2e78907d",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

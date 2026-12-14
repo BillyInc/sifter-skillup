@@ -1,0 +1,785 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_13_INTERNATIONAL_TRADE",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 5,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 5
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 5,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_context_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "Saylor open business and trade-policy textbooks with 2012 age caveats",
+    "Free WTO and ITC self-study courses with eligibility and enrolment conditions recorded",
+    "Direct MIT OpenCourseWare and WTO YouTube lessons",
+    "Nigerian NEPC export planning and documentation resources",
+    "FMITI 2025 AfCFTA implementation snapshot",
+    "Nigeria Customs 2026 valuation guide, CET workbook and fiscal-policy circular",
+    "Free ICC Incoterms introduction and joint UNCITRAL/HCCH/UNIDROIT legal guide",
+    "WTO trade-statistics portal and official user guide"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:146:international-business-essential",
+      "target_name": "international business",
+      "role_ids": [
+        "role:D078:4:business-economics-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-trade-saylor-international-business-book",
+          "locator": "Start with cross-border business concepts, markets and exporting."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-introduction-course",
+          "locator": "Learn the basic trade institutions and rules that shape firm decisions."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-plan-template",
+          "locator": "Draft a Nigerian exporter’s market, competitor, entry and logistics plan."
+        },
+        {
+          "resource_id": "d078-role-trade-itc-export-marketing-course",
+          "locator": "Practise export marketing choices through lectures and case exercises."
+        },
+        {
+          "resource_id": "d078-role-trade-mit-international-trade-lecture",
+          "locator": "Connect trade decisions to welfare and policy analysis."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-trade-policy-book",
+          "locator": "Extend into trade theory and policy; do not reuse its historical rates."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-portal",
+          "locator": "Compare Nigeria’s trade and service patterns with partners and sectors."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-user-guide",
+          "locator": "Learn indicator, reporter, partner, product and year selection."
+        },
+        {
+          "resource_id": "d078-role-trade-fmiti-afcfta-2025-report",
+          "locator": "Ground market-entry and trade-policy questions in Nigeria’s 2025 AfCFTA record."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-advanced-business-course",
+          "locator": "Advance to international market-entry strategy and global business risk."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:147:international-commercial-transactions-rules-optional",
+      "target_name": "international commercial transactions rules",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-trade-wto-introduction-course",
+          "locator": "Begin with international trade institutions, agreements and rule principles."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-documents-guide",
+          "locator": "Map Nigerian sale contracts to required commercial, finance and shipping papers."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-valuation-guide-2026",
+          "locator": "Distinguish contract transaction value from customs valuation and duty."
+        },
+        {
+          "resource_id": "d078-role-trade-icc-incoterms-introduction-2020",
+          "locator": "Study how delivery, costs and risk terms fit into a sale contract."
+        },
+        {
+          "resource_id": "d078-role-trade-uncitral-commercial-contracts-guide",
+          "locator": "Compare choice-of-law and uniform sales instruments at advanced level."
+        },
+        {
+          "resource_id": "d078-role-trade-viac-cisg-overview-video",
+          "locator": "Use the CISG overview as comparative training, not Nigerian legal advice."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:149:international-tariffs-optional",
+      "target_name": "international tariffs",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-trade-wto-introduction-course",
+          "locator": "Build the basic rules and institutional context for tariff policy."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-lets-talk-tariffs-video",
+          "locator": "Watch a short conceptual explanation before analysing rates."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-trade-policy-book",
+          "locator": "Study tariff models, welfare effects and policy trade-offs."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-portal",
+          "locator": "Explore current cross-country market-access and tariff indicators."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-user-guide",
+          "locator": "Filter tariff indicators and inspect their coverage and metadata."
+        },
+        {
+          "resource_id": "d078-role-trade-fmiti-afcfta-2025-report",
+          "locator": "Review Nigeria’s 2025 tariff-concession and AfCFTA policy snapshot."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-valuation-guide-2026",
+          "locator": "Separate customs value from the rate applied to a classified product."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-cet-tariff-workbook-2026",
+          "locator": "Practise locating a Nigerian CET tariff line in the official workbook."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-fiscal-policy-circular-2026",
+          "locator": "Check the later 2026 fiscal-policy amendment against the base workbook."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:150:international-trade-optional",
+      "target_name": "international trade",
+      "role_ids": [
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-trade-saylor-international-business-book",
+          "locator": "Begin with cross-border business, exporting and regional cooperation."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-introduction-course",
+          "locator": "Learn the basic multilateral trading system and agreements."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-plan-template",
+          "locator": "Apply the concepts to a Nigerian export-market plan."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-documents-guide",
+          "locator": "Trace the Nigerian export process and document families."
+        },
+        {
+          "resource_id": "d078-role-trade-itc-export-marketing-course",
+          "locator": "Practise choosing an export marketing strategy through cases."
+        },
+        {
+          "resource_id": "d078-role-trade-mit-international-trade-lecture",
+          "locator": "Analyse the welfare and policy effects of trade."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-trade-policy-book",
+          "locator": "Advance to trade theory, tariff tools and political economy."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-portal",
+          "locator": "Compare goods and service trade flows across economies and years."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-user-guide",
+          "locator": "Build reproducible trade-data queries and export the results."
+        },
+        {
+          "resource_id": "d078-role-trade-fmiti-afcfta-2025-report",
+          "locator": "Use the Nigerian AfCFTA implementation snapshot for a local case."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-advanced-business-course",
+          "locator": "Extend to emerging markets, institutions and entry strategy."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:27:international-business-optional",
+      "target_name": "international business",
+      "role_ids": [
+        "role:D078:21:tax-policy-analyst",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-trade-saylor-international-business-book",
+          "locator": "Start with cross-border business, institutions and market decisions."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-introduction-course",
+          "locator": "Understand how international trade rules shape economic choices."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-lets-talk-tariffs-video",
+          "locator": "Review tariff mechanics before examining fiscal-policy effects."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-plan-template",
+          "locator": "Practise linking target markets, costs, logistics and business actions."
+        },
+        {
+          "resource_id": "d078-role-trade-nepc-export-documents-guide",
+          "locator": "Connect export transactions to Nigerian operational documentation."
+        },
+        {
+          "resource_id": "d078-role-trade-itc-export-marketing-course",
+          "locator": "Build applied export-market and marketing decision skills."
+        },
+        {
+          "resource_id": "d078-role-trade-mit-international-trade-lecture",
+          "locator": "Compare welfare effects relevant to trade and economic policy."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-trade-policy-book",
+          "locator": "Study policy mechanisms; avoid relying on its historic rate examples."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-portal",
+          "locator": "Analyse Nigeria’s trade patterns and compare partner markets."
+        },
+        {
+          "resource_id": "d078-role-trade-wto-stats-user-guide",
+          "locator": "Document data filters and indicator limits for a reproducible analysis."
+        },
+        {
+          "resource_id": "d078-role-trade-fmiti-afcfta-2025-report",
+          "locator": "Anchor the analysis in Nigeria’s recent AfCFTA implementation record."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-valuation-guide-2026",
+          "locator": "Separate import valuation rules from tax rates and policy instruments."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-cet-tariff-workbook-2026",
+          "locator": "Practise checking the Nigerian tariff-line data behind policy questions."
+        },
+        {
+          "resource_id": "d078-role-trade-ncs-fiscal-policy-circular-2026",
+          "locator": "Review 2026 implementation measures and verify later official updates."
+        },
+        {
+          "resource_id": "d078-role-trade-saylor-advanced-business-course",
+          "locator": "Extend to global market-entry, institutions and business risk."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-trade-saylor-international-business-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International Business: Global Firms, Markets and Trade (Open Textbook)",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://saylordotorg.github.io/text_international-business/s05-introduction.html",
+      "sourceUrl": "https://saylordotorg.github.io/text_international-business/s00-license.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-saylor-international-business-book",
+        "source_type": "open textbook chapter",
+        "locator": "Read Chapters 1-2 for international business, trade and investment; continue with regional cooperation, market entry and exporting.",
+        "access_terms": "Free online text under CC BY-NC-SA 3.0. Published in 2012; use frameworks and exercises, not old statistics or current regulatory advice.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Saylor license page identifies the CC BY-NC-SA 3.0 license and 2012 publication; the direct chapter page and table of contents were checked."
+      }
+    },
+    {
+      "id": "d078-role-trade-wto-introduction-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WTO e-Learning: Introduction to the WTO",
+      "provider": "World Trade Organization",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.learning.wto.org/course/info.php?id=3&lang=en",
+      "sourceUrl": "https://www.learning.wto.org/local/faqs/index.php?id=33",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-wto-introduction-course",
+        "source_type": "official free self-study course",
+        "locator": "Study the multilateral trading system, core WTO principles, exceptions, agreements and legal-economic foundations.",
+        "access_terms": "Free self-paced course materials; public learners receive restricted access and a badge, not the officials-only final exam or certificate.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "WTO course page confirms basic level and modules; WTO access FAQ confirms free self-study, downloadable PDFs and public-user certificate limits."
+      }
+    },
+    {
+      "id": "d078-role-trade-wto-lets-talk-tariffs-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WTO: Let’s Talk Tariffs (Video)",
+      "provider": "World Trade Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=HF7wbKXCyxM",
+      "sourceUrl": "https://www.wto.org/english/res_e/webcas_e/ltt_e/ltt2_e.htm",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-wto-lets-talk-tariffs-video",
+        "source_type": "official WTO YouTube explainer",
+        "locator": "Watch the WTO experts explain tariff basics and how MFN treatment applies to goods trade; use for concepts, not current rates.",
+        "access_terms": "Free public YouTube video; ads, regional availability and future playback may vary. Published in 2018; not a current tariff briefing.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "WTO search result identifies the speakers, tariff subject and WTO audiovisual unit as producer; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-trade-nepc-export-plan-template",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NEPC Export Plan Template for Nigerian Exporters (PDF)",
+      "provider": "Nigerian Export Promotion Council",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 40,
+      "url": "https://nepc.gov.ng/cms/wp-content/uploads/2018/06/Export-Plan-Template-NEPC.pdf",
+      "sourceUrl": "https://nepc.gov.ng/get-started/export-plan/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-nepc-export-plan-template",
+        "source_type": "official Nigerian export-planning template PDF",
+        "locator": "Complete the one-page template: target market, competitor analysis, entry strategy, logistics, actions, risks and budget.",
+        "access_terms": "Free direct PDF, published July 2018. Treat it as a planning exercise template, not a current legal or regulatory checklist.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Direct NEPC-hosted one-page PDF was opened; title, publication date and ten export-plan sections were checked."
+      }
+    },
+    {
+      "id": "d078-role-trade-nepc-export-documents-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NEPC: Nigerian Export Documents and Procedures",
+      "provider": "Nigerian Export Promotion Council",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "tutorial",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://nepc.gov.ng/get-started/export-documents-procedures/",
+      "sourceUrl": "https://nepc.gov.ng/get-started/export-documents-procedures/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-nepc-export-documents-guide",
+        "source_type": "official Nigerian export-procedure guide",
+        "locator": "Trace exporter registration, the sale contract, quality certificates, commercial and financial papers, origin and shipping documents.",
+        "access_terms": "Free public NEPC guidance. Requirements and responsible agencies can change; verify current steps with NEPC and the named regulator.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "NEPC page states formal export-document requirements and identifies exporter, contract, quality, commercial, financial and movement documents."
+      }
+    },
+    {
+      "id": "d078-role-trade-itc-export-marketing-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ITC SCM Campus: Setting up an Export Marketing Strategy",
+      "provider": "International Trade Centre / Supply Chain Management Campus",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://supplychain.intracen.org/course/info.php?id=906",
+      "sourceUrl": "https://supplychain.intracen.org/course/info.php?id=906",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-itc-export-marketing-course",
+        "source_type": "official ITC free online course",
+        "locator": "Work through three export-marketing lectures and two case exercises; practise structured decisions and market strategy.",
+        "access_terms": "Free four-hour course and completion certificate; account sign-in is used for enrolment. The next cohort date is listed as to be announced.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "ITC course page lists the learning outcomes, lectures, case exercises, free fee and open-enrolment status; cohort timing may change."
+      }
+    },
+    {
+      "id": "d078-role-trade-mit-international-trade-lecture",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "MIT OpenCourseWare: International Trade—Welfare and Policy (Video)",
+      "provider": "MIT OpenCourseWare, 14.01 Principles of Microeconomics",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 70,
+      "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/resources/lec-19-international-trade-welfare-and-policy/",
+      "sourceUrl": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/resources/lec-19-international-trade-welfare-and-policy/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-mit-international-trade-lecture",
+        "source_type": "official open university lecture video page",
+        "locator": "Study the lecture and transcript on trade, welfare and policy; pair US-centred examples with Nigerian and African evidence.",
+        "access_terms": "Free lecture page, video, transcript and downloadable media. The course was taught in Fall 2023 and examples are not Nigeria-specific.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "MIT page identifies the lecture topic, undergraduate course, instructor, transcript and downloadable video; the embedded player is YouTube."
+      }
+    },
+    {
+      "id": "d078-role-trade-saylor-trade-policy-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "International Trade: Theory and Policy (Open Textbook)",
+      "provider": "Saylor Academy",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 80,
+      "url": "https://saylordotorg.github.io/text_international-trade-theory-and-policy/s04-introductory-trade-issues-hist.html",
+      "sourceUrl": "https://saylordotorg.github.io/text_international-trade-theory-and-policy/s00-license.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-saylor-trade-policy-book",
+        "source_type": "open textbook chapter",
+        "locator": "Use Chapters 1 and 7-11 for tariff measurement, welfare, trade models, policy instruments and political-economy debates.",
+        "access_terms": "Free online text under CC BY-NC-SA 3.0. Published in 2012; historical tariff values and institutional facts are dated and must not be reused.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Saylor license page confirms the 2012 publication and license; the chapter covers tariffs, institutions, policy models and exercises."
+      }
+    },
+    {
+      "id": "d078-role-trade-wto-stats-portal",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WTO Stats Portal: Trade, Services and Market-Access Indicators",
+      "provider": "World Trade Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "software",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 90,
+      "url": "https://stats.wto.org/",
+      "sourceUrl": "https://data.wto.org/dataset/wto_sts",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-wto-stats-portal",
+        "source_type": "official interactive trade-statistics portal",
+        "locator": "Filter reporter, partner, product or service and years; compare Nigeria with selected partners and document indicator definitions.",
+        "access_terms": "Free interactive portal. Coverage and frequency vary by indicator; API access requires account registration and a subscription key.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "WTO dataset inventory describes 200+ economies, goods, services and market-access data; the official user guide documents filters and exports."
+      }
+    },
+    {
+      "id": "d078-role-trade-wto-stats-user-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "WTO Stats Portal User Guide (PDF)",
+      "provider": "World Trade Organization",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 100,
+      "url": "https://stats.wto.org/assets/UserGuide/UserGuide_en.pdf",
+      "sourceUrl": "https://stats.wto.org/assets/UserGuide/UserGuide_en.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-wto-stats-user-guide",
+        "source_type": "official WTO data-tool manual PDF",
+        "locator": "Follow the guide to select indicators, Nigeria as reporter, partner/product/year filters, metadata and CSV or Excel downloads.",
+        "access_terms": "Free direct WTO PDF. The guide notes display/download limits and separate account-key requirements for API use.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Official 20-page WTO manual was opened; selection, metadata, export and API sections were checked."
+      }
+    },
+    {
+      "id": "d078-role-trade-fmiti-afcfta-2025-report",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria AfCFTA Achievements Report 2025 (PDF)",
+      "provider": "Federal Ministry of Industry, Trade and Investment, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 110,
+      "url": "https://fmiti.gov.ng/wp-content/uploads/2026/01/Nigeria-AfCFTA-Achievements-2025.pdf",
+      "sourceUrl": "https://fmiti.gov.ng/wp-content/uploads/2026/01/Nigeria-AfCFTA-Achievements-2025.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-fmiti-afcfta-2025-report",
+        "source_type": "official Nigerian government implementation report",
+        "locator": "Read Nigeria’s 2025 milestones on tariff concessions, trade in goods and services, export support and AfCFTA institutions.",
+        "access_terms": "Free direct 16-page government PDF. It is a 2025 implementation snapshot published in 2026, not a live tariff schedule.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "FMITI-hosted report was opened; its 2025 timeline, tariff-concession milestone and Nigerian AfCFTA sections were checked."
+      }
+    },
+    {
+      "id": "d078-role-trade-ncs-valuation-guide-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Customs: Customs Valuation in Nigeria—Practical Guide (2026 PDF)",
+      "provider": "Nigeria Customs Service",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 120,
+      "url": "https://www.customs.gov.ng/documents/nigeria-customs-valuation-guide-2026.pdf",
+      "sourceUrl": "https://www.customs.gov.ng/documents/nigeria-customs-valuation-guide-2026.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-ncs-valuation-guide-2026",
+        "source_type": "official Nigerian customs guide PDF",
+        "locator": "Study transaction value, the ordered valuation methods, safeguards and how customs value differs from the tariff duty rate.",
+        "access_terms": "Free direct 17-page NCS PDF. It explains valuation, not a complete duty-rate schedule; check the latest CET and variation orders.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Official NCS-hosted 2026 guide was opened; it cites the WTO valuation rules, ECOWAS CET, NCSA 2023 and Tariff Act separately."
+      }
+    },
+    {
+      "id": "d078-role-trade-ncs-cet-tariff-workbook-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Customs: CET Tariff Workbook (Excel, July 2026)",
+      "provider": "Nigeria Customs Service",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "dataset",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 130,
+      "url": "https://cms.customs.gov.ng/wp-content/uploads/2026/07/CET_Tariff_v3-1.xlsx",
+      "sourceUrl": "https://cms.customs.gov.ng/wp-content/uploads/2026/07/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-ncs-cet-tariff-workbook-2026",
+        "source_type": "official Nigerian customs tariff workbook",
+        "locator": "Practise finding a product classification and comparing tariff lines; verify the code and rate against the later 2026 amendment circular.",
+        "access_terms": "Free direct Excel file listed in NCS’s July 2026 uploads. The workbook predates the 18 July circular; check later amendments before use.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "NCS July 2026 directory lists CET_Tariff_v3-1.xlsx at 357 KB, dated 2 July; the file itself was not parsed by the browser tool."
+      }
+    },
+    {
+      "id": "d078-role-trade-ncs-fiscal-policy-circular-2026",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigeria Customs: 2026 Fiscal Policy Measures and Tariff Amendments (PDF)",
+      "provider": "Nigeria Customs Service",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 140,
+      "url": "https://cms.customs.gov.ng/wp-content/uploads/2026/07/TT-2026-CIRCULAR-NO-10-APPROVAL-FOR-THE-IMPLEMENT-OF-THE-2026-FISCAL-POLICY-MEASURES-AND-TARIFF-AMENDMENTS_0001-3-25.pdf",
+      "sourceUrl": "https://cms.customs.gov.ng/wp-content/uploads/2026/07/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-ncs-fiscal-policy-circular-2026",
+        "source_type": "official Nigerian customs fiscal-policy circular PDF",
+        "locator": "Read the 18 July 2026 implementation circular alongside the CET workbook; identify amendment scope and effective-date notes.",
+        "access_terms": "Free direct NCS PDF listed at 15 MB on 18 July 2026. Check for later notices and do not infer a product rate without exact classification.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "NCS’s July 2026 directory lists the exact circular PDF and date; the large PDF was not parsed by the browser tool."
+      }
+    },
+    {
+      "id": "d078-role-trade-icc-incoterms-introduction-2020",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ICC Incoterms 2020: Free Official Introduction (PDF)",
+      "provider": "International Chamber of Commerce; hosted by ICC Switzerland",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 150,
+      "url": "https://www.icc-switzerland.ch/images/723e_inco2020_eng_intro.pdf",
+      "sourceUrl": "https://2go.iccwbo.org/explore-our-products/books/incoterms/incoterms-rules/incoterms-2020-introduction-free-document-pdf.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-icc-incoterms-introduction-2020",
+        "source_type": "official ICC free introductory document PDF",
+        "locator": "Read the introduction on buyer/seller duties, delivery, risk, costs and incorporating a named Incoterms rule into a sale contract.",
+        "access_terms": "Free 18-page introductory PDF, confirmed on ICC’s official product page. It is not a substitute for the complete paid rulebook or legal advice.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Direct 18-page PDF was opened; ICC product page confirms it is a free download and distinguishes the introduction from paid full rules."
+      }
+    },
+    {
+      "id": "d078-role-trade-uncitral-commercial-contracts-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "UNCITRAL/HCCH/UNIDROIT Legal Guide to International Commercial Contracts (PDF)",
+      "provider": "United Nations Commission on International Trade Law, HCCH and UNIDROIT",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 160,
+      "url": "https://uncitral.un.org/sites/default/files/media-documents/uncitral/en/20-04607_guide_commercial_contr_ebook.pdf",
+      "sourceUrl": "https://uncitral.un.org/sites/default/files/media-documents/uncitral/en/20-04607_guide_commercial_contr_ebook.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-uncitral-commercial-contracts-guide",
+        "source_type": "joint official international legal guide PDF",
+        "locator": "Use the sections on choice of law, sales, CISG and UPICC to compare instruments and recurrent cross-border contract issues.",
+        "access_terms": "Free direct UN PDF, published 2020. It is an explanatory comparative guide, not exhaustive or Nigeria-specific legal advice.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Official UNCITRAL search entry identifies the joint guide and its cross-border contract scope; text and download are public."
+      }
+    },
+    {
+      "id": "d078-role-trade-viac-cisg-overview-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Vietnam International Arbitration Centre: CISG Overview (Video)",
+      "provider": "Vietnam International Arbitration Centre",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 170,
+      "url": "https://www.youtube.com/watch?v=5jIse1-Ma50",
+      "sourceUrl": "https://www.youtube.com/watch?v=5jIse1-Ma50",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-viac-cisg-overview-video",
+        "source_type": "direct institutional training video",
+        "locator": "Watch the arbitration-centre training overview of the CISG; compare it with UNCITRAL’s text and verify whether it applies to a contract.",
+        "access_terms": "Free public YouTube training recording; examples and legal perspectives are comparative, not Nigerian advice; playback may vary.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "VIAC channel listing identifies a CISG overview training with a law-faculty trainer; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-trade-saylor-advanced-business-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Saylor BUS613: Advanced International Business",
+      "provider": "Saylor University",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "advanced",
+      "sequenceOrder": 180,
+      "url": "https://learn.saylor.org/mod/page/view.php?id=58537",
+      "sourceUrl": "https://learn.saylor.org/mod/page/view.php?id=58537",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-trade-saylor-advanced-business-course",
+        "source_type": "free self-paced university course syllabus",
+        "locator": "Use Units 1, 3, 5 and 6 for global business, trade, institutions, emerging markets and market-entry decisions.",
+        "access_terms": "Free course materials, assessments and final exam; full enrolment requires a free account. Not graduate credit or a degree by itself.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Saylor syllabus identifies graduate-level scope, units, outcomes, free materials and account requirements for full course assessment."
+      }
+    }
+  ]
+}
