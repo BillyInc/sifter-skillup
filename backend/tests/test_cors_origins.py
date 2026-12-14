@@ -86,3 +86,15 @@ class TestDeployedOriginsAllowed:
         )
         assert res.headers.get("access-control-allow-origin") != "https://evil.example.com"
         assert res.headers.get("access-control-allow-origin") != "*"
+
+
+class TestRetryAfterExposed:
+    """Cross-origin web builds can only read Retry-After if it is exposed."""
+
+    def test_actual_response_exposes_retry_after(self):
+        res = client.get("/health", headers={"Origin": DEPLOYED_ORIGINS[0]})
+        exposed = [
+            h.strip().lower()
+            for h in res.headers.get("access-control-expose-headers", "").split(",")
+        ]
+        assert "retry-after" in exposed

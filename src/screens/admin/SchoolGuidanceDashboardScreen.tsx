@@ -41,7 +41,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
@@ -49,37 +49,27 @@ import type {
   EducatorProfile,
   InstitutionSummary,
   IntelligenceAlert,
+  StudentIntelligenceSummary,
 } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import { STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
 
 /**
- * Field-level view of the `getStudentIntelligenceSummary()` payload. Its
- * canonical type (`StudentIntelligenceSummary`) is referenced by adminData.ts
- * but does not yet exist in src/types/institution.ts, which this screen does
- * not own. Every field is optional and read defensively, so nothing renders
- * unless the payload carries it.
- *
- * TODO(types): import the canonical `StudentIntelligenceSummary` once it lands
- * in src/types/institution.ts and delete this local shape.
+ * The payload is the canonical `StudentIntelligenceSummary`. This screen used
+ * to read a hand-written shape through an unchecked cast, and four field names
+ * did not match what the API sends (provisioned / unclaimedProvisioned /
+ * domainName / domainId vs provisionedByYou / unclaimedCodes / label /
+ * domainKey), so those figures rendered blank. `domainsRepresented` is not in
+ * the payload at all; it stays optional and the card shows "—" until the API
+ * supplies it, rather than a number derived from something else.
  */
-interface LearnerDomainShareView {
-  domainId?: string;
-  domainName?: string;
-  pct?: number;
-  /** Points above/below the national student mix, when computed (§6.0). */
-}
-
-interface LearnerIntelligenceView {
-  totalAffiliated?: number;
-  selfSignedUp?: number;
-  provisioned?: number;
-  unclaimedProvisioned?: number;
+type LearnerIntelligenceView = Partial<StudentIntelligenceSummary> & {
   domainsRepresented?: number;
-  topDomains?: LearnerDomainShareView[];
-}
+};
 
 function loadingState<T>(): DataState<T> {
   return { status: "pending", data: null };
@@ -104,7 +94,8 @@ export function SchoolGuidanceDashboardScreen() {
     useState<DataState<InstitutionSummary>>(loadingState);
   const [alerts, setAlerts] =
     useState<DataState<IntelligenceAlert[]>>(loadingState);
-  const [students, setLearners] = useState<DataState<unknown>>(loadingState);
+  const [students, setLearners] =
+    useState<DataState<StudentIntelligenceSummary>>(loadingState);
 
   useEffect(() => {
     let active = true;
@@ -128,7 +119,7 @@ export function SchoolGuidanceDashboardScreen() {
       if (!active) return;
       setSummary(s);
       setAlerts(a);
-      setLearners(li as DataState<unknown>);
+      setLearners(li);
     })();
     return () => {
       active = false;
@@ -141,13 +132,15 @@ export function SchoolGuidanceDashboardScreen() {
   // adminHomeForProfile) — this is one view among several, and calling it a
   // general dashboard is what made it read as a second, worse copy of the
   // catalogue. It is the cohort: who your students are, in aggregate.
-  const title = providerOnly ? "Guidance sessions" : "Cohort";
+  // The heading is the Home nav label (the row that opens this page), so the
+  // row and the page cannot disagree; the content below says what the page is.
+  const title = ADMIN_NAV_LABELS.home;
   const orgName =
     (summary.status === "real" ? summary.data?.institutionName : null) ||
     profile?.organizationName ||
     "Your organisation";
 
-  const learnerState: DataState<unknown> = students;
+  const learnerState: DataState<StudentIntelligenceSummary> = students;
 
   return (
     <AdminShell title={title} eyebrow={orgName}>
@@ -230,8 +223,8 @@ export function SchoolGuidanceDashboardScreen() {
             select={(d) => fmtInt(view<LearnerIntelligenceView>(d).totalAffiliated)}
             selectDelta={(d) => {
               const v = view<LearnerIntelligenceView>(d);
-              return v.selfSignedUp != null || v.provisioned != null
-                ? `${fmtInt(v.selfSignedUp)} self · ${fmtInt(v.provisioned)} you added`
+              return v.selfSignedUp != null || v.provisionedByYou != null
+                ? `${fmtInt(v.selfSignedUp)} self · ${fmtInt(v.provisionedByYou)} you added`
                 : undefined;
             }}
             deltaPositive={() => true}
@@ -240,9 +233,28 @@ export function SchoolGuidanceDashboardScreen() {
             icon="🎟️"
             label="Unclaimed codes"
             state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.unclaimedCodes}
             select={(d) =>
-              fmtInt(view<LearnerIntelligenceView>(d).unclaimedProvisioned)
+              fmtInt(view<LearnerIntelligenceView>(d).unclaimedCodes)
             }
+          />
+          <StatCard
+            icon="✅"
+            label="Claimed accounts"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.claimed}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).claimed.detail}
+            deltaPositive={() => false}
+          />
+          <StatCard
+            icon="🔑"
+            label="Signed in recently"
+            state={learnerState}
+            definition={STUDENT_KPI_DEFINITIONS.signedIn}
+            select={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.value}
+            selectDelta={(d) => studentKpis(view<LearnerIntelligenceView>(d)).signedIn.detail}
+            deltaPositive={() => false}
           />
           <StatCard
             icon="🧭"
@@ -253,6 +265,9 @@ export function SchoolGuidanceDashboardScreen() {
             }
           />
         </View>
+
+        {/* ── Workbench: what needs attention, and where to pick up ── */}
+        <AdminWorkbench students={students} providerOnly={providerOnly} wide={wide} />
 
         {/* ── Alerts ── */}
         <View style={styles.section}>
@@ -321,7 +336,7 @@ export function SchoolGuidanceDashboardScreen() {
           >
             {(data) => {
               const v = view<LearnerIntelligenceView>(data);
-              const top = (v.topDomains ?? []).filter((d) => d.domainName);
+              const top = (v.topDomains ?? []).filter((d) => d.label);
               if (!top.length) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
@@ -333,7 +348,7 @@ export function SchoolGuidanceDashboardScreen() {
                 <View style={styles.list}>
                   {top.slice(0, 5).map((d, i) => (
                     <View
-                      key={d.domainId ?? `${d.domainName}-${i}`}
+                      key={d.domainKey ?? `${d.label}-${i}`}
                       style={[
                         styles.interestRow,
                         { borderTopColor: colors.border },
@@ -347,7 +362,7 @@ export function SchoolGuidanceDashboardScreen() {
                         ]}
                         numberOfLines={1}
                       >
-                        {d.domainName}
+                        {d.label}
                       </Text>
                       <Text
                         style={[
@@ -491,7 +506,7 @@ const styles = StyleSheet.create({
   interestName: { flex: 1, fontSize: FontSize.sm },
   interestDelta: { fontSize: FontSize.xs },
   interestPct: { fontSize: FontSize.sm, letterSpacing: 0 },
-  link: { alignSelf: "flex-start", paddingTop: Spacing.xs },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },
   footNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 });

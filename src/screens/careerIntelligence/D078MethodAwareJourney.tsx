@@ -9,7 +9,11 @@ import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { ExternalLinkGuard } from "@/components/careerIntelligence/ExternalLinkGuard";
 import { GuidedLearningTray, type D078TrayChoice, type D078TrayContext, type GuidedLearningTrayMode } from "@/components/careerIntelligence/GuidedLearningTray";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
-import { recordLearningInterest } from "@/lib/learningInterest";
+import { useAuth } from "@/hooks/useAuth";
+import { trayStatusMessage } from "@/lib/sessionChangedNotice";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { recordLearningInterest, type LearningInterestType } from "@/lib/learningInterest";
 import { provisioningData, openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
@@ -889,9 +893,9 @@ function updateActiveD078Selection(
   });
 }
 
-function trackedD078Choices(selection: D078Selection): Map<string, { type: Parameters<typeof recordLearningInterest>[1]; label: string }> {
-  const choices = new Map<string, { type: Parameters<typeof recordLearningInterest>[1]; label: string }>();
-  const add = (type: Parameters<typeof recordLearningInterest>[1], id: string, label?: string) => {
+function trackedD078Choices(selection: D078Selection): Map<string, { type: LearningInterestType; label: string }> {
+  const choices = new Map<string, { type: LearningInterestType; label: string }>();
+  const add = (type: LearningInterestType, id: string, label?: string) => {
     choices.set(`${type}:${id}`, { type, label: label || d078Node(id)?.label || id });
   };
   selection.methodIds.forEach((id) => add("method", id));
@@ -957,7 +961,7 @@ export function d078SelectionAnalyticsDelta(
   const resultingContext = contextFor(next);
   const events: Array<{
     action: "selection_added" | "selection_removed" | "selection_copied";
-    entity_type: Parameters<typeof recordLearningInterest>[1];
+    entity_type: LearningInterestType;
     entity_id: string;
     entity_label: string;
     context: ReturnType<typeof contextFor>;
@@ -972,6 +976,7 @@ export function d078SelectionAnalyticsDelta(
 }
 
 function recordD078SelectionDelta(
+  userId: string | null | undefined,
   previous: D078Selection,
   next: D078Selection,
   context: GuidanceRouteContext,
@@ -979,7 +984,7 @@ function recordD078SelectionDelta(
   addedAction: "selection_added" | "selection_copied" = "selection_added",
 ): void {
   for (const event of d078SelectionAnalyticsDelta(previous, next, context, stackId, addedAction)) {
-    recordLearningInterest(event.action, event.entity_type, event.entity_id, event.entity_label, event.context);
+    recordLearningInterest(userId, event.action, event.entity_type, event.entity_id, event.entity_label, event.context);
   }
 }
 
@@ -1092,6 +1097,9 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   onActivateRoute?: (selection: D078Selection, routeState: D078RouteStackState) => void;
 }) {
   const { width } = useWindowDimensions();
+  const { user } = useAuth();
+  const { colors } = useTheme();
+  const userId = user?.id;
   const persistentDock = usePersistentLearningPlanDock();
   const [mode, setMode] = useState<GuidedLearningTrayMode>("compact");
   const [notice, setNotice] = useState<string | null>(null);
@@ -1108,7 +1116,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     };
     route.onRemoveStack = routeStackState.stacks.length > 1
       ? () => {
-        recordD078SelectionDelta(stack.selection, INITIAL_D078_SELECTION, context, stack.id);
+        recordD078SelectionDelta(userId, stack.selection, INITIAL_D078_SELECTION, context, stack.id);
         const next = removeD078RouteStack(routeStackState, stack.id);
         setRouteStackState(next);
       }
@@ -1155,15 +1163,15 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     // check state are already visible before this queued write can begin.
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
-        const result = await saveD078Selection(selection, context, programmeName, routeStackState);
+        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
         if (sequence === draftSaveSequence.current && result !== "saved") {
           setNotice("Held on this device. It will save when you are online.");
         }
-      } catch {
-        if (sequence === draftSaveSequence.current) setNotice("Held on this device. It will save when you are online.");
+      } catch (error) {
+        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
       }
     });
-  }, [routeRevision, routeStackState, selection, context, programmeName]);
+  }, [routeRevision, routeStackState, selection, context, programmeName, userId]);
   const previousDropKey = useRef(dropKey);
   const displayMode = previousDropKey.current !== dropKey ? "mid" : mode;
   useEffect(() => {
@@ -1191,10 +1199,10 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice("Saving this route to My World…");
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState);
+      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
       setNotice(saved === "saved" ? "Saved this route to My World." : "Held on this device. It will save when you are online.");
-    } catch {
-      setNotice("Held on this device. It will save when you are online.");
+    } catch (error) {
+      setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
     } finally {
       setSaving(false);
     }
@@ -1204,7 +1212,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice(null);
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState);
+      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
       if (saved !== "saved") {
         setNotice("Your route is saved on this device and will sync later. Download its report after it has synced.");
         return;
@@ -1213,8 +1221,8 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       setNotice(opened
         ? "Your Sociology learning-route report was downloaded."
         : "Your route was saved, but its report is unavailable right now. Try again when online.");
-    } catch {
-      setNotice("Could not prepare the report right now. Try again when you are online.");
+    } catch (error) {
+      setNotice(d078SaveFailureNotice(error, "Could not prepare the report right now. Try again when you are online."));
     } finally {
       setSaving(false);
     }
@@ -1232,6 +1240,9 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
         ? [styles.trayPanelCompact, { width: trayWidth }]
         : undefined;
   return <View style={[styles.mobileTrayDock, Platform.OS === "web" ? styles.mobileTrayDockWeb : styles.mobileTrayDockNative]}>
+    {/* Announced here, not by the tray: the tray's status line is hidden while it is
+        collapsed to its icon, and this message must never be silent. */}
+    <SessionChangedAlert message={notice} />
     <GuidedLearningTray
       stackSet={buildLearningPlanStackSet({ routes: [] })}
       d078Routes={routeContexts}
@@ -1240,7 +1251,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
         const active = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId);
         const next = createD078SeparateRoute(routeStackState, nextId);
         if (active && next.activeStackId === nextId) {
-          recordD078SelectionDelta(INITIAL_D078_SELECTION, active.selection, context, nextId, "selection_copied");
+          recordD078SelectionDelta(userId, INITIAL_D078_SELECTION, active.selection, context, nextId, "selection_copied");
         }
         setRouteStackState(next);
       }}
@@ -1253,12 +1264,22 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       onSave={onSave}
       onPrint={onPrint}
       onShare={onShare}
-      statusMessage={notice}
+      statusMessage={trayStatusMessage(notice)}
     />
   </View>;
 }
 
-async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState): Promise<"saved" | "pending"> {
+/** A stale tab (another account's token stored) says so; any other failure keeps its own wording. */
+function d078SaveFailureNotice(error: unknown, fallback: string): string {
+  return error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : fallback;
+}
+
+/**
+ * Throws SessionChangedError (sending nothing) when the stored token is not
+ * `userId`'s. The check runs after the read and just before the write, and the
+ * exact checked token is the one sent.
+ */
+export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null): Promise<"saved" | "pending"> {
   const existing = context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
     : await careerData.getGuidancePath();
@@ -1283,11 +1304,17 @@ async function saveD078Selection(selection: D078Selection, context: GuidanceRout
     learningPlanSnapshots: [...(Array.isArray(currentPath.learningPlanSnapshots) ? currentPath.learningPlanSnapshots : []).filter((entry: any) => entry?.snapshotId !== snapshotId), nextSnapshot].slice(-20),
     resume: { ...(currentPath.resume && typeof currentPath.resume === "object" ? currentPath.resume as Record<string, unknown> : {}), status: "in_progress", stage: activeSelection.roleId ? "roles" : activeSelection.areaId ? "subgroups" : "domains" },
   };
+  const headers = await checkedWriteHeaders(userId);
   if (context.guidanceStudentId) {
-    await provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath);
+    await (headers
+      ? provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath, headers)
+      : provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath));
     return "saved";
   }
-  const result = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+  const saveInput = { source: "explore" as const, path: nextPath };
+  const result = await (headers
+    ? careerData.saveGuidancePath(saveInput, headers)
+    : careerData.saveGuidancePath(saveInput));
   return result.status === "real" ? "saved" : "pending";
 }
 
@@ -1419,6 +1446,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   domainRoles?: DomainRoleSummary[];
   domainResources?: CareerLearningResource[];
 }) {
+  // The account acting now: every selection event below is attributed to it.
+  const userId = useAuth().user?.id;
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
@@ -1430,7 +1459,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     const resolved = typeof next === "function" ? next(current) : next;
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "domain");
-    recordD078SelectionDelta(current, resolved, guidanceContext, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, current, resolved, guidanceContext, routeStackState.activeStackId);
     updateActiveD078Selection(setRouteStackState, resolved);
   };
   const selectionTouched = useRef(false);
@@ -1597,7 +1626,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   const toggleItem = (id: string) => updateSelection(toggleD078AddedItem(selection, id));
   const navigateArea = (areaId: string) => {
     const next = selectD078Area(selection, areaId);
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState.activeStackId);
     const query = routeSelectionQuery({ ...next, areaId }, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState);
     router.push(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}/subgroup/${encodeURIComponent(areaId)}?${query}&d078_from_field=1&d078_domain_overview_seen=1` as never);
   };
@@ -1765,6 +1794,8 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   areaResources?: CareerLearningResource[];
   domainResources?: CareerLearningResource[];
 }) {
+  // The account acting now: every selection event below is attributed to it.
+  const userId = useAuth().user?.id;
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [routeContextOpen, setRouteContextOpen] = useState(false);
@@ -1785,7 +1816,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
     const resolved = typeof next === "function" ? next(current) : next;
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "area", normalizedAreaId);
-    recordD078SelectionDelta(current, resolved, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, current, resolved, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState.activeStackId);
     updateActiveD078Selection(setRouteStackState, resolved);
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
@@ -1829,7 +1860,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
       return;
     }
     const next = { ...selection, areaId: undefined, roleId: undefined };
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
     const query = routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: undefined }, routeStackState);
     router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}?${query}` as never);
   };
@@ -1948,7 +1979,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
       setSelection(next);
       return;
     }
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
     const fieldSelection = d078PickerSelection(next);
     const context = { ...guidanceContext, domainId: domainKey, areaId: undefined };
     const query = `${routeSelectionQuery(fieldSelection, context, routeStackState)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;
@@ -1959,7 +1990,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
     const role = projection.visibleRoles.find((entry) => entry.roleId === roleId && entry.areaId === normalizedAreaId);
     const apiRole = roleByGraphId.get(roleId);
     if (!role || !apiRole) return;
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId, roleId }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId, roleId }, routeStackState.activeStackId);
     const query = `${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState)}&d078_role_id=${encodeURIComponent(roleId)}&d078_from_area=1&d078_domain_overview_seen=1`;
     router.push(`${exploreNav.base}/role/${encodeURIComponent(apiRole.key)}?${query}` as never);
   };
@@ -2193,6 +2224,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
   roleResources?: CareerLearningResource[];
   domainResources?: CareerLearningResource[];
 }) {
+  // The account acting now: every selection event below is attributed to it.
+  const userId = useAuth().user?.id;
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const primaryActionStyle = d078PrimaryActionStyle(width, Platform.OS);
@@ -2214,7 +2247,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
     const resolved = typeof next === "function" ? next(current) : next;
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "role", areaId);
-    recordD078SelectionDelta(current, resolved, { ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, current, resolved, { ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
     updateActiveD078Selection(setRouteStackState, resolved);
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
@@ -2232,7 +2265,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
       return;
     }
     const next = { ...nextSelection, areaId: areaId || undefined, roleId: undefined };
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: "D078", areaId: areaId || undefined }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078", areaId: areaId || undefined }, routeStackState.activeStackId);
     const context = { ...guidanceContext, domainId: "D078", areaId: areaId || undefined, roleId: undefined };
     const query = `${routeSelectionQuery(next, context, routeStackState)}${areaId ? "&d078_domain_overview_seen=1" : ""}`;
     const destination = areaId
@@ -2242,7 +2275,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
   };
   const returnToDomain = () => {
     const next = { ...d078PickerSelection(selection), areaId: undefined, roleId: undefined };
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
     const context = { ...guidanceContext, domainId: "D078", areaId: undefined, roleId: undefined };
     const query = routeSelectionQuery(next, context, routeStackState);
     router.replace(`${exploreNav.base}/domain/D078?${query}` as never);
@@ -2296,7 +2329,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
   const apiRole = roles.find((role) => normalizeLabel(role.name) === normalizedRoleName);
   const openOtherArea = (nextAreaId: string) => {
     const next = { ...selection, areaId: nextAreaId, roleId: resolvedRoleId };
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: "D078", areaId: nextAreaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078", areaId: nextAreaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
     const query = `${routeSelectionQuery(next, { ...guidanceContext, areaId: nextAreaId, roleId }, routeStackState)}&d078_role_id=${encodeURIComponent(resolvedRoleId)}&d078_domain_overview_seen=1`;
     router.push(`${exploreNav.base}/role/${encodeURIComponent(apiRole?.key ?? roleKey)}?${query}` as never);
   };
@@ -2306,7 +2339,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
       setSelection(next);
       return;
     }
-    recordD078SelectionDelta(selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
+    recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
     const fieldSelection = d078PickerSelection(next);
     const context = { ...guidanceContext, domainId: "D078", areaId: undefined, roleId: undefined };
     const query = `${routeSelectionQuery(fieldSelection, context, routeStackState)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;

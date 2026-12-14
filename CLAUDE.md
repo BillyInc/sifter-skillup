@@ -258,7 +258,7 @@ the 2026-10-26 analytics migration. It captures new explicit additions/removals
 into a route-scoped active snapshot; it does not backfill from old events or
 saved paths. Current snapshot counts are unwindowed; activity counts remain
 date-windowed. The current snapshot is cleared when analytics consent is
-withdrawn or must be renewed. Terms and Privacy versions are `2026-10-28.1`,
+withdrawn or must be renewed. Terms and Privacy versions are `2026-10-29.1`,
 so users must make a fresh analytics choice before new events/snapshots are captured.
 When the learner explicitly creates a separate D078 route by copying the active
 route, record its copied items as `selection_copied`: include them in the new
@@ -1450,3 +1450,106 @@ git show main:.github/workflows/semgrep.yml | head -1
 Add a line here whenever a fix is landed that a future bulk merge could
 plausibly discard. This list is the cheapest available defence, and it only
 works if it is kept current.
+
+## `main` was rewritten on 16 November 2026 — reset your local copy
+
+To remove `Co-authored-by: Claude` trailers from two squash-merge commits
+(#253 and #254), `main` was force-pushed from `e0f35bd` to `de7632a`. File
+contents are identical (same tree). Seven commits changed hash, including the
+#256 `json-seed` merge. Older commits and the `json-seed` commits themselves
+kept their hashes.
+
+If you have a local `main` or a branch based on the old `main`, do not merge or
+push it as is: the old commits would reappear next to the rewritten ones.
+
+```bash
+git fetch origin
+git checkout main
+git reset --hard origin/main
+```
+
+Then rebase any branch that was based on the old `main`
+(for `json-seed`, the old merge commit was `88b99a3`, now `612ff39`):
+
+```bash
+git rebase --onto origin/main <old-base-commit> <your-branch>
+```
+
+Delete this section once everyone has reset.
+
+## Open items for Samuel (added 20 November 2026)
+
+These need an owner or data decision. None can be settled by a code-only change,
+and none should be worked around by editing canonical data or skipping tests.
+
+### 1. Two failing backend tests: relationship explanations
+
+`backend/tests/test_d078_relationship_explanation_contract.py` fails on `main`
+(these are the only two backend failures; 765 pass), and they block Backend
+Checks and the pytest step of Deploy Backend.
+
+- `test_recorded_relationship_notes_replace_only_the_matching_generic_edges`
+  expects `d078-resolved-relation:<ledger id>:*` edges in
+  `data/career-mapping/_audit/D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json`
+  (33 eligible ledger records). The committed graph has none: its edges use the
+  `d078-method-resolution:*` scheme, so the test finds 0 matching edges and 33
+  `no_matching_canonical_edge` conflicts.
+- `test_every_student_relationship_gets_item_context_without_inventing_route_requirements`
+  expects 566 student-visible, `resolved_ready_for_use` edges; the graph has 7,779.
+- Decide which is right: regenerate and recommit the graph that contains the
+  resolved-relation edges, or re-baseline both tests to the current edge scheme
+  and counts. Re-run `finalize_d078_relationship_route_contract_2026_10_20.py`
+  and `export_d078_method_aware_ui_data_2026_10_19.py` if the graph changes.
+  Do not skip or delete the tests to get green.
+
+### 2. Subject-grade bands need confirmation
+
+The O-level `grade_check` treats a **credit** as A1 to C6 and a **pass** as
+A1 to E8, and treats a missing grade as unknown. These bands are an assumption
+from the common WAEC/NECO scale, not a confirmed rule from the JAMB brochure or
+each university. Confirm the bands (and whether any university uses a different
+one), and whether a per-university `gradeCheck` is wanted. Until confirmed, the
+result must stay labelled as an indication, never as an admission outcome.
+
+### 3. Referral earnings have no data source
+
+The admin referrals view can show counts it can read, but there is no table or
+API that records earnings, payouts or commission rates, so no earnings figure is
+shown. Do not invent one. Smallest change needed: a table recording earning
+events (referrer, referred user, amount, currency, status, created_at) plus the
+commission rule, approved separately, with a migration prepared and not applied.
+
+### 4. Endpoints outside this repo must use the public name
+
+`/api/leaderboard/*`, `/api/rooms/*` and `/api/referrals/stats` are not served
+by this repository. Whatever serves them must return the learner's `public_name`
+(display name, else first name, else "Learner"), never `username`, full name,
+email or a raw avatar path, and must use `public_avatar_url` for avatars.
+
+### 5. Seed counts in this file disagree with the seed files
+
+While deriving the migration runner's row-count checks (`verify_rows` in
+`backend/migrate/manifest.toml`), the counts below were measured from the
+generated seed SQL and do not match the figures quoted earlier in this file.
+The runner uses the seed files. Decide which side is stale: if the doc is
+out of date, update the figures here; if a seed is out of date, regenerate it
+with the documented generators and audits (never hand-edit generated SQL).
+
+| Item | This file says | Seed file has |
+| --- | --- | --- |
+| Catalog subjects (`seed_subject_catalog.sql`) | 46 | 82 |
+| National matcher options (`seed_subject_options.sql`) | 604 | 578 |
+| Programme rows (`seed_career_pilot.sql`) | 243 | 244 |
+| Institutions | 861 | 690 |
+| University offerings | 9,130 | 8,116 |
+| Requirement-source rows | 2,706 | 2,715 |
+| University exception rows | 3,884 | 4,007 |
+| Structured university options | 1,998 | 1,911 |
+
+Figures that matched: 420 JAMB identities, 1,260 typed rule records, 173
+role-item contracts, 202 role cards, 95 role tools, 7 canonical areas.
+
+The row-count floors are in the manifest next to each seed with the
+derivation. A floor is a minimum, so a refreshed seed with more rows still
+passes; a seed that shrinks below its floor makes the apply fail before
+COMMIT, which is intended.

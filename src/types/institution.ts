@@ -662,6 +662,14 @@ export interface StudentIntelligenceDomain {
   pct: number;
 }
 
+/** Counts of affiliated students at one recorded stage, by signup route. */
+export interface StudentIntelligenceStage {
+  stage: string;
+  total: number;
+  selfSignedUp: number;
+  provisionedByYou: number;
+}
+
 /** Aggregate, k-anonymised roster rollup. Carries no per-student field. */
 export interface StudentIntelligenceSummary {
   organizationId: string;
@@ -669,9 +677,20 @@ export interface StudentIntelligenceSummary {
   selfSignedUp: number;
   provisionedByYou: number;
   unclaimedCodes: number;
+  /** Additive: absent from older servers. */
+  stageCounts?: StudentIntelligenceStage[];
   topDomains: StudentIntelligenceDomain[];
   /** True when the cohort is under the k-anonymity threshold (mix suppressed). */
   belowThreshold?: boolean;
+  /**
+   * Additive KPI counts; absent on older servers, null when not computed.
+   * claimedCount: of provisionedByYou, accounts the student has claimed.
+   * activeInWindow: affiliated students whose latest sign-in is inside the last
+   * activeWindowDays days (unclaimed provisioned accounts never count).
+   */
+  claimedCount?: number | null;
+  activeInWindow?: number | null;
+  activeWindowDays?: number | null;
 }
 
 //  Feedback (Section 6A) 

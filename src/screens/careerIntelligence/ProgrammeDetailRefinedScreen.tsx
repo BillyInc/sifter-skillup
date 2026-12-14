@@ -20,14 +20,18 @@ import {
   TextTabs,
   invalidateGuidancePathCache,
   ExternalLinkGuard,
+  ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { provisioningData } from "@/lib/provisioningData";
-import { getStartingPoint } from "@/lib/startingPoint";
 import { useAuth } from "@/hooks/useAuth";
+import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
 import { hasStudentDisplayableProgrammeLearning, programmePreviewExplanation, programmePreviewSections, programmePreviewUnavailableMessage } from "@/lib/programmePreview";
 import { programmeCurriculumForDisplay, programmeDomainsForDisplay } from "@/lib/sociologyCurriculumPreview";
@@ -53,8 +57,14 @@ export interface ProgrammeDetailRefinedScreenProps {
   guidanceEntry?: string;
   viewOnly?: boolean;
   journeyMode?: string;
-  yearOfStudy?: string;
 }
+
+/** Height of the collapsed learning-plan dock (56px icon button plus its 2 x 16px margin). */
+const DOCK_CLEARANCE = 88;
+// The floating notes button (NotesFab: 52px tall, bottom-right) also sits over
+// the end of the page, so the last card and the legal disclaimer need its
+// height as well as the plan dock's, or it covers the disclaimer's right edge.
+const NOTES_FAB_CLEARANCE = 64;
 
 type ProgrammeTab = "overview" | "requirements" | "schools";
 
@@ -234,10 +244,10 @@ function appendProgrammeChoice(
   };
 }
 
-export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode, yearOfStudy }: ProgrammeDetailRefinedScreenProps) {
+export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
   const persistentDock = usePersistentLearningPlanDock();
-  const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; year_of_study?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[] }>();
+  const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[] }>();
   const routeUserType = Array.isArray(routeParams.user_type) ? routeParams.user_type[0] : routeParams.user_type;
   const activeUserType = userType || routeUserType;
   const routeClassName = Array.isArray(routeParams.class_name) ? routeParams.class_name[0] : routeParams.class_name;
@@ -277,8 +287,6 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const exploreNav = useExploreNav();
   const { colors } = useTheme();
   const { user } = useAuth();
-  const routeYearOfStudy = yearOfStudy || (Array.isArray(routeParams.year_of_study) ? routeParams.year_of_study[0] : routeParams.year_of_study);
-  const [studentYearOfStudy, setStudentYearOfStudy] = useState<string | null>(routeYearOfStudy?.trim() || null);
   const universitySelectionRoute = universitySelectionAllowed && activeResumeStage === "university_offerings";
   const [tab, setTab] = useState<ProgrammeTab>(universitySelectionRoute ? "schools" : "overview");
   const [state, setState] = useState<DataState<Programme>>(() => pending("Loading programme details..."));
@@ -328,7 +336,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           studentName: variant.studentName || variant.jambName,
           studentNames: [variant.studentName || variant.jambName].filter(Boolean) as string[],
           institutionType: "university",
-          discipline: variant.jambFaculty || "",
+          // Faculty is not shown to students: the product has no faculty
+          // information to stand behind yet (owner feedback, 2026-11-18).
+          discipline: "",
           qualification: variant.qualification || variant.degreeType || undefined,
           durationYears: variant.durationYears ?? undefined,
           // A JAMB variant must use its own source-backed skills profile. Do
@@ -381,19 +391,6 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   useEffect(() => loadProgramme(), [loadProgramme]);
 
   const programme = state.data;
-  useEffect(() => {
-    if (!undergraduateContext || guidanceStudentId || routeYearOfStudy?.trim()) return;
-    let active = true;
-    void getStartingPoint(user?.id).then((profile) => {
-      if (!active) return;
-      const profileProgramme = profile?.programmeName?.trim().toLocaleLowerCase();
-      const activeProgramme = programme?.name?.trim().toLocaleLowerCase();
-      setStudentYearOfStudy(profile?.yearOfStudy?.trim() && profileProgramme && activeProgramme && profileProgramme === activeProgramme
-        ? profile.yearOfStudy.trim()
-        : null);
-    });
-    return () => { active = false; };
-  }, [guidanceStudentId, undergraduateContext, programme?.name, routeYearOfStudy, user?.id]);
   const activeProgrammeId = jambProgrammeId || programmeId;
   const programmeName = programme?.studentName
     ?? programme?.studentNames?.[0]
@@ -533,18 +530,28 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       });
       let saved = false;
       let saveNotice: string | undefined;
+      // Checked against THIS screen's user just before each write; the exact
+      // checked token is sent. Another account's token sends nothing. Session-only
+      // guidance writes nothing, so it has nothing to check.
       if (guidanceStudentId) {
-        await provisioningData.saveGuidancePath(guidanceStudentId, nextPath);
+        const headers = await checkedWriteHeaders(user?.id);
+        await (headers
+          ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, headers)
+          : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
         saved = true;
       } else if (!sessionOnlyGuidance) {
-        const response = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+        const headers = await checkedWriteHeaders(user?.id);
+        const saveInput = { source: "explore" as const, path: nextPath };
+        const response = await (headers
+          ? careerData.saveGuidancePath(saveInput, headers)
+          : careerData.saveGuidancePath(saveInput));
         saved = response.status === "real";
         saveNotice = response.meta?.notice;
       }
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+          recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: traySelectedSchool.schoolId,
@@ -553,7 +560,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           });
         }
         if (traySelectedSchool?.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_added", "institution", school.schoolId, institutionLabel(school), {
+          recordLearningInterest(user?.id, "selection_added", "institution", school.schoolId, institutionLabel(school), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: school.schoolId,
@@ -569,8 +576,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       } else {
         setNotice(saveNotice ?? "Create an account to save this guidance path.");
       }
-    } catch {
-      setNotice("We could not save this university right now. You can still review its details.");
+    } catch (error) {
+      setNotice(error instanceof SessionChangedError
+        ? FINISH_ERROR_SESSION_CHANGED
+        : "We could not save this university right now. You can still review its details.");
     } finally {
       setSavingSchool(null);
     }
@@ -580,7 +589,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
     if (!nextSelected && traySelectedSchool?.schoolId) {
-      recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+      recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
         learner_stage: activeUserType,
         programme_id: activeProgrammeId,
         institution_id: traySelectedSchool.schoolId,
@@ -588,7 +597,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         route_label: `${programmeName} → ${institutionLabel(traySelectedSchool)}`,
       });
     }
-    recordLearningInterest(nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
+    recordLearningInterest(user?.id, nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
       learner_stage: activeUserType,
       programme_id: activeProgrammeId,
       institution_id: traySelectedSchool?.schoolId,
@@ -634,16 +643,23 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
             ? "Added to your learning plan on this device. It will sync when you are online."
             : "Removed from your learning plan on this device. It will sync when you are online.");
         } else if (guidanceStudentId) {
-          await provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>);
+          const headers = await checkedWriteHeaders(user?.id);
+          await (headers
+            ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>, headers)
+            : provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>));
           setProgrammePlanNotice(nextSelected ? `${programmeName} saved to My World.` : `${programmeName} removed from My World.`);
         } else {
-          const saved = await careerData.saveGuidancePath({ source: "explore", path: nextPath });
+          const headers = await checkedWriteHeaders(user?.id);
+          const saveInput = { source: "explore" as const, path: nextPath };
+          const saved = await (headers
+            ? careerData.saveGuidancePath(saveInput, headers)
+            : careerData.saveGuidancePath(saveInput));
           setProgrammePlanNotice(saved.status === "real"
             ? `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`
             : saved.meta?.notice ?? "Held on this device. It will save when you are online.");
         }
-      } catch {
-        setProgrammePlanNotice("Held on this device. It will save when you are online.");
+      } catch (error) {
+        setProgrammePlanNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
       }
     })();
   };
@@ -669,7 +685,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       programmeTrayMode={programmeTrayMode}
       onProgrammeTrayModeChange={setProgrammeTrayMode}
       onRemoveProgramme={toggleProgrammeSelection}
-      statusMessage={programmePlanNotice}
+      statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={traySelectedSchool}
       comparisonSchools={comparisonSchools}
     /> : null}
@@ -729,7 +745,6 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
            secondaryUniversityFlow={secondaryUniversityFlow}
            undergraduateContext={undergraduateContext}
            subjectMatchScopeApplied={subjectMatchScopeApplied}
-          studentYearOfStudy={studentYearOfStudy}
            universitySelectionAllowed={universitySelectionAllowed}
           notice={notice}
           savingSchool={savingSchool}
@@ -816,7 +831,10 @@ function ProgrammePageLearningTray({
   />;
   const trayRef = React.useRef(tray);
   trayRef.current = tray;
-  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}`;
+  // The host (dock provider or scaffold overlay) re-renders only when a renderer
+  // is registered, so everything the tray displays must be part of the revision:
+  // a later status change re-registers and reaches the docked tray.
+  const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
   const renderViewportDock = React.useCallback(() => <View style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
   useLayoutEffect(() => {
@@ -867,7 +885,6 @@ export function ProgrammeDetailBody({
   secondaryUniversityFlow,
   undergraduateContext,
   subjectMatchScopeApplied,
-  studentYearOfStudy,
   universitySelectionAllowed,
   notice,
   savingSchool,
@@ -908,7 +925,6 @@ export function ProgrammeDetailBody({
   secondaryUniversityFlow: boolean;
   undergraduateContext: boolean;
   subjectMatchScopeApplied: boolean;
-  studentYearOfStudy: string | null;
   universitySelectionAllowed: boolean;
   notice: string | null;
   savingSchool: string | null;
@@ -964,7 +980,7 @@ export function ProgrammeDetailBody({
   };
 
   return (
-    <View style={styles.content}>
+    <View style={[styles.content, showCareerGuidance && !viewOnly ? styles.contentDockClearance : null]}>
       {showCareerGuidance && !viewOnly && !persistentDock ? <ProgrammePageLearningTray
         programmeId={String(data.id)}
         programmeName={programmeName}
@@ -972,10 +988,13 @@ export function ProgrammeDetailBody({
         programmeTrayMode={programmeTrayMode}
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
-        statusMessage={statusMessage}
+        statusMessage={trayStatusMessage(statusMessage)}
         selectedSchool={trayInstitution ?? selectedSchool}
         comparisonSchools={comparisonSchools}
       /> : null}
+      {/* Shown on every tab: choosing a university switches to Overview, and the
+          plan tray's own status line is only visible while the tray is open. */}
+      <SessionChangedAlert message={isSessionChangedMessage(notice) ? notice : statusMessage} />
       {tab === "overview" ? (
         <View style={styles.section}>
           {awardLine(programmeName, data.qualification, data.durationYears) ? (
@@ -989,7 +1008,6 @@ export function ProgrammeDetailBody({
                 : earlySecondary
                   ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers. When you are ready, choose a university to see its requirements.</Text>
                   : <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is the programme identity. Choose a university to see this programme at that university, what you will study, and its requirements.</Text>}
-              {undergraduateContext && studentYearOfStudy ? <Text style={[styles.meta, { color: colors.textRole.muted }]}>Year of study: {studentYearOfStudy}</Text> : null}
             </View>
           ) : null}
           {selectedSchool ? (
@@ -1097,6 +1115,13 @@ export function ProgrammeDetailBody({
                       </View>
                     ))}
                   </View>
+                  <ProgrammeTrustPanel
+                    trust={programmeTrust(requirements, selectedSchool)}
+                    programmeId={String(selectedSchool.jambProgrammeId ?? data.id)}
+                    programmeLabel={data.name}
+                    schoolId={selectedSchool.schoolId}
+                    schoolLabel={institutionLabel(selectedSchool)}
+                  />
                 </View>
               ) : null}
                {programmeOverviewSections?.length ? (
@@ -1155,7 +1180,13 @@ export function ProgrammeDetailBody({
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>{displayRequirement(card.field, card.value)}</Text>
                 </View>
               ))}
-              <DataSourceBadge verification="inferred" source="JAMB brochure" style={{ alignSelf: "flex-start" }} />
+              <ProgrammeTrustPanel
+                trust={programmeTrust(requirements, selectedSchool)}
+                programmeId={String(selectedSchool.jambProgrammeId ?? data.id)}
+                programmeLabel={data.name}
+                schoolId={selectedSchool.schoolId}
+                schoolLabel={institutionLabel(selectedSchool)}
+              />
               {selectedSchool.universityStructuredSubjectRules?.length ? (
                 <View style={[styles.requirement, { borderColor: colors.borderRole.subtle }]}>
                   <Text style={[styles.label, { color: colors.textRole.primary }]}>Structured university subject rules</Text>
@@ -1291,7 +1322,7 @@ export function ProgrammeDetailBody({
             </TouchableOpacity>
           ) : null}
           {!schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}
-          {notice ? <Text style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
+          {notice && notice !== FINISH_ERROR_SESSION_CHANGED ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
         </View>
       ) : null}
 
@@ -1391,6 +1422,8 @@ function UniversityComparisonPanel({
 const styles = StyleSheet.create({
   tabs: { marginTop: Spacing.md },
   content: { gap: Spacing.lg, paddingBottom: Spacing.xxl },
+  // The collapsed learning-plan dock floats over the bottom of the page; keep the last card and the disclaimer clear of it.
+  contentDockClearance: { paddingBottom: Spacing.xxl + DOCK_CLEARANCE + NOTES_FAB_CLEARANCE },
   programmeTrayOverlay: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end", alignItems: "flex-end", padding: Spacing.md },
   programmeTrayHost: { maxHeight: "78vh" as any, alignItems: "stretch", justifyContent: "flex-end" },
   programmeTrayFull: { height: "78vh" as any, maxHeight: "78vh" as any, flex: 1 },

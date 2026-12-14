@@ -1,0 +1,268 @@
+import React from "react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
+import { ThemeProvider } from "../src/theme";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
+// The real barrel pulls in large data-backed components; Home only needs this one.
+jest.mock("../src/components/careerIntelligence", () => ({
+  DataStateView: ({ state, children }: any) => (state.data ? children(state.data) : null),
+}));
+jest.mock("../src/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => null }));
+jest.mock("../src/components/animations/StaggerReveal", () => {
+  const { View } = require("react-native");
+  return { StaggerReveal: ({ children }: any) => <View>{children}</View> };
+});
+
+let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
+
+let mockStarting: any = null;
+jest.mock("../src/lib/startingPoint", () => ({ getStartingPoint: jest.fn(() => Promise.resolve(mockStarting)) }));
+jest.mock("../src/lib/onboardingDraft", () => ({ getOnboardingDraft: jest.fn(() => Promise.resolve(null)) }));
+
+let mockGuidance: any = { status: "real", data: null };
+let mockDomains: any = { status: "real", data: { jambName: "Sociology", domains: [] } };
+const mockGetDomains = jest.fn((_id: string) => Promise.resolve(mockDomains));
+jest.mock("../src/lib/careerData", () => ({
+  careerData: {
+    getJambProgrammeDomains: (id: string) => mockGetDomains(id),
+    getSavedItems: jest.fn(() => Promise.resolve({ status: "real", data: [] })),
+    getGuidancePath: jest.fn(() => Promise.resolve(mockGuidance)),
+  },
+}));
+
+import CareerHomeScreen from "../src/screens/CareerHomeScreen";
+
+const renderHome = () =>
+  render(
+    <ThemeProvider>
+      <CareerHomeScreen />
+    </ThemeProvider>,
+  );
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockUser = { id: "u1", username: "Ada Obi", auth_provider: "email" };
+  mockGuidance = { status: "real", data: null };
+  mockDomains = { status: "real", data: { jambName: "Sociology", domains: [] } };
+  mockGetDomains.mockClear();
+});
+
+describe("CareerHomeScreen stage-aware Home", () => {
+  it("SS1 shows two routes, the stage label and a data-backed reason", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "ss1", olevelSubjects: ["Biology", "Chemistry"] };
+    renderHome();
+    await screen.findByTestId("stage-home");
+    expect(screen.getByText("My learning stage")).toBeTruthy();
+    expect(screen.getByTestId("stage-label").props.children).toBe("SS1");
+    expect(screen.getByTestId("home-route-subjects")).toBeTruthy();
+    expect(screen.getByTestId("home-route-programme_in_mind")).toBeTruthy();
+    expect(screen.queryByTestId("home-route-not_sure")).toBeNull();
+    expect(screen.getByText("Because you selected Biology and Chemistry")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("home-route-programme_in_mind"));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/admission?mode=programme&entry=programme_search"));
+    fireEvent.press(screen.getByTestId("stage-edit"));
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
+  });
+
+  it("UTME shows three parallel routes and no percentages", async () => {
+    mockStarting = { userType: "jamb" };
+    renderHome();
+    await screen.findByTestId("stage-home");
+    expect(screen.getByTestId("stage-label").props.children).toBe("UTME applicant");
+    ["know_both", "know_programme", "not_sure"].forEach((k) => expect(screen.getByTestId(`home-route-${k}`)).toBeTruthy());
+    expect(screen.queryByText(/Because you selected/)).toBeNull();
+    expect(screen.queryByText(/%/)).toBeNull();
+    fireEvent.press(screen.getByTestId("home-route-not_sure"));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined"));
+  });
+
+  it("Undergraduate shows university and programme without faculty or year", async () => {
+    mockStarting = {
+      userType: "student", schoolName: "UNILAG", programmeName: "Sociology", intendedProgrammeId: "p1",
+      discipline: "Social Sciences", yearOfStudy: "3",
+    };
+    renderHome();
+    await screen.findByTestId("home-programme");
+    expect(screen.getByTestId("home-programme").props.children).toBe("UNILAG · Sociology");
+    expect(screen.queryByText(/Social Sciences/)).toBeNull();
+    expect(screen.queryByText(/year/i)).toBeNull();
+    fireEvent.press(screen.getByTestId("home-open-programme"));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/(tabs)/explore/programme/p1"));
+  });
+
+  it("Undergraduate shows where the programme can take them, grouped from the stored link types", async () => {
+    mockStarting = { userType: "student", schoolName: "UNILAG", programmeName: "Sociology", intendedJambProgrammeId: "J1" };
+    mockDomains = {
+      status: "real",
+      data: {
+        jambName: "Sociology",
+        domains: [
+          { domainId: "d3", domainName: "Public Policy", matchType: "adjacent" },
+          { domainId: "d1", domainName: "Research", matchType: "direct" },
+          { domainId: "d2", domainName: "Data", matchType: "functional" },
+        ],
+      },
+    };
+    renderHome();
+    expect(await screen.findByText("Where your programme can take you")).toBeTruthy();
+    expect(mockGetDomains).toHaveBeenCalledWith("J1");
+    expect(screen.getByTestId("home-connections-direct")).toBeTruthy();
+    expect(screen.getByTestId("home-connections-functional")).toBeTruthy();
+    expect(screen.getByTestId("home-connections-adjacent")).toBeTruthy();
+    expect(screen.getByText("Direct · 1")).toBeTruthy();
+    expect(screen.getByText(/grouped by how closely they connect/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("home-domain-d2"));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/\/domain\/d2\?.*match_type=functional/));
+  });
+
+  it("Undergraduate hides the block without a JAMB programme id, and when no links come back", async () => {
+    mockStarting = { userType: "student", schoolName: "UNILAG", programmeName: "Sociology", intendedProgrammeId: "ccmas-1" };
+    const { unmount } = renderHome();
+    await screen.findByTestId("home-programme");
+    expect(mockGetDomains).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("home-connections")).toBeNull();
+    unmount();
+
+    mockStarting = { userType: "student", programmeName: "Sociology", intendedJambProgrammeId: "J1" };
+    mockDomains = { status: "real", data: { jambName: "Sociology", domains: [] } };
+    renderHome();
+    await screen.findByTestId("home-programme");
+    await waitFor(() => expect(mockGetDomains).toHaveBeenCalledWith("J1"));
+    expect(screen.queryByTestId("home-connections")).toBeNull();
+  });
+
+  it("Undergraduate hides the block when the links are unavailable", async () => {
+    mockStarting = { userType: "student", programmeName: "Sociology", intendedJambProgrammeId: "J1" };
+    mockDomains = { status: "coming_soon", data: null };
+    renderHome();
+    await screen.findByTestId("home-programme");
+    await waitFor(() => expect(mockGetDomains).toHaveBeenCalled());
+    expect(screen.queryByTestId("home-connections")).toBeNull();
+    expect(screen.queryByText("Where your programme can take you")).toBeNull();
+  });
+
+  it("every stage shows a Skills Matcher card that opens the student Skills Matcher", async () => {
+    for (const starting of [
+      { userType: "senior_secondary", ssClass: "ss1" },
+      { userType: "jamb" },
+      { userType: "student", programmeName: "Sociology" },
+    ]) {
+      mockStarting = starting;
+      mockPush.mockClear();
+      const { unmount } = renderHome();
+      await screen.findByTestId("stage-home");
+      fireEvent.press(screen.getByTestId("home-skills-matcher"));
+      expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/skills-matcher");
+      unmount();
+    }
+  });
+
+  it("Home copy no longer mentions portfolio", async () => {
+    mockStarting = { userType: "jamb" };
+    renderHome();
+    await screen.findByTestId("stage-home");
+    expect(screen.queryByText(/portfolio/i)).toBeNull();
+  });
+
+  it("shows Continue where you left off only when a real saved state exists", async () => {
+    mockStarting = { userType: "jamb" };
+    const { unmount } = renderHome();
+    await screen.findByTestId("stage-home");
+    expect(screen.queryByText("Continue where you left off")).toBeNull();
+    unmount();
+    mockGuidance = { status: "real", data: { path: { resume: { status: "in_progress" }, subjects: { utme: ["Physics"] } } } };
+    renderHome();
+    expect(await screen.findByText("Continue where you left off")).toBeTruthy();
+  });
+
+  it("keeps today's Home for users without a recognised stage", async () => {
+    mockStarting = { userType: "graduate", programmeName: "Law" };
+    renderHome();
+    await screen.findByText("Your starting point");
+    expect(screen.queryByTestId("stage-home")).toBeNull();
+  });
+
+  it("keeps today's Home for guests", async () => {
+    mockUser = { id: "g", username: "Guest", auth_provider: "guest" };
+    mockStarting = { userType: "jamb" };
+    renderHome();
+    await waitFor(() => expect(screen.getByText("Build your starting point")).toBeTruthy());
+    expect(screen.queryByTestId("stage-home")).toBeNull();
+  });
+
+  describe("reduced-guidance subject notice", () => {
+    const NONE_BODY = "Programme and university requirements are still available. Add your subjects to see possible matches.";
+
+    it("SS1 with no subjects shows the notice, and Add subjects opens the matcher in subject mode", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art" };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.getByText("No subjects added yet")).toBeTruthy();
+      expect(screen.getByText(NONE_BODY)).toBeTruthy();
+      fireEvent.press(screen.getByTestId("home-subject-notice-action"));
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/admission?mode=subjects&entry=subject_match&user_type=senior_secondary&class_name=ss1&stream=art&exam_type=olevel"));
+    });
+
+    it("only the automatically added English and Mathematics still reads as no subjects added, and is not called a choice", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss2", olevelSubjects: ["English Language", "Mathematics"] };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.getByText("No subjects added yet")).toBeTruthy();
+      expect(screen.queryByText(/you chose/i)).toBeNull();
+      // The route card does not claim the student selected the automatically added subjects.
+      expect(screen.queryByText(/Because you selected/)).toBeNull();
+    });
+
+    it("a partial list is not enough to match; the matcher is opened without the lists in the URL", async () => {
+      mockStarting = { userType: "jamb", ssDoor: "unsure", olevelSubjects: ["English Language", "Mathematics", "Biology"], jambSubjects: ["Use of English"] };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.getByText("Not enough subjects to match yet")).toBeTruthy();
+      expect(screen.getByText(/3 O-level subjects \(5 needed\) and 1 UTME subject \(4 needed\)/)).toBeTruthy();
+      fireEvent.press(screen.getByTestId("home-subject-notice-action"));
+      expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/admission?mode=subjects&entry=subject_match&user_type=jamb&exam_type=combined");
+    });
+
+    it("enough subjects hide the notice and keep a plain Add or edit subjects entry", async () => {
+      mockStarting = {
+        userType: "ss3_secondary",
+        ssDoor: "unsure",
+        olevelSubjects: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics"],
+        jambSubjects: ["Use of English", "Biology", "Chemistry", "Physics"],
+      };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.queryByTestId("home-subject-notice")).toBeNull();
+      expect(screen.queryByText("No subjects added yet")).toBeNull();
+      fireEvent.press(screen.getByTestId("home-edit-subjects"));
+      expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("mode=subjects&entry=subject_match&user_type=ss3_secondary&exam_type=combined"));
+    });
+
+    it("undergraduates never see the notice", async () => {
+      mockStarting = { userType: "student", schoolName: "UNILAG", programmeName: "Sociology", intendedProgrammeId: "p1" };
+      renderHome();
+      await screen.findByTestId("home-programme");
+      expect(screen.queryByTestId("home-subject-notice")).toBeNull();
+      expect(screen.queryByTestId("home-edit-subjects")).toBeNull();
+    });
+
+    it("students who chose a programme door were never asked for subjects: no notice and no edit link", async () => {
+      mockStarting = { userType: "jamb", ssDoor: "know_what", intendedJambProgrammeId: "J1", intendedProgramme: "Law" };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.queryByTestId("home-subject-notice")).toBeNull();
+      expect(screen.queryByText("No subjects added yet")).toBeNull();
+      expect(screen.queryByTestId("home-edit-subjects")).toBeNull();
+    });
+
+    it("the Home reason lists only subjects beyond the automatic ones", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1", olevelSubjects: ["English Language", "Mathematics", "Biology"] };
+      renderHome();
+      await screen.findByTestId("stage-home");
+      expect(screen.getByText("Because you selected Biology")).toBeTruthy();
+    });
+  });
+});

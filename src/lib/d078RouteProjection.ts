@@ -1198,7 +1198,7 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         ...(typeof task.task_evidence_text === "string" && task.task_evidence_text.trim()
           ? { taskEvidenceText: task.task_evidence_text }
           : {}),
-        explanation: familyEdge.explanation,
+        explanation: familyEdge.explanation ?? "",
         ...(typeof task.learner_output === "string" || Array.isArray(task.learner_output) ? { learnerOutput: task.learner_output as string | string[] } : {}),
         ...(Array.isArray(task.limitations) ? { limitations: task.limitations as string[] } : {}),
         ...(Array.isArray(task.task_conditions) ? {

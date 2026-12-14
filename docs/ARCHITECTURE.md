@@ -457,13 +457,13 @@ older ones still at `backend/<name>_routes.py` — both are wired in
 | `config.py` | pydantic-settings; loads `.env`; single source of URLs, keys, flags |
 | `database.py` | Supabase client factory; enforces `skillup_dev` schema |
 | `auth.py` | JWT issue/verify; channel-specific verifiers |
-| `middleware/session_middleware.py` | Validates `X-Device-Id` on every authenticated request |
+| `middleware/session_middleware.py` | Validates `X-Device-Id` on every authenticated request, including `/api/sync/drain` (only `/health`, docs, `/api/auth/*` and the GitHub callback are exempt); caches `request.state.user_id` and `device_id` |
 | `middleware/device_sessions.py` | Device session model + helpers |
 | `email_delivery.py`, `email_codes.py`, `db_email_codes.py` | Email code generation, Resend delivery, DB persistence |
-| `fcm_service.py` | FCM push send |
+| `services/fcm_service.py` | FCM push send |
 | `crypto_utils.py` | EIP-191 / HMAC helpers |
 | `celery_worker.py` | Celery app, task registry, beat schedule |
-| `airtable_sync.py` | Airtable → Postgres content sync |
+| `services/airtable_sync.py` | Airtable → Postgres content sync |
 
 ### Router groupings today (see §17 for target classification)
 
@@ -552,8 +552,19 @@ CLAUDE.md.
 
 PII (email, name, school, phone) never in URLs, query strings, or logs.
 `DELETE /api/users/me` triggers a cooldown; hard delete after via
-`cleanup_expired_sessions`. Content cache expires weekly on Sunday via
+`cleanup_expired_sessions`. The hard-delete job is a dry run unless
+`ACCOUNT_HARD_DELETE_ENABLED` is true, but even a dry run deletes expired
+`account_deletion_cooldowns` rows (they hold only a hashed device id and have no
+effect). Content cache expires weekly on Sunday via
 `expire_old_sync_log`.
+
+Soft delete keeps `privy_did` so the Privy sign-in can recognise the deleted
+row: the login matches it by DID and refuses it with 401 before any write (no
+wallet, email or `last_login` is written back, and no new account is created
+for that DID). That means an identifier remains on the row for the whole
+retention window and is removed only at hard delete. A Privy user who deletes the account is therefore refused (401 "User not found") until hard delete, which is longer than the 24h device cooldown that applies to the email/password path; whether that difference is acceptable is a product decision. When an account fails its purge repeatedly it is abandoned
+with its data intact and an ERROR log line that carries the user id, so log
+retention should be no longer than the deletion promise made to users.
 
 ## 10. API design & response envelope
 
@@ -686,8 +697,8 @@ constant fetching burns API quota and adds noise.
 | Supabase | `database.py` | 5xx; offline surfaces still render | **Core** |
 | Redis | `celery_worker.py` | Beat stalls; jobs queue after restart | **Core** |
 | Resend | `email_delivery.py` | Signup 502 | **Core** (primary auth channel) |
-| Airtable | `airtable_sync.py` | Sync stops; last-synced content stays live | **Supporting** |
-| FCM | `fcm_service.py` | No pushes; in-app feed still delivered | **Supporting** |
+| Airtable | `services/airtable_sync.py` | Sync stops; last-synced content stays live | **Supporting** |
+| FCM | `services/fcm_service.py` | No pushes; in-app feed still delivered | **Supporting** |
 | Labour-market data sources | `fetch_labour_market_demand` | Metrics go stale (monthly refresh) | **Core** |
 | Google OAuth | (planned) | Auth degrades to email + password | **Future** |
 | Privy | `@privy-io/expo` | Wallet auth blocked | **Future** (opt-in wallet only) |
@@ -1287,7 +1298,7 @@ Counts from source at authoring time. Verify against
 | `provisioning` | `backend/routes/provisioning_routes.py` | 25 | **Supporting** |
 | `institutions` | `backend/routes/institutions_routes.py` | 19 | **Core** |
 | `student_pipeline` | `backend/routes/student_pipeline_routes.py` | 17 | **Supporting** |
-| `phase5` (×2 files) | `backend/routes/phase5_routes.py` · `backend/phase5_routes.py` | 9 + 9 | **Legacy** |
+| `phase5` (×2 files) | `backend/routes/phase5_routes.py` (the root copy was removed) | 9 | **Legacy** |
 | `admission` | `backend/routes/admission_routes.py` | 9 | **Core** |
 | `feed` (×2 files) | `backend/feed_routes.py` · `backend/routes/feed_routes.py` | 6 + 5 | **Legacy** |
 | `social_rewards` (×2) | (two files) | 5 + 5 | **Legacy** |
@@ -1356,6 +1367,26 @@ GITHUB / LINKEDIN / TWITTER / INSTAGRAM / FACEBOOK / MEDIUM /
 REDDIT / BEHANCE / DRIBBBLE / GOOGLE / VIMEO — _CLIENT_ID + _SECRET
 ```
 
+#### Required in production (the process refuses to start without it)
+
+With `DEBUG=false`, `config.py` raises at import unless `JWT_SECRET` is set to a
+random value of at least 32 characters with at least 10 distinct characters. The
+default, and anything containing a placeholder marker (`generate-a-strong`,
+`change-me`, `ci-test-secret`, `min_32`, `your-`, `example`, `placeholder`, ...),
+is refused even when long enough; generate one with
+`python -c "import secrets;print(secrets.token_urlsafe(48))"`. `config` is
+imported by the API, the Celery worker and beat (`celery_worker.py`,
+`workers/celery_worker.py`), the database and auth helpers, scheduled jobs and
+scripts, so every one of those processes needs the same secret. Check the
+production value before deploying a build that includes this guard.
+
+Also relevant to authentication: `TRUST_PROXY_HEADERS` and `TRUSTED_PROXY_HOPS`
+(client address behind a reverse proxy), `AUTH_RATE_LIMIT_ENABLED`,
+and `ALLOW_INSECURE_DEV_CODES` (never on a reachable server). A password reset revokes older tokens through
+`users.token_version` (`backend/migration_token_version_2026-11-21.sql`, apply it
+manually; the code works without it but revocation only takes effect once it is
+applied).
+
 ### Frontend (Expo, build-time)
 
 ```
@@ -1384,9 +1415,8 @@ sifter-skillup/
 ├── backend/
 │   ├── main.py  auth.py  config.py  database.py  models.py  logger.py
 │   ├── crypto_utils.py  email_delivery.py  email_codes.py  db_email_codes.py
-│   ├── fcm_service.py  device_sessions.py
 │   ├── middleware/               # session_middleware, device_sessions, require_admin/staff/institution_member
-│   ├── celery_worker.py  airtable_sync.py
+│   ├── celery_worker.py
 │   ├── routes/                   # newer routers (target home)
 │   ├── <name>_routes.py          # older routers (migrating)
 │   ├── migration_*.sql           # ~40 flat migrations

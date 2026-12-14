@@ -19,6 +19,7 @@ import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 export function PeersScreen() {
   const { colors } = useTheme();
@@ -73,7 +74,7 @@ export function PeersScreen() {
   const peerRows = peers.status === "real" ? (peers.data ?? []).filter((row) => !row.isSelf && row.institutionId) : [];
 
   return (
-    <AdminShell title="Peer Comparison" eyebrow="Aggregate intelligence">
+    <AdminShell title={ADMIN_NAV_LABELS.peerBenchmarks} eyebrow="Aggregate intelligence">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
@@ -123,7 +124,7 @@ function PortfolioComparison({ state }: { state: DataState<PeerProgrammeComparis
     <Text style={[styles.meta, { color: colors.textMuted }]}>{data.peer.institutionName}: {data.peer.programmesAccessible} programmes · {data.peer.domainsAccessible} domains · {data.peer.specializationsAccessible} specializations · {data.peer.rolesAccessible} roles</Text>
     {data.programmesPeerTeachesNotCurrent.map((row) => <View key={row.offeringId ?? row.jambProgrammeId} style={[styles.difference, { borderTopColor: colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{row.programmeName}</Text>
-      <Text style={[styles.meta, { color: colors.textMuted }]}>{row.jambFaculty ? `JAMB faculty: ${row.jambFaculty} · ` : ""}{row.domainsAccessible} domains · {row.specializationsAccessible} specializations · {row.rolesAccessible} roles{row.curriculumAnchor === "unmapped" ? " · No CCMAS anchor" : ""}</Text>
+      <Text style={[styles.meta, { color: colors.textMuted }]}>{row.domainsAccessible} domains · {row.specializationsAccessible} specializations · {row.rolesAccessible} roles{row.curriculumAnchor === "unmapped" ? " · No CCMAS anchor" : ""}</Text>
     </View>)}
     <Text style={[styles.resultTitle, { color: colors.text }]}>Market demand: Coming soon</Text>
     <Text style={[styles.meta, { color: colors.textMuted }]}>{data.demandNote} Reach counts do not indicate demand.</Text>

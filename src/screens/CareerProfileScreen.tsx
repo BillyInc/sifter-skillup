@@ -13,6 +13,7 @@
  * DataStateView, so they degrade gracefully - never mock rows.
  */
 import React, { useCallback, useState } from "react";
+import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import {
   View,
   Text,
@@ -46,6 +47,8 @@ import type {
   UserType,
 } from "../types/onboarding";
 import { useAuth } from "@/hooks/useAuth";
+import { getDisplayName } from "@/lib/displayName";
+import Avatar from "@/components/account/Avatar";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
   senior_secondary: "Senior secondary (SS1/SS2)",
@@ -74,8 +77,9 @@ const UNCATEGORISED = "Uncategorised";
 export default function CareerProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
-  const [accountAction, setAccountAction] = useState<'sign-out' | 'delete' | null>(null);
+  const { user, signOut } = useAuth();
+  // Account deletion lives on Settings and Profile; this screen only offers sign-out.
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const isGuest = user?.auth_provider === "guest";
 
@@ -113,21 +117,19 @@ export default function CareerProfileScreen() {
     }, [loadProfileData]),
   );
 
-  const displayName =
-    user?.username && user.username !== "Student" ? user.username : null;
+  const displayName = getDisplayName(user);
 
-  const runAccountAction = useCallback(async () => {
-    if (!accountAction || actionBusy) return;
+  const runSignOut = useCallback(async () => {
+    if (actionBusy) return;
     setActionBusy(true);
     try {
-      if (accountAction === 'delete') await deleteAccount();
-      else await signOut();
-      setAccountAction(null);
+      await signOut();
+      setSignOutOpen(false);
       router.replace("/(auth)/sign-in");
     } finally {
       setActionBusy(false);
     }
-  }, [accountAction, actionBusy, deleteAccount, router, signOut]);
+  }, [actionBusy, router, signOut]);
 
   if (isGuest) return <GuestProfileView />;
 
@@ -140,9 +142,12 @@ export default function CareerProfileScreen() {
         <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
           PROFILE
         </Text>
-        <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-          {displayName ?? "Your profile"}
-        </Text>
+        <View style={styles.identity}>
+          <Avatar user={user} size={56} />
+          <Text style={[styles.title, styles.identityName, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+            {displayName ?? "Your profile"}
+          </Text>
+        </View>
         {user?.email ? (
           <Text style={[styles.subtle, { color: colors.textRole.muted }]}>
             {user.email}
@@ -296,7 +301,7 @@ export default function CareerProfileScreen() {
               icon="OUT"
               label="Sign out"
               danger
-              onPress={() => setAccountAction('sign-out')}
+              onPress={() => setSignOutOpen(true)}
             />
           </View>
         </Section>
@@ -322,21 +327,21 @@ export default function CareerProfileScreen() {
 
         <View style={{ height: Spacing.xxxl }} />
       </ScrollView>
-      <Modal visible={accountAction !== null} transparent animationType="fade" onRequestClose={() => setAccountAction(null)}>
+      <Modal visible={signOutOpen} transparent animationType="fade" onRequestClose={() => setSignOutOpen(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-              {accountAction === 'delete' ? 'Delete your account?' : 'Sign out?'}
+              Sign out?
             </Text>
             <Text style={[styles.modalBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-              {accountAction === 'delete' ? 'Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends.' : 'You will need to log in again to continue.'}
+              You will need to log in again to continue.
             </Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={runAccountAction} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: '#fff' }]}>{accountAction === 'delete' ? 'Delete account' : 'Sign out'}</Text>
+              <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
+                <Text style={[styles.modalButtonText, { color: '#fff' }]}>Sign out</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -473,7 +478,7 @@ function SavedRow({ item }: { item: SavedItem }) {
         { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
       ]}
     >
-      <Text style={styles.rowIcon}>{meta.icon}</Text>
+      <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} accessibilityLabel={meta.label} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]} numberOfLines={1}>
           {item.label ?? meta.label}
@@ -525,7 +530,7 @@ function AccountRow({
       onPress={onPress}
       style={styles.accountRow}
     >
-      <Text style={styles.accountIcon}>{icon}</Text>
+      <GlyphIcon glyph={icon} size={18} color={danger ? colors.accentRole.danger : colors.textRole.secondary} fallbackStyle={styles.accountIcon} />
       <View style={{ flex: 1 }}>
         <Text
             style={[
@@ -542,7 +547,7 @@ function AccountRow({
           </Text>
         ) : null}
       </View>
-      <Text style={[styles.accountArrow, { color: colors.textRole.muted }]}>{">"}</Text>
+      <GlyphIcon glyph="chevron-right" size={16} color={colors.textRole.muted} />
     </TouchableOpacity>
   );
 }
@@ -560,6 +565,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginTop: Spacing.sm,
   },
+  identity: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
+  identityName: { flexShrink: 1 },
   title: {
     fontSize: FontSize.display,
     lineHeight: FontSize.display * 1.15,

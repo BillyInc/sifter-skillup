@@ -819,7 +819,7 @@ describe("D078 method-aware route projection", () => {
           graph.nodes_by_id[id]?.student_visible === true
           && graph.nodes_by_id[id]?.student_selectable !== false
           && graph.nodes_by_id[id]?.approval !== "unapproved"
-          && (graph.nodes_by_id[id]?.required_selected_domain_item_ids ?? [])
+          && ((graph.nodes_by_id[id]?.required_selected_domain_item_ids ?? []) as string[])
             .every((requiredId: string) => methodSelection.addedItemIds.includes(requiredId));
         const expectedTaskFamilies = (route.task_family_ids ?? []).filter((familyId) =>
           isAvailableForSelection(familyId),
@@ -1430,7 +1430,7 @@ describe("D078 method-aware route projection", () => {
       && (edge.sourceReferences ?? []).some((reference) => ["evidence", "explanatory_sources", "authoritative_work_source_ids", "explanatory_source_ids"].includes(String(reference.source_role ?? "")));
     const verifyRouteContext = (selection: typeof INITIAL_D078_SELECTION, areaId: string, familyIds: string[], roleIds: string[]) => {
       const eligibleFamilyIds = familyIds.filter((familyId) =>
-        (graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? [])
+        ((graph.nodes_by_id[familyId]?.required_selected_domain_item_ids ?? []) as string[])
           .every((requiredId: string) => selection.addedItemIds.includes(requiredId)),
       );
       for (const familyId of eligibleFamilyIds) {

@@ -434,6 +434,44 @@ def _d078_nodes() -> dict:
         return {}
 
 
+_AREA_TASK_ITEM_EVIDENCE = {
+    "reviewed_area_task_item_synthesis": {"area_task_evidence", "area_item_evidence"},
+    "official_casevo_project_and_paper_plus_existing_abm_area_route": {"tool_capability_evidence", "area_task_route_context"},
+    "reviewed_peer_method_paper_and_project_learning_material": {"area_item_evidence", "task_specific_learning_resource"},
+    "reviewed_canonical_domain_tool_area_context": {"domain_item_evidence", "area_task_evidence"},
+}
+
+
+def _d078_task_linked_area_items(data: dict, nodes: dict, area_id: str, family_ids: set[str]) -> set[str]:
+    """Area items reached from a route's task families by a reviewed edge.
+
+    Mirrors areaItemEdgesForTaskFamilies in src/lib/d078RouteProjection.ts: the
+    route contract no longer lists these items in `area_item_ids`, so the report
+    must follow the same reviewed task_has_area_learning_item edges as the UI.
+    """
+    if not family_ids:
+        return set()
+    found: set[str] = set()
+    for edge in data.get("typed_relationship_edges", []):
+        if (not isinstance(edge, dict) or edge.get("relationship") != "task_has_area_learning_item"
+                or edge.get("status") != "resolved_ready_for_use" or edge.get("sourceId") not in family_ids):
+            continue
+        roles = _AREA_TASK_ITEM_EVIDENCE.get(str(edge.get("evidenceBasis") or ""))
+        references = edge.get("sourceReferences") or []
+        if not roles or not any(
+            isinstance(ref, dict) and str(ref.get("source_role") or "") in roles
+            and (str(ref.get("url") or "").strip() or str(ref.get("locator") or "").strip())
+            for ref in references
+        ):
+            continue
+        item = nodes.get(edge.get("targetId"))
+        if (isinstance(item, dict) and (item.get("area_id") == area_id or edge.get("areaId") == area_id)
+                and item.get("student_visible") is True and item.get("student_selectable") is not False
+                and item.get("approval") != "unapproved"):
+            found.add(str(edge["targetId"]))
+    return found
+
+
 def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[dict]:
     snapshot = path.get("learningPlanSnapshot") if isinstance(path.get("learningPlanSnapshot"), dict) else {}
     if snapshot.get("dataVersion") != "guided-experience-d078-v1":
@@ -495,6 +533,8 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
         area_domain_items = allowed_domain_items_by_area.setdefault(area_id, set())
         area_tools = allowed_tools_by_area.setdefault(area_id, set())
         allowed_area_items.setdefault(area_id, set()).update(strings(route.get("area_item_ids")))
+        allowed_area_items[area_id].update(
+            _d078_task_linked_area_items(data, nodes, area_id, set(strings(route.get("task_family_ids")))))
         route_domain_items = strings(route.get("task_linked_domain_item_ids")) + strings(route.get("domain_downstream_item_ids")) + strings(route.get("available_item_ids"))
         route_tools = strings(route.get("tool_ids")) + strings(route.get("domain_tool_ids"))
         allowed_domain_items.update(route_domain_items)
@@ -738,18 +778,35 @@ def _d078_route_html(path: dict) -> str:
     return "".join(sections)
 
 
+
+def _local_qr_img(url: str, css_class: str, alt: str) -> str:
+    """Claim QR generated on the server and embedded as a data URI.
+
+    The claim URL carries the claim code, so it must never be sent to a
+    third-party QR service. If the optional ``segno`` package is not installed,
+    nothing is embedded and the caller prints the URL as text instead.
+    """
+    try:
+        import segno  # optional, pure Python
+
+        data_uri = segno.make(url, error="m").svg_data_uri(scale=4, border=2)
+    except Exception:  # noqa: BLE001 - missing package or any encoder failure
+        return ""
+    return f'<img class="{css_class}" src="{html.escape(data_uri)}" alt="{html.escape(alt)}" />'
+
 def _report_access_block(access_code: object) -> str:
     """Render a real provisioned-student handoff, when one exists."""
     if not access_code:
         return ""
     code = str(access_code)
     claim_url = f"https://levelup.com.ng/settings/my-school?claim={quote(code)}"
-    qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + quote(claim_url, safe="")
+    qr = _local_qr_img(claim_url, "qr", "Scan to open the student claim page")
     return f"""<section class='access entity'>
       <h2>Student access</h2>
       <p>Use this code to claim the school-created account. Keep it private.</p>
       <div class='access-code'>{html.escape(code)}</div>
-      <img class='qr' src='{html.escape(qr_url)}' alt='Scan to open the student claim page' />
+      {qr}
+      <p class='claim-url'>{html.escape(claim_url)}</p>
     </section>"""
 
 
@@ -1012,7 +1069,7 @@ def build_login_card_html(
     meta = " · ".join(part for part in [student_class, stream] if part)
     cls = f" · {e(meta)}" if meta else ""
     claim_url = f"https://levelup.com.ng/settings/my-school?claim={quote(claim_code)}"
-    qr_url = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" + quote(claim_url, safe="")
+    qr = _local_qr_img(claim_url, "qr", "Scan to open the claim page")
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>Login card — {e(student_name)}</title>
 <style>
@@ -1035,9 +1092,10 @@ def build_login_card_html(
     <div class="sub">Sifter LevelUp{cls}</div>
     <div class="label">Your claim code</div>
     <div class="code">{e(claim_code)}</div>
-    <img class="qr" src="{e(qr_url)}" alt="Scan to open the claim page" />
+    {qr}
+    <div class="how claim-url">{e(claim_url)}</div>
     <div class="how">
-      Scan the code or open Sifter LevelUp → Settings → My School → “Have a claim
+      Scan the code, open the link above, or open Sifter LevelUp → Settings → My School → “Have a claim
       code?” and enter this code to make your account yours. Keep this card private.
     </div>
   </div>

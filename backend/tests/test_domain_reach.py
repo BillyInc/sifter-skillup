@@ -465,6 +465,69 @@ class TestStudentIntelligenceIsAggregateOnly:
         assert data["topDomains"] == []
         assert "suppressed" in r.json()["message"]
 
+    def test_stage_counts_are_counts_only_and_split_by_signup_route(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        """Students who signed up under the school code themselves (provenance
+        self) are counted next to the ones the admin provisioned, grouped by
+        the stage they recorded. Counts only: no ids in the body."""
+        import routes.institutions_routes as ir
+
+        students = [
+            {"id": f"stu-{i}", "provenance": "self" if i < 4 else "provisioned",
+             "chosen_direction": {}}
+            for i in range(6)
+        ]
+        stages = {"stu-0": "ss3_secondary", "stu-1": "ss3_secondary",
+                  "stu-2": "jamb", "stu-4": "ss3_secondary"}
+
+        class _Q:
+            def __init__(self, table):
+                self.table_name = table
+
+            def select(self, *_a, **_k):
+                return self
+
+            def eq(self, *_a, **_k):
+                return self
+
+            def is_(self, *_a, **_k):
+                return self
+
+            def in_(self, *_a, **_k):
+                return self
+
+            def limit(self, *_a, **_k):
+                return self
+
+            def execute(self):
+                if self.table_name == "student_affiliations":
+                    return MagicMock(data=[{"student_id": s["id"]} for s in students])
+                if self.table_name == "users":
+                    return MagicMock(data=students)
+                if self.table_name == "student_starting_points":
+                    return MagicMock(
+                        data=[{"user_id": k, "user_type": v} for k, v in stages.items()]
+                    )
+                return MagicMock(data=[])
+
+        class _Svc:
+            def table(self, name):
+                return _Q(name)
+
+        monkeypatch.setattr(ir, "_svc", lambda: _Svc(), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        r = client.get("/api/institutions/me/student-intelligence", headers=auth_header)
+        assert r.status_code == 200, r.text
+        by_stage = {x["stage"]: x for x in r.json()["data"]["stageCounts"]}
+        assert by_stage["ss3_secondary"] == {
+            "stage": "ss3_secondary", "total": 3, "selfSignedUp": 2, "provisionedByYou": 1}
+        assert by_stage["jamb"]["total"] == 1
+        assert by_stage["not_recorded"]["total"] == 2
+        assert sum(x["total"] for x in by_stage.values()) == 6
+        for leak in ("stu-0", "stu-5", "userId"):
+            assert leak not in r.text
+
     def test_empty_cohort_is_zeroed_with_a_message(
         self, client, auth_header, inst_db, monkeypatch
     ):
@@ -478,3 +541,162 @@ class TestStudentIntelligenceIsAggregateOnly:
         assert data["provisionedByYou"] == 0
         assert data["topDomains"] == []
         assert r.json()["message"]
+
+
+class TestStudentIntelligenceKpiDenominators:
+    """claimedCount / activeInWindow: additive, counts only, honest nulls."""
+
+    @staticmethod
+    def _svc(students):
+        class _Q:
+            def __init__(self, table):
+                self.table_name = table
+
+            def select(self, *_a, **_k):
+                return self
+
+            def eq(self, *_a, **_k):
+                return self
+
+            def is_(self, *_a, **_k):
+                return self
+
+            def in_(self, *_a, **_k):
+                return self
+
+            def limit(self, *_a, **_k):
+                return self
+
+            def execute(self):
+                if self.table_name == "student_affiliations":
+                    return MagicMock(data=[{"student_id": s["id"]} for s in students])
+                if self.table_name == "users":
+                    return MagicMock(data=students)
+                return MagicMock(data=[])
+
+        class _Svc:
+            def table(self, name):
+                return _Q(name)
+
+        return _Svc()
+
+    @staticmethod
+    def _ago(days):
+        from datetime import datetime, timedelta, timezone
+
+        return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+
+    def _students(self):
+        return [
+            # self signups: claim_state is NULL
+            {"id": "s1", "provenance": "self", "claim_state": None, "last_login": self._ago(2)},
+            {"id": "s2", "provenance": "self", "claim_state": None, "last_login": self._ago(60)},
+            {"id": "s3", "provenance": "self", "claim_state": None, "last_login": None},
+            # provisioned and claimed
+            {"id": "p1", "provenance": "provisioned", "claim_state": "claimed", "last_login": self._ago(5)},
+            {"id": "p2", "provenance": "provisioned", "claim_state": "claimed", "last_login": self._ago(90)},
+            # provisioned, never claimed: last_login is the creation time, not a sign-in
+            {"id": "p3", "provenance": "provisioned", "claim_state": "unclaimed", "last_login": self._ago(1)},
+        ]
+
+    def test_claimed_and_active_counts_with_a_defined_window(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        monkeypatch.setattr(ir, "_svc", lambda: self._svc(self._students()), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        r = client.get("/api/institutions/me/student-intelligence", headers=auth_header)
+        data = r.json()["data"]
+        assert data["provisionedByYou"] == 3
+        assert data["claimedCount"] == 2           # of provisionedByYou
+        assert data["activeInWindow"] == 2         # s1 and p1 within 30 days; p3 unclaimed never counts
+        assert data["activeWindowDays"] == 30
+        # Existing fields are untouched.
+        assert data["totalAffiliated"] == 6 and data["selfSignedUp"] == 3
+
+    def test_window_is_caller_controlled_and_bounded(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        monkeypatch.setattr(ir, "_svc", lambda: self._svc(self._students()), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        wide = client.get("/api/institutions/me/student-intelligence?days=365", headers=auth_header).json()["data"]
+        assert wide["activeInWindow"] == 4 and wide["activeWindowDays"] == 365
+        narrow = client.get("/api/institutions/me/student-intelligence?days=7", headers=auth_header).json()["data"]
+        assert narrow["activeInWindow"] == 2 and narrow["activeWindowDays"] == 7
+        assert client.get("/api/institutions/me/student-intelligence?days=3", headers=auth_header).status_code == 422
+        assert client.get("/api/institutions/me/student-intelligence?days=400", headers=auth_header).status_code == 422
+
+    def test_naive_and_malformed_timestamps_are_handled(self):
+        from datetime import datetime, timedelta, timezone
+
+        import routes.institutions_routes as ir
+
+        cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+        naive_recent = (datetime.now(timezone.utc) - timedelta(days=1)).replace(tzinfo=None).isoformat()
+        assert ir._signed_in_since(naive_recent, cutoff) is True
+        assert ir._signed_in_since("not-a-date", cutoff) is False
+        assert ir._signed_in_since(None, cutoff) is False
+        assert ir._signed_in_since("", cutoff) is False
+
+    def test_empty_cohort_is_a_real_zero_for_the_new_counts(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        _as_admin(inst_db, monkeypatch)
+        data = client.get("/api/institutions/me/student-intelligence", headers=auth_header).json()["data"]
+        assert data["claimedCount"] == 0
+        assert data["activeInWindow"] == 0
+        assert data["activeWindowDays"] == 30
+
+    def test_failure_path_reports_unknown_not_zero(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        def boom():
+            raise RuntimeError("down")
+
+        monkeypatch.setattr(ir, "_svc", boom, raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        r = client.get("/api/institutions/me/student-intelligence", headers=auth_header)
+        data = r.json()["data"]
+        assert data["claimedCount"] is None
+        assert data["activeInWindow"] is None
+        assert "unavailable" in r.json()["message"]
+
+    def test_new_counts_stay_aggregate_only(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        monkeypatch.setattr(ir, "_svc", lambda: self._svc(self._students()), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        r = client.get("/api/institutions/me/student-intelligence", headers=auth_header)
+        for leak in ("s1", "p1", "p3", "last_login", "lastLogin"):
+            assert f'"{leak}"' not in r.text
+        assert not ({"students", "roster", "userId", "lastLogin"} & set(r.json()["data"]))
+
+    def test_deleted_accounts_are_never_counted_as_signed_in(
+        self, client, auth_header, inst_db, monkeypatch
+    ):
+        import routes.institutions_routes as ir
+
+        students = self._students()
+        students[0]["is_deleted"] = True  # s1 was the recent self sign-up
+        monkeypatch.setattr(ir, "_svc", lambda: self._svc(students), raising=False)
+        _as_admin(inst_db, monkeypatch, org_id="school-1")
+        data = client.get("/api/institutions/me/student-intelligence", headers=auth_header).json()["data"]
+        assert data["activeInWindow"] == 1
+        assert data["activeInWindow"] <= data["totalAffiliated"]
+
+    def test_window_boundary_is_inclusive_at_the_cutoff(self):
+        from datetime import datetime, timedelta, timezone
+
+        import routes.institutions_routes as ir
+
+        cutoff = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        assert ir._signed_in_since(cutoff.isoformat(), cutoff) is True
+        assert ir._signed_in_since((cutoff - timedelta(microseconds=1)).isoformat(), cutoff) is False
+        assert ir._signed_in_since((cutoff + timedelta(seconds=1)).isoformat(), cutoff) is True

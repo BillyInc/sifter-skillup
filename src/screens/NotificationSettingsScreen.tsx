@@ -12,6 +12,7 @@ import { Radius, Shadow, Spacing, FontSize, FontWeight, useTheme, CompassFonts, 
 import { requestPushPermission, scheduleDailyReminder } from '@/lib/notificationEngine';
 import { enqueueWrite } from '@/lib/offlineStorage';
 import { useAuth } from '@/hooks/useAuth';
+import { getGreetingName } from '@/lib/displayName';
 import DisclaimerFooter from '@/components/DisclaimerFooter';
 import { resolveTrackContext } from '@/lib/trackContext';
 
@@ -47,6 +48,9 @@ export default function NotificationSettingsScreen() {
   const [hourLocal, setHourLocal] = useState(19);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // True when there was no account to sync under: the choices stay on screen
+  // and on this device, but nothing was queued for the server.
+  const [deviceOnly, setDeviceOnly] = useState(false);
 
   const workspaceLabel = trackContext.mode === 'track' ? trackContext.trackName : 'your active workspace';
   const reminderPreview = push
@@ -62,19 +66,21 @@ export default function NotificationSettingsScreen() {
         await scheduleDailyReminder({
           userId: user.id,
           trackId: user.current_track_id ?? 'default',
-          userName: user.username ?? 'there',
+          userName: getGreetingName(user) ?? 'there',
           progress: 0,
           streak: user.streak ?? 0,
           hourLocal,
         });
-        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal');
+        await enqueueWrite('/api/notifications/token', 'POST', { token }, 'normal', user.id);
       }
     }
 
-    await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal');
+    const outcome = await enqueueWrite('/api/notifications/prefs', 'PUT', { push, sms, email, hourLocal }, 'normal', user?.id);
     setSaving(false);
+    const local = outcome !== 'queued';
+    setDeviceOnly(local);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setTimeout(() => setSaved(false), local ? 6000 : 2000);
   };
 
   const channels = [
@@ -211,7 +217,7 @@ export default function NotificationSettingsScreen() {
           disabled={saving}
         >
           <Text style={[styles.saveBtnText, CompassFonts.bodyBold]}>
-            {saving ? 'Saving...' : saved ? 'Saved' : 'Save Preferences'}
+            {saving ? 'Saving...' : saved ? (deviceOnly ? 'Kept on this device only - sign in to sync' : 'Saved') : 'Save Preferences'}
           </Text>
         </TouchableOpacity>
 

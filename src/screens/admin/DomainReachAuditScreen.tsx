@@ -46,6 +46,7 @@ import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminDataTable } from "@/components/admin/AdminDataTable";
 import type { ColumnDef } from "@/components/admin/AdminDataTable";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 /** Domains shown per cluster before the "show all" affordance. */
 const CLUSTER_PREVIEW = 4;
@@ -113,7 +114,7 @@ export function DomainReachAuditScreen() {
 
   return (
     <AdminShell
-      title="Domain Reach Audit"
+      title={ADMIN_NAV_LABELS.domainReachAudit}
       eyebrow={institutionName ?? "Internal use only"}
     >
       <ScrollView

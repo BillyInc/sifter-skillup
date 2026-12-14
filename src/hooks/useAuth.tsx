@@ -6,18 +6,22 @@
  * device registration, xp_stage, merch_credits.
  */
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { API, API_BASE } from '../lib/api';
-import { getOrCreateDeviceId, onLoginSync, switchLocalUser } from '../lib/offlineStorage';
+import { getOrCreateDeviceId, onLoginSync } from '../lib/offlineStorage';
 import { flushQueue, setCareerCacheIdentity } from '../lib/careerCache';
 import { logger } from '../lib/logger';
+import { RateLimitedError, RETRY_AFTER_MAX_SECONDS, resolveRetryDelaySeconds } from '../lib/rateLimit';
 import { setPendingPostAuthRedirect } from '../lib/postAuthRedirect';
 import { resolvePostAuthHref } from '../lib/resumeNavigation';
-import { clearExplicitLogout, hasExplicitLogout, markExplicitLogout } from '../lib/logoutState';
-import { clearLocalUserState } from '../lib/localUserState';
+import { OfflineQueue } from '../lib/offlineQueue';
+import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
+import { recordDeviceOwner } from '../lib/deviceOwner';
+import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
+import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import type { StarkzapWallet } from '../lib/starkzap';
 import {
   StarknetWalletBridgeProvider,
@@ -26,11 +30,19 @@ import {
 import { PrivyStarknetBootstrap } from '../components/auth/PrivyStarknetBootstrap';
 import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
+import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
+import { clearSignInNotice, setSignInNotice } from '../lib/signInNotice';
 
 export interface UserProfile {
   id: string;
   username: string;
+  /** Given name captured at sign-up; used only as a display-name fallback. */
+  first_name?: string | null;
+  /** Optional name the user chose to be shown; absent when the backend predates it. */
+  display_name?: string | null;
   avatar_url: string | null;
+  /** Short-lived signed URL for the owner's uploaded photo; absent for presets/none. */
+  avatar_display_url?: string | null;
   auth_provider: string;
   /** Discriminates the student app from the institutional/admin side. Legacy
    *  completed accounts may omit it until they choose a persona. */
@@ -95,6 +107,7 @@ interface AuthContextType {
     first_name?: string;
     middle_name?: string;
     last_name?: string;
+    display_name?: string;
     date_of_birth?: string;
     email_code?: string;
   }) => Promise<void>;
@@ -109,6 +122,8 @@ interface AuthContextType {
   starknetWalletStatus: string;
   signOut: (options?: { preserveLocalUserState?: boolean }) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /** Forget a failed delete attempt (call when the delete dialog opens or closes). */
+  clearDeleteAttempt: () => void;
   refreshUser: () => Promise<void>;
   updateActiveField: (fieldId: string, color: string, trackId?: string, trackName?: string) => Promise<void>;
   quantTraderUnlocked: boolean;
@@ -154,11 +169,28 @@ function StarknetBridgeStateSync({
   return null;
 }
 
+/** A guest 429 streak is forgotten this long after its cooldown expired. */
+const GUEST_HITS_DECAY_MS = 10 * 60 * 1000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [starknetLoading, setStarknetLoading] = useState(false);
   const [bridgeState, setBridgeState] = useState<BridgeState>(EMPTY_BRIDGE_STATE);
+  // Bumped by every sign-in, sign-out and deletion. A restore or refresh that
+  // was already waiting on getMe() when one of those happened must not save
+  // its (now stale) profile or publish its user afterwards.
+  const sessionEpoch = useRef(0);
+  // True after a DELETE /api/users/me failed without ending the session; reset per dialog, user and sign-in/out.
+  const deleteAttemptFailed = useRef(false);
+  const clearDeleteAttempt = useCallback(() => { deleteAttemptFailed.current = false; }, []);
+  // A failed attempt belongs to one signed-in user: sign-in, sign-out or a user change forgets it.
+  useEffect(() => { deleteAttemptFailed.current = false; }, [user?.id]);
+  // Guest-creation throttle state: single in-flight attempt, server cooldown,
+  // and consecutive 429 count (drives backoff when Retry-After is missing).
+  const guestInFlight = useRef<Promise<void> | null>(null);
+  const guestBlockedUntil = useRef(0);
+  const guestRateLimitHits = useRef(0);
 
   useEffect(() => {
     void _tryLoadSavedSession();
@@ -183,102 +215,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.id]);
 
   useEffect(() => {
-    // Feature-detect, don't infer from `typeof window`. React Native defines a
-    // `window` global WITHOUT addEventListener, so a bare existence check
-    // passes on native and then throws
-    // "window.addEventListener is not a function" for every signed-in user.
-    // The same is true under the jest react-native environment.
-    if (
-      !user ||
-      typeof window === "undefined" ||
-      typeof window.addEventListener !== "function" ||
-      typeof document === "undefined" ||
-      typeof document.addEventListener !== "function"
-    ) {
-      return;
-    }
+    // Hydrate the offline write queue and start its connectivity watcher once a
+    // profile is available (init is idempotent; enqueue also hydrates lazily).
+    if (user?.id) void OfflineQueue.init().catch(() => {});
+  }, [user?.id]);
 
-    let active = true;
-    let reconciling = false;
-    const reconcileBrowserRestore = async () => {
-      // A Back/Forward navigation can restore an authenticated React tree
-      // from browser cache after sign-out. Re-check storage whenever that
-      // happens; the token, not the restored in-memory profile, is authoritative.
-      if (!active || reconciling) return;
-      const stored = API.hasStoredToken();
-      const token = stored === false ? null : await API.getToken();
-      if (!active || token) return;
-
-      // Offline guest mode intentionally has no token. It is only invalidated
-      // here when the user explicitly signed out; real guest sessions have a
-      // token and therefore still pass the authoritative check above.
-      if (user.auth_provider === "guest" && !(await hasExplicitLogout())) return;
-
-      reconciling = true;
-      const userId = user.id;
-      // Clear React state before awaiting storage cleanup so a restored screen
-      // cannot remain visible during the browser-history transition.
+  useBrowserSessionWatch(user, {
+    onSignedOut: () => {
+      sessionEpoch.current++;
       setUser(null);
-      try {
-        await Promise.all([
-          clearSessionProfile(),
-          markExplicitLogout(),
-          clearLocalUserState(userId),
-        ]);
-        await switchLocalUser('__signed_out__');
-      } finally {
-        reconciling = false;
-      }
-    };
-
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === "sifter_auth_token_v2") void reconcileBrowserRestore();
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void reconcileBrowserRestore();
-    };
-
-    window.addEventListener("pageshow", reconcileBrowserRestore);
-    window.addEventListener("popstate", reconcileBrowserRestore);
-    window.addEventListener("storage", onStorage);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      active = false;
-      window.removeEventListener("pageshow", reconcileBrowserRestore);
-      window.removeEventListener("popstate", reconcileBrowserRestore);
-      window.removeEventListener("storage", onStorage);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [user]);
+    },
+    onForeignSession: () => {
+      void _tryLoadSavedSession();
+    },
+  });
 
   async function _tryLoadSavedSession() {
+    const epoch = sessionEpoch.current;
     const token = await API.getToken();
     if (!token) {
       setLoading(false);
       return;
     }
+    const stillCurrent = await startSessionGuard(token, () => API.getToken());
     try {
       const profile = await API.getMe() as UserProfile;
+      // Signed out, deleted or signed in as someone else while getMe() was in
+      // flight (here or in another browser tab): this profile is stale.
+      if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       const normalized = _normalise(profile);
-      await saveSessionProfile(normalized);
+      await saveSessionProfile(normalized); // also records the device owner
+      if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       await setCareerCacheIdentity(normalized.id);
+      if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       setUser(normalized);
       API.checkStreak().catch(() => {});
       onLoginSync(profile.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
     } catch (e) {
+      if (epoch !== sessionEpoch.current) return;
       const message = (e as Error)?.message ?? "";
       if (message === "device_mismatch" || message === "device_required") {
+        // The session was taken over by another device: this is a forced
+        // logout like any other, so the previous learner's data goes too.
+        const stale = await getSavedSessionProfile<UserProfile>();
+        await beginSignOut(); // flag first: other tabs react to the token's removal
         await API.clearToken();
-        await markExplicitLogout();
-      } else if (e instanceof TypeError || /failed to fetch|network request failed|network error|request took too long|timed out/i.test(message)) {
+        await completeSignOut({ userId: stale?.id });
+      } else if (isNetworkFailure(e)) {
         // Keep the current route and local onboarding draft available during a
         // temporary API outage. A real 401 still falls through to sign-in.
         const cached = await getSavedSessionProfile<UserProfile>();
-        if (cached?.id) {
+        if (cached?.id && epoch === sessionEpoch.current && (await stillCurrent())) {
+          // Sessions saved before the owner key existed get one now.
+          await recordDeviceOwner(cached.id);
           await setCareerCacheIdentity(cached.id);
           setUser(_normalise(cached));
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
+      } else if ((e as { status?: number })?.status === 401) {
+        // The server rejected the saved token: tell the person on the sign-in page.
+        setSignInNotice("session-ended");
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -287,13 +283,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function _handleAuthResponse(data: { token: string; user: any }) {
-    await API.saveToken(data.token);
-    await clearLocalUserState();
-    await clearExplicitLogout();
+    sessionEpoch.current++;
     const profile = _normalise(data.user);
-    await saveSessionProfile(profile);
-    await switchLocalUser(profile.id);
-    await setCareerCacheIdentity(profile.id);
+    // Profile first, token second: queued writes are owned by the stored
+    // profile's id, so the new token must never be live while the previous
+    // account's profile is still stored (the drain also checks the token's
+    // subject against the item owner). prepareSignIn also reconciles the
+    // device owner (see reconcileDeviceOwner for the guest rule).
+    await prepareSignIn(profile);
+    await API.saveToken(data.token);
+    await completeSignIn(profile);
+    clearSignInNotice();
     setPendingPostAuthRedirect(
       profile.onboarding_completed ? resolvePostAuthHref(profile) : null,
       profile.id,
@@ -335,23 +335,76 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * be the normal case, because it silently downgrades every logged-in feature.
    */
   async function authGuest() {
-    try {
-      const data = await API.authGuest();
-      await _handleAuthResponse(data);
-      return;
-    } catch (e) {
-      logger.warn('Guest session could not be created on the server; opening offline guest', {
-        error: e instanceof Error ? e.message : String(e),
-      });
+    // One attempt at a time: a double tap or a remount must not fan out into
+    // parallel POSTs (the endpoint is IP rate-limited).
+    if (guestInFlight.current) return guestInFlight.current;
+    // Still inside a server-imposed cooldown: do not hit the endpoint again.
+    const now = Date.now();
+    const waitMs = guestBlockedUntil.current - now;
+    // The cooldown is never longer than the cap, so a larger remainder means
+    // the clock moved backwards since it was set. Clamp instead of blocking.
+    const maxWaitMs = RETRY_AFTER_MAX_SECONDS * 1000;
+    if (waitMs > maxWaitMs) guestBlockedUntil.current = now + maxWaitMs;
+    if (waitMs > 0) throw new RateLimitedError(Math.ceil(Math.min(waitMs, maxWaitMs) / 1000));
+    // Backoff only counts a run of recent 429s: once the cooldown expired long
+    // ago, the next attempt starts from the base delay again.
+    if (guestBlockedUntil.current && now - guestBlockedUntil.current > GUEST_HITS_DECAY_MS) {
+      guestRateLimitHits.current = 0;
     }
-    const guestProfile = _normalise({
-      id: `guest_${Date.now()}`,
-      username: 'Guest',
-      auth_provider: 'guest',
-      email: '',
-      onboarding_completed: true,
-    });
-    setUser(guestProfile);
+
+    const attempt = (async () => {
+      try {
+        const data = await API.authGuest();
+        guestRateLimitHits.current = 0;
+        await _handleAuthResponse(data);
+        return;
+      } catch (e) {
+        if ((e as { status?: number } | null)?.status === 429) {
+          guestRateLimitHits.current += 1;
+          const seconds = resolveRetryDelaySeconds(
+            (e as { retryAfterSeconds?: number }).retryAfterSeconds,
+            guestRateLimitHits.current,
+          );
+          guestBlockedUntil.current = Date.now() + seconds * 1000;
+          logger.warn('Guest session creation rate limited', { retryAfterSeconds: seconds });
+          // Not an offline condition: an offline guest has no token, so it
+          // would hide the throttle and leave every authed call failing.
+          throw new RateLimitedError(seconds);
+        }
+        // An un-throttled failure ends the run of consecutive 429s.
+        guestRateLimitHits.current = 0;
+        logger.warn('Guest session could not be created on the server; opening offline guest', {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+      const guestProfile = _normalise({
+        id: `guest_${Date.now()}`,
+        username: 'Guest',
+        auth_provider: 'guest',
+        email: '',
+        onboarding_completed: true,
+      });
+      // The previous account's session (an expired token, or a "continue later"
+      // profile) must not become the guest's: its profile would own the guest's
+      // queued writes (later sent with that account's token) and its cached
+      // data would stay on screen. Reconcile as a guest (clears the unscoped
+      // data, keeps that account's unsent writes), drop the old token and
+      // profile, and save no profile for the guest: with no owner, writes are
+      // refused instead of being queued where nothing could ever send them.
+      sessionEpoch.current++;
+      await clearLocalUserState();
+      await reconcileDeviceOwner(guestProfile.id, { guest: true });
+      await API.clearToken();
+      await clearSessionProfile();
+      await completeSignIn(guestProfile);
+      setUser(guestProfile);
+    })();
+    guestInFlight.current = attempt;
+    try {
+      await attempt;
+    } finally {
+      guestInFlight.current = null;
+    }
   }
 
   async function signInEmail(email: string, password: string) {
@@ -363,6 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     first_name?: string;
     middle_name?: string;
     last_name?: string;
+    display_name?: string;
     date_of_birth?: string;
     email_code?: string;
     terms_version?: string;
@@ -382,6 +436,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Record the acceptance before publishing the new user to React state. That
     // prevents the authenticated legal gate from flashing over a just-created
     // account while the server record is still being written.
+    // Profile first, as in _handleAuthResponse: the token is not stored while
+    // the previous account's profile still is.
+    await prepareSignIn(_normalise(data.user));
     try {
       await API.saveToken(data.token);
       await API.recordLegalAcceptance(acceptance);
@@ -444,35 +501,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
+    deleteAttemptFailed.current = false;
+    sessionEpoch.current++;
+    await beginSignOut(options);
     await API.clearToken();
-    await clearSessionProfile();
-    await markExplicitLogout();
-    if (!options.preserveLocalUserState) {
-      await clearLocalUserState(user?.id);
-    }
-    await setCareerCacheIdentity(null);
-    await switchLocalUser('__signed_out__');
+    await completeSignOut({
+      userId: user?.id,
+      preserveLocalUserState: options.preserveLocalUserState,
+    });
+    clearSignInNotice();
     setUser(null);
   }
 
   async function deleteAccount() {
+    const attemptedBefore = deleteAttemptFailed.current;
     try {
       await API.deleteMe();
-    } finally {
-      await API.clearToken();
-      await clearSessionProfile();
-      await markExplicitLogout();
-      await clearLocalUserState(user?.id);
-      await setCareerCacheIdentity(null);
-      setUser(null);
+    } catch (error) {
+      // The account may or may not be deleted: stay signed in and let the caller
+      // say so. A 401 is the session itself being dead. After an earlier failed
+      // attempt it most likely means the lost-response deletion went through, so
+      // clean up like a success; otherwise it is an expired session and local
+      // learner state is kept.
+      if (isSessionExpiredError(error)) {
+        const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
+        sessionEpoch.current++;
+        await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
+        await API.clearToken();
+        await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
+        setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
+        deleteAttemptFailed.current = false;
+        setUser(null);
+      } else {
+        deleteAttemptFailed.current = true;
+      }
+      throw error;
     }
+    deleteAttemptFailed.current = false;
+    sessionEpoch.current++;
+    await beginSignOut();
+    await API.clearToken();
+    await completeSignOut({ userId: user?.id });
+    clearSignInNotice();
+    setUser(null);
   }
 
   async function refreshUser() {
+    const epoch = sessionEpoch.current;
     try {
+      const stillCurrent = await startSessionGuard(await API.getToken(), () => API.getToken());
       const profile = await API.getMe() as UserProfile;
+      // A sign-out/sign-in finished while this was in flight (here or in
+      // another tab): do not bring the old account's profile back.
+      if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       const normalized = _normalise(profile);
-      await saveSessionProfile(normalized);
+      await saveSessionProfile(normalized); // also records the device owner
+      if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       setUser(normalized);
     } catch {
       // Ignore transient refresh failures.
@@ -541,6 +625,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         authStarknet,
         signOut,
         deleteAccount,
+        clearDeleteAttempt,
         refreshUser,
         updateActiveField,
         starknetLoading,
@@ -592,7 +677,11 @@ function _normalise(raw: any): UserProfile {
   return {
     id: raw.id ?? '',
     username: raw.username ?? 'Student',
+    first_name: raw.first_name ?? null,
+    // Keep `undefined` when the API omits it so the UI can feature-detect support.
+    ...(raw.display_name !== undefined ? { display_name: raw.display_name ?? null } : {}),
     avatar_url: raw.avatar_url ?? null,
+    ...(raw.avatar_display_url ? { avatar_display_url: String(raw.avatar_display_url) } : {}),
     auth_provider: raw.auth_provider ?? 'guest',
     account_type: raw.account_type,
     account_type_selected_at: raw.account_type_selected_at ?? null,

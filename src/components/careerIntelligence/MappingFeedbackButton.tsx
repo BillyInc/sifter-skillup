@@ -20,6 +20,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, Brand, FontWeight } from "../../theme";
 import { careerData } from "../../lib/careerData";
 import type { FeedbackType } from "../../types/career";
@@ -33,6 +34,17 @@ export interface MappingFeedbackButtonProps {
   /** Optional compact variant for inline use. */
   compact?: boolean;
   onSubmitted?: () => void;
+  /** Student-facing wording. Defaults keep the original expert labels. */
+  label?: string;
+  title?: string;
+  /** Restrict the offered feedback types (e.g. students only flag or suggest). */
+  allowedTypes?: FeedbackType[];
+  optionLabels?: Partial<Record<FeedbackType, string>>;
+  placeholder?: string;
+  /** "outline" is a quiet secondary button (44px target); the default keeps the filled pill. */
+  variant?: "filled" | "outline";
+  /** Feather icon name shown instead of the emoji. */
+  icon?: React.ComponentProps<typeof Feather>["name"];
 }
 
 const FEEDBACK_OPTIONS: { value: FeedbackType; label: string; icon: string }[] = [
@@ -49,7 +61,17 @@ export function MappingFeedbackButton({
   targetLabel,
   compact,
   onSubmitted,
+  label,
+  title,
+  allowedTypes,
+  optionLabels,
+  placeholder,
+  variant = "filled",
+  icon,
 }: MappingFeedbackButtonProps) {
+  const options = FEEDBACK_OPTIONS
+    .filter((opt) => !allowedTypes || allowedTypes.includes(opt.value))
+    .map((opt) => ({ ...opt, label: optionLabels?.[opt.value] ?? opt.label }));
   const { colors } = useTheme();
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedType, setSelectedType] = useState<FeedbackType | null>(null);
@@ -89,22 +111,31 @@ export function MappingFeedbackButton({
     <>
       <TouchableOpacity
         onPress={() => setModalVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel={label ?? "Submit mapping feedback"}
         activeOpacity={0.8}
         style={[
           compact ? styles.compactBtn : styles.btn,
-          { backgroundColor: Brand.primary, borderColor: Brand.primary },
+          variant === "outline"
+            ? [styles.outlineBtn, { backgroundColor: "transparent", borderColor: Brand.primary }]
+            : { backgroundColor: Brand.primary, borderColor: Brand.primary },
         ]}
       >
-        <Text style={[styles.btnIcon, compact ? { fontSize: 12 } : undefined]}>
-          {compact ? "✏️" : "📝"}
-        </Text>
+        {icon ? (
+          <Feather name={icon} size={14} color={variant === "outline" ? Brand.primary : "#fff"} />
+        ) : (
+          <Text style={[styles.btnIcon, compact ? { fontSize: 12 } : undefined]}>
+            {compact ? "✏️" : "📝"}
+          </Text>
+        )}
         <Text
           style={[
             compact ? styles.compactBtnLabel : styles.btnLabel,
-            { color: "#fff" },
+            { color: variant === "outline" ? Brand.primary : "#fff" },
+            variant === "outline" ? styles.outlineLabel : null,
           ]}
         >
-          {compact ? "Feedback" : "Submit mapping feedback"}
+          {label ?? (compact ? "Feedback" : "Submit mapping feedback")}
         </Text>
       </TouchableOpacity>
 
@@ -125,7 +156,7 @@ export function MappingFeedbackButton({
             ]}
           >
             <Text style={[styles.modalTitle, { color: colors.text }]}>
-              Mapping feedback
+              {title ?? "Mapping feedback"}
             </Text>
             <Text style={[styles.modalSubtitle, { color: colors.textSoft }]}>
               {sourceLabel} → {targetLabel}
@@ -135,7 +166,7 @@ export function MappingFeedbackButton({
               What kind of feedback is this?
             </Text>
             <View style={styles.options}>
-              {FEEDBACK_OPTIONS.map((opt) => (
+              {options.map((opt) => (
                 <TouchableOpacity
                   key={opt.value}
                   onPress={() => setSelectedType(opt.value)}
@@ -172,7 +203,7 @@ export function MappingFeedbackButton({
             <TextInput
               value={notes}
               onChangeText={setNotes}
-              placeholder="Add any notes about this mapping…"
+              placeholder={placeholder ?? "Add any notes about this mapping…"}
               placeholderTextColor={colors.textMuted}
               multiline
               style={[
@@ -246,6 +277,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
   },
   compactBtnLabel: { fontSize: FontSize.xs, fontWeight: FontWeight.bold },
+  outlineBtn: { minHeight: 44, justifyContent: "center", paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md },
+  outlineLabel: { fontSize: FontSize.sm },
   modalOverlay: {
     flex: 1,
     justifyContent: "center",

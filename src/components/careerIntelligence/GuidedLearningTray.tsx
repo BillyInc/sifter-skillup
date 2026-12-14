@@ -36,6 +36,7 @@ import { AlternativeComparisonSheet } from "./AlternativeComparisonSheet";
 import { sequenceGuidanceText, type StudentRelationship } from "./ContextRelationshipSheet";
 import { RouteButton } from "./RouteButton";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
+import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
 import { SaveButton } from "./SaveButton";
 import { LearningResourceBadge } from "./LearningResourceBadge";
 import { LearningResourcesBlock } from "./LearningResourcesBlock";
@@ -796,8 +797,8 @@ export function GuidedLearningTray({
           </View>;
         })}
       </ScrollView> : null}
-      {displayMode !== "icon" ? <View style={styles.actionRow}>
-        {actionNotice || statusMessage ? <Text accessibilityLiveRegion="polite" style={[styles.actionStatus, { color: colors.textRole.secondary }]}>{actionNotice ?? statusMessage}</Text> : null}
+      {(displayMode as string) !== "icon" ? <View style={styles.actionRow}>
+        {actionNotice || statusMessage ? <Text accessibilityRole={(actionNotice ?? statusMessage) === FINISH_ERROR_SESSION_CHANGED ? "alert" : undefined} accessibilityLiveRegion={(actionNotice ?? statusMessage) === FINISH_ERROR_SESSION_CHANGED ? "assertive" : "polite"} style={[styles.actionStatus, { color: colors.textRole.secondary }]}>{actionNotice ?? statusMessage}</Text> : null}
         {onCreateD078Route ? <RouteButton label="Build a separate route" onPress={onCreateD078Route} variant="secondary" style={styles.actionButton} /> : null}
         {onSave ? <RouteButton label="Save" onPress={() => { setActionNotice(null); onSave(); }} variant="quiet" style={styles.actionButton} /> : null}
         {onPrint ? <RouteButton label="Print / download" onPress={() => { setActionNotice(null); onPrint(); }} variant="quiet" style={styles.actionButton} /> : null}

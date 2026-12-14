@@ -6,6 +6,7 @@ import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
 import { provisioningData } from "../../lib/provisioningData";
 import { useAuth } from "@/hooks/useAuth";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 
 type BranchKind = "programmes" | "domains" | "subgroups" | "roles" | "learningFocus";
 type GuidanceListItem = {
@@ -290,6 +291,7 @@ export function GuidanceReportButton({
     if (busy) return;
     setBusy(true);
     setNotice(null);
+    let sessionChanged = false;
     try {
       const key = pathCacheKey(targetStudentId, ownerId);
       const previous = pathWrites.get(key);
@@ -300,15 +302,21 @@ export function GuidanceReportButton({
           const nextPath = toggleGuidanceSelectionPath(path, selection);
           const nextSelected = guidanceItems(nextPath, selection.kind).some((entry) => selectionId(entry, selection.kind) === selection.id
             && (selection.kind !== "learningFocus" || !selection.routeKey || !Array.isArray(entry.routeKeys) || entry.routeKeys.includes(selection.routeKey)));
+          // Checked against THIS button's user at write time; the exact checked
+          // token is sent. A stale tab whose stored token is another account's
+          // throws SessionChangedError and sends nothing.
+          const headers = await checkedWriteHeaders(user?.id);
           if (targetStudentId) {
-            await provisioningData.saveGuidancePath(targetStudentId, nextPath);
+            await (headers
+              ? provisioningData.saveGuidancePath(targetStudentId, nextPath, headers)
+              : provisioningData.saveGuidancePath(targetStudentId, nextPath));
             pathCache.set(key, nextPath);
             return { selected: nextSelected };
           }
-          const saved = await careerData.saveGuidancePath({
-            source: "explore",
-            path: nextPath,
-          });
+          const saveInput = { source: "explore" as const, path: nextPath };
+          const saved = await (headers
+            ? careerData.saveGuidancePath(saveInput, headers)
+            : careerData.saveGuidancePath(saveInput));
           if (saved.status === "real") {
             pathCache.set(key, nextPath);
             return { selected: nextSelected };
@@ -329,12 +337,16 @@ export function GuidanceReportButton({
       } finally {
         if (pathWrites.get(key) === operation) pathWrites.delete(key);
       }
-    } catch {
-      setNotice(targetStudentId ? "Could not save this student's selection yet." : "Create an account to save this report path.");
+    } catch (error) {
+      sessionChanged = error instanceof SessionChangedError;
+      setNotice(sessionChanged
+        ? FINISH_ERROR_SESSION_CHANGED
+        : targetStudentId ? "Could not save this student's selection yet." : "Create an account to save this report path.");
     } finally {
       setBusy(false);
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setNotice(null), 3200);
+      // The session-changed message needs a reload, so it stays until then.
+      if (!sessionChanged) timer.current = setTimeout(() => setNotice(null), 3200);
     }
   };
 
@@ -353,7 +365,15 @@ export function GuidanceReportButton({
       {selected && selection.kind === "learningFocus" && onOpenPlan ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open my learning tray" onPress={onOpenPlan} style={[styles.trayIcon, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
         <Feather name="briefcase" size={17} color={colors.accentRole.action} />
       </TouchableOpacity> : null}
-      {notice ? <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text> : null}
+      {notice ? (
+        <Text
+          accessibilityRole={notice === FINISH_ERROR_SESSION_CHANGED ? "alert" : undefined}
+          accessibilityLiveRegion={notice === FINISH_ERROR_SESSION_CHANGED ? "assertive" : "polite"}
+          style={[styles.notice, { color: colors.textRole.muted }]}
+        >
+          {notice}
+        </Text>
+      ) : null}
     </View>
   );
 }

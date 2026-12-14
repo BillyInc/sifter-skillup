@@ -452,12 +452,14 @@ export const provisioningData = {
   },
 
   /** Delete explicitly selected school-created shells as one preflighted batch. */
-  async deleteStudents(userIds: string[]): Promise<number> {
+  async deleteStudents(userIds: string[], headers?: Record<string, string>): Promise<number | null> {
     const w = await request<{ deleted: number }>(`/api/provisioning/students`, {
       method: "DELETE",
       body: JSON.stringify({ student_ids: userIds }),
+      ...(headers ? { headers } : {}),
     });
-    return Number(w?.deleted ?? 0);
+    // null when the server omits the count: the outcome is then unknown, not zero.
+    return typeof w?.deleted === "number" ? w.deleted : null;
   },
 
   /** Save the direction selected during an administrator-led guidance session. */
@@ -518,10 +520,15 @@ export const provisioningData = {
   },
 
   /** Save the complete selected guidance path for a provisioned student. */
-  async saveGuidancePath(userId: string, path: Record<string, unknown>): Promise<void> {
+  async saveGuidancePath(
+    userId: string,
+    path: Record<string, unknown>,
+    headers?: Record<string, string>,
+  ): Promise<void> {
     await request(`/api/provisioning/students/${encodeURIComponent(userId)}/guidance-path`, {
       method: "PUT",
       body: JSON.stringify({ source: "admin_guidance", path }),
+      ...(headers ? { headers } : {}),
     });
   },
 
@@ -599,10 +606,13 @@ export const studentAccountApi = {
   },
 
   /** Self-affiliate via school code (aggregate-only; prompts for consent). */
-  async affiliate(schoolCode: string): Promise<{ schoolId: string; schoolName?: string; consentRequired: boolean }> {
+  async affiliate(
+    schoolCode: string,
+    headers?: Record<string, string>,
+  ): Promise<{ schoolId: string; schoolName?: string; consentRequired: boolean }> {
     const w = await request<{ school_id: string; school_name?: string; consent_required: boolean }>(
       `/api/provisioning/students/affiliate`,
-      { method: "POST", body: JSON.stringify({ school_code: schoolCode }) },
+      { method: "POST", body: JSON.stringify({ school_code: schoolCode }), ...(headers ? { headers } : {}) },
     );
     return { schoolId: w.school_id, schoolName: w.school_name, consentRequired: w.consent_required };
   },

@@ -1,5 +1,6 @@
 import {
   provisioningDraftsNeedTicks,
+  parseStudentsRouteParams,
   provisioningModeFor,
   selectedProvisioningDraftIds,
 } from "../src/lib/provisioningFlow";
@@ -33,5 +34,24 @@ describe("school account creation flow", () => {
 
   it("does not implicitly select a single unnamed draft", () => {
     expect(selectedProvisioningDraftIds([{ id: "one", fullName: " " }], {})).toEqual([]);
+  });
+});
+
+describe("students route params (allow-list)", () => {
+  it("honours the known tabs and modes", () => {
+    expect(parseStudentsRouteParams({ tab: "roster", mode: "jamb" })).toEqual({ tab: "roster", mode: "jamb", hasMode: true });
+    expect(parseStudentsRouteParams({ tab: "add", mode: "school" })).toEqual({ tab: "add", mode: "school", hasMode: true });
+  });
+  it("falls back to the defaults for missing or unknown values", () => {
+    const d = { tab: "add", mode: "school", hasMode: false };
+    expect(parseStudentsRouteParams({})).toEqual(d);
+    expect(parseStudentsRouteParams({ tab: "ROSTER", mode: "university" })).toEqual(d);
+    expect(parseStudentsRouteParams({ tab: "__proto__", mode: "constructor" })).toEqual(d);
+    expect(parseStudentsRouteParams({ tab: "", mode: "" })).toEqual(d);
+    expect(parseStudentsRouteParams({ tab: "roster%20", mode: "jamb " })).toEqual({ ...d, tab: "add" });
+  });
+  it("uses the first value of a repeated param and ignores other keys", () => {
+    expect(parseStudentsRouteParams({ tab: ["roster", "x"], mode: ["bogus", "jamb"] })).toEqual({ tab: "roster", mode: "school", hasMode: false });
+    expect(parseStudentsRouteParams({ tab: "roster", id: "x", return_to: "//evil" } as never)).toEqual({ tab: "roster", mode: "school", hasMode: false });
   });
 });

@@ -40,6 +40,7 @@ class SyncStatus(str, Enum):
 
 class UserUpdate(BaseModel):
     username:           Optional[str]            = None
+    display_name:       Optional[str]            = None
     avatar_url:         Optional[str]            = None
     settings:           Optional[Dict[str, Any]] = None
     active_track:       Optional[str]            = None
@@ -640,6 +641,14 @@ class ResponseModel(BaseModel):
     success: bool          = True
     message: Optional[str] = None
     data:    Optional[Any] = None
+
+    @field_validator("data", mode="after")
+    @classmethod
+    def _never_expose_secrets(cls, value):
+        """Last line of defence: no response envelope carries a password hash,
+        token version or other server-only user column, whatever the route did."""
+        from user_sanitize import strip_secrets
+        return strip_secrets(value)
 
 class ErrorResponse(BaseModel):
     success: bool          = False

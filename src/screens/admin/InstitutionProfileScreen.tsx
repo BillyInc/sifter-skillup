@@ -35,6 +35,9 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { SectionLabel } from "@/components/careerIntelligence";
+import { DeleteAccountSection } from "@/components/admin/DeleteAccountSection";
+import { institutionTypeLabel } from "@/lib/adminAudience";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const ROLE_OPTIONS: { value: OrgRole; label: string; body: string }[] = [
   {
@@ -92,7 +95,7 @@ export function InstitutionProfileScreen() {
     organization?.officialName || organization?.name
       ? organization.officialName || organization.name
       : profile?.organizationName || "Organisation profile";
-  const orgType = (organization?.type || profile?.organizationType)?.replace(/_/g, " ") || "Not set";
+  const orgType = institutionTypeLabel(organization?.type || profile?.organizationType) || "Not set";
   const verification = organization?.verificationStatus || profile?.verificationStatus || "unverified";
   const memberCount = team.status === "real" ? team.data?.members.length ?? 0 : 0;
   const pendingInviteCount =
@@ -129,7 +132,7 @@ export function InstitutionProfileScreen() {
   };
 
   return (
-    <AdminShell title="Profile + team" eyebrow="Organisation workspace">
+    <AdminShell title={ADMIN_NAV_LABELS.profileTeam} eyebrow="Organisation workspace">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.surface.base }}
         contentContainerStyle={[styles.scroll, webContainer as object]}
@@ -330,6 +333,8 @@ export function InstitutionProfileScreen() {
             </View>
           </View>
         ) : null}
+
+        <DeleteAccountSection />
       </ScrollView>
     </AdminShell>
   );

@@ -27,6 +27,8 @@ import type {
 } from '../types/api';
 import type { LearningInterestAnalytics, LearningInterestFilterOption, LearningInterestSchoolOption } from '../types/learningAnalytics';
 import { resolveRequestTimeout } from './requestTimeout';
+import { ApiError } from './errors';
+import { parseRetryAfter } from './rateLimit';
 
 // Re-export types for call sites that import { UserProfile, Badge, FeedItem } from './api'
 export type { UserProfile, Badge, FeedItem } from '../types/api';
@@ -157,9 +159,20 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       const detailMessage = typeof json?.detail?.message === "string" ? json.detail.message : undefined;
       const error = typeof json?.error === "string" ? json.error : undefined;
       const message = typeof json?.message === "string" ? json.message : undefined;
-      throw new Error(
+      // ApiError is an Error subclass carrying the HTTP status, so callers can
+      // tell a server RESPONSE (4xx/5xx: not an offline condition) from a
+      // transport failure (fetch rejects with no response).
+      throw new ApiError(
         error ?? detail ?? detailMessage ?? message ??
         (responseText.trim() ? responseText.trim().slice(0, 240) : `Request failed (${res.status})`),
+        res.status,
+        res.status === 429
+          ? parseRetryAfter(
+              res.headers?.get?.('Retry-After'),
+              Date.now(),
+              res.headers?.get?.('Date'),
+            )
+          : undefined,
       );
     }
 
@@ -218,6 +231,7 @@ export const API = {
     first_name?: string;
     middle_name?: string;
     last_name?: string;
+    display_name?: string;
     date_of_birth?: string;
     email_code?: string;
     terms_version?: string;
@@ -251,9 +265,10 @@ export const API = {
       method: 'POST', body: JSON.stringify({ code }),
     }),
 
-  deferAdminMfa: () =>
+  // Deferring admin security is a downgrade, so the server asks for the password again.
+  deferAdminMfa: (password?: string) =>
     request<{ status: string }>('/api/auth/mfa/defer', {
-      method: 'POST', body: JSON.stringify({}),
+      method: 'POST', body: JSON.stringify(password ? { password } : {}),
     }),
 
   confirmPasswordReset: (email: string, code: string, password: string) =>
@@ -316,6 +331,14 @@ export const API = {
   getMe: (): Promise<CompatAny> => request<UserProfile>('/api/users/me'),
   updateMe: (updates: Partial<UserProfile> | Record<string, unknown>): Promise<CompatAny> =>
     request<UserProfile>('/api/users/me', { method: 'PUT', body: JSON.stringify(updates) }),
+  /** Upload a profile photo (multipart). The server validates, re-encodes and stores it privately. */
+  uploadAvatar: (file: Blob, filename: string): Promise<{ avatar_url: string; avatar_display_url: string | null }> => {
+    const body = new FormData();
+    body.append('file', file, filename);
+    return request('/api/users/me/avatar', { method: 'POST', body, timeoutMs: 60_000 });
+  },
+  removeAvatar: (): Promise<{ avatar_url: null; avatar_display_url: null }> =>
+    request('/api/users/me/avatar', { method: 'DELETE' }),
   recordLegalAcceptance: (acceptance: {
     termsVersion: string;
     privacyVersion: string;
@@ -396,9 +419,13 @@ export const API = {
     request<void>('/api/game/last-position', { method: 'DELETE' }),
 
   // Onboarding
-  completeOnboarding: (data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' }) =>
+  completeOnboarding: (
+    data: { active_track?: string; recommended_tracks?: string[]; account_type?: 'student' | 'educator' | 'institution_admin' },
+    headers?: Record<string, string>,
+  ) =>
     request<UserProfile>('/api/users/onboarding-complete', {
       method: 'POST', body: JSON.stringify(data),
+      ...(headers ? { headers } : {}),
     }),
 
   // Interview Mode
@@ -432,8 +459,9 @@ export const API = {
     entity_type: string; entity_id: string; entity_label: string;
     learner_stage?: string; programme_id?: string; institution_id?: string; domain_id?: string;
     area_id?: string; role_id?: string; route_label?: string; selection_scope_id?: string; method_ids?: string[]; design_ids?: string[];
-  }) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
+  }, headers?: Record<string, string>) => request<{ tracked: boolean; reason?: string }>('/api/analytics/learning-interest/event', {
     method: 'POST', body: JSON.stringify(event),
+    ...(headers ? { headers } : {}),
   }),
   getLearningInterestAnalytics: (params: {
     days?: number; entity_type?: string; domain_id?: string; area_id?: string; learner_stage?: string; state?: string;

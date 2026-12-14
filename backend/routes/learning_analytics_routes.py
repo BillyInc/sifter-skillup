@@ -1,10 +1,12 @@
 """Consent-gated selection capture and aggregate learning-interest reads."""
 import hashlib
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 from uuid import UUID, uuid4
 
+import anyio.to_thread
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -142,14 +144,110 @@ async def _aggregate(
     })
 
 
+_DENOMINATOR_PAGE = 1000
+_DENOMINATOR_MAX_LEARNERS = 20000
+_DENOMINATOR_CHUNK = 200
+_log = logging.getLogger(__name__)
+
+
+def _affiliated_student_ids(svc, school_id: str) -> Optional[set]:
+    """Distinct student ids affiliated with one school, or None when the
+    cohort is larger than the safety bound (a partial count must never be
+    reported as a total)."""
+    ids: set = set()
+    start = 0
+    while True:
+        rows = (svc.table("student_affiliations").select("student_id")
+                .eq("school_id", school_id).order("student_id")
+                .range(start, start + _DENOMINATOR_PAGE - 1).execute().data or [])
+        ids.update(str(r["student_id"]) for r in rows if r.get("student_id"))
+        if len(ids) > _DENOMINATOR_MAX_LEARNERS:
+            return None
+        if len(rows) < _DENOMINATOR_PAGE:
+            return ids
+        start += _DENOMINATOR_PAGE
+
+
+def _learner_denominators(school_id: Optional[str], affiliation_school_id: Optional[str]) -> dict:
+    """Counts that give the aggregate numbers a denominator.
+
+    affiliated_learners: distinct, non-deleted student accounts currently
+      affiliated with the scope's school (and with the affiliation-school
+      facet too, when both are set, matching how the aggregate RPC narrows
+      its cohort).
+    opted_in_learners: the subset of those whose account holds a CURRENT
+      analytics opt-in (same rule as event capture). Withdrawn or stale
+      consent is excluded. It says nothing about whether they selected
+      anything.
+
+    Both are exact (no minimum-cell suppression). Event-level filters
+    (choice type, domain, route, stage, state...) do not narrow them: they
+    describe the whole school cohort. None means "not computed": platform
+    scope without a school facet, a read failure, or a cohort above the
+    safety bound. Never a guess, never a fabricated zero.
+    """
+    unknown = {"affiliated_learners": None, "opted_in_learners": None}
+    schools = [sid for sid in (school_id, affiliation_school_id) if sid]
+    if not schools:
+        return unknown
+    try:
+        svc = _service()
+        cohort: Optional[set] = None
+        for sid in dict.fromkeys(schools):
+            ids = _affiliated_student_ids(svc, sid)
+            if ids is None:
+                return unknown
+            cohort = ids if cohort is None else cohort & ids
+        affiliated = 0
+        opted_in = 0
+        ordered = sorted(cohort or ())
+        for i in range(0, len(ordered), _DENOMINATOR_CHUNK):
+            rows = (svc.table("users").select("id, settings, is_deleted")
+                    .in_("id", ordered[i:i + _DENOMINATOR_CHUNK]).execute().data or [])
+            for user in rows:
+                if user.get("is_deleted") is True:
+                    continue
+                affiliated += 1
+                if analytics_consent_is_current(user):
+                    opted_in += 1
+        return {"affiliated_learners": affiliated, "opted_in_learners": opted_in}
+    except Exception as exc:  # noqa: BLE001
+        _log.warning("learning-interest denominators unavailable: %s", type(exc).__name__)
+        return unknown
+
+
+def _with_learner_denominators(data, school_id: Optional[str], affiliation_school_id: Optional[str]):
+    """Add the denominator fields without touching any existing key."""
+    if not isinstance(data, dict):
+        return data
+    return {**data, **_learner_denominators(school_id, affiliation_school_id)}
+
+
+def _is_missing_seat_status(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return "seat_status" in text and any(
+        marker in text for marker in ("column", "schema cache", "does not exist", "not found")
+    )
+
+
 def _verified_school_memberships(user_id: str) -> list[dict]:
-    memberships = (_service().table("institution_members").select("school_id, role, seat_status, verified")
-                   .eq("user_id", user_id).neq("seat_status", "revoked")
-                   .order("verified", desc=True).limit(100).execute().data or [])
+    # Analytics scope needs an ACTIVE seat. Pending claims ('invited'), suspended
+    # and revoked seats never count, even when their verified flag is set. Only a
+    # schema that has no seat_status column at all falls back to the older lookup.
+    try:
+        memberships = (_service().table("institution_members").select("school_id, role, seat_status, verified")
+                       .eq("user_id", user_id).eq("seat_status", "active")
+                       .order("verified", desc=True).limit(100).execute().data or [])
+    except Exception as exc:  # noqa: BLE001
+        if not _is_missing_seat_status(exc):
+            raise
+        memberships = (_service().table("institution_members").select("school_id, role, verified")
+                       .eq("user_id", user_id)
+                       .order("verified", desc=True).limit(100).execute().data or [])
     school_ids = list(dict.fromkeys(
         str(row["school_id"]) for row in memberships
         if row.get("role") in _SCHOOL_ROLES and row.get("school_id")
-        and row.get("verified") is True and row.get("seat_status") != "revoked"
+        and row.get("verified") is True and row.get("seat_status") in (None, "active")
     ))
     if not school_ids:
         return []
@@ -245,7 +343,11 @@ async def platform_learning_interest(
                             learner_stage=learner_stage, state=state,
                             item_type=item_type, item_id=item_id,
                             affiliation_school_id=str(affiliation_school_id) if affiliation_school_id else None)
-    return ResponseModel(data=data)
+    # The denominator reads are synchronous and paginated (bounded at 20,000
+    # learners), so keep them off the event loop.
+    return ResponseModel(data=await anyio.to_thread.run_sync(
+        _with_learner_denominators, data, None,
+        str(affiliation_school_id) if affiliation_school_id else None))
 
 
 @router.get("/school", response_model=ResponseModel)
@@ -279,4 +381,6 @@ async def school_learning_interest(
                             learner_stage=learner_stage, state=state,
                             item_type=item_type, item_id=item_id,
                             affiliation_school_id=str(affiliation_school_id) if affiliation_school_id else None)
-    return ResponseModel(data=data)
+    return ResponseModel(data=await anyio.to_thread.run_sync(
+        _with_learner_denominators, data, resolved_school_id,
+        str(affiliation_school_id) if affiliation_school_id else None))

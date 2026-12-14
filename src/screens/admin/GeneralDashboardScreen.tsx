@@ -42,7 +42,7 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { adminNav, type Nav } from "@/lib/adminNav";
+import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { comingSoon, type DataState } from "../../types/career";
@@ -57,8 +57,21 @@ import type {
 } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
+import { StudentStageTable } from "@/components/admin/StudentStageTable";
+import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import {
+  describedBy,
+  MetricDefinitionButton,
+  MetricDefinitionPanel,
+  useMetricDefinition,
+} from "@/components/admin/MetricDefinition";
+import {
+  STUDENT_KPI_DEFINITIONS,
+  studentKpis,
+  type MetricDefinitionText,
+} from "@/lib/kpiDenominators";
 
 const PREVIEW_ROWS = 5; // a home-screen preview, never the full table
 
@@ -179,7 +192,7 @@ export function GeneralDashboardScreen() {
 
   return (
     <AdminShell
-      title="General dashboard"
+      title={ADMIN_NAV_LABELS.home}
       eyebrow={orgName}
     >
       <ScrollView
@@ -265,6 +278,9 @@ export function GeneralDashboardScreen() {
             {summary.meta.notice}
           </Text>
         ) : null}
+
+        {/* ── Workbench: what needs attention, and where to pick up ── */}
+        <AdminWorkbench students={students} wide={wide} />
 
         {/* ── Intelligence alerts ── */}
         <Section title="Intelligence alerts">
@@ -391,6 +407,7 @@ export function GeneralDashboardScreen() {
             {(data) => {
               const s = data;
               const top = (s.topDomains ?? []).filter((d) => d.label);
+              const kpis = studentKpis(s);
               return (
                 <View style={styles.reach}>
                   <View style={styles.reachRow}>
@@ -403,16 +420,30 @@ export function GeneralDashboardScreen() {
                       value={fmtInt(s.selfSignedUp)}
                     />
                     <MiniStat
-                      label="Provisioned by you"
+                      label="Added by you"
                       value={fmtInt(s.provisionedByYou)}
                     />
                     {s.unclaimedCodes != null ? (
                       <MiniStat
                         label="Unclaimed codes"
                         value={fmtInt(s.unclaimedCodes)}
+                        definition={STUDENT_KPI_DEFINITIONS.unclaimedCodes}
                       />
                     ) : null}
+                    <MiniStat
+                      label="Claimed accounts"
+                      value={kpis.claimed.value}
+                      detail={kpis.claimed.detail}
+                      definition={STUDENT_KPI_DEFINITIONS.claimed}
+                    />
+                    <MiniStat
+                      label="Signed in recently"
+                      value={kpis.signedIn.value}
+                      detail={kpis.signedIn.detail}
+                      definition={STUDENT_KPI_DEFINITIONS.signedIn}
+                    />
                   </View>
+                  <StudentStageTable rows={s.stageCounts ?? []} />
                   {top.length ? (
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}
@@ -621,26 +652,59 @@ function PreviewRow({
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
+function MiniStat({
+  label,
+  value,
+  detail,
+  definition,
+}: {
+  label: string;
+  value: string;
+  /** Denominator line, e.g. "of 12 students (25%)". */
+  detail?: string;
+  definition?: MetricDefinitionText;
+}) {
   const { colors } = useTheme();
+  const def = useMetricDefinition();
   return (
     <View style={[styles.miniStat, { borderColor: colors.border }]}>
       <Text
         style={[styles.miniValue, CompassFonts.data, { color: colors.text }]}
         numberOfLines={1}
+        {...(definition ? describedBy(def.panelId) : null)}
       >
         {value}
       </Text>
-      <Text
-        style={[
-          styles.miniLabel,
-          CompassFonts.bodySemibold,
-          { color: colors.textMuted },
-        ]}
-        numberOfLines={2}
-      >
-        {label}
-      </Text>
+      {detail ? (
+        <Text style={[styles.miniDetail, CompassFonts.body, { color: colors.textSoft }]}>
+          {detail}
+        </Text>
+      ) : null}
+      <View style={styles.miniLabelRow}>
+        <Text
+          style={[
+            styles.miniLabel,
+            styles.miniLabelText,
+            CompassFonts.bodySemibold,
+            { color: colors.textMuted },
+          ]}
+          numberOfLines={2}
+        >
+          {label}
+        </Text>
+        {definition ? (
+          <MetricDefinitionButton
+            title={definition.title}
+            open={def.open}
+            toggle={def.toggle}
+            close={def.close}
+            panelId={def.panelId}
+          />
+        ) : null}
+      </View>
+      {definition ? (
+        <MetricDefinitionPanel definition={definition} open={def.open} panelId={def.panelId} />
+      ) : null}
     </View>
   );
 }
@@ -706,12 +770,15 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   miniValue: { fontSize: FontSize.xl, letterSpacing: 0 },
+  miniDetail: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  miniLabelRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.xs },
+  miniLabelText: { flex: 1 },
   miniLabel: {
     fontSize: FontSize.xs,
     letterSpacing: 0.6,
     textTransform: "uppercase",
   },
-  link: { alignSelf: "flex-start", paddingTop: Spacing.xs },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingTop: Spacing.xs },
   linkText: { fontSize: FontSize.sm },
   footNote: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.6 },
 });

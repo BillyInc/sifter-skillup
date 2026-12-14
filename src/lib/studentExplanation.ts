@@ -465,6 +465,15 @@ export function explainTechnicalTerms(value: string, previouslyExplained?: Set<s
       || (/\bquantitative\b/i.test(match[0]) && /^\s+(?:study|information|evidence)\s+(?:uses?|draws on|comes from|is based on)\b/i.test(after))
       || (/\bmixed[- ]methods\b/i.test(match[0]) && /^\s+(?:combines?|uses?)\b/i.test(after))
       || (/\bsurveys?\b/i.test(match[0]) && /^\s+collects?\s+(?:answers|responses)\s+to\s+planned\s+questions\b/i.test(after));
+    // Never gloss inside text that is already a parenthetical definition:
+    // running this twice over the same copy would otherwise nest a definition
+    // inside a definition.
+    const openBefore = (value.slice(0, match.index).match(/\(/g) ?? []).length;
+    const closedBefore = (value.slice(0, match.index).match(/\)/g) ?? []).length;
+    if (openBefore > closedBefore) return [];
+    // A term inside a hyphenated compound ("causal-estimation") is one word for
+    // the reader: inserting a definition would split it mid-word.
+    if (/^-\p{L}/u.test(after)) return [];
     if (/^\s*\(/.test(after)
       || explicitDefinitionAfterVerb
       || explicitDefinitionAfterDash
@@ -558,7 +567,8 @@ export function studentResourceRationale(
   if (cleanReason && cleanReason.split(/\s+/).length >= 18) return cleanReason;
 
   const use = studentFacingCopy(studentContextSections(contextualUse).meaning);
-  const cleanLocator = studentFacingCopy(locator);
+  // A locator is an exact citation (title, section, page): never insert glossary definitions into it.
+  const cleanLocator = (locator ?? "").replace(/\s+/g, " ").trim();
   const attachedFor = cleanReason
     ? `This resource is attached to help you learn or review ${cleanReason.replace(/[.!?]+$/, "")}.`
     : `This resource is attached as a place to learn or read more about ${itemName}.`;

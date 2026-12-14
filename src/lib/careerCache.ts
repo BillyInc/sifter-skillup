@@ -19,6 +19,8 @@ import {
 import { Buffer } from "@craftzdog/react-native-buffer";
 import { API_BASE, API } from "./api";
 import { getOrCreateDeviceId } from "./deviceId";
+import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
+import { endpointFamily, evictOldestNonValuableFirst, isUserDataEndpoint } from "./queueValue";
 
 const CACHE_PREFIX = "@sifter_career_cache_v2_";
 const QUEUE_PREFIX = "@sifter_career_write_queue_v2_";
@@ -201,6 +203,33 @@ export interface WriteOp {
   method: "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   createdAt: number;
+  /**
+   * The account that made the write. queueWrite stamps it (the caller's
+   * explicit id, else the career-cache identity at queue time) and flushQueue
+   * replays the item only under that account's own token. Items queued before
+   * this field existed have none (see USER_DATA_ENDPOINT_PREFIXES).
+   */
+  ownerUserId?: string;
+}
+
+/**
+ * Endpoints whose queued writes hold data the user would lose
+ * (USER_DATA_ENDPOINT_PREFIXES in ./queueValue) are never dropped on a session
+ * mismatch, owner-tagged or not (analytics events and unrecognised endpoints
+ * are), and are evicted last when the queue is full.
+ *
+ * Owner-less (legacy) items. The queue is stored per account, so an item found
+ * in this account's queue was queued while this account was the career-cache
+ * identity; that identity is the only owner we can recover for it.
+ *   - Endpoints below hold data the user would lose (saved items, notes, the
+ *     guidance path, grades): they are never dropped for lack of an owner. They
+ *     are replayed only while the stored token's subject IS that identity, and
+ *     otherwise stay queued untouched until the right account is signed in.
+ *   - Every other legacy item (analytics events and anything unrecognised) is
+ *     dropped: with no owner it must not be sent under whatever token is stored.
+ */
+function isLegacyKeepEndpoint(endpoint: string): boolean {
+  return isUserDataEndpoint(endpoint);
 }
 
 export type QueuableOp = Omit<WriteOp, "id" | "createdAt">;
@@ -231,20 +260,29 @@ async function saveQueue(queue: WriteOp[]): Promise<boolean> {
   }
 }
 
-/** Enqueue an authenticated-account write to replay later. */
-export async function queueWrite(op: QueuableOp): Promise<WriteOp> {
+/**
+ * Enqueue an authenticated-account write to replay later. The item is stamped
+ * with its owner: `op.ownerUserId` when the caller knows the acting user, else
+ * the account this queue belongs to. The result carries `queued`: false if the
+ * write was evicted at once because the queue is full of more valuable writes.
+ */
+export async function queueWrite(op: QueuableOp): Promise<WriteOp & { queued: boolean }> {
   return withQueueMutationLock(async () => {
-    if (!activeNamespace()) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
+    if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
     const entry: WriteOp = {
       ...op,
+      ownerUserId: op.ownerUserId || activeUserId,
       id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       createdAt: Date.now(),
     };
     const queue = await loadQueue();
     queue.push(entry);
-    const trimmed = queue.length > MAX_QUEUE_SIZE ? queue.slice(-MAX_QUEUE_SIZE) : queue;
+    // A full queue evicts analytics and unrecognised writes before user data.
+    const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (op) => isUserDataEndpoint(op.endpoint));
     if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
-    return entry;
+    // `queued` is false when a full queue evicted this very write (analytics or
+    // an unrecognised endpoint arriving behind a queue of user data).
+    return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
   });
 }
 
@@ -279,37 +317,73 @@ export async function flushQueue(): Promise<number> {
     "X-Device-Id": activeDeviceId,
   };
   const consumedIds = new Set<string>();
+  // owner|endpoint-family pairs with an item that was kept this pass. Later
+  // items of the same owner and family wait too, so a removal never overtakes
+  // the earlier add it follows.
+  const held = new Set<string>();
   let flushed = 0;
 
-  for (let index = 0; index < queue.length; index += 1) {
-    const op = queue[index];
-    try {
-      const res = await fetch(`${API_BASE}${op.endpoint}`, {
-        method: op.method,
-        headers: { ...headers, "Idempotency-Key": op.id },
-        body: op.body != null ? JSON.stringify(op.body) : undefined,
-      });
-      if (res.ok || res.status === 409 || (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403)) {
-        flushed += 1;
+  try {
+    for (let index = 0; index < queue.length; index += 1) {
+      const op = queue[index];
+      // Replay only under the account that made the write, and with the exact
+      // token that was checked (not the one read before the loop).
+      //  - a stored token for someone else (stale tab) never sends the item.
+      //    Data the user would lose (USER_DATA_ENDPOINT_PREFIXES: saved items, notes,
+      //    guidance path, grades) stays queued, untouched, until its owner is
+      //    signed in again; analytics events and unrecognised endpoints are
+      //    dropped (privacy-safe, no retry).
+      //  - legacy, owner-less: the owner is this queue's account, see above.
+      //  - an unexpected failure of the check keeps the item for the next flush.
+      // A kept item holds back later items of the same owner and endpoint
+      // family (see `held`); other owners and families still go. No case aborts
+      // the whole pass, and consumed ids never reorder the rest.
+      const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? activeUserId : null);
+      if (!owner) {
         consumedIds.add(op.id);
-      } else if (res.status === 401 || res.status === 403) {
-        break;
-      } else {
+        continue;
+      }
+      const holdKey = `${owner}|${endpointFamily(op.endpoint)}`;
+      if (held.has(holdKey)) continue;
+      let opHeaders = headers;
+      try {
+        const checked = await checkedWriteHeaders(owner);
+        if (!checked) { held.add(holdKey); continue; } // no session to check against: keep, send nothing
+        opHeaders = { ...headers, ...checked };
+      } catch (error) {
+        if (error instanceof SessionChangedError && !isLegacyKeepEndpoint(op.endpoint)) consumedIds.add(op.id);
+        else held.add(holdKey);
+        continue;
+      }
+      try {
+        const res = await fetch(`${API_BASE}${op.endpoint}`, {
+          method: op.method,
+          headers: { ...opHeaders, "Idempotency-Key": op.id },
+          body: op.body != null ? JSON.stringify(op.body) : undefined,
+        });
+        if (res.ok || res.status === 409 || (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403)) {
+          flushed += 1;
+          consumedIds.add(op.id);
+        } else if (res.status === 401 || res.status === 403) {
+          break;
+        } else {
+          break;
+        }
+      } catch {
         break;
       }
-    } catch {
-      break;
     }
-  }
-  if (consumedIds.size) {
-    // Queue writes may arrive while HTTP replay is in flight. Remove only the
-    // operations this pass actually consumed; never overwrite newly queued
-    // work with the stale snapshot loaded before the requests.
-    await withQueueMutationLock(async () => {
-      const current = await loadQueue();
-      const remaining = current.filter((op) => !consumedIds.has(op.id));
-      if (remaining.length !== current.length) await saveQueue(remaining);
-    });
+  } finally {
+    if (consumedIds.size) {
+      // Queue writes may arrive while HTTP replay is in flight. Remove only the
+      // operations this pass actually consumed; never overwrite newly queued
+      // work with the stale snapshot loaded before the requests.
+      await withQueueMutationLock(async () => {
+        const current = await loadQueue();
+        const remaining = current.filter((op) => !consumedIds.has(op.id));
+        if (remaining.length !== current.length) await saveQueue(remaining);
+      });
+    }
   }
   return flushed;
 }

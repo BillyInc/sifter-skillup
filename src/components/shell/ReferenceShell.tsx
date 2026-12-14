@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MAIN_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import {
   Modal,
   Pressable,
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import Avatar from '@/components/account/Avatar';
 import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
 import { TOUCH_TARGET_MIN } from '@/components/ui';
@@ -23,6 +25,7 @@ import { Spring, useReducedMotion } from '@/theme/motion';
 import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
 import { WORLD_NAV } from '@/lib/worldNav';
+import { getActiveNavId, type NavId } from '@/lib/shellNav';
 import { toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
@@ -31,15 +34,6 @@ import type { CareerSearchResult, SearchIntent, SearchScope } from '@/types/care
 import { getStartingPoint } from '@/lib/startingPoint';
 import { SearchLauncherProvider } from '@/components/shell/searchLauncher';
 import { PersistentLearningPlanDockProvider } from '@/components/careerIntelligence/PersistentLearningPlanDock';
-
-type NavId =
-  | 'home'
-  | 'explore'
-  | 'build'
-  | 'entrepreneurship'
-  | 'opportunities'
-  | 'myworld'
-  | 'profile';
 
 interface ShellNavItem {
   id: NavId;
@@ -89,29 +83,6 @@ function getPageMeta(_trackContext: TrackContext, _activeId: NavId, activeItem: 
   };
 }
 
-function getActiveNavId(pathname: string | null): NavId {
-  if (!pathname) return 'home';
-  if (pathname.includes('/profile') || pathname.includes('/settings')) return 'profile';
-  if (pathname === '/build' || pathname.startsWith('/build/')) return 'build';
-  if (pathname.includes('/pathways/entrepreneurship')) return 'entrepreneurship';
-  if (pathname.includes('/explore') || pathname.includes('/programme')
-    || pathname.includes('/domain') || pathname.includes('/role')) return 'explore';
-  if (pathname.includes('/opportunities') || pathname.includes('/opportunity')
-    || pathname.includes('/company') || pathname.includes('/scholarship')) return 'opportunities';
-  // Everything from the legacy learning app now lives under My World.
-  if (
-    pathname.includes('/myworld')
-    || pathname.includes('/map') || pathname.includes('/world')
-    || pathname.includes('/starknet-track') || pathname.includes('/ecosystem-track')
-    || pathname.includes('/cairo-builder-track') || pathname.includes('/track-room')
-    || pathname.includes('/quant') || pathname.includes('/fields') || pathname.includes('/skills')
-    || pathname.includes('/guild') || pathname.includes('/community')
-    || pathname.includes('/portfolio') || pathname.includes('/streaks')
-    || pathname.includes('/feed') || pathname.includes('/merchandise')
-  ) return 'myworld';
-  if (pathname.includes('/home')) return 'home';
-  return 'home';
-}
 
 function getActiveMobileNavId(activeId: NavId): NavId {
   // Entrepreneurship has a first-class desktop/drawer destination but remains
@@ -330,6 +301,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
     <PersistentLearningPlanDockProvider>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
+      {isWide ? <SkipToContent /> : null}
       {isWide && (
         <View
           style={[
@@ -439,11 +411,22 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
               <Feather name={isDark ? 'sun' : 'moon'} size={16} color={colors.textRole.primary} />
             </TouchableOpacity>
 
+            {!isGuest ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => router.push('/(tabs)/profile' as any)}
+                accessibilityRole="button"
+                accessibilityLabel="Open your profile"
+              >
+                <Avatar user={user} size={34} />
+              </TouchableOpacity>
+            ) : null}
+
             </> : null}
           </View>
         </View>
 
-        <View style={[styles.content, !isWide && { paddingBottom: 18 }]}>{children}</View>
+        <View nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={[styles.content, !isWide && { paddingBottom: 18 }]}>{children}</View>
 
         {!isWide && (() => {
           const DOT_W = 16;

@@ -27,10 +27,10 @@ describe("learning interest capture ordering", () => {
       .mockImplementationOnce(() => firstRequest)
       .mockResolvedValueOnce({});
 
-    recordLearningInterest("selection_added", "tool", "python", "Python", {
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python", {
       selection_scope_id: "programme/domain/method-route",
     });
-    recordLearningInterest("selection_removed", "tool", "python", "Python", {
+    recordLearningInterest("u1", "selection_removed", "tool", "python", "Python", {
       selection_scope_id: "programme/domain/method-route",
     });
 
@@ -71,7 +71,7 @@ describe("learning interest capture ordering", () => {
 
   it("queues a transient network failure and starts a best-effort replay", async () => {
     (API.trackLearningInterest as jest.Mock).mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    recordLearningInterest("selection_added", "tool", "python", "Python", {
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python", {
       selection_scope_id: "offline-route",
     });
 
@@ -87,7 +87,7 @@ describe("learning interest capture ordering", () => {
 
   it("queues subsequent same-scope changes behind already queued writes", async () => {
     (pendingWrites as jest.Mock).mockResolvedValue(1);
-    recordLearningInterest("selection_removed", "tool", "python", "Python", {
+    recordLearningInterest("u1", "selection_removed", "tool", "python", "Python", {
       selection_scope_id: "queued-route",
     });
 
@@ -101,7 +101,7 @@ describe("learning interest capture ordering", () => {
 
   it("does not queue permanent API or configuration errors", async () => {
     (API.trackLearningInterest as jest.Mock).mockRejectedValueOnce(new Error("Analytics schema is not installed"));
-    recordLearningInterest("selection_added", "tool", "python", "Python", {
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python", {
       selection_scope_id: "permanent-error-route",
     });
 

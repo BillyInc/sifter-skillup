@@ -15,6 +15,7 @@ from config import settings
 from database import db
 from logger import log
 from models import ResponseModel, StarknetAuthRequest, StarknetRPCRequest
+from user_sanitize import sanitize_user_row
 from services.privy_starknet import create_starknet_wallet, get_user_email, get_user_wallets
 
 
@@ -190,7 +191,10 @@ async def _optional_current_user(
             .single()
             .execute()
         )
-        return result.data or None
+        user = result.data or None
+        # Same rule as Auth.get_current_user: a token issued before a password
+        # reset (or for a deleted account) must not resolve to the user here.
+        return user if Auth.token_matches_user(payload, user) else None
     except Exception:
         return None
 
@@ -253,7 +257,8 @@ def _get_user_from_sifter_token(sifter_token: Optional[str]) -> Optional[dict]:
             .single()
             .execute()
         )
-        return result.data or None
+        user = result.data or None
+        return user if Auth.token_matches_user(payload, user) else None
     except Exception:
         return None
 
@@ -385,6 +390,18 @@ async def starknet_rpc(
     raise HTTPException(503, f"Starknet RPC unavailable: {last_error}")
 
 
+def _refuse_soft_deleted(row: dict | None) -> None:
+    """Refuse sign-in to a soft-deleted account before anything is written.
+
+    Mirrors ``Auth.get_current_user`` (401 "User not found"). The row matched
+    by DID or email is neither updated (no wallet/email/last_login write-back
+    during retention) nor replaced by a fresh account. A row without the
+    ``is_deleted`` column reads as not deleted.
+    """
+    if row and (row.get("is_deleted") is True or row.get("deletion_cooldown_until")):
+        raise HTTPException(401, "User not found")
+
+
 @starknet_router.post("/auth/email", response_model=ResponseModel)
 async def starknet_auth_email(
     body: StarknetAuthRequest,
@@ -473,6 +490,9 @@ async def starknet_auth_email(
         if wallet_lookup.data:
             user_row = wallet_lookup.data[0]
 
+    # One check after every lookup (DID, email, wallet) and before any write.
+    _refuse_soft_deleted(user_row)
+
     if user_row is None and not email:
         raise HTTPException(400, "Could not determine email from Privy or the request")
 
@@ -542,6 +562,7 @@ async def starknet_auth_email(
 
             user_row = fallback_row
             is_new_user = False
+            _refuse_soft_deleted(user_row)
 
         _update_user_wallet_fields(service, user_row["id"], wallet, email, privy_did=privy_did)
     else:
@@ -579,7 +600,7 @@ async def starknet_auth_email(
     user_id = updated_user["id"]
 
     background_tasks.add_task(_unlock_starknet_island, user_id)
-    sifter_jwt = Auth.create_jwt(user_id)
+    sifter_jwt = Auth.create_jwt(user_id, token_version=Auth.token_version_of(updated_user))
 
     log.info(
         "Starknet auth completed",
@@ -591,7 +612,7 @@ async def starknet_auth_email(
 
     return ResponseModel(data={
         "token": sifter_jwt,
-        "user": updated_user,
+        "user": sanitize_user_row(updated_user),
         "is_new_user": is_new_user,
     })
 

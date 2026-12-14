@@ -44,6 +44,7 @@ import { StatCard } from "./StatCard";
 import { ProgrammeDemandTable } from "./ProgrammeDemandTable";
 import { DomainRankPanel } from "./DomainRankPanel";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 const STAT_PENDING = "Institution intelligence is being populated.";
 
@@ -115,7 +116,7 @@ export function ProgrammeDashboardScreen() {
 
   return (
     <AdminShell
-      title="Programme dashboard"
+      title={ADMIN_NAV_LABELS.home}
       eyebrow={orgName || "Your institution"}
     >
       <ScrollView

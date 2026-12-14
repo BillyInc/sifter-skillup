@@ -18,10 +18,11 @@
  *   - Tableau / Medium / Upwork: generates package for manual upload
  */
 
+import { openExternalUrl } from "@/lib/safeUrl";
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  StatusBar, Linking, ActivityIndicator, Alert,
+  StatusBar, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Spacing, Radius, FontSize, Shadow, useTheme, webContainer, FontWeight, ColorPalette } from '@/theme';
@@ -136,6 +137,24 @@ const PLATFORM_CONFIG: Record<string, { name: string; emoji: string; isPrimary: 
     action: 'Build Profile Package',
   },
 };
+
+// Build the Platforms list from PLATFORM_CONFIG. The backend returns only the
+// user's connected accounts ({ platform_id, username, ... }); a platform is
+// connected when a row with its id exists. Non-arrays count as "no accounts".
+function buildPlatformStatuses(accounts: unknown): PlatformStatus[] {
+  const rows: any[] = Array.isArray(accounts) ? accounts : [];
+  return Object.entries(PLATFORM_CONFIG).map(([id, cfg]) => {
+    const row = rows.find(r => (r?.platform_id ?? r?.platformId) === id);
+    return {
+      id,
+      name: cfg.name,
+      emoji: cfg.emoji,
+      connected: Boolean(row),
+      username: row?.username ?? undefined,
+      isPrimary: cfg.isPrimary,
+    };
+  });
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Credential integrity statement
@@ -744,18 +763,10 @@ export default function PortfolioHubScreen() {
           API.getPortfolioPlatformStatuses(),
         ]);
         setArtifacts(arts);
-        setPlatformStatuses(statuses);
+        setPlatformStatuses(buildPlatformStatuses(statuses));
       } catch {
         setArtifacts([]);
-        setPlatformStatuses(
-          Object.entries(PLATFORM_CONFIG).map(([id, cfg]) => ({
-            id,
-            name: cfg.name,
-            emoji: cfg.emoji,
-            connected: false,
-            isPrimary: cfg.isPrimary,
-          }))
-        );
+        setPlatformStatuses(buildPlatformStatuses([]));
       } finally {
         setLoading(false);
       }
@@ -802,7 +813,7 @@ export default function PortfolioHubScreen() {
   const handleConnect = useCallback(async (platformId: string) => {
     try {
       const { url } = await API.getPlatformAuthUrl(platformId);
-      await Linking.openURL(url);
+      if (!(await openExternalUrl(url))) throw new Error("This link could not be opened.");
     } catch {
       Alert.alert('Error', `Could not open ${platformId} auth. Please try again.`);
     }

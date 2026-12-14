@@ -1,28 +1,48 @@
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeProvider } from "../../src/theme";
 import { API, request } from "../../src/lib/api";
+import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, guestCooldownSeconds } from "../../src/lib/rateLimit";
 import { careerData } from "../../src/lib/careerData";
 import { friendlyLoginError, isValidEmail } from "../../src/lib/authMessages";
-import { TERMS_SECTIONS, privacySections } from "../../src/lib/legalContent";
 import type { CareerSearchResult, SearchIntent } from "../../src/types/career";
 import { WebAuthProvider, useAuth, type WebUser } from "./webAuth";
 import { ExploreBaseProvider, ADMIN_EXPLORE_BASE } from "../../src/lib/exploreNav";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
+import { adminReturnTo, isAdminWebPath, useWebRouteGate } from "./adminRouteGate";
 import { adminAudienceForProfile } from "../../src/lib/adminAudience";
 import type { EducatorProfile } from "../../src/types/institution";
 import { AdminShell } from "../../src/screens/admin/AdminShell";
+import { ADMIN_NAV_LABELS } from "../../src/lib/adminNav";
 import { LevelUpWebWordmark } from "../../src/components/brand/LevelUpWebWordmark";
 import { PersistentLearningPlanDockProvider } from "../../src/components/careerIntelligence/PersistentLearningPlanDock";
 import { Search } from "lucide-react";
+import { getDisplayName, DISPLAY_NAME_MAX } from "../../src/lib/displayName";
+import Avatar from "../../src/components/account/Avatar";
+import { parentRouteFor } from "../../src/lib/backFallback";
+import { canGoBackInApp, pushWithDepth, replaceKeepingDepth } from "./historyIndex";
+import { getActiveNavId, type NavId } from "../../src/lib/shellNav";
+import { AuthAlert, AuthLink, BusyStatus, FormAnnouncer, WebField, WebPasswordField, reportFailure, restoreFocusIfLost, useFormAnnouncer, type FieldErrors } from "./authForm";
+import { LegalDialog } from "./LegalDialog";
+import { useSignInNotice } from "../../src/lib/signInNotice";
+import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
+import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
+import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
 import "./styles.css";
 
+const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
+  { id: "home", href: "/home", label: "Home" },
+  { id: "explore", href: "/explore", label: "Explore" },
+  { id: "build", href: "/build", label: "Build" },
+  { id: "opportunities", href: "/opportunities", label: "Opportunities" },
+  { id: "myworld", href: "/myworld", label: "My World" },
+  { id: "profile", href: "/profile", label: "Profile" },
+];
+
 const TOKEN_KEY = "sifter_auth_token_v2";
-const TERMS_VERSION = "2026-08-14";
-const PRIVACY_VERSION = "2026-08-14";
 
 const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralDashboardScreen"));
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
-const AdminStudentsScreen = lazy(() => import("../../src/screens/admin/StudentProvisioningScreen"));
+const AdminStudentsScreen = lazy(() => import("../../app/(admin)/students"));
 const AdminVerifyScreen = lazy(() => import("../../src/screens/admin/VerificationScreen"));
 const AdminSkillsGapScreen = lazy(() => import("../../src/screens/admin/SkillsGapScreen"));
 const AdminGuidanceStartScreen = lazy(() => import("../../src/screens/admin/GuidanceStartScreen"));
@@ -34,6 +54,7 @@ const DomainExplorerScreen = lazy(() => import("../../src/screens/careerIntellig
 const DomainDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/DomainDetailScreen"));
 const SubgroupDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/SubgroupDetailScreen"));
 const RoleDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/RoleDetailScreen"));
+const SkillsMatcherScreen = lazy(() => import("../../src/screens/SkillsMatcherScreen"));
 const ProgrammeCompareScreen = lazy(() => import("../../src/screens/careerIntelligence/ProgrammeCompareScreen"));
 const CareerHomeScreen = lazy(() => import("../../src/screens/CareerHomeScreen"));
 const MyWorldScreen = lazy(() => import("../../src/screens/MyWorldScreen"));
@@ -72,6 +93,8 @@ const CharteredCredentialsScreen = lazy(() => import("../../src/screens/careerIn
 const PhdPathwayScreen = lazy(() => import("../../src/screens/careerIntelligence/PhdPathwayScreen"));
 const ElitePathwaysHubScreen = lazy(() => import("../../src/screens/careerIntelligence/ElitePathwaysHubScreen"));
 const ElitePathwayDetailScreen = lazy(() => import("../../src/screens/careerIntelligence/ElitePathwayDetailScreen"));
+// Named export, so map it to the default shape lazy() expects (preview shell only; Metro mounts it from app/).
+const AdminLearningInterestScreen = lazy(() => import("../../src/screens/admin/LearningInterestScreen").then((module) => ({ default: module.LearningInterestScreen })));
 const AdminMarketScreen = lazy(() => import("../../src/screens/admin/MarketIntelligenceScreen"));
 const AdminPeersScreen = lazy(() => import("../../src/screens/admin/PeersScreen"));
 const AdminDomainReachScreen = lazy(() => import("../../src/screens/admin/DomainReachAuditScreen"));
@@ -123,27 +146,24 @@ function normalizeWebPath(rawPath: string): string {
 }
 
 function go(path: string, replace = false) {
-  if (replace) window.history.replaceState({}, "", path);
-  else window.history.pushState({}, "", path);
+  if (replace) replaceKeepingDepth(path);
+  else pushWithDepth(path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
 function platformBackFallback(path: string): string {
   if (path === "/onboarding") return "/home";
-  if (path.startsWith("/explore/")) return "/explore";
-  if (path.startsWith("/opportunities/")) return "/opportunities";
-  if (path.startsWith("/profile/")) return "/profile";
-  if (path.startsWith("/myworld/") || path.startsWith("/portfolio")) return "/myworld";
-  if (path.startsWith("/skills") || path === "/streaks" || path === "/world" || path === "/map" || path.startsWith("/map/")) return "/home";
-  return "/home";
+  return parentRouteFor(path, { domainId: new URLSearchParams(window.location.search).get("domain_id") });
 }
 
 function platformBack(path: string) {
-  if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+  // A real in-app step goes back through history; a cold entry (deep link,
+  // new tab) goes to the parent of the current route instead.
+  if (canGoBackInApp()) {
     window.history.back();
     return;
   }
-  go(platformBackFallback(path));
+  go(platformBackFallback(path), true);
 }
 
 function useLocation() {
@@ -186,7 +206,7 @@ function WebRouterApp() {
     if (rawPath === path) return;
     const query = window.location.search;
     const hash = window.location.hash;
-    window.history.replaceState({}, "", `${path}${query}${hash}`);
+    replaceKeepingDepth(`${path}${query}${hash}`);
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, [path, rawPath]);
 
@@ -196,9 +216,15 @@ function WebRouterApp() {
   // `/` is the public landing entry only for signed-out visitors. A refresh
   // by an authenticated user should reopen the workspace, not the marketing
   // entry or a route-loading dead end.
-  if (path === "/" && user && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (path === "/" && user && !isGuest) return <RoleGatedWebApp user={user} path="/home" />;
   if (path === "/") return <AuthEntry initialMode="welcome" />;
-  if (user && isPublic && !isGuest) return <AuthenticatedWebApp user={user} path="/home" />;
+  if (user && isPublic && !isGuest) {
+    // A signed-out deep link to an admin route carries return_to; take the
+    // user straight there (the admin gate still decides whether they may stay).
+    const returnTo = adminReturnTo(window.location.search);
+    if (returnTo) return <PostSignInRedirect href={returnTo} />;
+    return <RoleGatedWebApp user={user} path="/home" />;
+  }
   if (user && isPublic && isGuest) return <AuthEntry initialMode={routeMode()} />;
   if (!user && !isPublic) {
     go(`/?mode=login&return_to=${encodeURIComponent(location)}`, true);
@@ -207,20 +233,63 @@ function WebRouterApp() {
 
   if (!user) return <AuthEntry initialMode={routeMode()} />;
 
+  return <RoleGatedWebApp user={user} path={path} />;
+}
+
+function PostSignInRedirect({ href }: { href: string }) {
+  useEffect(() => { go(href, true); }, [href]);
+  return <div className="loading">Opening your workspace…</div>;
+}
+
+// Holds the admin shell (and every admin data fetch) back until the account's
+// role is known, then redirects accounts that do not belong on the route.
+// Keyed by user so a switched account never reuses the previous account's gate.
+function RoleGatedWebApp({ user, path }: { user: WebUser; path: string }) {
+  return <RoleGate key={user.id} user={user} path={path} />;
+}
+
+function RoleGate({ user, path }: { user: WebUser; path: string }) {
+  const gate = useWebRouteGate(user, path);
+  const redirectHref = gate.status === "redirect" ? gate.href : null;
+  useEffect(() => {
+    if (redirectHref) go(redirectHref, true);
+  }, [redirectHref]);
+  if (gate.status !== "allow") return <div className="loading" role="status">Opening your workspace…</div>;
   return <AuthenticatedWebApp user={user} path={path} />;
 }
 
-function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
+const AUTH_TITLES: Record<AuthMode, string> = { welcome: "Welcome", login: "Log in", signup: "Create your account", forgot: "Reset your password" };
+
+export function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
   const [mode, setMode] = useState(initialMode);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const previousMode = useRef(initialMode);
   useEffect(() => {
     const onPopState = () => setMode(routeMode());
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+  // Switching between welcome / log in / sign up / reset replaces the card's
+  // contents, which drops focus to <body>. Name the new page in the title and
+  // move focus to its heading (not on first load, which must not steal focus).
+  // The title is restored when the auth screens unmount.
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${AUTH_TITLES[mode]} | Sifter LevelUp`;
+    // Compare with the previous mode instead of a first-render flag so a
+    // StrictMode double effect on first load does not steal focus.
+    if (previousMode.current !== mode) {
+      previousMode.current = mode;
+      cardRef.current?.querySelector<HTMLElement>("h2")?.focus();
+    }
+    return () => { document.title = previousTitle; };
+  }, [mode]);
   const change = (next: AuthMode) => {
     setMode(next);
     const path = next === "welcome" ? "/" : next === "login" ? "/login" : next === "signup" ? "/signup" : "/forgot-password";
-    go(path);
+    // Keep a pending admin return_to while moving between the auth screens.
+    const returnTo = adminReturnTo(window.location.search);
+    go(returnTo ? `${path}?return_to=${encodeURIComponent(returnTo)}` : path);
   };
 
   return (
@@ -230,9 +299,9 @@ function AuthEntry({ initialMode }: { initialMode: AuthMode }) {
           <div className="intro-brand-lockup"><LevelUpWebWordmark variant="dark" width={460} height={132} /></div>
           <h1>Find the direction that fits you.</h1>
           <p>Explore programmes, subjects, skills and opportunities with guidance that keeps your choices connected.</p>
-          <div className="promise-list"><span>Programme and university guidance</span><span>Subject-aware next steps</span><span>Your choices saved in one place</span></div>
+          <ul className="promise-list"><li>Programme and university guidance</li><li>Subject-aware next steps</li><li>Your choices saved in one place</li></ul>
         </div>
-        <div className="auth-card">
+        <div className="auth-card" ref={cardRef}>
           {mode === "welcome" && <Welcome onLogin={() => change("login")} onSignup={() => change("signup")} />}
           {mode === "login" && <Login onBack={() => change("welcome")} onSignup={() => change("signup")} onForgot={() => change("forgot")} />}
           {mode === "signup" && <Signup onBack={() => change("welcome")} onLogin={() => change("login")} />}
@@ -247,128 +316,183 @@ function Welcome({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => v
   const { signInGuest } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Seconds left before guest creation may be retried after a 429; null = not throttled.
+  const [cooldown, setCooldown] = useState<number | null>(null);
+  // Plain text (no role): the cooldown is announced once through the polite status region instead.
+  const [throttleNote, setThrottleNote] = useState("");
+  const [announcement, announce] = useFormAnnouncer();
+  const hits = useRef(0);
+  const guestButton = useRef<HTMLButtonElement | null>(null);
+  const cooling = cooldown !== null && cooldown > 0;
+  useEffect(() => {
+    if (cooldown === null) return;
+    if (cooldown <= 0) {
+      // The wait is over: replace the stale text, announce once, and keep focus on the button.
+      setThrottleNote(GUEST_READY_TEXT);
+      announce(GUEST_READY_TEXT);
+      restoreFocusIfLost(guestButton.current);
+      return;
+    }
+    const id = setTimeout(() => setCooldown((s) => (s === null ? null : s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown, announce]);
   async function guest() {
-    setBusy(true); setError("");
-    try { await signInGuest(); go("/explore", true); } catch (e) { setError(e instanceof Error ? e.message : "Could not continue as guest."); } finally { setBusy(false); }
+    if (busy || cooling) return;
+    setBusy(true); setError(""); setThrottleNote(""); announce("");
+    try { await signInGuest(); hits.current = 0; go("/explore", true); } catch (e) {
+      const wait = guestCooldownSeconds(e, hits.current + 1);
+      if (wait !== undefined) {
+        hits.current += 1;
+        setCooldown(wait);
+        setThrottleNote(GUEST_THROTTLED_TEXT);
+        announce(GUEST_THROTTLED_TEXT);
+      } else {
+        hits.current = 0;
+        setCooldown(null);
+        setError(e instanceof Error ? e.message : "Could not continue as guest.");
+      }
+    } finally { setBusy(false); }
   }
+  const guestLabel = busy ? "Opening guest mode…" : cooldown === null ? "Continue as guest" : cooling ? `Try again in ${cooldown}s` : "Try again";
   return <>
-    <div className="auth-header"><h2>Welcome to Sifter LevelUp</h2><p className="muted">Choose how you want to continue with your guidance and saved choices.</p></div>
-    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button className="link-button" onClick={guest} disabled={busy}>{busy ? "Opening guest mode…" : "Continue as guest"}</button></div>
-    {error && <p className="error" role="alert">{error}</p>}
+    <div className="auth-header"><h2 tabIndex={-1}>Welcome to Sifter LevelUp</h2><p className="muted">Choose how you want to continue with your guidance and saved choices.</p></div>
+    <AuthAlert message={error} />
+    <div className="stack"><button className="primary" onClick={onLogin}>Log in</button><button className="secondary" onClick={onSignup}>Create account</button><button ref={guestButton} className="link-button" onClick={guest} aria-disabled={busy || cooling || undefined} aria-busy={busy || undefined}>{guestLabel}</button></div>
+    {throttleNote && <p className={cooling ? "error" : "success"}>{throttleNote}</p>}
+    <FormAnnouncer announcement={announcement} />
+    <BusyStatus message={busy ? "Opening guest mode…" : ""} />
   </>;
 }
 
 function Login({ onBack, onSignup, onForgot }: { onBack: () => void; onSignup: () => void; onForgot: () => void }) {
   const { signInEmail } = useAuth();
-  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [announcement, announce] = useFormAnnouncer();
+  const sessionNotice = useSignInNotice();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["login-email", "login-password"], announce);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setError("");
+    if (busy) return;
+    setErrors({}); announce("");
     const normalizedEmail = email.trim();
-    if (!normalizedEmail) { setError("Enter your email address."); return; }
-    if (!isValidEmail(normalizedEmail)) { setError("Enter a valid email address, such as name@example.com."); return; }
-    if (!password) { setError("Enter your password."); return; }
+    if (!normalizedEmail) return fail({ "login-email": "Enter your email address." });
+    if (!isValidEmail(normalizedEmail)) return fail({ "login-email": "Enter a valid email address, such as name@example.com." });
+    if (!password) return fail({ "login-password": "Enter your password." });
     setBusy(true);
-    try { await signInEmail(normalizedEmail, password); go("/home", true); }
-    catch (e) { setError(friendlyLoginError(e)); }
+    try { await signInEmail(normalizedEmail, password); go(adminReturnTo(window.location.search) ?? "/home", true); }
+    catch (e) { setErrors({ form: friendlyLoginError(e) }); }
     finally { setBusy(false); }
   }
   return <>
-    <button className="back" onClick={onBack}>← Back</button>
-    <div className="auth-header"><h2>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
-    <form onSubmit={submit} className="form">
-      <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-      <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <button type="button" className="text-button forgot-link" onClick={onForgot}>Forgot password?</button>
-      <button className="primary" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+    <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Log in</h2><p className="muted">Use the email and password for your Sifter account.</p></div>
+    <div role="status" className="sign-in-notice">{sessionNotice ? <p className="muted">{sessionNotice}</p> : null}</div>
+    <AuthAlert message={errors.form} />
+    <form onSubmit={submit} className="form" noValidate aria-label="Log in">
+      <WebField id="login-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["login-email"]} onChange={(e) => { setEmail(e.target.value); setErrors((c) => ({ ...c, "login-email": undefined })); announce(""); }} />
+      <WebPasswordField id="login-password" label="Password" autoComplete="current-password" required value={password} error={errors["login-password"]} onChange={(e) => { setPassword(e.target.value); setErrors((c) => ({ ...c, "login-password": undefined })); announce(""); }} />
+      <AuthLink href="/forgot-password" className="forgot-link" onNavigate={onForgot}>Forgot password?</AuthLink>
+      <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? "Logging in…" : "Log in"}</button>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? "Logging in…" : ""} />
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    <p className="switch">Need an account? <button className="inline-button" onClick={onSignup}>Create one</button></p>
+    <p className="switch">Need an account? <AuthLink href="/signup" onNavigate={onSignup}>Create one</AuthLink></p>
   </>;
-}
-
-function PasswordField({
-  label,
-  value,
-  onChange,
-  autoComplete,
-  minLength,
-  hint,
-}: {
-  label: string;
-  value: string;
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  autoComplete: string;
-  minLength?: number;
-  hint?: string;
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <label>
-      {label}
-      <span className="password-field">
-        <input type={visible ? "text" : "password"} autoComplete={autoComplete} minLength={minLength} value={value} onChange={onChange} required />
-        <button type="button" className="password-toggle" onMouseDown={(event) => event.preventDefault()} onClick={() => setVisible((current) => !current)} aria-pressed={visible} aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}>
-          {visible ? "Hide" : "Show"}
-        </button>
-      </span>
-      {hint ? <small className="field-hint">{hint}</small> : null}
-    </label>
-  );
 }
 
 function Signup({ onBack, onLogin }: { onBack: () => void; onLogin: () => void }) {
   const { signUpEmail } = useAuth();
-  const [form, setForm] = useState({ firstName: "", middleName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
-  const [sent, setSent] = useState(false); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ firstName: "", middleName: "", displayName: "", lastName: "", dateOfBirth: "", email: "", password: "", confirmPassword: "", schoolCode: "", claimCode: "", code: "" });
+  const [sent, setSent] = useState(false); const [errors, setErrors] = useState<FieldErrors>({}); const [busy, setBusy] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false); const [privacyAccepted, setPrivacyAccepted] = useState(false); const [analytics, setAnalytics] = useState(false); const [document, setDocument] = useState<"terms" | "privacy" | null>(null);
-  const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => setForm((current) => ({ ...current, [key]: event.target.value }));
-  function validateFields() { if (!form.firstName.trim() || !form.lastName.trim() || !form.dateOfBirth) { setError("Complete your first name, last name and date of birth."); return false; } if (form.password.length < 8) { setError("Password must be at least 8 characters."); return false; } if (form.password !== form.confirmPassword) { setError("Passwords do not match."); return false; } return true; }
-  async function sendCode() { setError(""); if (!isValidEmail(form.email.trim())) { setError("Enter a valid email address, such as name@example.com."); return; } if (!validateFields()) return; setBusy(true); try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); } catch (e) { setError(e instanceof Error ? e.message : "Could not send the verification code."); } finally { setBusy(false); } }
-  async function submit(event: FormEvent) { event.preventDefault(); setError(""); if (!validateFields()) return; if (!termsAccepted || !privacyAccepted) { setError("Read and explicitly accept both documents before creating your account."); return; } setBusy(true); try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch(() => undefined); } if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch(() => undefined); } go("/onboarding", true); } catch (e) { setError(e instanceof Error ? e.message : "Could not create your account."); } finally { setBusy(false); } }
+  const update = (key: keyof typeof form, id: string) => (event: React.ChangeEvent<HTMLInputElement>) => { setForm((current) => ({ ...current, [key]: event.target.value })); setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
+  const ORDER = ["signup-first-name", "signup-last-name", "signup-display-name", "signup-dob", "signup-email", "signup-password", "signup-confirm-password", "signup-terms", "signup-code"];
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ORDER, announce, { "signup-terms": termsAccepted ? "signup-privacy" : "signup-terms" });
+  const today = new Date().toISOString().slice(0, 10);
+  function fieldErrors(): FieldErrors {
+    const next: FieldErrors = {};
+    if (!form.firstName.trim()) next["signup-first-name"] = "Enter your first name.";
+    if (!form.lastName.trim()) next["signup-last-name"] = "Enter your last name.";
+    const name = checkDisplayName(form.displayName);
+    if (!name.ok) next["signup-display-name"] = name.error;
+    if (!form.dateOfBirth) next["signup-dob"] = "Enter your date of birth.";
+    else if (form.dateOfBirth < "1900-01-01" || form.dateOfBirth > today) next["signup-dob"] = "Enter a valid date of birth.";
+    if (!isValidEmail(form.email.trim())) next["signup-email"] = "Enter a valid email address, such as name@example.com.";
+    if (form.password.length < 8) next["signup-password"] = "Password must be at least 8 characters.";
+    else if (form.password !== form.confirmPassword) next["signup-confirm-password"] = "Passwords do not match.";
+    return next;
+  }
+  async function sendCode() {
+    if (busy) return;
+    setErrors({}); announce("");
+    const next = fieldErrors();
+    if (Object.keys(next).length) return fail(next);
+    setBusy(true);
+    try { await request("/api/auth/email-code/request", { method: "POST", body: JSON.stringify({ email: form.email.trim() }) }); setSent(true); }
+    catch (e) { setErrors({ form: describeCodeRequestFailure(e) }); }
+    finally { setBusy(false); }
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setErrors({}); announce("");
+    const next = fieldErrors();
+    if (sent && !form.code.trim()) next["signup-code"] = "Enter the verification code sent to your email.";
+    if (!termsAccepted || !privacyAccepted) next["signup-terms"] = "Read and explicitly accept both documents before creating your account.";
+    if (Object.keys(next).length) return fail(next);
+    setBusy(true);
+    // A new sign-up starts: whatever notice an earlier account left on this device is not this person's.
+    clearSignupLinkNotice();
+    const name = checkDisplayName(form.displayName);
+    try { await signUpEmail(form.email.trim(), form.password, { email_code: form.code, first_name: form.firstName.trim(), middle_name: form.middleName.trim() || undefined, last_name: form.lastName.trim(), display_name: name.ok ? name.value : undefined, date_of_birth: form.dateOfBirth, terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, analytics_consent: analytics }); }
+    catch (e) {
+      const failure = describeSignupFailure(e);
+      if (failure.field) fail({ [failure.field]: failure.message }); else setErrors({ form: failure.message });
+      setBusy(false);
+      return;
+    }
+    // The account now exists and the form is about to unmount, so a failed school or claim code is
+    // reported by the signed-in app (SignupLinkNotice) instead of being dropped.
+    if (form.schoolCode.trim()) { await request("/api/provisioning/students/affiliate", { method: "POST", body: JSON.stringify({ school_code: form.schoolCode.trim().toUpperCase() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("school", e))); }
+    if (form.claimCode.trim()) { await request("/api/provisioning/students/claim", { method: "POST", body: JSON.stringify({ code: form.claimCode.trim().toUpperCase(), email: form.email.trim() }) }).catch((e) => addSignupLinkNotice(describeLinkFailure("claim", e))); }
+    go("/onboarding", true);
+    setBusy(false);
+  }
   const requiredAccepted = termsAccepted && privacyAccepted;
   return <>
-    <button className="back" onClick={onBack}>← Back</button>
-    <div className="auth-header"><h2>Create your account</h2><p className="muted">Use one account to keep your guidance, saved choices and reports together.</p></div>
-    <form onSubmit={submit} className="form">
+    <AuthLink href="/" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Create your account</h2><p className="muted">Use one account to keep your guidance, saved choices and reports together.</p></div>
+    <AuthAlert message={errors.form} />
+    <form onSubmit={submit} className="form" noValidate aria-label="Create your account">
       <div className="two-col">
-        <label>First name<input autoComplete="given-name" value={form.firstName} onChange={update("firstName")} required /></label>
-        <label>Last name<input autoComplete="family-name" value={form.lastName} onChange={update("lastName")} required /></label>
+        <WebField id="signup-first-name" label="First name" autoComplete="given-name" autoCapitalize="words" required value={form.firstName} error={errors["signup-first-name"]} onChange={update("firstName", "signup-first-name")} />
+        <WebField id="signup-last-name" label="Last name" autoComplete="family-name" autoCapitalize="words" required value={form.lastName} error={errors["signup-last-name"]} onChange={update("lastName", "signup-last-name")} />
       </div>
-      <label>Middle name <span className="field-optional">Optional</span><input autoComplete="additional-name" value={form.middleName} onChange={update("middleName")} /></label>
-      <label>Date of birth<input type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.dateOfBirth} onChange={update("dateOfBirth")} required /><small className="field-hint">Used for account safety and age-appropriate guidance.</small></label>
-      <PasswordField label="Password" autoComplete="new-password" minLength={8} value={form.password} onChange={update("password")} hint="At least 8 characters." />
-      <PasswordField label="Confirm password" autoComplete="new-password" minLength={8} value={form.confirmPassword} onChange={update("confirmPassword")} />
-      <label>School code <span className="field-optional">Optional</span><input autoComplete="off" value={form.schoolCode} onChange={update("schoolCode")} placeholder="SCHOOL-XXXXXXXX" /><small className="field-hint">Use a code shared by your school to link your account.</small></label>
-      <label>Student claim code <span className="field-optional">Optional</span><input autoComplete="off" value={form.claimCode} onChange={update("claimCode")} placeholder="SCHOOL-SS1-XXXXXXXX" /><small className="field-hint">Use this if your school created an account for you.</small></label>
-      <div className={`legal-box${requiredAccepted ? " is-accepted" : ""}`}>
-        <p className="legal-heading">Review before creating your account</p>
-        <div className="consent-status" aria-live="polite"><span className={`consent-check ${requiredAccepted ? "is-accepted" : ""}`} aria-hidden="true">{requiredAccepted ? "✓" : ""}</span><span>{requiredAccepted ? "Terms & Conditions and Privacy Policy accepted" : "Both documents must be read and explicitly accepted"}</span></div>
-        <div className="legal-actions"><button type="button" className="secondary" onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" className="secondary" onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
-        {requiredAccepted && <><p className="analytics-explanation">Optional analytics helps us see which screens are useful and where people get stuck. It records anonymous product-usage events, not your password, email content, private report content, or school records. You can leave it off and change this choice later in Settings.</p><label className="check-row"><input type="checkbox" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Share anonymous usage analytics (optional)</label></>}
-      </div>
-      <label>Email<input type="email" autoComplete="email" value={form.email} onChange={update("email")} required /></label>
-      {sent && <label>Email verification code<input inputMode="numeric" autoComplete="one-time-code" value={form.code} onChange={update("code")} required /><small className="field-hint">Enter the code sent to your email.</small></label>}
-      <div className="action-row"><button type="button" className="secondary" onClick={sendCode} disabled={busy}>{sent ? "Send again" : "Send email code"}</button>{sent && <button className="primary" disabled={busy || !requiredAccepted}>{busy ? "Creating…" : "Create account"}</button>}</div>
+      <WebField id="signup-middle-name" label="Middle name" optional autoComplete="additional-name" autoCapitalize="words" value={form.middleName} onChange={update("middleName", "signup-middle-name")} />
+      <WebField id="signup-display-name" label="Name to show" optional autoComplete="nickname" autoCapitalize="words" maxLength={DISPLAY_NAME_MAX * 2} value={form.displayName} hint="This is the name you will see in the app. It is not your legal name, so you can use a nickname or just your first name. Do not use an email address or phone number. You can skip this and change it later in Settings." error={errors["signup-display-name"]} onChange={update("displayName", "signup-display-name")} />
+      <WebField id="signup-dob" label="Date of birth" type="date" autoComplete="bday" min="1900-01-01" max={today} required value={form.dateOfBirth} hint="Used for account safety and age-appropriate guidance." error={errors["signup-dob"]} onChange={update("dateOfBirth", "signup-dob")} />
+      <WebField id="signup-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={form.email} error={errors["signup-email"]} onChange={update("email", "signup-email")} />
+      <WebPasswordField id="signup-password" label="Password" autoComplete="new-password" minLength={8} required value={form.password} hint="At least 8 characters." error={errors["signup-password"]} onChange={update("password", "signup-password")} />
+      <WebPasswordField id="signup-confirm-password" label="Confirm password" autoComplete="new-password" minLength={8} required value={form.confirmPassword} error={errors["signup-confirm-password"]} onChange={update("confirmPassword", "signup-confirm-password")} />
+      <WebField id="signup-school-code" label="School code" optional autoComplete="off" autoCapitalize="characters" spellCheck={false} value={form.schoolCode} placeholder="SCHOOL-XXXXXXXX" hint="Use a code shared by your school to link your account." onChange={update("schoolCode", "signup-school-code")} />
+      <WebField id="signup-claim-code" label="Student claim code" optional autoComplete="off" autoCapitalize="characters" spellCheck={false} value={form.claimCode} placeholder="SCHOOL-SS1-XXXXXXXX" hint="Use this if your school created an account for you." onChange={update("claimCode", "signup-claim-code")} />
+      <fieldset className={`legal-box${requiredAccepted ? " is-accepted" : ""}`} aria-describedby={errors["signup-terms"] ? "signup-terms-error" : undefined}>
+        <legend className="legal-heading">Review before creating your account</legend>
+        <div className="consent-status" role="status"><span className={`consent-check ${requiredAccepted ? "is-accepted" : ""}`} aria-hidden="true">{requiredAccepted ? "✓" : ""}</span><span>{requiredAccepted ? "Terms & Conditions and Privacy Policy accepted" : "Both documents must be read and explicitly accepted"}</span></div>
+        <div className="legal-actions"><button type="button" id="signup-terms" className="secondary" aria-describedby={errors["signup-terms"] && !termsAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("terms")}>{termsAccepted ? "Terms accepted" : "Read and accept Terms"}</button><button type="button" id="signup-privacy" className="secondary" aria-describedby={errors["signup-terms"] && !privacyAccepted ? "signup-terms-error" : undefined} onClick={() => setDocument("privacy")}>{privacyAccepted ? "Privacy accepted" : "Read and accept Privacy"}</button></div>
+        {errors["signup-terms"] ? <small id="signup-terms-error" className="field-error">{errors["signup-terms"]}</small> : null}
+        {requiredAccepted && <><p className="analytics-explanation" id="signup-analytics-explanation">Optional analytics helps us see which screens are useful and where people get stuck. It records anonymous product-usage events, not your password, email content, private report content, or school records. You can leave it off and change this choice later in Settings.</p><label className="check-row"><input type="checkbox" aria-describedby="signup-analytics-explanation" checked={analytics} onChange={(e) => setAnalytics(e.target.checked)} /> Share anonymous usage analytics (optional)</label></>}
+      </fieldset>
+      {sent && <WebField id="signup-code" label="Email verification code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={form.code} hint="Enter the code sent to your email." error={errors["signup-code"]} onChange={update("code", "signup-code")} />}
+      <div className="action-row"><button type="button" className="secondary" onClick={sendCode} aria-disabled={busy || undefined}>{sent ? "Send again" : "Send email code"}</button>{sent && <button className="primary" aria-disabled={busy || !requiredAccepted || undefined} aria-busy={busy || undefined}>{busy ? "Creating…" : "Create account"}</button>}</div>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? (sent ? "Creating your account…" : "Sending the verification code…") : ""} />
     </form>
-    {error && <p className="error" role="alert">{error}</p>}
-    <p className="switch">Already have an account? <button className="inline-button" onClick={onLogin}>Log in</button></p>
-    {document && <LegalDialog kind={document} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setDocument("privacy"); } else { setPrivacyAccepted(true); setDocument(null); } }} />}
+    <p className="switch">Already have an account? <AuthLink href="/login" onNavigate={onLogin}>Log in</AuthLink></p>
+    {document && <LegalDialog key={document} kind={document} version={document === "terms" ? TERMS_VERSION : PRIVACY_VERSION} onClose={() => setDocument(null)} onAccept={() => { if (document === "terms") { setTermsAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(privacyAccepted ? null : "privacy"); } else { setPrivacyAccepted(true); setErrors((c) => ({ ...c, "signup-terms": undefined })); announce(""); setDocument(null); } }} />}
   </>;
-}
-
-function LegalDialog({ kind, onClose, onAccept }: { kind: "terms" | "privacy"; onClose: () => void; onAccept: () => void }) {
-  const [atEnd, setAtEnd] = useState(false);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const sections = kind === "terms" ? TERMS_SECTIONS : privacySections("Sifter LevelUp", "");
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (element) {
-      element.scrollTop = 0;
-      setAtEnd(element.scrollHeight <= element.clientHeight + 8);
-    }
-  }, [kind, sections.length]);
-  return <div className="modal-backdrop" role="presentation"><section className="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-title"><div className="modal-head"><h3 id="legal-title">{kind === "terms" ? "Terms & Conditions" : "Privacy Policy"}</h3><button className="text-button" onClick={onClose}>Close</button></div><div ref={scrollRef} className="legal-scroll" onScroll={(event) => { const element = event.currentTarget; setAtEnd(element.scrollTop + element.clientHeight >= element.scrollHeight - 8); }}>{sections.map(([title, body]) => <section key={title}><h4>{title}</h4><p>{body}</p></section>)}<p>Document version: {kind === "terms" ? TERMS_VERSION : PRIVACY_VERSION}</p><p>Reaching the end only enables the acceptance button; it does not accept the document for you.</p></div><button className="primary" disabled={!atEnd} onClick={onAccept}>{atEnd ? `I have read and accept the ${kind === "terms" ? "Terms & Conditions" : "Privacy Policy"}` : "Scroll to read the document"}</button></section></div>;
 }
 
 function ForgotPassword({ onBack }: { onBack: () => void }) {
@@ -378,31 +502,59 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
+  const [announcement, announce] = useFormAnnouncer();
+  const fail = (next: FieldErrors) => reportFailure(() => setErrors(next), next, ["forgot-email", "forgot-code", "forgot-password", "forgot-confirm-password"], announce);
+  const clear = (id: string) => { setErrors((current) => ({ ...current, [id]: undefined })); announce(""); };
 
   async function sendCode(event?: FormEvent) {
-    event?.preventDefault(); setError(""); setMessage("");
+    event?.preventDefault();
+    if (busy) return;
+    setErrors({}); setMessage(""); announce("");
     const normalized = email.trim();
-    if (!isValidEmail(normalized)) { setError("Enter a valid email address, such as name@example.com."); return; }
+    if (!isValidEmail(normalized)) return fail({ "forgot-email": normalized ? "Enter a valid email address, such as name@example.com." : "Enter your email address." });
     setBusy(true);
-    try { await API.requestPasswordResetCode(normalized); setSent(true); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not request a reset code."); }
+    try { await API.requestPasswordResetCode(normalized); setSent(true); announce(""); setMessage("If an account matches that email, a reset code has been sent. Check your inbox and spam folder."); }
+    catch (e) { setErrors({ form: e instanceof Error ? e.message : "Could not request a reset code." }); }
     finally { setBusy(false); }
   }
 
   async function reset(event: FormEvent) {
-    event.preventDefault(); setError("");
-    if (!code.trim()) { setError("Enter the reset code."); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
+    event.preventDefault();
+    if (busy) return;
+    setErrors({}); announce("");
+    const next: FieldErrors = {};
+    if (!isValidEmail(email.trim())) next["forgot-email"] = "Enter a valid email address, such as name@example.com.";
+    if (!code.trim()) next["forgot-code"] = "Enter the reset code.";
+    if (password.length < 6) next["forgot-password"] = "Password must be at least 6 characters.";
+    else if (password !== confirmPassword) next["forgot-confirm-password"] = "Passwords do not match.";
+    if (Object.keys(next).length) return fail(next);
     setBusy(true);
-    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
-    catch (e) { const text = e instanceof Error ? e.message : ""; setError(/invalid reset code/i.test(text) ? "That reset code is not correct. Check it and try again." : text || "Could not reset your password."); }
+    try { await API.confirmPasswordReset(email.trim(), code.trim(), password); setMessage("Your password has been changed. You can now log in."); announce(""); setSent(false); setCode(""); setPassword(""); setConfirmPassword(""); }
+    catch (e) { const text = e instanceof Error ? e.message : ""; setErrors({ form: /invalid reset code/i.test(text) ? "That reset code is not correct. Check it and try again." : text || "Could not reset your password." }); }
     finally { setBusy(false); }
   }
 
-  return <><button className="back" onClick={onBack}>← Back to log in</button><div className="auth-header"><h2>Reset your password</h2><p className="muted">Request a reset code, then choose a new password. We will not reveal whether an email is registered.</p></div>{message && <p className="success" role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}<form onSubmit={sent ? reset : sendCode} className="form"><label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>{sent && <><label>Reset code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required /></label><PasswordField label="New password" autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} hint="At least 6 characters." /><PasswordField label="Confirm new password" autoComplete="new-password" minLength={6} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} /></>}<button className="primary" disabled={busy}>{busy ? (sent ? "Saving…" : "Sending…") : sent ? "Set new password" : "Send reset code"}</button></form>{sent && <button className="link-button recovery-resend" onClick={() => void sendCode()} disabled={busy}>Send another code</button>}<p className="switch">Remembered it? <button className="inline-button" onClick={onBack}>Log in</button></p></>;
+  return <>
+    <AuthLink href="/login" className="back" onNavigate={onBack}><span aria-hidden="true">←</span>&nbsp;Back to log in</AuthLink>
+    <div className="auth-header"><h2 tabIndex={-1}>Reset your password</h2><p className="muted">Request a reset code, then choose a new password. We will not reveal whether an email is registered.</p></div>
+    {message && <p className="success" role="status">{message}</p>}
+    <AuthAlert message={errors.form} />
+    <form onSubmit={sent ? reset : sendCode} className="form" noValidate aria-label="Reset your password">
+      <WebField id="forgot-email" label="Email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} error={errors["forgot-email"]} onChange={(e) => { setEmail(e.target.value); clear("forgot-email"); }} />
+      {sent && <>
+        <WebField id="forgot-code" label="Reset code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required value={code} error={errors["forgot-code"]} onChange={(e) => { setCode(e.target.value); clear("forgot-code"); }} />
+        <WebPasswordField id="forgot-password" label="New password" autoComplete="new-password" minLength={6} required value={password} hint="At least 6 characters." error={errors["forgot-password"]} onChange={(e) => { setPassword(e.target.value); clear("forgot-password"); }} />
+        <WebPasswordField id="forgot-confirm-password" label="Confirm new password" autoComplete="new-password" minLength={6} required value={confirmPassword} error={errors["forgot-confirm-password"]} onChange={(e) => { setConfirmPassword(e.target.value); clear("forgot-confirm-password"); }} />
+      </>}
+      <button className="primary" aria-disabled={busy || undefined} aria-busy={busy || undefined}>{busy ? (sent ? "Saving…" : "Sending…") : sent ? "Set new password" : "Send reset code"}</button>
+      <FormAnnouncer announcement={announcement} />
+      <BusyStatus message={busy ? (sent ? "Saving…" : "Sending…") : ""} />
+    </form>
+    {sent && <button type="button" className="link-button recovery-resend" onClick={() => void sendCode()} aria-disabled={busy || undefined}>Send another code</button>}
+    <p className="switch">Remembered it? <AuthLink href="/login" onNavigate={onBack}>Log in</AuthLink></p>
+  </>;
 }
 
 type GlobalSearchKind = "programme" | "university" | "domain" | "subgroup" | "role" | "skill" | "tool" | "certification" | "opportunity";
@@ -479,7 +631,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   const guidanceEntry = query.get("guidance_entry");
   const [adminProfile, setAdminProfile] = useState<EducatorProfile | null>(null);
   useEffect(() => {
-    if (!path.startsWith("/admin")) return;
+    if (!isAdminWebPath(path)) return;
     let active = true;
     getEducatorProfile(user.id).then((profile) => {
       if (active) setAdminProfile(profile);
@@ -494,29 +646,38 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       ? path.replace(/^\/admin\/workspace-explore/, "/explore")
       : path;
   const isAdminExplore = path.startsWith("/admin/explore") || path.startsWith("/admin/workspace-explore");
-  const isAdminRoute = path.startsWith("/admin");
+  const isAdminRoute = isAdminWebPath(path);
   const isRootPlatformRoute = path === "/" || path === "/home" || path === "/explore" || path === "/build" || path === "/explore/pathways/entrepreneurship" || path === "/opportunities" || path === "/myworld" || path === "/profile";
   // These detail screens render their own contextual back link (DetailScaffold:
   // "Back to programme", "Back to student guidance", ...), so the shell's generic
   // Back would show a second one. Focused guidance keeps the shell's "Exit guidance".
   const routeHasOwnBack = !focusedGuidance && (
-    /^\/explore\/(programme|role)\/[^/]+/.test(route)
+    route === "/explore/skills-matcher"
+    || /^\/explore\/(programme|role)\/[^/]+/.test(route)
     || /^\/explore\/domain\/[^/]+(\/subgroup\/[^/]+)?$/.test(route)
     || /^\/opportunities\/(opportunity|organisation)\//.test(path)
     || path === "/opportunities/scholarships"
+    // SettingsScreen renders its own "Back to Profile" link.
+    || path === "/settings"
   );
-  const showPlatformBack = !isAdminRoute && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
+  // Account setup is a short, single-purpose task: the global navigation,
+  // catalogue search and shell Back would only pull the person out of it. On
+  // this route the shell shrinks to the brand, who is signed in and Sign out.
+  // Leaving by Back is handled by OnboardingBackGuard, which asks first.
+  const isOnboardingWorkspace = !isAdminRoute && route === "/onboarding";
+  const showPlatformBack = !isAdminRoute && !isOnboardingWorkspace && !routeHasOwnBack && (focusedGuidance || !isRootPlatformRoute);
 
   function content() {
     if (route === "/" || route === "/home") return <CareerHomeScreen />;
     if (route === "/onboarding") return <Suspense fallback={<RouteLoading />}><AccountTypeGate /></Suspense>;
-    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={path.startsWith("/admin") ? adminAudienceForProfile(adminProfile) : undefined} adminType={path.startsWith("/admin") ? adminProfile?.organizationType : undefined} />;
+    if (route === "/explore") return <ExploreScreen initialQuery={query.get("q") ?? ""} adminAudience={isAdminRoute ? adminAudienceForProfile(adminProfile) : undefined} adminType={isAdminRoute ? adminProfile?.organizationType : undefined} />;
     if (route === "/build") return <DomainExplorerScreen intent="build" />;
     if (route === "/explore/admission") return <AdmissionBrowseScreen />;
     const legacyAdmission = route.match(/^\/explore\/admission\/([^/]+)$/)?.[1];
-    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={path.startsWith("/admin/")} />;
+    if (legacyAdmission) return <LegacyAdmissionRedirect jambName={decodeURIComponent(legacyAdmission)} admin={isAdminRoute} />;
     if (route === "/explore/domains") return <DomainExplorerScreen />;
     if (route === "/explore/compare") return <ProgrammeCompareScreen />;
+    if (route === "/explore/skills-matcher" && !isAdminRoute) return <SkillsMatcherScreen studentView />;
     if (route === "/explore/pathways") return <PathwaysHubScreen />;
     if (route === "/explore/pathways/entrepreneurship") return <EntrepreneurshipPathwayScreen />;
     if (route === "/explore/pathways/career-change") return <CareerChangerScreen />;
@@ -572,6 +733,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (/^\/admin\/students\/[^/]+\/guidance$/.test(path)) return <Suspense fallback={<RouteLoading />}><AdminStudentGuidanceRoute /></Suspense>;
     if (path === "/admin/verify") return <Suspense fallback={<RouteLoading />}><AdminVerifyScreen /></Suspense>;
     if (path === "/admin/skills-gap") return <Suspense fallback={<RouteLoading />}><AdminSkillsGapScreen /></Suspense>;
+    if (path === "/admin/analytics") return <Suspense fallback={<RouteLoading />}><AdminLearningInterestScreen /></Suspense>;
     if (path === "/admin/market-intelligence") return <Suspense fallback={<RouteLoading />}><AdminMarketScreen /></Suspense>;
     if (path === "/admin/peers") return <Suspense fallback={<RouteLoading />}><AdminPeersScreen /></Suspense>;
     if (path === "/admin/domain-reach") return <Suspense fallback={<RouteLoading />}><AdminDomainReachScreen /></Suspense>;
@@ -671,7 +833,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   // It has to sit outside this page shell. The Vite page scrolls the window,
   // so a tray left inside the route content stays at the bottom of the page.
   const shell = isAdminExplore ? (
-      <AdminShell title="Explore programmes and domains">
+      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary}>
         <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
           <div className="admin-web-content">
             <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
@@ -683,23 +845,30 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // student platform shell on Vite: that produced two competing navigation
     // systems and made browser admin pages look like student pages.
     <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
-  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}`}>
-    {!focusedGuidance ? <aside className="platform-sidebar">
+  ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}${isOnboardingWorkspace ? " is-onboarding-workspace" : ""}`}>
+    {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
+    {isOnboardingWorkspace ? <header className="onboarding-bar" data-focus-scope="onboarding">
+      <span className="onboarding-bar-brand"><LevelUpWebWordmark variant="light" width={124} height={34} /></span>
+      <div className="onboarding-bar-account">
+        <Avatar user={user} size={28} />
+        <span className="onboarding-bar-name">{getDisplayName(user) || user.email || "Account"}</span>
+        {/* An explicit Sign out is a full sign-out, as in the sidebar: it clears this device's setup draft (school, grades, access code). Only the leave dialog's "Continue later" keeps it. */}
+        <button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button>
+      </div>
+    </header> : !focusedGuidance ? <aside className="platform-sidebar">
       <a className="brand" href="/home" onClick={(event) => { event.preventDefault(); go("/home"); }} aria-label="LevelUp home">
         <LevelUpWebWordmark variant="light" width={188} height={50} />
       </a>
       <nav className="platform-nav" aria-label="Main navigation">
-        <a href="/home" onClick={(e) => { e.preventDefault(); go("/home"); }}>Home</a>
-        <a href="/explore" onClick={(e) => { e.preventDefault(); go("/explore"); }}>Explore</a>
-        <a href="/build" onClick={(e) => { e.preventDefault(); go("/build"); }}>Build</a>
-        <a href="/opportunities" onClick={(e) => { e.preventDefault(); go("/opportunities"); }}>Opportunities</a>
-        <a href="/myworld" onClick={(e) => { e.preventDefault(); go("/myworld"); }}>My World</a>
-        <a href="/profile" onClick={(e) => { e.preventDefault(); go("/profile"); }}>Profile</a>
+        {PLATFORM_NAV.map((item) => {
+          const active = getActiveNavId(window.location.pathname) === item.id;
+          return <a key={item.id} href={item.href} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} onClick={(e) => { e.preventDefault(); go(item.href); }}>{item.label}</a>;
+        })}
       </nav>
-      <div className="platform-sidebar-account"><span>{user.username || user.email || "Account"}</span><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
+      <div className="platform-sidebar-account"><div className="platform-sidebar-identity"><Avatar user={user} size={28} /><span>{getDisplayName(user) || user.email || "Account"}</span></div><button className="text-button" onClick={() => { void signOut().then(() => go("/", true)); }}>Sign out</button></div>
     </aside> : null}
     <section className="platform-main">
-      <header className="platform-toolbar">
+      {isOnboardingWorkspace ? null : <header className="platform-toolbar">
         {showPlatformBack ? <button className="platform-back" onClick={() => {
           // Focused guidance is a task workspace entered from Home. If an
           // older saved link has no explicit entry path, its safe destination
@@ -715,16 +884,11 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
         </form>
         {searchOpen ? <GlobalSearchDropdown query={globalQuery} intent={searchIntent} onIntentChange={setSearchIntent} loading={searchLoading} result={searchPayload} onSelect={openSearchResult} onClose={() => setSearchOpen(false)} /> : null}
         </div>}
-      </header>
-      <div className="platform-content"><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
+      </header>}
+      <div className="platform-content" id="main-content" tabIndex={-1}><SignupLinkNotice userId={user.id} onOpenMySchool={() => go("/settings/my-school")} /><Suspense fallback={<RouteLoading />}>{content()}</Suspense></div>
     </section>
   </main>;
   return <PersistentLearningPlanDockProvider>{shell}</PersistentLearningPlanDockProvider>;
-}
-
-function PersonaChooser({ onChoose }: { onChoose: (value: string) => void }) {
-  const choices = [{ value: "senior_secondary", label: "SS1 or SS2 student", body: "Explore from your class, stream and subjects." }, { value: "ss3_secondary", label: "SS3 student", body: "Prepare for the next programme and university decision." }, { value: "jamb", label: "JAMB candidate", body: "Match UTME and O-level choices to programmes." }, { value: "student", label: "Current undergraduate", body: "Connect your current programme to domains and roles." }];
-  return <section className="web-panel onboarding-panel"><p className="eyebrow">Set up your guidance</p><h1>Where are you starting from?</h1><p className="muted">This changes the questions and results you see. You can return and change it later.</p><div className="persona-grid">{choices.map((choice) => <button className="persona-card" key={choice.value} onClick={() => onChoose(choice.value)}><strong>{choice.label}</strong><span>{choice.body}</span><b>Continue →</b></button>)}</div></section>;
 }
 
 function RouteLoading() { return <div className="web-panel"><p className="muted">Loading Sifter LevelUp…</p></div>; }

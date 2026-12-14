@@ -9,6 +9,10 @@ import { Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, Vi
 import { useRouter } from "expo-router";
 import { useTheme, CompassFonts, FontSize, Radius, Spacing, webContainer } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
+import { AccountActionError } from "@/components/account/AccountActionError";
+import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
+import Avatar from "@/components/account/Avatar";
+import { getDisplayName } from "@/lib/displayName";
 import { getStartingPoint } from "@/lib/startingPoint";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { isAdminAccount } from "@/lib/accountType";
@@ -52,13 +56,15 @@ function startingPointSummary(starting: StartingPointProfile | null): string {
 export default function ProfileScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut, deleteAccount, clearDeleteAttempt } = useAuth();
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [accountAction, setAccountAction] = useState<"sign-out" | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const isWide = useIsWebWide();
   const isAdmin = isAdminAccount(user?.account_type);
   const isGuest = user?.auth_provider === "guest";
+  const displayName = isGuest ? null : getDisplayName(user);
 
   useEffect(() => {
     let active = true;
@@ -66,6 +72,9 @@ export default function ProfileScreen() {
     void getStartingPoint(user.id).then((value) => { if (active) setStarting(value); });
     return () => { active = false; };
   }, [isGuest, user?.id]);
+
+  // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
+  useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
 
   const go = useCallback((href: string) => router.push(href as never), [router]);
   const handleAdmin = useCallback(async () => {
@@ -75,11 +84,22 @@ export default function ProfileScreen() {
   const runAction = useCallback(async () => {
     if (!accountAction || busy) return;
     setBusy(true);
+    setActionError(null);
     try {
       if (accountAction === "delete") await deleteAccount();
       else await signOut();
       setAccountAction(null);
       router.replace("/(auth)/sign-in" as never);
+    } catch (error) {
+      if (accountAction !== "delete") throw error;
+      if (isSessionExpiredError(error)) {
+        // The session is already gone; deleteAccount ended it. Sign in again to retry.
+        setAccountAction(null);
+        router.replace("/(auth)/sign-in" as never);
+      } else {
+        // Nothing was deleted and the user is still signed in: say so and allow a retry.
+        setActionError(deleteAccountFailureMessage(error));
+      }
     } finally {
       setBusy(false);
     }
@@ -105,6 +125,10 @@ export default function ProfileScreen() {
   const account = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.contextLabel, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>ACCOUNT</Text>
+      {!isGuest ? <View style={styles.identity}>
+        <Avatar user={user} size={48} />
+        {displayName ? <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{displayName}</Text> : null}
+      </View> : null}
       <Text style={[styles.body, { color: colors.textRole.primary }]}>{user?.email || "Guest session"}</Text>
       {isGuest ? <>
         <Text style={[styles.meta, { color: colors.textRole.muted }]}>Guest browsing does not save guidance until you create an account.</Text>
@@ -142,7 +166,8 @@ export default function ProfileScreen() {
         <View style={styles.modalOverlay}><View style={[styles.modalCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{accountAction === "delete" ? "Delete your account?" : "Sign out?"}</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{accountAction === "delete" ? "Your account will be marked for deletion and the recovery cooldown will start immediately." : "You will need to log in again to continue."}</Text>
-          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Cancel</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? "Delete account" : "Sign out"}</Text></TouchableOpacity></View>
+          {actionError ? <AccountActionError message={actionError} /> : null}
+          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Cancel</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? (actionError ? "Try again" : "Delete account") : "Sign out"}</Text></TouchableOpacity></View>
         </View></View>
       </Modal>
     </SafeAreaView>
@@ -155,6 +180,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.xxl, marginBottom: Spacing.sm },
   context: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, gap: Spacing.sm },
   contextLabel: { fontSize: FontSize.xs, letterSpacing: 0.8 },
+  identity: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   contextTitle: { fontSize: FontSize.lg },
   body: { fontSize: FontSize.sm, lineHeight: 21 },
   meta: { fontSize: FontSize.xs, lineHeight: 18 },

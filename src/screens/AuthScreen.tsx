@@ -6,6 +6,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
@@ -29,18 +30,33 @@ import {
   useTheme,
 } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignInNotice } from "@/lib/signInNotice";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { friendlyLoginError, isValidEmail } from "@/lib/authMessages";
+import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
-import { SifterButton } from "@/components/ui";
+import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
 import { LevelUpLogo } from "@/components/brand/LevelUpLogo";
 import {
   AuthField,
   ErrorNote,
+  InfoNote,
   LegalFooter,
   TermsModal,
   PrivacyModal,
 } from "@/screens/auth/authShared";
+
+/**
+ * A disabled button can drop keyboard focus (web). When the wait ends, put
+ * focus back on the guest button, but only if focus was on it or had fallen to
+ * the page body: never pull focus away from a field the user moved on to.
+ * Native has no keyboard focus to restore; screen-reader focus is left alone.
+ */
+function restoreGuestFocus(node: any) {
+  if (Platform.OS !== "web" || typeof document === "undefined" || typeof node?.focus !== "function") return;
+  const active = document.activeElement;
+  if (!active || active === document.body || active === node) node.focus();
+}
 
 type Mode = "welcome" | "login" | "connecting";
 
@@ -49,6 +65,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors, isDark } = useTheme();
   const { signInEmail, signInGuest } = useAuth();
+  const sessionNotice = useSignInNotice();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
 
@@ -67,6 +84,13 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const [error, setError] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
+  // Seconds left before guest creation may be retried after a 429; null = not throttled.
+  const [guestCooldown, setGuestCooldown] = useState<number | null>(null);
+  // Polite live-region text, set once when the cooldown ends (not per second).
+  const [guestAnnouncement, setGuestAnnouncement] = useState("");
+  // Shown in place of the "wait a moment" error once the cooldown ends; cleared by the next action.
+  const [guestReadyNote, setGuestReadyNote] = useState("");
+  const guestButtonRef = useRef<any>(null);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showSignupGuard, setShowSignupGuard] = useState(false);
@@ -138,8 +162,37 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
     router.replace("/" as any);
   };
 
+  // Android reads the polite live region; VoiceOver ignores accessibilityLiveRegion,
+  // so on iOS the same text goes through an explicit announcement.
+  const announceGuest = useCallback((text: string) => {
+    setGuestAnnouncement(text);
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
+  }, []);
+
+  useEffect(() => {
+    if (guestCooldown === null) return;
+    if (guestCooldown <= 0) {
+      // The cooldown belongs to the welcome screen. If the user has moved on to
+      // log in, expiry must not wipe their login error or announce anything.
+      if (mode !== "welcome") return;
+      // The wait is over: the "wait a moment" text is now stale, so it is
+      // replaced (not just removed) and announced once.
+      setError("");
+      setGuestReadyNote(GUEST_READY_TEXT);
+      announceGuest(GUEST_READY_TEXT);
+      restoreGuestFocus(guestButtonRef.current);
+      return;
+    }
+    const id = setTimeout(() => setGuestCooldown((s) => (s === null ? null : s - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [guestCooldown, mode, announceGuest]);
+
   const handleGuest = async () => {
+    if (guestLoading || (guestCooldown !== null && guestCooldown > 0)) return;
     setError("");
+    setGuestAnnouncement("");
+    setGuestReadyNote("");
+    // The button stays mounted (and keeps focus) while the retry is in flight.
     // Guest entry is not a login submission. Clear any credentials the user
     // may have typed before navigating so the browser does not interpret the
     // guest action as a successful credential submission or offer to save it.
@@ -149,7 +202,15 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
       await signInGuest();
       router.replace("/(tabs)/explore" as any);
     } catch (e) {
-      setError(friendlyLoginError(e, "Could not continue as guest."));
+      if (e instanceof RateLimitedError) {
+        setGuestCooldown(e.retryAfterSeconds);
+        setError(GUEST_THROTTLED_TEXT);
+        // The alert role is not read by VoiceOver, so announce it explicitly.
+        if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(GUEST_THROTTLED_TEXT);
+      } else {
+        setGuestCooldown(null);
+        setError(friendlyLoginError(e, "Could not continue as guest."));
+      }
     } finally {
       setGuestLoading(false);
     }
@@ -157,6 +218,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 
   const handleLogin = async () => {
     setError("");
+    setGuestReadyNote("");
     const normalizedEmail = email.trim();
     if (!normalizedEmail) {
       setError("Enter your email address.");
@@ -344,6 +406,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   label="Log in"
                   onPress={() => {
                     setError("");
+                    setGuestReadyNote("");
                     resetLoginFields();
                     setMode("login");
                   }}
@@ -368,16 +431,33 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   </Text>
                 </View>
                 <SifterButton
-                  label="Continue as Guest"
+                  label={
+                    guestCooldown === null
+                      ? "Continue as Guest"
+                      : guestCooldown > 0
+                        ? `Try again in ${guestCooldown}s`
+                        : "Try again"
+                  }
                   onPress={handleGuest}
+                  buttonRef={guestButtonRef}
                   loading={guestLoading}
+                  disabled={guestCooldown !== null && guestCooldown > 0}
                   variant="ghost"
                   size="lg"
                   fullWidth
                 />
               </View>
 
-              <ErrorNote message={error} />
+              <ErrorNote message={error} alert={guestCooldown !== null} />
+              <InfoNote message={guestReadyNote} />
+              <Text
+                accessibilityLiveRegion="polite"
+                accessibilityRole="text"
+                style={styles.srOnly}
+                testID="guest-announcement"
+              >
+                {guestAnnouncement}
+              </Text>
             </Animated.View>
 
             <LegalFooter
@@ -419,6 +499,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               ]}
             >
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={goToWelcome}
                 style={styles.backBtn}
                 hitSlop={8}
@@ -452,6 +533,16 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               >
                 Return to your saved guidance, maps, and learning progress.
               </Text>
+
+              {sessionNotice ? (
+                <Text
+                  role="status"
+                  accessibilityLiveRegion="polite"
+                  style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}
+                >
+                  {sessionNotice}
+                </Text>
+              ) : null}
 
               <ErrorNote message={error} />
 
@@ -489,7 +580,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               />
 
               <TouchableOpacity
-                style={{ alignSelf: "flex-end", paddingVertical: Spacing.xs }}
+                accessibilityRole="link"
+                style={{ alignSelf: "flex-end", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" }}
                 onPress={() =>
                   router.replace("/(auth)/forgot-password?intent=reset" as any)
                 }
@@ -519,7 +611,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               />
 
               <TouchableOpacity
-                style={{ alignSelf: "center", paddingVertical: Spacing.sm }}
+                accessibilityRole="button"
+                style={{ alignSelf: "center", minHeight: TOUCH_TARGET_MIN, justifyContent: "center" }}
                 onPress={requestSignup}
                 hitSlop={8}
               >
@@ -607,6 +700,8 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
 }
 
 const styles = StyleSheet.create({
+  // Visually hidden but still exposed to assistive technology.
+  srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   screen: { flex: 1 },
   splitContainer: { flex: 1 },
   splitWide: { flexDirection: "row" },
@@ -671,7 +766,12 @@ const styles = StyleSheet.create({
   },
   authDividerText: { fontSize: FontSize.xs },
   connectingText: { marginTop: Spacing.md, fontSize: FontSize.md },
-  backBtn: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  backBtn: {
+    alignSelf: "flex-start",
+    minHeight: TOUCH_TARGET_MIN,
+    minWidth: TOUCH_TARGET_MIN,
+    justifyContent: "center",
+  },
   backText: { fontSize: FontSize.sm },
   formTitle: { fontSize: FontSize.xxl, lineHeight: FontSize.xxl * 1.15 },
   formSub: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },

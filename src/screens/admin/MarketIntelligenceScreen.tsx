@@ -57,6 +57,7 @@ import type {
 } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
 // ─── vs-national (carried from the retired vs-national screen) ───
 /**
@@ -141,7 +142,7 @@ function marketLabel(row: RoleDemandRow): string {
 
 /**
  * The role row columns. Every column that used to be its own screen lives
- * here: NG postings + Global (role demand), Remote % (remote), Salary
+ * here: Local postings + Global (role demand), Remote % (remote), Salary
  * (salary), Trend (trends), Market signal.
  */
 const ROLE_COLUMNS: ColumnDef[] = [
@@ -149,7 +150,7 @@ const ROLE_COLUMNS: ColumnDef[] = [
   { key: "domainName", label: "Domain", width: 120 },
   {
     key: "ngPostings",
-    label: "NG postings",
+    label: "Local postings",
     width: 90,
     render: (val: number) => (val != null ? val.toLocaleString() : "—"),
   },
@@ -853,7 +854,7 @@ export function MarketIntelligenceScreen() {
   const marketHasError = domains.status === "error" || roles.status === "error";
 
   return (
-    <AdminShell title="Market Intelligence" eyebrow="Advisory · aggregate only">
+    <AdminShell title={ADMIN_NAV_LABELS.marketIntelligence} eyebrow="Advisory · aggregate only">
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[styles.scroll, webContainer as object]}

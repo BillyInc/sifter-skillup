@@ -8,8 +8,13 @@
  * wrapper over a screen in src/screens.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
+import { useBrowseScroll } from "@/hooks/useBrowseScroll";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Platform,
+  findNodeHandle,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,16 +25,24 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
-import { API } from "@/lib/api";
-import { getStartingPoint, saveStartingPoint } from "@/lib/startingPoint";
-import { clearOnboardingDraft } from "@/lib/onboardingDraft";
+import { getStartingPoint } from "@/lib/startingPoint";
+import {
+  FINISH_ERROR_SESSION_CHANGED,
+  SessionChangedError,
+  checkedWriteHeaders,
+} from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
-import { invalidateGuidancePathCache } from "@/components/careerIntelligence";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
+import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
+import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
+import { UTME_SCORE_COPY, pruneGrades, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
-import { adminLearnerAudienceForOrg, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
+import { adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
+import { SubjectNotice } from "@/components/home/SubjectNotice";
+import { subjectReadiness, subjectsEditorHref } from "@/lib/homeStage";
+import type { StartingPointProfile } from "@/types/onboarding";
 import { provisioningData } from "@/lib/provisioningData";
 import type {
   AdmissionSchool,
@@ -38,7 +51,6 @@ import type {
   JambProgrammeSuggestion,
   SchoolProgrammeOffering,
   SubjectProgrammeMatch,
-  GuidanceReportPath,
 } from "@/lib/careerData";
 import type { JambDomainResult } from "@/types/career";
 import {
@@ -123,6 +135,9 @@ function normalizeGuidanceStage(stage: GuidanceResumeSnapshot["stage"]): Guidanc
 }
 
 function matchSummary(item: SubjectProgrammeMatch): string {
+  if (item.eligibilityStatus === "olevel_grade_not_met") {
+    return "Your subjects match, but a grade you entered may not meet this requirement. Confirm with JAMB or the institution.";
+  }
   if (item.matchBasis === "combined") {
     if (item.eligibilityStatus === "eligible") {
       return "UTME gate matches and O-level requirement is satisfied.";
@@ -145,41 +160,6 @@ function matchSummary(item: SubjectProgrammeMatch): string {
       + ".";
   }
   return "UTME subjects match where requirements are parsed. Check O-level subjects before deciding.";
-}
-
-function appendProgrammeChoice(
-  path: GuidanceReportPath["path"],
-  selection: Partial<GuidanceReportPath["path"]>,
-): GuidanceReportPath["path"] {
-  const previous = path.programmes?.length
-    ? path.programmes
-    : path.programme
-      ? [{
-          programme: path.programme,
-          university: path.university,
-          requirements: path.requirements,
-          universityRequirements: path.universityRequirements,
-        }]
-      : [];
-  const programme = selection.programme ?? {};
-  const university = selection.university ?? {};
-  const programmeId = String(programme.id ?? "");
-  const universityId = String(university.id ?? "");
-  const next = previous.filter((choice) => {
-    const savedProgramme = (choice.programme ?? {}) as Record<string, unknown>;
-    const savedUniversity = (choice.university ?? {}) as Record<string, unknown>;
-    return String(savedProgramme.id ?? "") !== programmeId || String(savedUniversity.id ?? "") !== universityId;
-  });
-  return {
-    ...path,
-    ...selection,
-    programmes: [...next, {
-      programme,
-      university,
-      requirements: selection.requirements ?? {},
-      universityRequirements: selection.universityRequirements ?? {},
-    }],
-  };
 }
 
 export default function AdmissionBrowseScreen() {
@@ -208,7 +188,7 @@ export default function AdmissionBrowseScreen() {
   }>();
   const router = useRouter();
   const exploreNav = useExploreNav();
-  const { refreshUser, user } = useAuth();
+  const { user } = useAuth();
   const { colors } = useTheme();
   const rawMode = readParam(params.mode);
   const userType = readParam(params.user_type);
@@ -219,17 +199,45 @@ export default function AdmissionBrowseScreen() {
   const showSchoolMode = !effectiveUserType || effectiveUserType === "student";
   const initialMode: Mode =
     rawMode === "subjects" ? "subjects" : rawMode === "school" && showSchoolMode ? "school" : "programme";
-  const [mode, setMode] = useState<Mode>(initialMode);
-  const [query, setQuery] = useState(readParam(params.q));
+  // Returning from an opened programme or university restores the student's
+  // own inputs. A link that carries explicit inputs, or any guidance
+  // checkpoint (which has its own account-scoped resume), always wins.
+  const browseKey = browseStateKey(
+    "admission",
+    user?.id,
+    [rawMode, discoveryEntry, userType, readParam(params.admin), readParam(params.admin_type), readParam(params.journey_mode) || readParam(params.journey)].join(":"),
+  );
+  const draftRef = useRef<Record<string, unknown> | null | undefined>(undefined);
+  if (draftRef.current === undefined) {
+    const explicitInputs = [
+      params.q, params.subjects, params.olevel_subjects, params.programme, params.school_id,
+      params.guidance_student_id, params.resume, params.class_name, params.stream,
+    ].some((value) => readParam(value)) || readParam(params.focus) === "guidance";
+    draftRef.current = explicitInputs ? null : readBrowseState(browseKey)?.fields ?? null;
+  }
+  const draft = draftRef.current;
+  const draftText = (name: string) => (typeof draft?.[name] === "string" ? draft[name] as string : undefined);
+  const draftMode = draftText("mode");
+  const [mode, setMode] = useState<Mode>(
+    draftMode === "subjects" || draftMode === "programme" || (draftMode === "school" && showSchoolMode)
+      ? draftMode as Mode
+      : initialMode,
+  );
+  const [query, setQuery] = useState(draftText("query") ?? readParam(params.q));
   const [subjectText, setSubjectText] = useState(
-    decodeURIComponent(readParam(params.subjects)).replace(/,/g, ", "),
+    draftText("subjectText") ?? decodeURIComponent(readParam(params.subjects)).replace(/,/g, ", "),
   );
   const [olevelSubjectText, setOlevelSubjectText] = useState(
-    decodeURIComponent(readParam(params.olevel_subjects)).replace(/,/g, ", "),
+    draftText("olevelSubjectText") ?? decodeURIComponent(readParam(params.olevel_subjects)).replace(/,/g, ", "),
   );
   const rawExamType = readParam(params.exam_type);
+  const draftExamType = draftText("subjectExamType");
   const [subjectExamType, setSubjectExamType] = useState<"utme" | "olevel" | "combined">(
-    earlySecondary ? "olevel" : rawExamType === "olevel" ? "olevel" : rawExamType === "utme" ? "utme" : "combined",
+    earlySecondary
+      ? "olevel"
+      : draftExamType === "olevel" || draftExamType === "utme" || draftExamType === "combined"
+        ? draftExamType
+        : rawExamType === "olevel" ? "olevel" : rawExamType === "utme" ? "utme" : "combined",
   );
   const isAdminExplore = readParam(params.admin) === "1";
   const adminType = readParam(params.admin_type);
@@ -240,7 +248,6 @@ export default function AdmissionBrowseScreen() {
   // must not hydrate another account's checkpoint.
   const guidanceTarget = requestedGuidanceTarget || (guidanceStudentId ? "authorised_student" : "");
   const guidanceEntry = readParam(params.guidance_entry);
-  const sessionOnlyGuidance = isAdminExplore && !guidanceStudentId;
   const guidanceContextShape = { guidanceTarget, guidanceStudentId };
   const staleGuidanceRoute = isAdminExplore && (
     guidanceTarget === "authorised_student"
@@ -260,25 +267,56 @@ export default function AdmissionBrowseScreen() {
   const [selectedAdmissionSchool, setSelectedAdmissionSchool] = useState<JambProgrammeSchool | null>(null);
   const [domains, setDomains] = useState<JambDomainResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Another tab signed in as a different account: a write was withheld. Kept
+  // apart from `notice` so later notices cannot overwrite it.
+  const [sessionChangedMessage, setSessionChangedMessage] = useState<string | null>(null);
+  const sessionChangedRef = useRef<Text | null>(null);
+  useEffect(() => {
+    const node = sessionChangedRef.current as unknown as { focus?: () => void } | null;
+    if (!sessionChangedMessage || !node) return;
+    if (Platform.OS === "web") {
+      node.focus?.();
+      return;
+    }
+    try {
+      const handle = findNodeHandle(node as never);
+      if (handle != null) void AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // best effort
+    }
+  }, [sessionChangedMessage]);
   const [selectedSubjectMatch, setSelectedSubjectMatch] = useState<SubjectProgrammeMatch | null>(null);
   const [subjectMatchStatus, setSubjectMatchStatus] = useState<SubjectMatchStatus>("idle");
   const [subjectMatchAttempted, setSubjectMatchAttempted] = useState(false);
+  // Optional self-reported O-level grades keyed by subject name. `savedGradesRef`
+  // is the last set known to be stored, so a changed set is saved as a NEW version.
+  const [olevelGrades, setOlevelGrades] = useState<Record<string, string>>({});
+  const [olevelExamBody, setOlevelExamBody] = useState<OlevelExamBody>("waec");
+  const savedGradesRef = useRef<{ grades: Record<string, string>; body: OlevelExamBody }>({ grades: {}, body: "waec" });
   const [programmeDetail, setProgrammeDetail] = useState<JambProgrammeDetail | null>(null);
   const selectedSubjectDetails: SubjectProgrammeMatch | null = selected && "matchedSubjectCount" in selected ? selected : null;
 
   // School-first (enrolled) state.
-  const [schoolQuery, setSchoolQuery] = useState("");
-  const [universityQuery, setUniversityQuery] = useState("");
+  const [schoolQuery, setSchoolQuery] = useState(draftText("schoolQuery") ?? "");
+  const [universityQuery, setUniversityQuery] = useState(draftText("universityQuery") ?? "");
   const [schoolMatches, setSchoolMatches] = useState<AdmissionSchool[]>([]);
+  const draftSchool = draft?.chosenSchool as AdmissionSchool | undefined;
   const [chosenSchool, setChosenSchool] = useState<AdmissionSchool | null>(null);
   const initialSchoolId = readParam(params.school_id);
   const initialSchoolName = readParam(params.school_name);
   const [offerings, setOfferings] = useState<SchoolProgrammeOffering[]>([]);
-  const [courseFilter, setCourseFilter] = useState(readParam(params.programme));
+  const [courseFilter, setCourseFilter] = useState(draftText("courseFilter") ?? readParam(params.programme));
   const [resumeHydrated, setResumeHydrated] = useState(!guidanceStudentId);
   const [guidanceComplete, setGuidanceComplete] = useState(false);
+  const persistDraft = !guidanceStudentId && !isFocusedGuidance;
+  useEffect(() => {
+    if (!persistDraft) return;
+    writeBrowseState(browseKey, {
+      fields: { mode, query, subjectText, olevelSubjectText, subjectExamType, schoolQuery, universityQuery, courseFilter, chosenSchool },
+    });
+  }, [browseKey, chosenSchool, courseFilter, mode, olevelSubjectText, persistDraft, query, schoolQuery, subjectExamType, subjectText, universityQuery]);
+  const browseScroll = useBrowseScroll(persistDraft ? browseKey : `${browseKey}|guided`);
   const guidanceCompleteRef = useRef(false);
-  const finalizingGuidanceRef = useRef(false);
 
   const dedicatedProgrammeSearch = !isAdminExplore && (
     discoveryEntry === "programme_search" || journeyMode === "programme_preview"
@@ -346,12 +384,119 @@ export default function AdmissionBrowseScreen() {
         ? olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS
         : subjects.length === 4 && olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS;
   const canMatchSubjects = hasSubjectContext && !subjectLimitExceeded;
+  // Why Continue is unavailable, from the same counts that gate it.
+  const continueBlockedReason: string | null = canMatchSubjects
+    ? null
+    : subjectLimitExceeded
+      ? "Too many subjects chosen. Remove some to continue."
+      : subjectExamType === "utme"
+        ? "Choose 4 UTME subjects to continue."
+        : subjectExamType === "olevel"
+          ? `Choose 5 to ${MAX_OLEVEL_SUBJECTS} O-level subjects to continue.`
+          : `Choose 4 UTME subjects and 5 to ${MAX_OLEVEL_SUBJECTS} O-level subjects to continue.`;
   const guidedSubjectDiscovery =
     journeyMode === "guided_subject_discovery" &&
     initialMode === "subjects" &&
     hasSubjectContext;
   const [showSubjectEditor, setShowSubjectEditor] = useState(!guidedSubjectDiscovery);
   const showAdmissionEditor = !guidedSubjectDiscovery || showSubjectEditor;
+
+  // Reduced-guidance notice: the student's SAVED subjects are not enough to
+  // match (none, or below the minimum). Derived from the saved lists only, so it
+  // appears for someone who chose "I'll add my subjects later" and for anyone
+  // else in the same state. Never shown to admins, guests or undergraduates.
+  const [savedStartingPoint, setSavedStartingPoint] = useState<StartingPointProfile | null>(null);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const userId = user?.id;
+  // The current picker text, read at seed time so a list is only ever seeded
+  // while BOTH are still empty (never mixing route-supplied and saved sources).
+  const pickerTextRef = useRef({ olevel: olevelSubjectText, utme: subjectText });
+  pickerTextRef.current = { olevel: olevelSubjectText, utme: subjectText };
+  // What this account's saved profile put into the pickers, so a user switch in
+  // a tab that stays mounted can take it back out.
+  const seededSubjectsRef = useRef({ olevel: false, utme: false });
+  const subjectsUserRef = useRef(userId);
+  useEffect(() => {
+    // Whatever the previous account left behind (the notice and the picker
+    // text it seeded) must not show while this account's read is pending or if
+    // it fails. Only a real user change resets: a same-user context flip keeps
+    // what the student typed.
+    const userChanged = subjectsUserRef.current !== userId;
+    subjectsUserRef.current = userId;
+    setSavedStartingPoint(null);
+    if (userChanged) {
+      if (seededSubjectsRef.current.olevel) setOlevelSubjectText("");
+      if (seededSubjectsRef.current.utme) setSubjectText("");
+      seededSubjectsRef.current = { olevel: false, utme: false };
+    }
+    if (!userId || isAdminExplore || undergraduateContext) return;
+    let alive = true;
+    (async () => {
+      try {
+        // A read under the stored token would return another account's saved
+        // subjects in a stale tab: send the checked token, or nothing.
+        const headers = await checkedWriteHeaders(userId);
+        const saved = (await getStartingPoint(userId, headers)) ?? null;
+        if (!alive) return;
+        setSavedStartingPoint(saved);
+        // Seed the subject pickers from the saved profile (never from the URL)
+        // when this screen opens in subject mode with nothing entered. A
+        // partial list only fills the pickers; it is not a match input. Seeding
+        // happens only when the route supplied NEITHER list: a route that gives
+        // one list must not get the other from the saved profile.
+        const readiness = subjectReadiness(saved);
+        const gated = readiness.status !== "not_applicable" || saved?.userType === "senior_secondary";
+        const empty = !pickerTextRef.current.olevel.trim() && !pickerTextRef.current.utme.trim();
+        if (saved && modeRef.current === "subjects" && gated && empty) {
+          const clean = (list?: string[]) => (list ?? []).map((item) => item.trim()).filter(Boolean).join(", ");
+          const olevel = clean(saved.olevelSubjects);
+          if (olevel) {
+            seededSubjectsRef.current.olevel = true;
+            setOlevelSubjectText(olevel);
+          }
+          if (saved.userType === "ss3_secondary" || saved.userType === "jamb") {
+            const utme = clean(saved.jambSubjects);
+            if (utme) {
+              seededSubjectsRef.current.utme = true;
+              setSubjectText(utme);
+            }
+          }
+        }
+      } catch (error) {
+        // SessionChangedError (stale tab) or any failure: show nothing.
+        void error;
+        if (alive) setSavedStartingPoint(null);
+      }
+    })();
+    return () => { alive = false; };
+  }, [isAdminExplore, undergraduateContext, userId]);
+
+  // The screen keeps its mode and subject lists in state that is read from the
+  // route once, so navigating to this same route with new params would not
+  // change what is shown. Switch the state here and keep the URL in step.
+  const addSubjectsHere = () => {
+    const saved = savedStartingPoint;
+    if (!saved) return;
+    const needsUtme = saved.userType === "ss3_secondary" || saved.userType === "jamb";
+    const clean = (list?: string[]) => (list ?? []).map((item) => item.trim()).filter(Boolean).join(", ");
+    if (!studentContextType && saved.userType) setStudentContextType(saved.userType);
+    if (!contextClass && saved.ssClass) setContextClass(saved.ssClass);
+    if (!stream && saved.stream) setStream(saved.stream);
+    setSubjectExamType(needsUtme ? "combined" : "olevel");
+    setOlevelSubjectText(clean(saved.olevelSubjects));
+    setSubjectText(needsUtme ? clean(saved.jambSubjects) : "");
+    setCandidates([]);
+    setSelected(null);
+    setSubjectMatchAttempted(false);
+    setNotice(null);
+    setMode("subjects");
+    router.replace(subjectsEditorHref(saved) as never);
+  };
+  const savedSubjectReadiness = subjectReadiness(savedStartingPoint);
+  const showSubjectNotice =
+    mode !== "subjects" &&
+    (savedSubjectReadiness.status === "none" || savedSubjectReadiness.status === "partial");
 
   const markAdminGuidanceInProgress = () => {
     if (!guidanceStudentId) return;
@@ -365,7 +510,11 @@ export default function AdmissionBrowseScreen() {
       setGuidanceComplete(false);
     }
     if (kind === "utme") setSubjectText(next.join(", "));
-    else setOlevelSubjectText(next.join(", "));
+    else {
+      setOlevelSubjectText(next.join(", "));
+      // Removing a subject removes its grade.
+      setOlevelGrades((prev) => pruneGrades(prev, next));
+    }
     // A previous match is no longer valid after the subject set changes.
     // Requiring a fresh click also prevents stale results from appearing while
     // the selection is below the minimum gate.
@@ -374,6 +523,77 @@ export default function AdmissionBrowseScreen() {
     setSubjectMatchAttempted(false);
     setNotice(null);
   };
+
+  const updateGrades = (next: { grades: Record<string, string>; examBody: OlevelExamBody }) => {
+    setOlevelGrades(next.grades);
+    setOlevelExamBody(next.examBody);
+    // Earlier results were computed from the previous grades; never show them
+    // as if they reflect the new ones. A fresh match is required.
+    setCandidates([]);
+    setSelected(null);
+    setSubjectMatchAttempted(false);
+    setNotice(null);
+  };
+
+  // Load the student's current saved grades (grades are optional; skip silently
+  // when the store is unavailable or empty). Falls back to the on-device copy.
+  const gradesSeededRef = useRef(false);
+  const gradesUserRef = useRef(userId);
+  useEffect(() => {
+    // Grades this effect loaded for a previous account must not stay on screen
+    // (or count as "saved") after a user switch in a tab that stays mounted.
+    // Same-user re-runs (context flips) keep what the student typed.
+    const gradesUserChanged = gradesUserRef.current !== userId;
+    gradesUserRef.current = userId;
+    if (gradesUserChanged && gradesSeededRef.current) {
+      gradesSeededRef.current = false;
+      savedGradesRef.current = { grades: {}, body: "waec" };
+      setOlevelGrades({});
+      setOlevelExamBody("waec");
+    }
+    if (earlySecondary) return;
+    let alive = true;
+    (async () => {
+      // Both reads go out under the checked token, or not at all: in a stale
+      // tab the stored token belongs to another account.
+      let headers: Record<string, string> | undefined;
+      try {
+        headers = await checkedWriteHeaders(userId);
+      } catch {
+        return; // SessionChangedError: no request, no prefill.
+      }
+      if (!alive) return;
+      let grades: Record<string, string> = {};
+      let body: OlevelExamBody = "waec";
+      try {
+        const state = await careerData.getSubjectGrades(headers);
+        const current = state.status === "real" ? state.data?.current : null;
+        if (current) {
+          const names = state.data?.subjectNames ?? {};
+          grades = Object.fromEntries(
+            Object.entries(current.grades).map(([code, grade]) => [names[code] ?? code, grade]),
+          );
+          body = current.examBody;
+        }
+      } catch { /* optional */ }
+      if (!alive) return;
+      if (!Object.keys(grades).length) {
+        try {
+          const local = await getStartingPoint(userId, headers);
+          if (local?.olevelGrades) {
+            grades = local.olevelGrades;
+            body = local.olevelExamBody ?? "waec";
+          }
+        } catch { /* optional */ }
+      }
+      if (!alive || !Object.keys(grades).length) return;
+      gradesSeededRef.current = true;
+      savedGradesRef.current = { grades, body };
+      setOlevelGrades((prev) => (Object.keys(prev).length ? prev : grades));
+      setOlevelExamBody(body);
+    })();
+    return () => { alive = false; };
+  }, [earlySecondary, userId]);
 
   useEffect(() => {
     if (!subjectLimitExceeded) return;
@@ -517,7 +737,32 @@ export default function AdmissionBrowseScreen() {
     setLoading(true);
     setSubjectMatchAttempted(true);
     setNotice(null);
+    setSessionChangedMessage(null);
     setSelected(null);
+    const gradesForMatch = earlySecondary || subjectExamType === "utme" ? {} : pruneGrades(olevelGrades, olevelSubjects);
+    if (
+      Object.keys(gradesForMatch).length &&
+      (!sameGrades(gradesForMatch, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
+    ) {
+      // Changed grades become a NEW saved version (older versions are kept).
+      // Checked against THIS screen's user; the exact checked token is sent.
+      // A stale tab whose stored token is another account's sends nothing, and
+      // does not go on to look up programmes with these subjects.
+      let gradeHeaders: Record<string, string> | undefined;
+      try {
+        gradeHeaders = await checkedWriteHeaders(user?.id);
+      } catch (error) {
+        if (!(error instanceof SessionChangedError)) throw error;
+        setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+        setLoading(false);
+        return;
+      }
+      savedGradesRef.current = { grades: gradesForMatch, body: olevelExamBody };
+      (gradeHeaders
+        ? careerData.saveSubjectGrades(olevelExamBody, gradesForMatch, gradeHeaders)
+        : careerData.saveSubjectGrades(olevelExamBody, gradesForMatch)
+      ).catch(() => {});
+    }
     try {
       const state = await careerData.getProgrammesBySubjects(
         subjectExamType === "olevel" ? olevelSubjects : subjects,
@@ -526,6 +771,7 @@ export default function AdmissionBrowseScreen() {
             examType: subjectExamType,
           olevelSubjects,
           schoolId: (selectedAdmissionSchool?.schoolId ?? chosenSchool?.id ?? initialSchoolId) || undefined,
+          ...(Object.keys(gradesForMatch).length ? { olevelGrades: gradesForMatch } : {}),
         },
       );
       const nextCandidates = (state.status === "real" || state.status === "fallback") && state.data ? state.data : [];
@@ -609,7 +855,12 @@ export default function AdmissionBrowseScreen() {
   // context directly instead of sending the student back to a generic Home or
   // requiring the university search a second time.
   useEffect(() => {
-    if (initialMode !== "school" || !initialSchoolId || chosenSchool) return;
+    if (chosenSchool) return;
+    if (!initialSchoolId && draftSchool?.id && typeof draftSchool.name === "string") {
+      void chooseSchool(draftSchool);
+      return;
+    }
+    if (initialMode !== "school" || !initialSchoolId) return;
     void chooseSchool({
       id: initialSchoolId,
       name: initialSchoolName || "Selected university",
@@ -627,8 +878,7 @@ export default function AdmissionBrowseScreen() {
       !guidanceStudentId ||
       !resumeHydrated ||
       guidanceComplete ||
-      guidanceCompleteRef.current ||
-      finalizingGuidanceRef.current
+      guidanceCompleteRef.current
     ) return;
     const timer = setTimeout(() => {
       const stage: GuidanceResumeSnapshot["stage"] = selectedAdmissionSchool || domains
@@ -661,7 +911,7 @@ export default function AdmissionBrowseScreen() {
         chosenSchool,
         offerings,
       };
-      void provisioningData.saveGuidancePath(guidanceStudentId, {
+      const resumePath = {
         academicContext: {
           class: contextClass || undefined,
           stream: stream || undefined,
@@ -669,7 +919,16 @@ export default function AdmissionBrowseScreen() {
         subjects: { olevel: olevelSubjects, utme: subjects },
         discoveryDoor: mode,
         resume,
-      }).catch(() => undefined);
+      };
+      void (async () => {
+        // Checked when the timer fires, against THIS screen's user.
+        const resumeHeaders = await checkedWriteHeaders(user?.id);
+        await (resumeHeaders
+          ? provisioningData.saveGuidancePath(guidanceStudentId, resumePath, resumeHeaders)
+          : provisioningData.saveGuidancePath(guidanceStudentId, resumePath));
+      })().catch((error) => {
+        if (error instanceof SessionChangedError) setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+      });
     }, 350);
     return () => clearTimeout(timer);
   }, [
@@ -695,6 +954,7 @@ export default function AdmissionBrowseScreen() {
     offerings,
     olevelSubjects,
     subjects,
+    user?.id,
   ]);
 
   if (isAdminExplore && !learnerAudience) {
@@ -734,7 +994,7 @@ export default function AdmissionBrowseScreen() {
               onPress={() => setContextClass(value)}
               style={[styles.modeBtn, { backgroundColor: normalizedContextClass === value ? Brand.primary : colors.card, borderColor: colors.border }]}
             >
-              <Text style={{ color: normalizedContextClass === value ? colors.textInverse : colors.text }}>{value === "undergraduate" ? "Undergraduate" : value.toUpperCase()}</Text>
+              <Text style={{ color: normalizedContextClass === value ? colors.textInverse : colors.text }}>{learnerStageLabel(value, adminType)}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -864,172 +1124,6 @@ export default function AdmissionBrowseScreen() {
     return;
   };
 
-  const finalizeAdmissionChoice = async (
-    candidate: Candidate,
-    school: JambProgrammeSchool,
-    validation?: { status: SubjectMatchStatus; match: SubjectProgrammeMatch | null },
-  ) => {
-    const id = candidate.jambProgrammeId || candidate.id;
-    if (!id) return;
-    const validationStatus = validation?.status ?? subjectMatchStatus;
-    const validationMatch = validation?.match ?? selectedSubjectMatch;
-    if (
-      hasSubjectContext &&
-      (validationStatus === "loading" ||
-        validationStatus === "unavailable" ||
-        !validationMatch ||
-        (validationMatch.eligibilityStatus === "utme_match_olevel_gap" ||
-          validationMatch.eligibilityStatus === "utme_match_olevel_unparsed"))
-    ) {
-      // A subject gap changes eligibility, not the learner's right to inspect
-      // the university offering. Mark the selection as view-only; the detail
-      // screen can show the exact requirement before the learner changes path.
-      setSelectedAdmissionSchool(school);
-      setNotice(
-        validationStatus === "unavailable"
-          ? "Subject fit could not be verified yet. You can inspect this university, but do not treat the route as confirmed."
-          : !validationMatch
-            ? "This programme does not match the selected subjects. You can inspect the university details, but choose another programme or update the subjects before committing."
-            : "Your UTME subjects fit, but your O-level subjects still have gaps. You can inspect the university details, but resolve the gaps before committing.",
-      );
-      return;
-    }
-    if (guidanceStudentId) finalizingGuidanceRef.current = true;
-    setSelectedAdmissionSchool(school);
-    // SS1/SS2 users are browsing a university offering, not committing to a
-    // university or completing onboarding. They can still open the same
-    // university-specific detail surface and continue into domain guidance.
-    if (earlySecondary && !guidanceStudentId) {
-      setNotice(`${school.schoolName} is selected for viewing. You can change this before opening programme details.`);
-      return;
-    }
-    try {
-      const domainState = await careerData.getJambProgrammeDomains(id);
-      setDomains(domainState.status === "real" && domainState.data ? domainState.data : null);
-      const selectedPath = {
-        academicContext: {
-          userType: effectiveUserType || (isAdminExplore
-            ? contextClass === "undergraduate"
-              ? "student"
-              : contextClass === "jamb"
-                ? "jamb"
-                : contextClass === "ss3"
-                  ? "ss3_secondary"
-                  : contextClass
-                    ? "senior_secondary"
-                    : undefined
-            : undefined),
-          class: isAdminExplore ? contextClass || undefined : readParam(params.class_name) || undefined,
-          stream: stream || undefined,
-        },
-        discoveryDoor: mode,
-        subjects: { olevel: olevelSubjects, utme: subjects },
-        subjectMatch: {
-          status: subjectMatchStatus === "real" && selectedSubjectMatch &&
-            selectedSubjectMatch.eligibilityStatus !== "utme_match_olevel_gap" &&
-            selectedSubjectMatch.eligibilityStatus !== "utme_match_olevel_unparsed"
-            ? "verified"
-            : subjectMatchStatus === "idle"
-              ? "not_checked"
-              : subjectMatchStatus === "unavailable"
-                ? "unavailable"
-                : "partial",
-          examType: subjectExamType,
-          notice: subjectMatchStatus === "unavailable"
-            ? "The structured subject requirement check is not available for this path yet."
-            : undefined,
-        },
-        programme: {
-          id,
-          name: candidateDisplayName(candidate),
-          sourceName: candidate.jambName,
-        },
-        university: {
-          id: school.schoolId,
-          name: school.schoolName,
-          address: school.address ?? null,
-        },
-        requirements: programmeDetail?.requirements ?? {},
-        universityRequirements: {
-          utmeSubjects: school.universityUtmeSubjects ?? null,
-          olevelRequirement: school.universityOlevelRequirement ?? null,
-          note: school.universityNote ?? null,
-          requiresReview: Boolean(school.hasUniversityException),
-        },
-      };
-      if (guidanceStudentId) {
-        const currentPath = await provisioningData.getGuidancePath(guidanceStudentId);
-        const nextPath = appendProgrammeChoice(currentPath?.path ?? {}, selectedPath);
-        nextPath.resume = {
-          ...(nextPath.resume ?? {}),
-          status: "complete",
-          stage: "domains",
-        };
-        await provisioningData.saveGuidancePath(
-          guidanceStudentId,
-          nextPath,
-        );
-        invalidateGuidancePathCache();
-      } else if (!sessionOnlyGuidance) {
-        const existing = await getStartingPoint(user?.id);
-        const updated = {
-          userType: existing?.userType ?? "jamb",
-          ...(existing ?? {}),
-          preferredSchoolId: school.schoolId,
-          preferredSchool: school.schoolName,
-          schoolName: school.schoolName,
-          intendedJambProgrammeId: id,
-          intendedProgramme: candidateDisplayName(candidate),
-          programmeName: candidateDisplayName(candidate),
-          jambSubjects: subjects,
-          olevelSubjects,
-          completedAt: new Date().toISOString(),
-        };
-        await saveStartingPoint(updated, user?.id);
-        const currentPath = await careerData.getGuidancePath();
-        const existingPath = currentPath.status === "real" && currentPath.data
-          ? currentPath.data.path
-          : {};
-        await careerData.saveGuidancePath({
-          source: "onboarding",
-          path: appendProgrammeChoice(existingPath, selectedPath),
-        });
-        invalidateGuidancePathCache();
-        await API.completeOnboarding({ account_type: "student" });
-        await refreshUser();
-        await clearOnboardingDraft(user?.id);
-      }
-      if (guidanceStudentId) {
-        guidanceCompleteRef.current = true;
-        setGuidanceComplete(true);
-      }
-    } catch {
-      // Do not block browsing if profile finalization is temporarily unavailable.
-    } finally {
-      if (guidanceStudentId) finalizingGuidanceRef.current = false;
-    }
-  };
-
-  // A university offering is the next decision after the single national
-  // JAMB programme result. Open its programme detail immediately so the
-  // student sees the school-aware overview and requirements in one flow.
-  const openUniversityDetails = async (school: JambProgrammeSchool) => {
-    if (!selected) return;
-    await finalizeAdmissionChoice(selected, school);
-    exploreNav.programme(router, selected.jambProgrammeId || selected.id, {
-      jambProgrammeId: selected.jambProgrammeId || selected.id,
-      schoolId: school.schoolId,
-      userType: effectiveUserType || undefined,
-      guidanceTarget: guidanceTarget || undefined,
-      entryPath: guidanceEntry || undefined,
-      replaceHistory: isFocusedGuidance,
-      focused: isFocusedGuidance,
-      viewOnly: Boolean(hasSubjectContext && (subjectMatchStatus !== "real" || !selectedSubjectMatch || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_gap" || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_unparsed")),
-      journeyMode: journeyMode || "programme_to_role",
-      resumeStage: "university_context",
-    });
-  };
-
   if (staleGuidanceRoute) {
     return (
       <View style={[styles.panel, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -1091,6 +1185,11 @@ export default function AdmissionBrowseScreen() {
 
   return (
     <ScrollView
+      ref={browseScroll.ref}
+      onScroll={browseScroll.onScroll}
+      onLayout={browseScroll.onLayout}
+      onContentSizeChange={browseScroll.onContentSizeChange}
+      scrollEventThrottle={browseScroll.scrollEventThrottle}
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={[styles.scroll, webContainer as object]}
       keyboardShouldPersistTaps="handled"
@@ -1153,6 +1252,14 @@ export default function AdmissionBrowseScreen() {
             </Text>
           ) : null}
         </View>
+      ) : null}
+
+      {showSubjectNotice && savedStartingPoint ? (
+        <SubjectNotice
+          readiness={savedSubjectReadiness}
+          onAdd={addSubjectsHere}
+          testID="matcher-subject-notice"
+        />
       ) : null}
 
        {showAdmissionEditor && showModeSwitcher ? <View style={styles.modeRow}>
@@ -1414,21 +1521,38 @@ export default function AdmissionBrowseScreen() {
               }
             />
           ) : null}
+          {subjectExamType !== "utme" && !earlySecondary && olevelSubjects.length ? (
+            <OlevelGradePicker
+              subjects={olevelSubjects}
+              grades={olevelGrades}
+              examBody={olevelExamBody}
+              onChange={updateGrades}
+            />
+          ) : null}
+          {subjectExamType !== "olevel" ? (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>{UTME_SCORE_COPY}</Text>
+          ) : null}
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={runSubjectMatch}
             disabled={!canMatchSubjects || loading}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+            accessibilityHint={continueBlockedReason ?? undefined}
             accessibilityState={{ disabled: !canMatchSubjects || loading }}
             style={[
               styles.actionBtn,
-              {
-                backgroundColor: canMatchSubjects ? Brand.primary : colors.border,
-                alignSelf: "flex-start",
-              },
+              canMatchSubjects
+                ? { backgroundColor: Brand.primary }
+                : { backgroundColor: colors.surface.subtle, borderWidth: 1, borderColor: colors.borderRole.subtle },
+              { alignSelf: "flex-start" },
             ]}
           >
-            <Text style={styles.actionText}>Continue</Text>
+            <Text style={[styles.actionText, !canMatchSubjects && { color: colors.textMuted }]}>Continue</Text>
           </TouchableOpacity>
+          {continueBlockedReason ? (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>{continueBlockedReason}</Text>
+          ) : null}
           {stream ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>
               Stream: {stream}. Stream sorts suggestions; subjects decide eligibility.
@@ -1436,6 +1560,20 @@ export default function AdmissionBrowseScreen() {
           ) : null}
         </View>
       )
+      ) : null}
+
+      {sessionChangedMessage ? (
+        <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
+          <Text
+            ref={sessionChangedRef}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="assertive"
+            {...({ focusable: true, tabIndex: -1 } as object)}
+            style={[styles.noticeText, { color: colors.text }]}
+          >
+            {sessionChangedMessage}
+          </Text>
+        </View>
       ) : null}
 
       {notice ? (
@@ -1498,6 +1636,7 @@ export default function AdmissionBrowseScreen() {
                   <Text style={[styles.cardMeta, { color: active ? colors.textInverse : colors.textMuted }]}>
                     {matchSummary(item)}
                   </Text>
+                  <GradeCheckNote item={item} />
                   {item.olevelMissingSubjects?.length ? (
                     <Text style={[styles.cardMeta, { color: active ? colors.textInverse : colors.textMuted }]}>
                       O-level gaps: {item.olevelMissingSubjects.slice(0, 2).join("; ")}
@@ -1568,12 +1707,12 @@ function ModeButton({
       style={[
         styles.modeBtn,
         {
-          backgroundColor: active ? colors.text : colors.card,
-          borderColor: active ? colors.text : colors.border,
+          backgroundColor: active ? colors.accentRole.action : colors.card,
+          borderColor: active ? colors.accentRole.action : colors.border,
         },
       ]}
     >
-      <Text style={[styles.modeText, { color: active ? colors.textInverse : colors.text }]}>
+      <Text style={[styles.modeText, { color: active ? colors.textRole.inverse : colors.text }]}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -1628,6 +1767,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+    // 44px touch target (Find, Search, Continue, See this programme): the text
+    // alone made these about 27px tall.
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
   },
   actionText: { color: "#FFFFFF", fontSize: FontSize.sm, fontWeight: FontWeight.black },
   hint: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
