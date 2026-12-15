@@ -50,6 +50,16 @@ import {
 } from "@/lib/adminResume";
 import { useAuth } from "@/hooks/useAuth";
 import { learnerStageLabel } from "@/lib/adminLearnerAudience";
+import {
+  canGuideStage,
+  classLabelForStage,
+  isJsStage,
+  isStageAllowedForOrg,
+  provisioningStageOptions,
+  rosterRowsForOrganization,
+  sanitizeDraftForOrg,
+  stageNeedsStream,
+} from "@/lib/provisioningStages";
 import { RosterFilterBar } from "@/components/admin/RosterFilters";
 import { RosterBatchWorkspace } from "@/components/admin/RosterBatchWorkspace";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -89,18 +99,9 @@ const STREAMS: { value: ProvisioningStream; label: string }[] = [
   { value: "commercial", label: "Commercial" },
 ];
 
-const SECONDARY_STAGES: { value: ProvisioningStudentType; label: string }[] = [
-  { value: "ss1", label: "SS1" },
-  { value: "ss2", label: "SS2" },
-  { value: "ss3", label: "SS3" },
-];
-
-// Tutorial centres and JAMB cafes start learners at O-level or UTME. O-level
-// uses the existing "ss3" starting point; UTME is the existing "jamb" one.
-const JAMB_STAGES: { value: ProvisioningStudentType; label: string }[] = [
-  { value: "ss3", label: "O-level" },
-  { value: "jamb", label: "UTME (JAMB)" },
-];
+// Stage options (JS1-JS3 for secondary schools only; O-level/UTME for tutorial
+// centres and JAMB cafes) come from src/lib/provisioningStages.ts, keyed on the
+// saved organisation type. The server enforces the same rule.
 
 function streamLabel(stream?: ProvisioningStream | null) {
   return STREAMS.find((s) => s.value === stream)?.label ?? "";
@@ -209,7 +210,7 @@ export function StudentProvisioningScreen({
         {organizationContextReady && !isUniversity ? <>
         {/* Tab switch */}
         <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} />
-        {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
+        {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
         </> : null}
       </View>
     </AdminShell>
@@ -228,7 +229,8 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const providerOrg = organizationType === "tutorial_centre" || organizationType === "jamb_cafe";
   // Tutorial centres have no class: show their O-level / UTME starting point.
   const stageText = (s: { studentClass?: string | null; studentType?: string | null }) =>
-    s.studentClass || (providerOrg && s.studentType ? learnerStageLabel(s.studentType, organizationType) : null);
+    s.studentClass ||
+    ((providerOrg || isJsStage(s.studentType)) && s.studentType ? learnerStageLabel(s.studentType, organizationType) : null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<RosterSummary | null>(null);
@@ -274,6 +276,13 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   // back does not lose it.
   const [rosterFilters, setRosterFilters] = useState<RosterFilters>(() => getRememberedRosterFilters());
 
+  // The server never sends a JS-stage row to a non-secondary organisation; this
+  // is the matching client-side guard (defence in depth, never the only one).
+  const scopeRoster = useCallback(
+    (r: RosterSummary): RosterSummary => ({ ...r, students: rosterRowsForOrganization(r.students, organizationType) }),
+    [organizationType],
+  );
+
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -282,12 +291,12 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       provisioningData.listMergeCandidates().catch(() => [] as ProvisioningMergeCandidate[]),
     ])
       .then(([r, candidates]) => {
-        setData(r);
+        setData(scopeRoster(r));
         setMergeCandidates(candidates.filter((c) => c.status !== "confirmed" && c.status !== "dismissed"));
       })
       .catch((e) => setError(e?.message ?? "Could not load students."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [scopeRoster]);
 
   useEffect(() => load(), [load]);
 
@@ -334,7 +343,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
           provisioningData.getRoster(),
           provisioningData.listMergeCandidates().catch(() => [] as ProvisioningMergeCandidate[]),
         ]);
-        setData(r);
+        setData(scopeRoster(r));
         setMergeCandidates(candidates.filter((c) => c.status !== "confirmed" && c.status !== "dismissed"));
       } catch (e) {
         setError((e as Error)?.message ?? "Could not update that merge candidate.");
@@ -342,7 +351,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
         setActioningCandidate(null);
       }
     },
-    [],
+    [scopeRoster],
   );
 
   const deletableStudents = summaryStudents(data);
@@ -599,6 +608,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
               selected={viewSelected}
               onSelectedChange={changeSelection}
               stageText={stageText}
+              canGuide={canGuideStage}
               metaText={(st) => [stageText(st), st.stream ? `${streamLabel(st.stream)} stream` : null].filter(Boolean).join(" · ")}
               onRequestRemoval={() => setDeleteConfirmOpen(true)}
               removalBusy={deleteBusy}
@@ -799,7 +809,7 @@ function MergeCandidatesPanel({
 // Add students tab — import → review/select → done
 // ─────────────────────────────────────────────────────────────
 
-function AddStudentsTab({ initialMode = "school", organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationId?: string; organizationContextReady: boolean }) {
+function AddStudentsTab({ initialMode = "school", organizationType, organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationType?: string | null; organizationId?: string; organizationContextReady: boolean }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [stage, setStage] = useState<AddStage>("import");
@@ -813,7 +823,15 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
   const [resumeHydrated, setResumeHydrated] = useState(false);
   const [localDraftsHydrated, setLocalDraftsHydrated] = useState(false);
   const defaultStudentType: ProvisioningStudentType = initialMode === "jamb" ? "jamb" : "ss1";
-  const stageOptions = initialMode === "jamb" ? JAMB_STAGES : SECONDARY_STAGES;
+  const stageOptions = provisioningStageOptions(organizationType, initialMode);
+  const stageFallback: ProvisioningStudentType | null = initialMode === "jamb" ? "jamb" : null;
+  // A restored draft may hold a stage this organisation cannot (JS outside a
+  // secondary school): it is reset rather than shown or submitted.
+  const cleanDraft = useCallback(
+    (draft: ProvisionDraft): ProvisionDraft => sanitizeDraftForOrg(draft, organizationType, stageFallback),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [organizationType, initialMode],
+  );
   const showStream = initialMode === "school";
 
   useEffect(() => {
@@ -843,10 +861,10 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       if (!localDrafts.length) return;
       setDrafts((current) => {
         const currentIds = new Set(current.map((draft) => draft.id));
-        return [...localDrafts.filter((draft) => !currentIds.has(draft.id)), ...current];
+        return [...localDrafts.filter((draft) => !currentIds.has(draft.id)).map(cleanDraft), ...current];
       });
     }).finally(() => setLocalDraftsHydrated(true));
-  }, [user?.id]);
+  }, [user?.id, cleanDraft]);
 
   useEffect(() => {
     if (!user?.id || !localDraftsHydrated) return;
@@ -863,14 +881,14 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       .listDrafts(organizationId)
       .then((d) => {
         if (d.length) {
-          setDrafts(d.map((draft) => ({
+          setDrafts(d.map((draft) => cleanDraft({
             ...draft,
             studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
           })));
         }
       })
       .catch(() => {});
-  }, [defaultStudentType, organizationContextReady, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, organizationContextReady, organizationId, showStream]);
 
   const pickAndExtract = useCallback(async () => {
     setError(null);
@@ -905,7 +923,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
         setError("No student names could be read from that file. Try a clearer image or add students manually.");
         return;
       }
-      const normalized: ProvisionDraft[] = staged.map((draft) => ({
+      const normalized: ProvisionDraft[] = staged.map((draft) => cleanDraft({
         ...draft,
         studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
       }));
@@ -919,7 +937,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
 
   const pickDocumentAndExtract = useCallback(async () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
@@ -961,7 +979,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       }
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
       if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
-      setDrafts(staged.map((draft) => ({
+      setDrafts(staged.map((draft) => cleanDraft({
         ...draft,
         studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
       })));
@@ -972,7 +990,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
 
   const addManualRow = useCallback(async () => {
     setError(null);
@@ -1046,14 +1064,23 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       );
       const selectedDrafts = drafts.filter((d) => selectedOriginalIds.has(d.id));
       if (showStream && selectedDrafts.some((d) => !d.studentType)) {
-        throw new Error("Choose SS1, SS2 or SS3 for each selected student.");
+        throw new Error("Choose a class for each selected student.");
       }
-      if (showStream && selectedDrafts.some((d) => !d.stream)) {
+      // The picker never offers a stage this organisation may not use; this
+      // also stops a stale or restored row (the server would refuse it anyway).
+      if (selectedDrafts.some((d) => !isStageAllowedForOrg(organizationType, d.studentType ?? defaultStudentType))) {
+        throw new Error("One or more selected students have a class this organisation cannot create. Choose the class again.");
+      }
+      if (showStream && selectedDrafts.some((d) => stageNeedsStream(d.studentType) && !d.stream)) {
         throw new Error("Choose a stream for every selected student before creating accounts.");
       }
+      // Evaluated here, before any request: when the stored session now belongs
+      // to someone else this throws SessionChangedError and nothing is sent.
+      const writeHeaders = await checkedWriteHeaders(user?.id);
       if (localSelected.length) {
         const staged = await provisioningData.createDrafts({
           organizationId,
+          headers: writeHeaders,
           manualRows: localSelected.map((d) => ({
             fullName: d.fullName ?? "",
             studentClass: d.studentClass ?? undefined,
@@ -1081,7 +1108,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
         .filter((d) => selectedIds.has(d.id) && (d.fullName ?? "").trim())
         .map((d) => ({
           draftId: d.id,
-          stream: showStream ? d.stream ?? undefined : undefined,
+          stream: showStream && stageNeedsStream(d.studentType) ? d.stream ?? undefined : undefined,
           studentType: d.studentType ?? defaultStudentType,
         }));
       if (!items.length) {
@@ -1093,17 +1120,21 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
           .filter((d) => selectedIds.has(d.id))
           .map((d) => commitDraft(d)),
       );
-      const result = await provisioningData.generate(items, organizationId);
+      const result = await provisioningData.generate(items, organizationId, writeHeaders);
       setGenerated(result);
       setDrafts((prev) => prev.filter((d) => !selectedIds.has(d.id)));
       setSelected({});
       setStage("done");
     } catch (e) {
-      setError((e as Error)?.message ?? "Account creation failed.");
+      setError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : (e as Error)?.message ?? "Account creation failed.",
+      );
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, selected, commitDraft, showStream]);
+  }, [defaultStudentType, drafts, organizationId, organizationType, selected, commitDraft, showStream, user?.id]);
 
   const clearSelectedRows = useCallback(async () => {
     const ids = drafts.filter((d) => selected[d.id] && !isLocalDraftId(d.id)).map((d) => d.id);
@@ -1199,7 +1230,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
             Correct any unclear names, tick the students you want to create
             accounts for, then create. Ticked rows with a name become accounts.
           </Text>
-           <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? "Choose the class and stream separately for each student below." : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
+           <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? (stageOptions.some((o) => isJsStage(o.value)) ? "Choose the class (JS1-JS3 or SS1-SS3) separately for each student below. SS students also need a stream; JS students do not." : "Choose the class and stream separately for each student below.") : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
 
           {drafts.map((d) => (
             <View
@@ -1241,13 +1272,15 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
                   value={d.studentType ?? defaultStudentType}
                   options={stageOptions}
                   onChange={(studentType) => {
-                    const studentClass = showStream ? studentType.toUpperCase() : undefined;
-                    const updated = { ...d, studentType, studentClass };
-                    patchDraft(d.id, { studentType, studentClass });
+                    const studentClass = showStream ? classLabelForStage(studentType) : undefined;
+                    // JS students carry no stream: clear one chosen for an earlier SS stage.
+                    const stream = stageNeedsStream(studentType) ? d.stream : null;
+                    const updated = { ...d, studentType, studentClass, stream };
+                    patchDraft(d.id, { studentType, studentClass, stream });
                     commitDraft(updated);
                   }}
                 />
-                {showStream ? <StreamPicker
+                {showStream && stageNeedsStream(d.studentType ?? defaultStudentType) ? <StreamPicker
                   label="Stream"
                   compact
                   value={d.stream ?? undefined}
@@ -1555,6 +1588,8 @@ function StagePicker({
           return (
             <TouchableOpacity
               key={option.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => onChange(option.value)}
               style={[
                 styles.streamPill,
