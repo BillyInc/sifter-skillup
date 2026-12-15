@@ -47,6 +47,8 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
+import { resolveJsStage } from "@/lib/beforeYouChoose";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -265,6 +267,10 @@ export default function ExploreScreen({
     setRecents((prev) => [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 5));
   };
 
+  // Stage-aware Before You Choose: only for a signed-in student whose saved
+  // starting point records a JS stage. Everyone else sees Explore unchanged.
+  const jsStage = !adminAudience && !isGuest && startingPointResolved ? resolveJsStage(startingPoint) : null;
+
   const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
   const showSkillMatcher = !adminAudience || (
     adminType === "secondary_school" ||
@@ -333,6 +339,20 @@ export default function ExploreScreen({
           />
         ))}
       </View> : null}
+
+      {jsStage ? (
+        <BeforeYouChoosePanel
+          stage={jsStage}
+          userId={user?.id}
+          actions={{
+            openRoles: () => launchSearch("", "roles"),
+            openDomains: () => exploreNav.domains(router),
+            openSkillsMatcher: () => exploreNav.skillsMatcher(router),
+            openSubjectRoutes: () => exploreNav.admissionHub(router, "subjects", null, { entry: "subject_match", examType: "olevel" }),
+            openProgrammeRequirements: () => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search" }),
+          }}
+        />
+      ) : null}
 
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}

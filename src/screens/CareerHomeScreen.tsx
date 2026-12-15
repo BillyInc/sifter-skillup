@@ -48,6 +48,8 @@ import {
 import type { StartingPointProfile, UserType } from "../types/onboarding";
 import { getGreetingName } from "../lib/displayName";
 import { exploreNav } from "../lib/exploreNav";
+import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
+import { resolveJsStage } from "../lib/beforeYouChoose";
 import {
   resolveHomeStage,
   homeRoutesFor,
@@ -563,6 +565,14 @@ export default function CareerHomeScreen() {
             notes.
           </Text>
         </View>
+      ) : null}
+
+      {!isGuest && startingLoaded && resolveJsStage(starting) ? (
+        <BeforeYouChooseHomeCard
+          stage={resolveJsStage(starting)!}
+          userId={user?.id}
+          onOpen={() => router.push("/(tabs)/explore" as never)}
+        />
       ) : null}
 
       {stage && starting ? (
