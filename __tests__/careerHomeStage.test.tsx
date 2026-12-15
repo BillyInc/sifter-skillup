@@ -179,10 +179,100 @@ describe("CareerHomeScreen stage-aware Home", () => {
   });
 
   it("keeps today's Home for users without a recognised stage", async () => {
-    mockStarting = { userType: "graduate", programmeName: "Law" };
+    mockStarting = { userType: "professional", currentField: "Finance" };
     renderHome();
     await screen.findByText("Your starting point");
     expect(screen.queryByTestId("stage-home")).toBeNull();
+    expect(screen.queryByTestId("graduate-home")).toBeNull();
+  });
+
+  describe("graduate Home (its own user type)", () => {
+    const GRAD = { userType: "graduate", schoolName: "UNILAG", programmeName: "Sociology", intendedJambProgrammeId: "J1" };
+
+    it("is separate from the undergraduate stage Home and keeps programme and skills routes apart", async () => {
+      mockStarting = GRAD;
+      renderHome();
+      await screen.findByTestId("graduate-home");
+      expect(screen.queryByTestId("stage-home")).toBeNull();
+      expect(screen.queryByText("My learning stage")).toBeNull();
+      expect(screen.getByTestId("graduate-programme-name").props.children).toBe("UNILAG · Sociology");
+      expect(screen.getByTestId("graduate-skills-matcher")).toBeTruthy();
+      fireEvent.press(screen.getByTestId("graduate-skills-matcher"));
+      expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/skills-matcher");
+      fireEvent.press(screen.getByTestId("graduate-open-saved"));
+      expect(mockPush).toHaveBeenCalledWith("/(tabs)/myworld");
+      fireEvent.press(screen.getByTestId("graduate-edit"));
+      expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
+    });
+
+    it("shows the programme's stored links as Direct / Functional / Adjacent and opens a domain in graduate context", async () => {
+      mockStarting = GRAD;
+      mockDomains = {
+        status: "real",
+        data: { jambName: "Sociology", domains: [
+          { domainId: "d1", domainName: "Research", matchType: "direct" },
+          { domainId: "d3", domainName: "Public Policy", matchType: "adjacent" },
+        ] },
+      };
+      renderHome();
+      await screen.findByTestId("graduate-connections");
+      expect(mockGetDomains).toHaveBeenCalledWith("J1");
+      expect(screen.getByTestId("home-connections-direct")).toBeTruthy();
+      expect(screen.queryByTestId("home-connections-functional")).toBeNull();
+      expect(screen.getByTestId("graduate-relationship-note")).toBeTruthy();
+      fireEvent.press(screen.getByTestId("home-domain-d3"));
+      const href = mockPush.mock.calls.at(-1)[0] as string;
+      expect(href).toMatch(/\/domain\/d3\?/);
+      expect(href).toContain("user_type=graduate");
+      expect(href).toContain("match_type=adjacent");
+    });
+
+    it("graduate programme link is not an undergraduate journey", async () => {
+      mockStarting = { ...GRAD, intendedProgrammeId: "p1" };
+      renderHome();
+      await screen.findByTestId("graduate-open-programme");
+      fireEvent.press(screen.getByTestId("graduate-open-programme"));
+      const href = mockPush.mock.calls.at(-1)[0] as string;
+      expect(href).toContain("/(tabs)/explore/programme/");
+      expect(href).toContain("user_type=graduate");
+      expect(href).not.toContain("undergraduate_career");
+      expect(href).not.toContain("resume=university_context");
+    });
+
+    it("does not guess links for a programme saved by name only", async () => {
+      mockStarting = { userType: "graduate", programmeName: "Law" };
+      renderHome();
+      await screen.findByTestId("graduate-programme-note");
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(mockGetDomains).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("graduate-connections")).toBeNull();
+    });
+
+    it("says so when the links cannot be loaded and keeps the skills route", async () => {
+      mockStarting = GRAD;
+      mockDomains = { status: "coming_soon", data: null };
+      renderHome();
+      await waitFor(() => expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/could not be loaded/));
+      expect(screen.queryByTestId("graduate-connections")).toBeNull();
+      expect(screen.getByTestId("graduate-skills-matcher")).toBeTruthy();
+    });
+
+    it("with nothing saved still offers both entries and invents no programme", async () => {
+      mockStarting = { userType: "graduate" };
+      renderHome();
+      await screen.findByTestId("graduate-programme-note");
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/No completed programme is saved/);
+      expect(screen.queryByTestId("graduate-programme-name")).toBeNull();
+      expect(screen.getByTestId("graduate-skills-matcher")).toBeTruthy();
+    });
+
+    it("guests never get the graduate Home", async () => {
+      mockUser = { id: "g", username: "Guest", auth_provider: "guest" };
+      mockStarting = GRAD;
+      renderHome();
+      await waitFor(() => expect(screen.getByText("Build your starting point")).toBeTruthy());
+      expect(screen.queryByTestId("graduate-home")).toBeNull();
+    });
   });
 
   it("keeps today's Home for guests", async () => {

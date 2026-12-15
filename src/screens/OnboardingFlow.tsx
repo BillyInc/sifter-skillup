@@ -37,6 +37,7 @@ import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorSecondaryExploreSetupForm";
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
+import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
@@ -659,6 +660,9 @@ export default function OnboardingFlow({
           ) : null}
           {profile.userType === "student" ? (
             <CurrentStudentSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "graduate" ? (
+            <GraduateSetupForm {...setupProps} />
           ) : null}
         </View>
         {finishError ? (

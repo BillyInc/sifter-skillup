@@ -11,7 +11,15 @@ jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
-jest.mock("@/screens/OnboardingFlow", () => ({ __esModule: true, default: () => <div id="flow" />, onboardingDraftChoiceKey: () => null }));
+const flowProps: any[] = [];
+jest.mock("@/screens/OnboardingFlow", () => ({
+  __esModule: true,
+  default: (props: any) => {
+    flowProps.push(props);
+    return <div id="flow" />;
+  },
+  onboardingDraftChoiceKey: () => null,
+}));
 jest.mock("@/screens/admin/EducatorOnboarding", () => ({ __esModule: true, default: () => <div id="educator" /> }));
 jest.mock("@/components/careerIntelligence/ComingSoon", () => ({ LockedPill: () => null }));
 jest.mock("@/lib/onboardingDraft", () => ({
@@ -25,7 +33,7 @@ import { click, flush, key, mount, qa, q } from "@/components/onboarding/domTest
 
 const radios = (c: HTMLElement) => qa(c, '[role="radio"]');
 
-it("shows five student stages and a separate educator option as visible radios in one group", async () => {
+it("shows six student starting points (graduate included) and a separate educator option as visible radios in one group", async () => {
   const m = mount(<AccountTypeGate />);
   await flush();
   const group = q(m.container, '[role="radiogroup"]')!;
@@ -37,6 +45,7 @@ it("shows five student stages and a separate educator option as visible radios i
     "SS3 Student",
     "JAMB Candidate",
     "Undergraduate Student",
+    "Graduate",
     "Educator / Institution",
   ]);
   expect(radios(m.container).every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
@@ -71,7 +80,7 @@ it("explains the disabled Continue, then enables it once a stage is chosen", asy
 it("choosing educator still opens the educator flow after Continue", async () => {
   const m = mount(<AccountTypeGate />);
   await flush();
-  click(radios(m.container)[5]);
+  click(radios(m.container)[6]);
   await flush();
   click(q(m.container, '[role="button"][aria-label="Continue"]')!);
   await flush();
@@ -92,7 +101,7 @@ describe("radio group keyboard model (web)", () => {
     click(radios(m.container)[3]);
     await flush();
     expect(tabStops(m.container)).toEqual(["JAMB Candidate"]);
-    click(radios(m.container)[5]); // the educator card is part of the same group
+    click(radios(m.container)[6]); // the educator card is part of the same group
     await flush();
     expect(tabStops(m.container)).toEqual(["Educator / Institution"]);
     m.unmount();
@@ -122,7 +131,7 @@ describe("radio group keyboard model (web)", () => {
     key(focused()!, "ArrowUp"); // wraps to the last card
     await flush();
     expect(checked(m.container)).toEqual(["Educator / Institution"]);
-    expect(focused()).toBe(radios(m.container)[5]);
+    expect(focused()).toBe(radios(m.container)[6]);
     key(focused()!, "ArrowDown"); // and back to the first
     await flush();
     expect(checked(m.container)).toEqual([names(m.container)[0]]);
@@ -179,7 +188,7 @@ describe("radio group keyboard model (web)", () => {
     expect(ss1.contains(description)).toBe(true);
     // Every card has its own, distinct description.
     const ids = radios(m.container).map((r) => r.getAttribute("aria-describedby"));
-    expect(new Set(ids).size).toBe(6);
+    expect(new Set(ids).size).toBe(7);
     expect(ids.every(Boolean)).toBe(true);
     m.unmount();
   });
@@ -218,4 +227,20 @@ describe("radio group keyboard model (web)", () => {
     expect(radios(m.container)[0].getAttribute("aria-label")).toBe("SS1 Student");
     m.unmount();
   });
+});
+
+it("offers Graduate as its own card and opens its own setup, not the undergraduate one", async () => {
+  const m = mount(<AccountTypeGate />);
+  await flush();
+  const grad = radios(m.container).find((r) => r.getAttribute("aria-label") === "Graduate")!;
+  expect(grad).toBeTruthy();
+  expect(grad.textContent).toMatch(/programme you completed or the skills you have gained/);
+  click(grad);
+  await flush();
+  click(q(m.container, '[role="button"][aria-label="Continue"]')!);
+  await flush();
+  expect(q(m.container, "#flow")).not.toBeNull();
+  expect(flowProps.at(-1)).toMatchObject({ initialPersona: "graduate", initialProfile: { userType: "graduate" } });
+  expect(flowProps.at(-1)?.initialProfile).not.toHaveProperty("institutionType");
+  m.unmount();
 });

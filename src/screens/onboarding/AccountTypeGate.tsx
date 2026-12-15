@@ -44,6 +44,7 @@ type Choice =
   | "ss3_secondary"
   | "jamb"
   | "student"
+  | "graduate"
   | "educator";
 
 const PERSONAS: {
@@ -93,6 +94,14 @@ const PERSONAS: {
     subtitle: "Start from your university and programme",
     userType: "student",
     preset: { userType: "student", institutionType: "university" },
+  },
+  {
+    type: "graduate",
+    icon: "award",
+    title: "Graduate",
+    subtitle: "Start from the programme you completed or the skills you have gained",
+    userType: "graduate",
+    preset: { userType: "graduate" },
   },
   {
     type: "educator",
