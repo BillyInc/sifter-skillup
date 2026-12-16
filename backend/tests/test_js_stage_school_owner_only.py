@@ -8,7 +8,8 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 JS = ("js1", "js2", "js3")
 ORGS = {
@@ -376,3 +377,419 @@ def test_roster_fails_closed_when_the_organisation_lookup_raises(routes, monkeyp
     monkeypatch.setattr(routes, "_svc", lambda: _Broken())
     data = _roster(routes, "secondary_school")
     assert [s["student_class"] for s in data["students"]] == ["SS2"]
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Review follow-up: label normalisation, org-type resolution, write roles,
+# image import, streams, and HTTP-level (TestClient) enforcement.
+#
+# Role scope (deliberately unchanged, product decision pending): JS1-JS3 is
+# manageable by every PROVISIONING_WRITE_ROLES seat (owner, institution_admin,
+# admin, educator, provisioning_manager) in an explicit secondary_school, not
+# by the literal `owner` role only. Read-only seats in a secondary school MAY
+# view JS rows on GET /roster (same as SS rows); they can never create/change.
+# ═══════════════════════════════════════════════════════════════════════════
+
+JS_LABELS_TO_STAGE = [
+    ("JS1", "js1"), ("js 2", "js2"), ("JSS-1", "js1"), ("JSS1A", "js1"), ("JS1A", "js1"),
+    ("JS 1A", "js1"), ("JSS 1 Gold", "js1"), ("JS_1", "js1"), ("J.S.1", "js1"),
+    ("J.S.S. 3", "js3"), ("Junior Secondary 1", "js1"), ("junior secondary school 2B", "js2"),
+    ("Basic 7", "js1"), ("Basic 8A", "js2"), ("basic-9", "js3"),
+    ("ＪＳＳ１", "js1"),  # fullwidth letters and digit
+    ("JS٢", "js2"),  # Arabic-Indic digit
+    ("  jss\t3  ", "js3"),
+]
+JS_FAMILY_ONLY = ["Basic 7-9", "JS 1-3", "JSS1-3", "Basic 7 to 9"]
+NOT_JS = ["SS1", "SS 2A", "Primary 6", "Basic 5", "Gold", "JS4", "JSS0", "", None, "JS10", "Jamb"]
+
+
+@pytest.mark.parametrize("label,stage", JS_LABELS_TO_STAGE)
+def test_class_label_normaliser_recognises_js_variants(routes, label, stage):
+    assert routes._js_stage_from_class(label) == stage
+
+
+@pytest.mark.parametrize("label", JS_FAMILY_ONLY)
+def test_range_labels_are_js_family_only(routes, label):
+    assert routes._js_stage_from_class(label) == "js"
+
+
+@pytest.mark.parametrize("label", NOT_JS)
+def test_non_js_labels_are_not_js(routes, label):
+    assert routes._js_stage_from_class(label) is None
+
+
+@pytest.mark.parametrize("label,stage", [("SS3", "ss3"), ("sss 2a", "ss2"), ("Senior Secondary 1", "ss1"), ("SS 1 Science", "ss1")])
+def test_ss_labels_normalise(routes, label, stage):
+    assert routes._class_stage_label(label) == stage
+
+
+@pytest.mark.parametrize("label,stage", JS_LABELS_TO_STAGE)
+def test_agreement_accepts_any_variant_of_the_same_stage_number(routes, label, stage):
+    routes._check_stage_class_agreement("secondary_school", stage, label)  # no false 400
+
+
+@pytest.mark.parametrize("stage,label", [
+    ("js1", "JSS2A"), ("js1", "SS1"), ("ss1", "SS3"), ("ss1", "JSS1A"), ("ss2", "JS 2"),
+    ("js2", "Basic 7"), ("ss3", "Basic 7-9"), ("js3", "SS 1-3"),
+])
+def test_agreement_rejects_stage_class_mismatch_on_either_side(routes, stage, label):
+    with pytest.raises(HTTPException) as error:
+        routes._check_stage_class_agreement("secondary_school", stage, label)
+    assert error.value.status_code == 400
+
+
+@pytest.mark.parametrize("stage,label", [("js2", "Basic 7-9"), ("ss2", "SS 2A"), ("js1", "Gold"), ("ss1", "Science Gold"), ("ss1", None)])
+def test_agreement_allows_consistent_or_unlabelled_classes(routes, stage, label):
+    routes._check_stage_class_agreement("secondary_school", stage, label)
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university", "mystery_type", None])
+@pytest.mark.parametrize("label,_stage", JS_LABELS_TO_STAGE[:8])
+def test_every_js_label_variant_is_refused_outside_secondary_school(routes, org, label, _stage):
+    with pytest.raises(HTTPException) as error:
+        routes._check_stage_class_agreement(org, "ss3", label)
+    assert error.value.status_code == 403
+
+
+# ── one org-type resolver ───────────────────────────────────────────────────
+
+def _set_org_type(db, org, value):
+    for row in db.tables["schools"]:
+        if row["id"] == ORGS[org]:
+            row["institution_type"] = value
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_null_or_blank_org_type_is_never_a_js_org_but_keeps_non_js_provisioning(routes, value):
+    _set_org_type(routes._test_db, "secondary_school", value)
+    # Non-JS behaviour kept for legacy rows: still treated as a secondary
+    # school, so SS students can be staged/created and the class is stored.
+    school_id, org_type = routes._provisioning_context(_admin("secondary_school"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert (school_id, org_type) == (ORGS["secondary_school"], "secondary_school")
+    assert routes._validate_provisioning_type("ss2", org_type) == "ss2"
+    assert routes._stored_student_class(org_type, "ss2", "SS2") == "SS2"
+    # JS is refused (fail closed) -- identical to what the roster does.
+    assert not routes._org_allows_js_stages(org_type)
+    with pytest.raises(HTTPException) as error:
+        routes._validate_provisioning_type("js1", org_type)
+    assert error.value.status_code == 403
+    assert routes._school_org_type(school_id) is None
+    assert not routes._org_allows_js_stages(routes._school_org_type(school_id))
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_null_org_type_cannot_create_js_students_via_the_api(routes, value):
+    _set_org_type(routes._test_db, "secondary_school", value)
+    _seed_draft(routes._test_db, "secondary_school")
+    with pytest.raises(HTTPException) as error:
+        _generate(routes, "secondary_school", [{"draft_id": "d1", "student_type": "js1"}])
+    assert error.value.status_code == 403
+    assert routes._test_db.tables["users"] == []
+    # ... but an SS student at the same legacy school is still created.
+    out = _generate(routes, "secondary_school", [{"draft_id": "d1", "student_type": "ss1"}])
+    assert out.data[0]["student_type"] == "ss1"
+
+
+@pytest.mark.parametrize("value", ["Secondary_School", "  SECONDARY_SCHOOL ", "secondary_school\n"])
+def test_odd_case_secondary_org_type_is_an_explicit_secondary_school(routes, value):
+    _set_org_type(routes._test_db, "secondary_school", value)
+    _seed_draft(routes._test_db, "secondary_school")
+    out = _generate(routes, "secondary_school", [{"draft_id": "d1", "student_type": "js2"}])
+    assert out.data[0]["student_class"] == "JS2"
+    # and the roster (the other reader of the org type) shows that student
+    assert [s["student_class"] for s in _roster(routes, "secondary_school")["students"]] == ["JS2"]
+
+
+@pytest.mark.parametrize("value", ["Tutorial_Centre", " JAMB_CAFE ", "University "])
+def test_odd_case_other_org_types_are_still_refused_js(routes, value):
+    org = {"Tutorial_Centre": "tutorial_centre", " JAMB_CAFE ": "jamb_cafe", "University ": "university"}[value]
+    _set_org_type(routes._test_db, org, value)
+    with pytest.raises(HTTPException) as error:
+        routes._provisioning_context(_admin(org), None, routes.PROVISIONING_WRITE_ROLES)
+        routes._validate_provisioning_type("js1", routes._school_org_type(ORGS[org]))
+    assert error.value.status_code == 403
+
+
+def test_roster_resolver_and_context_agree_for_every_org_value(routes):
+    for value in [None, "", " ", "Secondary_School", "secondary_school", "tutorial_centre", "weird"]:
+        _set_org_type(routes._test_db, "secondary_school", value)
+        context_org = routes._provisioning_context(_admin("secondary_school"), None)[1]
+        assert routes._org_allows_js_stages(context_org) == routes._org_allows_js_stages(
+            routes._school_org_type(ORGS["secondary_school"])
+        ), value
+
+
+# ── roster: no label variant leaks to a non-secondary org ──────────────────
+
+@pytest.mark.parametrize("label,_s", JS_LABELS_TO_STAGE + [("Basic 7-9", "js")])
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_roster_hides_js_students_under_any_label_variant(routes, org, label, _s):
+    db = routes._test_db
+    db.tables["users"].append({
+        "id": "u1", "username": "Planted", "student_class": label, "stream": None,
+        "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None,
+        "settings": {},
+    })
+    db.tables["student_affiliations"].append({"student_id": "u1", "school_id": ORGS[org], "source": "provisioned"})
+    data = _roster(routes, org)
+    assert data["students"] == []
+    assert data["aggregate_only"] == 1
+
+
+@pytest.mark.parametrize("stored", ["JS1", "Junior Secondary 2", "jss3a"])
+def test_roster_hides_js_students_identified_only_by_stored_stage_variant(routes, stored):
+    db = routes._test_db
+    db.tables["users"].append({
+        "id": "u1", "username": "Planted", "student_class": None, "stream": None,
+        "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None,
+        "settings": {"provisionedUserType": stored},
+    })
+    db.tables["student_affiliations"].append({"student_id": "u1", "school_id": ORGS["tutorial_centre"], "source": "provisioned"})
+    assert _roster(routes, "tutorial_centre")["students"] == []
+
+
+def test_roster_hides_js_students_of_a_null_org_type_school(routes):
+    _set_org_type(routes._test_db, "secondary_school", None)
+    _plant_js_student(routes._test_db, "secondary_school")
+    # fail closed for JS; the SS2 student at the same school stays visible
+    assert [s["student_class"] for s in _roster(routes, "secondary_school")["students"]] == ["SS2"]
+
+
+# ── streams ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("stage", JS)
+def test_generate_drops_item_and_draft_streams_for_js_students(routes, stage):
+    _seed_draft(routes._test_db, "secondary_school")
+    routes._test_db.tables["student_provision_drafts"][0]["stream"] = "science"
+    out = _generate(routes, "secondary_school", [{"draft_id": "d1", "student_type": stage, "stream": "art"}])
+    assert out.data[0]["stream"] is None
+    assert routes._test_db.tables["users"][0]["stream"] is None
+
+
+def test_generate_keeps_the_stream_for_ss_students(routes):
+    _seed_draft(routes._test_db, "secondary_school")
+    out = _generate(routes, "secondary_school", [{"draft_id": "d1", "student_type": "ss2", "stream": "science"}])
+    assert out.data[0]["stream"] == "science"
+
+
+def test_staging_drops_streams_for_js_rows_but_not_ss_rows(routes):
+    payload = routes.DraftImportRequest(stream="science", manual_rows=[
+        routes.DraftInput(full_name="Ada", student_type="js1", stream="art"),
+        routes.DraftInput(full_name="Bola", student_class="JSS2A"),
+        routes.DraftInput(full_name="Chi", student_type="ss1", stream="science"),
+    ])
+    out = _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert [d["stream"] for d in out.data] == [None, None, "science"]
+
+
+def test_batch_level_js_stage_drops_the_batch_stream(routes):
+    payload = routes.DraftImportRequest(
+        student_type="js1", stream="science", manual_rows=[routes.DraftInput(full_name="Ada")]
+    )
+    out = _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert out.data[0]["stream"] is None
+
+
+# ── image-extraction path ───────────────────────────────────────────────────
+
+def _fake_extract(*labels):
+    from services.roster_extract import ExtractedRow
+
+    async def _extract(_images):
+        return [ExtractedRow(full_name=f"Name {i}", student_class=label) for i, label in enumerate(labels)]
+
+    return _extract
+
+
+_IMG = [{"media_type": "image/png", "data": "AAAA"}]
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+@pytest.mark.parametrize("label", ["JS1", "JSS 2A", "Junior Secondary 3", "Basic 8"])
+def test_image_rows_with_a_js_class_reject_the_whole_import_for_non_secondary(routes, monkeypatch, org, label):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("SS3", label))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])])
+    with pytest.raises(HTTPException) as error:
+        _run(routes.create_drafts(payload=payload, current_user=_admin(org)))
+    assert error.value.status_code == 403
+    assert routes._test_db.tables["student_provision_drafts"] == []
+
+
+def test_image_rows_are_staged_for_secondary_school_with_streams_dropped_for_js(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("JSS1A", "SS2", None))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])], stream="science")
+    out = _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert [(d["student_class"], d["stream"]) for d in out.data] == [
+        ("JSS1A", None), ("SS2", "science"), (None, "science"),
+    ]
+
+
+def test_image_rows_contradicting_the_batch_stage_are_rejected_for_secondary(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("JSS1A", "SS3"))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])], student_type="js1")
+    with pytest.raises(HTTPException) as error:
+        _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert error.value.status_code == 400
+    assert routes._test_db.tables["student_provision_drafts"] == []
+
+
+def test_image_rows_in_a_provider_without_js_labels_still_stage(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("SS3", None))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])])
+    out = _run(routes.create_drafts(payload=payload, current_user=_admin("jamb_cafe")))
+    assert len(out.data) == 2
+
+
+# ── mid-batch behaviour ─────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("bad_position", [0, 1, 2])
+def test_one_bad_manual_row_anywhere_rejects_the_whole_staging_batch(routes, bad_position):
+    rows = [routes.DraftInput(full_name=f"S{i}", student_type="ss1") for i in range(3)]
+    rows[bad_position] = routes.DraftInput(full_name="Bad", student_type="js1", student_class="SS3")
+    with pytest.raises(HTTPException) as error:
+        _run(routes.create_drafts(
+            payload=routes.DraftImportRequest(manual_rows=rows), current_user=_admin("secondary_school")))
+    assert error.value.status_code == 400
+    assert routes._test_db.tables["student_provision_drafts"] == []
+
+
+def test_generate_with_a_bad_last_item_creates_no_earlier_account(routes):
+    db = routes._test_db
+    for i, cls in enumerate([None, None, "SS3"], start=1):
+        _seed_draft(db, "secondary_school", name=f"S{i}", student_class=cls, draft_id=f"d{i}")
+    with pytest.raises(HTTPException) as error:
+        _generate(routes, "secondary_school", [
+            {"draft_id": "d1", "student_type": "js1"},
+            {"draft_id": "d2", "student_type": "ss1"},
+            {"draft_id": "d3", "student_type": "js2"},  # draft class SS3 contradicts js2
+        ])
+    assert error.value.status_code == 400
+    assert db.tables["users"] == [] and db.tables["claim_codes"] == []
+    assert {d["status"] for d in db.tables["student_provision_drafts"]} == {"draft"}
+
+
+# ── HTTP level: auth dependency + body validation through the real router ──
+
+PROVISIONING_WRITE = ["owner", "institution_admin", "admin", "educator", "provisioning_manager"]
+READ_ONLY = ["data_viewer", "counsellor", "course_advisor", "admissions_officer", "hod", "dean"]
+
+
+@pytest.fixture
+def http(monkeypatch):
+    """The real router behind the app's ``Auth.require_admin`` dependency
+    (overridden to read the caller from a header, so the account-type/MFA lookup
+    is bypassed; the seat/role/org-type checks under test still run for real)."""
+    import routes.provisioning_routes as module
+    from auth import Auth
+
+    app = FastAPI()
+    app.include_router(module.router)
+
+    def _caller():
+        from fastapi import Request
+
+        async def dep(request: Request):
+            return {"id": request.headers["x-test-user"], "account_type": "institution_admin"}
+
+        return dep
+
+    app.dependency_overrides[Auth.require_admin] = _caller()
+    state = {"db": None}
+
+    def build(role, org_value=None, use_value=False):
+        db = _world(role=role)
+        if use_value:
+            _set_org_type(db, "secondary_school", org_value)
+        state["db"] = db
+        monkeypatch.setattr(module, "_svc", lambda: db)
+        monkeypatch.setattr(module, "_users", lambda: db.table("users"))
+        return TestClient(app), db
+
+    return build
+
+
+def _h(org):
+    return {"x-test-user": f"admin-{org}"}
+
+
+@pytest.mark.parametrize("role", PROVISIONING_WRITE)
+def test_http_every_write_role_in_a_secondary_school_can_stage_and_create_js(http, role):
+    client, db = http(role)
+    r = client.post("/api/provisioning/drafts", headers=_h("secondary_school"), json={
+        "manual_rows": [{"full_name": "Ada", "student_class": "JSS1A", "student_type": "js1"}]})
+    assert r.status_code == 200, r.text
+    draft_id = r.json()["data"][0]["id"]
+    r = client.post("/api/provisioning/generate", headers=_h("secondary_school"), json={
+        "items": [{"draft_id": draft_id, "student_type": "js1"}]})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"][0]["student_class"] == "JS1"
+
+
+@pytest.mark.parametrize("role", READ_ONLY)
+def test_http_read_only_roles_cannot_stage_or_create_js_but_can_view_the_roster(http, role):
+    client, db = http(role)
+    _plant_js_student(db, "secondary_school")
+    r = client.post("/api/provisioning/drafts", headers=_h("secondary_school"), json={
+        "manual_rows": [{"full_name": "Ada", "student_type": "js1"}]})
+    assert r.status_code == 403
+    _seed_draft(db, "secondary_school")
+    r = client.post("/api/provisioning/generate", headers=_h("secondary_school"), json={
+        "items": [{"draft_id": "d1", "student_type": "js1"}]})
+    assert r.status_code == 403
+    assert len([u for u in db.tables["users"]]) == 2  # only the two planted rows
+    # Documented decision: read-only seats of a secondary school may VIEW JS rows.
+    r = client.get("/api/provisioning/roster", headers=_h("secondary_school"))
+    assert r.status_code == 200
+    assert {s["student_class"] for s in r.json()["data"]["students"]} == {"JS1", "SS2"}
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+@pytest.mark.parametrize("role", ["owner", "educator"])
+def test_http_other_org_types_get_403_for_js_on_every_write_endpoint(http, org, role):
+    client, db = http(role)
+    h = _h(org)
+    for body in (
+        {"manual_rows": [{"full_name": "Ada", "student_type": "js1"}]},
+        {"manual_rows": [{"full_name": "Ada", "student_class": "JS 1A", "student_type": "ss3"}]},
+        {"student_type": "js3", "manual_rows": []},
+    ):
+        assert client.post("/api/provisioning/drafts", headers=h, json=body).status_code == 403, body
+    _seed_draft(db, org)
+    r = client.patch("/api/provisioning/drafts/d1", headers=h, json={"full_name": "Ada", "student_type": "js1"})
+    assert r.status_code == 403
+    r = client.post("/api/provisioning/generate", headers=h, json={"items": [{"draft_id": "d1", "student_type": "js1"}]})
+    assert r.status_code == 403
+    assert db.tables["users"] == []
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe"])
+def test_http_provider_roster_never_shows_js_variants(http, org):
+    client, db = http("owner")
+    for i, label in enumerate(["JSS1A", "J.S.2", "Junior Secondary 3", "Basic 9"]):
+        db.tables["users"].append({
+            "id": f"u{i}", "username": "P", "student_class": label, "stream": None,
+            "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None, "settings": {}})
+        db.tables["student_affiliations"].append({"student_id": f"u{i}", "school_id": ORGS[org], "source": "provisioned"})
+    r = client.get("/api/provisioning/roster", headers=_h(org))
+    assert r.status_code == 200
+    assert r.json()["data"]["students"] == []
+
+
+def test_http_body_validation_rejects_malformed_payloads(http):
+    client, _db = http("owner")
+    h = _h("secondary_school")
+    assert client.post("/api/provisioning/drafts", headers=h, json={"manual_rows": "nope"}).status_code == 422
+    assert client.post("/api/provisioning/generate", headers=h, json={}).status_code == 422
+    r = client.post("/api/provisioning/drafts", headers=h, json={"manual_rows": [{"full_name": "A", "student_type": "js9"}]})
+    assert r.status_code == 400  # unknown stage
+
+
+def test_http_null_org_type_secondary_cannot_create_js_but_can_create_ss(http):
+    client, db = http("owner", None, use_value=True)
+    h = _h("secondary_school")
+    r = client.post("/api/provisioning/drafts", headers=h, json={
+        "manual_rows": [{"full_name": "Ada", "student_type": "js1"}]})
+    assert r.status_code == 403
+    r = client.post("/api/provisioning/drafts", headers=h, json={
+        "manual_rows": [{"full_name": "Ada", "student_class": "SS1", "student_type": "ss1"}]})
+    assert r.status_code == 200

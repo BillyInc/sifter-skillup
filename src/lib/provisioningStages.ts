@@ -41,9 +41,27 @@ export function isJsStage(value: string | null | undefined): value is JsStage {
   return JS_STAGE_VALUES.includes((value ?? "").trim().toLowerCase() as JsStage);
 }
 
-/** A free-text class label that names a JS stage ("JS1", "js 2", "JSS3"). */
+const JS_LABEL_RE =
+  /^(?:jss|js|juniorsec(?:ondary)?(?:school)?|basic)(\d)(?:to)?(\d)?[^\W\d_]*$/;
+
+/**
+ * A free-text class label that names a JS stage. Mirrors the server's
+ * normaliser: NFKC, case-folded, punctuation/spaces dropped, optional trailing
+ * section letters/words. "JS1", "js 2", "JSS-3", "JSS1A", "JS 1A", "JS_1",
+ * "J.S.1", "JSS 1 Gold", "Junior Secondary 1", "Basic 7" to "Basic 9", the
+ * ranges "JS 1-3" / "Basic 7-9", and fullwidth digits.
+ */
 export function isJsClassLabel(value: string | null | undefined): boolean {
-  return /^\s*js{1,2}\s*-?\s*[1-3]\s*$/i.test(value ?? "");
+  const compact = (value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{Nd}]/gu, "");
+  const match = JS_LABEL_RE.exec(compact);
+  if (!match) return false;
+  const prefix = compact.startsWith("basic");
+  const [, n, n2] = match;
+  if (n2) return prefix ? n === "7" && n2 === "9" : n === "1" && n2 === "3";
+  return prefix ? ["7", "8", "9"].includes(n) : ["1", "2", "3"].includes(n);
 }
 
 /** True only for a secondary school. Everything else, including unknown, is false. */
