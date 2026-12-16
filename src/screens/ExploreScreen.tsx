@@ -47,6 +47,7 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { openExploreEntry } from "@/lib/exploreEntry";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -341,32 +342,7 @@ export default function ExploreScreen({
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}
           graduate={startingPoint?.userType === "graduate"}
-          onPress={() => {
-            if (isGuest) {
-              router.push("/(auth)/signup" as never);
-            } else if (startingPoint?.userType === "graduate") {
-              // A completed programme is background, not an admission step:
-              // open its page when it is saved, else the programme lookup.
-              const programmeId = startingPoint.intendedJambProgrammeId ?? startingPoint.intendedProgrammeId;
-              if (programmeId) {
-                exploreNav.programme(router, programmeId, {
-                  userType: "graduate",
-                  jambProgrammeId: startingPoint.intendedJambProgrammeId,
-                  schoolId: startingPoint.preferredSchoolId,
-                  entryPath: "/(tabs)/explore",
-                });
-              } else {
-                exploreNav.admissionHub(router, "programme", null, { userType: "graduate" });
-              }
-            } else if (startingPoint?.userType === "student") {
-              exploreNav.admissionHub(router, "school", null, {
-                userType: "student",
-                journey: "undergraduate_programmes",
-              });
-            } else {
-              exploreNav.admissionHub(router, "programme");
-            }
-          }}
+          onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
         />
       ) : null}
 
@@ -569,7 +545,7 @@ export default function ExploreScreen({
                           onPress={() => exploreNav.programme(router, p.id, searchUserType === "student"
                             ? { userType: "student", schoolId: searchSchoolId ?? undefined, journeyMode: "undergraduate_career" }
                             : searchUserType === "graduate"
-                              ? { userType: "graduate", schoolId: searchSchoolId ?? undefined }
+                              ? { userType: "graduate" }
                               : undefined)}
                           icon="book-open"
                           title={p.name}
@@ -1072,6 +1048,7 @@ function buildExtendedSearchGroups(
 ): { label: string; scope: ResultFilter; items: SearchResult[] }[] {
   const basePath = base || "/(tabs)/explore";
   const undergraduate = data.userType === "student";
+  const graduate = data.userType === "graduate";
   return [
     {
       label: "Universities",
@@ -1081,12 +1058,16 @@ function buildExtendedSearchGroups(
         type: "university" as const,
         title: item.name,
         subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
-        meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
-        actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
-        contextHint: undergraduate
+        meta: undergraduate || graduate ? "Explore programmes" : "View programmes and requirements",
+        actionLabel: graduate ? "View university programmes" : undergraduate ? "Explore university programmes" : "Check university requirements",
+        contextHint: graduate
+          ? "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step."
+          : undergraduate
           ? "Open a programme to follow its domains, subgroups, roles, and next skills."
           : "Review this university's programmes and admission requirements.",
-        href: undergraduate
+        href: graduate
+          ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=graduate`
+          : undergraduate
           ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
           : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
         icon: "home",

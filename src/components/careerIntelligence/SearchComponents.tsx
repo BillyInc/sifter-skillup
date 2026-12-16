@@ -480,8 +480,17 @@ export function SearchOverlay({
   const showEmpty = hasQuery && !loading && !hasResults;
   const showIdle = !hasQuery && !loading;
   const isUndergraduate = userType === "student";
+  const isGraduate = userType === "graduate";
   const selectedIntent = INTENT_OPTIONS.find((item) => item.value === intent);
-  const selectedIntentDescription = searchContext?.guidance ?? (
+  // A graduate's programme is background, not an admission step, so the
+  // generic "choose a university" / "admission requirements" lines are replaced
+  // (the backend search context is not changed).
+  const graduateIntentDescription = isGraduate && intent === "programme_guidance"
+    ? "Open the programme you completed to see the domains, roles and skills it connects to."
+    : isGraduate && intent === "university_requirements"
+      ? "See the programmes a university lists. Your completed programme is background, not an admission step."
+      : undefined;
+  const selectedIntentDescription = graduateIntentDescription ?? searchContext?.guidance ?? (
     isUndergraduate && intent === "programme_guidance"
       ? "Open your programme to see what it teaches, then follow it into domains, subgroups, roles, and what to learn next."
       : isUndergraduate && intent === "university_requirements"
@@ -540,7 +549,9 @@ export function SearchOverlay({
               <ScopeChip
                 label={isUndergraduate && intent === "university_requirements"
                   ? "Explore my university"
-                  : selectedIntent?.label ?? "Search task"}
+                  : isGraduate && intent === "university_requirements"
+                    ? "View university programmes"
+                    : selectedIntent?.label ?? "Search task"}
                 active
                 onPress={() => onIntentChange?.(null)}
               />

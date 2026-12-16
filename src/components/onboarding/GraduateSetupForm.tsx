@@ -64,6 +64,7 @@ export function GraduateSetupForm({ value, onChange, onContinue }: SetupFormProp
             onChange({
               programmeName: item.name,
               intendedProgramme: item.name,
+              intendedProgrammeId: undefined,
               intendedJambProgrammeId: item.id || undefined,
             })
           }

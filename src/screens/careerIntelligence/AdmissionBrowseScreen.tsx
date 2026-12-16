@@ -196,7 +196,11 @@ export default function AdmissionBrowseScreen() {
   const [studentContextType, setStudentContextType] = useState(userType);
   const effectiveUserType = studentContextType || userType;
   const earlySecondary = effectiveUserType === "senior_secondary";
-  const showSchoolMode = !effectiveUserType || effectiveUserType === "student";
+  // A graduate is a distinct user type, not an undergraduate: it shares the
+  // university-first layout (no Subjects tab, no UTME/O-level prompts) but
+  // gets its own wording and never an admission or undergraduate journey.
+  const graduateContext = effectiveUserType === "graduate";
+  const showSchoolMode = !effectiveUserType || effectiveUserType === "student" || graduateContext;
   const initialMode: Mode =
     rawMode === "subjects" ? "subjects" : rawMode === "school" && showSchoolMode ? "school" : "programme";
   // Returning from an opened programme or university restores the student's
@@ -256,7 +260,7 @@ export default function AdmissionBrowseScreen() {
   );
   const journeyMode = readParam(params.journey_mode) || readParam(params.journey);
   const isFocusedGuidance = readParam(params.focus) === "guidance" || journeyMode === "guided_subject_discovery";
-  const undergraduateContext = effectiveUserType === "student" || journeyMode === "undergraduate_programmes";
+  const undergraduateContext = effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext;
   const learnerAudience: AdminLearnerAudience | null = adminLearnerAudienceForOrg(adminType);
   const [contextClass, setContextClass] = useState(readParam(params.class_name));
   const [stream, setStream] = useState(readParam(params.stream));
@@ -1042,8 +1046,8 @@ export default function AdmissionBrowseScreen() {
         guidanceTarget: guidanceTarget || undefined,
         entryPath: guidanceEntry || undefined,
         replaceHistory: isFocusedGuidance,
-        journeyMode: "undergraduate_career",
-        resumeStage: "programme_preview",
+        journeyMode: graduateContext ? undefined : "undergraduate_career",
+        resumeStage: graduateContext ? undefined : "programme_preview",
       });
     }
   };
@@ -1204,6 +1208,8 @@ export default function AdmissionBrowseScreen() {
               ? "PROGRAMME + UNIVERSITY"
             : dedicatedProgrammeSearch
               ? "PROGRAMME SEARCH"
+              : graduateContext
+                ? mode === "school" ? "UNIVERSITY PROGRAMMES" : "PROGRAMME LOOKUP"
               : undergraduateContext
                 ? "MY UNIVERSITY"
                 : "PROGRAMME DISCOVERY"}
@@ -1215,6 +1221,8 @@ export default function AdmissionBrowseScreen() {
             : "Options from your subject plan"
           : earlySecondary
             ? "Plan subjects and programmes"
+            : graduateContext
+              ? mode === "school" ? "Programmes at your university" : "Find the programme you completed"
             : undergraduateContext
               ? "Explore your university programmes"
               : dedicatedProgrammeAndUniversity
@@ -1299,7 +1307,9 @@ export default function AdmissionBrowseScreen() {
             </TouchableOpacity>
           </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
-            {undergraduateContext
+            {graduateContext
+              ? "Pick your university and choose the programme you completed from its own list. Open it to see the domains, subgroups and roles it connects to. This is not an admission step."
+              : undergraduateContext
               ? "Pick your university and choose a programme from its own list. Open the programme to follow what it teaches into domains, subgroups and roles."
               : "Already studying? Pick your university and choose your course from its own list — under the name your school uses."}
           </Text>

@@ -87,6 +87,9 @@ describe("GraduateSetupForm", () => {
       intendedProgramme: "Sociology",
       intendedJambProgrammeId: "p1",
     });
+    // The key is present so an older CCMAS/custom id cannot survive the merge.
+    expect(Object.keys(onChange.mock.calls[0][0])).toContain("intendedProgrammeId");
+    expect(onChange.mock.calls[0][0].intendedProgrammeId).toBeUndefined();
   });
 
   it("tells a graduate of another kind of institution to start from skills instead", () => {

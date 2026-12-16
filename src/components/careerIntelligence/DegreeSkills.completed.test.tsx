@@ -23,3 +23,32 @@ describe("DegreeSkills for a completed programme", () => {
     expect(screen.queryByText("What you will study")).toBeNull();
   });
 });
+
+describe("DegreeSkills curriculum wording for a completed programme", () => {
+  const contract = {
+    status: "available",
+    outcomes: [],
+    abilities: [
+      { abilityId: "a1", displayTitle: "Ask questions", studentText: "You will analyse social data", dataState: "source_backed" },
+    ],
+  } as never;
+  const view = (completed: boolean) =>
+    render(
+      <ThemeProvider>
+        <DegreeSkills curriculumContract={contract} completed={completed} />
+      </ThemeProvider>,
+    );
+
+  it("keeps 'you' wording for a prospective student", () => {
+    view(false);
+    expect(screen.getByText(/Across your programme, you practise/)).toBeTruthy();
+    expect(screen.getByText(/You will learn to|You will analyse/)).toBeTruthy();
+  });
+
+  it("restates the same lines without 'you will / your' for a graduate", () => {
+    view(true);
+    expect(screen.getByText(/Across the programme, students practise/)).toBeTruthy();
+    expect(screen.getByText(/Students analyse social data/)).toBeTruthy();
+    expect(screen.queryByText(/\byou will\b|\byour\b/i)).toBeNull();
+  });
+});

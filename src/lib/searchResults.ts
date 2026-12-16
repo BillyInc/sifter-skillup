@@ -182,7 +182,7 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
         ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
         : "Start with the programme preview, then choose a university.",
     href: graduate
-      ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=graduate${result.schoolId ? `&school_id=${encodeURIComponent(result.schoolId)}` : ""}`
+      ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=graduate`
       : student
         ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=student&journey_mode=undergraduate_career${result.schoolId ? `&school_id=${encodeURIComponent(result.schoolId)}` : ""}`
         : undefined,

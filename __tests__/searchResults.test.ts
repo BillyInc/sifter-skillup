@@ -125,7 +125,8 @@ describe("toSearchGroups", () => {
     expect(programme.contextHint).toContain("not guaranteed outcomes");
     expect(programme.href).toContain("user_type=graduate");
     expect(programme.href).not.toContain("undergraduate_career");
-    expect(programme.href).toContain("school_id=U1");
+    // The university link would imply that university offers the programme.
+    expect(programme.href).not.toContain("school_id");
 
     const universities = toSearchGroups({
       ...PAYLOAD,

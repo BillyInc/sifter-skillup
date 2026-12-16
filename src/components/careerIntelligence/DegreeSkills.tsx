@@ -143,6 +143,20 @@ const SOCIOLOGY_THEME_NARRATION: Partial<Record<ThemeKey, string>> = {
   applied_practice: "You will consider social causes of problems and the services and organisations that respond to them, then explore how social-science knowledge can support practical ideas and services. The curriculum’s examples are learning topics, not a guarantee of professional qualification.",
 };
 
+/**
+ * Wording for someone who has already completed the programme: the curriculum
+ * text is written to a prospective student ("You will study..."), so for a
+ * graduate it is restated as what the programme's students do. Nothing is
+ * added or removed beyond the person of the sentence.
+ */
+function completedVoice(text: string): string {
+  return text
+    .replace(/\bYou will /g, "Students ")
+    .replace(/\bhelp you\b/g, "help students")
+    .replace(/\byou are expected\b/g, "students are expected")
+    .replace(/\byour\b/g, "the");
+}
+
 function outcomeAction(text: string): string {
   const cleaned = cleanText(text).replace(/[.;]+$/, "");
   const withoutSourceLead = cleaned
@@ -491,6 +505,7 @@ export interface DegreeSkillsProps {
 
 export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false }: DegreeSkillsProps) {
   const { colors } = useTheme();
+  const voice = (text: string) => (completed ? completedVoice(text) : text);
   const studyHeading = completed ? "What this programme covers" : "What you will study";
   const [themesExpanded, setThemesExpanded] = useState(false);
   const [abilitiesExpanded, setAbilitiesExpanded] = useState(false);
@@ -558,7 +573,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
             <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>In short</Text>
             <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{learnerCopy(THEME_META[theme.key].description, themeTerms)}</Text>
             <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>The full explanation</Text>
-            <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{learnerCopy(theme.narration, themeTerms)}</Text>
+            <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{voice(learnerCopy(theme.narration, themeTerms))}</Text>
           </View>;
           const readingBand = <View style={[styles.readingBand, { borderTopColor: colors.borderRole.subtle }]}>
             <Text style={[styles.readingBandTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Resources for this theme</Text>
@@ -695,12 +710,14 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
       {abilities.length && !courses.length ? (
         <View style={[styles.abilitiesCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
           <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{completed ? "How the programme uses what is learned" : "How you will use what you learn"}</Text>
-          <Text style={[styles.abilitiesIntro, { color: colors.textRole.secondary }]}>Across your programme, you practise using ideas to ask focused questions, choosing suitable ways to investigate them, checking what the evidence can and cannot show, and explaining your conclusions clearly. The abilities below describe work your programme prepares you to practise; seeing them here does not mean you have already mastered them.</Text>
+          <Text style={[styles.abilitiesIntro, { color: colors.textRole.secondary }]}>{completed
+            ? "Across the programme, students practise using ideas to ask focused questions, choosing suitable ways to investigate them, checking what the evidence can and cannot show, and explaining conclusions clearly. The abilities below describe work the programme prepares students to practise; seeing them here does not mean any one graduate has mastered them."
+            : "Across your programme, you practise using ideas to ask focused questions, choosing suitable ways to investigate them, checking what the evidence can and cannot show, and explaining your conclusions clearly. The abilities below describe work your programme prepares you to practise; seeing them here does not mean you have already mastered them."}</Text>
           <View style={styles.abilityGrid}>
             {(abilitiesExpanded ? abilities : abilities.slice(0, INITIAL_ABILITIES)).map((ability) => (
               <View key={ability.abilityId} style={[styles.abilityCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
                 <Text style={[styles.abilityTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{learnerCopy(ability.displayTitle || "Use what you learn")}</Text>
-                <Text style={[styles.outcome, { color: colors.textRole.secondary }]}>{learnerCopy(abilitySentence(ability.studentText))}</Text>
+                <Text style={[styles.outcome, { color: colors.textRole.secondary }]}>{voice(learnerCopy(abilitySentence(ability.studentText)))}</Text>
               </View>
             ))}
           </View>
