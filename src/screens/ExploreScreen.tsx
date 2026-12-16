@@ -47,7 +47,8 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
-import { openExploreEntry } from "@/lib/exploreEntry";
+import { openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
+import { graduateUniversityRow } from "@/lib/searchResults";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -374,8 +375,8 @@ export default function ExploreScreen({
           <SectionLabel>Browse by type</SectionLabel>
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
           <View style={styles.filterRow}>
-            <FilterChip label="JAMB programmes" onPress={() => exploreNav.admissionHub(router, "programme")} />
-            <FilterChip label="Universities" onPress={() => exploreNav.admissionHub(router, "school")} />
+            <FilterChip label="JAMB programmes" onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
+            <FilterChip label="Universities" onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />
             <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
             <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
             <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
@@ -1058,18 +1059,18 @@ function buildExtendedSearchGroups(
         type: "university" as const,
         title: item.name,
         subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
-        meta: undergraduate || graduate ? "Explore programmes" : "View programmes and requirements",
-        actionLabel: graduate ? "View university programmes" : undergraduate ? "Explore university programmes" : "Check university requirements",
-        contextHint: graduate
-          ? "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step."
-          : undergraduate
-          ? "Open a programme to follow its domains, subgroups, roles, and next skills."
-          : "Review this university's programmes and admission requirements.",
-        href: graduate
-          ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=graduate`
-          : undergraduate
-          ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-          : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+        ...(graduate
+          ? graduateUniversityRow(item.id, basePath)
+          : {
+              meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
+              actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
+              contextHint: undergraduate
+                ? "Open a programme to follow its domains, subgroups, roles, and next skills."
+                : "Review this university's programmes and admission requirements.",
+              href: undergraduate
+                ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
+                : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+            }),
         icon: "home",
       })),
     },

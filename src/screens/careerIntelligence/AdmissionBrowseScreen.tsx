@@ -202,7 +202,7 @@ export default function AdmissionBrowseScreen() {
   const graduateContext = effectiveUserType === "graduate";
   const showSchoolMode = !effectiveUserType || effectiveUserType === "student" || graduateContext;
   const initialMode: Mode =
-    rawMode === "subjects" ? "subjects" : rawMode === "school" && showSchoolMode ? "school" : "programme";
+    rawMode === "subjects" && !graduateContext ? "subjects" : rawMode === "school" && showSchoolMode ? "school" : "programme";
   // Returning from an opened programme or university restores the student's
   // own inputs. A link that carries explicit inputs, or any guidance
   // checkpoint (which has its own account-scoped resume), always wins.
@@ -223,7 +223,7 @@ export default function AdmissionBrowseScreen() {
   const draftText = (name: string) => (typeof draft?.[name] === "string" ? draft[name] as string : undefined);
   const draftMode = draftText("mode");
   const [mode, setMode] = useState<Mode>(
-    draftMode === "subjects" || draftMode === "programme" || (draftMode === "school" && showSchoolMode)
+    (draftMode === "subjects" && !graduateContext) || draftMode === "programme" || (draftMode === "school" && showSchoolMode)
       ? draftMode as Mode
       : initialMode,
   );

@@ -1,4 +1,4 @@
-import { openExploreEntry } from "./exploreEntry";
+import { openBrowseByType, openExploreEntry } from "./exploreEntry";
 
 const setup = () => {
   const router = { push: jest.fn() };
@@ -23,6 +23,8 @@ describe("openExploreEntry", () => {
     });
     expect(nav.programme).toHaveBeenCalledWith(router, "J1", expect.objectContaining({ userType: "graduate", jambProgrammeId: "J1" }));
     expect((nav.programme.mock.calls[0][2] as Record<string, unknown>).journeyMode).toBeUndefined();
+    // The programme page does not use a university for a graduate.
+    expect(nav.programme.mock.calls[0][2]).not.toHaveProperty("schoolId");
     expect(nav.admissionHub).not.toHaveBeenCalled();
   });
 
@@ -43,5 +45,24 @@ describe("openExploreEntry", () => {
     const c = setup();
     openExploreEntry(c.router, c.nav as never, { isGuest: false, startingPoint: null });
     expect(c.nav.admissionHub).toHaveBeenCalledWith(c.router, "programme");
+  });
+});
+
+describe("openBrowseByType", () => {
+  it("types the browser for a graduate", () => {
+    const { router, nav } = setup();
+    openBrowseByType(router, nav as never, "school", { userType: "graduate" } as never);
+    openBrowseByType(router, nav as never, "programme", { userType: "graduate" } as never);
+    expect(nav.admissionHub).toHaveBeenNthCalledWith(1, router, "school", null, { userType: "graduate" });
+    expect(nav.admissionHub).toHaveBeenNthCalledWith(2, router, "programme", null, { userType: "graduate" });
+  });
+
+  it("leaves every other user type and a missing profile untyped, as before", () => {
+    for (const sp of [{ userType: "student" }, { userType: "jamb" }, null]) {
+      const { router, nav } = setup();
+      openBrowseByType(router, nav as never, "school", sp as never);
+      expect(nav.admissionHub).toHaveBeenCalledWith(router, "school");
+      expect(nav.admissionHub.mock.calls[0]).toHaveLength(2);
+    }
   });
 });

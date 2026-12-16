@@ -150,11 +150,14 @@ const SOCIOLOGY_THEME_NARRATION: Partial<Record<ThemeKey, string>> = {
  * added or removed beyond the person of the sentence.
  */
 function completedVoice(text: string): string {
+  const cap = (m: string, lower: string, upper: string) => (m[0] === m[0].toUpperCase() ? upper : lower);
   return text
-    .replace(/\bYou will /g, "Students ")
-    .replace(/\bhelp you\b/g, "help students")
-    .replace(/\byou are expected\b/g, "students are expected")
-    .replace(/\byour\b/g, "the");
+    .replace(/\bdeepen your understanding\b/gi, (m) => cap(m, "deepen understanding", "Deepen understanding"))
+    .replace(/\byou will /gi, (m) => cap(m, "students will ", "Students "))
+    .replace(/\bhelp you\b/gi, (m) => cap(m, "help students", "Help students"))
+    .replace(/\byou are expected\b/gi, (m) => cap(m, "students are expected", "Students are expected"))
+    .replace(/\byour\b/gi, (m) => cap(m, "the", "The"))
+    .replace(/\byou\b/gi, (m) => cap(m, "students", "Students"));
 }
 
 function outcomeAction(text: string): string {
@@ -383,8 +386,9 @@ function freeSociologyAlternatives(resources: CareerLearningResource[] | undefin
   );
 }
 
-export function ProgrammeBooksLink({ resources }: { resources?: CareerLearningResource[] }) {
+export function ProgrammeBooksLink({ resources, completed = false }: { resources?: CareerLearningResource[]; completed?: boolean }) {
   const { colors } = useTheme();
+  const voice = (text: string) => (completed ? completedVoice(text) : text);
   const [expanded, setExpanded] = useState(false);
   const books = sortLearningResources(mainSociologyReadings(resources));
   const freeAlternatives = sortLearningResources(freeSociologyAlternatives(resources));
@@ -403,7 +407,7 @@ export function ProgrammeBooksLink({ resources }: { resources?: CareerLearningRe
       </TouchableOpacity>
       {expanded ? <View style={styles.booksList}>
         <Text style={[styles.booksGroupHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Optional Sociology books</Text>
-        <Text style={[styles.booksGroupNote, { color: colors.textRole.secondary }]}>These books can deepen your understanding, but they are not required for every Sociology student. Access may depend on a library or purchase.</Text>
+        <Text style={[styles.booksGroupNote, { color: colors.textRole.secondary }]}>{voice("These books can deepen your understanding, but they are not required for every Sociology student. Access may depend on a library or purchase.")}</Text>
         {books.map((book) => <View key={book.id} style={styles.bookResourceRow}>
           <LearningResourceBadge resource={book} />
           <ExternalLinkGuard url={book.url}
@@ -571,7 +575,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
           const heading = <Text ref={titleRef} accessibilityRole="header" style={[styles.themeTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{cleanText(theme.title)}</Text>;
           const narration = <View style={styles.narrationBlock}>
             <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>In short</Text>
-            <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{learnerCopy(THEME_META[theme.key].description, themeTerms)}</Text>
+            <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{voice(learnerCopy(THEME_META[theme.key].description, themeTerms))}</Text>
             <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>The full explanation</Text>
             <Text style={[styles.themeDescription, { color: colors.textRole.secondary }]}>{voice(learnerCopy(theme.narration, themeTerms))}</Text>
           </View>;
@@ -600,7 +604,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
             </View>) : null}
           </View>;
           const abilityList = <View style={styles.abilityList}>
-            <Text style={[styles.abilityListTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What this part aims to help you develop by the end</Text>
+            <Text style={[styles.abilityListTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{voice("What this part aims to help you develop by the end")}</Text>
             {shownLines.map((line) => <View key={line.id} style={styles.abilityLine}>
               <Text style={[styles.abilityBullet, { color: colors.accentRole.action }]}>•</Text>
               <Text style={[styles.abilityLineText, { color: colors.textRole.secondary }]}>{learnerCopy(line.text)}</Text>
@@ -608,7 +612,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
             {lines.length > INITIAL_ABILITIES ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: expandedLines }} onPress={() => toggle(setExpandedAbilities)} style={styles.moreButton}>
               <Text style={[styles.moreText, { color: colors.accentRole.action }]}>{expandedLines ? "Show fewer abilities" : "See every ability in this theme"}</Text>
             </TouchableOpacity> : null}
-            <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>These are the abilities this part of the programme aims to help you develop by the end. Each line comes from the programme record for this theme, and together they cover every recorded outcome here.</Text>
+            <Text style={[styles.abilityNote, { color: colors.textRole.muted }]}>{voice("These are the abilities this part of the programme aims to help you develop by the end. Each line comes from the programme record for this theme, and together they cover every recorded outcome here.")}</Text>
           </View>;
           return (
             <View key={theme.key} onLayout={(event) => {
@@ -624,7 +628,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
                 });
               }} style={styles.closedThemeContent}>
                 <Text accessibilityRole="header" style={[styles.themeTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{cleanText(theme.title)}</Text>
-                <Text numberOfLines={2} style={[styles.closedThemeDescription, { color: colors.textRole.secondary }]}>{learnerCopy(THEME_META[theme.key].description, closedThemeTerms)}</Text>
+                <Text numberOfLines={2} style={[styles.closedThemeDescription, { color: colors.textRole.secondary }]}>{voice(learnerCopy(THEME_META[theme.key].description, closedThemeTerms))}</Text>
                 <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{lines.length} {lines.length === 1 ? "programme goal" : "programme goals"} · {readingRows.length} {readingRows.length === 1 ? "reading" : "readings"}</Text>
               </TouchableOpacity>{readingRows.length ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`View ${readingRows.length} resources for ${theme.title}`} onPress={() => setOpenThemes((current) => toggleTheme(current, theme.key))} style={styles.themeResourcesButton}>
                 <Text style={[styles.resourceTinyLink, { color: colors.accentRole.action }]}>{`View ${readingRows.length} ${readingRows.length === 1 ? "resource" : "resources"}`}</Text>
@@ -642,7 +646,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
                   {themeGuidance.length ? (
                     <View style={styles.guidanceBlock}>
                       <Text style={[styles.detailHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Understand the ideas in this theme</Text>
-                      <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>These explanations unpack what your programme teaches. They are fixed curriculum guidance, not extra topics to select.</Text>
+                      <Text style={[styles.courseMeta, { color: colors.textRole.muted }]}>{voice("These explanations unpack what your programme teaches. They are fixed curriculum guidance, not extra topics to select.")}</Text>
                       {themeGuidance.map((item) => (
                         <View key={item.itemKey} style={[styles.guidanceCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
                           <Text style={[styles.resourceKind, { color: colors.textRole.muted }]}>{item.itemType === "knowledge" ? "Key idea" : item.itemType === "method" ? "A way to find out" : "A way to act responsibly"}</Text>
@@ -650,7 +654,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
                           <Text style={[styles.courseSummary, { color: colors.textRole.secondary }]}>{learnerCopy(item.plainMeaning, themeTerms)}</Text>
                           <Text style={[styles.guidanceLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>A simple example</Text>
                           <Text style={[styles.courseSummary, { color: colors.textRole.secondary }]}>{learnerCopy(item.everydayExample, themeTerms)}</Text>
-                          <Text style={[styles.guidanceLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Why your programme covers it</Text>
+                          <Text style={[styles.guidanceLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{voice("Why your programme covers it")}</Text>
                           <Text style={[styles.courseSummary, { color: colors.textRole.secondary }]}>{learnerCopy(item.contextualUse, themeTerms)}</Text>
                           <Text style={[styles.guidanceLabel, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Optional way to practise</Text>
                           <Text style={[styles.courseSummary, { color: colors.textRole.secondary }]}>{learnerCopy(item.expectedOutput, themeTerms)}</Text>
@@ -716,7 +720,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
           <View style={styles.abilityGrid}>
             {(abilitiesExpanded ? abilities : abilities.slice(0, INITIAL_ABILITIES)).map((ability) => (
               <View key={ability.abilityId} style={[styles.abilityCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-                <Text style={[styles.abilityTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{learnerCopy(ability.displayTitle || "Use what you learn")}</Text>
+                <Text style={[styles.abilityTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{voice(learnerCopy(ability.displayTitle || "Use what you learn"))}</Text>
                 <Text style={[styles.outcome, { color: colors.textRole.secondary }]}>{voice(learnerCopy(abilitySentence(ability.studentText)))}</Text>
               </View>
             ))}

@@ -244,6 +244,16 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(href).not.toContain("resume=university_context");
     });
 
+    it("does not carry a university into the graduate's programme link", async () => {
+      mockStarting = { ...GRAD, preferredSchoolId: "U9" };
+      renderHome();
+      await screen.findByTestId("graduate-open-programme");
+      fireEvent.press(screen.getByTestId("graduate-open-programme"));
+      const href = mockPush.mock.calls.at(-1)[0] as string;
+      expect(href).toContain("/(tabs)/explore/programme/");
+      expect(href).not.toContain("school_id");
+    });
+
     it("does not guess links for a programme saved by name only", async () => {
       mockStarting = { userType: "graduate", programmeName: "Law" };
       renderHome();

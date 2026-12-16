@@ -33,6 +33,7 @@ jest.mock("@/lib/adminLearnerAudience", () => ({ adminLearnerAudienceForOrg: () 
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 
 import AdmissionBrowseScreen from "./AdmissionBrowseScreen";
+import { careerData } from "@/lib/careerData";
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const open = async (params: Record<string, string>) => {
@@ -52,6 +53,15 @@ describe("graduate in the admission browser", () => {
     expect(screen.getByText(/This is not an admission step/)).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();
     expect(screen.queryByText(/UTME|O-level|subject plan|PROGRAMME DISCOVERY/i)).toBeNull();
+    // The linked university's own programme list is what is requested.
+    expect((careerData.getSchoolProgrammes as jest.Mock).mock.calls.map((c) => c[0])).toContain("U1");
+  });
+
+  it("ignores mode=subjects for a graduate and shows the programme lookup", async () => {
+    await open({ mode: "subjects", user_type: "graduate" });
+    expect(screen.getByText("PROGRAMME LOOKUP")).toBeTruthy();
+    expect(screen.queryByText("Subjects")).toBeNull();
+    expect(screen.queryByText(/UTME|O-level/i)).toBeNull();
   });
 
   it("the programme lookup for a graduate without a saved programme has no Subjects tab or subject prompts", async () => {

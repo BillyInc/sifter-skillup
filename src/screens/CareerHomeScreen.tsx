@@ -183,12 +183,14 @@ function nextStartingPointAction(
   const jambProgrammeId = p.intendedJambProgrammeId
     ?? recordText(savedProgramme, "jambProgrammeId", "jamb_programme_id");
   const schoolId = p.preferredSchoolId ?? recordText(savedUniversity, "id", "schoolId", "universityId");
+  // The graduate programme page does not use a university, so none is carried.
+  const programmeSchoolId = p.userType === "graduate" ? undefined : schoolId;
 
   if ((p.userType === "student" || p.userType === "graduate") && programmeId) {
     const contextQuery = guidanceContextQuery({
       programmeId,
       jambProgrammeId,
-      schoolId,
+      schoolId: programmeSchoolId,
       userType: p.userType,
       entryPath: homeEntryPath,
       // A graduate has completed the programme: it is not an undergraduate

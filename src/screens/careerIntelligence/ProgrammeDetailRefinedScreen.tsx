@@ -1041,7 +1041,7 @@ export function ProgrammeDetailBody({
               </View>
             </View>
           ) : null}
-          {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} /> : null}
+          {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
           {!selectedSchool ? (
             <>
               {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}

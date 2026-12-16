@@ -27,7 +27,6 @@ export function openExploreEntry(
       nav.programme(r, programmeId, {
         userType: "graduate",
         jambProgrammeId: startingPoint.intendedJambProgrammeId,
-        schoolId: startingPoint.preferredSchoolId,
         entryPath: "/(tabs)/explore",
       });
     } else {
@@ -38,4 +37,19 @@ export function openExploreEntry(
   } else {
     nav.admissionHub(r, "programme");
   }
+}
+
+/**
+ * "Browse by type" chips (JAMB programmes / Universities). A graduate is typed
+ * so the browser shows its graduate layout instead of the admission one;
+ * everyone else keeps the untyped call.
+ */
+export function openBrowseByType(
+  router: { push: (href: never) => void },
+  nav: EntryNav,
+  mode: "programme" | "school",
+  startingPoint: StartingPointProfile | null,
+) {
+  if (startingPoint?.userType === "graduate") nav.admissionHub(router as never, mode, null, { userType: "graduate" });
+  else nav.admissionHub(router as never, mode);
 }
