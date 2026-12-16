@@ -12,6 +12,13 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 import {
+  BYC_STORAGE_PREFIX,
+  PANEL_COPY,
+  QUESTIONS_KEY,
+  RESUME_KEY,
+  STATUS_LEGEND,
+  STAGE_COPY,
+  exploreJsStage,
   MAX_QUESTIONS,
   MAX_QUESTION_LENGTH,
   addQuestion,
@@ -60,7 +67,10 @@ describe("stage-aware entry routes", () => {
     }
     const title = (s: "js1" | "js2" | "js3") => entryRoutesFor(s).find((r) => r.key === "compare_streams")!.title;
     expect(title("js1")).toBe("What are streams?");
-    expect(title("js2")).toBe(title("js3"));
+    expect(title("js2")).not.toBe(title("js3"));
+    for (const stage of ["js1", "js2", "js3"] as const) {
+      for (const r of entryRoutesFor(stage)) expect(`${r.title} ${r.prompt}`).not.toMatch(/compar/i);
+    }
   });
 });
 
@@ -73,6 +83,13 @@ describe("language guard", () => {
     for (const text of allBeforeYouChooseCopy()) {
       for (const pattern of banned) expect({ text, pattern: String(pattern), hit: pattern.test(text) }).toMatchObject({ hit: false });
     }
+  });
+  it("covers the strings the panel renders and the corrected legend and JS3 wording", () => {
+    const all = allBeforeYouChooseCopy();
+    for (const text of Object.values(PANEL_COPY)) expect(all).toContain(text);
+    expect(STAGE_COPY.js3.body).not.toMatch(/compare/i);
+    expect(STATUS_LEGEND[0].meaning).toMatch(/not when the institution confirmed it/);
+    expect(STATUS_LEGEND[0].meaning).not.toMatch(/with a source and a date/);
   });
   it("never offers a numeric claim or percentage", () => {
     for (const text of allBeforeYouChooseCopy()) expect(text).not.toMatch(/\d+\s?%/);
@@ -144,5 +161,28 @@ describe("saved questions (device only)", () => {
     await addQuestion("u1", "Private question");
     await writeResume("u1", "js2", "discover");
     expect(require("@/lib/testing/staleTabHarness").harness.seen).toHaveLength(0);
+  });
+});
+
+describe("exploreJsStage gating", () => {
+  const sp = (ssClass?: string, userType = "senior_secondary") => profile({ userType, ssClass });
+  const base = { isGuest: false, startingPointResolved: true };
+  it.each(["js1", "js2", "js3"] as const)("shows the panel for %s", (stage) => {
+    expect(exploreJsStage({ ...base, startingPoint: sp(stage) })).toBe(stage);
+  });
+  it("shows nothing for guests, admin audiences, an unresolved profile, SS stages, graduates or no profile", () => {
+    expect(exploreJsStage({ ...base, isGuest: true, startingPoint: sp("js1") })).toBeNull();
+    expect(exploreJsStage({ ...base, adminAudience: "school", startingPoint: sp("js1") })).toBeNull();
+    expect(exploreJsStage({ ...base, startingPointResolved: false, startingPoint: sp("js1") })).toBeNull();
+    for (const c of ["ss1", "ss2", "ss3"]) expect(exploreJsStage({ ...base, startingPoint: sp(c) })).toBeNull();
+    expect(exploreJsStage({ ...base, startingPoint: sp("js1", "graduate") })).toBeNull();
+    expect(exploreJsStage({ ...base, startingPoint: null })).toBeNull();
+  });
+});
+
+describe("storage keys", () => {
+  it("every Before You Choose key sits under the prefix that sign-out clears", () => {
+    expect(RESUME_KEY.startsWith(BYC_STORAGE_PREFIX)).toBe(true);
+    expect(QUESTIONS_KEY.startsWith(BYC_STORAGE_PREFIX)).toBe(true);
   });
 });

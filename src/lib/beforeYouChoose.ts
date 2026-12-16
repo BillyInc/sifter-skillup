@@ -47,15 +47,15 @@ export const STAGE_COPY: Record<JsStage, StageCopy> = {
   },
   js2: {
     label: "JS2",
-    outlook: "Explore and compare",
-    headline: "Compare fields, programmes and possible subject routes",
+    outlook: "Explore and ask questions",
+    headline: "Look at fields, programmes and possible subject routes",
     body: "Look at how fields, programmes and subjects connect. Keep questions to talk through with a parent, guardian, teacher or school adviser.",
   },
   js3: {
     label: "JS3",
     outlook: "Prepare for a subject and stream decision",
     headline: "Get ready for your stream and subject decision",
-    body: "Compare your school's confirmed streams with what programme requirements say, and see what still needs to be confirmed.",
+    body: "Look up what a programme's requirements say, with the source and status recorded for it, and note what still needs to be confirmed with your school.",
   },
 };
 
@@ -72,12 +72,12 @@ export function entryRoutesFor(stage: JsStage): EntryRouteCopy[] {
     { key: "discover", title: "Help me discover", prompt: "Not sure yet? Look at several fields and what people do in them." },
     {
       key: "compare_streams",
-      title: stage === "js1" ? "What are streams?" : "Compare senior secondary streams",
+      title: stage === "js1" ? "What are streams?" : stage === "js2" ? "Subjects, streams and programmes" : "Streams and programme requirements",
       prompt: stage === "js1"
         ? "Read about streams as options to understand. You do not have to choose one now."
         : stage === "js2"
-          ? "See how subject choices may connect to programmes, and what to ask."
-          : "Compare your school's confirmed streams against programme requirements.",
+          ? "See which fields and programmes connect to subjects, and what to ask."
+          : "See what your school has confirmed about streams, and look up programme requirements one at a time.",
     },
   ];
 }
@@ -93,10 +93,16 @@ export const CONCEPTS: readonly { term: string; meaning: string }[] = [
 export const STREAM_CAUTION =
   "A stream does not decide your career, and a requirement can differ between programmes and institutions. Check the source before you rely on it.";
 
+/**
+ * Mirrors programmeTrust.ts: "Verified" means the requirement record is marked
+ * complete and carries no review flag. A source and a processing date are shown
+ * only when the record has them; the date is when Sifter processed the record,
+ * not when an institution confirmed it.
+ */
 export const STATUS_LEGEND: readonly { label: "Verified" | "Needs confirmation" | "Not available"; meaning: string }[] = [
-  { label: "Verified", meaning: "A recorded requirement with a source and a date." },
-  { label: "Needs confirmation", meaning: "A record exists but is incomplete or unchecked. Confirm it with the institution or examination body." },
-  { label: "Not available", meaning: "Sifter has no verified record. Confirm with the institution or examination body." },
+  { label: "Verified", meaning: "The requirement record is marked complete and has no open review flag. Any source and date shown come from the record; the date is when Sifter processed it, not when the institution confirmed it. Still check with the institution." },
+  { label: "Needs confirmation", meaning: "A record exists but is flagged for review or is incomplete. Confirm it with the institution or examination body." },
+  { label: "Not available", meaning: "Sifter has no complete record. Confirm with the institution or examination body." },
 ];
 
 // ─── JS3 school-confirmed streams ────────────────────────────────
@@ -133,6 +139,22 @@ export function streamComparisonView(confirmed: readonly ConfirmedStream[] | nul
   return { status: "ready", streams: complete, incomplete: (confirmed ?? []).length - complete.length };
 }
 
+/** Strings used by BeforeYouChoosePanel, kept here so the language guard covers exactly what is rendered. */
+export const PANEL_COPY = {
+  careerInMind: "Search for the role. Its page shows the field it belongs to and the programmes connected to it.",
+  fieldILike: "Open a field to see the roles and areas of specialisation inside it, and the programmes connected to it.",
+  discover: "Look at several fields before settling on any. This is not a test, and it will not give you a single answer.",
+  js1Streams: "A stream is a group of subjects a school offers in senior secondary. You are in JS1, so there is nothing to choose now. Exploring fields first helps you see which subjects matter to the things you like.",
+  js2Streams: "Subject choices can connect to programme requirements in different ways, and requirements differ between programmes and institutions. Browse programmes to see the subjects each one lists, then keep your questions for a parent, guardian, teacher or school adviser.",
+  js2Browse: "Browse programmes and their listed subjects",
+  js2BrowseHint: "Opens programme search. No grades are asked for. Requirements shown are an indication only: confirm them with the institution.",
+  questionsPrivacy: "Saved on this device only. Do not write names or contact details.",
+  js3Requirements: "Programme requirements are checked one programme at a time, using the source and date recorded on each programme page, where they exist. They are an indication only: confirm them with the institution.",
+  saveFailed: "Could not save that. Try again.",
+  removeFailed: "Could not update your saved questions. Try again.",
+  resumeFailed: "Could not remember where you were. You can keep exploring.",
+} as const;
+
 // ─── Copy used by the language guard test ────────────────────────
 
 export function allBeforeYouChooseCopy(): string[] {
@@ -142,6 +164,7 @@ export function allBeforeYouChooseCopy(): string[] {
     ...CONCEPTS.map((c) => c.meaning),
     STREAM_CAUTION,
     ...STATUS_LEGEND.map((s) => s.meaning),
+    ...Object.values(PANEL_COPY),
     (streamComparisonView(null) as { title: string }).title,
     (streamComparisonView(null) as { body: string }).body,
   ];
@@ -149,9 +172,22 @@ export function allBeforeYouChooseCopy(): string[] {
 
 // ─── On-device resume + questions (never sent to a server) ───────
 
-const RESUME_KEY = "@levelup_before_you_choose_resume_v1";
-const QUESTIONS_KEY = "@levelup_before_you_choose_questions_v1";
+/** Every key below starts with this prefix; localUserState wipes the family on sign-out. */
+export const BYC_STORAGE_PREFIX = "@levelup_before_you_choose_";
+export const RESUME_KEY = `${BYC_STORAGE_PREFIX}resume_v1`;
+export const QUESTIONS_KEY = `${BYC_STORAGE_PREFIX}questions_v1`;
 export const MAX_QUESTIONS = 5;
+
+/** JS stage for the Explore panel: signed-in student audience only, after the profile resolved. */
+export function exploreJsStage(input: {
+  adminAudience?: unknown;
+  isGuest: boolean;
+  startingPointResolved: boolean;
+  startingPoint: StartingPointProfile | null | undefined;
+}): JsStage | null {
+  if (input.adminAudience || input.isGuest || !input.startingPointResolved) return null;
+  return resolveJsStage(input.startingPoint);
+}
 export const MAX_QUESTION_LENGTH = 200;
 
 export interface ResumeRecord {
@@ -229,6 +265,16 @@ export async function removeQuestion(userId: string | null | undefined, text: st
   const next = current.filter((q) => q !== text);
   await AsyncStorage.setItem(keyFor(QUESTIONS_KEY, userId), JSON.stringify(next));
   return next;
+}
+
+/** Drop this user's saved questions (they belong to JS2 only). Best effort. */
+export async function clearQuestions(userId: string | null | undefined): Promise<void> {
+  if (!userId) return;
+  try {
+    await AsyncStorage.removeItem(keyFor(QUESTIONS_KEY, userId));
+  } catch {
+    // Best effort.
+  }
 }
 
 export function routeTitle(stage: JsStage, route: EntryRoute): string {

@@ -8,7 +8,7 @@
  * resume marker and JS2 questions, each behind the stale-session check.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, findNodeHandle } from "react-native";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { SessionChangedAlert } from "./SessionChangedAlert";
@@ -17,10 +17,12 @@ import {
   CONCEPTS,
   MAX_QUESTIONS,
   MAX_QUESTION_LENGTH,
+  PANEL_COPY,
   STAGE_COPY,
   STATUS_LEGEND,
   STREAM_CAUTION,
   addQuestion,
+  clearQuestions,
   entryRoutesFor,
   readQuestions,
   readResume,
@@ -38,7 +40,6 @@ export interface BeforeYouChooseActions {
   openRoles: () => void;
   openDomains: () => void;
   openSkillsMatcher: () => void;
-  openSubjectRoutes: () => void;
   openProgrammeRequirements: () => void;
 }
 
@@ -66,48 +67,93 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   const [questions, setQuestions] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [questionNote, setQuestionNote] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const owner = useRef(userId);
   owner.current = userId;
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  // Set once the student picks a route, so a slow resume read cannot overwrite it.
+  const chosen = useRef(false);
+  // Writes run one at a time so rapid add/remove cannot interleave.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const serial = <T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.current.then(task, task);
+    queue.current = run.catch(() => undefined);
+    return run;
+  };
+  const detailRef = useRef<Text>(null);
 
   // Load this user's resume marker and questions; ignore a result that arrives
   // after the signed-in user changed.
   useEffect(() => {
     let live = true;
+    chosen.current = false;
     setActive(null);
     setResume(null);
     setQuestions([]);
     setNotice(null);
-    void readResume(userId).then((r) => { if (live && r && r.stage === stage) { setResume(r); setActive((a) => a ?? r.route); } });
-    void readQuestions(userId).then((q) => { if (live) setQuestions(q); });
+    setFailure(null);
+    setDraft("");
+    setQuestionNote(null);
+    void readResume(userId).then((r) => {
+      if (live && !chosen.current && r && r.stage === stage) { setResume(r); setActive((a) => a ?? r.route); }
+    });
+    if (stage === "js2") {
+      void readQuestions(userId).then((q) => { if (live) setQuestions(q); });
+    } else {
+      // Questions belong to JS2 only; a student at another stage keeps none on the device.
+      void clearQuestions(userId);
+    }
     return () => { live = false; };
   }, [stage, userId]);
 
-  const guarded = useCallback(async (write: () => Promise<void>) => {
+  const guarded = useCallback(async (write: () => Promise<void>, failMessage: string) => {
     try {
       await write();
       return true;
     } catch (error) {
       if (error instanceof SessionChangedError) setNotice(FINISH_ERROR_SESSION_CHANGED);
+      else setFailure(failMessage);
       return false;
     }
   }, []);
 
+  // Move focus to the revealed detail so keyboard and screen-reader users land on it.
+  useEffect(() => {
+    if (!active) return;
+    const node = detailRef.current as unknown as { focus?: () => void } | null;
+    if (Platform.OS === "web") { node?.focus?.(); return; }
+    try {
+      const handle = findNodeHandle(detailRef.current);
+      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+    } catch {
+      // Focus is a progressive enhancement; never break the panel for it.
+    }
+  }, [active]);
+
   const choose = (route: EntryRoute) => {
+    chosen.current = true;
     setActive(route);
     setNotice(null);
+    setFailure(null);
     const forUser = userId;
-    void guarded(async () => {
-      await writeResume(forUser, stage, route);
-      if (owner.current === forUser) setResume({ route, stage, openedAt: new Date().toISOString() });
-    });
+    const forStage = stage;
+    void serial(() => guarded(async () => {
+      await writeResume(forUser, forStage, route);
+      if (owner.current === forUser && stageRef.current === forStage) setResume({ route, stage: forStage, openedAt: new Date().toISOString() });
+    }, PANEL_COPY.resumeFailed));
   };
 
   const submitQuestion = async () => {
     setQuestionNote(null);
+    setNotice(null);
+    setFailure(null);
     const forUser = userId;
+    const forStage = stage;
+    const text = draft;
     let result: Awaited<ReturnType<typeof addQuestion>> | null = null;
-    const ok = await guarded(async () => { result = await addQuestion(forUser, draft); });
-    if (!ok || !result || owner.current !== forUser) return;
+    const ok = await serial(() => guarded(async () => { result = await addQuestion(forUser, text); }, PANEL_COPY.saveFailed));
+    if (!ok || !result || owner.current !== forUser || stageRef.current !== forStage) return;
     const r = result as Awaited<ReturnType<typeof addQuestion>>;
     setQuestions(r.questions);
     if (r.ok) { setDraft(""); setQuestionNote("Saved on this device."); }
@@ -115,10 +161,13 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   };
 
   const dropQuestion = async (text: string) => {
+    setNotice(null);
+    setFailure(null);
     const forUser = userId;
+    const forStage = stage;
     let next: string[] | null = null;
-    const ok = await guarded(async () => { next = await removeQuestion(forUser, text); });
-    if (ok && next && owner.current === forUser) setQuestions(next);
+    const ok = await serial(() => guarded(async () => { next = await removeQuestion(forUser, text); }, PANEL_COPY.removeFailed));
+    if (ok && next && owner.current === forUser && stageRef.current === forStage) setQuestions(next);
   };
 
   const card = [styles.box, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }];
@@ -139,13 +188,14 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   const stream = streamComparisonView(confirmedStreams);
 
   return (
-    <View style={styles.wrap} accessibilityLabel="Before You Choose">
+    <View style={styles.wrap} role="region" aria-label="Before You Choose">
       <View style={card}>
         <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>BEFORE YOU CHOOSE · {copy.label}</Text>
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{copy.headline}</Text>
         <Text style={[styles.text, body]}>{copy.body}</Text>
         <Text style={[styles.small, muted]}>{copy.outlook}</Text>
         <SessionChangedAlert message={notice} />
+        {failure ? <Text accessibilityRole="alert" style={[styles.small, { color: colors.accentRole.warning }]}>{failure}</Text> : null}
         {resume ? (
           <TouchableOpacity
             accessibilityRole="button"
@@ -183,26 +233,27 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
       </View>
 
       {active ? (
-        <View style={card} accessibilityLiveRegion="polite">
-          <Text accessibilityRole="header" style={[styles.subtitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{routeTitle(stage, active)}</Text>
+        <View style={card}>
+          <Text accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.srOnly}>{`${routeTitle(stage, active)} opened`}</Text>
+          <Text ref={detailRef} {...({ tabIndex: -1 } as object)} accessible accessibilityRole="header" style={[styles.subtitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{routeTitle(stage, active)}</Text>
 
           {active === "career_in_mind" ? (
             <>
-              <Text style={[styles.text, body]}>Search for the role. Its page shows the field it belongs to and the programmes connected to it.</Text>
+              <Text style={[styles.text, body]}>{PANEL_COPY.careerInMind}</Text>
               {link("Search roles", actions.openRoles, "Opens Search filtered to roles")}
             </>
           ) : null}
 
           {active === "field_i_like" ? (
             <>
-              <Text style={[styles.text, body]}>Open a field to see the roles and areas of specialisation inside it, and the programmes connected to it.</Text>
+              <Text style={[styles.text, body]}>{PANEL_COPY.fieldILike}</Text>
               {link("Browse fields", actions.openDomains)}
             </>
           ) : null}
 
           {active === "discover" ? (
             <>
-              <Text style={[styles.text, body]}>Look at several fields before settling on any. This is not a test, and it will not give you a single answer.</Text>
+              <Text style={[styles.text, body]}>{PANEL_COPY.discover}</Text>
               {link("Browse fields", actions.openDomains)}
               {link("Start from what you can do", actions.openSkillsMatcher)}
             </>
@@ -210,17 +261,17 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
           {active === "compare_streams" && stage === "js1" ? (
             <>
-              <Text style={[styles.text, body]}>A stream is a group of subjects a school offers in senior secondary. You are in JS1, so there is nothing to choose now. Exploring fields first helps you see which subjects matter to the things you like.</Text>
+              <Text style={[styles.text, body]}>{PANEL_COPY.js1Streams}</Text>
               {link("Browse fields", actions.openDomains)}
             </>
           ) : null}
 
           {active === "compare_streams" && stage === "js2" ? (
             <>
-              <Text style={[styles.text, body]}>Subject choices can connect to programme requirements in different ways, and requirements differ between programmes and institutions. Look at the connections, then keep your questions for a parent, guardian, teacher or school adviser.</Text>
-              {link("See how subjects connect to programmes", actions.openSubjectRoutes, "Opens the subject and programme matcher, which gives an indication only")}
+              <Text style={[styles.text, body]}>{PANEL_COPY.js2Streams}</Text>
+              {link(PANEL_COPY.js2Browse, actions.openProgrammeRequirements, PANEL_COPY.js2BrowseHint)}
               <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Questions to ask a trusted adult</Text>
-              <Text style={[styles.small, muted]}>Saved on this device only. Up to {MAX_QUESTIONS} questions. Do not write names or contact details.</Text>
+              <Text style={[styles.small, muted]}>{PANEL_COPY.questionsPrivacy} Up to {MAX_QUESTIONS} questions.</Text>
               {questions.map((q) => (
                 <View key={q} style={styles.qRow}>
                   <Text style={[styles.text, body, { flex: 1 }]}>{q}</Text>
@@ -262,20 +313,24 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
                   <Text style={[styles.small, body]}>{stream.body}</Text>
                 </View>
               ) : (
-                stream.streams.map((s) => (
-                  <View key={s.name} style={[styles.empty, { borderColor: colors.borderRole.subtle }]}>
+                stream.streams.map((s, i) => (
+                  <View key={`${i}:${s.name}`} style={[styles.empty, { borderColor: colors.borderRole.subtle }]}>
                     <Text style={[styles.text, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{s.name}</Text>
                     <Text style={[styles.small, body]}>{(s.subjects ?? []).join(", ")}</Text>
-                    <Text style={[styles.small, muted]}>Source: {s.source} · Confirmed {s.confirmedOn} · {s.verification === "verified" ? "Verified" : "Needs confirmation"}</Text>
+                    <Text style={[styles.small, muted]}>{[s.source?.trim() ? `Source: ${s.source.trim()}` : null, s.confirmedOn?.trim() ? `Confirmed ${s.confirmedOn.trim()}` : null, s.verification === "verified" ? "Verified" : "Needs confirmation"].filter(Boolean).join(" · ")}</Text>
                   </View>
                 ))
               )}
-              <Text style={[styles.text, body]}>Programme requirements are checked one programme at a time, using the source and date recorded on each programme page.</Text>
+              <Text style={[styles.text, body]}>{PANEL_COPY.js3Requirements}</Text>
               {link("Check a programme's requirements", actions.openProgrammeRequirements)}
-              <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>What the status labels mean</Text>
-              {STATUS_LEGEND.map((s) => (
-                <Text key={s.label} style={[styles.small, body]}><Text style={CompassFonts.bodySemibold}>{s.label}</Text>: {s.meaning}</Text>
-              ))}
+              {stream.status === "ready" ? (
+                <>
+                  <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>What the status labels mean</Text>
+                  {STATUS_LEGEND.map((s) => (
+                    <Text key={s.label} style={[styles.small, body]}><Text style={CompassFonts.bodySemibold}>{s.label}</Text>: {s.meaning}</Text>
+                  ))}
+                </>
+              ) : null}
             </>
           ) : null}
 
@@ -315,4 +370,5 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: 44, fontSize: FontSize.sm },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   concepts: { gap: 2 },
+  srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden" },
 });

@@ -24,7 +24,7 @@ import { writeResume } from "@/lib/beforeYouChoose";
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); });
 const actions = (): BeforeYouChooseActions => ({
-  openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openSubjectRoutes: jest.fn(), openProgrammeRequirements: jest.fn(),
+  openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openProgrammeRequirements: jest.fn(),
 });
 const open = async (stage: JsStage, a = actions(), userId = "u1") => {
   render(<ThemeProvider><BeforeYouChoosePanel stage={stage} userId={userId} actions={a} /></ThemeProvider>);
@@ -38,8 +38,8 @@ beforeEach(() => { mockStore.clear(); resetHarness(jwt("u1")); });
 describe("BeforeYouChoosePanel stage copy", () => {
   it.each([
     ["js1", /Explore what interests you/, /nothing to choose yet/],
-    ["js2", /Compare fields, programmes and possible subject routes/, /trusted|parent, guardian/],
-    ["js3", /Get ready for your stream and subject decision/, /what programme requirements say/],
+    ["js2", /Look at fields, programmes and possible subject routes/, /trusted|parent, guardian/],
+    ["js3", /Get ready for your stream and subject decision/, /Look up what a programme's requirements say/],
   ] as const)("%s shows its own outlook", async (stage, headline, body) => {
     await open(stage);
     expect(screen.getByText(headline)).toBeTruthy();
@@ -47,7 +47,7 @@ describe("BeforeYouChoosePanel stage copy", () => {
   });
   it("offers four entry routes", async () => {
     await open("js2");
-    for (const name of [/^A career I have in mind/, /^A field I like/, /^Help me discover/, /^Compare senior secondary streams/]) {
+    for (const name of [/^A career I have in mind/, /^A field I like/, /^Help me discover/, /^Subjects, streams and programmes/]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
   });
@@ -87,9 +87,12 @@ describe("JS1 streams", () => {
 describe("JS2 comparison and questions", () => {
   it("opens the subject-connection route and saves questions only on this device", async () => {
     const a = await open("js2");
-    await pressEntry(/^Compare senior secondary streams/);
-    fireEvent.press(screen.getByRole("button", { name: /See how subjects connect to programmes/ }));
-    expect(a.openSubjectRoutes).toHaveBeenCalledTimes(1);
+    await pressEntry(/^Subjects, streams and programmes/);
+    const browse = screen.getByRole("button", { name: "Browse programmes and their listed subjects" });
+    expect(browse.props.accessibilityHint).toMatch(/No grades are asked for/);
+    fireEvent.press(browse);
+    expect(a.openProgrammeRequirements).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/grade/i)).toBeNull();
     const save = screen.getByRole("button", { name: "Save question" });
     expect(save.props.accessibilityState).toMatchObject({ disabled: true });
     fireEvent.changeText(screen.getByLabelText(/Write a question/), "Which subjects does this programme ask for?");
@@ -104,17 +107,19 @@ describe("JS2 comparison and questions", () => {
   });
   it("does not show the questions block at JS1 or JS3", async () => {
     await open("js3");
-    await pressEntry(/^Compare senior secondary streams/);
+    await pressEntry(/^Streams and programme requirements/);
     expect(screen.queryByText(/Questions to ask a trusted adult/)).toBeNull();
   });
 });
 
 describe("JS3 stream comparison", () => {
-  it("shows the honest not-confirmed state, the status legend, and no stream names", async () => {
+  it("shows the honest not-confirmed state, no legend and no stream names, and promises no comparison", async () => {
     const a = await open("js3");
-    await pressEntry(/^Compare senior secondary streams/);
+    await pressEntry(/^Streams and programme requirements/);
     expect(screen.getByText("Your school has not confirmed its streams here yet")).toBeTruthy();
-    for (const label of ["Verified", "Needs confirmation", "Not available"]) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ["Verified", "Needs confirmation", "Not available"]) expect(screen.queryByText(label)).toBeNull();
+    expect(screen.queryByText(/What the status labels mean/)).toBeNull();
+    expect(screen.queryByText(/Compare senior secondary streams|compare your school/i)).toBeNull();
     expect(screen.queryByText(/Science|Commercial|Arts/)).toBeNull();
     fireEvent.press(screen.getByRole("button", { name: "Check a programme's requirements" }));
     expect(a.openProgrammeRequirements).toHaveBeenCalledTimes(1);
@@ -126,14 +131,19 @@ describe("JS3 stream comparison", () => {
           stage="js3"
           userId="u1"
           actions={actions()}
-          confirmedStreams={[{ name: "Stream A", subjects: ["Mathematics", "English"], source: "School letter", confirmedOn: "2026-01-05", verification: "verified" }]}
+          confirmedStreams={[
+            { name: "Stream A", subjects: ["Mathematics", "English"], source: "School letter", confirmedOn: "2026-01-05", verification: "verified" },
+            { name: "Stream A", subjects: ["Biology"], source: "Second letter", confirmedOn: "2026-01-06", verification: "verified" },
+          ]}
         />
       </ThemeProvider>,
     );
     await flush();
-    await pressEntry(/^Compare senior secondary streams/);
-    expect(screen.getByText("Stream A")).toBeTruthy();
+    await pressEntry(/^Streams and programme requirements/);
+    expect(screen.getAllByText("Stream A")).toHaveLength(2);
     expect(screen.getByText(/Source: School letter · Confirmed 2026-01-05 · Verified/)).toBeTruthy();
+    expect(screen.getByText(/What the status labels mean/)).toBeTruthy();
+    expect(screen.getByText(/not when the institution confirmed it/)).toBeTruthy();
     expect(screen.queryByText("Your school has not confirmed its streams here yet")).toBeNull();
   });
 });
@@ -174,7 +184,7 @@ describe("stale session", () => {
     await pressEntry(/^A field I like/);
     expect(screen.getByRole("alert").props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(mockStore.size).toBe(0);
-    await pressEntry(/^Compare senior secondary streams/);
+    await pressEntry(/^Subjects, streams and programmes/);
     fireEvent.changeText(screen.getByLabelText(/Write a question/), "Hello");
     fireEvent.press(screen.getByRole("button", { name: "Save question" }));
     await flush();
@@ -186,5 +196,74 @@ describe("stale session", () => {
     await pressEntry(/^A field I like/);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mockStore.size).toBe(1);
+  });
+});
+
+describe("switching user or stage with work in progress", () => {
+  const ui = (stage: JsStage, userId: string) => (
+    <ThemeProvider><BeforeYouChoosePanel stage={stage} userId={userId} actions={actions()} /></ThemeProvider>
+  );
+  it("drops a pending draft and note when the signed-in user changes", async () => {
+    const view = render(ui("js2", "u1"));
+    await flush();
+    await pressEntry(/^Subjects, streams and programmes/);
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "A private draft");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Unsent second draft");
+    view.rerender(ui("js2", "u2"));
+    await flush();
+    expect(screen.queryByText("Unsent second draft")).toBeNull();
+    expect(screen.queryByText("A private draft")).toBeNull();
+    expect(screen.queryByText("Saved on this device.")).toBeNull();
+    await pressEntry(/^Subjects, streams and programmes/);
+    expect(screen.getByLabelText(/Write a question/).props.value).toBe("");
+  });
+  it("drops the draft and clears saved questions when the stage moves on from JS2", async () => {
+    const view = render(ui("js2", "u1"));
+    await flush();
+    await pressEntry(/^Subjects, streams and programmes/);
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Kept for the adult");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    expect([...mockStore.keys()].some((k) => k.includes("questions"))).toBe(true);
+    view.rerender(ui("js3", "u1"));
+    await flush();
+    expect([...mockStore.keys()].some((k) => k.includes("questions"))).toBe(false);
+    view.rerender(ui("js2", "u1"));
+    await flush();
+    await pressEntry(/^Subjects, streams and programmes/);
+    expect(screen.getByLabelText(/Write a question/).props.value).toBe("");
+    expect(screen.queryByText("Kept for the adult")).toBeNull();
+  });
+});
+
+describe("failures are visible", () => {
+  it("tells the student when a question could not be saved, and clears the note on the next action", async () => {
+    await open("js2");
+    await pressEntry(/^Subjects, streams and programmes/);
+    const original = (jest.requireMock("@react-native-async-storage/async-storage") as { default: { setItem: unknown } }).default;
+    const real = original.setItem;
+    original.setItem = async () => { throw new Error("disk full"); };
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Will this save?");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    expect(screen.getByRole("alert").props.children).toBe("Could not save that. Try again.");
+    expect(screen.queryByText("Saved on this device.")).toBeNull();
+    original.setItem = real;
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Saved on this device.")).toBeTruthy();
+  });
+});
+
+describe("accessibility structure", () => {
+  it("announces the opened route in a small live status, not on the whole card, and labels the region", async () => {
+    await open("js2");
+    expect(screen.getByLabelText("Before You Choose")).toBeTruthy();
+    await pressEntry(/^A field I like/);
+    const status = screen.getByText("A field I like opened");
+    expect(status.props.accessibilityLiveRegion).toBe("polite");
   });
 });
