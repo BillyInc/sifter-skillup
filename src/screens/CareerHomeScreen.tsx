@@ -318,6 +318,8 @@ export default function CareerHomeScreen() {
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
+    // Never carry the previous user's saved profile across a reload or user switch.
+    setSavedStarting(null);
     let active = true;
     if (isGuest) {
       // Guest mode is a preview, not a personal workspace. Do not make the
@@ -347,6 +349,7 @@ export default function CareerHomeScreen() {
     }).catch(() => {
       startingResolved = true;
       if (!active) return;
+      setSavedStarting(null);
       setStartingLoaded(true);
     });
     void draftPromise.then((draft) => {
@@ -466,8 +469,12 @@ export default function CareerHomeScreen() {
     );
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
-  const homeQuickActions = earlySecondary
-    ? QUICK.filter((item) => item.title !== "Entrepreneurship" && item.title !== "Opportunities")
+  // JS students get the same reduced tiles as SS1/SS2, and no programme or
+  // university tile (admission is not their question yet).
+  const homeQuickActions = earlySecondary || jsStage
+    ? QUICK.filter((item) =>
+        item.title !== "Entrepreneurship" && item.title !== "Opportunities" &&
+        !(jsStage && item.title === "Explore programmes"))
     : QUICK;
 
   const contextCardEl = (

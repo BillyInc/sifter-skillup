@@ -108,6 +108,34 @@ describe("Home Before You Choose gate", () => {
     expect(screen.queryByRole("button", { name: CARD })).toBeNull();
   });
 
+  it.each(["js1", "js2", "js3"])("%s: drops the Opportunities and Explore programmes tiles", async (ssClass) => {
+    mockStarting = { userType: "senior_secondary", ssClass };
+    renderHome();
+    await screen.findByRole("button", { name: CARD });
+    expect(screen.queryByText("Opportunities")).toBeNull();
+    expect(screen.queryByText("Explore programmes")).toBeNull();
+    expect(screen.getByText("Profile")).toBeTruthy();
+  });
+
+  it("ss1 keeps the Explore programmes tile (only JS drops it)", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "ss1" };
+    renderHome();
+    await screen.findByTestId("stage-home");
+    expect(screen.getByText("Explore programmes")).toBeTruthy();
+  });
+
+  it("a failed profile fetch for the next user does not keep the previous user's JS card", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "js1" };
+    const view = renderHome();
+    await screen.findByRole("button", { name: CARD });
+    const { getStartingPoint } = require("../src/lib/startingPoint");
+    (getStartingPoint as jest.Mock).mockImplementationOnce(() => Promise.reject(new Error("offline")));
+    mockUser = { id: "u2", username: "Bola", auth_provider: "email" };
+    view.rerender(<ThemeProvider><CareerHomeScreen /></ThemeProvider>);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+  });
+
   it("opens Explore from the card", async () => {
     mockStarting = { userType: "senior_secondary", ssClass: "js2" };
     renderHome();

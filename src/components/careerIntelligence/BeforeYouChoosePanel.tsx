@@ -19,7 +19,6 @@ import {
   MAX_QUESTION_LENGTH,
   PANEL_COPY,
   STAGE_COPY,
-  STATUS_LEGEND,
   STREAM_CAUTION,
   addQuestion,
   clearQuestions,
@@ -82,6 +81,10 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
     return run;
   };
   const detailRef = useRef<Text>(null);
+  // Bumped only by a student's own route choice; a restored resume never moves focus.
+  const [focusTick, setFocusTick] = useState(0);
+  const submitting = useRef(false);
+  const [saving, setSaving] = useState(false);
 
   // Load this user's resume marker and questions; ignore a result that arrives
   // after the signed-in user changed.
@@ -120,19 +123,20 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
   // Move focus to the revealed detail so keyboard and screen-reader users land on it.
   useEffect(() => {
-    if (!active) return;
-    const node = detailRef.current as unknown as { focus?: () => void } | null;
-    if (Platform.OS === "web") { node?.focus?.(); return; }
+    if (!focusTick || !active) return;
+    const node = detailRef.current as unknown as { focus?: (o?: { preventScroll?: boolean }) => void } | null;
+    if (Platform.OS === "web") { node?.focus?.({ preventScroll: true }); return; }
     try {
       const handle = findNodeHandle(detailRef.current);
       if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
     } catch {
       // Focus is a progressive enhancement; never break the panel for it.
     }
-  }, [active]);
+  }, [focusTick, active]);
 
   const choose = (route: EntryRoute) => {
     chosen.current = true;
+    setFocusTick((t) => t + 1);
     setActive(route);
     setNotice(null);
     setFailure(null);
@@ -145,6 +149,18 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   };
 
   const submitQuestion = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
+    try {
+      await runSubmit();
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  };
+
+  const runSubmit = async () => {
     setQuestionNote(null);
     setNotice(null);
     setFailure(null);
@@ -155,8 +171,10 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
     const ok = await serial(() => guarded(async () => { result = await addQuestion(forUser, text); }, PANEL_COPY.saveFailed));
     if (!ok || !result || owner.current !== forUser || stageRef.current !== forStage) return;
     const r = result as Awaited<ReturnType<typeof addQuestion>>;
+    if (!r.ok && r.reason === "read_failed") { setFailure(PANEL_COPY.saveFailed); return; }
     setQuestions(r.questions);
-    if (r.ok) { setDraft(""); setQuestionNote("Saved on this device."); }
+    // Clear the box only if the student has not typed something new meanwhile.
+    if (r.ok) { setDraft((d) => (d === text ? "" : d)); setQuestionNote("Saved on this device."); }
     else setQuestionNote(r.reason === "full" ? `You can keep up to ${MAX_QUESTIONS} questions. Remove one to add another.` : r.reason === "duplicate" ? "That question is already saved." : "Write a question first.");
   };
 
@@ -234,7 +252,6 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
       {active ? (
         <View style={card}>
-          <Text accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.srOnly}>{`${routeTitle(stage, active)} opened`}</Text>
           <Text ref={detailRef} {...({ tabIndex: -1 } as object)} accessible accessibilityRole="header" style={[styles.subtitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{routeTitle(stage, active)}</Text>
 
           {active === "career_in_mind" ? (
@@ -294,8 +311,8 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
               <Text style={[styles.small, muted]}>{draft.length}/{MAX_QUESTION_LENGTH}</Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !draft.trim() }}
-                disabled={!draft.trim()}
+                accessibilityState={{ disabled: !draft.trim() || saving }}
+                disabled={!draft.trim() || saving}
                 onPress={() => void submitQuestion()}
                 style={[styles.action, { borderColor: colors.accentRole.action, opacity: draft.trim() ? 1 : 0.5 }]}
               >
@@ -317,20 +334,12 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
                   <View key={`${i}:${s.name}`} style={[styles.empty, { borderColor: colors.borderRole.subtle }]}>
                     <Text style={[styles.text, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{s.name}</Text>
                     <Text style={[styles.small, body]}>{(s.subjects ?? []).join(", ")}</Text>
-                    <Text style={[styles.small, muted]}>{[s.source?.trim() ? `Source: ${s.source.trim()}` : null, s.confirmedOn?.trim() ? `Confirmed ${s.confirmedOn.trim()}` : null, s.verification === "verified" ? "Verified" : "Needs confirmation"].filter(Boolean).join(" · ")}</Text>
+                    <Text style={[styles.small, muted]}>{[s.source?.trim() ? `Source: ${s.source.trim()}` : null, s.confirmedOn?.trim() ? `Confirmed ${s.confirmedOn.trim()}` : null].filter(Boolean).join(" · ")}</Text>
                   </View>
                 ))
               )}
               <Text style={[styles.text, body]}>{PANEL_COPY.js3Requirements}</Text>
               {link("Check a programme's requirements", actions.openProgrammeRequirements)}
-              {stream.status === "ready" ? (
-                <>
-                  <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>What the status labels mean</Text>
-                  {STATUS_LEGEND.map((s) => (
-                    <Text key={s.label} style={[styles.small, body]}><Text style={CompassFonts.bodySemibold}>{s.label}</Text>: {s.meaning}</Text>
-                  ))}
-                </>
-              ) : null}
             </>
           ) : null}
 
@@ -370,5 +379,4 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, minHeight: 44, fontSize: FontSize.sm },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   concepts: { gap: 2 },
-  srOnly: { position: "absolute", width: 1, height: 1, overflow: "hidden" },
 });

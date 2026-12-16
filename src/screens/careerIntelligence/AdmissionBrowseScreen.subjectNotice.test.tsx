@@ -83,6 +83,16 @@ describe("matcher reduced-guidance subject notice", () => {
     await waitFor(() => expect(ui.queryByTestId("matcher-subject-notice")).toBeNull());
   });
 
+  it.each(["js1", "js2", "js3"])("%s: never shows the add-subjects notice, even on the programme door", async (ssClass) => {
+    mockStarting = { userType: "senior_secondary", ssClass, olevelSubjects: [] };
+    mockParams = { mode: "programme", entry: "programme_search" };
+    const ui = renderMatcher();
+    await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ui.queryByTestId("matcher-subject-notice")).toBeNull();
+    expect(ui.queryByText(/No subjects added yet|Not enough subjects/)).toBeNull();
+  });
+
   it("calls a partial list not enough to match", async () => {
     mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: ["English Language", "Mathematics", "Art", "Government"] };
     const ui = renderMatcher();

@@ -112,7 +112,27 @@ describe("Explore Before You Choose gate", () => {
     mockStarting = { userType: "senior_secondary", ssClass: "js2" };
     await mount();
     expect(screen.queryByTestId("byc-panel")).toBeNull();
+    // No admission-first flash while the profile is still loading.
+    expect(screen.queryByText(ADMISSION)).toBeNull();
     await act(async () => { mockResolve?.(); await new Promise((r) => setTimeout(r, 0)); });
     expect(screen.getByTestId("byc-panel").props.children).toBe("js2");
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+  });
+
+  it.each([{ userType: "senior_secondary", ssClass: "ss2" }, { userType: "graduate" }])(
+    "holds the admission card until the profile resolves, then shows it for %j", async (profile) => {
+      mockHold = true;
+      mockStarting = profile;
+      await mount();
+      expect(screen.queryByText(ADMISSION)).toBeNull();
+      await act(async () => { mockResolve?.(); await new Promise((r) => setTimeout(r, 0)); });
+      expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
+    });
+
+  it("guests still see the entry card at once", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
+    mockHold = true;
+    await mount();
+    expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
   });
 });

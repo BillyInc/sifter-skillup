@@ -141,9 +141,10 @@ describe("JS3 stream comparison", () => {
     await flush();
     await pressEntry(/^Streams and programme requirements/);
     expect(screen.getAllByText("Stream A")).toHaveLength(2);
-    expect(screen.getByText(/Source: School letter · Confirmed 2026-01-05 · Verified/)).toBeTruthy();
-    expect(screen.getByText(/What the status labels mean/)).toBeTruthy();
-    expect(screen.getByText(/not when the institution confirmed it/)).toBeTruthy();
+    expect(screen.getByText(/Source: School letter · Confirmed 2026-01-05$/)).toBeTruthy();
+    // A school-confirmed stream is not a requirement record: no requirement-legend wording.
+    expect(screen.queryByText(/What the status labels mean/)).toBeNull();
+    expect(screen.queryByText(/Verified/)).toBeNull();
     expect(screen.queryByText("Your school has not confirmed its streams here yet")).toBeNull();
   });
 });
@@ -258,12 +259,48 @@ describe("failures are visible", () => {
   });
 });
 
-describe("accessibility structure", () => {
-  it("announces the opened route in a small live status, not on the whole card, and labels the region", async () => {
+describe("focus and questions robustness", () => {
+  it("does not move focus when a saved route is restored, but does for the student's own choice", async () => {
+    const rn = require("react-native");
+    const spy = jest.spyOn(rn, "findNodeHandle");
+    await writeResume("u1", "js2", "field_i_like");
     await open("js2");
-    expect(screen.getByLabelText("Before You Choose")).toBeTruthy();
-    await pressEntry(/^A field I like/);
-    const status = screen.getByText("A field I like opened");
-    expect(status.props.accessibilityLiveRegion).toBe("polite");
+    expect(screen.getByRole("button", { name: /^A field I like/ }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(spy).not.toHaveBeenCalled();
+    await pressEntry(/^A career I have in mind/);
+    expect(spy).toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it("guards in-flight submits: a double press stores one question and keeps newer typing", async () => {
+    await open("js2");
+    await pressEntry(/^Subjects, streams and programmes/);
+    const input = screen.getByLabelText(/Write a question/);
+    fireEvent.changeText(input, "First question");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Typed while saving");
+    await flush();
+    expect(screen.getAllByText("First question")).toHaveLength(1);
+    expect(screen.getByLabelText(/Write a question/).props.value).toBe("Typed while saving");
+    expect(screen.queryByText("That question is already saved.")).toBeNull();
+  });
+
+  it("refuses to overwrite the stored list when it cannot be read, and says so", async () => {
+    await open("js2");
+    await pressEntry(/^Subjects, streams and programmes/);
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Keep me");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    const storage = (jest.requireMock("@react-native-async-storage/async-storage") as { default: { getItem: unknown } }).default;
+    const realGet = storage.getItem;
+    storage.getItem = async () => { throw new Error("read failed"); };
+    fireEvent.changeText(screen.getByLabelText(/Write a question/), "Would overwrite");
+    fireEvent.press(screen.getByRole("button", { name: "Save question" }));
+    await flush();
+    storage.getItem = realGet;
+    expect(screen.getByRole("alert").props.children).toBe("Could not save that. Try again.");
+    const stored = JSON.parse([...mockStore.entries()].find(([k]) => k.includes("questions"))![1]);
+    expect(stored).toEqual(["Keep me"]);
   });
 });

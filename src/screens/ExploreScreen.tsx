@@ -355,7 +355,7 @@ export default function ExploreScreen({
 
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience && !jsStage ? (
+      {!adminAudience && !jsStage && (isGuest || startingPointResolved) ? (
         <AdmissionEntryCard
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}

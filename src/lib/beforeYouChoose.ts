@@ -231,23 +231,46 @@ export function cleanQuestion(input: string): string {
   return input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION_LENGTH);
 }
 
+/**
+ * Read the stored list. A storage failure THROWS (so a writer never mistakes
+ * "could not read" for "nothing saved" and overwrites the list); a missing or
+ * unparseable value is an empty list.
+ */
+async function loadQuestions(userId: string): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(keyFor(QUESTIONS_KEY, userId));
+  let value: unknown = [];
+  try {
+    value = raw ? JSON.parse(raw) : [];
+  } catch {
+    value = [];
+  }
+  return Array.isArray(value)
+    ? value.filter((q): q is string => typeof q === "string" && q.trim().length > 0).slice(0, MAX_QUESTIONS)
+    : [];
+}
+
+/** For display: a read failure shows an empty list. Writers use loadQuestions. */
 export async function readQuestions(userId: string | null | undefined): Promise<string[]> {
   if (!userId) return [];
   try {
-    const raw = await AsyncStorage.getItem(keyFor(QUESTIONS_KEY, userId));
-    const value = raw ? JSON.parse(raw) : [];
-    return Array.isArray(value)
-      ? value.filter((q): q is string => typeof q === "string" && q.trim().length > 0).slice(0, MAX_QUESTIONS)
-      : [];
+    return await loadQuestions(userId);
   } catch {
     return [];
   }
 }
 
-export type QuestionResult = { ok: true; questions: string[] } | { ok: false; reason: "empty" | "duplicate" | "full"; questions: string[] };
+export type QuestionResult =
+  | { ok: true; questions: string[] }
+  | { ok: false; reason: "empty" | "duplicate" | "full" | "read_failed"; questions: string[] };
 
 export async function addQuestion(userId: string | null | undefined, text: string): Promise<QuestionResult> {
-  const current = await readQuestions(userId);
+  let current: string[];
+  try {
+    current = userId ? await loadQuestions(userId) : [];
+  } catch {
+    // Writing now could replace a list we could not read.
+    return { ok: false, reason: "read_failed", questions: [] };
+  }
   const clean = cleanQuestion(text);
   if (!userId || !clean) return { ok: false, reason: "empty", questions: current };
   if (current.some((q) => q.toLowerCase() === clean.toLowerCase())) return { ok: false, reason: "duplicate", questions: current };
@@ -259,8 +282,8 @@ export async function addQuestion(userId: string | null | undefined, text: strin
 }
 
 export async function removeQuestion(userId: string | null | undefined, text: string): Promise<string[]> {
-  const current = await readQuestions(userId);
-  if (!userId) return current;
+  if (!userId) return [];
+  const current = await loadQuestions(userId); // throws on a read failure: nothing is written
   await checkedWriteHeaders(userId);
   const next = current.filter((q) => q !== text);
   await AsyncStorage.setItem(keyFor(QUESTIONS_KEY, userId), JSON.stringify(next));

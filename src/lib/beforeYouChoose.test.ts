@@ -180,6 +180,20 @@ describe("exploreJsStage gating", () => {
   });
 });
 
+describe("question writes on a read failure", () => {
+  const storage = () => (jest.requireMock("@react-native-async-storage/async-storage") as { default: { getItem: unknown } }).default;
+  it("does not overwrite the stored list when it cannot be read", async () => {
+    await addQuestion("u1", "Keep me");
+    const real = storage().getItem;
+    storage().getItem = async () => { throw new Error("read failed"); };
+    const added = await addQuestion("u1", "Would overwrite");
+    await expect(removeQuestion("u1", "Keep me")).rejects.toThrow("read failed");
+    storage().getItem = real;
+    expect(added).toMatchObject({ ok: false, reason: "read_failed" });
+    expect(await readQuestions("u1")).toEqual(["Keep me"]);
+  });
+});
+
 describe("storage keys", () => {
   it("every Before You Choose key sits under the prefix that sign-out clears", () => {
     expect(RESUME_KEY.startsWith(BYC_STORAGE_PREFIX)).toBe(true);
