@@ -57,11 +57,11 @@ export const GRADUATE_CONNECTION_NOTES: Record<
   string
 > = {
   no_programme:
-    "No completed programme is saved. Add it to see the domains it connects to, or start from your skills instead.",
+    "No completed programme is saved. Use Start over to add it and see the domains it connects to, or start from your skills instead.",
   no_identity:
-    "This programme is saved by name only, so its recorded domain links cannot be shown. Choose it from the programme list to connect it.",
+    "This programme is saved by name only, so its recorded domain links cannot be shown. Use Start over and choose it from the programme list to connect it.",
   unavailable:
-    "The domain links for this programme could not be loaded. Try again in a moment.",
+    "The domain links for this programme could not be loaded.",
   none: "No domain links are recorded for this programme yet.",
 };
 

@@ -1010,7 +1010,9 @@ export function ProgrammeDetailBody({
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <SectionLabel>{earlySecondary ? "Programme preview" : "Programme overview"}</SectionLabel>
               {undergraduateContext
-                ? renderProgrammeOverviewCopy(`The themes below explain what ${programmeName} studies and what you will learn.`)
+                ? renderProgrammeOverviewCopy(graduateContext
+                  ? `The themes below explain what ${programmeName} covers. They describe the programme, not what any one graduate has mastered.`
+                  : `The themes below explain what ${programmeName} studies and what you will learn.`)
                 : earlySecondary
                   ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers. When you are ready, choose a university to see its requirements.</Text>
                   : <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is the programme identity. Choose a university to see this programme at that university, what you will study, and its requirements.</Text>}
@@ -1042,7 +1044,7 @@ export function ProgrammeDetailBody({
           {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} /> : null}
           {!selectedSchool ? (
             <>
-              {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} /> : null}
+              {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}
               {secondaryUniversityFlow && hasProgrammeLearningPreview ? (
                 <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} variant={earlySecondary ? "teaser" : undefined} />
               ) : null}

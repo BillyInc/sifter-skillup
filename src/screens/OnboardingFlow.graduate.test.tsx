@@ -70,6 +70,14 @@ it("renders the graduate form for the graduate persona and not the undergraduate
   expect(screen.queryByTestId("undergrad-form")).toBeNull();
 });
 
+it("does not offer a school code to a graduate, but still does to an undergraduate", () => {
+  const grad = render(<OnboardingFlow initialPersona="graduate" initialProfile={{ userType: "graduate" }} />);
+  expect(screen.queryByText(/school code/i)).toBeNull();
+  grad.unmount();
+  render(<OnboardingFlow initialPersona="student" initialProfile={{ userType: "student" }} />);
+  expect(screen.getByText(/Have a school code\?/)).toBeTruthy();
+});
+
 it("still renders the undergraduate form for the student persona", () => {
   render(<OnboardingFlow initialPersona="student" initialProfile={{ userType: "student" }} />);
   expect(screen.getByTestId("undergrad-form")).toBeTruthy();
@@ -100,6 +108,6 @@ it("a graduate who skips the programme still completes and reaches Home", async 
   await flush();
   await flush();
   expect(mockSave.mock.calls[0][0]).toMatchObject({ userType: "graduate" });
-  expect(mockSave.mock.calls[0][0].intendedJambProgrammeId).toBeUndefined();
+  expect((mockSave.mock.calls[0][0] as { intendedJambProgrammeId?: string }).intendedJambProgrammeId).toBeUndefined();
   expect(mockPending.mock.calls[0][0]).toBe("/(tabs)/home");
 });

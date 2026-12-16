@@ -23,7 +23,10 @@ export interface GraduateHomeProps {
   connections: HomeConnectionGroup[];
   connectionsStatus: GraduateConnectionsStatus;
   onOpenProgramme: () => void;
-  onEdit: () => void;
+  /** Restarts setup from the starting-point chooser; saved answers are not pre-filled. */
+  onStartOver: () => void;
+  /** Re-requests the programme's domain links after a failed load. */
+  onRetryConnections: () => void;
   onOpenDomain: (domainId: string, matchType: string) => void;
   onOpenSkillsMatcher: () => void;
   onOpenSaved: () => void;
@@ -57,14 +60,14 @@ export function GraduateHome(props: GraduateHomeProps) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Edit my graduate details"
+          accessibilityLabel="Start over and choose my starting point again"
           activeOpacity={0.7}
-          onPress={props.onEdit}
+          onPress={props.onStartOver}
           style={styles.edit}
-          testID="graduate-edit"
+          testID="graduate-start-over"
         >
           <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-            Edit
+            Start over
           </Text>
         </TouchableOpacity>
       </View>
@@ -84,7 +87,10 @@ export function GraduateHome(props: GraduateHomeProps) {
       </View>
 
       <View style={[styles.primary, card]} testID="graduate-programme">
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+        >
           Start from my programme
         </Text>
         {programme.programme ? (
@@ -96,7 +102,11 @@ export function GraduateHome(props: GraduateHomeProps) {
           </Text>
         ) : null}
         {connectionsStatus === "loading" ? (
-          <View accessibilityRole="progressbar" accessibilityLabel="Loading programme connections">
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading programme connections"
+            accessibilityLiveRegion="polite"
+          >
             <ActivityIndicator color={colors.accentRole.action} />
           </View>
         ) : null}
@@ -122,18 +132,20 @@ export function GraduateHome(props: GraduateHomeProps) {
               <Text style={[styles.ctaText, CompassFonts.bodyBold]}>Open programme intelligence</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={programme.programme ? "Edit education details" : "Add my programme"}
-            activeOpacity={0.7}
-            onPress={props.onEdit}
-            style={styles.cardLink}
-            testID="graduate-edit-programme"
-          >
-            <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-              {programme.programme ? "Edit education details" : "Add my programme"}
-            </Text>
-          </TouchableOpacity>
+          {connectionsStatus === "unavailable" ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Try loading the programme connections again"
+              activeOpacity={0.7}
+              onPress={props.onRetryConnections}
+              style={styles.cardLink}
+              testID="graduate-retry-connections"
+            >
+              <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+                Try again
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 
@@ -156,7 +168,10 @@ export function GraduateHome(props: GraduateHomeProps) {
       ) : null}
 
       <View style={[styles.primary, card]} testID="graduate-skills">
-        <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}
+        >
           Start from my skills
         </Text>
         <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]}>

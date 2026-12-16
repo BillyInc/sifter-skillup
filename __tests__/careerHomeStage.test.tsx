@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react-native";
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
@@ -34,6 +34,7 @@ jest.mock("../src/lib/careerData", () => ({
 }));
 
 import CareerHomeScreen from "../src/screens/CareerHomeScreen";
+import { getStartingPoint } from "../src/lib/startingPoint";
 
 const renderHome = () =>
   render(
@@ -201,7 +202,11 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/skills-matcher");
       fireEvent.press(screen.getByTestId("graduate-open-saved"));
       expect(mockPush).toHaveBeenCalledWith("/(tabs)/myworld");
-      fireEvent.press(screen.getByTestId("graduate-edit"));
+      // One honest control: it restarts setup (nothing is pre-filled).
+      expect(screen.queryByTestId("graduate-edit")).toBeNull();
+      expect(screen.queryByTestId("graduate-edit-programme")).toBeNull();
+      expect(screen.queryByText("Edit")).toBeNull();
+      fireEvent.press(screen.getByTestId("graduate-start-over"));
       expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
     });
 
@@ -264,6 +269,114 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/No completed programme is saved/);
       expect(screen.queryByTestId("graduate-programme-name")).toBeNull();
       expect(screen.getByTestId("graduate-skills-matcher")).toBeTruthy();
+    });
+
+    it("never borrows another journey's saved programme for the graduate's link or connections", async () => {
+      mockStarting = { userType: "graduate", schoolName: "UNILAG", programmeName: "Law" };
+      mockGuidance = {
+        status: "real",
+        data: {
+          path: {
+            academicContext: { userType: "jamb" },
+            programme: { id: "pA", jambProgrammeId: "JA", name: "Medicine" },
+            university: { id: "uA", name: "Other University" },
+          },
+        },
+      };
+      renderHome();
+      await screen.findByTestId("graduate-programme-note");
+      expect(screen.getByTestId("graduate-programme-note").props.children).toMatch(/saved by name only/);
+      expect(mockGetDomains).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("graduate-open-programme")).toBeNull();
+      expect(screen.queryByText(/Medicine/)).toBeNull();
+    });
+
+    it("omits saved guidance from another journey, and shows it only when it was saved as a graduate", async () => {
+      mockStarting = GRAD;
+      mockGuidance = {
+        status: "real",
+        data: {
+          path: {
+            academicContext: { userType: "jamb" },
+            subjects: { olevel: ["Biology"], utme: ["Physics"] },
+            programmes: [{ name: "Medicine" }],
+          },
+        },
+      };
+      const first = renderHome();
+      await screen.findByTestId("graduate-home");
+      await waitFor(() => expect(mockGetDomains).toHaveBeenCalled());
+      expect(screen.queryByText("Your saved guidance")).toBeNull();
+      expect(screen.queryByText(/Subjects:/)).toBeNull();
+      expect(screen.queryByText(/Medicine/)).toBeNull();
+      first.unmount();
+
+      mockGuidance = {
+        status: "real",
+        data: { path: { academicContext: { userType: "graduate" }, programmes: [{ name: "Sociology" }] } },
+      };
+      renderHome();
+      expect(await screen.findByText("Your saved guidance")).toBeTruthy();
+      expect(screen.getByText(/Programme: Sociology/)).toBeTruthy();
+    });
+
+    it("offers a real retry after the links fail to load", async () => {
+      mockStarting = GRAD;
+      mockDomains = { status: "coming_soon", data: null };
+      renderHome();
+      const retry = await screen.findByTestId("graduate-retry-connections");
+      expect(screen.getByTestId("graduate-programme-note").props.children).not.toMatch(/try again in a moment/i);
+      mockDomains = {
+        status: "real",
+        data: { jambName: "Sociology", domains: [{ domainId: "d1", domainName: "Research", matchType: "direct" }] },
+      };
+      fireEvent.press(retry);
+      await screen.findByTestId("graduate-connections");
+      expect(mockGetDomains).toHaveBeenCalledTimes(2);
+      expect(mockGetDomains).toHaveBeenLastCalledWith("J1");
+      expect(screen.queryByTestId("graduate-retry-connections")).toBeNull();
+    });
+
+    it("ignores a late answer for a programme id that is no longer the current one", async () => {
+      let resolveStale: (v: unknown) => void = () => undefined;
+      const stale = new Promise((r) => { resolveStale = r; });
+      mockGetDomains.mockImplementation((id: string) => (id === "J1" ? (stale as Promise<any>) : Promise.resolve(mockDomains)));
+      try {
+        mockStarting = GRAD;
+        const view = renderHome();
+        await screen.findByTestId("graduate-home");
+        await waitFor(() => expect(mockGetDomains).toHaveBeenCalledWith("J1"));
+
+        // The signed-in user changes while J1 is still in flight.
+        mockUser = { id: "u2", username: "Bo", auth_provider: "email" };
+        mockStarting = { ...GRAD, intendedJambProgrammeId: "J2" };
+        mockDomains = {
+          status: "real",
+          data: { jambName: "Law", domains: [{ domainId: "dNew", domainName: "Current Domain", matchType: "direct" }] },
+        };
+        view.rerender(<ThemeProvider><CareerHomeScreen /></ThemeProvider>);
+        await screen.findByText("Current Domain");
+
+        await act(async () => {
+          resolveStale({
+            status: "real",
+            data: { jambName: "Sociology", domains: [{ domainId: "dOld", domainName: "Stale Domain", matchType: "direct" }] },
+          });
+        });
+        expect(screen.queryByText("Stale Domain")).toBeNull();
+        expect(screen.getByText("Current Domain")).toBeTruthy();
+      } finally {
+        mockGetDomains.mockImplementation((_id: string) => Promise.resolve(mockDomains));
+      }
+    });
+
+    it("falls back to the ordinary Home, with no graduate content, when the starting point cannot be read", async () => {
+      (getStartingPoint as jest.Mock).mockRejectedValueOnce(new Error("offline"));
+      mockStarting = GRAD;
+      renderHome();
+      await screen.findByText("Your starting point");
+      expect(screen.queryByTestId("graduate-home")).toBeNull();
+      expect(mockGetDomains).not.toHaveBeenCalled();
     });
 
     it("guests never get the graduate Home", async () => {

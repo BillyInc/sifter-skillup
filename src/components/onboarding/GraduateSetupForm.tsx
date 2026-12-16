@@ -45,13 +45,14 @@ export function GraduateSetupForm({ value, onChange, onContinue }: SetupFormProp
             discipline: undefined,
             programmeName: undefined,
             intendedProgramme: undefined,
+            intendedProgrammeId: undefined,
             intendedJambProgrammeId: undefined,
           })
         }
         placeholder="Search the university you attended"
         kind="school"
         institutionType="university"
-        helperText="Choose your university from the list. Other institution types are not covered by this step yet."
+        helperText="Choose your university from the list. If you completed a college, polytechnic or another kind of course, leave this empty and start from your skills, tools and methods instead."
       />
 
       {schoolId ? (

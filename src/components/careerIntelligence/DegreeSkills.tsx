@@ -481,11 +481,17 @@ export interface DegreeSkillsProps {
   curriculumContract?: ProgrammeCurriculumContract | null;
   resources?: CareerLearningResource[];
   variant?: "teaser" | "full";
+  /**
+   * The reader has already completed the programme (a graduate): headings
+   * describe what the programme covers instead of what they "will" study.
+   */
+  completed?: boolean;
   color?: string;
 }
 
-export function DegreeSkills({ curriculumContract, resources, variant = "full" }: DegreeSkillsProps) {
+export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false }: DegreeSkillsProps) {
   const { colors } = useTheme();
+  const studyHeading = completed ? "What this programme covers" : "What you will study";
   const [themesExpanded, setThemesExpanded] = useState(false);
   const [abilitiesExpanded, setAbilitiesExpanded] = useState(false);
   const dimensions = useWindowDimensions();
@@ -505,7 +511,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
   if (!curriculumContract || curriculumContract.status !== "available" || (!courses.length && !abilities.length)) {
     return (
       <View style={variant === "teaser" ? styles.teaserCard : styles.block}>
-        <View style={styles.headingLine}><Feather name="book-open" size={17} color={colors.accentRole.action} /><Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What you will study</Text></View>
+        <View style={styles.headingLine}><Feather name="book-open" size={17} color={colors.accentRole.action} /><Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{studyHeading}</Text></View>
         <Text style={[styles.empty, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(curriculumContract?.status)}</Text>
       </View>
     );
@@ -530,7 +536,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
   const visibleThemes = themesExpanded ? themes : themes.slice(0, INITIAL_THEMES);
   return (
     <View style={styles.block}>
-      <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>What you will study</Text>
+      <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{studyHeading}</Text>
       <Text style={[styles.intro, { color: colors.textRole.secondary }]}>Each theme groups related courses. Open it to see what those courses cover, the abilities their recorded outcomes describe, and any relevant learning resources. These are goals for the programme; they do not show what a particular student has already mastered.</Text>
       <View style={styles.themeGrid}>
         {visibleThemes.map((theme) => {
@@ -688,7 +694,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full" }
           outcomes; rendering both makes the same curriculum appear twice. */}
       {abilities.length && !courses.length ? (
         <View style={[styles.abilitiesCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-          <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>How you will use what you learn</Text>
+          <Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{completed ? "How the programme uses what is learned" : "How you will use what you learn"}</Text>
           <Text style={[styles.abilitiesIntro, { color: colors.textRole.secondary }]}>Across your programme, you practise using ideas to ask focused questions, choosing suitable ways to investigate them, checking what the evidence can and cannot show, and explaining your conclusions clearly. The abilities below describe work your programme prepares you to practise; seeing them here does not mean you have already mastered them.</Text>
           <View style={styles.abilityGrid}>
             {(abilitiesExpanded ? abilities : abilities.slice(0, INITIAL_ABILITIES)).map((ability) => (

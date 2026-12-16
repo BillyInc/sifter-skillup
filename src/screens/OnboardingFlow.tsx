@@ -598,7 +598,9 @@ export default function OnboardingFlow({
           </TouchableOpacity>
         ) : null}
 
-      {schoolCodeOpen ? (
+      {/* A school code links a learner to a school roster; a graduate has no
+          school to link to, so the card is not offered. */}
+      {profile.userType === "graduate" ? null : schoolCodeOpen ? (
         <View style={[styles.schoolCodeCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           <View style={styles.schoolCodeHeader}>
             <View style={{ flex: 1, gap: Spacing.xs }}>

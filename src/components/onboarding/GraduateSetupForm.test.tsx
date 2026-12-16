@@ -21,7 +21,7 @@ jest.mock("../ui", () => ({
 }));
 jest.mock("../LocalLegalNotice", () => ({ __esModule: true, default: () => null }));
 jest.mock("./LiveAdmissionSearchField", () => ({
-  LiveAdmissionSearchField: ({ label, kind, onSelect, schoolId }: any) => {
+  LiveAdmissionSearchField: ({ label, kind, onSelect, schoolId, helperText }: any) => {
     const R = jest.requireActual("react");
     const { Text, TouchableOpacity } = jest.requireActual("react-native");
     return R.createElement(
@@ -31,6 +31,7 @@ jest.mock("./LiveAdmissionSearchField", () => ({
         onPress: () => onSelect(kind === "school" ? { id: "u1", name: "Uni A" } : { id: "p1", name: "Sociology" }),
       },
       R.createElement(Text, null, label),
+      helperText ? R.createElement(Text, null, helperText) : null,
     );
   },
 }));
@@ -67,11 +68,12 @@ describe("GraduateSetupForm", () => {
       discipline: undefined,
       programmeName: undefined,
       intendedProgramme: undefined,
+      intendedProgrammeId: undefined,
       intendedJambProgrammeId: undefined,
     });
     // Keys are present (set to undefined) so a stale programme cannot survive the merge.
     expect(Object.keys(onChange.mock.calls[0][0]).sort()).toEqual(
-      ["discipline", "institutionType", "intendedJambProgrammeId", "intendedProgramme", "preferredSchoolId", "programmeName", "schoolName"],
+      ["discipline", "institutionType", "intendedJambProgrammeId", "intendedProgramme", "intendedProgrammeId", "preferredSchoolId", "programmeName", "schoolName"],
     );
     expect(onChange.mock.calls[0][0].intendedJambProgrammeId).toBeUndefined();
     expect(onChange.mock.calls[0][0]).not.toHaveProperty("userType");
@@ -85,6 +87,11 @@ describe("GraduateSetupForm", () => {
       intendedProgramme: "Sociology",
       intendedJambProgrammeId: "p1",
     });
+  });
+
+  it("tells a graduate of another kind of institution to start from skills instead", () => {
+    const { toJSON } = setup();
+    expect(JSON.stringify(toJSON())).toMatch(/college, polytechnic or another kind of course/);
   });
 
   it("collects nothing the starting-point contract would drop and treats the degree as context, not proof", () => {

@@ -166,8 +166,11 @@ function nextStartingPointAction(
 } {
   const homeEntryPath = "/(tabs)/home";
   const isAdmissionUser = p.userType === "jamb" || p.userType === "ss3_secondary" || p.userType === "senior_secondary";
-  const savedProgramme = guidance?.path.programme;
-  const savedUniversity = guidance?.path.university;
+  // A graduate's programme link comes only from their own starting profile:
+  // saved guidance may belong to another journey (JAMB, undergraduate) and
+  // must not attach its programme or university to the graduate's choice.
+  const savedProgramme = p.userType === "graduate" ? undefined : guidance?.path.programme;
+  const savedUniversity = p.userType === "graduate" ? undefined : guidance?.path.university;
   const savedResume = guidance?.path.resume;
   const resumeStage = recordText(savedResume, "stage", "resumeStage") || undefined;
   const programmeId = p.intendedJambProgrammeId
@@ -298,6 +301,7 @@ export default function CareerHomeScreen() {
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [startingLoaded, setStartingLoaded] = useState(false);
   const [connections, setConnections] = useState<HomeConnectionGroup[]>([]);
+  const [connectionsRetry, setConnectionsRetry] = useState(0);
   const [connectionsFetch, setConnectionsFetch] = useState<"idle" | "loading" | "loaded" | "unavailable">("idle");
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
@@ -423,8 +427,10 @@ export default function CareerHomeScreen() {
     graduate && nextAction?.href.startsWith("/(tabs)/explore/programme/")
       ? nextAction.href
       : null;
-  const undergraduateJambId =
-    stage?.key === "undergraduate" || graduate
+  // Graduates never fall back to saved guidance for the programme identity.
+  const undergraduateJambId = graduate
+    ? undergraduateJambProgrammeId(starting)
+    : stage?.key === "undergraduate"
       ? undergraduateJambProgrammeId(
           starting,
           recordText(realGuidance?.path.programme, "jambProgrammeId", "jamb_programme_id"),
@@ -454,7 +460,7 @@ export default function CareerHomeScreen() {
     return () => {
       active = false;
     };
-  }, [undergraduateJambId]);
+  }, [undergraduateJambId, connectionsRetry]);
   const openStageDomain = (domainId: string, matchType: string) =>
     exploreNav.domain(
       router,
@@ -472,8 +478,11 @@ export default function CareerHomeScreen() {
     ? QUICK.filter((item) => item.title !== "Entrepreneurship" && item.title !== "Opportunities")
     : QUICK;
 
+  // A graduate only sees saved guidance that was itself saved as a graduate;
+  // O-level/UTME subjects and programmes from another journey are omitted.
+  const guidanceBelongsToViewer = !graduate || guidanceUserType === "graduate";
   const contextCardEl = (
-      realGuidance && (
+      realGuidance && guidanceBelongsToViewer && (
         activeProgrammeNames.length || activeUniversityName || activeDomainNames.length ||
         activeSubgroupNames.length || activeRoleNames.length || activeSubjects.length ||
         realGuidance.path.resume?.status === "in_progress"
@@ -590,7 +599,8 @@ export default function CareerHomeScreen() {
               groupCount: connections.length,
             })}
             onOpenProgramme={() => graduateHref && router.push(graduateHref as never)}
-            onEdit={() => router.push("/(auth)/onboarding?restart=1")}
+            onStartOver={() => router.push("/(auth)/onboarding?restart=1")}
+            onRetryConnections={() => setConnectionsRetry((n) => n + 1)}
             onOpenDomain={openStageDomain}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
             onOpenSaved={() => router.push("/(tabs)/myworld" as never)}

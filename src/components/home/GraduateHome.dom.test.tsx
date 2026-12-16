@@ -23,7 +23,8 @@ function props(over: Partial<GraduateHomeProps> = {}): GraduateHomeProps {
     connections: groups,
     connectionsStatus: "ready",
     onOpenProgramme: jest.fn(),
-    onEdit: jest.fn(),
+    onStartOver: jest.fn(),
+    onRetryConnections: jest.fn(),
     onOpenDomain: jest.fn(),
     onOpenSkillsMatcher: jest.fn(),
     onOpenSaved: jest.fn(),
@@ -69,9 +70,12 @@ it("opens a domain with its relationship, and wires every action", () => {
   expect(p.onOpenSkillsMatcher).toHaveBeenCalledTimes(1);
   click(q(m.container, '[data-testid="graduate-open-saved"]')!);
   expect(p.onOpenSaved).toHaveBeenCalledTimes(1);
-  click(q(m.container, '[data-testid="graduate-edit-programme"]')!);
-  click(q(m.container, '[data-testid="graduate-edit"]')!);
-  expect(p.onEdit).toHaveBeenCalledTimes(2);
+  click(q(m.container, '[data-testid="graduate-start-over"]')!);
+  expect(p.onStartOver).toHaveBeenCalledTimes(1);
+  // One control only, and it is honest that setup restarts.
+  expect(text(q(m.container, '[data-testid="graduate-start-over"]')!)).toBe("Start over");
+  expect(q(m.container, '[data-testid="graduate-edit"]')).toBeNull();
+  expect(q(m.container, '[data-testid="graduate-edit-programme"]')).toBeNull();
   m.unmount();
 });
 
@@ -120,7 +124,7 @@ it("offers no open-programme action without a programme route and invents nothin
   );
   expect(q(m.container, '[data-testid="graduate-open-programme"]')).toBeNull();
   expect(q(m.container, '[data-testid="graduate-programme-name"]')).toBeNull();
-  expect(text(m.container.querySelector('[data-testid="graduate-edit-programme"]')!)).toBe("Add my programme");
+  expect(q(m.container, '[data-testid="graduate-edit-programme"]')).toBeNull();
   m.unmount();
 });
 
@@ -131,10 +135,32 @@ it("never shows Confidence or Evidence fields or an outcome promise", () => {
   m.unmount();
 });
 
-it("a saved programme without a programme route has no open action but can still be edited", () => {
+it("a saved programme without a programme route has no open action", () => {
   const m = mount(<GraduateHome {...props({ programmeHref: null })} />);
   expect(text(q(m.container, '[data-testid="graduate-programme-name"]')!)).toBe("Uni A · Sociology");
   expect(q(m.container, '[data-testid="graduate-open-programme"]')).toBeNull();
-  expect(text(q(m.container, '[data-testid="graduate-edit-programme"]')!)).toBe("Edit education details");
+  m.unmount();
+});
+
+it("shows a Try again control only when the links failed to load, and wires it", () => {
+  const p = props({ connectionsStatus: "unavailable", connections: [] });
+  const m = mount(<GraduateHome {...p} />);
+  const retry = q(m.container, '[data-testid="graduate-retry-connections"]')!;
+  expect(text(retry)).toBe("Try again");
+  expect(text(q(m.container, '[data-testid="graduate-programme-note"]')!)).not.toMatch(/in a moment/i);
+  click(retry);
+  expect(p.onRetryConnections).toHaveBeenCalledTimes(1);
+  m.unmount();
+  const ok = mount(<GraduateHome {...props()} />);
+  expect(q(ok.container, '[data-testid="graduate-retry-connections"]')).toBeNull();
+  ok.unmount();
+});
+
+it("gives each Start-from block a heading and announces loading politely", () => {
+  const m = mount(<GraduateHome {...props({ connectionsStatus: "loading", connections: [] })} />);
+  const headings = qa(m.container, "h1,h2,h3,h4,h5,h6,[role=heading],[role=header]").map((h) => text(h));
+  expect(headings).toEqual(expect.arrayContaining(["Start from my programme", "Start from my skills"]));
+  const status = q(m.container, '[aria-label="Loading programme connections"]')!;
+  expect(status.getAttribute("aria-live")).toBe("polite");
   m.unmount();
 });
