@@ -398,9 +398,12 @@ JS_LABELS_TO_STAGE = [
     ("ＪＳＳ１", "js1"),  # fullwidth letters and digit
     ("JS٢", "js2"),  # Arabic-Indic digit
     ("  jss\t3  ", "js3"),
+    ("JSS 1 2024", "js1"), ("JSS1/2024", "js1"), ("JS1 2025/2026", "js1"), ("JSS3A2", "js3"),
+    ("Basic 8 2024", "js2"),
 ]
 JS_FAMILY_ONLY = ["Basic 7-9", "JS 1-3", "JSS1-3", "Basic 7 to 9"]
-NOT_JS = ["SS1", "SS 2A", "Primary 6", "Basic 5", "Gold", "JS4", "JSS0", "", None, "JS10", "Jamb"]
+NOT_JS = ["SS1", "SS 2A", "Primary 6", "Basic 5", "Gold", "JS4", "JSS0", "", None, "JS10", "Jamb",
+          "JS 12", "JS 4", "JSS 4", "JSS 1 24", "JS 1 202", "Year 7", "Grade 7", "JHS 1"]
 
 
 @pytest.mark.parametrize("label,stage", JS_LABELS_TO_STAGE)
@@ -429,13 +432,22 @@ def test_agreement_accepts_any_variant_of_the_same_stage_number(routes, label, s
 
 
 @pytest.mark.parametrize("stage,label", [
-    ("js1", "JSS2A"), ("js1", "SS1"), ("ss1", "SS3"), ("ss1", "JSS1A"), ("ss2", "JS 2"),
+    ("js1", "JSS2A"), ("js1", "SS1"), ("ss1", "JSS1A"), ("ss2", "JS 2"), ("js1", "JSS 2 2024"),
     ("js2", "Basic 7"), ("ss3", "Basic 7-9"), ("js3", "SS 1-3"),
 ])
 def test_agreement_rejects_stage_class_mismatch_on_either_side(routes, stage, label):
     with pytest.raises(HTTPException) as error:
         routes._check_stage_class_agreement("secondary_school", stage, label)
     assert error.value.status_code == 400
+
+
+@pytest.mark.parametrize("stage,label", [
+    ("ss1", "SS2"), ("ss3", "SS 2"), ("ss2", "SS1A"), ("ss1", "Senior Secondary 3"), ("ss3", "SS 1-3"),
+])
+def test_ss_stage_with_a_disagreeing_ss_label_is_still_accepted(routes, stage, label):
+    # Unchanged from main: SS labels are not validated against the SS stage
+    # (this PR is validation-only for JS).
+    routes._check_stage_class_agreement("secondary_school", stage, label)
 
 
 @pytest.mark.parametrize("stage,label", [("js2", "Basic 7-9"), ("ss2", "SS 2A"), ("js1", "Gold"), ("ss1", "Science Gold"), ("ss1", None)])
@@ -464,17 +476,18 @@ def test_null_or_blank_org_type_is_never_a_js_org_but_keeps_non_js_provisioning(
     _set_org_type(routes._test_db, "secondary_school", value)
     # Non-JS behaviour kept for legacy rows: still treated as a secondary
     # school, so SS students can be staged/created and the class is stored.
-    school_id, org_type = routes._provisioning_context(_admin("secondary_school"), None, routes.PROVISIONING_WRITE_ROLES)
+    school_id, org_type, confirmed = routes._provisioning_ctx(_admin("secondary_school"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert not confirmed
     assert (school_id, org_type) == (ORGS["secondary_school"], "secondary_school")
     assert routes._validate_provisioning_type("ss2", org_type) == "ss2"
     assert routes._stored_student_class(org_type, "ss2", "SS2") == "SS2"
     # JS is refused (fail closed) -- identical to what the roster does.
-    assert not routes._org_allows_js_stages(org_type)
+    assert not routes._org_allows_js_stages(org_type, confirmed)
     with pytest.raises(HTTPException) as error:
-        routes._validate_provisioning_type("js1", org_type)
+        routes._validate_provisioning_type("js1", org_type, confirmed)
     assert error.value.status_code == 403
     assert routes._school_org_type(school_id) is None
-    assert not routes._org_allows_js_stages(routes._school_org_type(school_id))
+    assert not routes._org_allows_js_stages(routes._school_org_type(school_id), False)
 
 
 @pytest.mark.parametrize("value", [None, "", "  "])
@@ -513,9 +526,10 @@ def test_odd_case_other_org_types_are_still_refused_js(routes, value):
 def test_roster_resolver_and_context_agree_for_every_org_value(routes):
     for value in [None, "", " ", "Secondary_School", "secondary_school", "tutorial_centre", "weird"]:
         _set_org_type(routes._test_db, "secondary_school", value)
-        context_org = routes._provisioning_context(_admin("secondary_school"), None)[1]
-        assert routes._org_allows_js_stages(context_org) == routes._org_allows_js_stages(
-            routes._school_org_type(ORGS["secondary_school"])
+        ctx = routes._provisioning_ctx(_admin("secondary_school"), None)
+        roster_org = routes._school_org_type(ORGS["secondary_school"])
+        assert routes._org_allows_js_stages(ctx.org_type, ctx.org_type_confirmed) == routes._org_allows_js_stages(
+            roster_org, roster_org is not None
         ), value
 
 
@@ -630,7 +644,31 @@ def test_image_rows_contradicting_the_batch_stage_are_rejected_for_secondary(rou
     with pytest.raises(HTTPException) as error:
         _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
     assert error.value.status_code == 400
+    assert "Row 2" in error.value.detail  # names the offending row
     assert routes._test_db.tables["student_provision_drafts"] == []
+
+
+def test_image_mixed_ss_classes_under_an_ss_batch_stage_are_not_rejected(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("SS1", "SS2", "SS3"))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])], student_type="ss1")
+    out = _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert [d["student_class"] for d in out.data] == ["SS1", "SS2", "SS3"]
+
+
+def test_image_js_label_vs_ss_batch_stage_is_rejected_naming_the_row(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("SS1", "SS1", "JSS2"))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])], student_type="ss1")
+    with pytest.raises(HTTPException) as error:
+        _run(routes.create_drafts(payload=payload, current_user=_admin("secondary_school")))
+    assert error.value.status_code == 400 and "Row 3" in error.value.detail
+
+
+def test_image_js_label_for_a_provider_names_the_row(routes, monkeypatch):
+    monkeypatch.setattr(routes, "extract_rows", _fake_extract("SS3", "JSS1A"))
+    payload = routes.DraftImportRequest(images=[routes.ImageInput(**_IMG[0])])
+    with pytest.raises(HTTPException) as error:
+        _run(routes.create_drafts(payload=payload, current_user=_admin("tutorial_centre")))
+    assert error.value.status_code == 403 and "Row 2" in error.value.detail
 
 
 def test_image_rows_in_a_provider_without_js_labels_still_stage(routes, monkeypatch):
@@ -793,3 +831,51 @@ def test_http_null_org_type_secondary_cannot_create_js_but_can_create_ss(http):
     r = client.post("/api/provisioning/drafts", headers=h, json={
         "manual_rows": [{"full_name": "Ada", "student_class": "SS1", "student_type": "ss1"}]})
     assert r.status_code == 200
+
+
+# ── explicit confirmed flag (no str subclass) ───────────────────────────────
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_context_exposes_an_explicit_unconfirmed_flag_and_a_plain_str_org_type(routes, value):
+    _set_org_type(routes._test_db, "secondary_school", value)
+    ctx = routes._provisioning_ctx(_admin("secondary_school"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert type(ctx.org_type) is str and ctx.org_type == "secondary_school"
+    assert ctx.org_type_confirmed is False
+    # No string operation on org_type can re-open JS: only the flag decides.
+    for transformed in (ctx.org_type, ctx.org_type.strip(), f"{ctx.org_type}", str(ctx.org_type).lower(), "".join(ctx.org_type)):
+        assert not routes._org_allows_js_stages(transformed, ctx.org_type_confirmed)
+        with pytest.raises(HTTPException) as error:
+            routes._validate_provisioning_type("js1", transformed, ctx.org_type_confirmed)
+        assert error.value.status_code == 403
+        with pytest.raises(HTTPException):
+            routes._check_stage_class_agreement(transformed, "ss1", "JSS1A", ctx.org_type_confirmed)
+        # legacy non-JS behaviour is unchanged
+        assert routes._validate_provisioning_type("ss1", transformed, ctx.org_type_confirmed) == "ss1"
+
+
+def test_context_marks_a_real_secondary_school_confirmed(routes):
+    ctx = routes._provisioning_ctx(_admin("secondary_school"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert ctx.org_type_confirmed is True and routes._org_allows_js_stages(ctx.org_type, ctx.org_type_confirmed)
+    # the two-tuple wrapper keeps its old shape
+    assert routes._provisioning_context(_admin("secondary_school")) == (ORGS["secondary_school"], "secondary_school")
+
+
+# ── documented behaviour change: org-type normalisation ─────────────────────
+
+def test_odd_case_org_types_now_get_their_real_restrictions(routes):
+    """Before: only the exact lower-case value matched, so ' University ' was
+    treated as an unknown type (no university block) and 'Tutorial_Centre ' got
+    no stage restriction. Now the value is stripped and lower-cased first."""
+    _set_org_type(routes._test_db, "university", " University ")
+    with pytest.raises(HTTPException) as error:
+        routes._provisioning_context(_admin("university"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert error.value.status_code == 403
+
+    _set_org_type(routes._test_db, "tutorial_centre", "Tutorial_Centre ")
+    _school, org, confirmed = routes._provisioning_ctx(_admin("tutorial_centre"), None, routes.PROVISIONING_WRITE_ROLES)
+    assert (org, confirmed) == ("tutorial_centre", True)
+    assert routes._validate_provisioning_type("jamb", org) == "jamb"
+    for stage in ("ss1", "ss2"):  # outside the provider's ss3/jamb set
+        with pytest.raises(HTTPException) as error:
+            routes._validate_provisioning_type(stage, org)
+        assert error.value.status_code == 403

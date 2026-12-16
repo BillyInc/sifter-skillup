@@ -44,10 +44,10 @@ describe("JS stages are secondary-school only", () => {
   it("recognises JS class labels", () => {
     for (const label of [
       "JS1", "js 2", "JSS3", " js-3 ", "JSS1A", "JS1A", "JS 1A", "JSS 1 Gold", "JS_1", "J.S.1",
-      "Junior Secondary 1", "Basic 7", "Basic 8A", "Basic 7-9", "JS 1-3", "\uFF2A\uFF33\uFF33\uFF11",
+      "Junior Secondary 1", "JSS 1 2024", "JSS1/2024", "JS1 2025/2026", "JSS3A2", "Basic 7", "Basic 8A", "Basic 7-9", "JS 1-3", "\uFF2A\uFF33\uFF33\uFF11",
     ])
       expect(isJsClassLabel(label)).toBe(true);
-    for (const label of ["SS1", "SS 1A", "JS4", "JS", "JS10", "Basic 5", "Gold", "", null, undefined])
+    for (const label of ["SS1", "SS 1A", "JS4", "JS", "JS10", "JS 12", "JS 4", "JSS 1 24", "Basic 5", "Gold", "", null, undefined])
       expect(isJsClassLabel(label)).toBe(false);
   });
 

@@ -41,8 +41,11 @@ export function isJsStage(value: string | null | undefined): value is JsStage {
   return JS_STAGE_VALUES.includes((value ?? "").trim().toLowerCase() as JsStage);
 }
 
+// Stage digit, then either a 2-digit range ("1-3", "7-9") or a section suffix:
+// letters ("A", "Gold", "A2") or a 4+ digit year/session ("2024", "2025/2026").
+// A bare extra digit ("JS 12") is neither, so it is not a JS label.
 const JS_LABEL_RE =
-  /^(?:jss|js|juniorsec(?:ondary)?(?:school)?|basic)(\d)(?:to)?(\d)?[^\W\d_]*$/;
+  /^(?:jss|js|juniorsec(?:ondary)?(?:school)?|basic)(\d)(?:(?:to)?(\d)|(?:\p{L}+\d*)?|\d{4,})$/u;
 
 /**
  * A free-text class label that names a JS stage. Mirrors the server's

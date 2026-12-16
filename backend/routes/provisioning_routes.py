@@ -27,7 +27,7 @@ import threading
 import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, List, Optional
+from typing import Any, List, NamedTuple, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
@@ -412,7 +412,11 @@ _JS_LABELS = frozenset({"js1", "js2", "js3", "js"})
 _BASIC_TO_JS = {"7": "js1", "8": "js2", "9": "js3"}
 _STAGE_LABEL_RE = re.compile(
     r"^(?P<prefix>jss|js|juniorsec(?:ondary)?(?:school)?|sss|ss|seniorsec(?:ondary)?(?:school)?|basic)"
-    r"(?P<n>\d)(?:to)?(?P<n2>\d)?(?P<rest>[^\W\d_]*)$"
+    # then the stage digit, followed by EITHER a two-digit range ("1-3", "7-9",
+    # "1to3") OR a section suffix: letters ("A", "Gold", "A2") or a 4+ digit
+    # year/session ("2024", "2025/2026"). A bare extra digit ("JS 12") is
+    # neither, so it is not a JS label.
+    r"(?P<n>\d)(?:(?:to)?(?P<n2>\d)|(?P<rest>(?:[^\W\d_]+\d*)?|\d{4,}))$"
 )
 
 
@@ -456,13 +460,18 @@ def _js_stage_from_class(value: Optional[str]) -> Optional[str]:
     return label if label in _JS_LABELS else None
 
 
-class _UnconfirmedSecondary(str):
-    """``"secondary_school"`` assumed for a school whose ``institution_type`` is
-    NULL/blank. Non-JS provisioning keeps working for those legacy rows exactly
-    as before; JS1-JS3 is never allowed on it (it is not an explicit secondary
-    school)."""
+class _ProvisioningCtx(NamedTuple):
+    """Resolved organisation for a provisioning request.
 
-    explicit = False
+    ``org_type`` is the EFFECTIVE type used for non-JS behaviour: a NULL/blank
+    ``institution_type`` is still treated as ``"secondary_school"`` so legacy
+    SS1-SS3 provisioning keeps working. ``org_type_confirmed`` is False in that
+    case (and only then). JS1-JS3 needs ``org_type_confirmed`` to be True, so
+    no string operation on ``org_type`` can ever grant JS."""
+
+    school_id: str
+    org_type: str
+    org_type_confirmed: bool
 
 
 def _normalise_org_type(value: Any) -> Optional[str]:
@@ -472,10 +481,11 @@ def _normalise_org_type(value: Any) -> Optional[str]:
     return value.strip().lower() or None
 
 
-def _org_allows_js_stages(org_type: Optional[str]) -> bool:
-    """JS1-JS3 only on an explicit ``secondary_school`` (fail closed on
-    NULL/blank/unknown)."""
-    return _normalise_org_type(org_type) in _JS_STAGE_ORG_TYPES and getattr(org_type, "explicit", True)
+def _org_allows_js_stages(org_type: Optional[str], org_type_confirmed: bool = True) -> bool:
+    """JS1-JS3 only on an explicit, confirmed ``secondary_school`` (fail closed
+    on NULL/blank/unknown). Callers holding an assumed legacy type must pass
+    ``org_type_confirmed=False``."""
+    return bool(org_type_confirmed) and _normalise_org_type(org_type) in _JS_STAGE_ORG_TYPES
 
 
 def _js_not_allowed() -> HTTPException:
@@ -490,30 +500,41 @@ def _row_is_js(student_type: Optional[str], student_class: Optional[str]) -> boo
 
 
 def _check_stage_class_agreement(
-    org_type: str, student_type: Optional[str], student_class: Optional[str]
+    org_type: str,
+    student_type: Optional[str],
+    student_class: Optional[str],
+    org_type_confirmed: bool = True,
+    row_number: Optional[int] = None,
 ) -> None:
-    """Reject JS stage values the organisation may not hold, and a class label
-    that contradicts the chosen stage (either side may be a JS or SS label).
-    Runs before anything is written, so a batch is rejected whole instead of
-    being partly created or silently reclassified. Non-secondary organisations
-    store no class at all, so a JS class sent to them is refused rather than
-    quietly dropped."""
+    """JS-only validation. Rejects (a) a JS class label for an organisation
+    that may not hold JS, and (b) in a secondary school, a class label that
+    contradicts the chosen stage WHEN EITHER SIDE IS A JS STAGE/LABEL. SS
+    labels against SS stages are not checked (unchanged from before JS
+    existed). Runs before anything is written, so a batch is rejected whole.
+    Non-secondary organisations store no class, so a JS class sent to them is
+    refused rather than quietly dropped. ``row_number`` (1-based) is named in
+    the error for imported rows."""
+    where = f"Row {row_number}: " if row_number else ""
     label = _class_stage_label(student_class)
-    if label in _JS_LABELS and not _org_allows_js_stages(org_type):
-        raise _js_not_allowed()
+    if label in _JS_LABELS and not _org_allows_js_stages(org_type, org_type_confirmed):
+        raise HTTPException(
+            status_code=403,
+            detail=f"{where}JS1, JS2 and JS3 are available to secondary school accounts only.",
+        )
     if _normalise_org_type(org_type) != "secondary_school" or not label:
         return
     cleaned_type = _clean_student_type(student_type)
-    if cleaned_type not in _JS_STAGES and cleaned_type not in {"ss1", "ss2", "ss3"}:
+    if cleaned_type not in {"js1", "js2", "js3", "ss1", "ss2", "ss3"}:
         return
+    if cleaned_type not in _JS_STAGES and label not in _JS_LABELS:
+        return  # SS stage with an SS label: not a JS concern
     # Compare the normalised stage number ("JSS1A" agrees with js1); a
     # family-only label ("Basic 7-9") agrees with any stage of that family.
     agrees = (label == cleaned_type) if len(label) == 3 else (label == cleaned_type[:2])
     if not agrees:
-        family = "JS" if (cleaned_type in _JS_STAGES or label in _JS_LABELS) else "SS"
         raise HTTPException(
             status_code=400,
-            detail=f"The class does not match the selected {family} stage. Choose the stage again.",
+            detail=f"{where}The class does not match the selected stage (JS1-JS3). Choose the stage again.",
         )
 
 
@@ -548,11 +569,11 @@ def _stream_for_row(
     return _stream_for_org(value, org_type)
 
 
-def _provisioning_context(
+def _provisioning_ctx(
     current_user: dict,
     requested_school_id: Optional[str] = None,
     allowed_roles: Optional[frozenset] = None,
-) -> tuple[str, str]:
+) -> _ProvisioningCtx:
     school_id = _resolve_school_id(current_user, requested_school_id)
     if not school_id:
         if requested_school_id:
@@ -563,18 +584,26 @@ def _provisioning_context(
     row = (_svc().table("schools").select("institution_type").eq("id", school_id).limit(1).execute().data or [None])[0]
     # Non-JS behaviour kept for legacy rows: a NULL/blank institution_type is
     # still treated as a secondary school for SS1-SS3 provisioning. JS1-JS3
-    # never is (see _UnconfirmedSecondary), matching the roster's fail-closed read.
-    org_type: str = _normalise_org_type((row or {}).get("institution_type")) or _UnconfirmedSecondary("secondary_school")
+    # never is (org_type_confirmed=False), matching the roster's fail-closed read.
+    confirmed_type = _normalise_org_type((row or {}).get("institution_type"))
+    org_type = confirmed_type or "secondary_school"
     if org_type == "university":
         raise HTTPException(status_code=403, detail="University admins do not create Student accounts here.")
-    return school_id, org_type
+    return _ProvisioningCtx(school_id, org_type, confirmed_type is not None)
 
 
-def _validate_provisioning_type(value: Optional[str], org_type: str) -> str:
+def _provisioning_context(*args: Any, **kwargs: Any) -> tuple[str, str]:
+    """(school_id, effective org_type). Use ``_provisioning_ctx`` when the
+    JS-eligibility flag is needed."""
+    ctx = _provisioning_ctx(*args, **kwargs)
+    return ctx.school_id, ctx.org_type
+
+
+def _validate_provisioning_type(value: Optional[str], org_type: str, org_type_confirmed: bool = True) -> str:
     student_type = _clean_student_type(value)
     if not student_type:
         raise HTTPException(status_code=400, detail="Choose the Student stage before creating an account.")
-    if student_type in _JS_STAGES and not _org_allows_js_stages(org_type):
+    if student_type in _JS_STAGES and not _org_allows_js_stages(org_type, org_type_confirmed):
         raise HTTPException(
             status_code=403,
             detail="JS1, JS2 and JS3 are available to secondary school accounts only.",
@@ -785,19 +814,19 @@ async def create_drafts(
     """Stage draft rows for the review grid. Vision pre-fill from uploaded pages
     (transient — images discarded here) plus any manual rows. Nothing is minted;
     the educator corrects and confirms before /generate."""
-    school_id, org_type = _provisioning_context(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
 
     rows: List[dict] = []
     batch_stream = _stream_for_row(payload.stream, org_type, payload.student_type)
     if payload.student_type:
-        _validate_provisioning_type(payload.student_type, org_type)
+        _validate_provisioning_type(payload.student_type, org_type, org_ok)
     # Vision pre-fill (best-effort; empty on failure → manual entry).
     extracted = await extract_rows(payload.images)
     # Extracted rows get the same stage/class check as typed rows: a JS class
     # read from a photo for a non-secondary organisation rejects the whole
     # import (nothing staged) rather than being silently stripped.
-    for r in extracted:
-        _check_stage_class_agreement(org_type, payload.student_type, r.student_class)
+    for position, r in enumerate(extracted, start=1):
+        _check_stage_class_agreement(org_type, payload.student_type, r.student_class, org_ok, position)
     for r in extracted:
         rows.append({
             "full_name": r.full_name,
@@ -811,8 +840,8 @@ async def create_drafts(
     # stage) rejects the whole batch instead of being dropped or reclassified.
     for m in payload.manual_rows:
         if m.student_type:
-            _validate_provisioning_type(m.student_type, org_type)
-        _check_stage_class_agreement(org_type, m.student_type, m.student_class)
+            _validate_provisioning_type(m.student_type, org_type, org_ok)
+        _check_stage_class_agreement(org_type, m.student_type, m.student_class, org_ok)
     for m in payload.manual_rows:
         rows.append({
             "full_name": m.full_name,
@@ -891,9 +920,9 @@ async def update_draft(
     current_user: dict = Depends(Auth.require_admin),
 ):
     """Correct/confirm a draft in the review grid (the assisted-correction step)."""
-    school_id, org_type = _provisioning_context(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
-    _validate_provisioning_type(payload.student_type, org_type)
-    _check_stage_class_agreement(org_type, payload.student_type, payload.student_class)
+    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    _validate_provisioning_type(payload.student_type, org_type, org_ok)
+    _check_stage_class_agreement(org_type, payload.student_type, payload.student_class, org_ok)
     updates = {
         "full_name": payload.full_name,
         "student_class": payload.student_class if org_type == "secondary_school" else None,
@@ -934,7 +963,7 @@ async def generate_accounts(
     'provisioned', claim_state 'unclaimed'. Subjects arriving in the payload seed
     the chosen direction inline and are then discarded — never written.
     """
-    school_id, org_type = _provisioning_context(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
     school_row = (_svc().table("schools").select("name").eq("id", school_id).limit(1).execute().data or [None])[0]
     school_name = (school_row or {}).get("name")
     if not payload.items:
@@ -961,9 +990,9 @@ async def generate_accounts(
         if draft.get("status") != "draft" or not (draft.get("full_name") or "").strip():
             continue
         item = items_by_draft.get(draft_id)
-        _validate_provisioning_type(item.student_type if item else None, org_type)
+        _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
         _check_stage_class_agreement(
-            org_type, item.student_type if item else None, draft.get("student_class")
+            org_type, item.student_type if item else None, draft.get("student_class"), org_ok
         )
     generated: List[GeneratedStudent] = []
     failed_count = 0
@@ -975,7 +1004,7 @@ async def generate_accounts(
         if not name:
             continue  # never mint an unnamed account
         item = items_by_draft.get(draft_id)
-        student_type = _validate_provisioning_type(item.student_type if item else None, org_type)
+        student_type = _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
         direction = None
         if item and item.chosen_direction:
             direction = item.chosen_direction.model_dump(exclude_none=True) or None
@@ -1542,7 +1571,8 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
         # JS1-JS3 belong to secondary schools only. No other organisation type
         # can create one, but a row must also never be emitted to one (defence
         # in depth); it then counts as aggregate-only, like any hidden row.
-        js_allowed = _org_allows_js_stages(_school_org_type(school_id))
+        roster_org_type = _school_org_type(school_id)
+        js_allowed = _org_allows_js_stages(roster_org_type, roster_org_type is not None)
         for sid in student_ids:
             u = users_by_id.get(sid, {})
             if not js_allowed and _user_holds_js_stage(u):
