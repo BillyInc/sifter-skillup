@@ -32,6 +32,8 @@ import type { RosterStudent } from "../../types/institution";
 
 export interface RosterRowActions {
   onGuide: (student: RosterStudent) => void;
+  /** False hides the guidance actions for a row (JS stages have no guidance contract yet). */
+  canGuide?: (student: RosterStudent) => boolean;
   onReport: (student: RosterStudent) => void;
   onOpenClaimCard: (student: RosterStudent) => void;
 }
@@ -65,6 +67,7 @@ export function RosterBatchWorkspace({
   removalBusy,
   removeButtonRef,
   onGuide,
+  canGuide,
   onReport,
   onOpenClaimCard,
 }: Props) {
@@ -77,7 +80,7 @@ export function RosterBatchWorkspace({
   const none = summary.selected === 0;
 
   const rowActions = (s: RosterStudent) => {
-    const canOpen = s.visible && (s.provenance === "provisioned" || s.hasConsent);
+    const canOpen = s.visible && (s.provenance === "provisioned" || s.hasConsent) && (canGuide ? canGuide(s) : true);
     const btn = (label: string, onPress: () => void) => (
       <TouchableOpacity
         key={label}

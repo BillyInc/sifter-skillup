@@ -1,0 +1,138 @@
+/**
+ * Render tests for the Before You Choose gate in Explore: the panel replaces the
+ * admission-first entry cards for JS1-JS3 only, and everything else is unchanged.
+ */
+import React from "react";
+import { act, render, screen } from "@testing-library/react-native";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+  usePathname: () => "/explore",
+  useSegments: () => [],
+}));
+jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false, isWide: false }) }));
+jest.mock("@/components/animations/StaggerReveal", () => {
+  const { View } = require("react-native");
+  return { StaggerReveal: ({ children }: { children: React.ReactNode }) => <View>{children}</View> };
+});
+jest.mock("@/components/shell/searchLauncher", () => ({ useSearchLauncher: () => jest.fn() }));
+// The real barrel loads large data-backed components; Explore needs only these.
+jest.mock("@/components/careerIntelligence", () => {
+  const { Text } = require("react-native");
+  const Label = ({ children }: { children?: React.ReactNode }) => <Text>{children}</Text>;
+  return {
+    DataStateView: () => null,
+    LockedPill: () => null,
+    TierBadgeView: () => null,
+    ExploreGuide: () => null,
+    FilterChip: ({ label }: { label: string }) => <Text>{label}</Text>,
+    ListRow: ({ title }: { title: string }) => <Text>{title}</Text>,
+    SearchResultsGroup: () => null,
+    SectionLabel: Label,
+  };
+});
+jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () => null }));
+jest.mock("@/components/careerIntelligence/SkillDiscoveryPanel", () => ({ SkillDiscoveryPanel: () => null }));
+jest.mock("@/components/careerIntelligence/BeforeYouChoosePanel", () => {
+  const { Text } = require("react-native");
+  return { BeforeYouChoosePanel: ({ stage }: { stage: string }) => <Text testID="byc-panel">{stage}</Text> };
+});
+
+let mockUser: unknown = { id: "u1", auth_provider: "email" };
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
+let mockStarting: unknown = null;
+let mockResolve: (() => void) | null = null;
+let mockHold = false;
+jest.mock("@/lib/startingPoint", () => ({
+  getStartingPoint: jest.fn(() =>
+    mockHold ? new Promise((r) => { mockResolve = () => r(mockStarting); }) : Promise.resolve(mockStarting)),
+}));
+jest.mock("@/lib/careerData", () => ({
+  careerData: { searchCareer: jest.fn(() => Promise.resolve({ status: "real", data: null })) },
+}));
+
+import { ThemeProvider } from "@/theme";
+import ExploreScreen from "./ExploreScreen";
+
+const mount = async (props: React.ComponentProps<typeof ExploreScreen> = {}) => {
+  render(<ThemeProvider><ExploreScreen {...props} /></ThemeProvider>);
+  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+};
+const ADMISSION = /Find a programme and university|PROGRAMME \+ UNIVERSITY/;
+const DOOR = /I know what & where|I don't know yet/;
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockHold = false;
+  mockResolve = null;
+  mockUser = { id: "u1", auth_provider: "email" };
+});
+
+describe("Explore Before You Choose gate", () => {
+  it.each(["js1", "js2", "js3"])("%s: shows the panel and no admission-first prompts", async (ssClass) => {
+    mockStarting = { userType: "senior_secondary", ssClass };
+    await mount();
+    expect(screen.getByTestId("byc-panel").props.children).toBe(ssClass);
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+    expect(screen.queryByText(DOOR)).toBeNull();
+  });
+
+  it.each(["ss1", "ss2", "ss3"])("%s: no panel, admission prompts unchanged", async (ssClass) => {
+    mockStarting = { userType: "senior_secondary", ssClass };
+    await mount();
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+    expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
+    expect(screen.getByText(/I know what & where/)).toBeTruthy();
+  });
+
+  it("graduate: no panel", async () => {
+    mockStarting = { userType: "graduate", ssClass: "js1" };
+    await mount();
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+  });
+
+  it("guest: no panel", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
+    mockStarting = { userType: "senior_secondary", ssClass: "js1" };
+    await mount();
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+  });
+
+  it("admin audience: no panel and no student entry cards", async () => {
+    mockStarting = { userType: "senior_secondary", ssClass: "js1" };
+    await mount({ adminAudience: "school" });
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+  });
+
+  it("does not show the panel until the saved profile has resolved", async () => {
+    mockHold = true;
+    mockStarting = { userType: "senior_secondary", ssClass: "js2" };
+    await mount();
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+    // No admission-first flash while the profile is still loading.
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+    await act(async () => { mockResolve?.(); await new Promise((r) => setTimeout(r, 0)); });
+    expect(screen.getByTestId("byc-panel").props.children).toBe("js2");
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+  });
+
+  it.each([{ userType: "senior_secondary", ssClass: "ss2" }, { userType: "graduate" }])(
+    "holds the admission card until the profile resolves, then shows it for %j", async (profile) => {
+      mockHold = true;
+      mockStarting = profile;
+      await mount();
+      expect(screen.queryByText(ADMISSION)).toBeNull();
+      await act(async () => { mockResolve?.(); await new Promise((r) => setTimeout(r, 0)); });
+      expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
+    });
+
+  it("guests still see the entry card at once", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
+    mockHold = true;
+    await mount();
+    expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
+  });
+});

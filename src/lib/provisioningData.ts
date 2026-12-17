@@ -343,9 +343,12 @@ export const provisioningData = {
     manualRows?: ManualDraft[];
     stream?: ProvisioningStream;
     organizationId?: string;
+    /** From checkedWriteHeaders: pins the write to the session that was checked. */
+    headers?: Record<string, string>;
   }): Promise<ProvisionDraft[]> {
     const rows = await request<WireDraft[]>(`/api/provisioning/drafts`, {
       method: "POST",
+      ...(input.headers ? { headers: input.headers } : {}),
       body: JSON.stringify({
         stream: input.stream ?? null,
         organization_id: input.organizationId ?? null,
@@ -401,9 +404,14 @@ export const provisioningData = {
   },
 
   /** Mint accounts + claim codes for the SELECTED drafts. */
-  async generate(items: GenerateItem[], organizationId?: string): Promise<GeneratedStudent[]> {
+  async generate(
+    items: GenerateItem[],
+    organizationId?: string,
+    headers?: Record<string, string>,
+  ): Promise<GeneratedStudent[]> {
     const rows = await request<WireGenerated[]>(`/api/provisioning/generate`, {
       method: "POST",
+      ...(headers ? { headers } : {}),
       // Provisioning creates a real account, affiliation and claim code. The
       // local Supabase development connection can take several round trips;
       // give this one operation time to finish without weakening normal API

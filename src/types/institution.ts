@@ -184,7 +184,12 @@ export interface StudentConsentRequest {
 
 //  Provisioning: drafts -> review grid -> generate -> roster 
 export type ProvisioningStream = "science" | "art" | "commercial";
-export type ProvisioningStudentType = "ss1" | "ss2" | "ss3" | "jamb";
+/**
+ * "js1".."js3" are junior-secondary class stages (secondary schools only; the
+ * server rejects them for every other organisation type). They are not
+ * examination contexts. "ss3"/"jamb" double as a provider's O-level/UTME.
+ */
+export type ProvisioningStudentType = "js1" | "js2" | "js3" | "ss1" | "ss2" | "ss3" | "jamb";
 
 /** A staged student row in the assisted-import review grid, before any account
  *  is minted. Extracted (vision) or manually entered; the educator corrects it. */

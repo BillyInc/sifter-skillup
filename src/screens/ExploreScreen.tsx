@@ -49,6 +49,8 @@ import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaim
 import { getStartingPoint } from "@/lib/startingPoint";
 import { openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
 import { graduateUniversityRow } from "@/lib/searchResults";
+import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
+import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -267,6 +269,10 @@ export default function ExploreScreen({
     setRecents((prev) => [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 5));
   };
 
+  // Stage-aware Before You Choose: only for a signed-in student whose saved
+  // starting point records a JS stage. Everyone else sees Explore unchanged.
+  const jsStage = exploreJsStage({ adminAudience, isGuest, startingPointResolved, startingPoint });
+
   const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
   const showSkillMatcher = !adminAudience || (
     adminType === "secondary_school" ||
@@ -336,9 +342,22 @@ export default function ExploreScreen({
         ))}
       </View> : null}
 
+      {jsStage ? (
+        <BeforeYouChoosePanel
+          stage={jsStage}
+          userId={user?.id}
+          actions={{
+            openRoles: () => launchSearch("", "roles"),
+            openDomains: () => exploreNav.domains(router),
+            openSkillsMatcher: () => exploreNav.skillsMatcher(router),
+            openProgrammeRequirements: () => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search" }),
+          }}
+        />
+      ) : null}
+
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience ? (
+      {!adminAudience && !jsStage && (isGuest || startingPointResolved) ? (
         <AdmissionEntryCard
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}
@@ -767,7 +786,7 @@ function ExploreIdle({
           partially initialised guidance route. */}
       {!adminAudience && isGuest ? (
         <GuestExploreActions onCreateAccount={() => router.push("/(auth)/signup" as never)} />
-      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate") ? null
+      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || resolveJsStage(startingPoint)) ? null
       : !adminAudience && startingPointResolved ? (
         <View style={styles.section}>
           <SectionLabel>Starting points</SectionLabel>
