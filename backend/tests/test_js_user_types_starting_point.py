@@ -296,9 +296,16 @@ def _plant_self_signup_js(db, org, stage="js2"):
     ]
 
 
+@pytest.mark.parametrize("scope", ["progress", "full"])
 @pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
-def test_roster_hides_a_self_signup_js_learner_from_non_secondary_orgs(world, org):
+def test_roster_hides_a_consented_self_signup_js_learner_from_non_secondary_orgs(world, org, scope):
+    # Both learners hold a progress/full grant, so each would be emitted as an
+    # individual row; only the starting-point JS guard keeps the JS one out.
     _plant_self_signup_js(world, org)
+    for uid in (f"u-self-js-{org}", f"u-ss-{org}"):
+        world.tables["student_consents"].append(
+            {"student_id": uid, "school_id": _jsw.ORGS[org], "scope": scope}
+        )
     data = asyncio.run(prov.get_roster(current_user=_jsw._admin(org))).data
     assert [s["student_class"] for s in data["students"]] == ["SS2"]
 
@@ -351,3 +358,20 @@ def test_stage_rollup_has_no_js_bucket_for_non_secondary_institutions(world, mon
 def test_stage_rollup_keeps_the_js_bucket_for_a_secondary_school(world, monkeypatch):
     _plant_self_signup_js(world, "secondary_school")
     assert _stages(world, "secondary_school", monkeypatch) == {"js2": 1, "senior_secondary": 1}
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university", "secondary_school"])
+def test_stage_rollup_drops_js_buckets_when_the_organisation_type_lookup_fails(world, monkeypatch, org):
+    _plant_self_signup_js(world, org)
+    real = world.table
+
+    class _Broken:
+        def table(self, name):
+            if name == "schools":
+                raise RuntimeError("schools unreadable")
+            return real(name)
+
+    # The rollup's own reads still work; only provisioning's schools lookup
+    # (used by _school_org_type) fails, so the org type is unknown: fail closed.
+    monkeypatch.setattr(prov, "_svc", lambda: _Broken())
+    assert _stages(world, org, monkeypatch) == {"senior_secondary": 1}
