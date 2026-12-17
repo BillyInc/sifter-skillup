@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { FontSize, useTheme } from "@/theme";
-import { readPendingJsChoice } from "@/lib/juniorSecondary";
+import { readPendingJsChoice, subscribePendingJsChange } from "@/lib/juniorSecondary";
 
 export const JS_DEVICE_ONLY_NOTE = "Saved on this device only for now.";
 
@@ -15,9 +15,12 @@ export function usePendingJsChoice(userId: string | null | undefined): boolean {
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let live = true;
+    const read = () => void readPendingJsChoice(userId).then((p) => { if (live) setPending(Boolean(p)); });
     setPending(false);
-    void readPendingJsChoice(userId).then((p) => { if (live) setPending(Boolean(p)); });
-    return () => { live = false; };
+    read();
+    // A save or a held-choice retry changes the marker while this is mounted.
+    const off = subscribePendingJsChange((changed) => { if (!userId || changed === userId) read(); });
+    return () => { live = false; off(); };
   }, [userId]);
   return pending;
 }

@@ -11,10 +11,13 @@ import type { StartingPointProfile } from "../types/onboarding";
 import { careerData } from "./careerData";
 import { checkedWriteHeaders } from "./onboardingDraft";
 import {
+  encodePendingJsMarker,
   isJsUserType,
+  notifyPendingJsChange,
   pendingKey,
-  readPendingJsChoice,
+  readPendingJsMarker,
   withoutDeviceOnlyFields,
+  type JsUserType,
   writeInterests,
 } from "./juniorSecondary";
 
@@ -51,42 +54,78 @@ export async function getStartingPoint(
   }
 }
 
-/** Users whose held JS choice was already re-sent in this app session (no retry storm). */
-const retriedThisSession = new Set<string>();
-/** Test hook: forget which users were retried. */
+/** Least time between two re-sends of a held JS choice for one user. */
+export const PENDING_JS_RETRY_MIN_MS = 30_000;
+/** When each user's held JS choice was last re-sent (set once the guard passed). */
+const lastRetryAt = new Map<string, number>();
+/** One re-send at a time per user; parallel reads share its result. */
+const retryInFlight = new Map<string, Promise<boolean>>();
+/** Test hook: forget earlier retries. */
 export function resetPendingJsRetries(): void {
-  retriedThisSession.clear();
+  lastRetryAt.clear();
+  retryInFlight.clear();
+}
+
+async function clearMarker(userId: string): Promise<void> {
+  await AsyncStorage.removeItem(pendingKey(userId));
+  notifyPendingJsChange(userId);
 }
 
 /**
- * Re-send a held JS profile once per session, through the same stale-session
- * guard as the onboarding save. True only when the server stored it.
+ * Re-send a held JS profile through the same stale-session guard as the
+ * onboarding save. True only when the server stored it. Only an attempt that
+ * passed the guard is counted: a stale session, a missing token or an offline
+ * guard does not use the retry up. At most one attempt per 30 seconds, and one
+ * in flight at a time.
  */
-async function retryHeldSave(userId: string, local: StartingPointProfile): Promise<boolean> {
-  if (retriedThisSession.has(userId)) return false;
-  retriedThisSession.add(userId);
-  try {
-    const headers = await checkedWriteHeaders(userId); // throws when another account's token is stored
-    const result = await (headers ? careerData.saveStartingPoint(local, headers) : careerData.saveStartingPoint(local));
-    return (result as { status?: string } | undefined)?.status === "real";
-  } catch {
-    return false;
-  }
+function retryHeldSave(userId: string, local: StartingPointProfile): Promise<boolean> {
+  const running = retryInFlight.get(userId);
+  if (running) return running;
+  const last = lastRetryAt.get(userId);
+  if (last !== undefined && Date.now() - last < PENDING_JS_RETRY_MIN_MS) return Promise.resolve(false);
+  const attempt = (async () => {
+    try {
+      const headers = await checkedWriteHeaders(userId); // throws when another account's token is stored
+      lastRetryAt.set(userId, Date.now());
+      const outgoing = withoutDeviceOnlyFields(local);
+      const result = await (headers ? careerData.saveStartingPoint(outgoing, headers) : careerData.saveStartingPoint(outgoing));
+      return (result as { status?: string } | undefined)?.status === "real";
+    } catch {
+      return false;
+    } finally {
+      retryInFlight.delete(userId);
+    }
+  })();
+  retryInFlight.set(userId, attempt);
+  return attempt;
+}
+
+/** The server row's last-change time, when it exposes one. */
+function serverUpdatedAt(server: StartingPointProfile): number | null {
+  const row = server as unknown as { updatedAt?: unknown; updated_at?: unknown };
+  const v = typeof row.updatedAt === "string" ? row.updatedAt : typeof row.updated_at === "string" ? row.updated_at : null;
+  const t = v ? Date.parse(v) : NaN;
+  return Number.isNaN(t) ? null : t;
 }
 
 /**
  * Reconcile the device-only "pending JS choice" marker with what the server
- * returned. Returns the local JS profile only while it must be kept (marker
- * type equals the local JS type and the server row is not itself a JS type);
- * null in every other case, so the ordinary overwrite-the-cache path runs.
+ * returned. Returns the local JS profile only while it must be kept; null in
+ * every other case, so the ordinary overwrite-the-cache path runs.
  *
  *  - no marker: nothing to do;
- *  - the server row is a JS type (the marker's or another): the server wins and
- *    the marker clears;
- *  - the local profile is no longer the marked JS type: the marker is stale and
- *    clears;
- *  - otherwise the local profile is held and the save is re-sent once per
- *    session; if the server stores it the marker clears.
+ *  - the server has a non-JS row: it may have been set from another device, so
+ *    the marker is stale, clears, nothing is re-sent and the server wins
+ *    (whatever the local type is);
+ *  - the local profile is no longer the marked JS type: the marker is stale;
+ *  - the server row is the same JS type as the held profile: it has the choice,
+ *    the marker clears and the server wins;
+ *  - the server row is a different JS type: the marker is evidence the latest
+ *    choice was never accepted, so the local profile is held and re-sent — unless
+ *    the row carries a timestamp clearly newer than the failed save, then the
+ *    server wins. A row with no timestamp never beats the pending local choice;
+ *  - no server row: the held profile is re-sent.
+ * A re-send that the server stores clears the marker.
  */
 async function reconcilePendingJs(
   userId: string | null | undefined,
@@ -94,19 +133,31 @@ async function reconcilePendingJs(
 ): Promise<StartingPointProfile | null> {
   if (!userId) return null;
   try {
-    const pending = await readPendingJsChoice(userId);
-    if (!pending) return null;
-    if (server && isJsUserType(server.userType)) {
-      await AsyncStorage.removeItem(pendingKey(userId));
+    const marker = await readPendingJsMarker(userId);
+    if (!marker) return null;
+    if (server && !isJsUserType(server.userType)) {
+      await clearMarker(userId);
       return null;
     }
     const raw = await AsyncStorage.getItem(keyFor(userId));
     const local = raw ? (JSON.parse(raw) as StartingPointProfile) : null;
-    if (!local || local.userType !== pending) {
-      await AsyncStorage.removeItem(pendingKey(userId));
+    if (!local || local.userType !== marker.type) {
+      await clearMarker(userId);
       return null;
     }
-    if (await retryHeldSave(userId, local)) await AsyncStorage.removeItem(pendingKey(userId));
+    if (server) {
+      if (server.userType === local.userType) {
+        await clearMarker(userId);
+        return null;
+      }
+      const at = serverUpdatedAt(server);
+      const failedAt = marker.at ? Date.parse(marker.at) : NaN;
+      if (at !== null && !Number.isNaN(failedAt) && at > failedAt) {
+        await clearMarker(userId);
+        return null;
+      }
+    }
+    if (await retryHeldSave(userId, local)) await clearMarker(userId);
     return local;
   } catch {
     return null;
@@ -139,8 +190,9 @@ export async function saveStartingPoint(
       if (js) await writeInterests(userId, profile.interestAreas);
       // Any successful save (JS or not) settles whatever was pending.
       if (serverSaved) await AsyncStorage.removeItem(pendingKey(userId));
-      else if (js) await AsyncStorage.setItem(pendingKey(userId), profile.userType);
-      retriedThisSession.delete(userId);
+      else if (js) await AsyncStorage.setItem(pendingKey(userId), encodePendingJsMarker(profile.userType as JsUserType));
+      lastRetryAt.delete(userId);
+      notifyPendingJsChange(userId);
     } catch {
       // Best effort: the choice itself is already stored locally.
     }
@@ -153,7 +205,8 @@ export async function clearStartingPoint(userId?: string | null): Promise<void> 
     if (userId) {
       await AsyncStorage.removeItem(KEY);
       await AsyncStorage.removeItem(pendingKey(userId));
-      retriedThisSession.delete(userId);
+      lastRetryAt.delete(userId);
+      notifyPendingJsChange(userId);
     }
   } catch {
     // ignore

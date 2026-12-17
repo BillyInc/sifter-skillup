@@ -96,7 +96,8 @@ describe("language guard for the new JS copy", () => {
   });
   it("the JS notice says interests stay on the device and claims no admission or eligibility outcome", () => {
     expect(JS_DATA_NOTICE).toMatch(/interests stay on this device/);
-    expect(JS_DATA_NOTICE).toMatch(/class \(JS1 to JS3\), school name and any school code are saved to your account and visible to your school/);
+    expect(JS_DATA_NOTICE).toMatch(/class \(JS1 to JS3\) and school name are saved to your account when the server accepts them, and are visible to your school; until then they stay on this device only/);
+    expect(JS_DATA_NOTICE).not.toMatch(/school code/i);
     expect(JS_DATA_NOTICE).toMatch(/not in the list may be added as a new school record/);
     expect(JS_DATA_NOTICE).toMatch(/not shared with your school or saved to your account/);
     expect(JS_DATA_NOTICE).toMatch(/determines? admission or eligibility/);

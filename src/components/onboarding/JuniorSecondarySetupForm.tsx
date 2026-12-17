@@ -20,7 +20,7 @@ import type { SetupFormProps } from "../../types/onboarding";
 
 /** The shared student notice names streams and subjects, which a JS student is not asked for. */
 export const JS_DATA_NOTICE =
-  "Your class (JS1 to JS3), school name and any school code are saved to your account and visible to your school. A school you type that is not in the list may be added as a new school record. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
+  "Your class (JS1 to JS3) and school name are saved to your account when the server accepts them, and are visible to your school; until then they stay on this device only. A school you type that is not in the list may be added as a new school record. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
 
 export const INTEREST_MESSAGE = {
   contact: "Please do not add names, phone numbers, email addresses or links. Type a short word instead. What you typed is still in the box.",

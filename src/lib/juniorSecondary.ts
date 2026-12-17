@@ -51,17 +51,21 @@ export function cleanInterest(input: string): string {
 
 /**
  * True when free text looks like personal contact detail: an email or handle
- * ("@"), a link, or a phone-like number. Phone-like means a run of 7+ digits
- * (spaces, dots, hyphens, brackets and "+" between digits ignored), or two
- * groups of 3+ digits separated by a space, dash or dot. Short numbers such as
- * "Minecraft 1.20", "Maths 101" or "Fortnite 2024" are ordinary interests.
+ * ("@"), a link, or a phone-like number. Phone-like means either 6+
+ * consecutive digits (so a bare "123456" is flagged), or a run of digit groups
+ * joined only by spaces, dots, hyphens, brackets or "+" whose digits total 7+
+ * once any plain year group (19xx/20xx) is set aside ("080 1234", "+234 803
+ * 123", "0803 123 4567"). So "Top 100 2024 songs", "Grade 100 200", "Class of
+ * 2024 2025", "1990 1995", "Maths 101" and "Minecraft 1.20" stay ordinary
+ * interests.
  */
 export function looksLikeContactDetail(text: string): boolean {
   if (text.includes("@")) return true;
   if (/(https?:|www\.|\w\.(com|net|org|edu|ng|io|co|me|ly)\b|\w\/\/)/i.test(text)) return true;
-  if (/\d{3,}[\s.-]+\d{3,}/.test(text)) return true;
+  if (/\d{6,}/.test(text)) return true;
   for (const run of text.match(/\+?\d[\d\s().+-]*\d/g) ?? []) {
-    if (run.replace(/\D/g, "").length >= 7) return true;
+    const nonYear = (run.match(/\d+/g) ?? []).filter((g) => !/^(19|20)\d{2}$/.test(g));
+    if (nonYear.join("").length >= 7) return true;
   }
   return false;
 }
@@ -165,12 +169,45 @@ export async function readInterests(userId: string | null | undefined): Promise<
 export const JS_PENDING_KEY = "@levelup_before_you_choose_pending_js_v1";
 export const pendingKey = (userId: string) => `${JS_PENDING_KEY}:${userId}`;
 
-export async function readPendingJsChoice(userId: string | null | undefined): Promise<UserType | null> {
+/** The marker: the pending JS type and when the failed save happened (ISO). */
+export interface PendingJsMarker {
+  type: JsUserType;
+  /** Absent on markers written by an older build (plain type string). */
+  at?: string;
+}
+
+export function encodePendingJsMarker(type: JsUserType, at: Date = new Date()): string {
+  return JSON.stringify({ type, at: at.toISOString() });
+}
+
+/** Reads both the current JSON form and the older plain "js2" string. */
+export async function readPendingJsMarker(userId: string | null | undefined): Promise<PendingJsMarker | null> {
   if (!userId) return null;
   try {
     const raw = await AsyncStorage.getItem(pendingKey(userId));
-    return raw && isJsUserType(raw) ? raw : null;
+    if (!raw) return null;
+    if (isJsUserType(raw)) return { type: raw };
+    const v = JSON.parse(raw) as { type?: unknown; at?: unknown };
+    if (!isJsUserType(v?.type)) return null;
+    return typeof v.at === "string" && !Number.isNaN(Date.parse(v.at)) ? { type: v.type, at: v.at } : { type: v.type };
   } catch {
     return null;
+  }
+}
+
+export async function readPendingJsChoice(userId: string | null | undefined): Promise<UserType | null> {
+  return (await readPendingJsMarker(userId))?.type ?? null;
+}
+
+// Marker changes are broadcast so a mounted note re-reads instead of going stale.
+type PendingListener = (userId: string) => void;
+const pendingListeners = new Set<PendingListener>();
+export function subscribePendingJsChange(listener: PendingListener): () => void {
+  pendingListeners.add(listener);
+  return () => void pendingListeners.delete(listener);
+}
+export function notifyPendingJsChange(userId: string): void {
+  for (const l of [...pendingListeners]) {
+    try { l(userId); } catch { /* a listener must not break a save */ }
   }
 }
