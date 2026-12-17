@@ -38,7 +38,7 @@ import {
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
 import { featureFlags } from "@/lib/featureFlags";
-import { STAGE_COPY } from "@/lib/beforeYouChoose";
+import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
 import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
 
 type Choice =
@@ -61,15 +61,15 @@ type Persona = {
 };
 
 /**
- * JS1-JS3 cards. Their one-line copy is the stage's own outlook from
- * beforeYouChoose.ts, so the chooser can never drift from the stage panel and
+ * JS1-JS3 cards. Their one-line copy lives beside the stage copy in
+ * beforeYouChoose.ts (and is covered by its language guard), so the chooser
  * promises nothing. They are offered only while featureFlags.jsUserTypes is on.
  */
 const JS_PERSONAS: Persona[] = JS_USER_TYPES.map((stage) => ({
   type: stage,
   icon: "compass",
   title: `${STAGE_COPY[stage].label} Student`,
-  subtitle: STAGE_COPY[stage].outlook,
+  subtitle: STAGE_CARD_COPY[stage],
   userType: stage,
   preset: { userType: stage },
 }));

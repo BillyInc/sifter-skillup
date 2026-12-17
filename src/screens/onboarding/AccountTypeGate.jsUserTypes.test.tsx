@@ -90,9 +90,9 @@ jest.mock("@/components/onboarding/CurrentStudentSetupForm", () => ({ CurrentStu
 
 const KEY = "@levelup_onboarding_draft_v1:u1";
 const JS = [
-  { title: "JS1 Student", key: "js1", outlook: "Explore without pressure" },
-  { title: "JS2 Student", key: "js2", outlook: "Explore and ask questions" },
-  { title: "JS3 Student", key: "js3", outlook: "Prepare for a subject and stream decision" },
+  { title: "JS1 Student", key: "js1", outlook: "Explore fields and careers without pressure" },
+  { title: "JS2 Student", key: "js2", outlook: "Compare fields, programmes and possible subject routes" },
+  { title: "JS3 Student", key: "js3", outlook: "Check school-confirmed streams and verified programme requirements" },
 ] as const;
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -133,7 +133,7 @@ describe("flag off (the default)", () => {
 describe("flag on", () => {
   beforeEach(() => setFlag(true));
 
-  it("offers the three JS cards with the stage outlook copy, and still the other cards", async () => {
+  it("offers the three JS cards with the brief's wording, and still the other cards", async () => {
     render(<AccountTypeGate />);
     await flush();
     for (const j of JS) {

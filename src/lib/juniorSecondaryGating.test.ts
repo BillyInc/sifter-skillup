@@ -6,8 +6,8 @@ import fs from "fs";
 import path from "path";
 
 import { resolveHomeStage, subjectReadiness } from "./homeStage";
-import { JS_DATA_NOTICE } from "../components/onboarding/JuniorSecondarySetupForm";
-import { STAGE_COPY } from "./beforeYouChoose";
+import { INTEREST_MESSAGE, JS_DATA_NOTICE } from "../components/onboarding/JuniorSecondarySetupForm";
+import { STAGE_CARD_COPY, STAGE_COPY, allBeforeYouChooseCopy } from "./beforeYouChoose";
 import { JS_LABEL } from "./juniorSecondary";
 import type { StartingPointProfile } from "../types/onboarding";
 
@@ -73,11 +73,30 @@ describe("language guard for the new JS copy", () => {
     /only way/i, /you must (choose|pick)/i, /best stream/i, /\bperfect\b/i, /determines? your (career|future)/i,
     /\bsalary\b/i, /\bemployment\b/i, /\bpromotion\b/i,
   ];
-  const card = (["js1", "js2", "js3"] as const).flatMap((s) => [`${STAGE_COPY[s].label} Student`, STAGE_COPY[s].outlook]);
-  it.each([...card, JS_DATA_NOTICE])("%s makes no promise", (text) => {
+  const stages = ["js1", "js2", "js3"] as const;
+  const rendered = [
+    ...stages.flatMap((s) => [`${STAGE_COPY[s].label} Student`, STAGE_CARD_COPY[s], STAGE_COPY[s].outlook, STAGE_COPY[s].headline, STAGE_COPY[s].body]),
+    JS_DATA_NOTICE,
+    ...Object.values(INTEREST_MESSAGE),
+  ];
+  it.each(rendered)("%s makes no promise", (text) => {
     for (const p of banned) expect(p.test(text)).toBe(false);
   });
-  it("the JS notice does not claim admission or eligibility outcomes", () => {
-    expect(JS_DATA_NOTICE).toMatch(/do not determine admission or eligibility/);
+  it("the card wording follows the brief: JS2 compares, JS3 checks school-confirmed streams and verified requirements", () => {
+    expect(STAGE_CARD_COPY.js1).toMatch(/without pressure/);
+    expect(STAGE_CARD_COPY.js2).toMatch(/^Compare/);
+    expect(STAGE_CARD_COPY.js3).toMatch(/school-confirmed streams and verified programme requirements/);
+  });
+  it("the Before You Choose language guard covers the card wording and the stage bodies the form renders", () => {
+    const all = allBeforeYouChooseCopy();
+    for (const s of stages) {
+      expect(all).toContain(STAGE_CARD_COPY[s]);
+      expect(all).toContain(STAGE_COPY[s].body);
+    }
+  });
+  it("the JS notice says interests stay on the device and claims no admission or eligibility outcome", () => {
+    expect(JS_DATA_NOTICE).toMatch(/interests stay on this device/);
+    expect(JS_DATA_NOTICE).toMatch(/not shared with your school or saved to your account/);
+    expect(JS_DATA_NOTICE).toMatch(/determines? admission or eligibility/);
   });
 });

@@ -65,6 +65,17 @@ export const STAGE_COPY: Record<JsStage, StageCopy> = {
   },
 };
 
+/**
+ * One-line chooser-card wording per stage: what the stage does, no promise.
+ * JS1 explores without pressure, JS2 compares options, JS3 checks
+ * school-confirmed streams and verified programme requirements.
+ */
+export const STAGE_CARD_COPY: Record<JsStage, string> = {
+  js1: "Explore fields and careers without pressure",
+  js2: "Compare fields, programmes and possible subject routes",
+  js3: "Check school-confirmed streams and verified programme requirements",
+};
+
 export interface EntryRouteCopy {
   key: EntryRoute;
   title: string;
@@ -166,6 +177,7 @@ export const PANEL_COPY = {
 export function allBeforeYouChooseCopy(): string[] {
   return [
     ...Object.values(STAGE_COPY).flatMap((c) => [c.outlook, c.headline, c.body]),
+    ...Object.values(STAGE_CARD_COPY),
     ...JS_STAGES.flatMap((s) => entryRoutesFor(s).flatMap((r) => [r.title, r.prompt])),
     ...CONCEPTS.map((c) => c.meaning),
     STREAM_CAUTION,

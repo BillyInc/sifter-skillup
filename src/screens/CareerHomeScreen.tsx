@@ -127,7 +127,6 @@ function summariseStartingPoint(p: StartingPointProfile): string {
       // Only what a JS student was asked for: their class, school and interests.
       bits.push(p.userType.toUpperCase());
       if (p.secondarySchoolName) bits.push(p.secondarySchoolName);
-      if (p.interestAreas?.length) bits.push(p.interestAreas.join(", "));
       break;
     }
     case "senior_secondary": {

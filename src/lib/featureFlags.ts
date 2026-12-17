@@ -22,8 +22,11 @@ export const featureFlags = {
    * form and outlook). OFF by default and must stay off until the database
    * migration that widens the `student_starting_points.user_type` CHECK to
    * accept "js1" | "js2" | "js3" has been applied: until then a server save of
-   * those types fails and the app falls back to device-only storage. Flip it
-   * with EXPO_PUBLIC_JS_USER_TYPES=true once that migration is live.
+   * those types fails. The app keeps the choice on this device, remembers that
+   * the save is pending (so an older server row does not overwrite it) and says
+   * "Saved on this device only for now"; it is not saved to the account and
+   * does not follow the user to another device. Flip it with
+   * EXPO_PUBLIC_JS_USER_TYPES=true once that migration is live.
    */
   jsUserTypes: process.env.EXPO_PUBLIC_JS_USER_TYPES === "true",
 } as const;

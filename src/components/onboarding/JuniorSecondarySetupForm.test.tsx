@@ -5,7 +5,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { JuniorSecondarySetupForm } from "./JuniorSecondarySetupForm";
+import { INTEREST_MESSAGE, JuniorSecondarySetupForm } from "./JuniorSecondarySetupForm";
 import { STAGE_COPY } from "@/lib/beforeYouChoose";
 
 jest.mock("@/components/ui", () => ({}));
@@ -36,13 +36,24 @@ jest.mock("./LiveAdmissionSearchField", () => ({
 
 function setup(stage: "js1" | "js2" | "js3" = "js2", initial: any = {}) {
   let value: any = { userType: stage, ...initial };
+  const continued: any[] = [];
   const onContinue = jest.fn();
+  // Like the real parent: each render gets an onContinue bound to THAT render's
+  // profile (OnboardingFlow's finish reads the profile state it closed over).
+  const ui = (v: any) => (
+    <JuniorSecondarySetupForm
+      value={v}
+      onChange={onChange}
+      onContinue={() => { onContinue(); continued.push(v); }}
+      userId="u1"
+    />
+  );
   const onChange = jest.fn((patch: any) => {
     value = { ...value, ...patch };
-    view.rerender(<JuniorSecondarySetupForm value={value} onChange={onChange} onContinue={onContinue} userId="u1" />);
+    view.rerender(ui(value));
   });
-  const view = render(<JuniorSecondarySetupForm value={value} onChange={onChange} onContinue={onContinue} userId="u1" />);
-  return { onChange, onContinue, get value() { return value; } };
+  const view = render(ui(value));
+  return { onChange, onContinue, continued, get value() { return value; } };
 }
 
 beforeEach(() => { mockSearchProps.length = 0; });
@@ -74,14 +85,14 @@ it("Continue is enabled with nothing filled in (everything is optional) and call
 
 it("adds interests with the Add button and Enter, rejects duplicates and removes one", () => {
   const s = setup("js2");
-  const input = screen.getByLabelText("Add something you enjoy");
+  const input = screen.getByLabelText("Things you enjoy (optional)");
   fireEvent.changeText(input, "  Drawing ");
   fireEvent.press(screen.getByLabelText("Add interest"));
   expect(s.value.interestAreas).toEqual(["Drawing"]);
-  fireEvent.changeText(screen.getByLabelText("Add something you enjoy"), "Music");
-  fireEvent(screen.getByLabelText("Add something you enjoy"), "submitEditing");
+  fireEvent.changeText(screen.getByLabelText("Things you enjoy (optional)"), "Music");
+  fireEvent(screen.getByLabelText("Things you enjoy (optional)"), "submitEditing");
   expect(s.value.interestAreas).toEqual(["Drawing", "Music"]);
-  fireEvent.changeText(screen.getByLabelText("Add something you enjoy"), "drawing");
+  fireEvent.changeText(screen.getByLabelText("Things you enjoy (optional)"), "drawing");
   fireEvent.press(screen.getByLabelText("Add interest"));
   expect(s.value.interestAreas).toEqual(["Drawing", "Music"]);
   expect(screen.getAllByText("That interest is already added.").length).toBeGreaterThan(0);
@@ -91,8 +102,64 @@ it("adds interests with the Add button and Enter, rejects duplicates and removes
 
 it("stops at five interests and says so", () => {
   const s = setup("js1", { interestAreas: ["a", "b", "c", "d", "e"] });
-  fireEvent.changeText(screen.getByLabelText("Add something you enjoy"), "f");
+  fireEvent.changeText(screen.getByLabelText("Things you enjoy (optional)"), "f");
   fireEvent.press(screen.getByLabelText("Add interest"));
   expect(s.value.interestAreas).toHaveLength(5);
   expect(screen.getAllByText(/up to 5 interests/).length).toBeGreaterThan(0);
+});
+
+const INPUT = "Things you enjoy (optional)";
+
+it("the input's accessible name contains the visible label", () => {
+  setup("js1");
+  expect(screen.getByLabelText(INPUT)).toBeTruthy();
+  expect(screen.getAllByText(INPUT).length).toBeGreaterThan(0);
+});
+
+it.each(["call me 08031234567", "0803 123 4567", "me@example.com", "@handle", "https://example.com", "www.example.com", "my site.com"])(
+  "rejects %p as contact detail, keeps the text and shows a message",
+  (text) => {
+    const s = setup("js2");
+    fireEvent.changeText(screen.getByLabelText(INPUT), text);
+    fireEvent.press(screen.getByLabelText("Add interest"));
+    expect(s.value.interestAreas).toBeUndefined();
+    expect(screen.getByLabelText(INPUT).props.value).toBe(text.slice(0, 40));
+    expect(screen.getAllByText(INTEREST_MESSAGE.contact).length).toBe(1);
+  },
+);
+
+it("accepts ordinary short interests, including a short number", () => {
+  const s = setup("js2");
+  fireEvent.changeText(screen.getByLabelText(INPUT), "Football");
+  fireEvent.press(screen.getByLabelText("Add interest"));
+  fireEvent.changeText(screen.getByLabelText(INPUT), "Grade 7 maths");
+  fireEvent.press(screen.getByLabelText("Add interest"));
+  expect(s.value.interestAreas).toEqual(["Football", "Grade 7 maths"]);
+});
+
+it("Continue adds text that was typed but not added, and continues with it in the saved profile", () => {
+  const s = setup("js2");
+  fireEvent.changeText(screen.getByLabelText(INPUT), "Drawing");
+  fireEvent.press(screen.getByText("Continue"));
+  expect(s.onContinue).toHaveBeenCalledTimes(1);
+  expect(s.continued[0].interestAreas).toEqual(["Drawing"]);
+});
+
+it("Continue with rejected typed text does not continue and keeps the text", () => {
+  const s = setup("js2");
+  fireEvent.changeText(screen.getByLabelText(INPUT), "me@example.com");
+  fireEvent.press(screen.getByText("Continue"));
+  expect(s.onContinue).not.toHaveBeenCalled();
+  expect(screen.getByLabelText(INPUT).props.value).toBe("me@example.com");
+  expect(screen.getAllByText(INTEREST_MESSAGE.contact).length).toBe(1);
+});
+
+it("a status message exists once, as the live region (not announced twice)", () => {
+  setup("js1");
+  fireEvent.changeText(screen.getByLabelText(INPUT), "Drawing");
+  fireEvent.press(screen.getByLabelText("Add interest"));
+  expect(screen.getAllByText("Added Drawing.")).toHaveLength(1);
+  const live = JSON.stringify(screen.toJSON()).match(/accessibilityLiveRegion/g) ?? [];
+  // the only live regions are the status line and the Continue helper's hidden one
+  expect(live.length).toBeLessThanOrEqual(2);
 });

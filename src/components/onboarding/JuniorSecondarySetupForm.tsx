@@ -7,13 +7,12 @@
  * not from self-report. Continue is always available because nothing here is
  * required; the stage was already chosen on the first screen.
  */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { SifterButton } from "../ui";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
-import { LiveStatus } from "./a11y";
 import { CONTINUE_HELPER_ID, ContinueHelper, juniorSecondaryMissing } from "./continueHelper";
 import { STAGE_COPY } from "../../lib/beforeYouChoose";
 import { addInterest, isJsUserType, MAX_INTERESTS, MAX_INTEREST_LENGTH } from "../../lib/juniorSecondary";
@@ -21,9 +20,10 @@ import type { SetupFormProps } from "../../types/onboarding";
 
 /** The shared student notice names streams and subjects, which a JS student is not asked for. */
 export const JS_DATA_NOTICE =
-  "Your class, school and interests are used to personalise what you see. They do not determine admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
+  "Your class and school are used to personalise guidance. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
 
-const INTEREST_MESSAGE = {
+export const INTEREST_MESSAGE = {
+  contact: "Please do not add names, phone numbers, email addresses or links. Type a short word instead. What you typed is still in the box.",
   duplicate: "That interest is already added.",
   full: `You can add up to ${MAX_INTERESTS} interests. Remove one to add another.`,
   empty: "Type something first.",
@@ -36,7 +36,33 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
   const interests = value.interestAreas ?? [];
   const [draftText, setDraftText] = useState("");
   const [status, setStatus] = useState("");
+  // Continue pressed with text still typed in the box: that text is added first
+  // (same validation), then Continue runs from the render that has it, so the
+  // saved profile includes it.
+  const [continueAfterAdd, setContinueAfterAdd] = useState(false);
   const missing = juniorSecondaryMissing(value);
+
+  useEffect(() => {
+    if (!continueAfterAdd) return;
+    setContinueAfterAdd(false);
+    onContinue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [continueAfterAdd]);
+
+  const handleContinue = () => {
+    if (!draftText.trim()) {
+      onContinue();
+      return;
+    }
+    const result = addInterest(interests, draftText);
+    if (!result.ok) {
+      setStatus(INTEREST_MESSAGE[result.reason]);
+      return;
+    }
+    onChange({ interestAreas: result.interests });
+    setDraftText("");
+    setContinueAfterAdd(true);
+  };
 
   const submitInterest = () => {
     const result = addInterest(interests, draftText);
@@ -96,7 +122,7 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
       />
 
       <View style={styles.interests}>
-        <Text nativeID="js-interests-label" style={[styles.label, { color: colors.textSoft }]}>
+        <Text nativeID="js-interests-label" accessibilityRole="text" style={[styles.label, { color: colors.textSoft }]}>
           Things you enjoy (optional)
         </Text>
         <Text style={[styles.caption, { color: colors.textMuted }]}>
@@ -115,8 +141,9 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
             maxLength={MAX_INTEREST_LENGTH}
             placeholder="Type something you enjoy"
             placeholderTextColor={colors.textMuted}
-            accessibilityLabel="Add something you enjoy"
-            accessibilityHint="Press Enter or the Add button to add it"
+            accessibilityLabel="Things you enjoy (optional)"
+            {...({ "aria-labelledby": "js-interests-label" } as object)}
+            accessibilityHint="Type one thing, then press Enter or the Add button"
             style={[
               styles.input,
               { color: colors.text, borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.base },
@@ -146,15 +173,23 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
             ))}
           </View>
         ) : null}
-        <LiveStatus message={status} />
-        {status ? <Text style={[styles.caption, { color: colors.textMuted }]}>{status}</Text> : null}
+        {/* One element, mounted before its text changes: the visible message is
+            the live region, so it is announced once. */}
+        <Text
+          role="status"
+          accessibilityLiveRegion="polite"
+          aria-live="polite"
+          style={[styles.caption, { color: colors.textMuted }]}
+        >
+          {status}
+        </Text>
       </View>
 
       <View style={{ gap: Spacing.sm }}>
         <ContinueHelper missing={missing} readyText="You can continue. Everything else here is optional." />
         <SifterButton
           label="Continue"
-          onPress={onContinue}
+          onPress={handleContinue}
           disabled={missing.length > 0}
           describedBy={CONTINUE_HELPER_ID}
           variant="track"

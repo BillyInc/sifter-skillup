@@ -5,6 +5,8 @@ import {
   addInterest,
   cleanInterest,
   isJsUserType,
+  looksLikeContactDetail,
+  withoutDeviceOnlyFields,
   jsUserTypeLabel,
   sanitiseJuniorProfile,
 } from "./juniorSecondary";
@@ -84,5 +86,31 @@ describe("jsUserTypeLabel", () => {
   it("labels JS stages and nothing else", () => {
     expect(jsUserTypeLabel("js2")).toBe("JS2 student");
     expect(jsUserTypeLabel("senior_secondary")).toBeUndefined();
+  });
+});
+
+describe("looksLikeContactDetail", () => {
+  it.each(["me@example.com", "@handle", "08031234567", "0803 123 4567", "+234 803 123 4567", "(080) 312-3456", "https://x.org", "http://x", "www.site.com", "site.com", "x.ng"])(
+    "flags %p",
+    (t) => expect(looksLikeContactDetail(t)).toBe(true),
+  );
+  it.each(["Football", "Drawing", "Grade 7 maths", "Music and dance", "Class 12", "Science 101"])("allows %p", (t) =>
+    expect(looksLikeContactDetail(t)).toBe(t === "Science 101"),
+  );
+  it("addInterest rejects it with reason contact and leaves the list unchanged", () => {
+    expect(addInterest(["Art"], "call 0803 123 4567")).toEqual({ ok: false, reason: "contact", interests: ["Art"] });
+  });
+  it("sanitiseJuniorProfile drops contact-like interests already in a draft", () => {
+    expect(sanitiseJuniorProfile({ userType: "js1", interestAreas: ["Art", "a@b.co"] }).interestAreas).toEqual(["Art"]);
+  });
+});
+
+describe("withoutDeviceOnlyFields", () => {
+  it("removes interests for a JS profile only, without mutating", () => {
+    const js: Partial<StartingPointProfile> = { userType: "js1", interestAreas: ["Art"], secondarySchoolName: "S" };
+    expect(withoutDeviceOnlyFields(js)).toEqual({ userType: "js1", secondarySchoolName: "S" });
+    expect(js.interestAreas).toEqual(["Art"]);
+    const ss: Partial<StartingPointProfile> = { userType: "senior_secondary", interestAreas: ["Sciences"] };
+    expect(withoutDeviceOnlyFields(ss)).toBe(ss);
   });
 });

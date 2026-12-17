@@ -11,6 +11,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, findNodeHandle } from "react-native";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
+import { JsDeviceOnlyNote } from "./JsDeviceOnlyNote";
 import { SessionChangedAlert } from "./SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import {
@@ -212,6 +213,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{copy.headline}</Text>
         <Text style={[styles.text, body]}>{copy.body}</Text>
         <Text style={[styles.small, muted]}>{copy.outlook}</Text>
+        <JsDeviceOnlyNote userId={userId} />
         <SessionChangedAlert message={notice} />
         {failure ? <Text accessibilityRole="alert" style={[styles.small, { color: colors.accentRole.warning }]}>{failure}</Text> : null}
         {resume ? (

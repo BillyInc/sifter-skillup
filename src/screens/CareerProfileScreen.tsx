@@ -405,7 +405,6 @@ function summariseStartingPoint(p: StartingPointProfile): string {
     case "js3":
       parts.push(p.userType.toUpperCase());
       if (p.secondarySchoolName) parts.push(p.secondarySchoolName);
-      if (p.interestAreas?.length) parts.push(p.interestAreas.join(", "));
       break;
     case "senior_secondary":
       if (p.ssClass) parts.push(p.ssClass.toUpperCase());

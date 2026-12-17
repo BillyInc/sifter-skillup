@@ -53,12 +53,13 @@ it("lists JS1-JS3 first, then the existing cards, in one radiogroup", async () =
   m.unmount();
 });
 
-it("JS cards carry the stage outlook and make no promise", async () => {
+it("JS cards say what each stage does and make no promise", async () => {
   const m = mount(<AccountTypeGate />);
   await flush();
   const text = m.container.textContent ?? "";
-  expect(text).toContain("Explore without pressure");
-  expect(text).toContain("Prepare for a subject and stream decision");
+  expect(text).toContain("Explore fields and careers without pressure");
+  expect(text).toContain("Compare fields, programmes and possible subject routes");
+  expect(text).toContain("Check school-confirmed streams and verified programme requirements");
   expect(text).not.toMatch(/guarantee|will get|will be admitted/i);
   m.unmount();
 });

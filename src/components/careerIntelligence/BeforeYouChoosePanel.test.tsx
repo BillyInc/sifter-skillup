@@ -304,3 +304,35 @@ describe("focus and questions robustness", () => {
     expect(stored).toEqual(["Keep me"]);
   });
 });
+
+describe("device-only note and interests (JS)", () => {
+  const withMarker = () => {
+    mockStore.set("@levelup_before_you_choose_pending_js_v1:u1", "js2");
+  };
+  it("the panel says the choice is saved on this device only while the save is pending, and not otherwise", async () => {
+    await open("js2");
+    expect(screen.queryByText("Saved on this device only for now.")).toBeNull();
+    mockStore.clear();
+    withMarker();
+    const view = render(<ThemeProvider><BeforeYouChoosePanel stage="js2" userId="u1" actions={actions()} /></ThemeProvider>);
+    await flush();
+    expect(screen.getAllByText("Saved on this device only for now.").length).toBeGreaterThan(0);
+    view.unmount();
+  });
+  it("the Home card shows the pending note and the device-only interests", async () => {
+    withMarker();
+    mockStore.set("@levelup_before_you_choose_interests_v1:u1", JSON.stringify(["Drawing", "Music"]));
+    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={jest.fn()} /></ThemeProvider>);
+    await flush();
+    expect(screen.getByText("Saved on this device only for now.")).toBeTruthy();
+    expect(screen.getByText("Your interests: Drawing, Music")).toBeTruthy();
+  });
+  it("another user's marker and interests are not shown", async () => {
+    withMarker();
+    mockStore.set("@levelup_before_you_choose_interests_v1:u1", JSON.stringify(["Drawing"]));
+    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u2" onOpen={jest.fn()} /></ThemeProvider>);
+    await flush();
+    expect(screen.queryByText("Saved on this device only for now.")).toBeNull();
+    expect(screen.queryByText(/Your interests/)).toBeNull();
+  });
+});
