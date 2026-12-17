@@ -105,6 +105,9 @@ const QUICK_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
 };
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
+  js1: "JS1 student",
+  js2: "JS2 student",
+  js3: "JS3 student",
   senior_secondary: "Senior secondary explorer",
   ss3_secondary: "SS3 student (final year)",
   jamb: "JAMB / UTME candidate",
@@ -118,6 +121,14 @@ const USER_TYPE_LABEL: Record<UserType, string> = {
 function summariseStartingPoint(p: StartingPointProfile): string {
   const bits: string[] = [];
   switch (p.userType) {
+    case "js1":
+    case "js2":
+    case "js3": {
+      // Only what a JS student was asked for: their class, school and interests.
+      bits.push(p.userType.toUpperCase());
+      if (p.secondarySchoolName) bits.push(p.secondarySchoolName);
+      break;
+    }
     case "senior_secondary": {
       const cls = p.ssClass ? p.ssClass.toUpperCase() : "Senior secondary";
       bits.push(cls);

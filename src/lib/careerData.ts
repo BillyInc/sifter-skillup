@@ -10,6 +10,7 @@
  * Strategy reminder: University + NCE come online first; everything else stays
  * `coming_soon`. No mock rows are returned here by design.
  */
+import { isJsUserType, withoutDeviceOnlyFields } from "./juniorSecondary";
 import {
   type DataState,
   type Programme,
@@ -566,9 +567,11 @@ export const careerData = {
       // Grades live only in the versioned grade-set store, never in the
       // unversioned starting-point copy.
       const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
+      // A JS student's interests are device-only: never part of the request.
+      const body = isJsUserType(rest.userType) ? withoutDeviceOnlyFields(rest) : rest;
       return await request<DataState<StartingPointProfile>>(
         `/api/student/starting-point`,
-        { method: "POST", body: JSON.stringify(rest), ...(headers ? { headers } : {}) },
+        { method: "POST", body: JSON.stringify(body), ...(headers ? { headers } : {}) },
       );
     } catch {
       return comingSoon<StartingPointProfile>(

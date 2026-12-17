@@ -3,6 +3,7 @@ import type { StartingPointProfile, UserType } from "../types/onboarding";
 import type { EducatorProfile } from "../types/institution";
 import { API, request } from "./api";
 import { tokenSubject } from "./tokenSubject";
+import { withoutDeviceOnlyFields } from "./juniorSecondary";
 
 export type OnboardingDraft = {
   userId?: string;
@@ -262,7 +263,8 @@ function serverPayload(draft: OnboardingDraft) {
     mode: draft.mode,
     choice: draft.choice,
     step: draft.step ?? 0,
-    studentProfile: draft.studentProfile ?? {},
+    // A JS student's free-text interests stay in the device copy of the draft.
+    studentProfile: draft.studentProfile ? withoutDeviceOnlyFields(draft.studentProfile) : {},
     educatorProfile: draft.educatorProfile ?? {},
   };
 }

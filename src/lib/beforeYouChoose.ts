@@ -6,11 +6,9 @@
  * existing Explore destinations a stage is offered, what the honest copy is, and
  * what to say when the data a stage needs does not exist yet.
  *
- * Stage source. The starting point already stores a class in `ssClass`, typed
- * "ss1" | "ss2" | "ss3" (the backend column is a free string). No onboarding
- * step or account flow produces "js1" | "js2" | "js3" today, so this module
- * reads those values if and only if they are present, and never derives a JS
- * stage from an SS value or from anything else.
+ * Stage source. JS1, JS2 and JS3 are user types of their own (`userType`).
+ * This module reads that value if and only if it is present, and never derives
+ * a JS stage from an SS value or from anything else.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile } from "../types/onboarding";
@@ -22,9 +20,17 @@ export type EntryRoute = "career_in_mind" | "field_i_like" | "discover" | "compa
 const JS_STAGES: readonly JsStage[] = ["js1", "js2", "js3"];
 const ENTRY_ROUTES: readonly EntryRoute[] = ["career_in_mind", "field_i_like", "discover", "compare_streams"];
 
-/** The JS stage recorded on the profile, or null (never guessed). */
+/**
+ * The JS stage recorded on the profile, or null (never guessed). The stage is
+ * the profile's own `userType` ("js1" | "js2" | "js3"). A legacy profile that
+ * carries it as `ssClass` on a senior_secondary profile is still read so
+ * behaviour that shipped before JS became a user type keeps working.
+ */
 export function resolveJsStage(profile: StartingPointProfile | null | undefined): JsStage | null {
-  if (!profile || profile.userType !== "senior_secondary") return null;
+  if (!profile) return null;
+  const own = String(profile.userType ?? "");
+  if ((JS_STAGES as readonly string[]).includes(own)) return own as JsStage;
+  if (profile.userType !== "senior_secondary") return null;
   const raw = (profile as { ssClass?: unknown }).ssClass;
   if (typeof raw !== "string") return null;
   const value = raw.trim().toLowerCase();
@@ -57,6 +63,17 @@ export const STAGE_COPY: Record<JsStage, StageCopy> = {
     headline: "Get ready for your stream and subject decision",
     body: "Look up what a programme's requirements say, with the source and status recorded for it, and note what still needs to be confirmed with your school.",
   },
+};
+
+/**
+ * One-line chooser-card wording per stage: what the stage does, no promise.
+ * JS1 explores without pressure, JS2 compares options, JS3 checks
+ * school-confirmed streams and verified programme requirements.
+ */
+export const STAGE_CARD_COPY: Record<JsStage, string> = {
+  js1: "Explore fields and careers without pressure",
+  js2: "Compare fields, programmes and possible subject routes",
+  js3: "Check school-confirmed streams and verified programme requirements",
 };
 
 export interface EntryRouteCopy {
@@ -160,6 +177,7 @@ export const PANEL_COPY = {
 export function allBeforeYouChooseCopy(): string[] {
   return [
     ...Object.values(STAGE_COPY).flatMap((c) => [c.outlook, c.headline, c.body]),
+    ...Object.values(STAGE_CARD_COPY),
     ...JS_STAGES.flatMap((s) => entryRoutesFor(s).flatMap((r) => [r.title, r.prompt])),
     ...CONCEPTS.map((c) => c.meaning),
     STREAM_CAUTION,

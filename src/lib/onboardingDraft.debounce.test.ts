@@ -222,3 +222,14 @@ describe("pending writes never survive a wipe or a switch", () => {
     expect(puts()).toHaveLength(1);
   });
 });
+
+describe("server draft payload for JS students", () => {
+  it("omits interestAreas for a JS profile but keeps them in the device copy, and leaves other profiles alone", async () => {
+    await saveOnboardingDraft({ userId: "u9", mode: "student", choice: "js2", step: 1, studentProfile: { userType: "js2", secondarySchoolName: "S", interestAreas: ["Art"] } as never });
+    expect(putBodies().pop().studentProfile).toEqual({ userType: "js2", secondarySchoolName: "S" });
+    expect(local("u9").studentProfile.interestAreas).toEqual(["Art"]);
+    request().mockClear();
+    await saveOnboardingDraft({ userId: "u9", mode: "student", choice: "ss1_secondary", step: 1, studentProfile: { userType: "senior_secondary", interestAreas: ["Sciences"] } as never });
+    expect(putBodies().pop().studentProfile).toEqual({ userType: "senior_secondary", interestAreas: ["Sciences"] });
+  });
+});

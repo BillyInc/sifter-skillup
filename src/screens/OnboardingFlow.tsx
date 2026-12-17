@@ -38,6 +38,8 @@ import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorS
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
 import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
+import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
+import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
@@ -91,6 +93,10 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       resumeStage: "programme_preview",
     },
   );
+
+  // JS1-JS3 explore: no admission, programme or subject parameters. The Before
+  // You Choose panel lives on Explore.
+  if (isJsUserType(profile.userType)) return "/(tabs)/explore";
 
   if (profile.userType === "senior_secondary") {
     if (programmeId) {
@@ -384,7 +390,7 @@ export default function OnboardingFlow({
             if (draft.step) setStep(draft.step);
             setSchoolCode(savedProfile.schoolCode ?? "");
             setSchoolCodeOpen(Boolean(savedProfile.schoolCode));
-            setProfile((prev) => ({
+            setProfile((prev) => sanitiseJuniorProfile({
               ...prev,
               ...(initialProfile ?? {}),
               ...savedProfile,
@@ -471,11 +477,13 @@ export default function OnboardingFlow({
       return;
     }
     completedAtRef.current ??= new Date().toISOString();
-    const full: StartingPointProfile = {
+    // A JS student is never sent a stream, subjects, programme or grades, even
+    // if a stale draft carried them.
+    const full: StartingPointProfile = sanitiseJuniorProfile({
       userType: profile.userType ?? initialPersona ?? "student",
       ...profile,
       completedAt: completedAtRef.current,
-    };
+    });
     try {
       // Every write below is checked against THIS form's user and sent with
       // exactly the token that was checked: a stale tab whose stored token now
@@ -665,6 +673,9 @@ export default function OnboardingFlow({
           ) : null}
           {profile.userType === "graduate" ? (
             <GraduateSetupForm {...setupProps} />
+          ) : null}
+          {isJsUserType(profile.userType) ? (
+            <JuniorSecondarySetupForm {...setupProps} />
           ) : null}
         </View>
         {finishError ? (

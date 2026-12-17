@@ -10,6 +10,9 @@ import { useTheme, Spacing, FontSize } from "../../theme";
 import type { StudentIntelligenceStage } from "../../types/institution";
 
 const STAGE_LABEL: Record<string, string> = {
+  js1: "JS1 student",
+  js2: "JS2 student",
+  js3: "JS3 student",
   senior_secondary: "Senior secondary (SS1/SS2)",
   ss3_secondary: "Senior secondary (SS3)",
   jamb: "JAMB / UTME candidate",
