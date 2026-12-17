@@ -627,7 +627,34 @@ def _school_org_type(school_id: str) -> Optional[str]:
     return _normalise_org_type((row or {}).get("institution_type"))
 
 
-def _user_holds_js_stage(user: dict) -> bool:
+def _starting_point_js_ids(student_ids: List[str]) -> set:
+    """Ids whose self-recorded starting point (``student_starting_points.user_type``)
+    is js1-js3. A self-signup JS learner has no provisioned stage or class, so the
+    users row alone cannot reveal them. Fails closed: if the lookup cannot be read,
+    every id is treated as JS so a non-secondary organisation never receives one."""
+    found: set = set()
+    try:
+        for i in range(0, len(student_ids), 500):
+            chunk = student_ids[i:i + 500]
+            rows = (
+                _svc().table("student_starting_points")
+                .select("user_id, user_type")
+                .in_("user_id", chunk)
+                .execute()
+                .data
+            ) or []
+            for row in rows:
+                if _normalise_org_type(row.get("user_type")) in _JS_STAGES:
+                    found.add(row.get("user_id"))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("provisioning: starting-point stage lookup failed", error=str(exc))
+        return set(student_ids)
+    return found
+
+
+def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = None) -> bool:
+    if _normalise_org_type(starting_point_user_type) in _JS_STAGES:
+        return True
     settings = user.get("settings")
     raw_types = [user.get("provisioned_user_type")]
     if isinstance(settings, dict):
@@ -1573,9 +1600,10 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
         # in depth); it then counts as aggregate-only, like any hidden row.
         roster_org_type = _school_org_type(school_id)
         js_allowed = _org_allows_js_stages(roster_org_type, roster_org_type is not None)
+        sp_js_ids = set() if js_allowed else _starting_point_js_ids(student_ids)
         for sid in student_ids:
             u = users_by_id.get(sid, {})
-            if not js_allowed and _user_holds_js_stage(u):
+            if not js_allowed and (_user_holds_js_stage(u) or sid in sp_js_ids):
                 continue
             provisioned_unclaimed = (
                 u.get("provenance") == "provisioned" and u.get("claim_state") == "unclaimed"

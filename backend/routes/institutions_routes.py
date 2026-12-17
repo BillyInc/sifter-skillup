@@ -3989,6 +3989,17 @@ async def get_student_intelligence(
             log.warning("institutions: stage read skipped", error=str(exc))
             stage_of = {}
         if stage_of:
+            # JS1-JS3 belong to secondary schools only. Never show a JS bucket (or
+            # count a JS learner) for any other organisation type; fail closed when
+            # the type cannot be read. Filter only: the response shape is unchanged.
+            from routes import provisioning_routes as _prov
+
+            _org_type = _prov._school_org_type(org_id)
+            if not _prov._org_allows_js_stages(_org_type, _org_type is not None):
+                joined_by = {
+                    sid: how for sid, how in joined_by.items()
+                    if _prov._normalise_org_type(stage_of.get(sid)) not in _prov._JS_STAGES
+                }
             for sid, how in joined_by.items():
                 bucket = stage_buckets.setdefault(
                     stage_of.get(sid) or "not_recorded",
