@@ -159,6 +159,8 @@ def _report_title(academic: dict) -> str:
         return f"{student_class.upper()} Guidance Summary" if student_class in {"ss1", "ss2"} else "Secondary Student Guidance Summary"
     if user_type == "ss3_secondary":
         return "SS3 Guidance Summary"
+    if user_type in {"js1", "js2", "js3"}:
+        return f"{user_type.upper()} Exploration Summary"
     if user_type == "jamb":
         return "JAMB Guidance Summary"
     if user_type == "student":

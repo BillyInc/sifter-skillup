@@ -855,6 +855,22 @@ source = "MIGRATION_RUNBOOK.md table A #21; CLAUDE.md 'Current selection is a se
 
 
 [[entry]]
+id = "migration_js_user_types_2026-12-17"
+kind = "schema"
+allow_destructive_reason = "DROP CONSTRAINT IF EXISTS student_starting_points_user_type_check (migration_js_user_types_2026-12-17.sql) is re-added in the same transaction with the same name and the original seven values plus js1, js2, js3, so it only widens a CHECK; no table, column or row is removed"
+path = "migration_js_user_types_2026-12-17.sql"
+requires = [
+  # proven by SQL: migration_js_user_types_2026-12-17.sql ALTER TABLE skillup_dev.student_starting_points; the table and its first CHECK are created by migration_student_pipeline_live.sql:85
+  "migration_student_pipeline_live",
+]
+external_requires = [
+  { ref = "migration_ss3_secondary_starting_point_patch.sql", evidence = "that patch drops and re-adds the same constraint student_starting_points_user_type_check with only the original seven values, so it must run BEFORE this file or it narrows the CHECK again and removes js1/js2/js3" },
+]
+verify = []
+note = "PROPOSED, NOT APPLIED. Widens only the user_type CHECK by js1, js2, js3; the ss_class CHECK is unchanged (JS learners keep ss_class NULL). Must follow the SS3 patch, which is unordered in this manifest."
+source = "Header of migration_js_user_types_2026-12-17.sql; JS1-JS3 user-types plan, PR A"
+
+[[entry]]
 id = "migration_hard_delete_backoff_2026-11-21"
 kind = "schema"
 path = "migration_hard_delete_backoff_2026-11-21.sql"

@@ -488,6 +488,12 @@ class InstitutionRegisterIn(BaseModel):
     address: Optional[str] = None
 
 
+# JS1-JS3 are first-class user types (ss_class stays null). They explore without
+# a programme or university, so they are deliberately NOT in the set of user
+# types that must resolve an admission programme and school.
+JS_USER_TYPES = frozenset({"js1", "js2", "js3"})
+
+
 def _admission_resolution_complete(payload: StartingPointIn) -> bool:
     if payload.userType not in ("jamb", "ss3_secondary", "senior_secondary"):
         return True
@@ -506,7 +512,11 @@ def _admission_resolution_complete(payload: StartingPointIn) -> bool:
 
 def _upsert_secondary_school_affiliation(svc, user_id: str, payload: StartingPointIn) -> None:
     school_id = _clean_text(payload.secondarySchoolId)
-    if not school_id or payload.userType not in ("ss3_secondary", "senior_secondary"):
+    if not school_id or payload.userType not in (
+        "ss3_secondary",
+        "senior_secondary",
+        *sorted(JS_USER_TYPES),
+    ):
         return
     try:
         svc.table("student_affiliations").upsert({
