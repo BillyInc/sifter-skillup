@@ -23,7 +23,13 @@ jest.mock("./careerData", () => ({
   },
 }));
 
-import { getStartingPoint, saveStartingPoint } from "./startingPoint";
+const mockChecked = jest.fn(async (_u?: string | null) => ({ Authorization: "Bearer t" }) as Record<string, string> | undefined);
+jest.mock("./onboardingDraft", () => ({
+  ...jest.requireActual("./onboardingDraft"),
+  checkedWriteHeaders: (u?: string | null) => mockChecked(u),
+}));
+
+import { clearStartingPoint, getStartingPoint, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
 import { JS_INTERESTS_KEY, JS_PENDING_KEY, readInterests, readPendingJsChoice } from "./juniorSecondary";
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
 import type { StartingPointProfile } from "../types/onboarding";
@@ -38,6 +44,9 @@ beforeEach(() => {
   mockStore.clear();
   mockSave.mockReset();
   mockGet.mockReset();
+  mockChecked.mockReset();
+  mockChecked.mockResolvedValue({ Authorization: "Bearer t" });
+  resetPendingJsRetries();
 });
 
 describe("saving a JS choice", () => {
@@ -114,11 +123,13 @@ describe("reading with a pending JS choice", () => {
     mockGet.mockResolvedValue({ status: "real", data: { ...ss1, fromServer: true } });
     expect(await getStartingPoint("u2")).toMatchObject({ fromServer: true });
   });
-  it("a marker whose local profile is no longer JS holds nothing", async () => {
+  it("a marker whose local profile is no longer JS holds nothing and is cleared", async () => {
     mockStore.set(`${JS_PENDING_KEY}:u1`, "js2");
     mockStore.set("@levelup_starting_point_v1:u1", JSON.stringify(ss1));
     mockGet.mockResolvedValue({ status: "real", data: { ...ss1, fromServer: true } });
     expect(await getStartingPoint("u1")).toMatchObject({ fromServer: true });
+    expect(await readPendingJsChoice("u1")).toBeNull();
+    expect(mockSave).not.toHaveBeenCalled();
   });
 });
 
@@ -139,5 +150,115 @@ describe("sign-out wipe", () => {
     expect([...mockStore.keys()].some((k) => k.includes("pending_js"))).toBe(true);
     await clearAllDeviceUserData("u1");
     expect([...mockStore.keys()].filter((k) => k.includes("pending_js") || k.includes("interests"))).toEqual([]);
+  });
+});
+
+describe("the marker never pins a stale profile", () => {
+  it("(a) JS pending, then a successful SS save clears it; a later server JS row then SS row each win", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js({ userType: "js1" }), "u1");
+    expect(await readPendingJsChoice("u1")).toBe("js1");
+    mockSave.mockResolvedValueOnce(ok);
+    await saveStartingPoint(ss1, "u1");
+    expect(await readPendingJsChoice("u1")).toBeNull();
+    mockGet.mockResolvedValueOnce({ status: "real", data: { userType: "js1" } });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js1" });
+    expect(cache("u1").userType).toBe("js1");
+    mockGet.mockResolvedValueOnce({ status: "real", data: ss1 });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "senior_secondary" });
+    expect(cache("u1").userType).toBe("senior_secondary");
+  });
+  it("(a') a stale marker left by an older build is cleared when the server later returns SS", async () => {
+    mockStore.set(`${JS_PENDING_KEY}:u1`, "js1");
+    mockStore.set("@levelup_starting_point_v1:u1", JSON.stringify({ userType: "js1" }));
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js1" } });
+    await getStartingPoint("u1"); // server has the same JS type: marker clears
+    expect(await readPendingJsChoice("u1")).toBeNull();
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "senior_secondary" });
+  });
+  it("(b) the server row is a different JS type: the server wins and the marker clears", async () => {
+    mockSave.mockResolvedValue(fail);
+    await saveStartingPoint(js({ userType: "js1" }), "u1");
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js2", fromServer: true } });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2", fromServer: true });
+    expect(cache("u1").userType).toBe("js2");
+    expect(await readPendingJsChoice("u1")).toBeNull();
+  });
+  it("(c) a held choice is re-sent once per session through the guarded path; success clears the marker", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockClear();
+    mockSave.mockResolvedValue(ok);
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" });
+    expect(mockChecked).toHaveBeenCalledWith("u1");
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockSave.mock.calls[0][0]).toMatchObject({ userType: "js2", secondarySchoolName: "Probe JSS" });
+    expect(mockSave.mock.calls[0][1]).toEqual({ Authorization: "Bearer t" });
+    expect(await readPendingJsChoice("u1")).toBeNull();
+    // the server now has it
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js2" } });
+    await getStartingPoint("u1");
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+  it("(c) a failed retry keeps the marker and is not repeated in the same session (no storm), even with parallel reads", async () => {
+    mockSave.mockResolvedValue(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockClear();
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    await Promise.all([getStartingPoint("u1"), getStartingPoint("u1"), getStartingPoint("u1")]);
+    await getStartingPoint("u1");
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(await readPendingJsChoice("u1")).toBe("js2");
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" });
+  });
+  it("(c) a thrown retry is contained", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockRejectedValue(new Error("offline"));
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" });
+    expect(await readPendingJsChoice("u1")).toBe("js2");
+  });
+  it("(c) stale session: another account's token stored, so nothing is sent and the choice stays held", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockClear();
+    mockChecked.mockRejectedValue(new Error("session changed"));
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" });
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(await readPendingJsChoice("u1")).toBe("js2");
+  });
+  it("(c) the server has no row yet: the held choice is still re-sent", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockClear();
+    mockSave.mockResolvedValue(ok);
+    mockGet.mockResolvedValue({ status: "real", data: null });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" });
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(await readPendingJsChoice("u1")).toBeNull();
+  });
+  it("an unreachable server (not 'real') neither holds nor retries", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockSave.mockClear();
+    mockGet.mockResolvedValue({ status: "coming_soon" });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js2" }); // local cache fallback
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+  it("sign-out / account switch: clearing the starting point drops the marker, and another user is never retried", async () => {
+    mockSave.mockResolvedValue(fail);
+    await saveStartingPoint(js(), "u1");
+    await clearStartingPoint("u1");
+    expect(await readPendingJsChoice("u1")).toBeNull();
+    mockSave.mockClear();
+    mockStore.set(`${JS_PENDING_KEY}:u1`, "js2");
+    mockStore.set("@levelup_starting_point_v1:u2", JSON.stringify(ss1));
+    mockGet.mockResolvedValue({ status: "real", data: { ...ss1, fromServer: true } });
+    expect(await getStartingPoint("u2")).toMatchObject({ fromServer: true });
+    expect(mockSave).not.toHaveBeenCalled();
   });
 });

@@ -128,6 +128,21 @@ it.each(["call me 08031234567", "0803 123 4567", "me@example.com", "@handle", "h
   },
 );
 
+it.each(["Minecraft 1.20", "Maths 101", "Fortnite 2024"])("accepts %p (a short number is not contact detail)", (text) => {
+  const s = setup("js2");
+  fireEvent.changeText(screen.getByLabelText(INPUT), text);
+  fireEvent.press(screen.getByLabelText("Add interest"));
+  expect(s.value.interestAreas).toEqual([text]);
+});
+
+it("after removing a chip, focus returns to the input", () => {
+  setup("js2", { interestAreas: ["Drawing"] });
+  const focus = (require("react-native").TextInput.prototype.focus as jest.Mock);
+  focus.mockClear();
+  fireEvent.press(screen.getByLabelText("Remove Drawing"));
+  expect(focus).toHaveBeenCalled();
+});
+
 it("accepts ordinary short interests, including a short number", () => {
   const s = setup("js2");
   fireEvent.changeText(screen.getByLabelText(INPUT), "Football");

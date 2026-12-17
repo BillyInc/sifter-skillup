@@ -51,15 +51,19 @@ export function cleanInterest(input: string): string {
 
 /**
  * True when free text looks like personal contact detail: an email or handle
- * ("@"), a link, or a run of 3+ digits (phone numbers, ids, addresses with
- * numbers). Interests are a minor's own words, so these are not accepted.
- * Spaces, dots, hyphens and brackets are ignored when counting digits so
- * "0803 123 4567" is caught.
+ * ("@"), a link, or a phone-like number. Phone-like means a run of 7+ digits
+ * (spaces, dots, hyphens, brackets and "+" between digits ignored), or two
+ * groups of 3+ digits separated by a space, dash or dot. Short numbers such as
+ * "Minecraft 1.20", "Maths 101" or "Fortnite 2024" are ordinary interests.
  */
 export function looksLikeContactDetail(text: string): boolean {
   if (text.includes("@")) return true;
   if (/(https?:|www\.|\w\.(com|net|org|edu|ng|io|co|me|ly)\b|\w\/\/)/i.test(text)) return true;
-  return /\d{3,}/.test(text.replace(/[\s().+-]/g, ""));
+  if (/\d{3,}[\s.-]+\d{3,}/.test(text)) return true;
+  for (const run of text.match(/\+?\d[\d\s().+-]*\d/g) ?? []) {
+    if (run.replace(/\D/g, "").length >= 7) return true;
+  }
+  return false;
 }
 
 export type InterestResult =
@@ -118,7 +122,7 @@ export function jsUserTypeLabel(userType: UserType | undefined): string | undefi
  * A JS student's interests are a minor's free text. They are kept on this
  * device only: never sent in the onboarding draft PUT or the starting-point
  * POST, and not shared with a school. The key sits under the
- * "@levelup_before_you_choose_" prefix, which clearLocalUserState wipes on
+ * "@levelup_before_you_choose_" prefix, which clearAllDeviceUserData wipes on
  * sign-out.
  */
 export const JS_INTERESTS_KEY = "@levelup_before_you_choose_interests_v1";

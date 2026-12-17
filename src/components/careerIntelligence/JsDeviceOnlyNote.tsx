@@ -10,8 +10,8 @@ import { readPendingJsChoice } from "@/lib/juniorSecondary";
 
 export const JS_DEVICE_ONLY_NOTE = "Saved on this device only for now.";
 
-export function JsDeviceOnlyNote({ userId }: { userId: string | null | undefined }) {
-  const { colors } = useTheme();
+/** True while this user's JS choice is only saved on this device. */
+export function usePendingJsChoice(userId: string | null | undefined): boolean {
   const [pending, setPending] = useState(false);
   useEffect(() => {
     let live = true;
@@ -19,6 +19,12 @@ export function JsDeviceOnlyNote({ userId }: { userId: string | null | undefined
     void readPendingJsChoice(userId).then((p) => { if (live) setPending(Boolean(p)); });
     return () => { live = false; };
   }, [userId]);
+  return pending;
+}
+
+export function JsDeviceOnlyNote({ userId }: { userId: string | null | undefined }) {
+  const { colors } = useTheme();
+  const pending = usePendingJsChoice(userId);
   if (!pending) return null;
   return <Text style={[styles.note, { color: colors.textRole.muted }]}>{JS_DEVICE_ONLY_NOTE}</Text>;
 }

@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import { JsDeviceOnlyNote } from "./JsDeviceOnlyNote";
+import { JS_DEVICE_ONLY_NOTE, JsDeviceOnlyNote, usePendingJsChoice } from "./JsDeviceOnlyNote";
 import { readInterests } from "@/lib/juniorSecondary";
 import { STAGE_COPY, readResume, routeTitle, type JsStage, type ResumeRecord } from "@/lib/beforeYouChoose";
 
@@ -27,11 +27,12 @@ export function BeforeYouChooseHomeCard({ stage, userId, onOpen }: { stage: JsSt
     void readInterests(userId).then((i) => { if (live) setInterests(i); });
     return () => { live = false; };
   }, [userId]);
+  const pending = usePendingJsChoice(userId);
   const opened = resume ? new Date(resume.openedAt).toISOString().slice(0, 10) : "";
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={`Before You Choose. ${STAGE_COPY[stage].outlook}.${resume ? ` Continue: ${routeTitle(stage, resume.route)}, last opened ${opened}.` : ""} Opens Explore.`}
+      accessibilityLabel={`Before You Choose. ${STAGE_COPY[stage].outlook}.${resume ? ` Continue: ${routeTitle(stage, resume.route)}, last opened ${opened}.` : ""}${interests.length ? ` Your interests: ${interests.join(", ")}.` : ""}${pending ? ` ${JS_DEVICE_ONLY_NOTE}` : ""} Opens Explore.`}
       onPress={onOpen}
       style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
     >

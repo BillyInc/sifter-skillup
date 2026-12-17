@@ -327,6 +327,22 @@ describe("device-only note and interests (JS)", () => {
     expect(screen.getByText("Saved on this device only for now.")).toBeTruthy();
     expect(screen.getByText("Your interests: Drawing, Music")).toBeTruthy();
   });
+  it("the Home card's accessible name includes the interests and the device-only note", async () => {
+    withMarker();
+    mockStore.set("@levelup_before_you_choose_interests_v1:u1", JSON.stringify(["Drawing", "Music"]));
+    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={jest.fn()} /></ThemeProvider>);
+    await flush();
+    const label = screen.getByRole("button").props.accessibilityLabel as string;
+    expect(label).toContain("Your interests: Drawing, Music.");
+    expect(label).toContain("Saved on this device only for now.");
+    expect(label).toMatch(/Opens Explore\.$/);
+  });
+  it("without a marker or interests the label is unchanged", async () => {
+    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={jest.fn()} /></ThemeProvider>);
+    await flush();
+    const label = screen.getByRole("button").props.accessibilityLabel as string;
+    expect(label).not.toMatch(/interests|device only/i);
+  });
   it("another user's marker and interests are not shown", async () => {
     withMarker();
     mockStore.set("@levelup_before_you_choose_interests_v1:u1", JSON.stringify(["Drawing"]));

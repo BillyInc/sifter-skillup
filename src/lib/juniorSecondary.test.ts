@@ -94,8 +94,12 @@ describe("looksLikeContactDetail", () => {
     "flags %p",
     (t) => expect(looksLikeContactDetail(t)).toBe(true),
   );
-  it.each(["Football", "Drawing", "Grade 7 maths", "Music and dance", "Class 12", "Science 101"])("allows %p", (t) =>
-    expect(looksLikeContactDetail(t)).toBe(t === "Science 101"),
+  it.each(["Football", "Drawing", "Grade 7 maths", "Music and dance", "Class 12", "Science 101", "Minecraft 1.20", "Maths 101", "Fortnite 2024", "Top 10 songs", "FIFA 23"])(
+    "allows %p",
+    (t) => expect(looksLikeContactDetail(t)).toBe(false),
+  );
+  it.each(["123 456", "123-456", "123.456", "1234567", "080 3123 45", "tel: +234 (803) 123-4567"])("still flags phone-like %p", (t) =>
+    expect(looksLikeContactDetail(t)).toBe(true),
   );
   it("addInterest rejects it with reason contact and leaves the list unchanged", () => {
     expect(addInterest(["Art"], "call 0803 123 4567")).toEqual({ ok: false, reason: "contact", interests: ["Art"] });

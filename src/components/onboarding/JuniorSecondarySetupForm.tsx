@@ -7,7 +7,7 @@
  * not from self-report. Continue is always available because nothing here is
  * required; the stage was already chosen on the first screen.
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
@@ -20,7 +20,7 @@ import type { SetupFormProps } from "../../types/onboarding";
 
 /** The shared student notice names streams and subjects, which a JS student is not asked for. */
 export const JS_DATA_NOTICE =
-  "Your class and school are used to personalise guidance. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
+  "Your class (JS1 to JS3), school name and any school code are saved to your account and visible to your school. A school you type that is not in the list may be added as a new school record. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
 
 export const INTEREST_MESSAGE = {
   contact: "Please do not add names, phone numbers, email addresses or links. Type a short word instead. What you typed is still in the box.",
@@ -35,6 +35,7 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
   const stageLabel = stage ? STAGE_COPY[stage].label : "JS";
   const interests = value.interestAreas ?? [];
   const [draftText, setDraftText] = useState("");
+  const inputRef = useRef<TextInput | null>(null);
   const [status, setStatus] = useState("");
   // Continue pressed with text still typed in the box: that text is added first
   // (same validation), then Continue runs from the render that has it, so the
@@ -79,6 +80,8 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
     const next = interests.filter((i) => i !== item);
     onChange({ interestAreas: next.length ? next : undefined });
     setStatus(`Removed ${item}.`);
+    // The chip that was pressed is gone: keep keyboard/screen-reader focus on the field.
+    inputRef.current?.focus();
   };
 
   return (
@@ -130,6 +133,7 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
         </Text>
         <View style={styles.inputRow}>
           <TextInput
+            ref={inputRef}
             value={draftText}
             onChangeText={(t) => {
               setDraftText(t.slice(0, MAX_INTEREST_LENGTH));
