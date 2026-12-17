@@ -37,6 +37,7 @@ import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorSecondaryExploreSetupForm";
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
+import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
@@ -597,7 +598,9 @@ export default function OnboardingFlow({
           </TouchableOpacity>
         ) : null}
 
-      {schoolCodeOpen ? (
+      {/* A school code links a learner to a school roster; a graduate has no
+          school to link to, so the card is not offered. */}
+      {profile.userType === "graduate" ? null : schoolCodeOpen ? (
         <View style={[styles.schoolCodeCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           <View style={styles.schoolCodeHeader}>
             <View style={{ flex: 1, gap: Spacing.xs }}>
@@ -659,6 +662,9 @@ export default function OnboardingFlow({
           ) : null}
           {profile.userType === "student" ? (
             <CurrentStudentSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "graduate" ? (
+            <GraduateSetupForm {...setupProps} />
           ) : null}
         </View>
         {finishError ? (

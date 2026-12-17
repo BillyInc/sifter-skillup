@@ -63,6 +63,8 @@ import {
   type HomeConnectionGroup,
 } from "../lib/homeStage";
 import { StageHome } from "../components/home/StageHome";
+import { GraduateHome } from "../components/home/GraduateHome";
+import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
 
 const QUICK = [
   {
@@ -168,8 +170,11 @@ function nextStartingPointAction(
   // JS1-JS3 students are not at admission: no programme/university prompts here.
   const isAdmissionUser = !resolveJsStage(p) &&
     (p.userType === "jamb" || p.userType === "ss3_secondary" || p.userType === "senior_secondary");
-  const savedProgramme = guidance?.path.programme;
-  const savedUniversity = guidance?.path.university;
+  // A graduate's programme link comes only from their own starting profile:
+  // saved guidance may belong to another journey (JAMB, undergraduate) and
+  // must not attach its programme or university to the graduate's choice.
+  const savedProgramme = p.userType === "graduate" ? undefined : guidance?.path.programme;
+  const savedUniversity = p.userType === "graduate" ? undefined : guidance?.path.university;
   const savedResume = guidance?.path.resume;
   const resumeStage = recordText(savedResume, "stage", "resumeStage") || undefined;
   const programmeId = p.intendedJambProgrammeId
@@ -182,16 +187,20 @@ function nextStartingPointAction(
   const jambProgrammeId = p.intendedJambProgrammeId
     ?? recordText(savedProgramme, "jambProgrammeId", "jamb_programme_id");
   const schoolId = p.preferredSchoolId ?? recordText(savedUniversity, "id", "schoolId", "universityId");
+  // The graduate programme page does not use a university, so none is carried.
+  const programmeSchoolId = p.userType === "graduate" ? undefined : schoolId;
 
   if ((p.userType === "student" || p.userType === "graduate") && programmeId) {
     const contextQuery = guidanceContextQuery({
       programmeId,
       jambProgrammeId,
-      schoolId,
+      schoolId: programmeSchoolId,
       userType: p.userType,
       entryPath: homeEntryPath,
-      journeyMode: "undergraduate_career",
-      resumeStage: resumeStage || "university_context",
+      // A graduate has completed the programme: it is not an undergraduate
+      // journey and has no university-selection stage.
+      journeyMode: p.userType === "graduate" ? undefined : "undergraduate_career",
+      resumeStage: p.userType === "graduate" ? undefined : resumeStage || "university_context",
       focused: true,
     });
     return {
@@ -301,6 +310,8 @@ export default function CareerHomeScreen() {
   // onboarding draft, which must not decide a minor's stage-specific Home.
   const [savedStarting, setSavedStarting] = useState<StartingPointProfile | null>(null);
   const [connections, setConnections] = useState<HomeConnectionGroup[]>([]);
+  const [connectionsRetry, setConnectionsRetry] = useState(0);
+  const [connectionsFetch, setConnectionsFetch] = useState<"idle" | "loading" | "loaded" | "unavailable">("idle");
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
   );
@@ -426,8 +437,15 @@ export default function CareerHomeScreen() {
   // The programme's existing domain links, grouped Direct / Functional /
   // Adjacent. Only for an undergraduate with an explicit JAMB programme id; if
   // the links are unavailable the block simply stays hidden.
-  const undergraduateJambId =
-    stage?.key === "undergraduate"
+  const graduate = !isGuest && startingLoaded && isGraduate(starting);
+  const graduateHref =
+    graduate && nextAction?.href.startsWith("/(tabs)/explore/programme/")
+      ? nextAction.href
+      : null;
+  // Graduates never fall back to saved guidance for the programme identity.
+  const undergraduateJambId = graduate
+    ? undergraduateJambProgrammeId(starting)
+    : stage?.key === "undergraduate"
       ? undergraduateJambProgrammeId(
           starting,
           recordText(realGuidance?.path.programme, "jambProgrammeId", "jamb_programme_id"),
@@ -436,26 +454,28 @@ export default function CareerHomeScreen() {
   useEffect(() => {
     if (!undergraduateJambId) {
       setConnections([]);
+      setConnectionsFetch("idle");
       return;
     }
     let active = true;
+    setConnectionsFetch("loading");
     careerData
       .getJambProgrammeDomains(undergraduateJambId)
       .then((state) => {
         if (!active) return;
-        setConnections(
-          state.status === "real" && state.data
-            ? groupProgrammeConnections(state.data.domains)
-            : [],
-        );
+        const real = state.status === "real" && state.data;
+        setConnections(real ? groupProgrammeConnections(state.data!.domains) : []);
+        setConnectionsFetch(real ? "loaded" : "unavailable");
       })
       .catch(() => {
-        if (active) setConnections([]);
+        if (!active) return;
+        setConnections([]);
+        setConnectionsFetch("unavailable");
       });
     return () => {
       active = false;
     };
-  }, [undergraduateJambId]);
+  }, [undergraduateJambId, connectionsRetry]);
   const openStageDomain = (domainId: string, matchType: string) =>
     exploreNav.domain(
       router,
@@ -477,8 +497,11 @@ export default function CareerHomeScreen() {
         !(jsStage && item.title === "Explore programmes"))
     : QUICK;
 
+  // A graduate only sees saved guidance that was itself saved as a graduate;
+  // O-level/UTME subjects and programmes from another journey are omitted.
+  const guidanceBelongsToViewer = !graduate || guidanceUserType === "graduate";
   const contextCardEl = (
-      realGuidance && (
+      realGuidance && guidanceBelongsToViewer && (
         activeProgrammeNames.length || activeUniversityName || activeDomainNames.length ||
         activeSubgroupNames.length || activeRoleNames.length || activeSubjects.length ||
         realGuidance.path.resume?.status === "in_progress"
@@ -590,7 +613,28 @@ export default function CareerHomeScreen() {
         />
       ) : null}
 
-      {stage && starting ? (
+      {graduate && starting ? (
+        <>
+          <GraduateHome
+            programme={graduateProgramme(starting)}
+            programmeHref={graduateHref}
+            connections={connections}
+            connectionsStatus={graduateConnectionsStatus({
+              programme: graduateProgramme(starting).programme,
+              jambProgrammeId: undergraduateJambId,
+              fetch: connectionsFetch,
+              groupCount: connections.length,
+            })}
+            onOpenProgramme={() => graduateHref && router.push(graduateHref as never)}
+            onStartOver={() => router.push("/(auth)/onboarding?restart=1")}
+            onRetryConnections={() => setConnectionsRetry((n) => n + 1)}
+            onOpenDomain={openStageDomain}
+            onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
+            onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
+          />
+          {contextCardEl}
+        </>
+      ) : stage && starting ? (
         <>
           <StageHome
             stage={stage}
@@ -702,7 +746,7 @@ export default function CareerHomeScreen() {
 
       {/* Quick actions stay available while saved guidance hydrates. */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        {stage ? "Explore next" : "Quick actions"}
+        {stage || graduate ? "Explore next" : "Quick actions"}
       </Text>
       <View style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
         {homeQuickActions.map((q, i) => (

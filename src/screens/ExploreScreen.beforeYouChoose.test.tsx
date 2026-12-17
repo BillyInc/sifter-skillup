@@ -119,14 +119,20 @@ describe("Explore Before You Choose gate", () => {
     expect(screen.queryByText(ADMISSION)).toBeNull();
   });
 
-  it.each([{ userType: "senior_secondary", ssClass: "ss2" }, { userType: "graduate" }])(
-    "holds the admission card until the profile resolves, then shows it for %j", async (profile) => {
+  // A graduate's entry card is the "programme I completed" variant, not the
+  // admission copy, so each profile is matched to its own card text.
+  it.each([
+    [{ userType: "senior_secondary", ssClass: "ss2" }, ADMISSION],
+    [{ userType: "graduate" }, /MY PROGRAMME|Explore the programme I completed/],
+  ])(
+    "holds the entry card until the profile resolves, then shows it for %j", async (profile, expected) => {
       mockHold = true;
       mockStarting = profile;
       await mount();
       expect(screen.queryByText(ADMISSION)).toBeNull();
+      expect(screen.queryByText(expected as RegExp)).toBeNull();
       await act(async () => { mockResolve?.(); await new Promise((r) => setTimeout(r, 0)); });
-      expect(screen.getAllByText(ADMISSION).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(expected as RegExp).length).toBeGreaterThan(0);
     });
 
   it("guests still see the entry card at once", async () => {

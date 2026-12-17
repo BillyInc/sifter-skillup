@@ -139,4 +139,19 @@ describe("onboarding admission route selection", () => {
       expect(where).toContain("school_id=unilag");
     });
   });
+
+  it("sends a graduate to their own Home, never to an undergraduate or admission route", () => {
+    const href = nextHrefForStartingPoint({
+      userType: "graduate",
+      schoolName: "University of Lagos",
+      preferredSchoolId: "unilag",
+      programmeName: "Sociology",
+      intendedJambProgrammeId: "jamb-sociology",
+    } as any);
+    expect(href).toBe("/(tabs)/home");
+  });
+
+  it("keeps a graduate with nothing saved on Home so both entries stay open", () => {
+    expect(nextHrefForStartingPoint({ userType: "graduate" } as any)).toBe("/(tabs)/home");
+  });
 });
