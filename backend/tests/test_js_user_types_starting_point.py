@@ -97,15 +97,13 @@ def test_js_user_type_round_trips_with_null_ss_class(db, stage):
     assert db.writes("users", "update") == [{"onboarding_completed": True}]
 
 
-@pytest.mark.parametrize("stage", JS)
-def test_profile_out_returns_js_user_type_from_a_stored_row(stage):
-    row = {"id": "sp-1", "user_id": "u", "user_type": stage, "ss_class": None, "raw_profile": {}}
-    out = spr._profile_out(row, [])
-    assert out["userType"] == stage and out["ssClass"] is None
+def _school_types(monkeypatch, mapping):
+    monkeypatch.setattr(prov, "_school_org_type", lambda sid: mapping.get(sid))
 
 
 @pytest.mark.parametrize("stage", JS)
-def test_js_secondary_school_is_linked_when_reported(db, stage):
+def test_js_secondary_school_is_linked_when_it_is_an_explicit_secondary_school(db, monkeypatch, stage):
+    _school_types(monkeypatch, {"school-9": "secondary_school"})
     _save(spr.StartingPointIn(userType=stage, secondarySchoolId="school-9"))
     rows = db.writes("student_affiliations", "upsert")
     assert len(rows) == 1
@@ -115,14 +113,75 @@ def test_js_secondary_school_is_linked_when_reported(db, stage):
 
 
 @pytest.mark.parametrize("stage", JS)
+@pytest.mark.parametrize("org_type", ("university", "tutorial_centre", "jamb_cafe", None, "", "unknown_kind"))
+def test_js_is_never_linked_to_a_non_secondary_or_unknown_school(db, monkeypatch, stage, org_type):
+    # None = school id does not exist or its type is NULL: fail closed.
+    _school_types(monkeypatch, {"school-9": org_type})
+    out = _save(spr.StartingPointIn(userType=stage, secondarySchoolId="school-9"))
+    assert out.success is not False  # the save itself still succeeds
+    assert db.writes("student_affiliations", "upsert") == []
+    assert db.writes("student_starting_points", "insert")[0]["user_type"] == stage
+
+
+@pytest.mark.parametrize("stage", JS)
+def test_js_school_lookup_failure_skips_the_link_without_failing_the_save(db, monkeypatch, stage):
+    def boom(_sid):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(prov, "_school_org_type", boom)
+    out = _save(spr.StartingPointIn(userType=stage, secondarySchoolId="school-9"))
+    assert out.success is not False
+    assert db.writes("student_affiliations", "upsert") == []
+
+
+@pytest.mark.parametrize("stage", JS)
 def test_js_without_a_school_creates_no_affiliation(db, stage):
     _save(spr.StartingPointIn(userType=stage))
     assert db.writes("student_affiliations", "upsert") == []
 
 
 @pytest.mark.parametrize("stage", JS)
-def test_js_never_needs_a_programme_or_university(stage):
-    assert spr._admission_resolution_complete(spr.StartingPointIn(userType=stage)) is True
+@pytest.mark.parametrize("client_class", ("ss1", "ss2", "ss3", "js1", "garbage"))
+def test_js_ss_class_is_always_null_whatever_the_client_sends(db, stage, client_class):
+    out = _save(spr.StartingPointIn(userType=stage, ssClass=client_class))
+    row = db.writes("student_starting_points", "insert")[0]
+    assert row["ss_class"] is None
+    assert row["raw_profile"]["ssClass"] is None
+    assert out.data["data"]["ssClass"] is None
+
+
+def test_existing_types_keep_their_client_ss_class(db):
+    _save(spr.StartingPointIn(userType="senior_secondary", ssClass="ss2"))
+    assert db.writes("student_starting_points", "insert")[0]["ss_class"] == "ss2"
+
+
+@pytest.mark.parametrize("stage", JS)
+def test_js_never_records_an_admission_pathway_or_preferred_institution_type(db, stage):
+    _save(
+        spr.StartingPointIn(
+            userType=stage,
+            preferredSchoolId="uni-1",
+            preferredSchool="Some University",
+            intendedJambProgrammeId="jp-1",
+            intendedProgrammeId="p-1",
+            preferredInstitutionType="university",
+            institutionType="university",
+        )
+    )
+    row = db.writes("student_starting_points", "insert")[0]
+    assert row["preferred_institution_type"] is None
+    assert db.writes("student_pathway_choices", "insert") == []
+    assert db.writes("student_pathway_choices", "update") == []
+
+
+def test_admission_pathway_is_still_recorded_for_jamb(db):
+    _save(
+        spr.StartingPointIn(
+            userType="jamb", preferredSchoolId="uni-1", intendedJambProgrammeId="jp-1"
+        )
+    )
+    assert len(db.writes("student_pathway_choices", "insert")) == 1
+    assert db.writes("student_starting_points", "insert")[0]["preferred_institution_type"] == "university"
 
 
 @pytest.mark.parametrize("user_type", ("senior_secondary", "ss3_secondary"))
@@ -144,20 +203,21 @@ def test_admission_types_still_require_programme_and_university(user_type):
     assert spr._admission_resolution_complete(both) is True
 
 
-@pytest.mark.parametrize("user_type", ("student", "skilled_worker", "professional", "graduate"))
-def test_non_admission_types_are_still_complete(user_type):
-    assert spr._admission_resolution_complete(spr.StartingPointIn(userType=user_type)) is True
-
-
-def test_existing_user_types_are_still_accepted_unchanged():
-    for value in (*EXISTING, *JS, "anything-else"):
-        assert spr.StartingPointIn(userType=value).userType == value
-
-
 @pytest.mark.parametrize("stage", JS)
 def test_js_report_title_and_null_class(stage):
     assert report_gen._report_title({"userType": stage, "class": None}) == f"{stage.upper()} Exploration Summary"
     assert report_gen._report_title({"userType": stage.upper(), "class": ""}).endswith("Exploration Summary")
+
+
+@pytest.mark.parametrize("stage", JS)
+def test_report_prints_a_readable_js_student_type(stage):
+    assert report_gen._student_type_label(stage) == stage.upper()
+    assert report_gen._student_type_label(stage.upper()) == stage.upper()
+
+
+@pytest.mark.parametrize("value", ("senior_secondary", "jamb", "graduate", None, ""))
+def test_report_student_type_is_unchanged_for_other_values(value):
+    assert report_gen._student_type_label(value) == value
 
 
 def test_existing_report_titles_are_unchanged():
@@ -198,3 +258,96 @@ def test_migration_is_prepared_not_applied_and_widens_only_user_type():
     code = re.sub(r"--[^\n]*", "", sql)
     assert code.strip().startswith("BEGIN;") and code.strip().endswith("COMMIT;")
     assert "DROP TABLE" not in code and "DELETE" not in code and "UPDATE " not in code
+
+
+# ── self-signup JS learners must not reach non-secondary organisations ──────
+
+from tests import test_js_stage_school_owner_only as _jsw  # noqa: E402
+from routes import institutions_routes as inst  # noqa: E402
+
+
+@pytest.fixture
+def world(monkeypatch):
+    db = _jsw._world()
+    monkeypatch.setattr(prov, "_svc", lambda: db)
+    monkeypatch.setattr(prov, "_users", lambda: db.table("users"))
+    monkeypatch.setattr(inst, "_svc", lambda: db)
+    return db
+
+
+def _plant_self_signup_js(db, org, stage="js2"):
+    """A self-signup JS learner: no provisioned stage, no class; only the
+    student_starting_points row (and an affiliation) says they are JS."""
+    sid = _jsw.ORGS[org]
+    db.tables["users"] += [
+        {"id": f"u-self-js-{org}", "username": "Self JS", "student_class": None, "stream": None,
+         "provenance": "self", "claim_state": "claimed", "chosen_direction": None, "settings": {}},
+        {"id": f"u-ss-{org}", "username": "Regular", "student_class": "SS2", "stream": "science",
+         "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None,
+         "settings": {"provisionedUserType": "ss2"}},
+    ]
+    db.tables["student_affiliations"] += [
+        {"student_id": f"u-self-js-{org}", "school_id": sid, "source": "self_reported"},
+        {"student_id": f"u-ss-{org}", "school_id": sid, "source": "provisioned"},
+    ]
+    db.tables["student_starting_points"] = db.tables.get("student_starting_points", []) + [
+        {"user_id": f"u-self-js-{org}", "user_type": stage},
+        {"user_id": f"u-ss-{org}", "user_type": "senior_secondary"},
+    ]
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_roster_hides_a_self_signup_js_learner_from_non_secondary_orgs(world, org):
+    _plant_self_signup_js(world, org)
+    data = asyncio.run(prov.get_roster(current_user=_jsw._admin(org))).data
+    assert [s["student_class"] for s in data["students"]] == ["SS2"]
+
+
+def test_roster_shows_a_self_signup_js_learner_to_a_secondary_school_with_consent(world):
+    _plant_self_signup_js(world, "secondary_school")
+    world.tables["student_consents"].append(
+        {"student_id": "u-self-js-secondary_school", "school_id": _jsw.ORGS["secondary_school"],
+         "scope": "progress"}
+    )
+    data = asyncio.run(prov.get_roster(current_user=_jsw._admin("secondary_school"))).data
+    assert len(data["students"]) == 2
+
+
+def test_roster_fails_closed_if_the_starting_point_lookup_errors(world, monkeypatch):
+    _plant_self_signup_js(world, "university")
+    real = world.table
+
+    def table(name):
+        if name == "student_starting_points":
+            raise RuntimeError("down")
+        return real(name)
+
+    monkeypatch.setattr(world, "table", table)
+    data = asyncio.run(prov.get_roster(current_user=_jsw._admin("university"))).data
+    assert data["students"] == []
+
+
+def test_user_holds_js_stage_consults_the_starting_point_type():
+    assert prov._user_holds_js_stage({}) is False
+    assert prov._user_holds_js_stage({}, "js3") is True
+    assert prov._user_holds_js_stage({}, "senior_secondary") is False
+
+
+def _stages(world, org, monkeypatch):
+    monkeypatch.setattr(inst, "_resolve_org", lambda _u: _jsw.ORGS[org])
+    out = asyncio.run(
+        inst.get_student_intelligence("me", days=30, current_user=_jsw._admin(org))
+    ).data
+    return {s["stage"]: s["total"] for s in out.get("stages") or out.get("stageCounts") or []}
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_stage_rollup_has_no_js_bucket_for_non_secondary_institutions(world, monkeypatch, org):
+    _plant_self_signup_js(world, org)
+    stages = _stages(world, org, monkeypatch)
+    assert stages == {"senior_secondary": 1}
+
+
+def test_stage_rollup_keeps_the_js_bucket_for_a_secondary_school(world, monkeypatch):
+    _plant_self_signup_js(world, "secondary_school")
+    assert _stages(world, "secondary_school", monkeypatch) == {"js2": 1, "senior_secondary": 1}

@@ -151,6 +151,12 @@ def _guidance_data_notes(domains: list) -> str:
     return "".join(f"<li>{html.escape(note)}</li>" for note in notes)
 
 
+def _student_type_label(value):
+    """Readable 'Student type' value: JS values print as 'JS1'; all others unchanged."""
+    text = str(value or "").strip()
+    return text.upper() if text.lower() in {"js1", "js2", "js3"} else value
+
+
 def _report_title(academic: dict) -> str:
     """Use the student's route language in the printable heading."""
     user_type = str(academic.get("userType") or "").lower()
@@ -850,7 +856,7 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
     context_rows = "".join(
         f"<div class='row'><strong>{e(label)}</strong><span>{e(str(value))}</span></div>"
         for label, value in ((
-            ("Student type", academic.get("userType")),
+            ("Student type", _student_type_label(academic.get("userType"))),
             ("Class", academic.get("class")),
             ("Stream", academic.get("stream")),
             ("School", academic.get("schoolName")),
@@ -1224,7 +1230,7 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
 
     parts.append(_p("Your guidance context", bold=True, size=26, heading=True))
     for label, value in ((
-        ("Student type", academic.get("userType")),
+        ("Student type", _student_type_label(academic.get("userType"))),
         ("Class", academic.get("class")),
         ("Stream", academic.get("stream")),
         ("School", academic.get("schoolName")),

@@ -9,6 +9,18 @@
 -- by exactly three values. Same pattern as
 -- migration_ss3_secondary_starting_point_patch.sql.
 --
+-- DEPLOY ORDER WARNING: the API accepts userType 'js1'|'js2'|'js3' BEFORE this
+-- migration is applied (StartingPointIn.userType is a plain string). Until it is
+-- applied, a JS save is refused by the database and the API answers with the
+-- generic "Could not save starting point." message. Keep the frontend JS flag
+-- OFF until this migration has been applied and verified.
+--
+-- SS3-patch rerun hazard: migration_ss3_secondary_starting_point_patch.sql
+-- re-creates the same constraint with only the original seven values. Re-running
+-- it after this file silently removes js1/js2/js3 again (and fails if any JS row
+-- exists). That already-applied patch file is deliberately NOT edited; if it is
+-- ever re-run, re-run this file afterwards.
+--
 -- What it does NOT do:
 --   * ss_class CHECK ('ss1','ss2','ss3') is unchanged. A JS learner keeps
 --     ss_class NULL; JS is a user type, not a sub-stage of senior_secondary.
