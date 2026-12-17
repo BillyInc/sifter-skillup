@@ -186,6 +186,8 @@ export function subjectReadiness(p: StartingPointProfile | null | undefined): Su
   if (!p) return { status: "not_applicable" };
   const needsUtme = p.userType === "ss3_secondary" || p.userType === "jamb";
   if (p.userType !== "senior_secondary" && !needsUtme) return { status: "not_applicable" };
+  // JS1-JS3 are not asked for O-level subjects: never prompt them to add any.
+  if (/^js[1-3]$/.test(String(p.ssClass ?? "").trim().toLowerCase())) return { status: "not_applicable" };
   // Only students who were gated on subjects: SS1/SS2, and the SS3 / UTME
   // "I don't know the programme yet" door. Programme-door students were never
   // asked for subjects, so they get no reduced-guidance state.

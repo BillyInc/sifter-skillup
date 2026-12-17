@@ -48,6 +48,8 @@ import {
 import type { StartingPointProfile, UserType } from "../types/onboarding";
 import { getGreetingName } from "../lib/displayName";
 import { exploreNav } from "../lib/exploreNav";
+import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
+import { resolveJsStage } from "../lib/beforeYouChoose";
 import {
   resolveHomeStage,
   homeRoutesFor,
@@ -163,7 +165,9 @@ function nextStartingPointAction(
   href: string;
 } {
   const homeEntryPath = "/(tabs)/home";
-  const isAdmissionUser = p.userType === "jamb" || p.userType === "ss3_secondary" || p.userType === "senior_secondary";
+  // JS1-JS3 students are not at admission: no programme/university prompts here.
+  const isAdmissionUser = !resolveJsStage(p) &&
+    (p.userType === "jamb" || p.userType === "ss3_secondary" || p.userType === "senior_secondary");
   const savedProgramme = guidance?.path.programme;
   const savedUniversity = guidance?.path.university;
   const savedResume = guidance?.path.resume;
@@ -293,6 +297,9 @@ export default function CareerHomeScreen() {
 
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
   const [startingLoaded, setStartingLoaded] = useState(false);
+  // The saved/server profile only. `starting` can briefly hold an unsaved
+  // onboarding draft, which must not decide a minor's stage-specific Home.
+  const [savedStarting, setSavedStarting] = useState<StartingPointProfile | null>(null);
   const [connections, setConnections] = useState<HomeConnectionGroup[]>([]);
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
@@ -311,12 +318,15 @@ export default function CareerHomeScreen() {
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
+    // Never carry the previous user's saved profile across a reload or user switch.
+    setSavedStarting(null);
     let active = true;
     if (isGuest) {
       // Guest mode is a preview, not a personal workspace. Do not make the
       // home screen wait for account-owned endpoints or present their failure
       // envelopes as if the guest had saved data.
       setStarting(null);
+      setSavedStarting(null);
       setStartingLoaded(true);
       setSaved(locked<SavedItem[]>("Create an account to save programmes, domains and roles."));
       setGuidance(locked<GuidanceReportPath | null>("Create an account to save and resume guidance."));
@@ -334,10 +344,12 @@ export default function CareerHomeScreen() {
       startingResolved = true;
       if (!active) return;
       setStarting(sp ?? null);
+      setSavedStarting(sp ?? null);
       setStartingLoaded(true);
     }).catch(() => {
       startingResolved = true;
       if (!active) return;
+      setSavedStarting(null);
       setStartingLoaded(true);
     });
     void draftPromise.then((draft) => {
@@ -405,6 +417,7 @@ export default function CareerHomeScreen() {
   // Stage-aware Home: only for a signed-in student with a recognised stage.
   // Guests and profiles without a stage keep the original starting-point card.
   const stage = !isGuest && startingLoaded ? resolveHomeStage(starting) : null;
+  const jsStage = !isGuest && startingLoaded ? resolveJsStage(savedStarting) : null;
   const stageProgrammeHref =
     stage?.key === "undergraduate" &&
     nextAction?.href.startsWith("/(tabs)/explore/programme/")
@@ -456,8 +469,12 @@ export default function CareerHomeScreen() {
     );
   const openStageRoute = (route: HomeRoute) =>
     exploreNav.admissionHub(router, route.mode, null, route.options);
-  const homeQuickActions = earlySecondary
-    ? QUICK.filter((item) => item.title !== "Entrepreneurship" && item.title !== "Opportunities")
+  // JS students get the same reduced tiles as SS1/SS2, and no programme or
+  // university tile (admission is not their question yet).
+  const homeQuickActions = earlySecondary || jsStage
+    ? QUICK.filter((item) =>
+        item.title !== "Entrepreneurship" && item.title !== "Opportunities" &&
+        !(jsStage && item.title === "Explore programmes"))
     : QUICK;
 
   const contextCardEl = (
@@ -563,6 +580,14 @@ export default function CareerHomeScreen() {
             notes.
           </Text>
         </View>
+      ) : null}
+
+      {jsStage ? (
+        <BeforeYouChooseHomeCard
+          stage={jsStage}
+          userId={user?.id}
+          onOpen={() => router.push("/(tabs)/explore" as never)}
+        />
       ) : null}
 
       {stage && starting ? (
