@@ -136,6 +136,13 @@ async function reconcilePendingJs(
     const marker = await readPendingJsMarker(userId);
     if (!marker) return null;
     if (server && !isJsUserType(server.userType)) {
+      // Only when the stored token still belongs to this user: a row read under
+      // another account's token says nothing about this user's pending choice.
+      try {
+        await checkedWriteHeaders(userId);
+      } catch {
+        return null;
+      }
       await clearMarker(userId);
       return null;
     }
@@ -157,7 +164,17 @@ async function reconcilePendingJs(
         return null;
       }
     }
-    if (await retryHeldSave(userId, local)) await clearMarker(userId);
+    const sentMarker = await AsyncStorage.getItem(pendingKey(userId));
+    if (await retryHeldSave(userId, local)) {
+      // The POST may have taken a while. Clear only the marker that was sent: a
+      // newer choice (its own failed save wrote a new marker and cache) stays.
+      if ((await AsyncStorage.getItem(pendingKey(userId))) === sentMarker) {
+        await clearMarker(userId);
+      } else {
+        const now = await AsyncStorage.getItem(keyFor(userId));
+        return now ? (JSON.parse(now) as StartingPointProfile) : local;
+      }
+    }
     return local;
   } catch {
     return null;

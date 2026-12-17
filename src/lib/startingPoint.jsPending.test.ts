@@ -409,4 +409,40 @@ describe("offline stage change, other-device rows, retry guard, marker timestamp
     await saveStartingPoint(js(), "u1");
     expect(seen).toEqual([]);
   });
+
+  it("(M1) a slow retry of js2 resolving after a newer failed js3 save does not clear the js3 marker or lose js3", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js({ userType: "js2" }), "u1");
+    mockSave.mockClear();
+    let release: (v: unknown) => void = () => {};
+    mockSave.mockReturnValueOnce(new Promise((r) => { release = r; }));
+    mockGet.mockResolvedValue({ status: "real", data: null });
+    const firstRead = getStartingPoint("u1");
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js({ userType: "js3" }), "u1");
+    expect(await readPendingJsChoice("u1")).toBe("js3");
+    release(ok);
+    expect(await firstRead).toMatchObject({ userType: "js3" });
+    expect(await readPendingJsChoice("u1")).toBe("js3");
+    expect(cache("u1").userType).toBe("js3");
+    // next read: server holds js2, the pending js3 is still held and re-sent
+    mockSave.mockClear();
+    mockSave.mockResolvedValue(ok);
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js2" } });
+    expect(await getStartingPoint("u1")).toMatchObject({ userType: "js3" });
+    expect(mockSave.mock.calls[0][0]).toMatchObject({ userType: "js3" });
+  });
+  it("(L1) a non-JS server row clears the marker only when the token still belongs to the user", async () => {
+    mockSave.mockResolvedValueOnce(fail);
+    await saveStartingPoint(js(), "u1");
+    mockGet.mockResolvedValue({ status: "real", data: ss1 });
+    mockChecked.mockRejectedValueOnce(new Error("session changed"));
+    await getStartingPoint("u1");
+    expect(await readPendingJsChoice("u1")).toBe("js2");
+    expect(mockSave).toHaveBeenCalledTimes(1); // only the original failed save: nothing re-sent
+    await getStartingPoint("u1"); // token is the user's again
+    expect(await readPendingJsChoice("u1")).toBeNull();
+  });
 });
