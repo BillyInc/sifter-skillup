@@ -216,6 +216,19 @@ export async function saveStartingPoint(
   }
 }
 
+/**
+ * Refresh the on-device copy after a save the caller has already confirmed
+ * with the server (an edit that must report failure instead of falling back
+ * to local storage). Best effort; never throws.
+ */
+export async function cacheStartingPoint(profile: StartingPointProfile, userId?: string | null): Promise<void> {
+  try {
+    await AsyncStorage.setItem(keyFor(userId), JSON.stringify(profile));
+  } catch {
+    // The server copy is authoritative; the cache refills on the next read.
+  }
+}
+
 export async function clearStartingPoint(userId?: string | null): Promise<void> {
   try {
     await AsyncStorage.removeItem(keyFor(userId));

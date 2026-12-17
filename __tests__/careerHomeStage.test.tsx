@@ -15,6 +15,19 @@ jest.mock("../src/components/animations/StaggerReveal", () => {
   return { StaggerReveal: ({ children }: any) => <View>{children}</View> };
 });
 
+jest.mock("../src/components/home/GraduateProfileEditor", () => {
+  const { View, Text, TouchableOpacity } = require("react-native");
+  return {
+    GraduateProfileEditor: (p: any) => (
+      <View testID="graduate-editor">
+        <Text testID="editor-saved">{p.saved.programmeName}</Text>
+        <TouchableOpacity testID="editor-cancel" onPress={p.onCancel} />
+        <TouchableOpacity testID="editor-save" onPress={() => p.onSaved({ ...p.saved, programmeName: "Law", schoolName: "UI" })} />
+      </View>
+    ),
+  };
+});
+
 let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 
@@ -202,12 +215,28 @@ describe("CareerHomeScreen stage-aware Home", () => {
       expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore/skills-matcher");
       fireEvent.press(screen.getByTestId("graduate-open-saved"));
       expect(mockPush).toHaveBeenCalledWith("/(tabs)/myworld");
-      // One honest control: it restarts setup (nothing is pre-filled).
-      expect(screen.queryByTestId("graduate-edit")).toBeNull();
-      expect(screen.queryByTestId("graduate-edit-programme")).toBeNull();
-      expect(screen.queryByText("Edit")).toBeNull();
-      fireEvent.press(screen.getByTestId("graduate-start-over"));
-      expect(mockPush).toHaveBeenCalledWith("/(auth)/onboarding?restart=1");
+      // One control: a real Edit that opens the prefilled editor in place.
+      expect(screen.queryByTestId("graduate-start-over")).toBeNull();
+      expect(screen.queryByText(/start over/i)).toBeNull();
+      mockPush.mockClear();
+      fireEvent.press(screen.getByTestId("graduate-edit"));
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByTestId("graduate-editor")).toBeTruthy();
+      expect(screen.getByTestId("editor-saved").props.children).toBe("Sociology");
+    });
+
+    it("Cancel closes the editor and keeps the saved programme; Save shows the new one", async () => {
+      mockStarting = GRAD;
+      renderHome();
+      await screen.findByTestId("graduate-home");
+      fireEvent.press(screen.getByTestId("graduate-edit"));
+      fireEvent.press(screen.getByTestId("editor-cancel"));
+      expect(screen.queryByTestId("graduate-editor")).toBeNull();
+      expect(screen.getByTestId("graduate-programme-name").props.children).toBe("UNILAG · Sociology");
+      fireEvent.press(screen.getByTestId("graduate-edit"));
+      fireEvent.press(screen.getByTestId("editor-save"));
+      expect(screen.queryByTestId("graduate-editor")).toBeNull();
+      expect(screen.getByTestId("graduate-programme-name").props.children).toBe("UI · Law");
     });
 
     it("shows the programme's stored links as Direct / Functional / Adjacent and opens a domain in graduate context", async () => {

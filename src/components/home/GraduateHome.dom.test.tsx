@@ -23,7 +23,7 @@ function props(over: Partial<GraduateHomeProps> = {}): GraduateHomeProps {
     connections: groups,
     connectionsStatus: "ready",
     onOpenProgramme: jest.fn(),
-    onStartOver: jest.fn(),
+    onEdit: jest.fn(),
     onRetryConnections: jest.fn(),
     onOpenDomain: jest.fn(),
     onOpenSkillsMatcher: jest.fn(),
@@ -70,12 +70,12 @@ it("opens a domain with its relationship, and wires every action", () => {
   expect(p.onOpenSkillsMatcher).toHaveBeenCalledTimes(1);
   click(q(m.container, '[data-testid="graduate-open-saved"]')!);
   expect(p.onOpenSaved).toHaveBeenCalledTimes(1);
-  click(q(m.container, '[data-testid="graduate-start-over"]')!);
-  expect(p.onStartOver).toHaveBeenCalledTimes(1);
-  // One control only, and it is honest that setup restarts.
-  expect(text(q(m.container, '[data-testid="graduate-start-over"]')!)).toBe("Start over");
-  expect(q(m.container, '[data-testid="graduate-edit"]')).toBeNull();
-  expect(q(m.container, '[data-testid="graduate-edit-programme"]')).toBeNull();
+  click(q(m.container, '[data-testid="graduate-edit"]')!);
+  expect(p.onEdit).toHaveBeenCalledTimes(1);
+  // One control: a real Edit, not a restart.
+  expect(text(q(m.container, '[data-testid="graduate-edit"]')!)).toBe("Edit");
+  expect(q(m.container, '[data-testid="graduate-start-over"]')).toBeNull();
+  expect(text(m.container)).not.toMatch(/start over/i);
   m.unmount();
 });
 
@@ -162,5 +162,31 @@ it("gives each Start-from block a heading and announces loading politely", () =>
   expect(headings).toEqual(expect.arrayContaining(["Start from my programme", "Start from my skills"]));
   const status = q(m.container, '[aria-label="Loading programme connections"]')!;
   expect(status.getAttribute("aria-live")).toBe("polite");
+  m.unmount();
+});
+
+it("the Edit button is labelled, and opening the editor replaces the connection blocks, not the page", () => {
+  const m = mount(<GraduateHome {...props({ editing: true, editor: <div data-testid="fake-editor">editor</div> })} />);
+  const edit = q(m.container, '[data-testid="graduate-edit"]')!;
+  expect(edit.getAttribute("aria-label")).toBe("Edit my education details");
+  expect(edit.getAttribute("aria-expanded")).toBe("true");
+  expect(q(m.container, '[data-testid="fake-editor"]')).not.toBeNull();
+  expect(q(m.container, '[data-testid="graduate-label"]')).not.toBeNull();
+  expect(q(m.container, '[data-testid="graduate-connections"]')).toBeNull();
+  expect(q(m.container, '[data-testid="graduate-skills"]')).toBeNull();
+  m.unmount();
+});
+
+it("returns focus to Edit when the editor closes", () => {
+  const m = mount(<GraduateHome {...props({ editing: true, editor: <div>editor</div> })} />);
+  m.rerender(<GraduateHome {...props({ editing: false })} />);
+  expect(document.activeElement).toBe(q(m.container, '[data-testid="graduate-edit"]'));
+  m.unmount();
+});
+
+it("does not invent a Direct applications / Extended pathways split on the skills route", () => {
+  const m = mount(<GraduateHome {...props()} />);
+  const skills = text(q(m.container, '[data-testid="graduate-skills"]')!);
+  expect(skills).not.toMatch(/extended pathway|direct application/i);
   m.unmount();
 });

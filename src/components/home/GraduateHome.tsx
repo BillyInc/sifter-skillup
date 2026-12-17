@@ -5,7 +5,7 @@
  * Pure presentation: the screen supplies data and every handler.
  */
 import React from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, CompassFonts } from "../../theme";
 import type { HomeConnectionGroup } from "../../lib/homeStage";
@@ -23,8 +23,12 @@ export interface GraduateHomeProps {
   connections: HomeConnectionGroup[];
   connectionsStatus: GraduateConnectionsStatus;
   onOpenProgramme: () => void;
-  /** Restarts setup from the starting-point chooser; saved answers are not pre-filled. */
-  onStartOver: () => void;
+  /** Opens the prefilled education editor. */
+  onEdit: () => void;
+  /** The editor is open: it replaces the connection blocks below the stage strip. */
+  editing?: boolean;
+  /** The editor, rendered while `editing`. */
+  editor?: React.ReactNode;
   /** Re-requests the programme's domain links after a failed load. */
   onRetryConnections: () => void;
   onOpenDomain: (domainId: string, matchType: string) => void;
@@ -39,6 +43,16 @@ export function GraduateHome(props: GraduateHomeProps) {
     backgroundColor: colors.surface.raised,
     borderColor: colors.borderRole.subtle,
   };
+  const editRef = React.useRef<unknown>(null);
+  const wasEditing = React.useRef(false);
+  // Closing the editor (save or cancel) returns focus to the Edit button.
+  React.useEffect(() => {
+    if (wasEditing.current && !props.editing) {
+      const node = editRef.current as { focus?: () => void } | null;
+      if (Platform.OS === "web" && node && typeof node.focus === "function") node.focus();
+    }
+    wasEditing.current = Boolean(props.editing);
+  }, [props.editing]);
   const note =
     connectionsStatus === "ready" || connectionsStatus === "loading"
       ? null
@@ -59,18 +73,25 @@ export function GraduateHome(props: GraduateHomeProps) {
           </Text>
         </View>
         <TouchableOpacity
+          ref={editRef as never}
           accessibilityRole="button"
-          accessibilityLabel="Start over and choose my starting point again"
+          accessibilityLabel="Edit my education details"
+          accessibilityState={{ expanded: Boolean(props.editing) }}
+          // react-native-web does not map accessibilityState.expanded; the DOM attribute is set directly.
+          {...(Platform.OS === "web" ? ({ "aria-expanded": Boolean(props.editing) } as object) : null)}
           activeOpacity={0.7}
-          onPress={props.onStartOver}
+          onPress={props.onEdit}
           style={styles.edit}
-          testID="graduate-start-over"
+          testID="graduate-edit"
         >
           <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-            Start over
+            Edit
           </Text>
         </TouchableOpacity>
       </View>
+
+      {props.editing ? props.editor : (
+      <>
 
       <View style={[styles.primary, card]}>
         <Text
@@ -204,6 +225,8 @@ export function GraduateHome(props: GraduateHomeProps) {
         </View>
         <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
       </TouchableOpacity>
+      </>
+      )}
     </View>
   );
 }
