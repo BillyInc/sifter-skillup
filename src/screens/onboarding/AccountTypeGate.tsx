@@ -37,8 +37,12 @@ import {
   getOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
+import { featureFlags } from "@/lib/featureFlags";
+import { STAGE_COPY } from "@/lib/beforeYouChoose";
+import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
 
 type Choice =
+  | JsUserType
   | "ss1_secondary"
   | "ss2_secondary"
   | "ss3_secondary"
@@ -47,14 +51,30 @@ type Choice =
   | "graduate"
   | "educator";
 
-const PERSONAS: {
+type Persona = {
   type: Choice;
   icon: keyof typeof Feather.glyphMap;
   title: string;
   subtitle: string;
   userType?: UserType;
   preset?: Partial<StartingPointProfile>;
-}[] = [
+};
+
+/**
+ * JS1-JS3 cards. Their one-line copy is the stage's own outlook from
+ * beforeYouChoose.ts, so the chooser can never drift from the stage panel and
+ * promises nothing. They are offered only while featureFlags.jsUserTypes is on.
+ */
+const JS_PERSONAS: Persona[] = JS_USER_TYPES.map((stage) => ({
+  type: stage,
+  icon: "compass",
+  title: `${STAGE_COPY[stage].label} Student`,
+  subtitle: STAGE_COPY[stage].outlook,
+  userType: stage,
+  preset: { userType: stage },
+}));
+
+const BASE_PERSONAS: Persona[] = [
   {
     type: "ss1_secondary",
     icon: "map",
@@ -111,7 +131,10 @@ const PERSONAS: {
   },
 ];
 
-const ALLOWED_CHOICES = new Set<Choice>(PERSONAS.map((p) => p.type));
+/** The cards on offer. Read at call time so the flag is honoured, not frozen at import. */
+function availablePersonas(): Persona[] {
+  return featureFlags.jsUserTypes ? [...JS_PERSONAS, ...BASE_PERSONAS] : BASE_PERSONAS;
+}
 
 /**
  * Chooser key of a saved draft, or null when it cannot be resumed.
@@ -123,15 +146,17 @@ function resolveDraftChoice(
   draft: { choice?: string; studentProfile?: Partial<StartingPointProfile> } | null | undefined,
 ): Choice | null {
   if (!draft?.choice) return null;
-  if (ALLOWED_CHOICES.has(draft.choice as Choice)) return draft.choice as Choice;
+  const allowed = new Set<Choice>(availablePersonas().map((p) => p.type));
+  if (allowed.has(draft.choice as Choice)) return draft.choice as Choice;
   if (draft.choice === "senior_secondary") {
     const key = onboardingDraftChoiceKey(draft.studentProfile, "senior_secondary");
-    return key && ALLOWED_CHOICES.has(key as Choice) ? (key as Choice) : null;
+    return key && allowed.has(key as Choice) ? (key as Choice) : null;
   }
   return null;
 }
 
 export default function AccountTypeGate() {
+  const PERSONAS = availablePersonas();
   const { colors } = useTheme();
   const resp = useResponsive();
   const { user } = useAuth();
@@ -272,7 +297,7 @@ export default function AccountTypeGate() {
   // first card while nothing is chosen. Arrow keys move between the cards.
   const tabStopType = choice ?? studentPersonas[0]?.type;
 
-  const renderCard = (p: (typeof PERSONAS)[number]) => (
+  const renderCard = (p: Persona) => (
     <OptionCard
       key={p.type}
       icon={p.icon}

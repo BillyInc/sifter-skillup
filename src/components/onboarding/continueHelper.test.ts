@@ -8,6 +8,7 @@ import {
   isSubjectItem,
   jambMissing,
   jambSubjectsShort,
+  juniorSecondaryMissing,
   joinMissing,
   missingSentence,
   seniorSecondaryMissing,
@@ -251,5 +252,15 @@ describe("I\u2019ll add my subjects later", () => {
     );
     expect(isSubjectItem("your subject stream", { deferStream: true })).toBe(true);
     expect(isSubjectItem("your subject stream")).toBe(false);
+  });
+});
+
+describe("juniorSecondaryMissing", () => {
+  it.each(["js1", "js2", "js3"] as const)("%s needs nothing: school and interests are optional", (userType) => {
+    expect(juniorSecondaryMissing({ userType })).toEqual([]);
+  });
+  it("asks for the class when the user type is not a JS stage", () => {
+    expect(juniorSecondaryMissing({ userType: "senior_secondary" })).toEqual(["your class"]);
+    expect(juniorSecondaryMissing({})).toEqual(["your class"]);
   });
 });

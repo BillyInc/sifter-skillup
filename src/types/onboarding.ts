@@ -16,6 +16,9 @@ export type { InstitutionType };
 
 /** The front-door user types (Mockup 1.2). */
 export type UserType =
+  | "js1" // JS1 - explores without pressure (own user type, ssClass unset)
+  | "js2" // JS2 - compares options (own user type, ssClass unset)
+  | "js3" // JS3 - checks school-confirmed streams and verified requirements
   | "senior_secondary" // SS1 / SS2 - exploring (career & subject guidance)
   | "ss3_secondary" // SS3 student still attached to a secondary school
   | "jamb" // JAMB / UTME candidate outside ordinary school onboarding

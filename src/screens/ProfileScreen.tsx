@@ -21,6 +21,9 @@ import { adminHomeForProfile } from "@/lib/adminAudience";
 import { WebCard, WebCol, WebDivider, WebPageHeader, WebRow, WebShell, useIsWebWide } from "@/components/web/WebGrid";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
+  js1: "JS1 student",
+  js2: "JS2 student",
+  js3: "JS3 student",
   senior_secondary: "Senior secondary student",
   ss3_secondary: "SS3 student",
   jamb: "JAMB / UTME candidate",
@@ -46,6 +49,12 @@ function AccountRow({ label, sub, onPress, danger = false }: { label: string; su
 function startingPointSummary(starting: StartingPointProfile | null): string {
   if (!starting) return "Not selected yet";
   const values: string[] = [];
+  if (starting.userType === "js1" || starting.userType === "js2" || starting.userType === "js3") {
+    // A JS student's class is their user type, not a senior-secondary class.
+    values.push(starting.userType.toUpperCase());
+    if (starting.secondarySchoolName) values.push(starting.secondarySchoolName);
+    return values.join(" · ");
+  }
   if (starting.ssClass) values.push(starting.ssClass.toUpperCase());
   if (starting.stream) values.push(`${starting.stream} stream`);
   if (starting.programmeName || starting.intendedProgramme) values.push(starting.programmeName || starting.intendedProgramme || "");

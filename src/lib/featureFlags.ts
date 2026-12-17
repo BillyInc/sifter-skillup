@@ -17,6 +17,15 @@ export const featureFlags = {
   myWorldLive:
     process.env.EXPO_PUBLIC_LEARNING_GAME_ENABLED === "true"
     && process.env.EXPO_PUBLIC_MY_WORLD_LIVE === "true",
+  /**
+   * JS1 / JS2 / JS3 as first-class student user types (onboarding cards, setup
+   * form and outlook). OFF by default and must stay off until the database
+   * migration that widens the `student_starting_points.user_type` CHECK to
+   * accept "js1" | "js2" | "js3" has been applied: until then a server save of
+   * those types fails and the app falls back to device-only storage. Flip it
+   * with EXPO_PUBLIC_JS_USER_TYPES=true once that migration is live.
+   */
+  jsUserTypes: process.env.EXPO_PUBLIC_JS_USER_TYPES === "true",
 } as const;
 
 export type FeatureFlags = typeof featureFlags;

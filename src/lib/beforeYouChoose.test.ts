@@ -164,6 +164,25 @@ describe("saved questions (device only)", () => {
   });
 });
 
+describe("resolveJsStage reads the user type", () => {
+  it.each(["js1", "js2", "js3"] as const)("%s as userType resolves with ssClass unset", (stage) => {
+    expect(resolveJsStage(profile({ userType: stage }))).toBe(stage);
+  });
+  it("the user type wins over a legacy ssClass", () => {
+    expect(resolveJsStage(profile({ userType: "js2", ssClass: "js1" }))).toBe("js2");
+  });
+  it("an SS stage is never read as a JS stage", () => {
+    for (const ssClass of ["ss1", "ss2", "ss3"]) expect(resolveJsStage(profile({ userType: "senior_secondary", ssClass }))).toBeNull();
+    for (const userType of ["ss3_secondary", "jamb", "student", "graduate", "professional", "skilled_worker"]) {
+      expect(resolveJsStage(profile({ userType }))).toBeNull();
+    }
+  });
+  it("an unknown JS-looking user type is not a stage", () => {
+    expect(resolveJsStage(profile({ userType: "js4" }))).toBeNull();
+    expect(resolveJsStage(profile({ userType: "JS1" }))).toBeNull();
+  });
+});
+
 describe("exploreJsStage gating", () => {
   const sp = (ssClass?: string, userType = "senior_secondary") => profile({ userType, ssClass });
   const base = { isGuest: false, startingPointResolved: true };
@@ -177,6 +196,20 @@ describe("exploreJsStage gating", () => {
     for (const c of ["ss1", "ss2", "ss3"]) expect(exploreJsStage({ ...base, startingPoint: sp(c) })).toBeNull();
     expect(exploreJsStage({ ...base, startingPoint: sp("js1", "graduate") })).toBeNull();
     expect(exploreJsStage({ ...base, startingPoint: null })).toBeNull();
+    expect(exploreJsStage({ ...base, startingPoint: null })).toBeNull();
+  });
+});
+
+describe("exploreJsStage with JS as a user type", () => {
+  const base = { isGuest: false, startingPointResolved: true };
+  it.each(["js1", "js2", "js3"] as const)("shows the panel for userType %s", (stage) => {
+    expect(exploreJsStage({ ...base, startingPoint: profile({ userType: stage }) })).toBe(stage);
+  });
+  it("still shows nothing for guests, admin audiences or an unresolved profile", () => {
+    const sp = profile({ userType: "js1" });
+    expect(exploreJsStage({ ...base, isGuest: true, startingPoint: sp })).toBeNull();
+    expect(exploreJsStage({ ...base, adminAudience: "school", startingPoint: sp })).toBeNull();
+    expect(exploreJsStage({ ...base, startingPointResolved: false, startingPoint: sp })).toBeNull();
   });
 });
 
