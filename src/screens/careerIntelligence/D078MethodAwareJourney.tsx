@@ -2322,9 +2322,8 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
     ...(projection.toolIdsByArea[areaId] ?? []).filter((id) => id.startsWith("domain-item:") || id.startsWith("domain-emerging:")),
   ])].filter((id) => selection.addedItemIds.includes(id)));
   const inheritedAreaItemIds = stableD078ItemOrder((projection.areaItemIdsByArea[areaId] ?? []).filter((id) => selection.addedItemIds.includes(id)));
-  const selectedWorkFocusLabels = routeRole.taskContexts
-    .filter((context) => context.selectionBasis !== "method_route")
-    .map((context) => context.familyLabel);
+  // selectionBasis has no "method_route" member (d078RouteProjection.ts), so every context is kept.
+  const selectedWorkFocusLabels = routeRole.taskContexts.map((context) => context.familyLabel);
   const otherAreas = projection.visibleAreas.filter((area) => area.areaId !== areaId && projection.visibleRoles.some((role) => role.roleId === resolvedRoleId && role.areaId === area.areaId));
   const apiRole = roles.find((role) => normalizeLabel(role.name) === normalizedRoleName);
   const openOtherArea = (nextAreaId: string) => {

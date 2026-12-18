@@ -11,6 +11,7 @@ type RouteNode = {
   requirement_level?: string;
   requirement_reason?: string;
   requirement_scope?: { area_ids?: string[]; [key: string]: unknown };
+  required_selected_domain_item_ids?: string[];
   student_visible?: boolean;
   meaning?: string;
   plain_language_meaning?: string;
@@ -108,6 +109,7 @@ type CombinationDesign = {
     active_method_ids: string[];
     area_routes: Array<{
       area_id: string;
+      task_family_ids?: string[];
       method_contributions: CombinationMethodContribution[];
       role_ids: string[];
       role_contributions_by_id?: Record<string, Array<{
