@@ -29,7 +29,7 @@ const RESOURCE_OWNERS_BY_SURFACE: Record<NonNullable<LearningResourcesBlockProps
 
 function isAllowedOnSurface(resource: CareerLearningResource, contextLevel?: LearningResourcesBlockProps["contextLevel"]): boolean {
   return isStudentResource(resource)
-    && (!contextLevel || RESOURCE_OWNERS_BY_SURFACE[contextLevel].includes(resource.ownershipScope));
+    && (!contextLevel || (resource.ownershipScope != null && RESOURCE_OWNERS_BY_SURFACE[contextLevel].includes(resource.ownershipScope)));
 }
 
 function resourceOwnerContext(resource: CareerLearningResource): NonNullable<LearningResourcesBlockProps["contextLevel"]> | undefined {
