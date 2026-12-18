@@ -871,6 +871,19 @@ note = "PROPOSED, NOT APPLIED. Widens only the user_type CHECK by js1, js2, js3;
 source = "Header of migration_js_user_types_2026-12-17.sql; JS1-JS3 user-types plan, PR A"
 
 [[entry]]
+id = "migration_learning_interest_exclude_js_2026-12-18"
+kind = "schema"
+allow_destructive_reason = "DROP FUNCTION IF EXISTS get_learning_interest_analytics(...) (16-argument signature) and get_learning_interest_filter_options(...) (5-argument signature) in migration_learning_interest_exclude_js_2026-12-18.sql remove the previous signatures so the added p_exclude_js parameter does not leave ambiguous overloads; each is immediately followed in the same transaction by CREATE OR REPLACE of the same-named function with the p_exclude_js BOOLEAN DEFAULT FALSE parameter, and REVOKE/GRANT to service_role is re-issued. No table, column or row is changed or removed"
+path = "migration_learning_interest_exclude_js_2026-12-18.sql"
+requires = [
+  "migration_learning_interest_current_selections_2026-10-28",
+  "migration_js_user_types_2026-12-17",
+]
+verify = []
+note = "PROPOSED, NOT APPLIED. Adds p_exclude_js BOOLEAN DEFAULT FALSE to both learning-interest RPCs; with TRUE, events and current selections with a JS learner_stage or a student_starting_points.user_type of js1-js3 are excluded. The Python backend does not pass the parameter yet (the file is unapplied); it enforces the JS boundary itself until this is applied and the call is wired in a follow-up."
+source = "Header of migration_learning_interest_exclude_js_2026-12-18.sql; learning-interest analytics JS1-JS3 audit, proposal C"
+
+[[entry]]
 id = "migration_hard_delete_backoff_2026-11-21"
 kind = "schema"
 path = "migration_hard_delete_backoff_2026-11-21.sql"
