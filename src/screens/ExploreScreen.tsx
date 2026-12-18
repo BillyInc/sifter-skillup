@@ -47,7 +47,7 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
-import { openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
+import { browseByTypeLabels, openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
 import { graduateUniversityRow } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
@@ -394,8 +394,8 @@ export default function ExploreScreen({
           <SectionLabel>Browse by type</SectionLabel>
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
           <View style={styles.filterRow}>
-            <FilterChip label="JAMB programmes" onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
-            <FilterChip label="Universities" onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />
+            <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
+            <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />
             <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
             <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
             <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
