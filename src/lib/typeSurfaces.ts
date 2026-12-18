@@ -80,7 +80,7 @@ const ADULT: Record<"graduate" | "professional", Record<PromptSurface, TypePromp
     opportunities: {
       eyebrow: "GRADUATE",
       title: "Opportunities connected to your pathways",
-      body: "Where a listing connects to a pathway you explore, it is shown here. A listing is information only: it does not mean you are eligible or have been shortlisted.",
+      body: "Look at listings alongside the pathways you explore. A listing is information only: it does not mean you are eligible or have been shortlisted.",
       action: { kind: "explore", label: "Explore career pathways" },
     },
     build: {

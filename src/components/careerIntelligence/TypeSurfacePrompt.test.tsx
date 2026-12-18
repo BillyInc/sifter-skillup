@@ -91,4 +91,39 @@ describe("TypeSurfacePrompt", () => {
     expect(mockNav.domains).toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
   });
+
+  it("ignores a profile read that resolves after unmount", async () => {
+    let resolve!: (v: unknown) => void;
+    const sp = jest.requireMock("@/lib/startingPoint").getStartingPoint as jest.Mock;
+    sp.mockImplementationOnce(() => new Promise((r) => { resolve = r; }));
+    const errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { unmount, toJSON } = render(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    unmount();
+    await act(async () => { resolve({ userType: "graduate" }); await Promise.resolve(); });
+    expect(toJSON()).toBeNull();
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/unmounted|not wrapped/);
+    errors.mockRestore();
+  });
+
+  it("never shows the previous user's type after a user switch, and drops a late read for the old user", async () => {
+    const sp = jest.requireMock("@/lib/startingPoint").getStartingPoint as jest.Mock;
+    let resolveOld!: (v: unknown) => void;
+    mockUser = { id: "a", auth_provider: "email" };
+    sp.mockImplementationOnce(() => Promise.resolve({ userType: "graduate" }));
+    const view = render(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText("Opportunities connected to your pathways")).toBeTruthy();
+    sp.mockImplementationOnce(() => new Promise((r) => { resolveOld = r; }));
+    mockUser = { id: "b", auth_provider: "email" };
+    view.rerender(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    // Same frame as the switch: nothing from user a.
+    expect(screen.queryByText("Opportunities connected to your pathways")).toBeNull();
+    // A stale read for user a that lands late must not appear for user b.
+    mockUser = { id: "c", auth_provider: "email" };
+    sp.mockImplementationOnce(() => Promise.resolve({ userType: "professional" }));
+    view.rerender(<ThemeProvider><TypeSurfacePrompt surface="opportunities" /></ThemeProvider>);
+    await act(async () => { resolveOld({ userType: "js1" }); await Promise.resolve(); });
+    expect(screen.queryByText("Just looking is fine")).toBeNull();
+    expect(screen.getByText("Opportunities near your current or a possible role")).toBeTruthy();
+  });
 });

@@ -25,7 +25,6 @@ export function TypeSurfacePromptView({
   const prompt = typePrompt(type, surface);
   return (
     <View
-      accessibilityRole="summary"
       style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
     >
       <Text style={[styles.eyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{prompt.eyebrow}</Text>
@@ -50,16 +49,17 @@ export function TypeSurfacePrompt({ surface }: { surface: PromptSurface }) {
   const exploreNav = useExploreNav();
   const { user } = useAuth();
   const userId = user && user.auth_provider !== "guest" ? user.id : undefined;
-  const [type, setType] = useState<SurfaceUserType | null>(null);
+  // Keyed on the user so a previous user's type is never shown for another.
+  const [state, setState] = useState<{ userId: string; type: SurfaceUserType | null } | null>(null);
   useEffect(() => {
     let live = true;
-    setType(null);
     if (!userId) return () => { live = false; };
     void getStartingPoint(userId)
-      .then((p) => { if (live) setType(resolveSurfaceType(p)); })
+      .then((p) => { if (live) setState({ userId, type: resolveSurfaceType(p) }); })
       .catch(() => undefined);
     return () => { live = false; };
   }, [userId]);
+  const type = state && state.userId === userId ? state.type : null;
   if (!type) return null;
   return (
     <TypeSurfacePromptView

@@ -859,7 +859,7 @@ export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, p
         activeOpacity={0.88}
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${PROFESSIONAL_EXPLORE_ENTRY.title}. ${PROFESSIONAL_EXPLORE_ENTRY.body}`}
+        accessibilityLabel={`${PROFESSIONAL_EXPLORE_ENTRY.eyebrow}. ${PROFESSIONAL_EXPLORE_ENTRY.title}. ${PROFESSIONAL_EXPLORE_ENTRY.body} ${PROFESSIONAL_EXPLORE_ENTRY.action}.`}
         style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
       >
         <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
