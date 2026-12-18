@@ -48,6 +48,9 @@ export function StudentStageTable({
   const drawJs = showJsStages && serverReturnedJs;
   if (!generalRows.length && !drawJs) return null;
   const js = drawJs ? jsStageCounts(rows) : [];
+  // The JS group is deliberately not `accessible` and unlabelled: a labelled,
+  // accessible group collapses its children, so a screen reader would hear the
+  // label without the counts. Each row stays individually reachable.
   const cell = { color: colors.text } as const;
   const renderRow = (r: StudentIntelligenceStage) => (
     <View key={r.stage} style={[styles.row, { borderColor: colors.border }]}>
@@ -66,7 +69,7 @@ export function StudentStageTable({
         <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Added by you</Text>
       </View>
       {drawJs ? (
-        <View accessible accessibilityRole="summary" accessibilityLabel="JS1 to JS3 students">
+        <View testID="js-stage-group">
           {js.map(renderRow)}
           <Text style={[styles.note, { color: colors.textMuted }]}>
             JS1-JS3 are school class stages, separate from O-level and UTME. Counts only; a student appears under a

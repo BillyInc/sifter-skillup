@@ -60,7 +60,13 @@ describe("StudentStageTable", () => {
     expect(screen.getByText("JS2 student")).toBeTruthy();
     expect(screen.getByText("JS3 student")).toBeTruthy();
     expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
-    expect(screen.getByLabelText("JS1 to JS3 students")).toBeTruthy();
+    // The group must not collapse its children into one label: the counts stay
+    // individually reachable by assistive tech.
+    const group = screen.getByTestId("js-stage-group");
+    expect(group.props.accessible).not.toBe(true);
+    expect(group.props.accessibilityLabel).toBeUndefined();
+    for (const label of ["JS1 student", "JS2 student", "JS3 student"]) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getAllByText("5").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/separate from O-level and UTME/)).toBeTruthy();
     expect(screen.queryByText(/No JS1-JS3 students are recorded yet/)).toBeNull();
   });
@@ -76,7 +82,7 @@ describe("StudentStageTable", () => {
     );
     expect(screen.queryByText(/JS1-JS3/)).toBeNull();
     expect(screen.queryByText("JS2 student")).toBeNull();
-    expect(screen.queryByLabelText("JS1 to JS3 students")).toBeNull();
+    expect(screen.queryByTestId("js-stage-group")).toBeNull();
     expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
   });
 
@@ -97,7 +103,7 @@ describe("StudentStageTable", () => {
     );
     expect(screen.queryByText("JS1 student")).toBeNull();
     expect(screen.queryByText("JS3 student")).toBeNull();
-    expect(screen.queryByLabelText("JS1 to JS3 students")).toBeNull();
+    expect(screen.queryByTestId("js-stage-group")).toBeNull();
     expect(screen.queryByText(/JS1-JS3/)).toBeNull();
     expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
   });

@@ -200,3 +200,16 @@ def test_deleted_js_accounts_are_not_counted(patch, monkeypatch):
             u["is_deleted"] = True
     stages, _ = _rollup(monkeypatch, "secondary_school")
     assert stages == {"js1": 1, "not_recorded": 1}
+
+
+def test_a_deleted_non_js_account_stays_counted(patch, monkeypatch):
+    db = patch(_world_with("owner"))
+    _plant(db, "secondary_school", self_js=["js1"], ss=2)
+    for u in db.tables["users"]:
+        if u["id"] == "ss-secondary_school-0":
+            u["is_deleted"] = True
+    db.tables["student_starting_points"].append({"user_id": "ss-secondary_school-1", "user_type": "senior_secondary"})
+    db.tables["student_starting_points"].append({"user_id": "ss-secondary_school-0", "user_type": "senior_secondary"})
+    stages, _ = _rollup(monkeypatch, "secondary_school")
+    # the deleted SS account keeps its (non-JS) count; only deleted JS is dropped
+    assert stages == {"js1": 1, "senior_secondary": 2}
