@@ -123,11 +123,24 @@ def test_a_js_learner_with_provisioned_type_in_settings_is_never_recorded(svc):
     assert service.upserts == []
 
 
-def test_a_starting_point_lookup_failure_fails_closed(svc):
+def test_a_starting_point_lookup_failure_fails_closed_with_its_own_reason(svc, caplog):
     service = svc(fail_tables={"student_starting_points"})
-    result = _capture(_learner(), learner_stage="ss1")
-    assert result.data == {"tracked": False, "reason": "js_minor_not_tracked"}
+    with caplog.at_level("ERROR", logger=analytics.__name__):
+        result = _capture(_learner(), learner_stage="ss1")
+    assert result.data == {"tracked": False, "reason": "stage_lookup_unavailable"}
     assert service.upserts == []
+    assert any(r.levelname == "ERROR" for r in caplog.records)
+
+
+def test_a_confirmed_js_learner_keeps_the_js_reason_when_the_lookup_works(svc):
+    svc(tables={"student_starting_points": [{"user_id": "learner-1", "user_type": "js2"}]})
+    assert _capture(_learner()).data == {"tracked": False, "reason": "js_minor_not_tracked"}
+
+
+def test_a_js_users_row_is_decided_without_the_starting_point_read(svc):
+    svc(fail_tables={"student_starting_points"})
+    out = _capture(_learner(student_class="JSS 1A"))
+    assert out.data == {"tracked": False, "reason": "js_minor_not_tracked"}
 
 
 def test_a_unexpected_error_in_the_stage_helpers_fails_closed(svc, monkeypatch):
@@ -137,13 +150,15 @@ def test_a_unexpected_error_in_the_stage_helpers_fails_closed(svc, monkeypatch):
         raise RuntimeError("helper down")
 
     monkeypatch.setattr(analytics.provisioning_routes, "_user_holds_js_stage", boom)
-    assert _capture(_learner(), learner_stage="ss1").data["tracked"] is False
+    out = _capture(_learner(), learner_stage="ss1")
+    assert out.data == {"tracked": False, "reason": "stage_lookup_unavailable"}
     assert service.upserts == []
 
 
 def test_a_user_without_an_id_fails_closed(svc):
     service = svc()
-    assert _capture({"id": "", "settings": dict(CONSENT)}).data["tracked"] is False
+    out = _capture({"id": "", "settings": dict(CONSENT)})
+    assert out.data == {"tracked": False, "reason": "stage_lookup_unavailable"}
     assert service.upserts == []
 
 
@@ -151,6 +166,14 @@ def test_a_user_without_an_id_fails_closed(svc):
 def test_a_client_labelling_an_event_js_is_dropped_even_for_a_non_js_account(svc, label):
     service = svc(tables={"student_starting_points": [{"user_id": "learner-1", "user_type": "senior_secondary"}]})
     assert _capture(_learner(), learner_stage=label).data["tracked"] is False
+    assert service.upserts == []
+
+
+@pytest.mark.parametrize("label", ["js", "JS", "Js ", "JSS", "Junior Secondary", "junior secondary school"])
+def test_a_bare_js_family_label_is_a_js_claim_and_the_event_is_dropped(svc, label):
+    service = svc(tables={"student_starting_points": [{"user_id": "learner-1", "user_type": "student"}]})
+    out = _capture(_learner(), learner_stage=label)
+    assert out.data == {"tracked": False, "reason": "js_minor_not_tracked"}
     assert service.upserts == []
 
 

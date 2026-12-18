@@ -31,6 +31,8 @@ _LEARNER_STAGES = frozenset({
     "ss1", "ss2", "ss3", "senior_secondary", "ss3_secondary", "jamb", "student",
     "undergraduate", "graduate", "professional", "skilled_worker",
 })
+# Unnumbered JS-family labels ("JS", "JSS", "Junior Secondary") still claim JS.
+_BARE_JS_LABELS = frozenset({"js", "jss", "juniorsecondary", "juniorsecondaryschool"})
 _SCHOOL_ROLES = {"owner", "institution_admin", "admin", "dean", "hod", "counsellor"}
 _ANALYTICS_SCHEMA_ERROR_CODES = {"PGRST202", "PGRST204", "PGRST205", "42P01", "42703", "42883"}
 _ANALYTICS_SETUP_MESSAGE = (
@@ -73,12 +75,13 @@ def _prov():
 
 def _is_js_stage_label(value) -> bool:
     """True when a stage/class label names JS1-JS3 or the JS family ("js1",
-    "JSS 1A", "Basic 8", "JS 1-3")."""
+    "JSS 1A", "Basic 8", "JS 1-3", bare "JS" / "Junior Secondary")."""
     if not isinstance(value, str) or not value.strip():
         return False
     prov = _prov()
     return (prov._class_stage_label(value) in prov._JS_LABELS
-            or prov._normalise_org_type(value) in prov._JS_STAGES)
+            or prov._normalise_org_type(value) in prov._JS_STAGES
+            or prov._compact_label(value) in _BARE_JS_LABELS)
 
 
 def _normalise_learner_stage(raw) -> tuple[Optional[str], bool]:
@@ -98,20 +101,38 @@ def _normalise_learner_stage(raw) -> tuple[Optional[str], bool]:
     return (label if label in {"ss1", "ss2", "ss3"} else None), False
 
 
-def _learner_holds_js_stage(user: dict) -> bool:
-    """Server-side stage check for the signed-in learner. Fails closed: if the
-    starting-point lookup cannot be read the learner is treated as JS."""
-    prov = _prov()
+def _learner_stage_status(user: dict) -> str:
+    """Server-side stage check for the signed-in learner.
+
+    Returns ``"js"`` (confirmed JS1-JS3), ``"unavailable"`` (the stage could not
+    be determined) or ``"clear"``. Capture is allowed only for ``"clear"``, so a
+    failed lookup still fails closed, but it is reported as a lookup failure and
+    never as a JS learner. The starting-point read is done here, with its own
+    try/except, because ``provisioning_routes._starting_point_js_ids`` swallows
+    its errors and answers "JS" for every id, which cannot be told apart from a
+    real JS learner.
+    """
     user_id = str(user.get("id") or "")
     if not user_id:
-        return True
+        _log.error("learning-interest stage lookup impossible: user has no id")
+        return "unavailable"
     try:
+        prov = _prov()
         if prov._user_holds_js_stage(user):
-            return True
-        return user_id in {str(i) for i in prov._starting_point_js_ids([user_id])}
+            return "js"
+        rows = (
+            _service().table("student_starting_points")
+            .select("user_id, user_type")
+            .eq("user_id", user_id)
+            .execute()
+            .data
+        ) or []
+        if any(prov._normalise_org_type(r.get("user_type")) in prov._JS_STAGES for r in rows):
+            return "js"
+        return "clear"
     except Exception as exc:  # noqa: BLE001
-        _log.warning("learning-interest stage lookup failed: %s", type(exc).__name__)
-        return True
+        _log.error("learning-interest stage lookup failed: %s", type(exc).__name__)
+        return "unavailable"
 
 
 def _analytics_rpc(function_name: str, parameters: dict):
@@ -142,8 +163,14 @@ async def capture_learning_interest(
     stage, claims_js = _normalise_learner_stage(event.learner_stage)
     # JS1-JS3 learners are minors: nothing is recorded for them, whatever the
     # client says. A JS label on a non-JS account is also dropped (fail closed).
-    if claims_js or _learner_holds_js_stage(current_user):
+    if claims_js:
         return ResponseModel(data={"tracked": False, "reason": "js_minor_not_tracked"})
+    stage_status = _learner_stage_status(current_user)
+    if stage_status == "js":
+        return ResponseModel(data={"tracked": False, "reason": "js_minor_not_tracked"})
+    if stage_status != "clear":
+        # Fail closed: nothing is captured when the stage cannot be confirmed.
+        return ResponseModel(data={"tracked": False, "reason": "stage_lookup_unavailable"})
     route_context = {
         "stage": stage,
         "programme": event.programme_id,
