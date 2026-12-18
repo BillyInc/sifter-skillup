@@ -58,6 +58,7 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
+import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
@@ -443,7 +444,17 @@ export function GeneralDashboardScreen() {
                       definition={STUDENT_KPI_DEFINITIONS.signedIn}
                     />
                   </View>
-                  <StudentStageTable rows={s.stageCounts ?? []} />
+                  <StudentStageTable
+                    rows={s.stageCounts ?? []}
+                    showJsStages={
+                      // The profile is device-local, so the table also requires
+                      // the server to have returned a JS row itself. No JS zero
+                      // is ever drawn from an empty or failed rollup.
+                      (s.totalAffiliated ?? 0) > 0 &&
+                      (s.stageCounts?.length ?? 0) > 0 &&
+                      canSeeJsStageCounts(profile)
+                    }
+                  />
                   {top.length ? (
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}
