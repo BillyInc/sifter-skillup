@@ -32,7 +32,13 @@ _LEARNER_STAGES = frozenset({
     "undergraduate", "graduate", "professional", "skilled_worker",
 })
 # Unnumbered JS-family labels ("JS", "JSS", "Junior Secondary") still claim JS.
-_BARE_JS_LABELS = frozenset({"js", "jss", "juniorsecondary", "juniorsecondaryschool"})
+# Matched on the compacted label, so "Junior Sec", "jnr-sec" and "JSS one" are covered
+# while "jamb", "jsss", "junior" and "Year 7" are not.
+_BARE_JS_LABELS = frozenset({
+    "js", "jss", "juniorsecondary", "juniorsecondaryschool", "juniorsec", "jnrsec",
+    "jnrsecondary", "juniorhigh", "juniorhighschool",
+    "jsone", "jstwo", "jsthree", "jssone", "jsstwo", "jssthree",
+})
 _SCHOOL_ROLES = {"owner", "institution_admin", "admin", "dean", "hod", "counsellor"}
 _ANALYTICS_SCHEMA_ERROR_CODES = {"PGRST202", "PGRST204", "PGRST205", "42P01", "42703", "42883"}
 _ANALYTICS_SETUP_MESSAGE = (
@@ -112,13 +118,21 @@ def _learner_stage_status(user: dict) -> str:
     its errors and answers "JS" for every id, which cannot be told apart from a
     real JS learner.
     """
+    if not isinstance(user, dict):
+        _log.error("learning-interest stage lookup impossible: no user record")
+        return "unavailable"
     user_id = str(user.get("id") or "")
     if not user_id:
         _log.error("learning-interest stage lookup impossible: user has no id")
         return "unavailable"
     try:
         prov = _prov()
-        if prov._user_holds_js_stage(user):
+        settings = user.get("settings")
+        account_labels = [
+            user.get("student_class"), user.get("provisioned_user_type"),
+            settings.get("provisionedUserType") if isinstance(settings, dict) else None,
+        ]
+        if prov._user_holds_js_stage(user) or any(_is_js_stage_label(v) for v in account_labels):
             return "js"
         rows = (
             _service().table("student_starting_points")
@@ -127,7 +141,7 @@ def _learner_stage_status(user: dict) -> str:
             .execute()
             .data
         ) or []
-        if any(prov._normalise_org_type(r.get("user_type")) in prov._JS_STAGES for r in rows):
+        if any(_is_js_stage_label(r.get("user_type")) for r in rows):
             return "js"
         return "clear"
     except Exception as exc:  # noqa: BLE001

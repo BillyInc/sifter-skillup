@@ -456,3 +456,48 @@ def test_c_migration_is_registered_after_its_prerequisites():
     assert '"migration_js_user_types_2026-12-17"' in entry
     assert "PROPOSED, NOT APPLIED" in entry and "allow_destructive_reason" in entry
     assert text.index('id = "migration_js_user_types_2026-12-17"') < text.index(f'id = "{MIGRATION[:-4]}"')
+
+
+# --- follow-up: bare/loose JS labels on server-side fields ---------------------
+
+@pytest.mark.parametrize("extra", [
+    {"student_class": "JS"}, {"student_class": "Junior Secondary"},
+    {"provisioned_user_type": "js"}, {"provisioned_user_type": "jss"},
+])
+def test_a_bare_js_label_on_the_users_row_is_js(svc, extra):
+    service = svc()
+    assert _capture(_learner(**extra)).data == {"tracked": False, "reason": "js_minor_not_tracked"}
+    assert service.upserts == []
+
+
+def test_a_bare_js_label_in_settings_is_js(svc):
+    service = svc()
+    user = _learner()
+    user["settings"]["provisionedUserType"] = "JSS"
+    assert _capture(user).data == {"tracked": False, "reason": "js_minor_not_tracked"}
+    assert service.upserts == []
+
+
+@pytest.mark.parametrize("label", ["js", "JSS", "Junior Secondary"])
+def test_a_bare_js_starting_point_user_type_is_js(svc, label):
+    service = svc(tables={"student_starting_points": [{"user_id": "learner-1", "user_type": label}]})
+    assert _capture(_learner()).data == {"tracked": False, "reason": "js_minor_not_tracked"}
+    assert service.upserts == []
+
+
+@pytest.mark.parametrize("label", ["junior sec", "Jnr Sec", "junior high", "JSS one", "js two", "Junior High School"])
+def test_a_loose_js_client_label_is_a_js_claim(svc, label):
+    service = svc()
+    assert _capture(_learner(), learner_stage=label).data == {"tracked": False, "reason": "js_minor_not_tracked"}
+    assert service.upserts == []
+
+
+@pytest.mark.parametrize("label", ["jamb", "jsss", "junior", "Year 7", "senior secondary"])
+def test_look_alike_client_labels_are_not_js_claims(svc, label):
+    svc()
+    assert _capture(_learner(), learner_stage=label).data == {"tracked": True}
+
+
+def test_a_none_user_is_unavailable_not_an_exception(svc):
+    svc()
+    assert analytics._learner_stage_status(None) == "unavailable"
