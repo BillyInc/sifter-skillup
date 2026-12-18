@@ -7,6 +7,15 @@
 import React, { act } from "react";
 
 jest.mock("react-native", () => jest.requireActual("react-native-web"));
+const mockStore = new Map<string, string>();
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => (mockStore.has(k) ? mockStore.get(k)! : null),
+    setItem: async (k: string, v: string) => void mockStore.set(k, v),
+    removeItem: async (k: string) => void mockStore.delete(k),
+  },
+}));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isDesktop: false }) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
@@ -260,4 +269,35 @@ it("offers Professional as its own card, not nested under Graduate or Undergradu
   expect(flowProps.at(-1)).toMatchObject({ initialPersona: "professional", initialProfile: { userType: "professional" } });
   expect(flowProps.at(-1)?.initialProfile).not.toHaveProperty("institutionType");
   m.unmount();
+});
+
+describe("saved professional stack notice", () => {
+  const notice = (c: HTMLElement) => q(c, '[data-testid="stack-replace-notice"]');
+  const { writeProfessional } = jest.requireActual("@/lib/professionalStack");
+  beforeEach(() => {
+    mockStore.clear();
+  });
+
+  it("tells the user a different type removes the saved stack; not for Professional or without a stack", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Nurse", items: [] }, professionalGoal: "grow_current_role" });
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    expect(notice(m.container)).toBeNull();
+    click(radios(m.container).find((r) => r.getAttribute("aria-label") === "Graduate")!);
+    await flush();
+    expect(notice(m.container)!.textContent).toMatch(/Choosing a different starting point removes it/);
+    click(radios(m.container).find((r) => r.getAttribute("aria-label") === "Professional")!);
+    await flush();
+    expect(notice(m.container)).toBeNull();
+    m.unmount();
+  });
+
+  it("shows nothing when no stack is saved", async () => {
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    click(radios(m.container).find((r) => r.getAttribute("aria-label") === "Graduate")!);
+    await flush();
+    expect(notice(m.container)).toBeNull();
+    m.unmount();
+  });
 });

@@ -74,7 +74,7 @@ export const PROFESSIONAL_GOAL_LABEL = (goal: ProfessionalGoal | undefined) =>
   goal ? GOAL_COPY[goal].label : null;
 
 export const PROFESSIONAL_EMPTY_NOTE =
-  "No stack is saved on this device. Your stack stays on the device where you entered it, so it may be missing after a sign-out or on a new device. Use Edit my stack to describe your work again.";
+  "No stack is saved on this device. Your stack stays on the device where you entered it, so it may be missing after a sign-out or on a new device. Use Update my stack to describe your work again.";
 
 export const PROFESSIONAL_COMPARE_NOTE =
   "Comparing your stack with a role is not available yet: roles do not record the skills, tools and methods needed to make a fair comparison, so nothing is shown rather than a guess.";

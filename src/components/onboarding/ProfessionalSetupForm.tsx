@@ -45,16 +45,21 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const [continueAfterAdd, setContinueAfterAdd] = useState(false);
   const missing = professionalMissing(value);
 
-  // Editing: when the form opens empty, bring back this device's saved stack
-  // once. Never overwrites anything already typed.
+  // Editing: when the form is still empty, bring back this device's saved stack
+  // once. Runs only with a user id; "done" is set when the read has been
+  // applied (or found nothing), so a missing id or a StrictMode re-run cannot
+  // use it up. Never overwrites anything typed meanwhile.
   const hydrated = useRef(false);
+  const valueRef = useRef(value);
+  valueRef.current = value;
   useEffect(() => {
-    if (hydrated.current) return;
-    hydrated.current = true;
-    if (value.professionalStack || value.professionalGoal || !userId) return;
+    if (hydrated.current || !userId) return;
     let live = true;
     void readProfessional(userId).then((saved) => {
-      if (!live || !saved) return;
+      if (!live) return;
+      hydrated.current = true;
+      const now = valueRef.current;
+      if (!saved || now.professionalStack || now.professionalGoal) return;
       onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
       setRoleText(saved.stack.role ?? "");
     });

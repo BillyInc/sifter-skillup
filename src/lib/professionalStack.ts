@@ -50,7 +50,17 @@ export interface ProfessionalStack {
 }
 
 export const STACK_DEVICE_NOTE =
-  "Your stack and goal stay on this device only. They are not saved to your account or shared with anyone, and signing out removes them.";
+  "Your stack and goal stay on this device only. They are not saved to your account or shared with anyone, and signing out removes them. Searching sends only the title you search for.";
+
+/** Shown beside the role-search button: the one thing that leaves the device. */
+export const SEARCH_DISCLOSURE = "Searching sends this title to our search service.";
+
+/** Shown at the starting-point chooser when a saved stack exists. */
+export const STACK_REPLACE_NOTICE =
+  "A professional stack is saved on this device. Choosing a different starting point removes it.";
+
+/** Hint beside Update my stack on Home. */
+export const STACK_UPDATE_HINT = "You'll choose Professional again; your saved stack will be filled in.";
 
 export const STACK_CONTEXT_NOTE =
   "Your stack is what you describe about your work. It is context for exploring, not a record of proven skill or a qualification.";

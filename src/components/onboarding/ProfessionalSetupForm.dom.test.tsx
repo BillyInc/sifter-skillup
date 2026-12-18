@@ -18,7 +18,7 @@ import type { StartingPointProfile } from "../../types/onboarding";
 let latest: Partial<StartingPointProfile> = {};
 const onContinue = jest.fn();
 
-function Harness({ initial = {} as Partial<StartingPointProfile>, userId = "u1" }) {
+function Harness({ initial = {} as Partial<StartingPointProfile>, userId = "u1" as string | null }) {
   const [value, setValue] = useState<Partial<StartingPointProfile>>({ userType: "professional", ...initial });
   latest = value;
   return (
@@ -138,7 +138,35 @@ it("shows the device-only notice and makes no outcome promise", async () => {
   await flush();
   const t = m.container.textContent ?? "";
   expect(t).toMatch(/stay on this device only/);
+  expect(t).toMatch(/Searching sends only the title you search for/);
   expect(t).toMatch(/not a record of proven skill/);
   expect(t).not.toMatch(/guarantee|salary|promotion|admission|hired/i);
   m.unmount();
+});
+
+it("hydrate-once is not used up without a user id: it runs when the id arrives", async () => {
+  mockRead.mockResolvedValue({ stack: { role: "Nurse", items: [] }, goal: "grow_current_role" });
+  const m = mount(<Harness userId={null} />);
+  await flush();
+  expect(mockRead).not.toHaveBeenCalled();
+  expect(input(m.container, "Your current role").value).toBe("");
+  m.rerender(<Harness userId="u1" />);
+  await flush();
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(input(m.container, "Your current role").value).toBe("Nurse");
+  m.unmount();
+});
+
+it("hydrates under StrictMode's double effect, once, and does not overwrite typed values", async () => {
+  mockRead.mockResolvedValue({ stack: { role: "Nurse", items: [] }, goal: "grow_current_role" });
+  const m = mount(<React.StrictMode><Harness /></React.StrictMode>);
+  await flush();
+  expect(input(m.container, "Your current role").value).toBe("Nurse");
+  m.unmount();
+  mockRead.mockResolvedValue({ stack: { role: "Other", items: [] } });
+  const typed = mount(<Harness initial={{ professionalGoal: "explore_transition" }} />);
+  await flush();
+  expect(latest.professionalStack).toBeUndefined();
+  expect(input(typed.container, "Your current role").value).toBe("");
+  typed.unmount();
 });

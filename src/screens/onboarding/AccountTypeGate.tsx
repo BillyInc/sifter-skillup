@@ -37,6 +37,7 @@ import {
   getOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
+import { readProfessional, STACK_REPLACE_NOTICE } from "@/lib/professionalStack";
 import { featureFlags } from "@/lib/featureFlags";
 import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
 import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
@@ -171,6 +172,17 @@ export default function AccountTypeGate() {
   const { user } = useAuth();
   const params = useLocalSearchParams<{ restart?: string }>();
   const [choice, setChoice] = useState<Choice | null>(null);
+  // A saved professional stack is removed when another type is saved: say so.
+  const [hasStoredStack, setHasStoredStack] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readProfessional(user?.id).then((s) => {
+      if (live) setHasStoredStack(Boolean(s));
+    });
+    return () => {
+      live = false;
+    };
+  }, [user?.id]);
   const [flowChoice, setFlowChoice] = useState<Choice | null>(null);
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
@@ -358,6 +370,17 @@ export default function AccountTypeGate() {
             </>
           ) : null}
         </View>
+
+        {hasStoredStack && choice && choice !== "professional" ? (
+          <Text
+            role="status"
+            accessibilityLiveRegion="polite"
+            style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
+            testID="stack-replace-notice"
+          >
+            {STACK_REPLACE_NOTICE}
+          </Text>
+        ) : null}
 
         <View style={[styles.lockNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Feather name="info" size={16} color={colors.accentRole.action} />

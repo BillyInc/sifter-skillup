@@ -124,6 +124,32 @@ describe("saving: device-only", () => {
   });
 });
 
+describe("sanitised on read", () => {
+  it("a poisoned, oversized or contact-like stored stack is cleaned when read", async () => {
+    mockStore.set(
+      `${PROFESSIONAL_STACK_KEY}:u1`,
+      JSON.stringify({
+        stack: {
+          role: "x".repeat(500),
+          items: ["SQL", "sql", "a@b.com", "08031234567", 7, null, "y".repeat(300), ...Array.from({ length: 40 }, (_, i) => `Item ${i}`)],
+        },
+        goal: "get_promoted",
+      }),
+    );
+    const read = await readProfessional("u1");
+    expect(read?.goal).toBeUndefined();
+    expect(read?.stack.role).toHaveLength(60);
+    expect(read?.stack.items).toHaveLength(12);
+    expect(read?.stack.items[0]).toBe("SQL");
+    expect(read?.stack.items.every((i) => i.length <= 40 && !/@|0803/.test(i))).toBe(true);
+    expect(new Set(read?.stack.items.map((i) => i.toLowerCase())).size).toBe(12);
+  });
+  it("a contact-like role is dropped on read", async () => {
+    mockStore.set(`${PROFESSIONAL_STACK_KEY}:u1`, JSON.stringify({ stack: { role: "me@x.com", items: ["SQL"] } }));
+    expect(await readProfessional("u1")).toEqual({ stack: { items: ["SQL"] } });
+  });
+});
+
 describe("sign-out clearing", () => {
   it("the key family is declared and wiped, other keys stay", async () => {
     await saveStartingPoint(pro(), "u1");

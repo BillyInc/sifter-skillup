@@ -8,7 +8,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, CompassFonts } from "../../theme";
-import { GOAL_COPY, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
+import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
   PROFESSIONAL_COMPARE_NOTE,
   PROFESSIONAL_EMPTY_NOTE,
@@ -47,15 +47,18 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Edit my stack and goal"
+          accessibilityLabel="Update my stack and goal. You will choose Professional again; your saved stack will be filled in."
           activeOpacity={0.7}
           onPress={props.onEditStack}
           style={styles.edit}
           testID="professional-edit"
         >
-          <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Edit my stack</Text>
+          <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Update my stack</Text>
         </TouchableOpacity>
       </View>
+      <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-update-hint">
+        {STACK_UPDATE_HINT}
+      </Text>
 
       <View style={[styles.primary, card]}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
@@ -120,6 +123,11 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             <Text style={[styles.ctaText, CompassFonts.bodyBold]}>{next.label}</Text>
           </TouchableOpacity>
         </View>
+        {next.query ? (
+          <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-search-disclosure">
+            {SEARCH_DISCLOSURE}
+          </Text>
+        ) : null}
         <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-compare-note">
           {PROFESSIONAL_COMPARE_NOTE}
         </Text>
