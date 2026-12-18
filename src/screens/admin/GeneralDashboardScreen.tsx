@@ -58,6 +58,7 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
+import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { ComingSoonPanel } from "./ComingSoonPanel";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
@@ -443,7 +444,15 @@ export function GeneralDashboardScreen() {
                       definition={STUDENT_KPI_DEFINITIONS.signedIn}
                     />
                   </View>
-                  <StudentStageTable rows={s.stageCounts ?? []} />
+                  <StudentStageTable
+                    rows={s.stageCounts ?? []}
+                    showJsStages={
+                      // Only a write-role seat in a secondary school, and only
+                      // when the server returned a rollup (an older server
+                      // cannot assert a JS zero).
+                      s.stageCounts !== undefined && canSeeJsStageCounts(profile)
+                    }
+                  />
                   {top.length ? (
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}

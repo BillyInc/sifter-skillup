@@ -37,10 +37,66 @@ describe("StudentStageTable", () => {
     expect(stageLabel("js3")).toBe("JS3 student");
     render(
       <ThemeProvider>
-        <StudentStageTable rows={[{ stage: "js2", total: 1, selfSignedUp: 0, provisionedByYou: 1 }]} />
+        <StudentStageTable showJsStages rows={[{ stage: "js2", total: 1, selfSignedUp: 0, provisionedByYou: 1 }]} />
       </ThemeProvider>,
     );
     expect(screen.getByText("JS2 student")).toBeTruthy();
     expect(screen.queryByText("js2")).toBeNull();
+  });
+
+  const mixed = [
+    { stage: "js1", total: 2, selfSignedUp: 1, provisionedByYou: 1 },
+    { stage: "js3", total: 5, selfSignedUp: 0, provisionedByYou: 5 },
+    { stage: "ss3_secondary", total: 3, selfSignedUp: 2, provisionedByYou: 1 },
+  ];
+
+  it("shows JS1-JS3 with real zeros and a class-stage note to a permitted viewer", () => {
+    render(
+      <ThemeProvider>
+        <StudentStageTable showJsStages rows={mixed} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText("JS1 student")).toBeTruthy();
+    expect(screen.getByText("JS2 student")).toBeTruthy();
+    expect(screen.getByText("JS3 student")).toBeTruthy();
+    expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
+    expect(screen.getByLabelText("JS1 to JS3 students")).toBeTruthy();
+    expect(screen.getByText(/separate from O-level and UTME/)).toBeTruthy();
+    expect(screen.queryByText(/No JS1-JS3 students are recorded yet/)).toBeNull();
+  });
+
+  it("says plainly that nothing is recorded instead of inventing activity", () => {
+    render(
+      <ThemeProvider>
+        <StudentStageTable
+          showJsStages
+          rows={[{ stage: "ss3_secondary", total: 3, selfSignedUp: 2, provisionedByYou: 1 }]}
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(/No JS1-JS3 students are recorded yet/)).toBeTruthy();
+    expect(screen.getByText("JS2 student")).toBeTruthy();
+  });
+
+  it("drops every JS row for a viewer who may not see them, whatever the payload holds", () => {
+    render(
+      <ThemeProvider>
+        <StudentStageTable rows={mixed} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText("JS1 student")).toBeNull();
+    expect(screen.queryByText("JS3 student")).toBeNull();
+    expect(screen.queryByLabelText("JS1 to JS3 students")).toBeNull();
+    expect(screen.queryByText(/JS1-JS3/)).toBeNull();
+    expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
+  });
+
+  it("renders nothing for a non-permitted viewer when only JS rows exist", () => {
+    const { toJSON } = render(
+      <ThemeProvider>
+        <StudentStageTable rows={[{ stage: "js2", total: 4, selfSignedUp: 0, provisionedByYou: 4 }]} />
+      </ThemeProvider>,
+    );
+    expect(toJSON()).toBeNull();
   });
 });

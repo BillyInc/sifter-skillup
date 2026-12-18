@@ -3938,11 +3938,19 @@ async def get_student_intelligence(
         domain_counts: dict = {}
         directions_seen = 0
         joined_by: dict = {}
+        # The JS stage the school itself recorded for an account it provisioned
+        # (users.provisioned stage / class label). Used only for a student with
+        # no starting point yet, so an unclaimed JS account is not counted as
+        # "stage not recorded". Nothing else about the account leaves here.
+        school_js_stage: dict = {}
         for i in range(0, len(student_ids), 500):
             chunk = student_ids[i:i + 500]
             rows = (
                 svc.table("users")
-                .select("id, provenance, chosen_direction, claim_state, last_login, is_deleted")
+                .select(
+                    "id, provenance, chosen_direction, claim_state, last_login, is_deleted, "
+                    "student_class, settings"
+                )
                 .in_("id", chunk)
                 .execute()
                 .data
@@ -3951,6 +3959,13 @@ async def get_student_intelligence(
                 if (u.get("provenance") or "self") == "provisioned":
                     provisioned_count += 1
                     joined_by[u.get("id")] = "provisioned"
+                    from routes import provisioning_routes as _prov_js
+
+                    _school_stage = _prov_js._stored_provisioned_type(u)
+                    if _school_stage not in _prov_js._JS_STAGES:
+                        _school_stage = _prov_js._js_stage_from_class(u.get("student_class"))
+                    if _school_stage in _prov_js._JS_STAGES:
+                        school_js_stage[u.get("id")] = _school_stage
                     if u.get("claim_state") == "claimed":
                         claimed_count += 1
                 else:
@@ -3988,17 +4003,32 @@ async def get_student_intelligence(
         except Exception as exc:  # noqa: BLE001
             log.warning("institutions: stage read skipped", error=str(exc))
             stage_of = {}
-        if stage_of:
-            # JS1-JS3 belong to secondary schools only. Never show a JS bucket (or
-            # count a JS learner) for any other organisation type; fail closed when
-            # the type cannot be read. Filter only: the response shape is unchanged.
+        if stage_of or school_js_stage:
+            # JS1-JS3 are visible only to a write-role seat (owner, institution
+            # admin, admin, educator, provisioning manager) in an explicit
+            # secondary school. Never show a JS bucket (or count a JS learner)
+            # for any other organisation type or a read-only seat, and fail
+            # closed when the type or the role cannot be read. Filter only:
+            # the response shape is unchanged.
             from routes import provisioning_routes as _prov
 
             _org_type = _prov._school_org_type(org_id)
-            if not _prov._org_allows_js_stages(_org_type, _org_type is not None):
+            _js_visible = _prov._org_allows_js_stages(
+                _org_type, _org_type is not None
+            ) and (
+                _prov._member_role(current_user, org_id) in _prov.PROVISIONING_WRITE_ROLES
+            )
+            if _js_visible:
+                # A provisioned account that has not saved a starting point yet
+                # is counted at the JS stage its school recorded for it.
+                for sid, js in school_js_stage.items():
+                    if sid in joined_by and not stage_of.get(sid):
+                        stage_of[sid] = js
+            else:
                 joined_by = {
                     sid: how for sid, how in joined_by.items()
                     if _prov._normalise_org_type(stage_of.get(sid)) not in _prov._JS_STAGES
+                    and sid not in school_js_stage
                 }
             for sid, how in joined_by.items():
                 bucket = stage_buckets.setdefault(
