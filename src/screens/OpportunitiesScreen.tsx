@@ -44,6 +44,7 @@ import {
   SearchBar,
   FilterChip,
 } from "@/components/careerIntelligence";
+import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 
 const SCOPE_OPTIONS: { label: string; value?: OpportunityScope }[] = [
   { label: "All" },
@@ -131,6 +132,8 @@ export function OpportunitiesScreen() {
           Verified opportunities — local, global, remote
         </Text>
       </View>
+
+      <TypeSurfacePrompt surface="opportunities" />
 
       {/* ── Quick links ────────────────────────────────────── */}
       <View style={styles.quickLinks}>

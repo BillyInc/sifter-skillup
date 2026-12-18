@@ -6,6 +6,8 @@ import type { StartingPointProfile } from "../types/onboarding";
 
 type EntryNav = {
   programme: (router: never, programmeId: string, context?: Record<string, unknown>) => void;
+  /** Browse fields and roles. Optional so older callers and tests keep working. */
+  domains?: (router: never) => void;
   admissionHub: (router: never, mode?: "programme" | "subjects" | "school", adminType?: string | null, options?: Record<string, unknown>) => void;
 };
 
@@ -32,6 +34,9 @@ export function openExploreEntry(
     } else {
       nav.admissionHub(r, "programme", null, { userType: "graduate" });
     }
+  } else if (startingPoint?.userType === "professional" && nav.domains) {
+    // A professional starts from current work, not admission: browse fields and roles.
+    nav.domains(r);
   } else if (startingPoint?.userType === "student") {
     nav.admissionHub(r, "school", null, { userType: "student", journey: "undergraduate_programmes" });
   } else {
