@@ -48,6 +48,7 @@ it("lists JS1-JS3 first, then the existing cards, in one radiogroup", async () =
     "JAMB Candidate",
     "Undergraduate Student",
     "Graduate",
+    "Professional",
     "Educator / Institution",
   ]);
   m.unmount();

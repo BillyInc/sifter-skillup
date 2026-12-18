@@ -134,9 +134,16 @@ const interestsKey = (userId: string) => `${JS_INTERESTS_KEY}:${userId}`;
 
 /** The profile without the fields that never leave the device. */
 export function withoutDeviceOnlyFields<T extends Partial<StartingPointProfile>>(profile: T): T {
-  if (!isJsUserType(profile.userType) || !("interestAreas" in profile)) return profile;
-  const { interestAreas: _interests, ...rest } = profile;
-  return rest as T;
+  const stripInterests = isJsUserType(profile.userType) && "interestAreas" in profile;
+  // A professional's stack and goal are device-only (and never ride along on
+  // another type's profile either).
+  const stripStack = "professionalStack" in profile || "professionalGoal" in profile;
+  if (!stripInterests && !stripStack) return profile;
+  const next: Partial<StartingPointProfile> = { ...profile };
+  if (stripInterests) delete next.interestAreas;
+  delete next.professionalStack;
+  delete next.professionalGoal;
+  return next as T;
 }
 
 export async function writeInterests(userId: string | null | undefined, interests: readonly string[] | undefined): Promise<void> {

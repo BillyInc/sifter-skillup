@@ -38,6 +38,7 @@ import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorS
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
 import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
+import { ProfessionalSetupForm } from "@/components/onboarding/ProfessionalSetupForm";
 import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
 import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
@@ -606,9 +607,9 @@ export default function OnboardingFlow({
           </TouchableOpacity>
         ) : null}
 
-      {/* A school code links a learner to a school roster; a graduate has no
+      {/* A school code links a learner to a school roster; a graduate or professional has no
           school to link to, so the card is not offered. */}
-      {profile.userType === "graduate" ? null : schoolCodeOpen ? (
+      {profile.userType === "graduate" || profile.userType === "professional" ? null : schoolCodeOpen ? (
         <View style={[styles.schoolCodeCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           <View style={styles.schoolCodeHeader}>
             <View style={{ flex: 1, gap: Spacing.xs }}>
@@ -673,6 +674,9 @@ export default function OnboardingFlow({
           ) : null}
           {profile.userType === "graduate" ? (
             <GraduateSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "professional" ? (
+            <ProfessionalSetupForm {...setupProps} />
           ) : null}
           {isJsUserType(profile.userType) ? (
             <JuniorSecondarySetupForm {...setupProps} />

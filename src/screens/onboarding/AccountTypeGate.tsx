@@ -49,6 +49,7 @@ type Choice =
   | "jamb"
   | "student"
   | "graduate"
+  | "professional"
   | "educator";
 
 type Persona = {
@@ -122,6 +123,14 @@ const BASE_PERSONAS: Persona[] = [
     subtitle: "Start from the programme you completed or the skills you have gained",
     userType: "graduate",
     preset: { userType: "graduate" },
+  },
+  {
+    type: "professional",
+    icon: "briefcase",
+    title: "Professional",
+    subtitle: "Start from your current role and the skills and tools you use at work",
+    userType: "professional",
+    preset: { userType: "professional" },
   },
   {
     type: "educator",
