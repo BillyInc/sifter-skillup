@@ -9,12 +9,12 @@ jest.mock("@/theme", () => ({
   useTheme: () => ({ colors: { text: "#111", textSoft: "#333", textMuted: "#666" } }),
 }));
 jest.mock("../ui", () => ({
-  SifterButton: ({ label, onPress, disabled }: any) => {
+  SifterButton: ({ label, onPress, disabled, loading }: any) => {
     const R = jest.requireActual("react");
     const { Text, TouchableOpacity } = jest.requireActual("react-native");
     return R.createElement(
       TouchableOpacity,
-      { accessibilityRole: "button", accessibilityLabel: label, onPress, disabled },
+      { accessibilityRole: "button", accessibilityLabel: label, onPress, disabled: disabled || loading },
       R.createElement(Text, null, label),
     );
   },
@@ -102,5 +102,42 @@ describe("GraduateSetupForm", () => {
     const text = JSON.stringify(toJSON());
     expect(text).not.toMatch(/classification|years of experience|prior professional/i);
     expect(text).toMatch(/not treated as proof of any/);
+  });
+
+  describe("when editing a saved profile", () => {
+    const edit = (extra: any = {}) => {
+      const onChange = jest.fn();
+      const onContinue = jest.fn();
+      const onCancel = jest.fn();
+      const view = render(
+        <GraduateSetupForm value={{ userType: "graduate" }} onChange={onChange} onContinue={onContinue} submitLabel="Save changes" onCancel={onCancel} {...extra} />,
+      );
+      return { ...view, onContinue, onCancel };
+    };
+
+    it("uses the given submit label and offers Cancel only when asked", () => {
+      const a = edit();
+      expect(a.getByLabelText("Save changes")).toBeTruthy();
+      fireEvent.press(a.getByLabelText("Cancel"));
+      expect(a.onCancel).toHaveBeenCalledTimes(1);
+      a.unmount();
+      expect(setup().queryByLabelText("Cancel")).toBeNull();
+    });
+
+    it("announces a save error as an alert", () => {
+      const { getByRole, getByText } = edit({ error: "We couldn't save your changes." });
+      expect(getByRole("alert")).toBeTruthy();
+      expect(getByText("We couldn't save your changes.")).toBeTruthy();
+    });
+
+    it("shows no alert without an error", () => {
+      expect(edit().queryByRole("alert")).toBeNull();
+    });
+
+    it("while saving, the submit button says so and is disabled", () => {
+      const { getByLabelText, onContinue } = edit({ busy: true });
+      fireEvent.press(getByLabelText("Saving…"));
+      expect(onContinue).not.toHaveBeenCalled();
+    });
   });
 });

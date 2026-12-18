@@ -64,6 +64,7 @@ import {
 } from "../lib/homeStage";
 import { StageHome } from "../components/home/StageHome";
 import { GraduateHome } from "../components/home/GraduateHome";
+import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
 import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
 
 const QUICK = [
@@ -320,6 +321,7 @@ export default function CareerHomeScreen() {
   // The saved/server profile only. `starting` can briefly hold an unsaved
   // onboarding draft, which must not decide a minor's stage-specific Home.
   const [savedStarting, setSavedStarting] = useState<StartingPointProfile | null>(null);
+  const [editingGraduate, setEditingGraduate] = useState(false);
   const [connections, setConnections] = useState<HomeConnectionGroup[]>([]);
   const [connectionsRetry, setConnectionsRetry] = useState(0);
   const [connectionsFetch, setConnectionsFetch] = useState<"idle" | "loading" | "loaded" | "unavailable">("idle");
@@ -340,6 +342,7 @@ export default function CareerHomeScreen() {
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
+    setEditingGraduate(false);
     // Never carry the previous user's saved profile across a reload or user switch.
     setSavedStarting(null);
     let active = true;
@@ -637,7 +640,27 @@ export default function CareerHomeScreen() {
               groupCount: connections.length,
             })}
             onOpenProgramme={() => graduateHref && router.push(graduateHref as never)}
-            onStartOver={() => router.push("/(auth)/onboarding?restart=1")}
+            onEdit={() => {
+              // Only a saved graduate profile can be edited in place; a draft
+              // that is not saved yet continues through onboarding.
+              if (savedStarting && isGraduate(savedStarting)) setEditingGraduate(true);
+              else router.push("/(auth)/onboarding?restart=1");
+            }}
+            editing={editingGraduate}
+            editor={
+              savedStarting && isGraduate(savedStarting) ? (
+                <GraduateProfileEditor
+                  saved={savedStarting}
+                  userId={user?.id}
+                  onSaved={(profile) => {
+                    setStarting(profile);
+                    setSavedStarting(profile);
+                    setEditingGraduate(false);
+                  }}
+                  onCancel={() => setEditingGraduate(false)}
+                />
+              ) : null
+            }
             onRetryConnections={() => setConnectionsRetry((n) => n + 1)}
             onOpenDomain={openStageDomain}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}

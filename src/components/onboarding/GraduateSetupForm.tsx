@@ -16,7 +16,26 @@ import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import type { SetupFormProps } from "../../types/onboarding";
 import LocalLegalNotice from "../LocalLegalNotice";
 
-export function GraduateSetupForm({ value, onChange, onContinue }: SetupFormProps) {
+export interface GraduateSetupFormProps extends SetupFormProps {
+  /** Label of the submit button. Defaults to "Continue" (onboarding). */
+  submitLabel?: string;
+  /** A save is in flight: submit is disabled so it cannot be sent twice. */
+  busy?: boolean;
+  /** Why the last save failed. Announced to assistive technology. */
+  error?: string | null;
+  /** When set (editing a saved profile), a Cancel button is shown. */
+  onCancel?: () => void;
+}
+
+export function GraduateSetupForm({
+  value,
+  onChange,
+  onContinue,
+  submitLabel = "Continue",
+  busy = false,
+  error = null,
+  onCancel,
+}: GraduateSetupFormProps) {
   const { colors } = useTheme();
   const schoolId = value.preferredSchoolId;
 
@@ -80,14 +99,36 @@ export function GraduateSetupForm({ value, onChange, onContinue }: SetupFormProp
         particular skill.
       </Text>
 
+      {error ? (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          style={[styles.error, { color: colors.danger }]}
+          testID="graduate-setup-error"
+        >
+          {error}
+        </Text>
+      ) : null}
+
       <SifterButton
-        label="Continue"
+        label={busy ? "Saving…" : submitLabel}
         onPress={onContinue}
         variant="track"
         color={Brand.primary}
         size="lg"
         fullWidth
+        loading={busy}
       />
+      {onCancel ? (
+        <SifterButton
+          label="Cancel"
+          onPress={onCancel}
+          variant="ghost"
+          size="lg"
+          fullWidth
+          disabled={busy}
+        />
+      ) : null}
     </View>
   );
 }
@@ -98,6 +139,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   note: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  error: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
 });
 
 export default GraduateSetupForm;
