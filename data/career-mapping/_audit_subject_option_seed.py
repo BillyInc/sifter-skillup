@@ -9,6 +9,7 @@ partial option is never allowed to reach the subject matcher.
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
 from collections import defaultdict
@@ -30,6 +31,21 @@ SEED = ROOT / "backend" / "seed_subject_options.sql"
 CAREER_SEED = ROOT / "backend" / "seed_career_pilot.sql"
 CATALOG_SEED = ROOT / "backend" / "seed_subject_catalog.sql"
 RULE_SEED = ROOT / "backend" / "seed_subject_rule_records.sql"
+
+
+def _read_seed(path: Path) -> str:
+    """Read a seed from its raw .sql, or from the committed .sql.gz transport.
+
+    The large generated seeds are stored only as ``.sql.gz`` (see CLAUDE.md,
+    "Repository transport rule"); the decompressed bytes are the same SQL.
+    """
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    gz = path.with_name(path.name + ".gz")
+    if gz.exists():
+        with gzip.open(gz, "rt", encoding="utf-8") as handle:
+            return handle.read()
+    raise FileNotFoundError(f"{path} (or {gz.name}) not found")
 OPTION_RE = re.compile(
     r"SELECT '([^']+)', '([^']+)', '([^']+)', '(utme|olevel)', '[^']*', (\d+), "
     r"'((?:''|[^'])*)', 'https://"
@@ -91,9 +107,9 @@ def section_ids(sql: str, heading: str, next_heading: str) -> set[str]:
 
 
 def main() -> None:
-    career_sql = CAREER_SEED.read_text(encoding="utf-8")
-    catalog_sql = CATALOG_SEED.read_text(encoding="utf-8")
-    rule_sql = RULE_SEED.read_text(encoding="utf-8")
+    career_sql = _read_seed(CAREER_SEED)
+    catalog_sql = _read_seed(CATALOG_SEED)
+    rule_sql = _read_seed(RULE_SEED)
     jamb_ids = section_ids(
         career_sql,
         "-- jamb_programmes:",
@@ -112,7 +128,7 @@ def main() -> None:
     required: defaultdict[str, int] = defaultdict(int)
     groups: defaultdict[str, dict[str, int]] = defaultdict(dict)
     subject_codes: defaultdict[str, set[str]] = defaultdict(set)
-    for line in SEED.read_text(encoding="utf-8").splitlines():
+    for line in _read_seed(SEED).splitlines():
         option = OPTION_RE.search(line)
         if option:
             option_id, jamb_id, _requirement_id, exam_type, minimum, source_text = option.groups()
@@ -199,7 +215,7 @@ def main() -> None:
     option_requirement_ids = set()
     missing_typed_rules: list[str] = []
     invalid_typed_status: list[str] = []
-    for line in SEED.read_text(encoding="utf-8").splitlines():
+    for line in _read_seed(SEED).splitlines():
         option = OPTION_RE.search(line)
         if option:
             option_programme_ids.add(option.group(2))
