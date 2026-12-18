@@ -20,6 +20,7 @@ import {
   type JsUserType,
   writeInterests,
 } from "./juniorSecondary";
+import { clearProfessional, writeProfessional } from "./professionalStack";
 
 const KEY = "@levelup_starting_point_v1";
 
@@ -189,7 +190,8 @@ export async function saveStartingPoint(
   const js = isJsUserType(profile.userType);
   // A JS student's interests stay on this device: they are not in the request
   // body or in the cached profile, only in their own device-only key.
-  const outgoing = js ? withoutDeviceOnlyFields(profile) : profile;
+  // A professional's stack and goal are device-only too (not in the contract).
+  const outgoing = withoutDeviceOnlyFields(profile);
   let serverSaved = false;
   try {
     const result = await (headers ? careerData.saveStartingPoint(outgoing, headers) : careerData.saveStartingPoint(outgoing));
@@ -205,6 +207,9 @@ export async function saveStartingPoint(
   if (userId) {
     try {
       if (js) await writeInterests(userId, profile.interestAreas);
+      // Only a professional keeps a stack; switching type removes the old one.
+      if (profile.userType === "professional") await writeProfessional(userId, profile);
+      else await clearProfessional(userId);
       // Any successful save (JS or not) settles whatever was pending.
       if (serverSaved) await AsyncStorage.removeItem(pendingKey(userId));
       else if (js) await AsyncStorage.setItem(pendingKey(userId), encodePendingJsMarker(profile.userType as JsUserType));
@@ -234,6 +239,7 @@ export async function clearStartingPoint(userId?: string | null): Promise<void> 
     await AsyncStorage.removeItem(keyFor(userId));
     if (userId) {
       await AsyncStorage.removeItem(KEY);
+      await clearProfessional(userId);
       await AsyncStorage.removeItem(pendingKey(userId));
       lastRetryAt.delete(userId);
       notifyPendingJsChange(userId);

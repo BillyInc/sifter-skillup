@@ -27,6 +27,9 @@ export type UserType =
   | "professional" // working / career change
   | "graduate"; // NYSC / job seeker / early career
 
+/** The two professional goals. Neither is an outcome promise. */
+export type ProfessionalGoal = "grow_current_role" | "explore_transition";
+
 /** SS3 "three doors" (no personality test - mirrors the admission mechanism). */
 export type SsDoor =
   | "know_where" // knows programme AND school
@@ -99,6 +102,15 @@ export interface StartingPointProfile {
 
   /** Bookkeeping. */
   completedAt?: string;
+
+  /**
+   * Professional: the self-described stack and goal. DEVICE-ONLY: the
+   * starting-point contract does not declare them, so they are stripped from
+   * every request body and the cached profile (see withoutDeviceOnlyFields)
+   * and kept in professionalStack.ts under a key family sign-out wipes.
+   */
+  professionalStack?: { role?: string; items: string[] };
+  professionalGoal?: ProfessionalGoal;
 
   /** Prior field domain key from career search (for professionals/changers/graduates). */
   priorFieldDomainKey?: string;

@@ -66,6 +66,10 @@ import { StageHome } from "../components/home/StageHome";
 import { GraduateHome } from "../components/home/GraduateHome";
 import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
 import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
+import { ProfessionalHome } from "../components/home/ProfessionalHome";
+import { isProfessional, professionalHomeStatus } from "../lib/professionalHome";
+import { readProfessional, type StoredProfessional } from "../lib/professionalStack";
+import { exploreQueryHref } from "../lib/exploreQuery";
 
 const QUICK = [
   {
@@ -452,6 +456,22 @@ export default function CareerHomeScreen() {
   // Adjacent. Only for an undergraduate with an explicit JAMB programme id; if
   // the links are unavailable the block simply stays hidden.
   const graduate = !isGuest && startingLoaded && isGraduate(starting);
+  const professional = !isGuest && startingLoaded && isProfessional(starting);
+  // The professional's stack and goal are device-only: read from this device.
+  const [proStored, setProStored] = useState<{ loaded: boolean; value: StoredProfessional | null }>({ loaded: false, value: null });
+  useEffect(() => {
+    if (!professional) {
+      setProStored({ loaded: false, value: null });
+      return;
+    }
+    let live = true;
+    void readProfessional(user?.id).then((value) => {
+      if (live) setProStored({ loaded: true, value });
+    });
+    return () => {
+      live = false;
+    };
+  }, [professional, user?.id]);
   const graduateHref =
     graduate && nextAction?.href.startsWith("/(tabs)/explore/programme/")
       ? nextAction.href
@@ -509,11 +529,15 @@ export default function CareerHomeScreen() {
     ? QUICK.filter((item) =>
         item.title !== "Entrepreneurship" && item.title !== "Opportunities" &&
         !(jsStage && item.title === "Explore programmes"))
-    : QUICK;
+    // A professional is not choosing a programme: no admission tile.
+    : professional
+      ? QUICK.filter((item) => item.title !== "Explore programmes")
+      : QUICK;
 
   // A graduate only sees saved guidance that was itself saved as a graduate;
   // O-level/UTME subjects and programmes from another journey are omitted.
-  const guidanceBelongsToViewer = !graduate || guidanceUserType === "graduate";
+  const guidanceBelongsToViewer =
+    (!graduate || guidanceUserType === "graduate") && (!professional || guidanceUserType === "professional");
   const contextCardEl = (
       realGuidance && guidanceBelongsToViewer && (
         activeProgrammeNames.length || activeUniversityName || activeDomainNames.length ||
@@ -627,7 +651,25 @@ export default function CareerHomeScreen() {
         />
       ) : null}
 
-      {graduate && starting ? (
+      {professional && starting ? (
+        <>
+          <ProfessionalHome
+            status={professionalHomeStatus({
+              loaded: proStored.loaded,
+              stack: proStored.value?.stack ?? null,
+              goal: proStored.value?.goal,
+            })}
+            stack={proStored.value?.stack ?? null}
+            goal={proStored.value?.goal}
+            onEditStack={() => router.push("/(auth)/onboarding?restart=1" as never)}
+            onSearchRoles={(query) => router.push(exploreQueryHref("/(tabs)/explore", { text: query ?? "", scope: "roles" }) as never)}
+            onBrowseFields={() => exploreNav.domains(router)}
+            onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
+            onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
+          />
+          {contextCardEl}
+        </>
+      ) : graduate && starting ? (
         <>
           <GraduateHome
             programme={graduateProgramme(starting)}
@@ -780,7 +822,7 @@ export default function CareerHomeScreen() {
 
       {/* Quick actions stay available while saved guidance hydrates. */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        {stage || graduate ? "Explore next" : "Quick actions"}
+        {stage || graduate || professional ? "Explore next" : "Quick actions"}
       </Text>
       <View style={[styles.grid, isMobile ? styles.gridMobile : styles.gridWide]}>
         {homeQuickActions.map((q, i) => (
