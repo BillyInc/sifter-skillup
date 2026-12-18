@@ -29,8 +29,11 @@ export function stageLabel(stage: string): string {
 }
 
 /**
- * `showJsStages` is true only for a write-role seat in a secondary school whose
- * rollup was returned by the server. Otherwise JS rows are dropped, never shown.
+ * `showJsStages` is true only for a write-role seat in a secondary school. The
+ * permission comes from a device-local profile, so it is not trusted on its
+ * own: the JS group is drawn only when the server itself returned at least one
+ * JS row. A server that returned none may have withheld them, so nothing about
+ * JS is rendered (no zeros, no "none recorded" note).
  */
 export function StudentStageTable({
   rows,
@@ -41,9 +44,10 @@ export function StudentStageTable({
 }) {
   const { colors } = useTheme();
   const generalRows = withoutJsStageRows(rows);
-  if (!generalRows.length && !showJsStages) return null;
-  const js = showJsStages ? jsStageCounts(rows) : [];
-  const jsTotal = js.reduce((sum, r) => sum + r.total, 0);
+  const serverReturnedJs = rows.length > generalRows.length;
+  const drawJs = showJsStages && serverReturnedJs;
+  if (!generalRows.length && !drawJs) return null;
+  const js = drawJs ? jsStageCounts(rows) : [];
   const cell = { color: colors.text } as const;
   const renderRow = (r: StudentIntelligenceStage) => (
     <View key={r.stage} style={[styles.row, { borderColor: colors.border }]}>
@@ -61,13 +65,10 @@ export function StudentStageTable({
         <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Self-signed-up</Text>
         <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Added by you</Text>
       </View>
-      {showJsStages ? (
-        <View accessibilityLabel="JS1 to JS3 students">
+      {drawJs ? (
+        <View accessible accessibilityRole="summary" accessibilityLabel="JS1 to JS3 students">
           {js.map(renderRow)}
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            {jsTotal === 0
-              ? "No JS1-JS3 students are recorded yet. "
-              : ""}
             JS1-JS3 are school class stages, separate from O-level and UTME. Counts only; a student appears under a
             stage once the stage is recorded for their account.
           </Text>

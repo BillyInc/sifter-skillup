@@ -447,10 +447,12 @@ export function GeneralDashboardScreen() {
                   <StudentStageTable
                     rows={s.stageCounts ?? []}
                     showJsStages={
-                      // Only a write-role seat in a secondary school, and only
-                      // when the server returned a rollup (an older server
-                      // cannot assert a JS zero).
-                      s.stageCounts !== undefined && canSeeJsStageCounts(profile)
+                      // The profile is device-local, so the table also requires
+                      // the server to have returned a JS row itself. No JS zero
+                      // is ever drawn from an empty or failed rollup.
+                      (s.totalAffiliated ?? 0) > 0 &&
+                      (s.stageCounts?.length ?? 0) > 0 &&
+                      canSeeJsStageCounts(profile)
                     }
                   />
                   {top.length ? (

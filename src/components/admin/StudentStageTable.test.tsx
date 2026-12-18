@@ -65,7 +65,7 @@ describe("StudentStageTable", () => {
     expect(screen.queryByText(/No JS1-JS3 students are recorded yet/)).toBeNull();
   });
 
-  it("says plainly that nothing is recorded instead of inventing activity", () => {
+  it("draws nothing about JS when the server returned no JS row, even for a permitted viewer", () => {
     render(
       <ThemeProvider>
         <StudentStageTable
@@ -74,8 +74,19 @@ describe("StudentStageTable", () => {
         />
       </ThemeProvider>,
     );
-    expect(screen.getByText(/No JS1-JS3 students are recorded yet/)).toBeTruthy();
-    expect(screen.getByText("JS2 student")).toBeTruthy();
+    expect(screen.queryByText(/JS1-JS3/)).toBeNull();
+    expect(screen.queryByText("JS2 student")).toBeNull();
+    expect(screen.queryByLabelText("JS1 to JS3 students")).toBeNull();
+    expect(screen.getByText("Senior secondary (SS3)")).toBeTruthy();
+  });
+
+  it("renders nothing for a permitted viewer with an empty rollup", () => {
+    const { toJSON } = render(
+      <ThemeProvider>
+        <StudentStageTable showJsStages rows={[]} />
+      </ThemeProvider>,
+    );
+    expect(toJSON()).toBeNull();
   });
 
   it("drops every JS row for a viewer who may not see them, whatever the payload holds", () => {

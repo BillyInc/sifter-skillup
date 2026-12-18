@@ -99,9 +99,41 @@ describe("Institution Intelligence: JS1-JS3 for school owners only", () => {
     expect(screen.queryByText(/No JS1-JS3 students are recorded yet/)).toBeNull();
   });
 
-  it("shows an honest zero state to an owner whose school has no JS records", async () => {
+  it("draws nothing about JS for an apparent owner when the server returned no JS row", async () => {
     setup({ organizationType: "secondary_school", role: "owner" }, [stageCounts[1]]);
     renderScreen();
-    expect(await screen.findByText(/No JS1-JS3 students are recorded yet/)).toBeTruthy();
+    expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
+    expect(screen.queryByText(/JS1-JS3/)).toBeNull();
+    expect(screen.queryByText("JS1 student")).toBeNull();
+  });
+
+  it("draws nothing about JS on the server's error path (empty stageCounts)", async () => {
+    setup({ organizationType: "secondary_school", role: "owner" }, []);
+    renderScreen();
+    await screen.findByText("Affiliated");
+    expect(screen.queryByText(/JS1-JS3/)).toBeNull();
+    expect(screen.queryByText("JS1 student")).toBeNull();
+  });
+
+  it("shows no JS stage for a legacy school with no organisation type, even with JS rows", async () => {
+    setup({ role: "owner" });
+    renderScreen();
+    expect(await screen.findByText("Senior secondary (SS3)")).toBeTruthy();
+    expect(screen.queryByText("JS1 student")).toBeNull();
+  });
+
+  it("draws nothing when no student is affiliated", async () => {
+    setup({ organizationType: "secondary_school", role: "owner" });
+    (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({
+      status: "real",
+      data: {
+        organizationId: "org-1", totalAffiliated: 0, selfSignedUp: 0, provisionedByYou: 0, unclaimedCodes: 0,
+        stageCounts, topDomains: [],
+      },
+    });
+    renderScreen();
+    await waitFor(() => expect(adminData.getStudentIntelligenceSummary).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText("JS1 student")).toBeNull();
   });
 });

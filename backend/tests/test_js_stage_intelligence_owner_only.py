@@ -49,6 +49,7 @@ def _plant(db, org, *, self_js=None, provisioned_js=(), ss=0):
         users.append({
             "id": uid, "provenance": "provisioned", "claim_state": "unclaimed",
             "student_class": stage.upper(), "settings": {"provisionedUserType": stage},
+            "provisioning_school_id": sid,
         })
         aff.append({"student_id": uid, "school_id": sid})
     for n in range(ss):
@@ -56,6 +57,7 @@ def _plant(db, org, *, self_js=None, provisioned_js=(), ss=0):
         users.append({
             "id": uid, "provenance": "provisioned", "claim_state": "unclaimed",
             "student_class": "SS2", "settings": {"provisionedUserType": "ss2"},
+            "provisioning_school_id": sid,
         })
         aff.append({"student_id": uid, "school_id": sid})
     db.tables["users"] += users
@@ -154,3 +156,47 @@ def test_no_students_means_no_stage_counts_and_no_invented_js_zero(patch, monkey
     stages, data = _rollup(monkeypatch, "secondary_school")
     assert stages == {}
     assert data["totalAffiliated"] == 0
+
+
+def test_fallback_ignores_an_account_provisioned_by_another_school(patch, monkeypatch):
+    db = patch(_world_with("owner"))
+    _plant(db, "secondary_school", provisioned_js=["js1", "js2"])
+    for u in db.tables["users"]:
+        if u["id"] == "prov-secondary_school-1":
+            u["provisioning_school_id"] = "school-OTHER"
+    stages, _ = _rollup(monkeypatch, "secondary_school")
+    assert stages == {"js1": 1, "not_recorded": 1}
+
+
+def test_fallback_ignores_an_account_with_no_provisioning_school(patch, monkeypatch):
+    db = patch(_world_with("owner"))
+    _plant(db, "secondary_school", provisioned_js=["js3"])
+    db.tables["users"][0]["provisioning_school_id"] = None
+    stages, _ = _rollup(monkeypatch, "secondary_school")
+    assert stages == {}  # nothing recorded anywhere: no bucket is invented
+
+
+def test_failed_starting_point_read_gives_no_stage_buckets_and_no_fallback(patch, monkeypatch):
+    db = patch(_world_with("owner"))
+    _plant(db, "secondary_school", self_js=["js1"], provisioned_js=["js2"], ss=1)
+    real = db.table
+
+    def table(name):
+        if name == "student_starting_points":
+            raise RuntimeError("down")
+        return real(name)
+
+    monkeypatch.setattr(db, "table", table)
+    stages, data = _rollup(monkeypatch, "secondary_school")
+    assert stages == {}
+    assert data["totalAffiliated"] == 3
+
+
+def test_deleted_js_accounts_are_not_counted(patch, monkeypatch):
+    db = patch(_world_with("owner"))
+    _plant(db, "secondary_school", self_js=["js1", "js1"], provisioned_js=["js2"], ss=1)
+    for u in db.tables["users"]:
+        if u["id"] in ("self-secondary_school-1", "prov-secondary_school-0"):
+            u["is_deleted"] = True
+    stages, _ = _rollup(monkeypatch, "secondary_school")
+    assert stages == {"js1": 1, "not_recorded": 1}
