@@ -59,7 +59,7 @@ function startingPointSummary(starting: StartingPointProfile | null): string {
   if (starting.stream) values.push(`${starting.stream} stream`);
   if (starting.programmeName || starting.intendedProgramme) values.push(starting.programmeName || starting.intendedProgramme || "");
   if (starting.schoolName || starting.preferredSchool) values.push(starting.schoolName || starting.preferredSchool || "");
-  return values.filter(Boolean).join(" · ") || USER_TYPE_LABEL[starting.userType] || "Guidance profile saved";
+  return values.filter(Boolean).join(" · ") || "Guidance profile saved";
 }
 
 export default function ProfileScreen() {
