@@ -3,9 +3,12 @@
  * screen so every branch can be tested without rendering Explore.
  */
 import type { StartingPointProfile } from "../types/onboarding";
+import { resolveJsStage, type JsStage } from "./beforeYouChoose";
 
 type EntryNav = {
   programme: (router: never, programmeId: string, context?: Record<string, unknown>) => void;
+  /** Browse fields and roles. Optional so older callers and tests keep working. */
+  domains?: (router: never) => void;
   admissionHub: (router: never, mode?: "programme" | "subjects" | "school", adminType?: string | null, options?: Record<string, unknown>) => void;
 };
 
@@ -32,6 +35,9 @@ export function openExploreEntry(
     } else {
       nav.admissionHub(r, "programme", null, { userType: "graduate" });
     }
+  } else if (startingPoint?.userType === "professional" && nav.domains) {
+    // A professional starts from current work, not admission: browse fields and roles.
+    nav.domains(r);
   } else if (startingPoint?.userType === "student") {
     nav.admissionHub(r, "school", null, { userType: "student", journey: "undergraduate_programmes" });
   } else {
@@ -52,4 +58,29 @@ export function openBrowseByType(
 ) {
   if (startingPoint?.userType === "graduate") nav.admissionHub(router as never, mode, null, { userType: "graduate" });
   else nav.admissionHub(router as never, mode);
+}
+
+/**
+ * Stage wording for the two "Browse by type" chips. JS1 explores without
+ * pressure, JS2 compares options, JS3 looks things up one at a time. None of it
+ * uses JAMB / admission framing; the destinations are unchanged.
+ */
+const JS_BROWSE_LABELS: Record<JsStage, { programme: string; school: string }> = {
+  js1: { programme: "Explore programmes", school: "Explore universities" },
+  js2: { programme: "Compare programmes", school: "Compare universities" },
+  js3: { programme: "Look up programmes", school: "Look up universities" },
+};
+
+/**
+ * Labels for the two "Browse by type" chips that open the programme and
+ * university browsers. A graduate starts from a completed programme, and JS1,
+ * JS2 and JS3 explore before any admission step, so those chips drop the JAMB /
+ * admission framing; the destinations are unchanged. Every other type keeps
+ * its existing labels.
+ */
+export function browseByTypeLabels(startingPoint: StartingPointProfile | null): { programme: string; school: string } {
+  if (startingPoint?.userType === "graduate") return { programme: "Browse programmes", school: "University programmes" };
+  const stage = resolveJsStage(startingPoint);
+  if (stage) return { ...JS_BROWSE_LABELS[stage] };
+  return { programme: "JAMB programmes", school: "Universities" };
 }

@@ -301,6 +301,11 @@ describe("programme suggestions on the web DOM", () => {
     expect(q(ctx.m.container, '[role="listbox"]')).toBeNull();
     const buttons = qa(ctx.m.container, '[role="button"]').filter((b) => /^Choose /.test(b.getAttribute("aria-label") ?? ""));
     expect(buttons).toHaveLength(2);
+    // WCAG 2.5.3 label-in-name: the accessible name contains the visible label.
+    for (const b of buttons) {
+      expect(b.textContent).toBe("Choose this programme");
+      expect(b.getAttribute("aria-label")).toContain(b.textContent as string);
+    }
     expect(buttons.every((b) => b.getAttribute("tabindex") !== "-1")).toBe(true);
     ctx.m.unmount();
   });
@@ -350,7 +355,7 @@ describe("focus after a learner's own selection (web)", () => {
     m = mount(<Controlled kind="programme" label="Programme" placeholder="Search programmes" institutionType={undefined} />);
     type(q(m.container, "input") as HTMLInputElement, "stub");
     await flush(250);
-    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Programme B")!;
+    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose this programme: STUB Programme B")!;
     click(choose);
     await flush(10);
     expect(focused()).toBe(changeButton(m.container, "Change programme"));
@@ -382,14 +387,14 @@ describe("focus after a learner's own selection (web)", () => {
     expect(focused()).toBe(input);
     expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: "only" }));
     // The match is offered as an explicit choice.
-    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Only Programme")!;
+    const choose = qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose this programme: STUB Only Programme")!;
     expect(choose).toBeTruthy();
     // The learner can keep typing without losing the input.
     type(input, "stub only p");
     await flush(250);
     expect(q(m.container, "input")).toBe(input);
     expect(focused()).toBe(input);
-    click(qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose STUB Only Programme")!);
+    click(qa(m.container, '[role="button"]').find((b) => b.getAttribute("aria-label") === "Choose this programme: STUB Only Programme")!);
     await flush(10);
     expect(changeButton(m.container, "Change programme")).toBeTruthy();
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "only" }));

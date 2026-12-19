@@ -170,3 +170,40 @@ it("hydrates under StrictMode's double effect, once, and does not overwrite type
   expect(input(typed.container, "Your current role").value).toBe("");
   typed.unmount();
 });
+
+it("a full stack with text left in the box: Continue shows an announced message beside the button and keeps the text", async () => {
+  const items = Array.from({ length: 12 }, (_, i) => `Item ${i + 1}`);
+  const m = mount(<Harness initial={{ professionalGoal: "grow_current_role", professionalStack: { items } }} />);
+  await flush();
+  const box = input(m.container, "Skills, tools and methods you use");
+  type(box, "One too many");
+  click(continueBtn(m.container));
+  await flush();
+  const alert = q(m.container, '[role="alert"]')!;
+  expect(alert.textContent).toMatch(/You can add up to 12 items\. Remove one to add another\./);
+  expect(alert.textContent).toMatch(/^Could not continue/);
+  expect(box.value).toBe("One too many");
+  expect(onContinue).not.toHaveBeenCalled();
+  expect(latest.professionalStack?.items).toEqual(items);
+  // Editing the box clears the stale message.
+  type(box, "");
+  await flush();
+  expect(q(m.container, '[role="alert"]')).toBeNull();
+  m.unmount();
+});
+
+it("clearing the box lets Continue go ahead, with no leftover message", async () => {
+  const items = Array.from({ length: 12 }, (_, i) => `Item ${i + 1}`);
+  const m = mount(<Harness initial={{ professionalGoal: "grow_current_role", professionalStack: { items } }} />);
+  await flush();
+  const box = input(m.container, "Skills, tools and methods you use");
+  type(box, "One too many");
+  click(continueBtn(m.container));
+  await flush();
+  type(box, "");
+  click(continueBtn(m.container));
+  await flush();
+  expect(onContinue).toHaveBeenCalledTimes(1);
+  expect(q(m.container, '[role="alert"]')).toBeNull();
+  m.unmount();
+});

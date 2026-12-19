@@ -5,7 +5,7 @@
  * returns an individual record. Replaces the template "snapshot + trend" idea.
  */
 import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import { useTheme, Spacing, FontSize } from "../../theme";
 import type { StudentIntelligenceStage } from "../../types/institution";
 import { jsStageCounts, withoutJsStageRows } from "../../lib/jsStageIntelligence";
@@ -23,6 +23,13 @@ const STAGE_LABEL: Record<string, string> = {
   graduate: "Graduate",
   not_recorded: "Stage not recorded yet",
 };
+
+// Table semantics are web-only (react-native-web renders them as role="table",
+// "row", "columnheader", "cell"); native keeps plain views. Same approach as the
+// learning-interest table, so screen readers get Total / Self-signed-up / Added
+// by you as column headers for each count.
+type TableRole = "table" | "rowgroup" | "row" | "columnheader" | "rowheader" | "cell";
+const tableRole = (role: TableRole): object | null => (Platform.OS === "web" ? { role } : null);
 
 export function stageLabel(stage: string): string {
   return STAGE_LABEL[stage] ?? stage.replace(/_/g, " ");
@@ -53,28 +60,47 @@ export function StudentStageTable({
   // label without the counts. Each row stays individually reachable.
   const cell = { color: colors.text } as const;
   const renderRow = (r: StudentIntelligenceStage) => (
-    <View key={r.stage} style={[styles.row, { borderColor: colors.border }]}>
-      <Text style={[styles.stage, cell]}>{stageLabel(r.stage)}</Text>
-      <Text style={[styles.num, cell]}>{r.total.toLocaleString()}</Text>
-      <Text style={[styles.num, cell]}>{r.selfSignedUp.toLocaleString()}</Text>
-      <Text style={[styles.num, cell]}>{r.provisionedByYou.toLocaleString()}</Text>
+    <View key={r.stage} style={[styles.row, { borderColor: colors.border }]} {...tableRole("row")}>
+      <View style={styles.stage} {...tableRole("rowheader")}>
+        <Text style={[styles.stageText, cell]}>{stageLabel(r.stage)}</Text>
+      </View>
+      <View style={styles.num} {...tableRole("cell")}>
+        <Text style={[styles.numText, cell]}>{r.total.toLocaleString()}</Text>
+      </View>
+      <View style={styles.num} {...tableRole("cell")}>
+        <Text style={[styles.numText, cell]}>{r.selfSignedUp.toLocaleString()}</Text>
+      </View>
+      <View style={styles.num} {...tableRole("cell")}>
+        <Text style={[styles.numText, cell]}>{r.provisionedByYou.toLocaleString()}</Text>
+      </View>
     </View>
   );
   return (
-    <View accessibilityRole="summary" accessibilityLabel="Students by stage">
-      <View style={[styles.row, { borderColor: colors.border }]}>
-        <Text style={[styles.stage, styles.head, { color: colors.textMuted }]}>Stage</Text>
-        <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Total</Text>
-        <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Self-signed-up</Text>
-        <Text style={[styles.num, styles.head, { color: colors.textMuted }]}>Added by you</Text>
+    <View
+      accessibilityLabel="Students by stage"
+      {...(Platform.OS === "web" ? { role: "table" } : { accessibilityRole: "summary" })}
+    >
+      <View style={[styles.row, { borderColor: colors.border }]} {...tableRole("row")}>
+        <View style={styles.stage} {...tableRole("columnheader")}>
+          <Text style={[styles.stageText, styles.head, { color: colors.textMuted }]}>Stage</Text>
+        </View>
+        {["Total", "Self-signed-up", "Added by you"].map((h) => (
+          <View key={h} style={styles.num} {...tableRole("columnheader")}>
+            <Text style={[styles.numText, styles.head, { color: colors.textMuted }]}>{h}</Text>
+          </View>
+        ))}
       </View>
       {drawJs ? (
-        <View testID="js-stage-group">
+        <View testID="js-stage-group" {...tableRole("rowgroup")}>
           {js.map(renderRow)}
-          <Text style={[styles.note, { color: colors.textMuted }]}>
-            JS1-JS3 are school class stages, separate from O-level and UTME. Counts only; a student appears under a
-            stage once the stage is recorded for their account.
-          </Text>
+          <View {...tableRole("row")}>
+            <View {...tableRole("cell")}>
+              <Text style={[styles.note, { color: colors.textMuted }]}>
+                JS1-JS3 are school class stages, separate from O-level and UTME. Counts only; a student appears under a
+                stage once the stage is recorded for their account.
+              </Text>
+            </View>
+          </View>
         </View>
       ) : null}
       {generalRows.map(renderRow)}
@@ -93,7 +119,9 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   head: { fontWeight: "600" },
-  stage: { flex: 2, fontSize: FontSize.sm },
-  num: { flex: 1, fontSize: FontSize.sm, textAlign: "right" },
+  stage: { flex: 2 },
+  stageText: { fontSize: FontSize.sm },
+  num: { flex: 1 },
+  numText: { fontSize: FontSize.sm, textAlign: "right" },
   note: { fontSize: FontSize.sm, paddingVertical: Spacing.xs },
 });
