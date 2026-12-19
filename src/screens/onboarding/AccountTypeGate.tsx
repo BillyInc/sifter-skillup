@@ -342,6 +342,7 @@ export default function AccountTypeGate() {
 
       <View style={[styles.content, resp.isDesktop && styles.contentDesktop]}>
         <Text
+          accessibilityRole="header"
           style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
         >
           Choose your starting point

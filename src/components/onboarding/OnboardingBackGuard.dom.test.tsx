@@ -13,7 +13,25 @@ import React, { act } from "react";
 // event, which jsdom never fires, so render the content only while visible.
 jest.mock("react-native", () => {
   const web = jest.requireActual("react-native-web");
-  return { ...web, Modal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? <>{children}</> : null) };
+  const R = jest.requireActual("react");
+  // Emulates the real web Modal's focus trap, as observed in a browser: it notes
+  // the element focused when it mounts, and if that was a real element (not
+  // <body>) it moves focus there and then to its first control (Delete account).
+  function TrapModal({ children }: { children: React.ReactNode }) {
+    const box = R.useRef(null);
+    R.useEffect(() => {
+      const doc = globalThis.document;
+      const prev = doc.activeElement as HTMLElement | null;
+      if (!prev || prev === doc.body) return undefined;
+      const timer = setTimeout(() => {
+        prev.focus();
+        (box.current as HTMLElement | null)?.querySelector("button")?.focus();
+      }, 0);
+      return () => clearTimeout(timer);
+    }, []);
+    return <div ref={box}>{children}</div>;
+  }
+  return { ...web, Modal: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? <TrapModal>{children}</TrapModal> : null) };
 });
 jest.mock("@react-navigation/native", () => ({
   useNavigation: () => ({ addListener: () => () => undefined, dispatch: jest.fn() }),
@@ -37,6 +55,7 @@ jest.mock("../ui", () => ({
 
 import { BackHandler } from "react-native";
 import { OnboardingBackGuard } from "./OnboardingBackGuard";
+import { focusContentHeading } from "@/lib/routeFocus";
 import { click, flush, mount as mountUi, qa, type Mounted } from "./domTestHarness";
 
 // Every mount is unmounted after the test, so a failing test cannot leave a
@@ -112,6 +131,23 @@ describe("OnboardingBackGuard on web", () => {
     expect(dialogOpen()).toBe(true);
     expect(document.activeElement?.textContent).toBe("Continue onboarding");
     m.unmount();
+  });
+
+  it("keeps focus on Continue onboarding when the page heading held route focus before Back", async () => {
+    // routeFocus.ts focuses the page heading on entering /onboarding. The Modal's
+    // focus trap must not treat it as the element to return to, or it pulls
+    // focus to the first control, Delete account.
+    // jsdom has no layout, so every element reports no client rects.
+    jest.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+    document.body.insertAdjacentHTML("afterbegin", '<div id="main-content" tabindex="-1"><h1>Choose your starting point</h1></div>');
+    expect(focusContentHeading()).toBe("heading");
+    expect(document.activeElement?.hasAttribute("data-route-focus")).toBe(true);
+    const m = mount(<OnboardingBackGuard />);
+    await pressBack();
+    expect(dialogOpen()).toBe(true);
+    expect(document.activeElement?.textContent).toBe("Continue onboarding");
+    m.unmount();
+    jest.restoreAllMocks();
   });
 
   it("closes the dialog with Continue onboarding and guards the next Back too", async () => {

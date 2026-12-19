@@ -21,6 +21,7 @@ import { useTheme, Spacing, Radius, FontSize, Brand } from "../../theme";
 import { useAuth } from "@/hooks/useAuth";
 import { SifterButton } from "../ui";
 import { onboardingFocusScope } from "./a11y";
+import { releaseRouteFocus } from "@/lib/routeFocus";
 import { AccountActionError } from "../account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 
@@ -94,6 +95,9 @@ export function OnboardingBackGuard() {
       // let the flag swallow the next real Back.
       restoringTimer = setTimeout(() => { restoring = false; }, 500);
       window.history.go(1);
+      // The page heading may hold route focus (routeFocus.ts). Release it so the
+      // Modal's focus trap does not take it as the element to return focus to.
+      releaseRouteFocus();
       setShowModal(true);
     };
     window.addEventListener("popstate", onPopState);
