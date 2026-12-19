@@ -5,15 +5,17 @@ import { FontSize, Radius, Spacing, useTheme } from "../theme";
 type Audience = "student" | "graduate" | "institution";
 
 // Graduate flow collects only the university and programme the user chooses to add.
+const MINORS_LINE =
+  "If you are under 18, involve a parent, guardian, school or counsellor before sharing personal or academic information.";
 export const GRADUATE_NOTICE =
-  "The university and programme you add are used to personalise the fields and connections shown to you. They do not determine admission, eligibility or any outcome. Only add what you are comfortable sharing, and do not enter contact details.";
+  "The university and programme you add are saved to your account and used to personalise the fields and connections shown to you. They do not determine admission, eligibility or any outcome. Only add what you are comfortable sharing, and do not enter contact details. " + MINORS_LINE;
 
 export default function LocalLegalNotice({ audience }: { audience: Audience }) {
   const { colors } = useTheme();
   const text = audience === "graduate"
     ? GRADUATE_NOTICE
     : audience === "student"
-    ? "Your class, stream, school and subject choices are used to personalise guidance. They do not determine admission or eligibility. If you are under 18, involve a parent, guardian, school or counsellor before sharing personal or academic information."
+    ? "Your class, stream, school and subject choices are used to personalise guidance. They do not determine admission or eligibility. " + MINORS_LINE
     : "Only submit student or institution information you are authorised to handle. For minors, follow the guardian, school safeguarding and data-protection rules applicable in Nigeria and your state; verification does not by itself unlock individual student data.";
   return (
     <View style={[styles.box, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>

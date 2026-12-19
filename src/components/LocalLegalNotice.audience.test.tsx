@@ -11,33 +11,52 @@ import LocalLegalNotice, { GRADUATE_NOTICE } from "./LocalLegalNotice";
 
 const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 
+const STUDENT_NOTICE =
+  "Your class, stream, school and subject choices are used to personalise guidance. They do not determine admission or eligibility. If you are under 18, involve a parent, guardian, school or counsellor before sharing personal or academic information.";
+const INSTITUTION_NOTICE =
+  "Only submit student or institution information you are authorised to handle. For minors, follow the guardian, school safeguarding and data-protection rules applicable in Nigeria and your state; verification does not by itself unlock individual student data.";
+
 describe("LocalLegalNotice audiences", () => {
-  it("graduate notice names university and programme, not class/stream/subjects", () => {
-    const { getByText, queryByText } = render(<LocalLegalNotice audience="graduate" />);
-    expect(getByText(GRADUATE_NOTICE)).toBeTruthy();
-    expect(GRADUATE_NOTICE).toMatch(/university and programme/);
-    expect(GRADUATE_NOTICE).not.toMatch(/class|stream|subject|under 18/i);
-    expect(GRADUATE_NOTICE).toMatch(/do not determine admission, eligibility or any outcome/);
-    expect(queryByText(/under 18/)).toBeNull();
+  it("graduate notice: account-saved disclosure, no-outcome, no-contact and minors lines; no class/stream/subject", () => {
+    const { getByText } = render(<LocalLegalNotice audience="graduate" />);
+    const text = GRADUATE_NOTICE;
+    expect(getByText(text)).toBeTruthy();
+    expect(text).toMatch(/university and programme you add are saved to your account/);
+    expect(text).toContain("They do not determine admission, eligibility or any outcome.");
+    expect(text).toContain("do not enter contact details");
+    expect(text).toContain("If you are under 18, involve a parent, guardian, school or counsellor");
+    expect(text).not.toMatch(/class|stream|subject/i);
+    expect(text).not.toMatch(/guarantee|will get|promise/i);
   });
-  it("student notice keeps the minors guidance verbatim", () => {
+  it("student notice is byte-identical", () => {
     const { getByText } = render(<LocalLegalNotice audience="student" />);
-    expect(
-      getByText(
-        "Your class, stream, school and subject choices are used to personalise guidance. They do not determine admission or eligibility. If you are under 18, involve a parent, guardian, school or counsellor before sharing personal or academic information.",
-      ),
-    ).toBeTruthy();
+    expect(getByText(STUDENT_NOTICE)).toBeTruthy();
   });
-  it("institution notice is unchanged", () => {
+  it("institution notice is byte-identical", () => {
     const { getByText } = render(<LocalLegalNotice audience="institution" />);
-    expect(getByText(/Only submit student or institution information you are authorised to handle/)).toBeTruthy();
+    expect(getByText(INSTITUTION_NOTICE)).toBeTruthy();
   });
 });
 
 describe("notice wiring", () => {
-  it("graduate form uses the graduate audience; student forms still use student", () => {
-    expect(read("components/onboarding/GraduateSetupForm.tsx")).toContain('audience="graduate"');
-    expect(read("components/onboarding/GraduateSetupForm.tsx")).not.toContain('audience="student"');
+  it("graduate form renders the graduate audience", () => {
+    const seen: string[] = [];
+    jest.isolateModules(() => {
+      jest.doMock("./LocalLegalNotice", () => ({ __esModule: true, default: ({ audience }: any) => { seen.push(audience); return null; } }));
+      jest.doMock("@/theme", () => ({
+        Brand: { primary: "#f80" },
+        FontSize: { xs: 10, sm: 12, md: 14, xxl: 20 },
+        Spacing: { xs: 3, sm: 6, md: 10, lg: 14, xl: 18 },
+        useTheme: () => ({ colors: { text: "#111", textSoft: "#333", textMuted: "#666" } }),
+      }));
+      jest.doMock("./ui", () => ({ SifterButton: () => null }));
+      jest.doMock("./onboarding/LiveAdmissionSearchField", () => ({ LiveAdmissionSearchField: () => null }));
+      const { GraduateSetupForm } = require("./onboarding/GraduateSetupForm");
+      render(<GraduateSetupForm value={{ userType: "graduate" }} onChange={() => {}} onContinue={() => {}} />);
+    });
+    expect(seen).toEqual(["graduate"]);
+  });
+  it("student forms still use the student audience", () => {
     for (const f of ["JambSetupForm", "SeniorSecondaryExploreSetupForm", "CurrentStudentSetupForm"]) {
       expect(read(`components/onboarding/${f}.tsx`)).toContain('audience="student"');
     }
