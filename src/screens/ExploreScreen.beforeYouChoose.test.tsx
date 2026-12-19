@@ -93,6 +93,16 @@ describe("Explore Before You Choose gate", () => {
     expect(screen.queryByTestId("byc-panel")).toBeNull();
   });
 
+  it("professional: own entry card, no admission card, label names the action", async () => {
+    mockStarting = { userType: "professional" };
+    await mount();
+    expect(screen.queryByTestId("byc-panel")).toBeNull();
+    expect(screen.getByText("Explore roles and fields")).toBeTruthy();
+    expect(screen.queryByText(ADMISSION)).toBeNull();
+    const card = screen.getByRole("button", { name: /MY WORK.*Explore roles and fields.*Browse fields and roles/ });
+    expect(card).toBeTruthy();
+  });
+
   it("guest: no panel", async () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     mockStarting = { userType: "senior_secondary", ssClass: "js1" };

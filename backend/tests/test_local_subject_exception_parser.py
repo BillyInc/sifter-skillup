@@ -1,3 +1,4 @@
+import gzip
 import json
 import re
 import sys
@@ -17,6 +18,15 @@ from _parse_subject_options import (  # noqa: E402
     parse_utme,
 )
 from routes import student_pipeline_routes as spr  # noqa: E402
+
+
+def _read_seed_career_pilot(backend_dir: Path) -> str:
+    """seed_career_pilot is committed only as .sql.gz (transport rule); fall back from raw .sql."""
+    raw = backend_dir / "seed_career_pilot.sql"
+    if raw.exists():
+        return raw.read_text(encoding="utf-8")
+    with gzip.open(backend_dir / "seed_career_pilot.sql.gz", "rt", encoding="utf-8") as handle:
+        return handle.read()
 
 
 def _seed_uid(*parts):
@@ -121,7 +131,7 @@ def test_fed_dutse_criminology_utme_rule_is_seeded_and_matches_only_its_offering
 
     school_id = _seed_uid("school", "FED-DUTSE")
     jamb_id = _seed_uid("jamb", "Criminology and Security Studies")
-    seed_lines = (repo / "backend/seed_career_pilot.sql").read_text(encoding="utf-8").splitlines()
+    seed_lines = _read_seed_career_pilot(repo / "backend").splitlines()
     exception_line = next(
         line for line in seed_lines
         if waiver["source_locator"] in line
@@ -245,7 +255,7 @@ def test_criminology_open_olevel_waivers_keep_exact_counts_scope_and_university_
             "locator": "Special Consideration (Waiver) item (xxxviii), FED-DUTSE Criminology and Security Studies subclause",
         },
     }
-    seed_lines = (repo / "backend/seed_career_pilot.sql").read_text(encoding="utf-8").splitlines()
+    seed_lines = _read_seed_career_pilot(repo / "backend").splitlines()
     jamb_id = _seed_uid("jamb", "Criminology and Security Studies")
 
     for institution, expected in school_expectations.items():
@@ -436,8 +446,7 @@ def test_local_utme_open_choices_exclude_olevel_only_catalogue_subjects():
 
 
 def test_official_local_rules_are_seeded_under_the_correct_university_and_programme():
-    seed = Path(__file__).resolve().parents[1] / "seed_career_pilot.sql"
-    lines = seed.read_text(encoding="utf-8").splitlines()
+    lines = _read_seed_career_pilot(Path(__file__).resolve().parents[1]).splitlines()
     cases = (
         (
             "ARCHEAOLOGY",
@@ -722,8 +731,7 @@ def test_composed_local_substitution_matches_only_its_university_programme_pair(
 
 
 def test_generated_coou_business_administration_rule_links_composed_items_to_pair():
-    seed = Path(__file__).resolve().parents[1] / "seed_career_pilot.sql"
-    lines = seed.read_text(encoding="utf-8").splitlines()
+    lines = _read_seed_career_pilot(Path(__file__).resolve().parents[1]).splitlines()
     school_row = next(
         line for line in lines
         if "'COOU', 'university', true, 'COOU'" in line

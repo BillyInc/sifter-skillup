@@ -77,7 +77,7 @@ export interface LearningPlanResourceLink {
   access?: string | null;
   kind?: string | null;
   rationale?: string | null;
-  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "dataset" | "software" | "webpage" | null;
+  mediaType?: "book" | "document" | "video" | "course" | "tutorial" | "practice" | "dataset" | "software" | "webpage" | null;
   learningLevel?: "beginner" | "intermediate" | "advanced" | "expert" | "all_levels" | null;
   sequenceOrder?: number | null;
 }

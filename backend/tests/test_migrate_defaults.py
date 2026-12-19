@@ -445,13 +445,14 @@ def test_real_manifest_classifications():
 
 
 def test_real_duplicates_are_pinned_to_the_sql_copy_with_evidence():
+    # seed_subject_options / seed_subject_rule_records were pinned to their .sql copy, but commit
+    # 1bab337 removed those raw .sql files in favour of the .sql.gz transport, so only one copy
+    # exists and a pin there is an AUTHORITATIVE_UNNEEDED error.
     manifest = mf.load_manifest(mf.DEFAULT_MANIFEST)
     backend = mf.DEFAULT_MANIFEST.parent.parent
     pinned = {e.id for e in manifest.entries if e.authoritative}
     assert pinned == {
         "seed_subject_catalog",
-        "seed_subject_options",
-        "seed_subject_rule_records",
         "migration_guidance_ownership_and_sociology_resources_2026-09-11",
         "migration_sociology_domain_tool_path_2026-09-18",
     }

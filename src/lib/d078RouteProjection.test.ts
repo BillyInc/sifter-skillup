@@ -333,8 +333,8 @@ describe("D078 method-aware route projection", () => {
       && !isToolNode(graph.nodes_by_id[edge.sourceId])
       && !isToolNode(graph.nodes_by_id[edge.targetId]),
     );
-    expect(alternatives).toHaveLength(graph.alternative_relationship_reconciliation?.typed_alternative_edge_count);
-    expect(evidenceBacked).toHaveLength(graph.alternative_relationship_reconciliation?.approved_selectable_typed_edge_count);
+    expect(alternatives).toHaveLength(graph.alternative_relationship_reconciliation?.typed_alternative_edge_count!);
+    expect(evidenceBacked).toHaveLength(graph.alternative_relationship_reconciliation?.approved_selectable_typed_edge_count!);
     expect(graph.alternative_relationship_reconciliation?.unapproved_typed_edge_count).toBe(0);
     expect(nonToolAlternative).toBeTruthy();
     const nvivoTaguette = evidenceBacked.find((edge) =>
