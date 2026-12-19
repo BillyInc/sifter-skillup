@@ -74,6 +74,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; transform: translateY(-200%); padding: 0 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 10px; color: #fff; background: #c2410c; font-size: 14px; font-weight: 800; text-decoration: none; }
 .skip-link:focus, .skip-link:focus-visible { transform: translateY(0); }
 #main-content:focus { outline: none; }
+/* Programmatic focus lands on the new page heading (routeFocus.ts); it is a landmark, not a control, so no ring. */
+#main-content [tabindex="-1"]:focus { outline: none; }
+/* Keep the focused skip link inside the top chrome strip and clear of page content on narrow screens. */
+@media (max-width: 760px) { .skip-link { top: 6px; left: 6px; max-width: calc(100vw - 12px); padding: 0 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(15,23,42,.25); } }
 .global-search input { min-height: 44px; }
 .global-search-close { min-height: 36px; padding: 0 12px; }
 .platform-sidebar-account .text-button { min-height: 36px; padding: 0 8px; text-align: left; }
