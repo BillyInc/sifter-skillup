@@ -95,8 +95,8 @@ it("typing a university searches universities only, and choosing it opens the pr
 
   fireEvent.changeText(ui.getByLabelText("Programme you completed"), "soc");
   await waitFor(() => expect(mockSchoolProgrammes).toHaveBeenCalledWith("u1", "soc"));
-  await waitFor(() => expect(ui.getByLabelText("Choose Sociology")).toBeTruthy());
-  fireEvent.press(ui.getByLabelText("Choose Sociology"));
+  await waitFor(() => expect(ui.getByLabelText("Choose this programme: Sociology")).toBeTruthy());
+  fireEvent.press(ui.getByLabelText("Choose this programme: Sociology"));
   await waitFor(() => expect(latest.intendedJambProgrammeId).toBe("j1"));
   expect(latest).toMatchObject({ programmeName: "Sociology", intendedProgramme: "Sociology" });
 });

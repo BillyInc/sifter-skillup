@@ -6,6 +6,7 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
+import { WRAP_LONG_WORDS } from "../../theme/wrapText";
 import { SubjectNotice } from "./SubjectNotice";
 import type {
   SubjectReadiness,
@@ -556,6 +557,8 @@ export const homeStyles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
+    // A long domain name wraps inside its chip instead of running off the card.
+    maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm },
+  chipText: { fontSize: FontSize.sm, flexShrink: 1, ...WRAP_LONG_WORDS },
 });

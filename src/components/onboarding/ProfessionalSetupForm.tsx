@@ -41,6 +41,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const [roleError, setRoleError] = useState("");
   const [itemText, setItemText] = useState("");
   const [status, setStatus] = useState("");
+  const [continueError, setContinueError] = useState("");
   const itemRef = useRef<TextInput | null>(null);
   const [continueAfterAdd, setContinueAfterAdd] = useState(false);
   const missing = professionalMissing(value);
@@ -102,16 +103,21 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const removeItem = (item: string) => {
     onChange({ professionalStack: { ...stack, items: stack.items.filter((i) => i !== item) } });
     setStatus(`Removed ${item}.`);
+    setContinueError("");
     itemRef.current?.focus();
   };
 
   const handleContinue = () => {
+    setContinueError("");
     if (!commitRole()) return;
     let items = stack.items;
     if (itemText.trim()) {
       const result = addStackItem(items, itemText);
       if (!result.ok) {
-        setStatus(STACK_MESSAGE[result.reason]);
+        // Shown next to Continue (the control that was pressed) and announced as
+        // an alert; the text stays in the box and focus returns to it.
+        setContinueError(`Could not continue: ${STACK_MESSAGE[result.reason]}`);
+        itemRef.current?.focus();
         return;
       }
       items = result.items;
@@ -185,6 +191,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
             onChangeText={(t) => {
               setItemText(t.slice(0, MAX_STACK_ITEM_LENGTH));
               if (status) setStatus("");
+              if (continueError) setContinueError("");
             }}
             onSubmitEditing={submitItem}
             returnKeyType="done"
@@ -268,6 +275,16 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
 
       <View style={{ gap: Spacing.sm }}>
         <ContinueHelper missing={effectiveMissing} readyText="You can continue. You can edit your stack later." />
+        {continueError ? (
+          <Text
+            role="alert"
+            accessibilityRole="alert"
+            testID="professional-continue-error"
+            style={[styles.caption, { color: colors.text, fontWeight: "700" }]}
+          >
+            {continueError}
+          </Text>
+        ) : null}
         <SifterButton
           label="Continue"
           onPress={handleContinue}

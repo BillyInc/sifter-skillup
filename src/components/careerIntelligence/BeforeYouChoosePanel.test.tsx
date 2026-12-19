@@ -173,7 +173,7 @@ describe("resume", () => {
     render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={onOpen} /></ThemeProvider>);
     await flush();
     expect(screen.getByText(/Continue: A field I like · Last opened 2026-12-10/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: /Before You Choose/ }));
+    fireEvent.press(screen.getByRole("button", { name: "Continue in Explore" }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
@@ -327,21 +327,27 @@ describe("device-only note and interests (JS)", () => {
     expect(screen.getByText("Saved on this device only for now.")).toBeTruthy();
     expect(screen.getByText("Your interests: Drawing, Music")).toBeTruthy();
   });
-  it("the Home card's accessible name includes the interests and the device-only note", async () => {
+  it("without a resume marker the Home card ends in a real Open Explore button, not plain text", async () => {
+    const onOpen = jest.fn();
+    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={onOpen} /></ThemeProvider>);
+    await flush();
+    expect(screen.queryByText(/Open Explore to begin/)).toBeNull();
+    const button = screen.getByRole("button");
+    // Label-in-name: the accessible name is the visible label.
+    expect(button.props.accessibilityLabel).toBe("Open Explore");
+    expect(screen.getByText("Open Explore")).toBeTruthy();
+    fireEvent.press(button);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+  it("the device-only note and interests are visible text beside the button, not nested inside it", async () => {
     withMarker();
     mockStore.set("@levelup_before_you_choose_interests_v1:u1", JSON.stringify(["Drawing", "Music"]));
     render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={jest.fn()} /></ThemeProvider>);
     await flush();
-    const label = screen.getByRole("button").props.accessibilityLabel as string;
-    expect(label).toContain("Your interests: Drawing, Music.");
-    expect(label).toContain("Saved on this device only for now.");
-    expect(label).toMatch(/Opens Explore\.$/);
-  });
-  it("without a marker or interests the label is unchanged", async () => {
-    render(<ThemeProvider><BeforeYouChooseHomeCard stage="js2" userId="u1" onOpen={jest.fn()} /></ThemeProvider>);
-    await flush();
-    const label = screen.getByRole("button").props.accessibilityLabel as string;
-    expect(label).not.toMatch(/interests|device only/i);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByText("Your interests: Drawing, Music")).toBeTruthy();
+    expect(screen.getByText("Saved on this device only for now.")).toBeTruthy();
+    expect(screen.getByRole("button").props.accessibilityLabel).not.toMatch(/interests|device/i);
   });
   it("another user's marker and interests are not shown", async () => {
     withMarker();

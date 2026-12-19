@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
@@ -58,7 +58,7 @@ beforeEach(() => {
   mockHoldStarting = null;
 });
 
-const CARD = /Before You Choose\./;
+const CARD_ID = "before-you-choose-home-card";
 
 describe("Home Before You Choose gate", () => {
   it.each(["js1", "js2", "js3"])("%s: shows the card and no admission-first prompt, even with a programme and school on file", async (ssClass) => {
@@ -67,7 +67,7 @@ describe("Home Before You Choose gate", () => {
       olevelSubjects: ["Biology"],
     };
     renderHome();
-    expect(await screen.findByRole("button", { name: CARD })).toBeTruthy();
+    expect(await screen.findByTestId(CARD_ID)).toBeTruthy();
     expect(screen.queryByTestId("stage-home")).toBeNull();
     expect(screen.queryByText("Choose university")).toBeNull();
     expect(screen.queryByText("Continue", { exact: true })).toBeNull();
@@ -82,20 +82,20 @@ describe("Home Before You Choose gate", () => {
     mockStarting = { userType: "senior_secondary", ssClass };
     renderHome();
     await screen.findByTestId("stage-home");
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
   it("graduate and guest: no card", async () => {
     mockStarting = { userType: "graduate", ssClass: "js1" };
     const first = renderHome();
     await screen.findByText("Your starting point");
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
     first.unmount();
     mockUser = { id: "g", username: "Guest", auth_provider: "guest" };
     mockStarting = { userType: "senior_secondary", ssClass: "js1" };
     renderHome();
     await screen.findByText("Build your starting point");
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
   it("an unsaved onboarding draft never decides the stage", async () => {
@@ -103,15 +103,15 @@ describe("Home Before You Choose gate", () => {
     mockDraft = { choice: "student", studentProfile: { userType: "senior_secondary", ssClass: "js1" } };
     renderHome();
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
     await act(async () => { mockHoldStarting?.(null); await new Promise((r) => setTimeout(r, 0)); });
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
   it.each(["js1", "js2", "js3"])("%s: drops the Opportunities and Explore programmes tiles", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     renderHome();
-    await screen.findByRole("button", { name: CARD });
+    await screen.findByTestId(CARD_ID);
     expect(screen.queryByText("Opportunities")).toBeNull();
     expect(screen.queryByText("Explore programmes")).toBeNull();
     expect(screen.getByText("Profile")).toBeTruthy();
@@ -127,19 +127,20 @@ describe("Home Before You Choose gate", () => {
   it("a failed profile fetch for the next user does not keep the previous user's JS card", async () => {
     mockStarting = { userType: "senior_secondary", ssClass: "js1" };
     const view = renderHome();
-    await screen.findByRole("button", { name: CARD });
+    await screen.findByTestId(CARD_ID);
     const { getStartingPoint } = require("../src/lib/startingPoint");
     (getStartingPoint as jest.Mock).mockImplementationOnce(() => Promise.reject(new Error("offline")));
     mockUser = { id: "u2", username: "Bola", auth_provider: "email" };
     view.rerender(<ThemeProvider><CareerHomeScreen /></ThemeProvider>);
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-    expect(screen.queryByRole("button", { name: CARD })).toBeNull();
+    expect(screen.queryByTestId(CARD_ID)).toBeNull();
   });
 
   it("opens Explore from the card", async () => {
     mockStarting = { userType: "senior_secondary", ssClass: "js2" };
     renderHome();
-    fireEvent.press(await screen.findByRole("button", { name: CARD }));
+    await screen.findByTestId(CARD_ID);
+    fireEvent.press(within(screen.getByTestId(CARD_ID)).getByRole("button", { name: "Open Explore" }));
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/explore");
   });
 });
