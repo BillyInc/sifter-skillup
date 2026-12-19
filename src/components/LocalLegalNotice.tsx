@@ -2,11 +2,17 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { FontSize, Radius, Spacing, useTheme } from "../theme";
 
-type Audience = "student" | "institution";
+type Audience = "student" | "graduate" | "institution";
+
+// Graduate flow collects only the university and programme the user chooses to add.
+export const GRADUATE_NOTICE =
+  "The university and programme you add are used to personalise the fields and connections shown to you. They do not determine admission, eligibility or any outcome. Only add what you are comfortable sharing, and do not enter contact details.";
 
 export default function LocalLegalNotice({ audience }: { audience: Audience }) {
   const { colors } = useTheme();
-  const text = audience === "student"
+  const text = audience === "graduate"
+    ? GRADUATE_NOTICE
+    : audience === "student"
     ? "Your class, stream, school and subject choices are used to personalise guidance. They do not determine admission or eligibility. If you are under 18, involve a parent, guardian, school or counsellor before sharing personal or academic information."
     : "Only submit student or institution information you are authorised to handle. For minors, follow the guardian, school safeguarding and data-protection rules applicable in Nigeria and your state; verification does not by itself unlock individual student data.";
   return (

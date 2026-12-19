@@ -61,7 +61,7 @@ const ORGS: {
   {
     type: "secondary_school",
     title: "Secondary school",
-    subtitle: "Guide SS1 to SS3 students through subjects and programme choices",
+    subtitle: "Guide JS1 to SS3 students through subjects and programme choices",
   },
   {
     type: "university",
