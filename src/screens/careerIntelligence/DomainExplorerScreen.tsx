@@ -44,6 +44,7 @@ import {
 } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { getClusterColor } from "@/data/clusterMaps";
+import { TypeSurfacePrompt } from "@/components/careerIntelligence/TypeSurfacePrompt";
 import CareerDisclaimer from "@/components/careerIntelligence/CareerDisclaimer";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -198,6 +199,8 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
       >
         {intent === "build" ? "Choose a domain to explore projects, services and ventures that could grow from its work." : "Explore the domains, skills and roles inside each field."} {counts}
       </Text>
+
+      {intent === "build" ? <TypeSurfacePrompt surface="build" /> : null}
 
       <SearchBar
         value={filter}

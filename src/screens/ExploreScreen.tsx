@@ -48,6 +48,7 @@ import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscov
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
+import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
 import { graduateUniversityRow } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
@@ -362,6 +363,7 @@ export default function ExploreScreen({
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}
           graduate={startingPoint?.userType === "graduate"}
+          professional={startingPoint?.userType === "professional"}
           onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
         />
       ) : null}
@@ -849,8 +851,30 @@ function ExploreIdle({
   );
 }
 
-export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, onPress }: { isGuest: boolean; undergraduate: boolean; graduate?: boolean; onPress: () => void }) {
+export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; graduate?: boolean; professional?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
+  if (professional && !isGuest) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.88}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${PROFESSIONAL_EXPLORE_ENTRY.eyebrow}. ${PROFESSIONAL_EXPLORE_ENTRY.title}. ${PROFESSIONAL_EXPLORE_ENTRY.body} ${PROFESSIONAL_EXPLORE_ENTRY.action}.`}
+        style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
+      >
+        <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
+          <Feather name="compass" size={22} color={colors.accentRole.action} />
+        </View>
+        <View style={styles.admissionLeft}>
+          <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.eyebrow}</Text>
+          <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{PROFESSIONAL_EXPLORE_ENTRY.title}</Text>
+          <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{PROFESSIONAL_EXPLORE_ENTRY.body}</Text>
+          <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.action} <Text style={{ fontSize: 16 }}>→</Text></Text>
+        </View>
+        <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
+      </TouchableOpacity>
+    );
+  }
   return (
     <TouchableOpacity
       activeOpacity={0.88}

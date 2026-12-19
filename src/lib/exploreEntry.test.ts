@@ -2,7 +2,7 @@ import { openBrowseByType, openExploreEntry } from "./exploreEntry";
 
 const setup = () => {
   const router = { push: jest.fn() };
-  const nav = { programme: jest.fn(), admissionHub: jest.fn() };
+  const nav = { programme: jest.fn(), admissionHub: jest.fn(), domains: jest.fn() };
   return { router, nav };
 };
 
@@ -64,5 +64,27 @@ describe("openBrowseByType", () => {
       expect(nav.admissionHub).toHaveBeenCalledWith(router, "school");
       expect(nav.admissionHub.mock.calls[0]).toHaveLength(2);
     }
+  });
+});
+
+describe("openExploreEntry for a professional", () => {
+  it("browses fields and roles instead of opening admission", () => {
+    const { router, nav } = setup();
+    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "professional" } as never });
+    expect(nav.domains).toHaveBeenCalledWith(router);
+    expect(nav.admissionHub).not.toHaveBeenCalled();
+    expect(nav.programme).not.toHaveBeenCalled();
+  });
+  it("falls back to the default entry when no browse destination is supplied", () => {
+    const router = { push: jest.fn() };
+    const nav = { programme: jest.fn(), admissionHub: jest.fn() };
+    openExploreEntry(router, nav as never, { isGuest: false, startingPoint: { userType: "professional" } as never });
+    expect(nav.admissionHub).toHaveBeenCalledWith(router, "programme");
+  });
+  it("still sends a professional guest to sign up", () => {
+    const { router, nav } = setup();
+    openExploreEntry(router, nav as never, { isGuest: true, startingPoint: { userType: "professional" } as never });
+    expect(router.push).toHaveBeenCalledWith("/(auth)/signup");
+    expect(nav.domains).not.toHaveBeenCalled();
   });
 });
