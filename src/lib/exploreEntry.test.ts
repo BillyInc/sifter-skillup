@@ -77,6 +77,26 @@ describe("browseByTypeLabels", () => {
     expect(text).not.toMatch(/jamb|admission|admit|apply|cut-?off|requirement|job|employ|salary|promot|guarantee/i);
   });
 
+  it("gives JS1, JS2 and JS3 their own stage wording, with no admission framing", () => {
+    const expected = {
+      js1: { programme: "Explore programmes", school: "Explore universities" },
+      js2: { programme: "Compare programmes", school: "Compare universities" },
+      js3: { programme: "Look up programmes", school: "Look up universities" },
+    };
+    for (const [stage, labels] of Object.entries(expected)) {
+      expect(browseByTypeLabels({ userType: stage } as never)).toEqual(labels);
+      // legacy profile that carries the stage as ssClass
+      expect(browseByTypeLabels({ userType: "senior_secondary", ssClass: stage.toUpperCase() } as never)).toEqual(labels);
+      expect(Object.values(labels).join(" ")).not.toMatch(/jamb|admission|admit|apply|cut-?off|requirement|job|employ|salary|promot|guarantee/i);
+    }
+  });
+
+  it("keeps a senior_secondary profile without a JS stage on the existing labels", () => {
+    for (const sp of [{ userType: "senior_secondary" }, { userType: "senior_secondary", ssClass: "SS2" }]) {
+      expect(browseByTypeLabels(sp as never)).toEqual({ programme: "JAMB programmes", school: "Universities" });
+    }
+  });
+
   it("keeps every other type and a missing profile on the existing labels", () => {
     for (const sp of [{ userType: "student" }, { userType: "jamb" }, { userType: "professional" }, null]) {
       expect(browseByTypeLabels(sp as never)).toEqual({ programme: "JAMB programmes", school: "Universities" });
@@ -98,6 +118,16 @@ describe("ExploreScreen wiring", () => {
     expect(chips[0]).toContain('"programme", startingPoint');
     expect(chips[1]).toContain('.school} onPress');
     expect(chips[1]).toContain('"school", startingPoint');
+  });
+
+  it("keeps JS destinations unchanged: JS profiles open the same untyped browsers", () => {
+    for (const userType of ["js1", "js2", "js3"]) {
+      const { router, nav } = setup();
+      openBrowseByType(router, nav as never, "programme", { userType } as never);
+      openBrowseByType(router, nav as never, "school", { userType } as never);
+      expect(nav.admissionHub).toHaveBeenNthCalledWith(1, router, "programme");
+      expect(nav.admissionHub).toHaveBeenNthCalledWith(2, router, "school");
+    }
   });
 });
 

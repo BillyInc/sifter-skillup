@@ -103,6 +103,43 @@ describe("Explore Before You Choose gate", () => {
     expect(card).toBeTruthy();
   });
 
+  describe("Browse by type chips", () => {
+    it.each([
+      [{ userType: "js1" }, "Explore programmes", "Explore universities"],
+      [{ userType: "js2" }, "Compare programmes", "Compare universities"],
+      [{ userType: "js3" }, "Look up programmes", "Look up universities"],
+      [{ userType: "senior_secondary", ssClass: "js1" }, "Explore programmes", "Explore universities"],
+    ])("%j: stage wording, no JAMB/admission chips", async (profile, programme, school) => {
+      mockStarting = profile;
+      await mount();
+      expect(screen.getByText(programme)).toBeTruthy();
+      expect(screen.getByText(school)).toBeTruthy();
+      expect(screen.queryByText("JAMB programmes")).toBeNull();
+      // The plain "Universities" search-scope filter chip is a neutral noun and stays; the
+      // Browse-by-type chip no longer says it.
+      expect(screen.getAllByText("Universities")).toHaveLength(1);
+    });
+
+    it.each([
+      [{ userType: "senior_secondary", ssClass: "ss2" }],
+      [{ userType: "student" }],
+      [{ userType: "professional" }],
+    ])("%j: keeps JAMB programmes / Universities", async (profile) => {
+      mockStarting = profile;
+      await mount();
+      expect(screen.getByText("JAMB programmes")).toBeTruthy();
+      // Browse-by-type chip + search-scope filter chip.
+      expect(screen.getAllByText("Universities")).toHaveLength(2);
+    });
+
+    it("graduate keeps its #402 wording", async () => {
+      mockStarting = { userType: "graduate" };
+      await mount();
+      expect(screen.getByText("Browse programmes")).toBeTruthy();
+      expect(screen.getByText("University programmes")).toBeTruthy();
+    });
+  });
+
   it("guest: no panel", async () => {
     mockUser = { id: "g1", auth_provider: "guest" };
     mockStarting = { userType: "senior_secondary", ssClass: "js1" };
