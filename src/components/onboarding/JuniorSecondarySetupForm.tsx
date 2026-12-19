@@ -10,6 +10,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
+import { WRAP_LONG_WORDS } from "../../theme/wrapText";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { SifterButton } from "../ui";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
@@ -244,8 +245,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: Spacing.md,
     justifyContent: "center",
+    // A long unbroken interest must wrap inside the chip, not run past the screen.
+    maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm, fontWeight: "700" },
+  chipText: { fontSize: FontSize.sm, fontWeight: "700", flexShrink: 1, ...WRAP_LONG_WORDS },
 });
 
 export default JuniorSecondarySetupForm;
