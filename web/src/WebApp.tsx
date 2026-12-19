@@ -27,7 +27,7 @@ import { useSignInNotice } from "../../src/lib/signInNotice";
 import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
-import { focusContentHeading, watchContentFocus } from "../../src/lib/routeFocus";
+import { focusContentWhenReady, watchContentFocus } from "../../src/lib/routeFocus";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -632,7 +632,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   useEffect(() => {
     if (previousFocusPath.current === path) return;
     previousFocusPath.current = path;
-    focusContentHeading();
+    return focusContentWhenReady();
   }, [path]);
   useEffect(() => watchContentFocus(), []);
   const focusedGuidance = query.get("focus") === "guidance"

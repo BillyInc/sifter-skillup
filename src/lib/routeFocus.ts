@@ -5,46 +5,133 @@
  * The browser drops focus to <body> when the focused control is unmounted (a
  * "Continue" button replaced by the next step). The next Tab, or a screen
  * reader's reading position, then restarts at the top of the document, which
- * is the "Skip to content" link. `watchContentFocus` moves focus to the new
- * content's heading instead, and only when focus was actually lost, so it
- * never steals focus from a control the user is still using.
+ * is the "Skip to content" link. These helpers move focus to the new content's
+ * heading instead, and never while a dialog is open or after the user has
+ * moved focus themselves.
  */
 export const MAIN_CONTENT_SELECTOR = "#main-content";
 const HEADING_SELECTOR = "h1, h2, [role='heading']";
+const MODAL_SELECTOR = "[role='dialog'], [role='alertdialog'], [aria-modal='true']";
+/** Marks the element focused by this module so only it loses its focus ring. */
+export const ROUTE_FOCUS_ATTR = "data-route-focus";
+const SETTLE_TIMEOUT_MS = 3000;
 
-/** Focus the first heading in the main region, else the region itself. */
-export function focusContentHeading(doc: Document = document): HTMLElement | null {
+/** A dialog is open: its own focus management owns focus. */
+export function isModalOpen(doc: Document = document): boolean {
+  return doc.querySelector(MODAL_SELECTOR) !== null;
+}
+
+/** Rendered (not display:none, e.g. a page hidden by Suspense). */
+function isRendered(el: HTMLElement): boolean {
+  return el.getClientRects().length > 0;
+}
+
+export type FocusKind = "heading" | "region" | null;
+
+/**
+ * Focus the first rendered heading in the main region, else the region.
+ * Does nothing while a dialog is open. Returns what actually took focus.
+ */
+export function focusContentHeading(doc: Document = document): FocusKind {
+  if (isModalOpen(doc)) return null;
   const main = doc.querySelector<HTMLElement>(MAIN_CONTENT_SELECTOR);
   if (!main) return null;
-  const heading = main.querySelector<HTMLElement>(HEADING_SELECTOR);
-  const target = heading ?? main;
+  const heading = Array.from(main.querySelectorAll<HTMLElement>(HEADING_SELECTOR)).find(isRendered) ?? null;
+  const target = heading ?? (isRendered(main) ? main : null);
+  if (!target) return null;
   if (heading && !heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  target.setAttribute(ROUTE_FOCUS_ATTR, "");
+  target.addEventListener("blur", () => target.removeAttribute(ROUTE_FOCUS_ATTR), { once: true });
   target.focus({ preventScroll: true });
-  return target;
+  if (doc.activeElement !== target) {
+    target.removeAttribute(ROUTE_FOCUS_ATTR);
+    return null;
+  }
+  return heading ? "heading" : "region";
+}
+
+/** Blur the element this module focused, if it still has focus (e.g. before a dialog opens). */
+export function releaseRouteFocus(doc: Document = document): void {
+  const el = doc.activeElement as HTMLElement | null;
+  if (el?.hasAttribute?.(ROUTE_FOCUS_ATTR)) el.blur();
+}
+
+/**
+ * Focus the heading now; if only the region (or nothing) could take focus,
+ * e.g. a lazy route is still loading, retry as the content changes until a
+ * heading takes focus. Gives up after a short timeout, when the user moves
+ * focus elsewhere, when a dialog opens, or on cancel. Returns cancel.
+ */
+export function focusContentWhenReady(doc: Document = document, timeoutMs = SETTLE_TIMEOUT_MS): () => void {
+  if (focusContentHeading(doc) === "heading") return () => undefined;
+  const main = doc.querySelector<HTMLElement>(MAIN_CONTENT_SELECTOR);
+  if (!main) return () => undefined;
+  let done = false;
+  let programmatic = false;
+  let frame = 0;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    observer.disconnect();
+    doc.removeEventListener("focusin", onFocusIn, true);
+    clearTimeout(timer);
+    if (frame) cancelAnimationFrame(frame);
+  };
+  const onFocusIn = (event: Event) => {
+    if (programmatic) return;
+    const t = event.target as Element | null;
+    // The user (or a dialog) moved focus somewhere other than the region.
+    if (t && t !== main) finish();
+  };
+  const retry = () => {
+    frame = 0;
+    if (done) return;
+    programmatic = true;
+    const kind = focusContentHeading(doc);
+    programmatic = false;
+    if (kind === "heading") finish();
+  };
+  const observer = new MutationObserver(() => {
+    if (!done && !frame) frame = requestAnimationFrame(retry);
+  });
+  observer.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "hidden", "class"] });
+  doc.addEventListener("focusin", onFocusIn, true);
+  const timer = setTimeout(finish, timeoutMs);
+  return finish;
 }
 
 /**
  * Watch the document; when the element that had focus inside the main region
- * is removed and focus fell to <body>, move focus to the content heading.
- * Listens on the document so it works however late the region mounts.
+ * is removed (focus falls to <body>), move focus to the new content heading.
  * Returns a cleanup function.
  */
 export function watchContentFocus(doc: Document = document): () => void {
   let lastFocused: Element | null = null;
+  let cancelSettle: () => void = () => undefined;
   const onFocusIn = (event: Event) => {
     const target = event.target as Element | null;
     lastFocused = target?.closest?.(MAIN_CONTENT_SELECTOR) ? target : null;
   };
+  // A control that loses focus but stays mounted was blurred by the user.
+  const onFocusOut = (event: Event) => {
+    const target = event.target as Element;
+    void Promise.resolve().then(() => {
+      if (lastFocused === target && target.isConnected) lastFocused = null;
+    });
+  };
   doc.addEventListener("focusin", onFocusIn);
+  doc.addEventListener("focusout", onFocusOut);
   const observer = new MutationObserver(() => {
     if (!lastFocused || lastFocused.isConnected) return;
     lastFocused = null;
-    const active = doc.activeElement;
-    if (!active || active === doc.body) focusContentHeading(doc);
+    cancelSettle();
+    cancelSettle = focusContentWhenReady(doc);
   });
   observer.observe(doc.body, { childList: true, subtree: true });
   return () => {
     doc.removeEventListener("focusin", onFocusIn);
+    doc.removeEventListener("focusout", onFocusOut);
     observer.disconnect();
+    cancelSettle();
   };
 }
