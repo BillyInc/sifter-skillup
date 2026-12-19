@@ -1,4 +1,6 @@
-import { openBrowseByType, openExploreEntry } from "./exploreEntry";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { browseByTypeLabels, openBrowseByType, openExploreEntry } from "./exploreEntry";
 
 const setup = () => {
   const router = { push: jest.fn() };
@@ -64,6 +66,38 @@ describe("openBrowseByType", () => {
       expect(nav.admissionHub).toHaveBeenCalledWith(router, "school");
       expect(nav.admissionHub.mock.calls[0]).toHaveLength(2);
     }
+  });
+});
+
+describe("browseByTypeLabels", () => {
+  it("gives a graduate programme wording without JAMB or admission framing", () => {
+    const l = browseByTypeLabels({ userType: "graduate" } as never);
+    expect(l).toEqual({ programme: "Browse programmes", school: "University programmes" });
+    const text = Object.values(l).join(" ");
+    expect(text).not.toMatch(/jamb|admission|admit|apply|cut-?off|requirement|job|employ|salary|promot|guarantee/i);
+  });
+
+  it("keeps every other type and a missing profile on the existing labels", () => {
+    for (const sp of [{ userType: "student" }, { userType: "jamb" }, { userType: "professional" }, null]) {
+      expect(browseByTypeLabels(sp as never)).toEqual({ programme: "JAMB programmes", school: "Universities" });
+    }
+  });
+});
+
+describe("ExploreScreen wiring", () => {
+  it("renders the Browse by type chips from browseByTypeLabels, not hard-coded text", () => {
+    const src = readFileSync(join(__dirname, "../screens/ExploreScreen.tsx"), "utf8") as string;
+    expect(src).toContain("label={browseByTypeLabels(startingPoint).programme}");
+    expect(src).toContain("label={browseByTypeLabels(startingPoint).school}");
+    expect(src).not.toContain('<FilterChip label="JAMB programmes"');
+    expect(src).not.toContain('<FilterChip label="Universities"');
+    // Each chip keeps its destination: first = programme browser, second = school browser.
+    const chips = src.match(/<FilterChip label=\{browseByTypeLabels\(startingPoint\)\.(\w+)\} onPress=\{\(\) => openBrowseByType\(router, exploreNav as never, "(\w+)", startingPoint\)\} \/>/g) ?? [];
+    expect(chips).toHaveLength(2);
+    expect(chips[0]).toContain('.programme} onPress');
+    expect(chips[0]).toContain('"programme", startingPoint');
+    expect(chips[1]).toContain('.school} onPress');
+    expect(chips[1]).toContain('"school", startingPoint');
   });
 });
 

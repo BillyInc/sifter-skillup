@@ -58,3 +58,14 @@ export function openBrowseByType(
   if (startingPoint?.userType === "graduate") nav.admissionHub(router as never, mode, null, { userType: "graduate" });
   else nav.admissionHub(router as never, mode);
 }
+
+/**
+ * Labels for the two "Browse by type" chips that open the programme and
+ * university browsers. A graduate starts from a completed programme, not an
+ * admission step, so the chips drop the JAMB / admission framing; the
+ * destinations are unchanged. Every other type keeps its existing labels.
+ */
+export function browseByTypeLabels(startingPoint: StartingPointProfile | null): { programme: string; school: string } {
+  if (startingPoint?.userType === "graduate") return { programme: "Browse programmes", school: "University programmes" };
+  return { programme: "JAMB programmes", school: "Universities" };
+}
