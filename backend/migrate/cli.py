@@ -15,7 +15,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from . import apply as apply_mod
 from . import executor as ex_mod
@@ -122,18 +122,29 @@ def cmd_plan(args: argparse.Namespace) -> int:
 
 def _require_present_if_structured(
     preflight_file: Path, entry_ids: Sequence[str]
-) -> None:
-    """A ``migrate-preflight/1`` file only baselines entries whose verdict is ``present``.
+) -> bytes:
+    """Read the preflight file ONCE; return its bytes (the ones that get hashed).
 
+    A ``migrate-preflight/1`` file only baselines entries whose verdict is ``present``.
     Older free-form preflight JSON is still accepted (it carries no verdicts to check).
+    Undecodable, non-JSON or structurally malformed input raises ``BaselineError``.
     """
     try:
-        document = json.loads(preflight_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return  # build_baseline reports an unreadable file
+        raw = preflight_file.read_bytes()
+        document = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError) as exc:  # UnicodeDecodeError is a ValueError
+        raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
     if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
-        return
-    verdicts = {e.get("id"): e.get("verdict") for e in document.get("entries", [])}
+        return raw
+    entries = document.get("entries")
+    if not isinstance(entries, list) or not all(
+        isinstance(e, dict) and isinstance(e.get("id"), str) for e in entries
+    ):
+        raise BaselineError(
+            f"malformed {pf_mod.FORMAT} preflight: 'entries' must be a list of "
+            "objects that each have a string 'id'"
+        )
+    verdicts = {e["id"]: e.get("verdict") for e in entries}
     bad = [
         f"{i} ({verdicts.get(i, 'not in the preflight')})"
         for i in dict.fromkeys(entry_ids)
@@ -142,6 +153,28 @@ def _require_present_if_structured(
     if bad:
         raise BaselineError(
             "the preflight does not prove these entries present: " + ", ".join(bad)
+        )
+    return raw
+
+
+def _require_checksums_match(raw: bytes, rows: Sequence[dict[str, Any]]) -> None:
+    """A structured preflight records each entry's file checksum: it must equal the row's."""
+    document = json.loads(raw.decode("utf-8"))
+    if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
+        return
+    reviewed = {e["id"]: e.get("checksum") for e in document["entries"]}
+    missing = [r["id"] for r in rows if reviewed.get(r["id"]) is None]
+    if missing:
+        raise BaselineError(
+            "the preflight has no file checksum for: " + ", ".join(missing) + " "
+            "(a report written before checksums were recorded, or an entry it did not "
+            "cover): re-run preflight and review the new report"
+        )
+    stale = [r["id"] for r in rows if reviewed.get(r["id"]) != r["checksum"]]
+    if stale:
+        raise BaselineError(
+            "the migration file(s) differ from the ones the preflight was run on "
+            "(checksum mismatch): " + ", ".join(stale)
         )
 
 
@@ -152,7 +185,7 @@ def cmd_baseline(args: argparse.Namespace) -> int:
         print(f"refusing to overwrite {out}", file=sys.stderr)
         return 1
     try:
-        _require_present_if_structured(Path(args.preflight), args.entries)
+        raw = _require_present_if_structured(Path(args.preflight), args.entries)
         rows = build_baseline(
             manifest,
             root,
@@ -160,7 +193,9 @@ def cmd_baseline(args: argparse.Namespace) -> int:
             Path(args.preflight),
             args.operator,
             reason=args.reason,
+            preflight_bytes=raw,  # hash the bytes that were validated
         )
+        _require_checksums_match(raw, rows)
     except BaselineError as exc:
         print(f"baseline refused: {exc}", file=sys.stderr)
         return 1
@@ -175,7 +210,9 @@ Connect = Callable[[], ex_mod.Executor]
 def _print_outcomes(result: apply_mod.ApplyResult) -> None:
     for outcome in result.outcomes:
         detail = outcome.detail
-        if _in_ci() and outcome.status == "failed":  # a public log: no database error text
+        if (
+            _in_ci() and outcome.status == "failed"
+        ):  # a public log: no database error text
             detail = "database error detail is not printed in CI"
         extra = f"  - {detail}" if detail else ""
         print(f"{outcome.status:<14} {outcome.id}{extra}")
@@ -444,7 +481,8 @@ def cmd_preflight(args: argparse.Namespace, connect: Connect) -> int:
     finally:
         executor.close()
     if out is not None:
-        out.write_text(report.text, encoding="utf-8")
+        # bytes, not text: no newline translation, so the file hashes to the printed SHA
+        out.write_bytes(report.text.encode("utf-8"))
         print(f"wrote {out}", file=sys.stderr)
     if args.summary_only or _in_ci():  # CI logs are public: never the per-entry table
         counts = report.document["verdict_counts"]
@@ -598,6 +636,7 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             )
             return 1
         kinds = {e.id: e.kind for e in manifest.entries}
+        reviewed = {e["id"]: e.get("checksum") for e in report.document["entries"]}
         rows: list[dict] = []
         for entry_id in ids:
             reason = (
@@ -608,6 +647,13 @@ def cmd_baseline_record(args: argparse.Namespace, connect: Connect) -> int:
             (row,) = baseline_rows(
                 manifest, root, [entry_id], args.preflight_sha, operator, reason=reason
             )
+            # The reviewed sha covers each entry's file checksum (report "checksum"): refuse
+            # if the checksum about to be written is not the one that was reviewed.
+            if row["checksum"] != reviewed.get(entry_id):
+                raise BaselineError(
+                    f"'{entry_id}': the migration file no longer matches the reviewed "
+                    "preflight (checksum differs); run preflight again and review it"
+                )
             rows.append({**row, "approval_ref": approval_ref})
         _write_baseline_rows(executor, args.schema, rows, "baseline", lock_held=True)
     except BaselineError as exc:

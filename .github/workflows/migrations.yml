@@ -146,7 +146,6 @@ jobs:
   migrations:
     name: Migration lint, plan and tests
     runs-on: ubuntu-latest
-    # 30, not 20: the real-PostgreSQL oracle alone is ~13 minutes (the job ran 16m23s).
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -188,7 +187,33 @@ jobs:
         working-directory: backend
         run: |
           uv sync --extra test
-          uv run pytest tests/test_migrate_*.py -q
+          # The leave-one-out oracle (~35 min) runs sharded in the `leave-one-out` job.
+          uv run pytest tests/test_migrate_*.py -q --durations=15 \
+            --deselect tests/test_migrate_preflight_realpg.py::test_real_postgres_leave_one_out_for_unordered_files
+
+  # The leave-one-out real-PostgreSQL oracle re-runs the whole sweep once per candidate
+  # (~35 min serial), so its candidates are split across shards.
+  leave-one-out:
+    name: Leave-one-out oracle (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Leave-one-out oracle
+        working-directory: backend
+        env:
+          LEAVE_ONE_OUT_SHARD: ${{ matrix.shard }}/4
+        run: |
+          uv sync --extra test
+          uv run pytest tests/test_migrate_preflight_realpg.py::test_real_postgres_leave_one_out_for_unordered_files -q --durations=5
 
   # ---------------------------------------------------------------------------
   # Database jobs: manual, main only, behind the `production-db` environment approval.
@@ -196,7 +221,7 @@ jobs:
   db-status:
     name: Ledger status (read-only, needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'status'
-    needs: migrations
+    needs: [migrations, leave-one-out]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -220,7 +245,7 @@ jobs:
   db-preflight:
     name: Preflight (read-only catalog check, needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'preflight'
-    needs: migrations
+    needs: [migrations, leave-one-out]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -262,7 +287,7 @@ jobs:
   baseline-validate:
     name: Validate baseline inputs (no environment, no secret)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
-    needs: migrations
+    needs: [migrations, leave-one-out]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -303,7 +328,7 @@ jobs:
   db-baseline:
     name: Record baseline ledger rows (needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
-    needs: [migrations, baseline-validate]
+    needs: [migrations, leave-one-out, baseline-validate]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -342,7 +367,7 @@ jobs:
   db-apply:
     name: Apply pending migrations (needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'apply'
-    needs: migrations
+    needs: [migrations, leave-one-out]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

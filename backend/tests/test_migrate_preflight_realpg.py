@@ -141,6 +141,9 @@ class Cluster:
     def _run(self, argv: list[str], **kw) -> subprocess.CompletedProcess:
         if self.root:
             argv = ["runuser", "-u", "postgres", "--", *argv]
+        # One environment for the server and every client: an inherited PGPORT/PGHOST must not
+        # move pg_ctl while psql (which has no explicit port) keeps looking at 5432.
+        kw.setdefault("env", _libpq_free_env())
         return subprocess.run(argv, capture_output=True, text=True, **kw)
 
     def start(self) -> None:
@@ -245,10 +248,18 @@ class Cluster:
         if single_transaction:  # a failed file leaves nothing behind, as in the runner
             argv.append("-1")
         argv += ["-f", str(file)] if file else ["-c", sql or ""]
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=300)
+        done = subprocess.run(
+            argv, capture_output=True, text=True, timeout=300, env=_libpq_free_env()
+        )
         if check and done.returncode:
             raise RuntimeError(done.stderr[-500:])
         return done
+
+
+def _libpq_free_env() -> dict[str, str]:
+    """The environment without libpq variables: an inherited ``PGHOSTADDR`` (or ``PGHOST``,
+    ``PGSERVICE``, ...) would send psql to another server instead of the throw-away socket."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("PG")}
 
 
 def _single_sql(entry: mf.Entry) -> Path | None:
@@ -430,7 +441,17 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
         i for i in _PRELUDE_RESULT["unordered_ran"] if final.get(i) == pf.PRESENT
     ]
     wrong: dict[str, list[str]] = {}
+    # CI shards the candidates: LEAVE_ONE_OUT_SHARD="k/n" runs every n-th candidate from k.
+    # ``n`` stays the index in the full list so database names never collide across shards.
+    shard = os.environ.get("LEAVE_ONE_OUT_SHARD")
+    if shard:
+        k, total = (int(x) for x in shard.split("/"))
+        assert 1 <= k <= total, shard
+    else:
+        k, total = 1, 1
     for n, target in enumerate(candidates):
+        if n % total != k - 1:
+            continue
         result = sweep(manifest, cluster, monkeypatch, f"lo_{n}", True, exclude=target)
         if result["false_present"]:
             wrong[target] = result["false_present"]
@@ -439,7 +460,9 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
             Path(f"{out}.lo{n}.json").write_text(
                 json.dumps(result, indent=2, sort_keys=True)
             )
-    print(f"\nleave-one-out candidates: {candidates}", file=sys.stderr)
+    print(
+        f"\nleave-one-out shard {k}/{total}: candidates: {candidates}", file=sys.stderr
+    )
     assert wrong == {}
 
 
