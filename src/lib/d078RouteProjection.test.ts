@@ -675,6 +675,15 @@ describe("D078 method-aware route projection", () => {
         for (const itemId of areaEntryItems) {
           const item = graph.nodes_by_id[itemId];
           if (!item || item.student_visible !== true || item.student_selectable === false || item.approval === "unapproved") continue;
+          // An area foundation is part of the area overview (area_foundation_contract),
+          // so it is available on entering the area even when a work-focus family
+          // also links to it; family ownership gates only the other area items.
+          if ((graph.area_foundation_contract?.foundation_ids_by_area?.[route.area_id] ?? []).includes(itemId)) {
+            expect(areaEntryProjection.visibleAreas.find((area) => area.areaId === route.area_id)?.areaFoundationIds)
+              .toContain(itemId);
+            expect(selectableD078ItemIds(areaEntryProjection, route.area_id, areaEntrySelection)).toContain(itemId);
+            continue;
+          }
           const owners = familiesOwningAreaItem(graph, route.area_id, itemId)
             .filter((familyId) => (route.task_family_ids ?? []).includes(familyId)
               || (route.method_contributions ?? []).some((contribution) => contribution.task_family_ids?.includes(familyId)));
