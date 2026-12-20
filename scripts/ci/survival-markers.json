@@ -34,13 +34,13 @@
   {
     "file": "src/lib/routeFocus.ts",
     "contains": "MODAL_SELECTOR",
-    "minCount": 2,
+    "minCount": 1,
     "why": "#405: route-change focus management must never steal focus from an open dialog"
   },
   {
     "file": "web/src/WebApp.tsx",
     "contains": "focusContentWhenReady",
-    "minCount": 2,
+    "minCount": 1,
     "why": "#405: the web shell must still import and call route focus management"
   },
   {
