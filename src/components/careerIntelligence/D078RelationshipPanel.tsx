@@ -229,7 +229,16 @@ export function D078RelationshipPanel({
         rows.push({ edge, target: other, meaning, key: edgeKey(edge, index) });
       }
     }
-    return { rows, hasHiddenResolvedTarget };
+    // An area-scoped comparison is the reviewed statement for that route. When
+    // one exists for the same pair, its unscoped counterpart would list the same
+    // two options twice, so keep only the scoped row.
+    const scopedPairs = new Set(rows
+      .filter(({ edge }) => edge.areaId && edge.relationship !== "tool_alternative_for_role_task")
+      .map(({ edge }) => `${edge.relationship}:${[edge.sourceId, edge.targetId].sort().join("::")}`));
+    const dedupedRows = rows.filter(({ edge }) => edge.areaId
+      || edge.relationship === "tool_alternative_for_role_task"
+      || !scopedPairs.has(`${edge.relationship}:${[edge.sourceId, edge.targetId].sort().join("::")}`));
+    return { rows: dedupedRows, hasHiddenResolvedTarget };
   }, [activeAreaId, activeRoleId, activeRoleTaskId, currentItem.id, projectedById, typedEdges]);
 
   useEffect(() => {

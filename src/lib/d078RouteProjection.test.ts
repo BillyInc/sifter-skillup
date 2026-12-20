@@ -341,8 +341,8 @@ describe("D078 method-aware route projection", () => {
       edge.sourceId === "area_tool_option:d078-a04-tool-nvivo"
       && edge.targetId === "area_tool_option:d078-a04-tool-taguette",
     );
-    expect(nvivoTaguette?.explanation).toContain("Taguette focuses on highlighting and tagging text documents");
-    expect(nvivoTaguette?.explanation).toContain("NVivo provides a broader set of coding workflows");
+    expect(nvivoTaguette?.explanation).toContain("Taguette is a focused document-coding tool: it lets a learner highlight passages in text documents");
+    expect(nvivoTaguette?.explanation).toContain("NVivo is commercial qualitative-analysis software for organizing sources, coding selected passages");
     const areaScopedCanonicalTools = evidenceBacked.filter((edge) =>
       edge.relationship === "alternative_tool_option"
       && new Set([edge.sourceId, edge.targetId]).has("domain-item:d078-nvivo-tool")
@@ -675,6 +675,15 @@ describe("D078 method-aware route projection", () => {
         for (const itemId of areaEntryItems) {
           const item = graph.nodes_by_id[itemId];
           if (!item || item.student_visible !== true || item.student_selectable === false || item.approval === "unapproved") continue;
+          // An area foundation is part of the area overview (area_foundation_contract),
+          // so it is available on entering the area even when a work-focus family
+          // also links to it; family ownership gates only the other area items.
+          if ((graph.area_foundation_contract?.foundation_ids_by_area?.[route.area_id] ?? []).includes(itemId)) {
+            expect(areaEntryProjection.visibleAreas.find((area) => area.areaId === route.area_id)?.areaFoundationIds)
+              .toContain(itemId);
+            expect(selectableD078ItemIds(areaEntryProjection, route.area_id, areaEntrySelection)).toContain(itemId);
+            continue;
+          }
           const owners = familiesOwningAreaItem(graph, route.area_id, itemId)
             .filter((familyId) => (route.task_family_ids ?? []).includes(familyId)
               || (route.method_contributions ?? []).some((contribution) => contribution.task_family_ids?.includes(familyId)));
@@ -1570,11 +1579,18 @@ describe("D078 method-aware route projection", () => {
         for (const contribution of route.method_contributions) {
           const shown = projected.methodContributions.find((entry) => entry.methodId === contribution.method_id);
           expect(shown).toBeTruthy();
-          expect(shown?.itemIds).toEqual(expect.arrayContaining([
+          // Area-stage items (area enrichment/learning items, area tools and area
+          // foundations) are owned by the area and appear in the area's own
+          // sections, not in a method contribution's domain item list.
+          const isAreaStageItem = (id: string) => graph.nodes_by_id[id]?.display_stage === "area"
+            || /^(area-item|area_enrichment_item|area_learning_item|area_foundation|area_tool_option|area_tool_application_reference):/.test(id);
+          const contributedIds = [
             ...(contribution.area_item_ids ?? []),
             ...(contribution.task_linked_domain_item_ids ?? []),
             ...(contribution.available_item_ids ?? []),
-          ]));
+          ];
+          expect(shown?.itemIds).toEqual(expect.arrayContaining(contributedIds.filter((id) => !isAreaStageItem(id))));
+          expect(shown?.itemIds.filter(isAreaStageItem)).toEqual([]);
           expect(shown?.toolIds).toEqual(expect.arrayContaining([
             ...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? []),
           ]));

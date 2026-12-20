@@ -23,14 +23,29 @@ function validFullSelection(): D078Selection {
     componentMethodIds: { [PARTICIPATORY]: [INTERVIEWS] },
     addedItemIds: [],
   };
-  const projection = projectD078Route(selection);
+  // Roles are revealed only through an explicitly selected work focus (task
+  // family) with reviewed role-task evidence (see "Reveal roles only through"
+  // in d078RouteProjection.ts), so choose a supported family first.
+  const baseProjection = projectD078Route(selection);
+  let taskFamilyIdsByArea: Record<string, string[]> | undefined;
+  for (const [candidateAreaId, familyIds] of Object.entries(baseProjection.taskFamilyIdsByArea)) {
+    const familyId = familyIds.find((id) =>
+      projectD078Route({ ...selection, taskFamilyIdsByArea: { [candidateAreaId]: [id] } })
+        .visibleRoles.some((entry) => entry.areaId === candidateAreaId));
+    if (familyId) {
+      taskFamilyIdsByArea = { [candidateAreaId]: [familyId] };
+      break;
+    }
+  }
+  if (!taskFamilyIdsByArea) throw new Error("Expected a work focus that reveals a role for the selected D078 methods.");
+  const projection = projectD078Route({ ...selection, taskFamilyIdsByArea });
   const role = projection.visibleRoles[0];
   if (!role) throw new Error("Expected a role supported by the selected D078 methods.");
   const area = projection.visibleAreas.find((entry) => entry.areaId === role.areaId);
   if (!area) throw new Error("Expected the selected role's supporting area.");
   const data = d078GraphDataForTests();
   const foundationIds = new Set(data.foundation_item_ids);
-  const selectedRoute = projectD078Route({ ...selection, areaId: area.areaId, roleId: role.roleId });
+  const selectedRoute = projectD078Route({ ...selection, taskFamilyIdsByArea, areaId: area.areaId, roleId: role.roleId });
   const addedItem = [
     ...selectedRoute.domainItemIds,
     ...selectedRoute.toolIds,
@@ -39,7 +54,7 @@ function validFullSelection(): D078Selection {
     ...selectedRoute.methodSpecificRoleItemIds,
   ].find((id) => !foundationIds.has(id) && Boolean(data.nodes_by_id[id]));
   if (!addedItem) throw new Error("Expected a non-foundation item supported by the selected route.");
-  return { ...selection, areaId: area.areaId, roleId: role.roleId, addedItemIds: [addedItem] };
+  return { ...selection, taskFamilyIdsByArea, areaId: area.areaId, roleId: role.roleId, addedItemIds: [addedItem] };
 }
 
 const saved = (snapshotId: string, selection: D078Selection) => ({
@@ -266,7 +281,7 @@ test("share summary preserves each saved D078 route as a separate branch", () =>
     d078ActiveStackId: "d078-route-3",
     d078SelectionsByRoute: {
       [ROUTE_KEY]: { methodIds: [INTERVIEWS], combinationIds: [], componentMethodIds: {}, addedItemIds: [] },
-      [`${ROUTE_KEY}::d078-route-2`]: { methodIds: [INTERVIEWS], combinationIds: [], componentMethodIds: {}, areaId: "D078:sociology-social-anthropology", roleId: "role:D078:3:sociologist", addedItemIds: ["area_enrichment_item:d078-soc-thematic-analysis"] },
+      [`${ROUTE_KEY}::d078-route-2`]: { methodIds: [INTERVIEWS], combinationIds: [], componentMethodIds: {}, areaId: "D078:sociology-social-anthropology", taskFamilyIdsByArea: { "D078:sociology-social-anthropology": ["area-task:d078-sociology-social-anthropology-qualitative-interview", "area-task:d078-social-anthro-qualitative-and-mixed-analysis"] }, roleId: "role:D078:3:sociologist", addedItemIds: ["area_enrichment_item:d078-soc-thematic-analysis"] },
       [`${ROUTE_KEY}::d078-route-3`]: { methodIds: ["domain-item:d078-spatial-social-analysis"], combinationIds: [], componentMethodIds: {}, areaId: "D078:computational-digital-social-science", addedItemIds: ["domain-item:d078-python"] },
     },
   };
@@ -277,7 +292,7 @@ test("share summary preserves each saved D078 route as a separate branch", () =>
   expect(share?.routeDetails.join(" ")).toContain("Route 3");
   expect(share?.routeDetails.join(" ")).toContain("Methods and designs: Interviews");
   expect(share?.routeDetails.join(" ")).toContain("Role: Sociologist");
-  expect(share?.routeDetails.join(" ")).toContain("Items added: Thematic/framework analysis with an auditable codebook");
+  expect(share?.routeDetails.join(" ")).toContain("Items added: Find and compare patterns in accounts and records");
   expect(share?.routeDetails.join(" ")).toContain("Items added: Python");
   expect(share?.routeDetails.join(" ")).toContain("Route 1: Stop point: Field only");
   expect(share?.routeDetails.join(" ")).toContain("Route 2: Stop point: Sociologist");
@@ -288,7 +303,7 @@ test("share summary preserves each saved D078 route as a separate branch", () =>
 });
 
 test("keeps task families only when a supported one is selected, so round trips stay stable", () => {
-  const plain = validFullSelection();
+  const { taskFamilyIdsByArea: _selectedFocus, ...plain } = validFullSelection();
   expect("taskFamilyIdsByArea" in supportedD078Selection(plain)).toBe(false);
   expect("taskFamilyIdsByArea" in supportedD078Selection({ ...plain, taskFamilyIdsByArea: { "unknown-area": ["nope"] } })).toBe(false);
 
