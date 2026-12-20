@@ -562,20 +562,26 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("carries area-item focus across the area learning and tool groups", () => {
-    const selection = toggleD078Method(INITIAL_D078_SELECTION, QUANTITATIVE);
-    const projection = projectD078Route(selection);
     const areaId = "D078:economics-applied-analysis";
+    const areaItemTarget = "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting";
+    // The item belongs to a work focus, so it is offered once that focus is selected.
+    const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, QUANTITATIVE);
+    const owningFamilyId = (projectD078Route(methodSelection).taskFamilyIdsByArea[areaId] ?? []).find((familyId) =>
+      d078GraphDataForTests().typed_relationship_edges.some((edge) => edge.sourceId === familyId
+        && edge.targetId === areaItemTarget && edge.relationship === "task_has_area_learning_item"
+        && edge.status === "resolved_ready_for_use"));
+    expect(owningFamilyId).toBeTruthy();
+    const selection = toggleD078TaskFamily(methodSelection, areaId, owningFamilyId!);
+    const projection = projectD078Route(selection);
     const area = projection.visibleAreas.find((entry) => entry.areaId === areaId);
-    const areaItemId = projection.areaItemIdsByArea[areaId]?.find((id) => id === "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting");
+    const areaItemId = projection.areaItemIdsByArea[areaId]?.find((id) => id === areaItemTarget);
     const toolId = projection.visibleAreas.find((entry) => entry.areaId === areaId)?.methodContributions.flatMap((entry) => entry.toolIds).find((id) => id === "domain-item:d078-eviews-tool");
     expect(area).toBeTruthy();
     expect(areaItemId).toBeTruthy();
     expect(toolId).toBeTruthy();
     const toolLabel = d078Node(toolId!)!.label;
-    const unrelatedToolId = area!.methodContributions.flatMap((entry) => entry.toolIds).find((id) => id !== toolId && !hasProgressiveEdge(areaItemId!, id));
-    expect(unrelatedToolId).toBeTruthy();
-    const hasToolAction = (verb: "Add" | "Remove") => screen.getAllByRole("button").some((button) =>
-      String(button.props.accessibilityLabel ?? "").startsWith(`${verb} ${d078Node(unrelatedToolId!)!.label.split(" for ")[0]}`),
+    const hasToolAction = (verb: "Add" | "Remove", id: string) => screen.getAllByRole("button").some((button) =>
+      String(button.props.accessibilityLabel ?? "").startsWith(`${verb} ${d078Node(id)!.label.split(" for ")[0]}`),
     );
 
     render(<ThemeProvider><D078AreaRoute
@@ -587,11 +593,20 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></ThemeProvider>);
 
     expect(screen.getByRole("button", { name: `Add ${toolLabel} to your learning` })).toBeTruthy();
+    // The selected work focus already limits the tools to those linked to its area
+    // learning, so the tool set must be unchanged by selecting and removing the item
+    // and must never gain a tool the item has no link to.
+    const contributionToolIds = [...new Set(area!.methodContributions.flatMap((entry) => entry.toolIds))];
+    const shownToolIds = () => contributionToolIds.filter((id) => hasToolAction("Add", id));
+    const shownBefore = shownToolIds();
+    expect(shownBefore).toContain(toolId);
+    expect(shownBefore.length).toBeGreaterThan(0);
+    expect(shownBefore.every((id) => hasProgressiveEdge(areaItemId!, id))).toBe(true);
     fireEvent.press(screen.getByRole("button", { name: `Add ${d078Node(areaItemId!)!.label} to your learning` }));
     expect(screen.getByRole("button", { name: `Add ${toolLabel} to your learning` })).toBeTruthy();
-    expect(hasToolAction("Add")).toBe(false);
+    expect(shownToolIds()).toEqual(shownBefore);
     fireEvent.press(screen.getByRole("button", { name: `Remove ${d078Node(areaItemId!)!.label} from your learning` }));
-    expect(hasToolAction("Add")).toBe(true);
+    expect(shownToolIds()).toEqual(shownBefore);
   });
 
   it("focuses role-owned learning choices on the selected role item and restores them when removed", () => {
