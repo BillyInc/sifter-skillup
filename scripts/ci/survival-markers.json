@@ -1,0 +1,77 @@
+[
+  {
+    "file": "__mocks__/starkzap.js",
+    "contains": "Jest mock for the `starkzap` package",
+    "why": "#170: ESM-only starkzap needs this jest mock; losing the file breaks module resolution in jest"
+  },
+  {
+    "file": "package.json",
+    "regex": "^\\s*\"starkzap\":",
+    "why": "#170: the starkzap dependency the jest mock stands in for"
+  },
+  {
+    "file": ".github/workflows/semgrep.yml",
+    "contains": "semgrep",
+    "minCount": 5,
+    "why": "#177: the Semgrep workflow was deleted by a bulk merge once"
+  },
+  {
+    "file": ".gitignore",
+    "regex": "^e2e\\*\\.json$",
+    "why": "#176: ignore rule for local e2e*.json output"
+  },
+  {
+    "file": ".github/workflows/ci.yml",
+    "contains": "name: CI gate",
+    "why": "the stable aggregate check name used by branch rules"
+  },
+  {
+    "file": "src/hooks/useAuth.tsx",
+    "contains": "updateActiveField",
+    "minCount": 3,
+    "why": "#178: updateActiveField camelCase mirror fix in useAuth"
+  },
+  {
+    "file": "src/lib/routeFocus.ts",
+    "contains": "MODAL_SELECTOR",
+    "minCount": 2,
+    "why": "#405: route-change focus management must never steal focus from an open dialog"
+  },
+  {
+    "file": "web/src/WebApp.tsx",
+    "contains": "focusContentWhenReady",
+    "minCount": 2,
+    "why": "#405: the web shell must still import and call route focus management"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "Could not load the roster.",
+    "why": "#169: roster raises 500 instead of returning a zeroed 200"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "JS1, JS2 and JS3 are available to secondary school accounts only.",
+    "why": "JS1-JS3 API authorization: only secondary school accounts may provision JS stages"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "_JS_STAGE_ORG_TYPES = frozenset({\"secondary_school\"})",
+    "why": "JS1-JS3 stay restricted to secondary_school organisations"
+  },
+  {
+    "file": "src/lib/jsStageIntelligence.ts",
+    "contains": "export function canSeeJsStageCounts",
+    "why": "JS1-JS3 UI permission gate for Institution Intelligence (school owners only)"
+  },
+  {
+    "file": "src/lib/featureFlags.ts",
+    "contains": "EXPO_PUBLIC_JS_USER_TYPES",
+    "why": "JS user types stay behind their feature flag until the migration is live"
+  },
+  {
+    "file": "backend/tests/test_career_resource_visibility.py",
+    "contains": "dataState",
+    "minCount": 2,
+    "why": "#175: fixtures must carry dataState or every row is filtered"
+  }
+]
