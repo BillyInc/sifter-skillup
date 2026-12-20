@@ -1570,11 +1570,18 @@ describe("D078 method-aware route projection", () => {
         for (const contribution of route.method_contributions) {
           const shown = projected.methodContributions.find((entry) => entry.methodId === contribution.method_id);
           expect(shown).toBeTruthy();
-          expect(shown?.itemIds).toEqual(expect.arrayContaining([
+          // Area-stage items (area enrichment/learning items, area tools and area
+          // foundations) are owned by the area and appear in the area's own
+          // sections, not in a method contribution's domain item list.
+          const isAreaStageItem = (id: string) => graph.nodes_by_id[id]?.display_stage === "area"
+            || /^(area-item|area_enrichment_item|area_learning_item|area_foundation|area_tool_option|area_tool_application_reference):/.test(id);
+          const contributedIds = [
             ...(contribution.area_item_ids ?? []),
             ...(contribution.task_linked_domain_item_ids ?? []),
             ...(contribution.available_item_ids ?? []),
-          ]));
+          ];
+          expect(shown?.itemIds).toEqual(expect.arrayContaining(contributedIds.filter((id) => !isAreaStageItem(id))));
+          expect(shown?.itemIds.filter(isAreaStageItem)).toEqual([]);
           expect(shown?.toolIds).toEqual(expect.arrayContaining([
             ...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? []),
           ]));
