@@ -173,7 +173,7 @@
  "src/lib/collectionExport.test.ts": 0.5,
  "src/lib/collectionsData.test.ts": 0.5,
  "src/lib/cumulativeLearningPath.test.ts": 0.5,
- "src/lib/d078RouteProjection.test.ts": 28.0,
+ "src/lib/d078RouteProjection.test.ts": 167.8,
  "src/lib/d078RouteStacks.test.ts": 0.5,
  "src/lib/d078Snapshot.test.ts": 0.5,
  "src/lib/d078SnapshotMethodSpecificRoleItems.test.ts": 0.5,
