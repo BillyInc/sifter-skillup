@@ -71,6 +71,7 @@ on:
       - 'backend/patch_*.sql'
       - 'backend/tests/test_migrate_*.py'
       - 'backend/tests/migrate_env.py'
+      - 'backend/tests/migrate_loo_gate.py'
       - 'backend/pyproject.toml'
       - 'backend/uv.lock'
       - '.github/workflows/migrations.yml'
@@ -129,6 +130,7 @@ on:
       - 'backend/patch_*.sql'
       - 'backend/tests/test_migrate_*.py'
       - 'backend/tests/migrate_env.py'
+      - 'backend/tests/migrate_loo_gate.py'
       - 'backend/pyproject.toml'
       - 'backend/uv.lock'
       - '.github/workflows/migrations.yml'
@@ -211,9 +213,36 @@ jobs:
         working-directory: backend
         env:
           LEAVE_ONE_OUT_SHARD: ${{ matrix.shard }}/4
+          LEAVE_ONE_OUT_REPORT_DIR: ${{ runner.temp }}/loo
         run: |
           uv sync --extra test
           uv run pytest tests/test_migrate_preflight_realpg.py::test_real_postgres_leave_one_out_for_unordered_files -q --durations=5
+      - name: Keep this shard's candidate list for the gate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: leave-one-out-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/loo/shard_${{ matrix.shard }}.json
+          if-no-files-found: error
+
+  # Every shard derives its own candidate list; this fails unless they all agree and
+  # together ran every candidate, so four green shards cannot hide a skipped migration.
+  leave-one-out-gate:
+    name: Leave-one-out coverage (all shards agree)
+    needs: [leave-one-out]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: leave-one-out-shard-*
+          path: ${{ runner.temp }}/loo
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - env:
+          LOO_DIR: ${{ runner.temp }}/loo
+        run: python backend/tests/migrate_loo_gate.py "$LOO_DIR" 4
 
   # ---------------------------------------------------------------------------
   # Database jobs: manual, main only, behind the `production-db` environment approval.
@@ -221,7 +250,7 @@ jobs:
   db-status:
     name: Ledger status (read-only, needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'status'
-    needs: [migrations, leave-one-out]
+    needs: [migrations, leave-one-out-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -245,7 +274,7 @@ jobs:
   db-preflight:
     name: Preflight (read-only catalog check, needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'preflight'
-    needs: [migrations, leave-one-out]
+    needs: [migrations, leave-one-out-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -287,7 +316,7 @@ jobs:
   baseline-validate:
     name: Validate baseline inputs (no environment, no secret)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
-    needs: [migrations, leave-one-out]
+    needs: [migrations, leave-one-out-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -328,7 +357,7 @@ jobs:
   db-baseline:
     name: Record baseline ledger rows (needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'baseline'
-    needs: [migrations, leave-one-out, baseline-validate]
+    needs: [migrations, leave-one-out-gate, baseline-validate]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -367,7 +396,7 @@ jobs:
   db-apply:
     name: Apply pending migrations (needs approval)
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'apply'
-    needs: [migrations, leave-one-out]
+    needs: [migrations, leave-one-out-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

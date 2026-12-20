@@ -527,3 +527,74 @@ def test_an_index_or_view_rename_destination_is_a_creator_never_checked(
 def test_an_index_or_view_rename_does_not_re_create_a_dropped_original():
     sql = "ALTER INDEX skillup_dev.a RENAME TO b; ALTER VIEW skillup_dev.v RENAME TO w;"
     assert pf.count_data_statements(sql) == 2  # each rename counts, none "re-creates"
+
+
+def test_a_file_edited_between_the_analysis_and_the_checksum_loses_its_checksum(
+    tmp_path, monkeypatch
+):
+    """The report must not bind a sha to SQL it did not analyse: drop the checksum."""
+    root, _, manifest = setup(tmp_path)
+    real = pf.analyse_manifest
+    target = manifest.entries[0]
+
+    def edit_after_analysis(*args, **kwargs):
+        out = real(*args, **kwargs)
+        path = mf.entry_files(target, root)[0]
+        path.write_bytes(path.read_bytes() + b"\n-- edited after the analysis\n")
+        return out
+
+    monkeypatch.setattr(pf, "analyse_manifest", edit_after_analysis)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    by_id = {e["id"]: e["checksum"] for e in report.document["entries"]}
+    assert by_id[target.id] is None
+    assert all(by_id[e.id] for e in manifest.entries[1:])
+
+
+def _write_shards(directory, lists, ran):
+    for k, (cands, r) in enumerate(zip(lists, ran), start=1):
+        (directory / f"shard_{k}.json").write_text(
+            json.dumps({"shard": k, "total": len(lists), "candidates": cands, "ran": r})
+        )
+
+
+def test_the_leave_one_out_gate_accepts_shards_that_agree_and_cover_everything(
+    tmp_path,
+):
+    from tests import migrate_loo_gate as gate
+
+    same = ["a", "b", "c", "d", "e"]
+    _write_shards(tmp_path, [same] * 4, [[0, 4], [1], [2], [3]])
+    assert gate.check(tmp_path, 4) == []
+
+
+@pytest.mark.parametrize(
+    "lists,ran",
+    [
+        # one shard saw a shorter list: index 4 is skipped by every shard
+        (
+            [["a", "b", "c", "d", "e"]] * 3 + [["a", "b", "c", "d"]],
+            [[0, 4], [1], [2], [3]],
+        ),
+        # lists differ in order/content but the indices still add up
+        ([["a", "b"]] * 3 + [["b", "a"]], [[0], [1], [], []]),
+        # all agree but a shard silently ran nothing
+        ([["a", "b", "c"]] * 4, [[0], [1], [], []]),
+        # nothing to exercise at all
+        ([[]] * 4, [[], [], [], []]),
+    ],
+)
+def test_the_leave_one_out_gate_fails_when_shards_disagree_or_miss_a_candidate(
+    tmp_path, lists, ran
+):
+    from tests import migrate_loo_gate as gate
+
+    _write_shards(tmp_path, lists, ran)
+    assert gate.check(tmp_path, 4)
+
+
+def test_the_leave_one_out_gate_fails_when_a_shard_report_is_missing(tmp_path):
+    from tests import migrate_loo_gate as gate
+
+    same = ["a", "b", "c"]
+    _write_shards(tmp_path, [same] * 3, [[0], [1], [2]])
+    assert gate.check(tmp_path, 4)

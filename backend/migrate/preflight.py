@@ -1358,7 +1358,13 @@ def build_report(
 ) -> Report:
     entries: list[dict[str, Any]] = []
     checksums = entry_checksums(manifest, root)
-    for analysed in analyse_manifest(manifest, root, schema):
+    analyses = analyse_manifest(manifest, root, schema)
+    # The checksum and the analysis read each file separately. A file that changed in
+    # between would bind the reviewed sha to SQL that was never analysed, so a checksum
+    # that no longer matches is dropped (None): baseline rejects an entry without one.
+    after = entry_checksums(manifest, root)
+    checksums = {k: (v if after.get(k) == v else None) for k, v in checksums.items()}
+    for analysed in analyses:
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []
         for effect in analysed.effects:

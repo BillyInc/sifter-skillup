@@ -449,9 +449,11 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
         assert 1 <= k <= total, shard
     else:
         k, total = 1, 1
+    ran: list[int] = []
     for n, target in enumerate(candidates):
         if n % total != k - 1:
             continue
+        ran.append(n)
         result = sweep(manifest, cluster, monkeypatch, f"lo_{n}", True, exclude=target)
         if result["false_present"]:
             wrong[target] = result["false_present"]
@@ -463,6 +465,15 @@ def test_real_postgres_leave_one_out_for_unordered_files(cluster, monkeypatch):
     print(
         f"\nleave-one-out shard {k}/{total}: candidates: {candidates}", file=sys.stderr
     )
+    # CI gate (tests/migrate_loo_gate.py) cross-checks every shard's list and coverage
+    gate_dir = os.environ.get("LEAVE_ONE_OUT_REPORT_DIR")
+    if gate_dir:
+        Path(gate_dir).mkdir(parents=True, exist_ok=True)
+        Path(gate_dir, f"shard_{k}.json").write_text(
+            json.dumps(
+                {"shard": k, "total": total, "candidates": candidates, "ran": ran}
+            )
+        )
     assert wrong == {}
 
 
