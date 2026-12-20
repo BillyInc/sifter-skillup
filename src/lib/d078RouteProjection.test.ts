@@ -341,8 +341,8 @@ describe("D078 method-aware route projection", () => {
       edge.sourceId === "area_tool_option:d078-a04-tool-nvivo"
       && edge.targetId === "area_tool_option:d078-a04-tool-taguette",
     );
-    expect(nvivoTaguette?.explanation).toContain("Taguette focuses on highlighting and tagging text documents");
-    expect(nvivoTaguette?.explanation).toContain("NVivo provides a broader set of coding workflows");
+    expect(nvivoTaguette?.explanation).toContain("Taguette is a focused document-coding tool: it lets a learner highlight passages in text documents");
+    expect(nvivoTaguette?.explanation).toContain("NVivo is commercial qualitative-analysis software for organizing sources, coding selected passages");
     const areaScopedCanonicalTools = evidenceBacked.filter((edge) =>
       edge.relationship === "alternative_tool_option"
       && new Set([edge.sourceId, edge.targetId]).has("domain-item:d078-nvivo-tool")
