@@ -1253,7 +1253,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     const itemId = "domain-item:d078-nvivo-tool";
     const { unmount } = render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: /^See more about NVivo/ }));
-    expect(screen.queryByText("Learning resources")).toBeNull();
+    expect(screen.queryByText("Learning resources for this item")).toBeNull();
     expect(screen.queryByText("A learning link has not been verified yet.")).toBeNull();
     unmount();
 
@@ -1277,7 +1277,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     };
     render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" resources={[resource, secondResource]} /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: /^See more about NVivo/ }));
-    expect(screen.getByText("Learning resources")).toBeTruthy();
+    expect(screen.getByText("Learning resources for this item")).toBeTruthy();
     expect(screen.getAllByText(itemLabel).length).toBeGreaterThan(1);
     expect(screen.getByRole("button", { name: `Tool guide. ${itemLabel}. NVivo. Free to access. Open.` })).toBeTruthy();
     expect(screen.getByRole("button", { name: `Tool guide. ${itemLabel}. Open Social Science. Free to access. Open.` })).toBeTruthy();
