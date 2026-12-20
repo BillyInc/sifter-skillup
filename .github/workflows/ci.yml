@@ -129,6 +129,8 @@ jobs:
           LISTED=$(grep -c . shard-tests.txt || true)
           echo "suite has $TOTAL test files; shard $SHARD/4 is assigned $LISTED"
           mapfile -t FILES < shard-tests.txt
+          # An empty list must never fall through to a bare `jest` (the whole suite).
+          [ "${#FILES[@]}" -gt 0 ] || { echo "::error::shard $SHARD/4 was assigned no test files"; exit 1; }
           set +e
           npx jest --ci --runTestsByPath "${FILES[@]}" --json --outputFile=jest-result.json
           STATUS=$?
