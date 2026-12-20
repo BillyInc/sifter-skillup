@@ -313,14 +313,20 @@ def test_a_corrupt_gzip_entry_is_unparsed_and_unchecksummed_not_a_crash(tmp_path
     body[20:60] = b"\xff" * 40  # valid header, invalid deflate block -> zlib.error
     (tmp_path / "migration_z.sql.gz").write_bytes(bytes(body))
     manifest = mf.parse_manifest(
-        {"entry": [{"id": "migration_z", "kind": "schema", "path": "migration_z.sql.gz"}]}
+        {
+            "entry": [
+                {"id": "migration_z", "kind": "schema", "path": "migration_z.sql.gz"}
+            ]
+        }
     )
     (result,) = pf.analyse_manifest(manifest, tmp_path)
     assert result.unparsed and "unreadable" in result.note
     assert pf.entry_checksums(manifest, tmp_path) == {"migration_z": None}
 
 
-def test_the_real_postgres_cluster_gives_pg_ctl_and_psql_the_same_environment(monkeypatch):
+def test_the_real_postgres_cluster_gives_pg_ctl_and_psql_the_same_environment(
+    monkeypatch,
+):
     from tests import test_migrate_preflight_realpg as real
 
     monkeypatch.setenv("PGPORT", "55439")
@@ -382,3 +388,142 @@ def test_report_hashing_of_a_small_file_is_never_cached(tmp_path, monkeypatch):
     first = pf._report_sha256_file(small)
     small.write_text("select 2;\n")  # same size and possibly the same mtime
     assert pf._report_sha256_file(small) != first and not pf._HASH_CACHE
+
+
+# ------------------------------------------------------------ closing the known test gaps
+
+
+def test_offline_baseline_hashes_one_read_even_if_the_file_is_swapped_mid_run(
+    tmp_path, monkeypatch
+):
+    """Validate and hash use the SAME bytes: a swap after the first read changes nothing."""
+    root, mpath, document = _structured(tmp_path, pf.PRESENT)
+    pre = tmp_path / "pre.json"
+    good = json.dumps(document).encode()
+    pre.write_bytes(good)
+    real = pathlib.Path.read_bytes
+    reads = []
+
+    def swapping(self):
+        data = real(self)
+        if self == pre:
+            reads.append(1)
+            # right after the first read, an attacker swaps in a report that would pass
+            # validation differently (every verdict absent)
+            evil = json.loads(good)
+            for e in evil["entries"]:
+                e["verdict"] = pf.ABSENT
+            real_write = pathlib.Path.write_bytes
+            real_write(pre, json.dumps(evil).encode())
+        return data
+
+    monkeypatch.setattr(pathlib.Path, "read_bytes", swapping)
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 0
+    assert len(reads) == 1  # the preflight file is read exactly once
+    (row,) = json.loads(out.read_text())["applied"]
+    assert row["preflight_sha256"] == hashlib.sha256(good).hexdigest()
+
+
+@pytest.mark.parametrize(
+    "effect_type,kind,expected",
+    [("table", "f", pf.YES), ("view", "f", pf.NO)],
+)
+def test_a_foreign_table_counts_as_a_table_and_never_as_a_view(
+    effect_type, kind, expected
+):
+    result, _ = pf.check_effect(KindCatalog(kind), pf.Effect(effect_type, "s", "x"))
+    assert result == expected
+
+
+def test_the_pg_catalog_lookup_returns_a_foreign_table_kind():
+    ex = PgFake(KindCatalog("f"))
+    assert pf.PgCatalog(ex).relation_kind("skillup_dev", "ft") == "f"
+    # the real query must not filter foreign tables out of pg_class
+    (sql,) = [q for q in ex.queries if "pg_catalog.pg_class" in q]
+    assert "'f'" in sql
+
+
+def test_creating_a_foreign_table_is_counted_unverified_not_modelled():
+    sql = "CREATE FOREIGN TABLE skillup_dev.ft (x int) SERVER s;"
+    assert pf.extract_ops(sql) == []
+    assert pf.count_data_statements(sql) == 1
+
+
+@pytest.mark.parametrize(
+    "reset,schema",
+    [
+        ("SET LOCAL search_path TO DEFAULT", "skillup_dev"),
+        ("SET SESSION search_path = DEFAULT", "skillup_dev"),
+        ("SET SCHEMA DEFAULT", "other"),  # not valid SQL: the server would reject it
+    ],
+)
+def test_set_schema_and_search_path_default_forms_are_never_verified_silently(
+    reset, schema
+):
+    sql = f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
+    (table,) = [o for o in pf.extract_ops(sql) if o.effect.type == "table"]
+    assert table.effect.schema == schema
+    assert pf.count_data_statements(sql) == 1  # the reset form is itself unverified
+
+
+def test_a_savepoint_never_outlives_its_check_even_when_the_query_fails(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    ex = PgFake(FakeCatalog(**FULL))
+    ex.fail_queries = {"pg_catalog.pg_attribute"}  # every column check fails
+    report = pf.run_preflight(manifest, root, ex)
+    assert report.verdicts()["migration_a"] == pf.UNKNOWN
+    assert any(s.startswith("ROLLBACK TO") for s in ex.savepoints)
+    assert ex.open_savepoints == 0  # every ROLLBACK TO was followed by a RELEASE
+    assert ex.max_open_savepoints == 1  # and they never piled up or nested
+
+
+def test_the_pg_fake_rejects_a_release_with_no_open_savepoint():
+    ex = PgFake(FakeCatalog())
+    with pytest.raises(pf.ExecutorError, match="does not exist"):
+        ex.execute(pf.SAVEPOINT_STATEMENTS[2])
+
+
+def _rename_effects(tmp_path, sql):
+    (tmp_path / "m.sql").write_text(sql)
+    manifest = mf.parse_manifest(
+        {"entry": [{"id": "m", "kind": "schema", "path": "m.sql"}]}
+    )
+    (result,) = pf.analyse_manifest(manifest, tmp_path)
+    return result
+
+
+@pytest.mark.parametrize(
+    "create,rename,kind",
+    [
+        ("CREATE INDEX a ON skillup_dev.t (x);", "ALTER INDEX a RENAME TO b;", "index"),
+        (
+            "CREATE VIEW skillup_dev.v AS SELECT 1;",
+            "ALTER VIEW skillup_dev.v RENAME TO w;",
+            "view",
+        ),
+        (
+            "CREATE MATERIALIZED VIEW skillup_dev.v AS SELECT 1;",
+            "ALTER MATERIALIZED VIEW skillup_dev.v RENAME TO w;",
+            "view",
+        ),
+    ],
+)
+def test_an_index_or_view_rename_destination_is_a_creator_never_checked(
+    tmp_path, create, rename, kind
+):
+    sql = f"CREATE TABLE skillup_dev.t (x int); {create} {rename}"
+    ops = pf.extract_ops(sql)
+    drop = next(o for o in ops if o.action == "drop" and o.effect.type == kind)
+    dest = next(o for o in ops if o.rename and o.action == "create")
+    assert drop.rename and dest.effect.type == kind and dest.check is False
+    # the renamed-away original and the never-checked destination are NOT verified effects
+    result = _rename_effects(tmp_path, sql)
+    assert [e.type for e in result.effects] == ["table", "column"]
+    assert pf.count_data_statements(sql) == 1  # the rename itself is unverified
+
+
+def test_an_index_or_view_rename_does_not_re_create_a_dropped_original():
+    sql = "ALTER INDEX skillup_dev.a RENAME TO b; ALTER VIEW skillup_dev.v RENAME TO w;"
+    assert pf.count_data_statements(sql) == 2  # each rename counts, none "re-creates"

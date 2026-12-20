@@ -392,11 +392,22 @@ class PgFake(FakeExecutor):
         self.aborted = (
             False  # a failed query aborts the txn until ROLLBACK TO SAVEPOINT
         )
+        self.open_savepoints = 0  # savepoint lifetime: SAVEPOINT +1, RELEASE -1
+        self.max_open_savepoints = 0
 
     def execute(self, sql, params=()):
         if sql in pf.SAVEPOINT_STATEMENTS:
             self.savepoints.append(sql)
-            if sql.startswith("ROLLBACK TO"):
+            if sql == pf.SAVEPOINT_STATEMENTS[0]:  # SAVEPOINT
+                self.open_savepoints += 1
+                self.max_open_savepoints = max(
+                    self.max_open_savepoints, self.open_savepoints
+                )
+            elif not self.open_savepoints:  # ROLLBACK TO / RELEASE of nothing
+                raise ex_mod.ExecutorError('savepoint "preflight_check" does not exist')
+            elif sql.startswith("RELEASE"):
+                self.open_savepoints -= 1
+            else:  # ROLLBACK TO keeps the savepoint open
                 self.aborted = False
             return
         super().execute(sql, params)
