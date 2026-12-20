@@ -28,6 +28,7 @@ import {
   D078RoleRoute,
   ItemCard,
   d078DefaultTrayMode,
+  progressiveChoiceIds,
   d078PrimaryActionStyle,
   d078TraySheetStyle,
   d078ShareMessage,
@@ -607,6 +608,54 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(shownToolIds()).toEqual(shownBefore);
     fireEvent.press(screen.getByRole("button", { name: `Remove ${d078Node(areaItemId!)!.label} from your learning` }));
     expect(shownToolIds()).toEqual(shownBefore);
+  });
+
+  it("narrows choices to the selected item's connected options and restores them on removal", () => {
+    const edges = d078GraphDataForTests().typed_relationship_edges.filter((edge) => edge.status === "resolved_ready_for_use");
+    // Find a selected item with a connected option and a candidate it has no edge to.
+    const candidates = [...new Set(edges.flatMap((edge) => [edge.sourceId, edge.targetId]))];
+    let found: { selected: string; related: string; unrelated: string } | undefined;
+    for (const edge of edges) {
+      if (!hasProgressiveEdge(edge.sourceId, edge.targetId)) continue;
+      const unrelated = candidates.find((id) => id !== edge.sourceId && id !== edge.targetId
+        && !hasProgressiveEdge(edge.sourceId, id));
+      if (unrelated) { found = { selected: edge.sourceId, related: edge.targetId, unrelated }; break; }
+    }
+    expect(found).toBeTruthy();
+    const { selected, related, unrelated } = found!;
+    const ids = [selected, related, unrelated];
+    expect(progressiveChoiceIds(ids, [])).toEqual(ids);
+    expect(progressiveChoiceIds(ids, [selected])).toEqual([selected, related]);
+    expect(progressiveChoiceIds(ids, [])).toEqual(ids);
+  });
+
+  it("offers 'Add another work focus' when a work focus is chosen beside inherited work context", () => {
+    const methodSelection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
+    const base = projectD078Route(methodSelection);
+    let scenario: { selection: typeof methodSelection; areaId: string; otherLabel: string } | undefined;
+    for (const itemId of [...base.domainItemIds, ...base.toolIds]) {
+      const withItem = { ...methodSelection, addedItemIds: [itemId] };
+      for (const area of projectD078Route(withItem).visibleAreas) {
+        if (!area.selectedDomainContextFamilyIds.length) continue;
+        const inherited = new Set([...area.selectedDomainContextFamilyIds, ...area.selectedAreaContextFamilyIds]);
+        const [chosen, other] = area.taskFamilyIds.filter((id) => !inherited.has(id));
+        if (!chosen || !other || !d078Node(other)?.label) continue;
+        scenario = { selection: toggleD078TaskFamily(withItem, area.areaId, chosen), areaId: area.areaId, otherLabel: d078Node(other)!.label };
+        break;
+      }
+      if (scenario) break;
+    }
+    expect(scenario).toBeTruthy();
+    render(<ThemeProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={scenario!.areaId}
+      initialSelection={scenario!.selection}
+      roles={[]}
+      guidanceContext={{ domainId: "D078", areaId: scenario!.areaId }}
+    /></ThemeProvider>);
+    expect(screen.queryByRole("button", { name: `Select work focus: ${scenario!.otherLabel}` })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Add another work focus" }));
+    expect(screen.getByRole("button", { name: `Select work focus: ${scenario!.otherLabel}` })).toBeTruthy();
   });
 
   it("focuses role-owned learning choices on the selected role item and restores them when removed", () => {
