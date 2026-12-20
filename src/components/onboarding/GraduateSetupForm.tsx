@@ -50,7 +50,7 @@ export function GraduateSetupForm({
           skip this and start from your skills, tools and methods instead.
         </Text>
       </View>
-      <LocalLegalNotice audience="student" />
+      <LocalLegalNotice audience="graduate" />
 
       <LiveAdmissionSearchField
         label="University (optional)"
