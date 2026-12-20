@@ -767,12 +767,14 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
 
-    expect(screen.getByText("How this relates to your Sociology curriculum")).toBeTruthy();
+    // The reviewed programme-method context lists eight methods and spatial
+    // analysis is not one of them, so no Sociology curriculum link is invented.
+    expect(screen.queryByText("How this relates to your Sociology curriculum")).toBeNull();
     expect(screen.getAllByText(/CESSDA QGIS workshop for social scientists/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "See all 9 resources" }));
     expect(screen.getAllByText("Book").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("shows method-specific resources with type labels and carries them into the saveable plan tray", () => {
@@ -788,8 +790,10 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
     expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
+    // The compact list shows the first four resources; documents follow "See all".
+    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
@@ -807,9 +811,11 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></PersistentLearningPlanDockProvider></ThemeProvider>);
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
+    // The compact list shows the first four resources; the Nigerian archive follows "See all".
+    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
     expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
@@ -830,7 +836,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText(/Experiments, quasi-experiments and causal inference:.*J-PAL 101x/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
     fireEvent.press(screen.getByRole("button", { name: "Expand learning plan tray" }));
     expect(screen.getByText("Open or save these learning resources")).toBeTruthy();
@@ -844,10 +850,12 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
     expect(screen.getAllByText(/Introduction to Research Data Management/).length).toBeGreaterThan(0);
+    // The compact list shows the first four resources; the Nigerian references follow them.
+    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
     expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("shows fifth-batch research-ethics resources with Nigerian references and save controls", () => {
@@ -856,13 +864,15 @@ describe("D078 method-aware journey UI acceptance", () => {
     render(<ThemeProvider><ItemCard id={itemId} selection={INITIAL_D078_SELECTION} contextLevel="domain" /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: `See more about ${item.label}` }));
+    // The compact list shows the first four resources; the rest follow "See all".
+    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
     expect(screen.getAllByText(/Becoming an Ethical Researcher/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Nigeria Data Protection Act 2023/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/National Code for Health Research Ethics/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Save resource" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
   });
 
   it("lets the learner select and remove the pre-method society knowledge item", () => {
@@ -1450,7 +1460,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(StyleSheet.flatten(roleBackButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
     expect(screen.getByRole("button", { name: "Back to Social Sciences domain" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Show what carries into/ })).toBeNull();
-    expect(screen.getByText("Work contexts connected to this role")).toBeTruthy();
+    expect(screen.getByText("Work examples for this role")).toBeTruthy();
     expect(screen.getByText("Selected domain learning linked to this area")).toBeTruthy();
     expect(screen.getByText("Selected learning from this area")).toBeTruthy();
     expect(screen.getAllByText(d078Node(carriedDomainItemId!)!.label).length).toBeGreaterThan(0);
@@ -1458,7 +1468,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     const selectedFamily = d078Node(taskFamilyId!);
     expect(selectedFamily).toBeTruthy();
     expect(screen.getAllByText(selectedFamily!.label).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Each task below shows only the role learning and tools linked to that task\./)).toBeTruthy();
+    expect(screen.getByText(/Each example below shows the role learning and tools linked to that work\./)).toBeTruthy();
     const linkedRoleTask = graph.typed_relationship_edges
       .filter((edge) => edge.sourceId === taskFamilyId && edge.relationship === "area_task_family_supports_role_task" && edge.status === "resolved_ready_for_use")
       .map((edge) => graph.nodes_by_id[edge.targetId])
@@ -1466,7 +1476,7 @@ describe("D078 method-aware journey UI acceptance", () => {
         && Array.isArray(task.area_ids) && task.area_ids.includes(role!.areaId));
     expect(linkedRoleTask).toBeTruthy();
     expect(screen.getAllByText(linkedRoleTask!.label).length).toBeGreaterThan(0);
-    const roleContext = screen.getByText("Available with the method you selected. This does not make the method a requirement of the role.");
+    const roleContext = screen.getByText(/this role is connected to the work examples below through your selected method or design\./);
     expect(StyleSheet.flatten(roleContext.props.style)).toMatchObject({ fontSize: 16, lineHeight: 24 });
     const roleTaskIds = new Set(projectD078Route(selection).visibleRoles
       .find((entry) => entry.roleId === role!.roleId && entry.areaId === role!.areaId)?.taskContexts.map((context) => context.taskId) ?? []);
