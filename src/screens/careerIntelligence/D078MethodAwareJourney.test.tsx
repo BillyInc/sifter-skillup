@@ -1044,7 +1044,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     const areaTitle = screen.getByRole("header", { name: area!.label });
     expect(StyleSheet.flatten(areaTitle.props.style)).toMatchObject({ fontSize: 26, lineHeight: 32 });
-    expect(screen.getByText(/focuses on designing, carrying out and interpreting studies that answer social questions/i)).toBeTruthy();
+    expect(screen.getByText(/plans and carries out studies that answer questions about people and society/i)).toBeTruthy();
     const backButton = screen.getByRole("button", { name: "Back to Social Sciences domain" });
     expect(StyleSheet.flatten(backButton.props.style)).toMatchObject({ alignSelf: "flex-start" });
     const routeContextButton = screen.getByRole("button", { name: `Show what carries into ${area!.label}` });
@@ -1079,19 +1079,28 @@ describe("D078 method-aware journey UI acceptance", () => {
       }
     }
     const areaGraph = d078GraphDataForTests();
-    const focusedFamilyId = area!.selectedDomainContextFamilyIds.find((familyId) =>
-      areaGraph.typed_relationship_edges.some((edge) =>
-        edge.sourceId === familyId && edge.relationship === "task_has_area_learning_item"
-          && edge.status === "resolved_ready_for_use" && selectedProjection.areaItemIdsByArea[area!.areaId]?.includes(edge.targetId)
-          && !isToolItemNode(d078Node(edge.targetId)),
-      ),
-    );
+    // A family already inherited from selected domain/area learning is shown as
+    // "Already in your route" and cannot be selected again, so the explicit work
+    // focus must be a different family whose linked area learning appears once chosen.
+    const inheritedFamilyIds = new Set([...area!.selectedDomainContextFamilyIds, ...area!.selectedAreaContextFamilyIds]);
+    const linkedItemsAfterFocus = (familyId: string) => {
+      const focused = projectD078Route(toggleD078TaskFamily(selection, area!.areaId, familyId));
+      return areaGraph.typed_relationship_edges
+        .filter((edge) => edge.sourceId === familyId && edge.relationship === "task_has_area_learning_item" && edge.status === "resolved_ready_for_use")
+        .map((edge) => edge.targetId)
+        .filter((id) => focused.areaItemIdsByArea[area!.areaId]?.includes(id) && !isToolItemNode(d078Node(id)));
+    };
+    const focusedFamilyId = area!.taskFamilyIds.find((familyId) =>
+      !inheritedFamilyIds.has(familyId) && linkedItemsAfterFocus(familyId).length > 0);
     expect(focusedFamilyId).toBeTruthy();
     const focusedFamilyLabel = d078Node(focusedFamilyId!)!.label;
     const selectedFamilyPreparation = d078Node(focusedFamilyId!)?.task_preparation_context as { learning_to_review?: string[] } | undefined;
     if (selectedFamilyPreparation?.learning_to_review?.length) {
       expect(screen.queryByText("Learning to review for this work")).toBeNull();
     }
+    // With inherited work context, other contexts stay collapsed until requested.
+    expect(screen.queryByRole("button", { name: `Select work focus: ${focusedFamilyLabel}` })).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Show other work contexts" }));
     fireEvent.press(screen.getByRole("button", { name: `Select work focus: ${focusedFamilyLabel}` }));
     expect(announce).toHaveBeenCalledWith(`Work focus updated to ${focusedFamilyLabel}. Showing linked learning and task context.`);
     expect(screen.getByRole("button", { name: `Remove work focus: ${focusedFamilyLabel}` })).toBeTruthy();
@@ -1099,16 +1108,17 @@ describe("D078 method-aware journey UI acceptance", () => {
     if (selectedFamilyPreparation?.learning_to_review?.length) {
       expect(screen.getByText("Learning to review for this work")).toBeTruthy();
     }
-    const otherWorkFocusIds = area!.taskFamilyIds.filter((id) => id !== focusedFamilyId);
-    otherWorkFocusIds.forEach((id) => {
+    // Once the learner has revealed the other contexts they stay available;
+    // contexts already inherited from selected learning are shown as already in the route.
+    area!.taskFamilyIds.filter((id) => id !== focusedFamilyId).forEach((id) => {
       const label = d078Node(id)?.label;
-      if (label) expect(screen.queryByRole("button", { name: `Select work focus: ${label}` })).toBeNull();
+      if (!label) return;
+      if (inheritedFamilyIds.has(id)) {
+        expect(screen.queryByRole("button", { name: `Select work focus: ${label}` })).toBeNull();
+      } else {
+        expect(screen.getByRole("button", { name: `Select work focus: ${label}` })).toBeTruthy();
+      }
     });
-    if (otherWorkFocusIds.length) {
-      fireEvent.press(screen.getByRole("button", { name: "Add another work focus" }));
-      const otherLabel = d078Node(otherWorkFocusIds[0])!.label;
-      expect(screen.getByRole("button", { name: `Select work focus: ${otherLabel}` })).toBeTruthy();
-    }
     const focusedContributionToolIds = new Set(area!.methodContributions
       .filter((contribution) => contribution.taskFamilyIds.length === 0 || contribution.taskFamilyIds.includes(focusedFamilyId!))
       .flatMap((contribution) => contribution.toolIds));
@@ -1120,10 +1130,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       const label = d078Node(id)?.label;
       if (label) expect(screen.queryByRole("button", { name: `Add ${label} to your learning` })).toBeNull();
     });
-    const familyLinkedIds = areaGraph.typed_relationship_edges
-      .filter((edge) => edge.sourceId === focusedFamilyId && edge.relationship === "task_has_area_learning_item" && edge.status === "resolved_ready_for_use")
-      .map((edge) => edge.targetId)
-      .filter((id) => selectedProjection.areaItemIdsByArea[area!.areaId]?.includes(id) && !isToolItemNode(d078Node(id)));
+    const familyLinkedIds = linkedItemsAfterFocus(focusedFamilyId!);
     expect(familyLinkedIds.length).toBeGreaterThan(0);
     familyLinkedIds.forEach((id) => {
       const label = d078Node(id)?.label;
@@ -1131,6 +1138,8 @@ describe("D078 method-aware journey UI acceptance", () => {
     });
     fireEvent.press(screen.getByRole("button", { name: `Remove work focus: ${focusedFamilyLabel}` }));
     expect(screen.queryByText("Selected work focus")).toBeNull();
+    // Removing the focus returns to the inherited context with the others collapsed.
+    fireEvent.press(screen.getByRole("button", { name: "Show other work contexts" }));
     expect(screen.getByRole("button", { name: `Select work focus: ${focusedFamilyLabel}` })).toBeTruthy();
     const domainContextToolIds = new Set(area!.selectedDomainContextFamilyIds.flatMap((familyId) =>
       area!.areaItemIdsByTaskFamily[familyId] ?? [],
