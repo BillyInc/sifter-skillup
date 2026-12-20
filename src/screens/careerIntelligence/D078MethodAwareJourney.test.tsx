@@ -1304,8 +1304,17 @@ describe("D078 method-aware journey UI acceptance", () => {
   });
 
   it("compares the Psychology-area NVivo and Taguette choices from their area cards", () => {
+    const psychologyAreaId = "D078:psychology-social-behaviour";
     let selection = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
-    selection = selectD078Area(selection, "D078:psychology-social-behaviour");
+    selection = selectD078Area(selection, psychologyAreaId);
+    // The area's tool options are offered through a work focus; choose the one
+    // that brings both NVivo and Taguette into the route.
+    const toolFocusFamilyId = (projectD078Route(selection).taskFamilyIdsByArea[psychologyAreaId] ?? []).find((familyId) => {
+      const tools = projectD078Route(toggleD078TaskFamily(selection, psychologyAreaId, familyId)).toolIdsByArea[psychologyAreaId] ?? [];
+      return tools.includes("area_tool_option:d078-a04-tool-nvivo") && tools.includes("area_tool_option:d078-a04-tool-taguette");
+    });
+    expect(toolFocusFamilyId).toBeTruthy();
+    selection = toggleD078TaskFamily(selection, psychologyAreaId, toolFocusFamilyId!);
     const onToggle = jest.fn();
     render(<ThemeProvider><ItemCard
       id="area_tool_option:d078-a04-tool-nvivo"
@@ -1316,8 +1325,8 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getByRole("button", { name: /^See more about NVivo/ }));
     fireEvent.press(screen.getByRole("button", { name: "Compare NVivo with Taguette" }));
-    expect(screen.getAllByText(/Taguette focuses on highlighting and tagging text documents/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/NVivo provides a broader set of coding workflows/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Taguette is a focused document-coding tool: it lets a learner highlight passages in text documents/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/NVivo is commercial qualitative-analysis software for organizing sources, coding selected passages/).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: "Use Taguette" }));
     expect(onToggle).toHaveBeenCalledWith("area_tool_option:d078-a04-tool-taguette");
   });
@@ -1337,8 +1346,8 @@ describe("D078 method-aware journey UI acceptance", () => {
     /></ThemeProvider>);
 
     fireEvent.press(screen.getByRole("button", { name: /^See more about NVivo/ }));
-    fireEvent.press(screen.getByRole("button", { name: "Compare options" }));
-    expect(screen.getAllByText(/Taguette supports focused document highlighting and coding|Taguette offers a focused way to highlight and tag text documents/).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole("button", { name: /^Compare NVivo .* with Taguette/ }));
+    expect(screen.getAllByText(/Taguette lets a learner highlight passages in documents, attach codes and retrieve coded excerpts/).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByRole("button", { name: /^Use Taguette/ }));
     expect(onToggle).toHaveBeenCalledWith("domain-item:d078-qualitative-coding-tool");
   });
