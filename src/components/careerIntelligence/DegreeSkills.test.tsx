@@ -1,3 +1,4 @@
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "student-1" } }) }));
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet, View } from "react-native";
@@ -7,7 +8,20 @@ import type { ProgrammeCurriculumContract } from "@/types/career";
 import { plainText } from "./testGloss";
 import { SOCIOLOGY_REVIEWED_THEME_BY_CODE } from "./programmeCurriculumThemes";
 import abilityLedger from "../../../data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json";
-import sociologyCurriculumSource from "../../../data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { gunzipSync } from "node:zlib";
+
+// Only the compressed transport of the contract is checked in (see the repository
+// transport rule for generated JSON), so read it the way sociologyCurriculumPreview does.
+const sociologyCurriculumSource = JSON.parse(gunzipSync(readFileSync(resolve(
+  __dirname,
+  "../../../data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json.gz",
+))).toString("utf8")) as {
+  curriculumOutcomes: {
+    rows: Array<{ outcomeId: string; dataState: string; studentText: string; sourceLocator: { courseCode: string } }>;
+  };
+};
 
 beforeEach(() => {
   jest.spyOn(global, "requestAnimationFrame").mockImplementation(() => 0);
@@ -109,7 +123,7 @@ describe("DegreeSkills programme preview", () => {
     while (themeGrid && !(themeGrid.type === View && StyleSheet.flatten(themeGrid.props.style).flexWrap === "wrap")) themeGrid = themeGrid.parent;
     expect(themeGrid).toBeTruthy();
     expect(StyleSheet.flatten(themeGrid!.props.style).gap).toBe(8);
-    expect(screen.getByText(/1 theme outcome · 0 readings/)).toBeTruthy();
+    expect(screen.getByText(/1 programme goal · 0 readings/)).toBeTruthy();
     const narration = /You will move from forming a research question/;
     expect(screen.queryByText("Theme focus")).toBeNull();
     expect(screen.queryByText(narration)).toBeNull();
@@ -243,7 +257,7 @@ describe("DegreeSkills programme preview", () => {
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} /></ThemeProvider>);
     expect(screen.getByRole("button", { name: "Open Entrepreneurship and venture creation" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open People, groups and society" })).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "See all 14 learning areas" }));
+    fireEvent.press(screen.getByRole("button", { name: "See all 14 programme themes" }));
 
     [
       "Communication and academic writing",
@@ -544,11 +558,17 @@ describe("DegreeSkills programme preview", () => {
     expect(screen.getByText("Beginner")).toBeTruthy();
     expect(screen.getByText("Intermediate")).toBeTruthy();
     expect(screen.getByText("Advanced")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Save item" })).toHaveLength(3);
+    // Each save control is named after its resource ("<title>, save").
+    expect(screen.getAllByRole("button", { name: /, save$/ })).toHaveLength(3);
 
     const renderedText = treeText(screen.toJSON());
-    expect(renderedText.indexOf("Research question introduction")).toBeLessThan(renderedText.indexOf("Research methods chapter"));
-    expect(renderedText.indexOf("Research methods chapter")).toBeLessThan(renderedText.indexOf("Advanced research design notes"));
+    // Resource titles can carry a first-use glossary definition after a technical term.
+    const titlePosition = (title: string) => renderedText.findIndex((text) => plainText(title).test(text));
+    expect(titlePosition("Research question introduction")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Research methods chapter")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Advanced research design notes")).toBeGreaterThanOrEqual(0);
+    expect(titlePosition("Research question introduction")).toBeLessThan(titlePosition("Research methods chapter"));
+    expect(titlePosition("Research methods chapter")).toBeLessThan(titlePosition("Advanced research design notes"));
   });
 
   it("does not repeat programme abilities below themes when course outcomes are available", () => {
@@ -848,14 +868,15 @@ describe("DegreeSkills programme preview", () => {
     ];
 
     render(<ThemeProvider><DegreeSkills curriculumContract={curriculumContract} resources={resources} /></ThemeProvider>);
-    expect(screen.getByText(/1 theme outcome · 8 readings/)).toBeTruthy();
+    expect(screen.getByText(/1 programme goal · 8 readings/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Open Research and evidence" }));
 
-    expect(screen.getByText("OpenStax research methods")).toBeTruthy();
-    expect(screen.queryByText("Duplicate OpenStax research methods")).toBeNull();
-    expect(screen.getByText("Haralambos methodology reference")).toBeTruthy();
-    expect(screen.getByText("NOUN research methodology")).toBeTruthy();
-    expect(screen.getByText("NOUN social-science statistics")).toBeTruthy();
+    // Resource titles can carry a first-use glossary definition after a technical term.
+    expect(screen.getByText(plainText("OpenStax research methods"))).toBeTruthy();
+    expect(screen.queryByText(plainText("Duplicate OpenStax research methods"))).toBeNull();
+    expect(screen.getByText(plainText("Haralambos methodology reference"))).toBeTruthy();
+    expect(screen.getByText(plainText("NOUN research methodology"))).toBeTruthy();
+    expect(screen.getByText(plainText("NOUN social-science statistics"))).toBeTruthy();
     expect(screen.getAllByText("Open course")).toHaveLength(3);
     expect(screen.getByText("Learning resource")).toBeTruthy();
     expect(screen.queryByText("NUC CCMAS: Sociology")).toBeNull();

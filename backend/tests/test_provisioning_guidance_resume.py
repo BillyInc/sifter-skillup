@@ -422,7 +422,7 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     assert "Sociologist" in report
     assert "Sociology and Social Anthropology" in report
     assert "Computational and Digital Social Science" in report
-    assert "Thematic/framework analysis with an auditable codebook" in report
+    assert "Find and compare patterns in accounts and records" in report
     assert "Python" in report
     assert "legacy-only" not in report
 
@@ -440,7 +440,7 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     assert "Sociologist" in document
     assert "Sociology and Social Anthropology" in document
     assert "Computational and Digital Social Science" in document
-    assert "Thematic/framework analysis with an auditable codebook" in document
+    assert "Find and compare patterns in accounts and records" in document
     assert "Python" in document
     assert "legacy-only" not in document
 
@@ -486,13 +486,13 @@ def test_d078_report_export_uses_only_the_selected_archive_version():
     selected_first = _path_with_selected_learning_snapshot(archive, "d078-interview-version")
     first_html = build_report_html(ReportContext(student_name="Ada Student", full_path=selected_first))
     assert "Interviews" in first_html
-    assert "Thematic/framework analysis with an auditable codebook" in first_html
+    assert "Find and compare patterns in accounts and records" in first_html
     assert "Spatial analysis" not in first_html
     assert "Python" not in first_html
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ReportContext(student_name="Ada Student", full_path=selected_first)))) as docx:
         first_docx = docx.read("word/document.xml").decode("utf-8")
     assert "Interviews" in first_docx
-    assert "Thematic/framework analysis with an auditable codebook" in first_docx
+    assert "Find and compare patterns in accounts and records" in first_docx
     assert "Spatial analysis" not in first_docx
     assert "Python" not in first_docx
 
@@ -500,12 +500,12 @@ def test_d078_report_export_uses_only_the_selected_archive_version():
     second_html = build_report_html(ReportContext(student_name="Ada Student", full_path=selected_second))
     assert "Spatial analysis" in second_html
     assert "Python" in second_html
-    assert "Thematic/framework analysis with an auditable codebook" not in second_html
+    assert "Find and compare patterns in accounts and records" not in second_html
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ReportContext(student_name="Ada Student", full_path=selected_second)))) as docx:
         second_docx = docx.read("word/document.xml").decode("utf-8")
     assert "Spatial analysis" in second_docx
     assert "Python" in second_docx
-    assert "Thematic/framework analysis with an auditable codebook" not in second_docx
+    assert "Find and compare patterns in accounts and records" not in second_docx
 
 
 def test_d078_report_uses_the_programme_key_saved_with_the_snapshot():

@@ -327,9 +327,14 @@ function hasReviewedEvidence(edge: D078TypedRelationshipEdge, evidenceBasis: str
   });
 }
 
+// `specialist_extension_of` runs from the narrower extension (source) to the
+// broader method it extends (target); the 2026-12-04 relationship direction
+// repair reversed the six reviewed method-extension edges to this convention.
+// Selecting the broader method may therefore offer the source extension, and
+// selecting the extension never offers the broader method back.
 function isApprovedMethodExtensionEdge(edge: D078TypedRelationshipEdge, methodId: string): boolean {
   if (edge.relationship !== "specialist_extension_of"
-    || edge.sourceId !== methodId
+    || edge.targetId !== methodId
     || edge.routeItemExposureApproved !== true
     || edge.status !== "resolved_ready_for_use"
     || edge.selectable !== true
@@ -836,8 +841,8 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     // Exact, reviewed specialist extensions are selectable domain learning
     // after their source method is chosen. They are not prerequisites and do
     // not change the primary-method selection.
-    for (const edge of relationshipEdgesFrom("specialist_extension_of", methodId)) {
-      if (isApprovedMethodExtensionEdge(edge, methodId)) addRouteItem(areaId, edge.targetId);
+    for (const edge of relationshipEdgesTo("specialist_extension_of", methodId)) {
+      if (isApprovedMethodExtensionEdge(edge, methodId)) addRouteItem(areaId, edge.sourceId);
     }
     for (const id of routeToolIds(route).filter(isNodeAvailable)) {
       addAreaTool(areaId, id);

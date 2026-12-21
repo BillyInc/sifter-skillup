@@ -278,6 +278,21 @@ jobs:
             exit 1
           fi
 
+  # Fails when a merge silently dropped or flattened work that already landed (see
+  # scripts/ci/README.md). Standard library only, no install step, runs in seconds.
+  # Deliberately independent of the other jobs (no `needs`, and not in `ci-gate`),
+  # so a red frontend or backend suite can neither hide nor cause its result.
+  post-merge-guard:
+    name: Post-merge guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Guard self-tests
+        run: python3 -m unittest scripts/ci/test_post_merge_guard.py
+      - name: Check for flattened files, missing newlines and dropped fixes
+        run: python3 scripts/ci/post_merge_guard.py
+
   # One stable check name for branch protection. It fails if either job (the
   # `frontend` job is itself the aggregate of the static job and the jest shards) failed,
   # was cancelled, or was skipped, so a skipped job can never read as a pass.

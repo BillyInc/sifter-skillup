@@ -733,7 +733,7 @@ const progressiveRelationshipTypes = new Set([
  * This is a reveal rule only: graph relationships do not become prerequisites,
  * and removing the selection restores the full candidate set.
  */
-function progressiveChoiceIds(ids: string[], addedItemIds: string[]): string[] {
+export function progressiveChoiceIds(ids: string[], addedItemIds: string[]): string[] {
   const candidates = new Set(ids);
   const selected = new Set(ids.filter((id) => addedItemIds.includes(id)));
   if (!selected.size) return ids;
