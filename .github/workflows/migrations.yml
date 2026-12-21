@@ -1,8 +1,9 @@
 # Migration runner checks and gated database jobs.
 #
-# The `migrations` job (every PR and push to main) is static: it never connects to
-# Postgres/Supabase and never reads a secret. It lints the SQL text, validates the
-# manifest, prints the plan and runs the migrate unit tests (synthetic files only).
+# The `migrations` jobs (PRs touching migration paths, and every push to main) are static:
+# they never connect to Postgres/Supabase and never read a secret. They lint the SQL text,
+# validate the manifest, print the plan and run the migrate unit tests (synthetic files only,
+# plus a throwaway local PostgreSQL cluster for the oracle).
 #
 # The `db-status` and `db-apply` jobs touch the real database. They run ONLY from a
 # manual workflow_dispatch on main, and only inside the dedicated `production-db`
@@ -117,21 +118,10 @@ on:
         description: 'baseline mode only: the preflight-sha printed by the preflight run you reviewed'
         type: string
         default: ''
+  # Every push to main runs it, whatever changed: main always has a result for the
+  # real-PostgreSQL oracle. Pull requests run it only when a relevant path changes (above).
   push:
     branches: [main]
-    paths:
-      - 'backend/migrate/**'
-      - 'backend/migration_*.sql'
-      - 'backend/migration_*.sql.gz'
-      - 'backend/seed_*.sql'
-      - 'backend/seed_*.sql.gz'
-      - 'backend/seed_*_parts*/**'
-      - 'backend/patch_*.sql'
-      - 'backend/tests/test_migrate_*.py'
-      - 'backend/tests/migrate_env.py'
-      - 'backend/pyproject.toml'
-      - 'backend/uv.lock'
-      - '.github/workflows/migrations.yml'
 
 permissions:
   contents: read
@@ -143,13 +133,20 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  migrations:
-    name: Migration lint, plan and tests
+  # The static checks and the three test groups run in parallel; `migrations` below is
+  # the aggregate the database jobs depend on (they need every one of them to pass).
+  # Only backend/ and .github/ (plus the root files cone mode always includes, e.g.
+  # supabase-schema.sql) are checked out: nothing here reads the large data/ trees.
+  migrations-static:
+    name: Migration lint and plan
     runs-on: ubuntu-latest
-    # 30, not 20: the real-PostgreSQL oracle alone is ~13 minutes (the job ran 16m23s).
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            backend
+            .github
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -184,11 +181,68 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Migrate unit tests
+  # Every tests/test_migrate_*.py file, split into three parallel groups. `rest` deselects
+  # exactly the files the other two select, so the union is the whole set (20 + 13 + 682 = 715
+  # tests). It must be --deselect, not --ignore: the shell expands tests/test_migrate_*.py into
+  # explicit file arguments, and pytest collects explicitly named files despite --ignore. The oracle
+  # (it starts its own PostgreSQL cluster) used to run after everything else in one job.
+  migrations-tests:
+    name: Migrate tests (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    # 30, not 20: the real-PostgreSQL oracle alone is several minutes on a loaded runner.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: oracle
+            pytest_args: tests/test_migrate_preflight_realpg.py
+          - group: manifest
+            pytest_args: tests/test_migrate_repo_manifest.py
+          - group: rest
+            pytest_args: >-
+              tests/test_migrate_*.py
+              --deselect tests/test_migrate_preflight_realpg.py
+              --deselect tests/test_migrate_repo_manifest.py
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            backend
+            .github
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.13'
+      - name: Migrate unit tests (${{ matrix.group }})
         working-directory: backend
+        env:
+          PYTEST_ARGS: ${{ matrix.pytest_args }}
         run: |
           uv sync --extra test
-          uv run pytest tests/test_migrate_*.py -q
+          # deliberately unquoted: the group's file list / --ignore flags must word-split
+          # (and tests/test_migrate_*.py must glob)
+          uv run pytest $PYTEST_ARGS -q
+
+  # The check the database jobs (and anyone reading the run) rely on: green only if the
+  # static job and every test group succeeded. A skipped or cancelled job is a failure.
+  migrations:
+    name: Migration lint, plan and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [migrations-static, migrations-tests]
+    if: always()
+    steps:
+      - name: Require the static job and every test group to have succeeded
+        env:
+          STATIC_RESULT: ${{ needs.migrations-static.result }}
+          TESTS_RESULT: ${{ needs.migrations-tests.result }}
+        run: |
+          echo "static: $STATIC_RESULT"
+          echo "tests:  $TESTS_RESULT"
+          if [ "$STATIC_RESULT" != "success" ] || [ "$TESTS_RESULT" != "success" ]; then
+            exit 1
+          fi
 
   # ---------------------------------------------------------------------------
   # Database jobs: manual, main only, behind the `production-db` environment approval.
