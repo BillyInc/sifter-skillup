@@ -971,6 +971,17 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     }
   }
 
+  // Area-owned optional tools are linked to the route only through their
+  // reviewed `area_item_has_contextual_tool_option` edge (they are not listed in
+  // any method route's tool ids). Register the tools that edge validates for
+  // this area's task families so they can be offered once the learner picks the
+  // linked work focus; areaToolEdgesForTaskFamilies keeps the evidence, area,
+  // visibility and never-blocking checks, and unfocused areas still hide them.
+  for (const [areaId, familyIds] of taskFamilies) {
+    if (!areaSupports.has(areaId)) continue;
+    for (const edge of areaToolEdgesForTaskFamilies(familyIds, areaId)) addAreaTool(areaId, edge.targetId);
+  }
+
   // A reviewed family→role-task→role chain is the authoritative downstream
   // bridge. Do not make a valid role disappear merely because an older route
   // snapshot omitted its role id; the selected task family still scopes the
