@@ -348,7 +348,7 @@ function D078DomainOverviewStep({
   const transition = graph.programme_transition as Record<string, unknown>;
   const definition = displayText(overviewNode?.description, terms);
   const overview = displayText(transition.domain_overview ?? overviewNode?.overview, terms);
-  const learningResources = (overviewNode?.resources ?? []).filter((resource) => isStudentResource(resource, "domain"));
+  const learningResources = domainIntroductionResourcesOf(overviewNode);
 
   return <Animated.View style={styles.page}>
     <RouteButton label="Back to Social Sciences domain" onPress={onBack} variant="secondary" style={styles.hugSecondaryAction} />
@@ -988,13 +988,28 @@ function recordD078SelectionDelta(
   }
 }
 
+/**
+ * The field overview's resources are stored on the domain node as
+ * `learningResourceBundles` (one bundle per overview target, definition first)
+ * and the node deliberately carries no flat `resources`/`description`. A flat
+ * `resources` list is still honoured if a node ever has one.
+ */
+function domainIntroductionResourcesOf(node: unknown): CareerLearningResource[] {
+  const record = (node ?? {}) as { resources?: CareerLearningResource[]; learningResourceBundles?: { resources?: CareerLearningResource[] }[] };
+  const bundled = (record.learningResourceBundles ?? []).flatMap((bundle) =>
+    [...(bundle.resources ?? [])].sort((left, right) => (left.sequenceOrder ?? 0) - (right.sequenceOrder ?? 0)));
+  const seen = new Set<string>();
+  return [...(record.resources ?? []), ...bundled]
+    .filter((resource) => isStudentResource(resource, "domain"))
+    .filter((resource) => !seen.has(resource.id) && Boolean(seen.add(resource.id)));
+}
+
 function d078SnapshotKey(programmeId?: string): string {
   return `${programmeId || "programme-not-selected"}::D078`;
 }
 
 function d078TrayContext(selection: D078Selection, projection: D078Projection, programmeName?: string, context: GuidanceRouteContext = {}, stackId?: string, active?: boolean): D078TrayContext {
-  const domainIntroductionResources = (d078Node("domain:D078")?.resources as CareerLearningResource[] | undefined)
-    ?.filter((resource) => isStudentResource(resource, "domain")) ?? [];
+  const domainIntroductionResources = domainIntroductionResourcesOf(d078Node("domain:D078"));
   const choices: D078TrayChoice[] = [
     ...projection.methods.filter((method) => selection.methodIds.includes(method.id)).map((method) => ({ id: method.id, label: method.label, kind: "method" as const })),
     ...projection.combinations.filter((combo) => selection.combinationIds.includes(combo.id)).map((combo) => ({ id: combo.id, label: combo.label, kind: "combination" as const })),
@@ -1567,8 +1582,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   } | undefined;
   const domainOverviewTerms = new Set<string>();
   const domainDefinition = displayText(overviewNode?.description, domainOverviewTerms);
-  const domainIntroductionResources = (overviewNode?.resources ?? [])
-    .filter((resource) => isStudentResource(resource, "domain"));
+  const domainIntroductionResources = domainIntroductionResourcesOf(overviewNode);
   const societyKnowledge = d078Node("runtime-item:domain:d078:d078-society-and-social-world-knowledge");
   const programmeThemes = programmeConnection?.programmeCurriculumThemes ?? [];
   const matchedThemeIds = new Set((graph.programme_transition.evidence_matched_theme_ids as string[] | undefined) ?? []);

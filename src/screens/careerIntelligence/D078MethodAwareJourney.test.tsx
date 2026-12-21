@@ -153,6 +153,16 @@ function JourneyHarness({ initial = INITIAL_D078_SELECTION }: { initial?: typeof
   </>;
 }
 
+// The field overview now shows its own compact resource list (from the domain
+// node's learningResourceBundles) above the selected item's cards, so the page
+// holds two "See all N resources" controls. The item card's is the later one in
+// document order; assert the overview's is present so this cannot pass vacuously.
+function itemSeeAllResources() {
+  const controls = screen.getAllByText(/^See all \d+ resources$/);
+  expect(controls).toHaveLength(2);
+  return controls[controls.length - 1];
+}
+
 describe("D078 method-aware journey UI acceptance", () => {
   it("records removals with the resulting route context for current-interest analytics", () => {
     const before = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
@@ -785,9 +795,12 @@ describe("D078 method-aware journey UI acceptance", () => {
     const rendered = render(<ThemeProvider><D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078" }} /></ThemeProvider>);
     expect(rendered.queryByTestId("d078-build-domain-entry")).toBeNull();
     expect(screen.getByText("Knowledge of society and the social world")).toBeTruthy();
-    expect(screen.getByText("What this domain means")).toBeTruthy();
-    expect(screen.getAllByText(/What are the social sciences/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Ordered learning resources for this field")).toBeTruthy();
+    // The domain node carries no `description`; the definition is the node's
+    // `overview`, shown under "What the social sciences study".
+    expect(screen.getByText("What the social sciences study")).toBeTruthy();
+    expect(screen.getByText(/^The social sciences are fields that study how people live together/)).toBeTruthy();
+    // Resources come from the node's `learningResourceBundles`.
+    expect(screen.getByText("Learning resources for this field")).toBeTruthy();
     expect(screen.getByText("Video")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Save/ }).length).toBeGreaterThan(0);
     expect(screen.queryByText("Sources for this field overview")).toBeNull();
@@ -855,7 +868,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(screen.getAllByText(/Interviews: OpenLearn/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Course").length).toBeGreaterThan(0);
     // The compact list shows the first four resources; documents follow "See all".
-    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
+    fireEvent.press(itemSeeAllResources());
     expect(screen.getAllByText("Document").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
 
@@ -876,7 +889,7 @@ describe("D078 method-aware journey UI acceptance", () => {
 
     fireEvent.press(screen.getAllByRole("button", { name: `See more about ${item.label}` })[0]);
     // The compact list shows the first four resources; the Nigerian archive follows "See all".
-    fireEvent.press(screen.getByText(/^See all \d+ resources$/));
+    fireEvent.press(itemSeeAllResources());
     expect(screen.getAllByText(/Archival and historical research:.*National Archives of Nigeria/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Video").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: /^Save / }).length).toBeGreaterThan(0);
