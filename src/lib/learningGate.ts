@@ -36,12 +36,12 @@ export function isLegacyLearningPath(path: string | null | undefined) {
 }
 
 /**
- * Learner referral and leaderboard pages. They belong to the same paused layer,
- * but are kept out of LEGACY_LEARNING_PREFIXES so nothing changes for them when
- * the learning game is switched on. Admin Referrals (`/admin/affiliation`) is a
- * different, live page.
+ * Learner referral, leaderboard, merchandise and game profile pages. They belong
+ * to the same paused layer, but are kept out of LEGACY_LEARNING_PREFIXES so
+ * nothing changes for them when the learning game is switched on. Admin
+ * Referrals (`/admin/affiliation`) is a different, live page.
  */
-const RETIRED_ONLY_PREFIXES = ["/referral", "/leaderboard"] as const;
+const RETIRED_ONLY_PREFIXES = ["/referral", "/leaderboard", "/merchandise", "/myworld/game-profile"] as const;
 
 /** Where a signed-in person goes instead of a retired page. */
 export const RETIRED_PAGE_HREF = "/(tabs)/myworld";

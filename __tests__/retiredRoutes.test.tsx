@@ -1,5 +1,5 @@
 /**
- * Retired learning, referral and leaderboard pages are closed on web and native
+ * Retired learning, referral, leaderboard and merchandise pages are closed on web and native
  * while EXPO_PUBLIC_LEARNING_GAME_ENABLED is off, and untouched when it is on.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -39,11 +39,11 @@ const RETIRED_WEB_PAGES = [
   '/feed', '/skills', '/skills/quant-map', '/skills/interview', '/skills/lesson', '/streaks', '/guild',
   '/fields', '/portfolio', '/portfolio/hub', '/profile/diary', '/profile/github', '/world', '/map',
   '/map/island', '/map/lesson', '/track-room', '/ecosystem-track', '/starknet-track',
-  '/cairo-builder-track', '/referral', '/leaderboard',
+  '/cairo-builder-track', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile',
 ];
 const LIVE_PAGES = [
   '/home', '/explore', '/explore/skills-matcher', '/explore/pathways', '/build', '/opportunities',
-  '/myworld', '/myworld/game-profile', '/profile', '/settings', '/settings/my-school',
+  '/myworld', '/profile', '/settings', '/settings/my-school',
   '/admin/affiliation', '/admin/skills-gap',
 ];
 
@@ -72,7 +72,9 @@ describe('isRetiredPath', () => {
     flags.learningGameEnabled = true;
     for (const path of RETIRED_WEB_PAGES) expect([path, isRetiredPath(path)]).toEqual([path, false]);
   });
-  it('does not add referral and leaderboard to the My World origin rule', () => {
+  it('does not add referral, leaderboard, merchandise and game profile to the My World origin rule', () => {
+    expect(isLegacyLearningPath('/merchandise')).toBe(false);
+    expect(isLegacyLearningPath('/myworld/game-profile')).toBe(false);
     expect(isLegacyLearningPath('/referral')).toBe(false);
     expect(isLegacyLearningPath('/leaderboard')).toBe(false);
   });
@@ -121,11 +123,11 @@ describe('native RouteIntegrityGuard', () => {
     render(<RouteIntegrityGuard />);
     await act(async () => {});
   };
-  it.each(['/feed', '/referral', '/leaderboard'])('sends signed-in %s to My World', async (path) => {
+  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-in %s to My World', async (path) => {
     await visit(path);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/myworld'));
   });
-  it.each(['/feed', '/referral', '/leaderboard'])('sends signed-out %s to sign-in', async (path) => {
+  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-out %s to sign-in', async (path) => {
     mockUser = null;
     await visit(path);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(auth)/sign-in'));
@@ -137,6 +139,7 @@ describe('native RouteIntegrityGuard', () => {
   it('with the learning game on, keeps the My World origin rule and leaves referral open', async () => {
     flags.learningGameEnabled = true;
     await visit('/referral');
+    await visit('/merchandise');
     expect(mockReplace).not.toHaveBeenCalled();
     mockParams = { from: 'myworld' };
     await visit('/feed');
