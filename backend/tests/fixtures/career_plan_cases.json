@@ -1,4 +1,5 @@
 {
+  "note": "Run by the client and the server. Contact cases hold only text that both the strict and the professional contact rule judge the same, so a tool name such as ASP.NET does not belong here.",
   "accepted": [
     {"name": "full plan", "plan": {"schemaVersion": 1, "kind": "career_transition", "title": "Accountant to analyst", "state": "active", "startingContext": {"userType": "professional", "programme": null, "currentRole": "Accountant", "capabilities": ["Excel", "Month-end reporting"]}, "target": {"kind": "role", "id": "D001|analyst", "label": "Analyst", "domainId": "D001", "areaId": null}, "toExplore": ["SQL"]}, "saved": {}},
     {"name": "defaults", "plan": {"schemaVersion": 1, "kind": "career_transition", "title": "Accountant to analyst", "startingContext": {"userType": "professional", "programme": null, "currentRole": "Accountant", "capabilities": ["Excel", "Month-end reporting"]}}, "saved": {"state": "active", "target": null, "toExplore": []}},

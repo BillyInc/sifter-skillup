@@ -80,6 +80,13 @@ const fold = (text: string) => text.toUpperCase().toLowerCase();
 const length = (text: string) => [...text].length;
 const hasControl = (text: string) => /\p{C}/u.test(text);
 
+/**
+ * The one contact rule for plans. It must equal the rule `_text` uses in
+ * backend/career_plans.py: when that moves to the professional rule, which
+ * allows tool names such as "ASP.NET", change it here too.
+ */
+const looksLikePlanContactDetail = looksLikeContactDetail;
+
 export type PlanProblem =
   | "empty"
   | "too_long"
@@ -110,7 +117,7 @@ function text(raw: unknown, field: PlanField, limit: number, contact: boolean): 
   if (!value) return refuse("empty", field);
   if (length(value) > limit) return refuse("too_long", field);
   if (hasControl(value)) return refuse("characters", field);
-  if (contact && looksLikeContactDetail(value)) return refuse("contact", field);
+  if (contact && looksLikePlanContactDetail(value)) return refuse("contact", field);
   return value;
 }
 
@@ -298,9 +305,10 @@ export function samePlanContent(a: CareerPlan, b: CareerPlan): boolean {
   return JSON.stringify(withoutServerFields(a)) === JSON.stringify(withoutServerFields(b));
 }
 
-/** `plan` with an edit applied and checked as a whole. */
+/** `plan` with an edit applied and checked as a whole. An undefined field is not an edit. */
 export function applyPlanChanges(plan: CareerPlan, changes: PlanChanges): PlanResult {
-  return cleanPlan({ ...plan, ...changes });
+  const edits = Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
+  return cleanPlan({ ...plan, ...edits });
 }
 
 // ─── Reading what the server sent ────────────────────────────────

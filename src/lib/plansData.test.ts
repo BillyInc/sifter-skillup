@@ -1,10 +1,12 @@
 /**
+ * Native app (the web build keeps no copy: see plansData.web.test.ts).
  * The real request(), token check and career cache run here. Only the edges are
  * faked: the stored token, fetch, device storage and the cipher (base64).
  */
 const mockStorage = new Map<string, string>();
+const mockSecure = new Map<string, string>();
 
-jest.mock("react-native", () => ({ Platform: { OS: "web" } }));
+jest.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 jest.mock("@react-native-async-storage/async-storage", () => ({
   __esModule: true,
   default: {
@@ -15,7 +17,15 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
     multiRemove: async (keys: string[]) => { keys.forEach((key) => mockStorage.delete(key)); },
   },
 }));
-jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
+jest.mock("expo-secure-store", () => {
+  const { secureStoreMock } = require("@/lib/testing/staleTabHarness");
+  const isToken = (key: string) => key.startsWith("sifter_auth_token");
+  return {
+    getItemAsync: async (key: string) => (isToken(key) ? secureStoreMock.getItemAsync() : mockSecure.get(key) ?? null),
+    setItemAsync: async (key: string, value: string) => { mockSecure.set(key, value); },
+    deleteItemAsync: async (key: string) => { mockSecure.delete(key); },
+  };
+});
 jest.mock("expo-crypto", () => {
   class Key {
     static generate = async () => new Key();
@@ -122,6 +132,8 @@ describe("list", () => {
     expect(sent[0]).toMatchObject({ method: "GET", path: "/api/career/plans", auth: `Bearer ${harness.token}` });
     expect(planKeys()).toHaveLength(1);
     expect([...mockStorage.values()].join()).not.toContain("Accountant");
+    expect([...mockStorage.values()].join()).not.toContain("test-key"); // the key is in the secure store
+    expect([...mockSecure.values()]).toContain("test-key");
     replies.push("lost");
     const copy = await plansData.list("u1");
     expect(copy).toMatchObject({ ok: true, readOnly: true, loadedAt: expect.any(String), plans: [
@@ -199,6 +211,11 @@ describe("owner binding", () => {
     await plansData.list("u1");
     expect(harness.token).toBe(jwt("u2"));
     expect(planKeys()).toEqual([]);
+  });
+  it("shows no copy when the session changes just before it is shown", async () => {
+    await load(wire());
+    replies.push(() => { harness.swapAfterRead = jwt("u2"); return "lost"; });
+    expect(await plansData.list("u1")).toMatchObject({ ok: false, reason: "session_changed" });
   });
   it("does not show a copy that belongs to someone else", async () => {
     await load(wire());
@@ -369,6 +386,26 @@ describe("update", () => {
     expect(sent).toEqual([]);
     replies.push({ data: wire({}, 2) });
     expect(await plansData.update("u1", base({ state: "closed" }), { state: "active" })).toMatchObject({ ok: true });
+  });
+  it("leaves an undefined field alone and still clears with null or []", async () => {
+    const target = { kind: "domain" as const, id: "D001", label: "Finance", domainId: null, areaId: null };
+    const open = base({ target, state: "paused" });
+    replies.push({ data: wire({ target, state: "paused", title: "New" }, 2) });
+    await plansData.update("u1", open, { title: "New", target: undefined, toExplore: undefined, state: undefined, startingContext: undefined });
+    expect(sent[0].body.changes).toEqual({ title: "New" });
+    replies.push({ data: wire({ state: "paused", toExplore: [] }, 2) });
+    await plansData.update("u1", open, { target: null, toExplore: [] });
+    expect(sent[1].body.changes).toEqual({ target: null, toExplore: [] });
+  });
+  it("an undefined state does not reopen a closed plan or count as an edit", async () => {
+    expect(await plansData.update("u1", base({ state: "closed" }), { state: undefined, title: "New" })).toMatchObject({ reason: "closed" });
+    expect(await plansData.update("u1", base(), { state: undefined })).toMatchObject({ reason: "invalid" });
+    expect(sent).toEqual([]);
+  });
+  it("a conflict hands back only the fields that were edited", async () => {
+    replies.push({ status: 409, detail: "stale" }, { data: [wire({ title: "Phone" }, 2)] });
+    const result = await plansData.update("u1", base(), { title: "Laptop", target: undefined });
+    expect(!result.ok && result.reason === "conflict" && Object.keys(result.yours)).toEqual(["title"]);
   });
   it("refuses an empty or bad edit without sending it", async () => {
     expect(await plansData.update("u1", base(), {})).toMatchObject({ reason: "invalid" });

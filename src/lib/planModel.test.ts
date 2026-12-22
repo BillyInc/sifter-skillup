@@ -56,7 +56,10 @@ describe("readPlanEntry", () => {
     expect(reason({ id: "x", unreadable: true, reason: "other" })).toBe("damaged");
     expect(reason(row({ plan: { ...good, schemaVersion: 2, extra: {} } }))).toBe("newer_version");
     expect(reason(row({ plan: null }))).toBe("damaged");
-    expect(reason(row({ revision: "2" }))).toBe("damaged");
+    for (const revision of ["2", 0, -1, 1.5]) expect(reason(row({ revision }))).toBe("damaged");
+  });
+  it("reads a saved plan that the contact rule would refuse today", () => {
+    expect(readPlanEntry(row({ plan: { ...good, title: "me@x.com" } }))).toMatchObject({ readable: true, plan: { title: "me@x.com" } });
   });
   it("tells removed, unchecked and missing targets apart", () => {
     const status = (r: object) => {

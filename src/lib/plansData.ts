@@ -5,20 +5,26 @@
  *  - Owner-bound. Every request, reads included, carries the exact token that
  *    was checked to belong to `userId`; an answer that arrives after the
  *    session changed is discarded and never cached.
- *  - The career cache holds a read-only copy for when there is no connection.
- *    Writes never enter the career write queue: it treats 409 as finished, so
+ *  - In the native app the career cache holds a read-only copy for when there
+ *    is no connection. Never on web: there the cache's key is stored beside the
+ *    data, and both outlive the tab and an expired session, so a plan could be
+ *    read by whoever uses the browser next.
+ *  - Writes never enter the career write queue: it treats 409 as finished, so
  *    a conflicting edit would disappear without anyone being told.
  *  - Nothing the person typed is lost: a failed save says what happened and
  *    hands their edit back. Nothing is merged or overwritten for them.
  *  - Messages are written here. Server text is only matched against, never
  *    shown (a proxy can answer with a page of HTML), and nothing is logged.
  */
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Crypto from "expo-crypto";
+import { Platform } from "react-native";
 import type { CareerPlan, PlanChanges, PlanEntry, SavedPlan } from "../types/careerPlan";
 import type { DataState } from "../types/career";
 import { request } from "./api";
 import { getCachedStale, setCached } from "./careerCache";
 import { ApiError } from "./errors";
+import { isCachedPlansKey } from "./localUserState";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { MAX_PLANS, applyPlanChanges, planProblemMessage, readPlanEntry, samePlanContent, type PlanResult } from "./planModel";
 
@@ -77,7 +83,7 @@ interface Failed {
 }
 
 export type PlansList =
-  /** `readOnly` with `loadedAt`: the last loaded copy, shown because the server did not answer. */
+  /** `readOnly` with `loadedAt`: the last loaded copy, shown because the server did not answer. Native app only. */
   | { ok: true; plans: PlanEntry[]; loadedAt: string; readOnly: boolean }
   /** The feature is not on this server: hide it, do not show an error. */
   | { ok: false; reason: "hidden" }
@@ -208,13 +214,28 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
   return result;
 }
 
+const KEEPS_COPY = Platform.OS !== "web";
+
+/** Remove any copy an earlier build stored in this browser, for every account. */
+async function removeWebCopies(): Promise<void> {
+  if (KEEPS_COPY) return;
+  try {
+    const keys = (await AsyncStorage.getAllKeys()).filter(isCachedPlansKey);
+    if (keys.length) await AsyncStorage.multiRemove(keys);
+  } catch {
+    // Best effort: sign-out removes them too.
+  }
+}
+
 async function readCopy(userId: string): Promise<CachedPlans | null> {
+  if (!KEEPS_COPY) return null;
   const copy = await getCachedStale<CachedPlans>(PLANS_CACHE_KEY);
   return copy && copy.ownerId === userId && Array.isArray(copy.rows) && typeof copy.loadedAt === "string" ? copy : null;
 }
 
 /** Store a copy only while `userId` is still the signed-in account. */
 async function storeCopy(userId: string, copy: CachedPlans): Promise<void> {
+  if (!KEEPS_COPY) return;
   if (isFailed(await ownerHeaders(userId))) return;
   await setCached(PLANS_CACHE_KEY, copy, CACHE_TTL_MS);
 }
@@ -238,9 +259,10 @@ const entriesOf = (rows: readonly unknown[]) => rows.map(readPlanEntry);
 
 /**
  * Own plans, newest change first. A failed read is a failure or the saved copy
- * marked `readOnly`, never an empty list.
+ * marked `readOnly`, never an empty list. On web it is always a failure.
  */
 async function list(userId: string | null | undefined): Promise<PlansList> {
+  await removeWebCopies();
   const startedAt = writes;
   const answer = await send(userId, BASE);
   const owner = userId as string; // send() refuses a missing id
@@ -261,7 +283,9 @@ async function list(userId: string | null | undefined): Promise<PlansList> {
     return answer.failure;
   }
   const copy = await inOrder(() => readCopy(owner));
-  if (copy && !isFailed(await ownerHeaders(owner))) {
+  if (copy) {
+    const still = await ownerHeaders(owner);
+    if (isFailed(still)) return still;
     const plans = entriesOf(copy.rows).filter((p): p is PlanEntry => p !== null);
     return { ok: true, plans, loadedAt: copy.loadedAt, readOnly: true };
   }
@@ -319,11 +343,12 @@ async function create(userId: string | null | undefined, id: string, plan: Caree
 }
 
 /**
- * Edit a plan. `base` is the version the person was looking at. To keep their
+ * Edit a plan. A field that is absent or undefined is left as it is; use null
+ * or [] to clear one. `base` is the version the person was looking at. To keep their
  * edit after a conflict, call again with `base` set to the returned `current`.
  */
 async function update(userId: string | null | undefined, base: SavedPlan, changes: PlanChanges): Promise<PlanUpdated> {
-  const fields = Object.keys(changes) as (keyof PlanChanges)[];
+  const fields = (Object.keys(changes) as (keyof PlanChanges)[]).filter((field) => changes[field] !== undefined);
   const wanted = applyPlanChanges(base.plan, changes);
   if (!wanted.ok) return invalid(wanted);
   if (!fields.length) return failed("invalid", "There is nothing to change.");
