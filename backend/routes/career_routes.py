@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from auth import Auth
+from career_plans import is_plan_type
 from database import db
 from logger import log
 from models import ResponseModel
@@ -5586,6 +5587,21 @@ async def delete_saved(
         return ResponseModel(success=False, message="Could not remove that item.", data=None)
 
 
+def _refuse_plan_row(user_id: str, note_id: Any) -> None:
+    """404 when the id is one of the caller's saved plans.
+
+    Plans share ``user_notes`` but belong to /api/career/plans only: a note
+    write would replace the plan's JSON, and a note delete would remove it.
+    """
+    rows = (
+        _svc().table("user_notes").select("entity_type")
+        .eq("id", note_id).eq("user_id", user_id).limit(1).execute().data
+        or []
+    )
+    if rows and is_plan_type(rows[0].get("entity_type")):
+        raise HTTPException(status_code=404, detail="Note not found.")
+
+
 def _note_out(r: dict) -> dict:
     """Serialise a user_notes row to the Note contract (camelCase)."""
     return {
@@ -5618,7 +5634,10 @@ async def list_notes(
         if entity_type and entity_id:
             query = query.eq("entity_type", entity_type).eq("entity_id", entity_id)
         res = query.order("updated_at", desc=True).execute()
-        return ResponseModel(data=_real([_note_out(r) for r in (res.data or [])]))
+        # Saved plans share this table and are never notes. Filtered here, not in
+        # the query: a database "not equal" would also drop notes with no type.
+        notes = [r for r in (res.data or []) if not is_plan_type(r.get("entity_type"))]
+        return ResponseModel(data=_real([_note_out(r) for r in notes]))
     except Exception as exc:  # noqa: BLE001
         log.error("career list_notes failed", error=str(exc))
         return ResponseModel(data=_coming_soon("Notes are temporarily unavailable."))
@@ -5634,6 +5653,8 @@ async def upsert_note(
     note_body = body.get("body")
     if not note_body:
         return ResponseModel(success=False, message="Note body is required.", data=None)
+    if is_plan_type(body.get("entityType")) or is_plan_type(body.get("entity_type")):
+        raise HTTPException(status_code=422, detail="That entity type cannot be used for a note.")
     try:
         svc = _svc()
         note_id = body.get("id")
@@ -5646,6 +5667,7 @@ async def upsert_note(
             "updated_at": _now_iso(),
         }
         if note_id:
+            _refuse_plan_row(current_user["id"], note_id)
             res = (
                 svc.table("user_notes")
                 .update(payload)
@@ -5657,6 +5679,8 @@ async def upsert_note(
             payload["user_id"] = current_user["id"]
             res = svc.table("user_notes").insert(payload).execute()
         return ResponseModel(data=_real(_note_out((res.data or [{}])[0])))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("career upsert_note failed", error=str(exc))
         return ResponseModel(success=False, message="Could not save that note.", data=None)
@@ -5669,6 +5693,7 @@ async def delete_note(
 ):
     """Delete one of the current user's notes."""
     try:
+        _refuse_plan_row(current_user["id"], note_id)
         (
             _svc()
             .table("user_notes")
@@ -5678,6 +5703,8 @@ async def delete_note(
             .execute()
         )
         return ResponseModel(data=_real(None))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("career delete_note failed", error=str(exc))
         return ResponseModel(success=False, message="Could not delete that note.", data=None)
