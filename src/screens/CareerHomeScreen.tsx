@@ -67,6 +67,7 @@ import { GraduateHome } from "../components/home/GraduateHome";
 import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
 import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
 import { ProfessionalHome } from "../components/home/ProfessionalHome";
+import { SavePlanButton } from "../components/careerIntelligence/SavePlanSheet";
 import { isProfessional, PROFESSIONAL_EMPTY_ACCOUNT_NOTE, professionalHomeStatus } from "../lib/professionalHome";
 import { accountStoresProfessional, chooseAccountVersion, readProfessional, stackStorage, type StoredProfessional } from "../lib/professionalStack";
 import { exploreQueryHref } from "../lib/exploreQuery";
@@ -674,6 +675,7 @@ export default function CareerHomeScreen() {
             onBrowseFields={() => exploreNav.domains(router)}
             onOpenSkillsMatcher={() => exploreNav.skillsMatcher(router)}
             onOpenSaved={() => router.push("/(tabs)/myworld" as never)}
+            savePlan={<SavePlanButton target={null} />}
           />
           {contextCardEl}
         </>

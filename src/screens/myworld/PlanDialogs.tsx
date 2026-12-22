@@ -1,22 +1,16 @@
 /** Dialogs for My plans: edit, delete, and choosing between two versions. */
 import React, { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
-import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
-import { WRAP_LONG_WORDS } from "@/theme/wrapText";
+import { Text, View } from "react-native";
 import { PLAN_CONFLICT_MESSAGE, plansData, type PlanFailure } from "@/lib/plansData";
-import { MAX_PLAN_ITEMS, MAX_PLAN_TITLE, applyPlanChanges, planProblemMessage } from "@/lib/planModel";
+import { MAX_PLAN_TITLE, addTypedItems, type ListField, type PlanLists as Lists } from "@/lib/planModel";
 import { LIST_LABEL, versionRows } from "@/lib/planView";
 import { clearPlanEdit, keepPlanEdit, type PlanEditDraft } from "@/lib/planEditDraft";
 import type { PlanChanges, PlanEntry, SavedPlan } from "@/types/careerPlan";
-import { PlanAlert, PlanButton, PlanDialog, PlanText, focusOn, headingLevel, planStyles } from "./planUi";
+import { LeaveQuestion, ListEditor, PlanField, planFormStyles, useAskBeforeUnload } from "./planForm";
+import { PlanAlert, PlanButton, PlanDialog, PlanText, focusOn, planStyles } from "./planUi";
 
 /** After these, plans already on screen may belong to someone else or to nobody signed in. */
 export const ENDS_ACCESS: readonly string[] = ["signed_out", "session_changed", "guest", "not_eligible"] satisfies PlanFailure[];
-
-type ListField = keyof typeof LIST_LABEL;
-type Lists = Record<ListField, string[]>;
 
 const sameList = (a: readonly string[], b: readonly string[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -96,7 +90,6 @@ export function EditPlanDialog({
   /** Nobody, or somebody else, is signed in now. */
   onAccessEnded: (message: string) => void;
 }) {
-  const { colors } = useTheme();
   // The version being edited. It moves only when the person chooses to keep
   // their edit on top of a newer one, so a repeat after an unclear answer is
   // the same request again.
@@ -149,42 +142,14 @@ export function EditPlanDialog({
     };
   };
 
-  /** The lists with `text` added, or the reason it cannot be. */
-  const withItem = (field: ListField, text: string, from: Lists): { lists: Lists } | { problem: string } => {
-    const wanted = { ...from, [field]: [...from[field], text] };
-    const checked = applyPlanChanges(base.plan, {
-      startingContext: { ...base.plan.startingContext, capabilities: wanted.capabilities },
-      toExplore: wanted.toExplore,
-    });
-    if (!checked.ok) {
-      return checked.field === field || checked.problem === "in_both_lists"
-        ? { problem: planProblemMessage(checked.problem, checked.field) }
-        : { lists: { ...from, [field]: [...from[field], text.trim()] } }; // something else is wrong: Save says what
-    }
-    const cleaned = field === "capabilities" ? checked.plan.startingContext.capabilities : checked.plan.toExplore;
-    return cleaned.length === from[field].length ? { problem: "That is already in the list." } : { lists: { ...from, [field]: cleaned } };
-  };
-
   /** Add what is typed in the given boxes. Null when one has a problem to correct first. */
   const addTyped = (fields: ListField[]): Partial<Lists> | null => {
-    let next = lists;
-    let own = edited;
-    const left = { ...typed };
-    const problems: Partial<Record<ListField, string>> = {};
-    for (const field of fields) {
-      if (!typed[field].trim()) continue;
-      const result = withItem(field, typed[field], next);
-      if ("problem" in result) problems[field] = result.problem;
-      else {
-        next = result.lists;
-        own = { ...own, [field]: next[field] };
-        left[field] = "";
-      }
-    }
+    const added = addTypedItems(lists, typed, fields);
+    const own = { ...edited, ...Object.fromEntries(fields.filter((f) => added.lists[f] !== lists[f]).map((f) => [f, added.lists[f]])) };
     setEdited(own);
-    setTyped(left);
-    setListProblem((now) => ({ ...now, ...Object.fromEntries(fields.map((field) => [field, problems[field]])) }));
-    return Object.keys(problems).length ? null : own;
+    setTyped(added.typed);
+    setListProblem((now) => ({ ...now, ...Object.fromEntries(fields.map((field) => [field, added.problems[field]])) }));
+    return Object.keys(added.problems).length ? null : own;
   };
 
   const save = async (on: SavedPlan, reopening = reopen) => {
@@ -240,13 +205,7 @@ export function EditPlanDialog({
     if (dirty) keepPlanEdit({ userId, base, title, lists: edited, typed, reopen, unsure: unsure || busy });
     else clearPlanEdit();
   }, [dirty, userId, base, title, edited, typed, reopen, unsure, busy]);
-  // Leaving the site or reloading: the browser asks, as Cancel does here.
-  useEffect(() => {
-    if (Platform.OS !== "web" || !dirty) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [dirty]);
+  useAskBeforeUnload(dirty);
   // Keep focus in view when the buttons under it are swapped.
   const asked = useRef(false);
   useEffect(() => {
@@ -268,14 +227,14 @@ export function EditPlanDialog({
 
   if (leaving) {
     return shell(
-      <View style={planStyles.stack}>
-        <PlanText strong>{unsure ? "Leave now?" : "Leave without saving?"}</PlanText>
-        <PlanText>{unsure ? "We could not confirm whether your changes were saved." : "What you changed has not been saved."}</PlanText>
-        <View style={planStyles.actions}>
-          <PlanButton label="Keep editing" tone="primary" buttonRef={stay} onPress={() => setLeaving(false)} />
-          <PlanButton label={unsure ? "Leave" : "Leave without saving"} tone="danger" onPress={() => onClose(mustCheck.current)} />
-        </View>
-      </View>,
+      <LeaveQuestion
+        unsure={unsure}
+        unsureNote="We could not confirm whether your changes were saved."
+        note="What you changed has not been saved."
+        stayRef={stay}
+        onStay={() => setLeaving(false)}
+        onLeave={() => onClose(mustCheck.current)}
+      />,
     );
   }
 
@@ -295,22 +254,9 @@ export function EditPlanDialog({
     );
   }
 
-  const shownTitle = title ?? base.plan.title;
   return shell(
-    <View style={styles.form}>
-      <View style={planStyles.tight}>
-        <PlanText strong>Title</PlanText>
-        <TextInput
-          value={shownTitle}
-          onChangeText={setTitle}
-          accessibilityLabel="Title"
-          returnKeyType="done"
-          style={[styles.input, CompassFonts.body, { color: colors.textRole.primary, borderColor: colors.borderRole.control, backgroundColor: colors.surface.base }]}
-        />
-        <PlanText muted>
-          {[...shownTitle.trim()].length} of {MAX_PLAN_TITLE} characters
-        </PlanText>
-      </View>
+    <View style={planFormStyles.form}>
+      <PlanField label="Title" value={title ?? base.plan.title} limit={MAX_PLAN_TITLE} onChange={setTitle} />
       {(["capabilities", "toExplore"] as const).map((field) => (
         <ListEditor
           key={field}
@@ -334,78 +280,6 @@ export function EditPlanDialog({
         <PlanButton label={gone ? "Close" : "Cancel"} busy={busy} buttonRef={gone ? actions : undefined} onPress={close} />
       </View>
     </View>,
-  );
-}
-
-function ListEditor({
-  label,
-  items,
-  typed,
-  problem,
-  onType,
-  onAdd,
-  onRemove,
-}: {
-  label: string;
-  items: string[];
-  typed: string;
-  problem?: string;
-  onType: (text: string) => void;
-  onAdd: () => void;
-  onRemove: (item: string) => void;
-}) {
-  const { colors } = useTheme();
-  const heading = useRef<Text>(null);
-  return (
-    <View role="group" accessibilityLabel={label} style={planStyles.stack}>
-      <Text ref={heading} accessibilityRole="header" {...headingLevel(3)} style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>
-        {label}
-      </Text>
-      {items.length ? (
-        <View style={planStyles.actions}>
-          {items.map((item) => (
-            <View key={item} style={[styles.chip, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.base }]}>
-              <Text style={[styles.chipText, CompassFonts.body, WRAP_LONG_WORDS, { color: colors.textRole.primary }]}>{item}</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${item}`}
-                onPress={() => {
-                  // The button goes with its item, so focus moves to the list's name.
-                  focusOn(heading.current);
-                  onRemove(item);
-                }}
-                style={styles.remove}
-              >
-                <Feather name="x" size={16} color={colors.textRole.secondary} />
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <PlanText muted>Nothing added</PlanText>
-      )}
-      <View style={styles.addRow}>
-        <TextInput
-          value={typed}
-          onChangeText={onType}
-          onSubmitEditing={onAdd}
-          submitBehavior="submit"
-          returnKeyType="done"
-          accessibilityLabel={`${label}: new item`}
-          style={[
-            styles.input,
-            styles.addInput,
-            CompassFonts.body,
-            { color: colors.textRole.primary, borderColor: problem ? colors.accentRole.danger : colors.borderRole.control, backgroundColor: colors.surface.base },
-          ]}
-        />
-        <PlanButton label="Add" accessibilityLabel={`Add to ${label}`} onPress={onAdd} />
-      </View>
-      {problem ? <PlanAlert message={problem} /> : null}
-      <PlanText muted>
-        {items.length} of {MAX_PLAN_ITEMS} items
-      </PlanText>
-    </View>
   );
 }
 
@@ -467,14 +341,3 @@ export function DeletePlanDialog({
     </PlanDialog>
   );
 }
-
-const styles = StyleSheet.create({
-  form: { gap: Spacing.lg },
-  label: { fontSize: FontSize.md },
-  input: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, fontSize: FontSize.md },
-  addRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
-  addInput: { flex: 1, minWidth: 0 },
-  chip: { flexDirection: "row", alignItems: "center", maxWidth: "100%", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md },
-  chipText: { fontSize: FontSize.md, flexShrink: 1 },
-  remove: { width: TOUCH_TARGET_MIN, height: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center" },
-});

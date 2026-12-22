@@ -17,6 +17,8 @@ jest.mock("@/lib/professionalAccount", () => ({ checkProfessionalAccount: jest.f
 const mockNotice = jest.fn();
 jest.mock("@/lib/plansNotice", () => ({ savedPlansNotice: (...a: unknown[]) => mockNotice(...a) }));
 
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: true, savedPlans: true } }));
+
 import AccountTypeGate from "./AccountTypeGate";
 import { click, flush, mount, q, qa } from "@/components/onboarding/domTestHarness";
 
@@ -27,12 +29,23 @@ const pick = async (c: HTMLElement, name: string) => {
 };
 
 it("shows the notice for every other type, and not for graduate or professional", async () => {
-  mockNotice.mockResolvedValue("plans stay");
+  mockNotice.mockResolvedValue({ text: "plans stay", forJsOnly: false });
   const m = mount(<AccountTypeGate />);
   await flush();
   expect(mockNotice).toHaveBeenCalledWith("u1");
   expect(shown(m.container)).toBeNull();
-  for (const [name, text] of [["Undergraduate Student", "plans stay"], ["Graduate", null], ["Professional", null], ["JAMB Candidate", "plans stay"]] as const) {
+  for (const [name, text] of [["Undergraduate Student", "plans stay"], ["Graduate", null], ["Professional", null], ["JAMB Candidate", "plans stay"], ["JS1 Student", "plans stay"]] as const) {
+    await pick(m.container, name);
+    expect(shown(m.container)).toBe(text);
+  }
+  m.unmount();
+});
+
+it("tells someone who was a graduate or professional only before a move to JS", async () => {
+  mockNotice.mockResolvedValue({ text: "plans stay", forJsOnly: true });
+  const m = mount(<AccountTypeGate />);
+  await flush();
+  for (const [name, text] of [["Undergraduate Student", null], ["JAMB Candidate", null], ["Graduate", null], ["JS1 Student", "plans stay"], ["JS3 Student", "plans stay"]] as const) {
     await pick(m.container, name);
     expect(shown(m.container)).toBe(text);
   }

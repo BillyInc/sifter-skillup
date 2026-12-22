@@ -27,6 +27,7 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
+import { fieldTarget } from "@/lib/planView";
 import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
 import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
@@ -133,6 +134,7 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
       })}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "domain", entityId: domainKey }}
+      planTarget={!state.data ? undefined : fieldTarget(state.data.id, state.data.name)}
       reportSelection={domainKey === "D078" ? undefined : { kind: "domains", id: domainKey, name: state.data?.name ?? "Domain" }}
       targetStudentId={targetStudentId}
       state={state}

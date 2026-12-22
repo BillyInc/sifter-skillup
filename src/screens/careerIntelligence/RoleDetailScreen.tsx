@@ -29,6 +29,7 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
 import { useExploreNav } from "@/lib/exploreNav";
+import { roleTarget } from "@/lib/planView";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import {
@@ -167,6 +168,7 @@ const guidanceContext: GuidanceRouteContext = {
       backLabel={targetStudentId ? "Back to student guidance" : "Back to subgroup"}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey }}
+      planTarget={!state.data ? undefined : roleTarget(state.data, guidanceContext.areaId)}
       reportSelection={isD078RoleKey || state.data?.appearsIn.some((entry) => entry.domainId === "D078") ? undefined : {
         kind: "roles",
         id: roleKey,

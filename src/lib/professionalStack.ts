@@ -14,6 +14,9 @@
  *    your account" notice is on screen. A stack saved before that existed, or
  *    while the account could not be used, is never uploaded on its own.
  *
+ *  - in a saved plan, as a copy of the details they chose, only when they press
+ *    Save on that plan. Every notice about where the stack is says so.
+ *
  * Conflict rule: a device copy that came from the account follows the account.
  * A device copy that is NOT in the account is never overwritten and never
  * uploaded: it stays in use on this device, labelled as such, until the person
@@ -26,6 +29,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { ProfessionalGoal, StartingPointProfile } from "../types/onboarding";
+import { featureFlags } from "./featureFlags";
 import { looksLikeContactDetail, withoutDeviceOnlyFields } from "./juniorSecondary";
 
 export type { ProfessionalGoal };
@@ -108,6 +112,17 @@ export const STACK_REPLACE_NOTICE =
 
 export const STACK_REPLACE_ACCOUNT_NOTICE =
   "A professional stack is saved to your account. Choosing a different starting point removes it from your account and this device.";
+
+/**
+ * A saved plan holds its own copy of these details in the account. Without this,
+ * "on this device only" and "removes it from your account" would be untrue for
+ * anyone who has saved a plan. It is true with no plans too.
+ */
+export const STACK_PLAN_COPY_NOTE =
+  "Saved plans are separate: each one keeps the details you saved in it, in your account, until you delete that plan.";
+
+/** Any notice about where the stack is kept or removed from, as it must be shown. */
+export const withPlanCopyNote = (notice: string) => (featureFlags.savedPlans ? `${notice} ${STACK_PLAN_COPY_NOTE}` : notice);
 
 /** Hint beside Update my stack on Home. */
 export const STACK_UPDATE_HINT = "You'll choose Professional again; your saved stack will be filled in.";
@@ -387,14 +402,14 @@ export const accountStoresProfessional = (userId?: string | null) => Boolean(use
 export function stackStorage(userId: string | null | undefined, stored: StoredProfessional | null): { note: string | null; differs: boolean } {
   const account = userId ? accounts.get(userId) : undefined;
   if (!stored) return { note: null, differs: false };
-  if (stored?.sync === "account") return { note: STACK_ACCOUNT_NOTE, differs: false };
+  if (stored?.sync === "account") return { note: withPlanCopyNote(STACK_ACCOUNT_NOTE), differs: false };
   const differs = Boolean(stored && account?.value);
   const note = stored?.sync === "failed" ? STACK_SAVE_FAILED_NOTE : account?.supported ? STACK_NOT_IN_ACCOUNT_NOTE : STACK_DEVICE_NOTE;
-  return { note: differs ? `${STACK_DIFFERS_NOTE} ${note}` : note, differs };
+  return { note: withPlanCopyNote(differs ? `${STACK_DIFFERS_NOTE} ${note}` : note), differs };
 }
 
 /** What choosing another starting point would remove; null when nothing is saved. */
 export function stackReplaceNotice(userId: string | null | undefined, stored: StoredProfessional | null): string | null {
-  if (stored?.sync === "account" || (userId && accounts.get(userId)?.value)) return STACK_REPLACE_ACCOUNT_NOTICE;
-  return stored ? STACK_REPLACE_NOTICE : null;
+  if (stored?.sync === "account" || (userId && accounts.get(userId)?.value)) return withPlanCopyNote(STACK_REPLACE_ACCOUNT_NOTICE);
+  return stored ? withPlanCopyNote(STACK_REPLACE_NOTICE) : null;
 }

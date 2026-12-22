@@ -38,6 +38,7 @@ import {
   sameVersion,
   sanitiseStack,
   validateRole,
+  withPlanCopyNote,
   type StoredProfessional,
 } from "../../lib/professionalStack";
 import { checkProfessionalAccount } from "../../lib/professionalAccount";
@@ -50,7 +51,7 @@ const SAVE_NOTICE: Record<SaveMode, string> = {
   device: STACK_DEVICE_NOTICE,
 };
 export const professionalDataNotice = (mode: SaveMode) =>
-  `${SAVE_NOTICE[mode]} ${STACK_CONTEXT_NOTE} Do not enter names, employers' contact details or other personal information.`;
+  `${withPlanCopyNote(SAVE_NOTICE[mode])} ${STACK_CONTEXT_NOTE} Do not enter names, employers' contact details or other personal information.`;
 
 export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: SetupFormProps) {
   const { colors } = useTheme();

@@ -32,30 +32,40 @@ export async function getStartingPoint(
   userId?: string | null,
   headers?: Record<string, string>,
 ): Promise<StartingPointProfile | null> {
+  return (await readStartingPoint(userId, headers)).profile;
+}
+
+/** `answered`: the account was read, so no profile means that none is saved. */
+export async function readStartingPoint(
+  userId?: string | null,
+  headers?: Record<string, string>,
+): Promise<{ profile: StartingPointProfile | null; answered: boolean }> {
+  let answered = false;
   const savesBefore = professionalSaveCount(userId);
   try {
     const server = await (headers ? careerData.getStartingPoint(headers) : careerData.getStartingPoint());
     if (server.status === "real") {
+      answered = true;
       // A JS choice the server could not store yet stays on this device: an
       // older server row must not silently replace it.
       const held = await reconcilePendingJs(userId, server.data ?? null);
-      if (held) return held;
+      if (held) return { profile: held, answered };
       await reconcileProfessional(userId, server, savesBefore).catch(() => undefined);
     }
     if (server.status === "real" && server.data) {
       // The stack has its own on-device copy; it is not kept in this cache.
       const data = withoutDeviceOnlyFields(server.data);
       await AsyncStorage.setItem(keyFor(userId), JSON.stringify(data));
-      return data;
+      return { profile: data, answered };
     }
   } catch {
     // Fall through to local cache.
   }
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));
-    return raw ? (JSON.parse(raw) as StartingPointProfile) : null;
+    return { profile: raw ? (JSON.parse(raw) as StartingPointProfile) : null, answered };
   } catch {
-    return null;
+    return { profile: null, answered };
   }
 }
 

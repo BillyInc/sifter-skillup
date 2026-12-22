@@ -3,10 +3,10 @@
  *
  * Mounted only when `featureFlags.savedPlans` is on. Someone who has since
  * changed to another type can read and delete the plans they saved before, and
- * sees nothing when there are none. JS1-JS3, guests, people whose type is not
- * known and servers without the plans endpoints see nothing; for all but the
- * last no plan request is sent. A failed read is a message with Try again, never
- * an empty list.
+ * sees nothing when there are none. JS1-JS3, guests, people with no saved type
+ * and servers without the plans endpoints see nothing; for all but the last no
+ * plan request is sent. A failed read is a message with Try again, never an
+ * empty list; before the type is known that message does not mention plans.
  * Requests, owner checks and conflict rules live in lib/plansData.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -14,48 +14,23 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
-import { FINISH_ERROR_SESSION_CHANGED, checkedWriteHeaders } from "@/lib/onboardingDraft";
-import { contextDifferences, graduateContext, groupPlans, mayHaveFormerPlans, planUserType, professionalContext } from "@/lib/planModel";
+import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { contextDifferences, groupPlans } from "@/lib/planModel";
 import { clearPlanEdit, planEditFor } from "@/lib/planEditDraft";
+import { readPlanOwner } from "@/lib/planOwner";
 import { planDate } from "@/lib/planView";
 import { plansData } from "@/lib/plansData";
-import { readProfessional, stackIsEmpty } from "@/lib/professionalStack";
-import { getStartingPoint } from "@/lib/startingPoint";
 import type { PlanChanges, PlanEntry, PlanStartingContext, PlanState, SavedPlan } from "@/types/careerPlan";
 import { PlanCard, UnreadableCard, type CardProblem, type PlanAccess } from "./PlanCard";
 import { DeletePlanDialog, ENDS_ACCESS, EditPlanDialog, type EditSession } from "./PlanDialogs";
+import { TargetDialog } from "./TargetDialog";
 import { PlanAlert, PlanButton, PlanText, focusAfterDialogs, headingLevel, planStyles } from "./planUi";
 
 export const PROFILE_FAILED = "We could not load your profile, so we cannot show your plans. Try again.";
+/** Before the type is known. It must not mention plans: this person may not be able to have any. */
+export const TYPE_UNKNOWN = "We could not load your profile, so part of this page may be missing. Try again.";
 
 export const FORMER_NOTE = "You saved these plans as a graduate or professional. You can read or delete them here.";
-
-type Owner =
-  /** Can never have plans here: ask for none. */
-  | { kind: "none" }
-  /** No saved type, or it could not be read: nothing is claimed either way. */
-  | { kind: "unknown" }
-  | { kind: "session_changed" }
-  /** Another type now; may have plans from before. */
-  | { kind: "former" }
-  | { kind: "current"; today: PlanStartingContext | null };
-
-/** Whether this account can have plans, and its details today. */
-async function readOwner(userId: string): Promise<Owner> {
-  let headers: Record<string, string> | undefined;
-  try {
-    headers = await checkedWriteHeaders(userId);
-  } catch {
-    return { kind: "session_changed" };
-  }
-  const profile = await getStartingPoint(userId, headers);
-  if (!profile) return { kind: "unknown" };
-  const type = planUserType(profile);
-  if (!type) return { kind: mayHaveFormerPlans(profile) ? "former" : "none" };
-  if (type === "graduate") return { kind: "current", today: graduateContext(profile) };
-  const stack = (await readProfessional(userId))?.stack;
-  return { kind: "current", today: stackIsEmpty(stack) ? null : professionalContext(stack) };
-}
 
 /** A graduate's skills are kept only in the plan, so they are never "different". */
 const todayFor = (entry: SavedPlan, today: PlanStartingContext | null): PlanStartingContext | null =>
@@ -68,6 +43,8 @@ const STATE_DONE: Record<PlanState, string> = { active: "Plan is active.", pause
 
 type Shown =
   | { phase: "hidden" }
+  /** The saved type has never been read. */
+  | { phase: "type_unknown" }
   | { phase: "loading" }
   | { phase: "failed"; message: string }
   | { phase: "ready"; plans: PlanEntry[]; loadedAt: string; readOnly: boolean };
@@ -97,6 +74,8 @@ function OwnPlans({ userId }: { userId: string }) {
   });
   const [deleting, setDeleting] = useState<PlanEntry | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [choosing, setChoosing] = useState<SavedPlan | null>(null);
+  const [chooseOpen, setChooseOpen] = useState(false);
 
   const [former, setFormer] = useState(false);
   /** Another screen is in front. Dialogs hide, and an edit comes back with its text. */
@@ -142,6 +121,7 @@ function OwnPlans({ userId }: { userId: string }) {
     stopEditing();
     setDeleting(null);
     setDeleteOpen(false);
+    setChooseOpen(false);
   }, [stopEditing]);
 
   const load = useCallback(async () => {
@@ -154,10 +134,15 @@ function OwnPlans({ userId }: { userId: string }) {
     const run = ++read.current;
     const current = () => mounted.current && run === read.current;
     setLoading(true);
-    const owner = await readOwner(userId);
+    const owner = await readPlanOwner(userId);
     if (!current()) return;
     if (owner.kind === "session_changed" && known.current) return endAccess(FINISH_ERROR_SESSION_CHANGED);
-    if (owner.kind === "unknown" && known.current) return fail(PROFILE_FAILED);
+    if (owner.kind === "unknown") {
+      if (known.current) return fail(PROFILE_FAILED);
+      setLoading(false);
+      setShown({ phase: "type_unknown" });
+      return;
+    }
     if (owner.kind !== "current" && owner.kind !== "former") {
       setLoading(false);
       setShown({ phase: "hidden" });
@@ -167,7 +152,8 @@ function OwnPlans({ userId }: { userId: string }) {
     setFormer(owner.kind === "former");
     setToday(owner.kind === "current" ? owner.today : null);
     // Someone of another type most likely has no plans: nothing to announce yet.
-    if (owner.kind === "current") setShown((now) => (now.phase === "hidden" ? { phase: "loading" } : now));
+    if (owner.kind === "former") setShown((now) => (now.phase === "type_unknown" ? { phase: "hidden" } : now));
+    if (owner.kind === "current") setShown((now) => (now.phase === "hidden" || now.phase === "type_unknown" ? { phase: "loading" } : now));
     const list = await plansData.list(userId);
     if (!current()) return;
     if (!list.ok && list.reason !== "hidden") {
@@ -191,6 +177,7 @@ function OwnPlans({ userId }: { userId: string }) {
         // A dialog is drawn above every screen, so it must not stay behind.
         setAway(true);
         setDeleteOpen(false);
+        setChooseOpen(false);
       };
     }, [load]),
   );
@@ -268,6 +255,15 @@ function OwnPlans({ userId }: { userId: string }) {
   const groups = useMemo(() => groupPlans(plans ?? []), [plans]);
 
   if (shown.phase === "hidden") return null;
+  if (shown.phase === "type_unknown") {
+    return (
+      <View style={styles.wrap}>
+        <PlanAlert message={TYPE_UNKNOWN}>
+          <PlanButton label="Try again" accessibilityLabel="Try again: load my profile" busy={loading} onPress={() => void load()} />
+        </PlanAlert>
+      </View>
+    );
+  }
   // Nothing saved from before. The notice stays long enough to confirm a delete.
   if (former && plans?.length === 0 && !notice) return null;
 
@@ -298,6 +294,11 @@ function OwnPlans({ userId }: { userId: string }) {
         onDelete={() => askDelete(entry)}
         onState={(state) => void change(entry, { state }, STATE_DONE[state])}
         onCheckTarget={() => void load()}
+        onChooseTarget={() => {
+          setNotice(null);
+          setChoosing(entry);
+          setChooseOpen(true);
+        }}
         onUseCurrentDetails={(context) => void change(entry, { startingContext: context }, "Plan now uses your current details.")}
         onKeepDetails={() => {
           setKept((keys) => [...keys, detailsKey(entry, now)]);
@@ -346,7 +347,7 @@ function OwnPlans({ userId }: { userId: string }) {
           {shown.plans.length === 0 && !former ? (
             <View style={[styles.panel, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <PlanText strong>No plans yet</PlanText>
-              <PlanText>Plans you save will appear here. Only you can see them in the app.</PlanText>
+              <PlanText>Open a role or field and choose Save as a plan.</PlanText>
             </View>
           ) : null}
           {groups.active.map(card)}
@@ -387,6 +388,15 @@ function OwnPlans({ userId }: { userId: string }) {
           onAccessEnded={endAccessHere}
         />
       ) : null}
+      <TargetDialog
+        entry={choosing}
+        visible={chooseOpen && !away && access === "full"}
+        onClose={() => setChooseOpen(false)}
+        onChoose={(entry, target) => {
+          setChooseOpen(false);
+          void change(entry, { target }, target ? "Target saved." : "Target removed.");
+        }}
+      />
       <DeletePlanDialog
         entry={deleting}
         visible={deleteOpen && !away}
