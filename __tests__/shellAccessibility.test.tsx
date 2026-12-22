@@ -47,15 +47,8 @@ jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "u1", username: "tester" } }),
 }));
 
-// Pin the launch flag OFF so the fourth destination is deterministically
-// "Saved". WORLD_NAV reads featureFlags.myWorldLive at module load, and that
-// reads process.env.EXPO_PUBLIC_MY_WORLD_LIVE — so without this mock the tab
-// label depends on the developer's shell environment. Anyone with the flag
-// exported (and CI after go-live) would see this suite fail claiming the app
-// shell's accessibility broke, when all that changed is a launch toggle.
-//
-// Mocking the flag rather than WORLD_NAV keeps the real label/icon/eyebrow
-// mapping under test; only its input is fixed.
+// Pin the launch flag OFF: the saved area must be called "My World" in that
+// state too, and the developer's shell environment must not decide the result.
 jest.mock("@/lib/featureFlags", () => ({
   featureFlags: { myWorldLive: false },
 }));
@@ -131,9 +124,8 @@ describe("ReferenceShell accessibility", () => {
       // application windows, not just jobs. The app was updated and this
       // expectation was not, which left main's frontend pipeline red.
       "Opportunities",
-      // The fourth destination is /(tabs)/myworld, which pre-launch IS the
-      // saved-items page. Named "Saved" per the final UI concepts sheet.
-      "Saved",
+      // The saved area, /(tabs)/myworld, whatever the launch flag says.
+      "My World",
       "Profile",
     ]);
 

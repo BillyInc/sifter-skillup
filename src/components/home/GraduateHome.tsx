@@ -208,7 +208,7 @@ export function GraduateHome(props: GraduateHomeProps) {
 
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel="Open my saved options"
+        accessibilityLabel="Open My World, your saved options"
         activeOpacity={0.88}
         onPress={props.onOpenSaved}
         style={[styles.route, card]}
@@ -219,9 +219,8 @@ export function GraduateHome(props: GraduateHomeProps) {
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
             Continue working
           </Text>
-          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
-            Your saved options
-          </Text>
+          <Text style={[styles.routeTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>My World</Text>
+          <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Your saved options</Text>
         </View>
         <Feather name="arrow-right" size={18} color={colors.textRole.muted} />
       </TouchableOpacity>

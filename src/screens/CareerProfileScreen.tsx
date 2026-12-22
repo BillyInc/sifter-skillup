@@ -46,6 +46,7 @@ import type {
   StartingPointProfile,
   UserType,
 } from "../types/onboarding";
+import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
 import { getDisplayName } from "@/lib/displayName";
 import Avatar from "@/components/account/Avatar";
@@ -207,15 +208,15 @@ export default function CareerProfileScreen() {
           </View>
         </Section>
 
-        {/*  Saved & bookmarked  */}
-        <Section title="Saved & bookmarked">
+        {/*  My World: everything saved  */}
+        <Section title="My World">
           {saved ? (
             <DataStateView
               state={saved}
               onRetry={() => { void loadProfileData(() => true); }}
               empty={(items) => items.length === 0}
               emptyTitle="Nothing saved yet"
-              emptyBody="Items you save across the app show up here."
+              emptyBody="Items you save across the app are kept in My World."
             >
               {(items) => (
                 <View style={styles.list}>
@@ -226,6 +227,16 @@ export default function CareerProfileScreen() {
               )}
             </DataStateView>
           ) : null}
+          <TouchableOpacity
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/myworld")}
+            style={styles.linkBtn}
+          >
+            <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
+              Open My World
+            </Text>
+          </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={() => router.push("/(tabs)/explore")}
@@ -265,8 +276,8 @@ export default function CareerProfileScreen() {
           ) : null}
         </Section>
 
-        {/*  My World (locked)  */}
-        <Section title="My World">
+        {/*  Learning layer (locked)  */}
+        <Section title="Learning tracks">
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => router.push("/(tabs)/myworld")}
@@ -570,7 +581,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     letterSpacing: 1.5,
     marginTop: Spacing.sm,
   },
@@ -580,15 +591,15 @@ const styles = StyleSheet.create({
     fontSize: FontSize.display,
     lineHeight: FontSize.display * 1.15,
   },
-  subtle: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  subtle: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   bannerText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   sectionWrap: { gap: Spacing.sm, marginTop: Spacing.md },
   section: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
@@ -599,7 +610,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   cardEyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     letterSpacing: 0.8,
   },
   cardBody: {
@@ -607,7 +618,7 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.md * 1.4,
   },
   linkBtn: { minHeight: 44, justifyContent: "center" },
-  linkText: { fontSize: FontSize.sm },
+  linkText: { fontSize: FontSize.md },
   list: { gap: Spacing.sm },
   row: {
     flexDirection: "row",
@@ -620,18 +631,18 @@ const styles = StyleSheet.create({
   },
   rowIcon: { fontSize: 22 },
   rowTitle: { fontSize: FontSize.md },
-  rowMeta: { fontSize: FontSize.xs, marginTop: 2 },
+  rowMeta: { fontSize: TEXT_MIN, marginTop: 2 },
   noteGroups: { gap: Spacing.lg },
   noteGroup: { gap: Spacing.sm },
-  groupLabel: { fontSize: FontSize.xs, letterSpacing: 1 },
+  groupLabel: { fontSize: TEXT_MIN, letterSpacing: 1 },
   noteCard: {
     padding: Spacing.md,
     borderRadius: Radius.lg,
     borderWidth: 1,
     gap: 2,
   },
-  noteEntity: { fontSize: FontSize.xs },
-  noteBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  noteEntity: { fontSize: TEXT_MIN },
+  noteBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   lockedHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -646,13 +657,13 @@ const styles = StyleSheet.create({
   },
   accountIcon: { fontSize: 18 },
   accountLabel: { fontSize: FontSize.md },
-  accountSub: { fontSize: FontSize.xs, marginTop: 2 },
+  accountSub: { fontSize: TEXT_MIN, marginTop: 2 },
   accountArrow: { fontSize: FontSize.lg },
   modalOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: Radius.xl, borderWidth: 1, padding: Spacing.xl, gap: Spacing.md },
   modalTitle: { fontSize: FontSize.xl },
-  modalBody: { fontSize: FontSize.sm, lineHeight: 20 },
+  modalBody: { fontSize: FontSize.md, lineHeight: 20 },
   modalActions: { flexDirection: 'row', gap: Spacing.sm },
   modalButton: { flex: 1, minHeight: 44, borderWidth: 1, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.sm },
-  modalButtonText: { fontSize: FontSize.sm, fontWeight: '800' },
+  modalButtonText: { fontSize: FontSize.md, fontWeight: '800' },
 });

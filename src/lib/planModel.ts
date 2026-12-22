@@ -67,7 +67,11 @@ export const PLAN_UNREADABLE_NOTE = {
   damaged: "This plan cannot be read. You can delete it.",
 } as const;
 
-export const PLAN_CONTEXT_CHANGED_NOTE = "Your details have changed since you saved this plan.";
+/** On the website, where a newer version arrives by reloading. */
+export const PLAN_NEWER_WEB_NOTE = "Reload the page to open this plan.";
+
+/** True whether the person's details changed or they edited the plan's own list. */
+export const PLAN_CONTEXT_CHANGED_NOTE = "Your current details are different from the ones in this plan.";
 
 // ─── Text ────────────────────────────────────────────────────────
 
@@ -364,6 +368,16 @@ export function groupPlans(entries: readonly PlanEntry[]): PlanGroups {
 /** Who may save a plan, from the saved starting point. */
 export function planUserType(profile: Pick<StartingPointProfile, "userType"> | null | undefined): PlanUserType | null {
   return profile?.userType === "graduate" || profile?.userType === "professional" ? profile.userType : null;
+}
+
+const FORMER_TYPES: readonly unknown[] = ["senior_secondary", "ss3_secondary", "jamb", "student", "skilled_worker"];
+
+/**
+ * A type that cannot save plans but may have some from before it changed. Never
+ * JS1-JS3, and never a type this app does not know.
+ */
+export function mayHaveFormerPlans(profile: Pick<StartingPointProfile, "userType"> | null | undefined): boolean {
+  return FORMER_TYPES.includes(profile?.userType);
 }
 
 /** The completed programme exactly as the graduate saved it. */

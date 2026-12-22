@@ -2,6 +2,7 @@ import { Stack, useGlobalSearchParams, useRouter } from "expo-router";
 import { View } from "react-native";
 import { ScreenErrorBoundary } from "../../../src/components/ScreenErrorBoundary";
 import { NotesFab } from "../../../src/components/careerIntelligence";
+import { NotesFabContext } from "../../../src/components/careerIntelligence/floatingClearance";
 
 // Explore is a nested stack: the index (search + doors), then programme/domain/
 // role detail screens pushed on top. The ReferenceShell chrome wraps the whole
@@ -20,10 +21,12 @@ export default function ExploreStack() {
       screenName="Explore"
       onGoHome={() => router.replace("/(tabs)/explore")}
     >
-      <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }} />
-        {!focusedGuidance ? <NotesFab /> : null}
-      </View>
+      <NotesFabContext.Provider value={!focusedGuidance}>
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+          {!focusedGuidance ? <NotesFab /> : null}
+        </View>
+      </NotesFabContext.Provider>
     </ScreenErrorBoundary>
   );
 }

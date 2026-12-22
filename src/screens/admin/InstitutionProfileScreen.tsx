@@ -144,11 +144,11 @@ export function InstitutionProfileScreen() {
             { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
           ]}
         >
-          <View style={{ flex: 1 }}>
+          <View style={styles.heroCopy}>
             <Text style={[styles.kicker, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
               ORGANISATION
             </Text>
-            <Text style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{orgName}</Text>
+            <Text accessibilityRole="header" style={[styles.title, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{orgName}</Text>
             <View style={styles.statusLine}>
               <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
                 {orgType}
@@ -416,6 +416,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.lg,
   },
+  // A basis, not flex: 1: the counts wrap below when the name would have less
+  // than this, instead of squeezing it to a letter per line.
+  heroCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
   kicker: {
     fontSize: FontSize.xs,
     letterSpacing: 0.9,
@@ -477,8 +480,10 @@ const styles = StyleSheet.create({
   body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.lg },
   panel: {
-    flex: 1,
-    minWidth: 300,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 300,
+    minWidth: 0,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
     padding: Spacing.lg,

@@ -42,7 +42,8 @@ export function RouteIntegrityGuard() {
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
-  const [profile, setProfile] = useState<EducatorProfile | null>(null);
+  // undefined until read: the organisation type decides which Home an admin has.
+  const [profile, setProfile] = useState<EducatorProfile | null | undefined>(undefined);
   const reconcilingRef = useRef(false);
   const previousPathRef = useRef<string | null>(null);
 
@@ -82,7 +83,7 @@ export function RouteIntegrityGuard() {
   useEffect(() => {
     let active = true;
     if (!user?.id || !isAdminAccount(accountType)) {
-      setProfile(null);
+      setProfile(undefined);
       return () => {
         active = false;
       };
@@ -121,8 +122,9 @@ export function RouteIntegrityGuard() {
     if (
       user &&
       isAdminAccount(accountType) &&
-      isPath(LEGACY_COMMUNITY_PREFIX, pathname)
+      (isPath(LEGACY_COMMUNITY_PREFIX, pathname) || isRetiredPath(pathname))
     ) {
+      if (profile === undefined) return;
       router.replace(adminHomeForProfile(profile) as never);
       previousPathRef.current = pathname;
       return;

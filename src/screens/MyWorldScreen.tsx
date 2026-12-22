@@ -60,7 +60,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { withMyWorldLearningGate } from "@/lib/learningGate";
 import { featureFlags } from "@/lib/featureFlags";
 // Same source of truth as the shell nav: this screen names itself what the
-// nav calls it, so "Saved" pre-launch and "My World" once the world is live.
+// nav calls it.
 import { WORLD_NAV } from "@/lib/worldNav";
 import { xpEngine, type XPSnapshot } from "@/lib/XPEngine";
 import { streakEngine, type StreakStatus } from "@/lib/StreakEngine";
@@ -71,6 +71,7 @@ import { ENTITY_META } from "@/screens/myworld/entityMeta";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
+import { PlansSection } from "@/screens/myworld/PlansSection";
 import { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
 
 /** Plural section titles for the saved-items groups (order = display order). */
@@ -152,6 +153,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
   return (
     <>
+      {featureFlags.savedPlans ? <PlansSection /> : null}
       {/* ── Collections: named groups of saved items ──────────────── */}
       <CollectionsSection saved={saved} />
 
@@ -1151,7 +1153,7 @@ function SavedItemRow({
           </View>
           <View style={styles.selectedRow}>
             <Feather name="check-circle" size={13} color={colors.accentRole.action} />
-            <Text style={[styles.selectedText, { color: colors.accentRole.action }]}>Selected in Saved</Text>
+            <Text style={[styles.selectedText, { color: colors.accentRole.action }]}>Saved in My World</Text>
           </View>
         </View>
       </TouchableOpacity>
