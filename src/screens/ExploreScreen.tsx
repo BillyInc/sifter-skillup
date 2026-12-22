@@ -41,6 +41,7 @@ import { careerData } from "@/lib/careerData";
 import { useExploreNav, type ExploreNav } from "@/lib/exploreNav";
 import { locked, type DataState, type CareerSearchResult, type SearchResult } from "@/types/career";
 import { useAuth } from "@/hooks/useAuth";
+import { TOUCH_TARGET_MIN, controlMinHeight } from "@/theme/touchTarget";
 import { useResponsive } from "@/hooks/useResponsive";
 import { StaggerReveal } from "@/components/animations/StaggerReveal";
 import { SaveButton } from "@/components/careerIntelligence/SaveButton";
@@ -503,6 +504,8 @@ export default function ExploreScreen({
                                 style={[
                                   styles.chip,
                                   {
+                                    minHeight: controlMinHeight(32, responsive),
+                                    minWidth: controlMinHeight(32, responsive),
                                     backgroundColor: colors.surface.subtle,
                                     borderColor: colors.borderRole.subtle,
                                   },
@@ -1193,7 +1196,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
     letterSpacing: 0.9,
     marginTop: Spacing.sm,
@@ -1215,9 +1218,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   bannerText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.sm * 1.4,
+    lineHeight: FontSize.md * 1.4,
   },
   stateLine: {
     fontSize: FontSize.md,
@@ -1236,7 +1239,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   schoolMatcherTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   schoolMatcherBody: {
@@ -1266,7 +1269,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   adminActionTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   adminActionBody: {
@@ -1332,9 +1335,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clusterCardName: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.sm * 1.2,
+    lineHeight: FontSize.md * 1.2,
   },
   clusterCardCopy: {
     gap: 5,
@@ -1348,10 +1351,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   seeAllLink: {
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingVertical: Spacing.xs,
   },
   seeAllText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
 
@@ -1372,7 +1377,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   pathwayLabel: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   unifiedPathwayCard: {
@@ -1410,7 +1415,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   admissionEyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
     letterSpacing: 0.8,
   },
@@ -1420,11 +1425,11 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.md * 1.3,
   },
   admissionBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.45,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.45,
   },
   admissionAction: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
     marginTop: Spacing.xs,
   },
@@ -1441,15 +1446,15 @@ const styles = StyleSheet.create({
     lineHeight: 30,
   },
   admissionNumeralUnit: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
     letterSpacing: 0.5,
     marginTop: 1,
   },
 
   guestExploreIntro: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.45,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.45,
     maxWidth: 720,
   },
   guestActionGrid: {
@@ -1474,9 +1479,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   guestActionTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
-    lineHeight: FontSize.sm * 1.3,
+    lineHeight: FontSize.md * 1.3,
   },
   guestActionBody: {
     fontSize: FontSize.md,
@@ -1484,7 +1489,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   guestActionLink: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
 
@@ -1498,7 +1503,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   eliteTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   eliteSub: {
@@ -1531,8 +1536,8 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   cardBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginTop: 2,
   },
   note: {
@@ -1552,13 +1557,13 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   compareLink: {
-    minHeight: 34,
+    minHeight: TOUCH_TARGET_MIN,
     justifyContent: "center",
     paddingHorizontal: Spacing.xs,
   },
-  compareText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  compareText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   rowTitle: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
-  rowMeta: { fontSize: FontSize.sm, marginTop: 2 },
+  rowMeta: { fontSize: FontSize.md, marginTop: 2 },
   roleHead: {
     flexDirection: "row",
     alignItems: "center",
@@ -1580,11 +1585,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 6,
-    minHeight: 32,
     justifyContent: "center",
     maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  chipText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
 
   // Guest / data-limited
   guestPanel: {
@@ -1598,8 +1602,8 @@ const styles = StyleSheet.create({
     ...CompassFonts.bodySemibold,
   },
   guestBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
   guestRows: { gap: Spacing.sm, marginTop: Spacing.xs },
   dataNotice: {

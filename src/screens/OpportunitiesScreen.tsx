@@ -26,6 +26,7 @@ import {
 } from "@/theme";
 import { careerData } from "@/lib/careerData";
 import { opportunitiesNav } from "@/lib/opportunitiesNav";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { useResponsive } from "@/hooks/useResponsive";
 import {
   pending,
@@ -248,9 +249,9 @@ const styles = StyleSheet.create({
   guestCard: { width: "100%", maxWidth: 680, alignSelf: "center", borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.xl, gap: Spacing.sm },
   guestIcon: { width: 52, height: 52, borderRadius: Radius.md, alignItems: "center", justifyContent: "center", marginBottom: Spacing.xs },
   guestTitle: { fontSize: FontSize.xl, lineHeight: FontSize.xl * 1.18 },
-  guestBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, marginBottom: Spacing.sm },
-  guestAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  guestActionText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  guestBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, marginBottom: Spacing.sm },
+  guestAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.lg,
@@ -259,7 +260,7 @@ const styles = StyleSheet.create({
   },
   hero: { gap: 4, marginBottom: Spacing.xs },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
@@ -285,9 +286,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
-    minHeight: 36,
+    minHeight: TOUCH_TARGET_MIN,
   },
-  quickLinkText: { fontSize: FontSize.sm },
+  quickLinkText: { fontSize: FontSize.md },
 
   // ── Filter rail ──────────────────────────────────────────
   filterRail: {
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   filterLabel: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.7,
     textTransform: "uppercase",
   },

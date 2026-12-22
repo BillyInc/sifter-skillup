@@ -33,5 +33,5 @@ export function JsDeviceOnlyNote({ userId }: { userId: string | null | undefined
 }
 
 const styles = StyleSheet.create({
-  note: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });

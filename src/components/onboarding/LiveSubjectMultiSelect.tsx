@@ -474,13 +474,13 @@ export function LiveSubjectMultiSelect({
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: FontSize.sm, fontWeight: "800" },
-  helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45 },
-  warning: { fontSize: FontSize.xs, fontWeight: "700" },
-  listHeading: { fontSize: FontSize.xs, fontWeight: "800", marginTop: Spacing.xs },
+  label: { fontSize: FontSize.md, fontWeight: "800" },
+  helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
+  warning: { fontSize: FontSize.md, fontWeight: "700" },
+  listHeading: { fontSize: FontSize.md, fontWeight: "800", marginTop: Spacing.xs },
   outsideToggle: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: Spacing.md },
-  outsideToggleText: { fontSize: FontSize.sm, fontWeight: "800" },
-  outsideLabel: { fontSize: 11, fontWeight: "600", marginTop: 2 },
+  outsideToggleText: { fontSize: FontSize.md, fontWeight: "800" },
+  outsideLabel: { fontSize: FontSize.md, fontWeight: "600", marginTop: 2 },
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -499,8 +499,8 @@ const styles = StyleSheet.create({
   },
   chipText: { flexShrink: 1, minWidth: 0 },
   glyph: { alignItems: "center", justifyContent: "center" },
-  optionText: { fontSize: FontSize.sm, fontWeight: "700" },
-  selectedText: { fontSize: FontSize.sm, fontWeight: "800" },
+  optionText: { fontSize: FontSize.md, fontWeight: "700" },
+  selectedText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default LiveSubjectMultiSelect;
