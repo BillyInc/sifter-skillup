@@ -40,6 +40,10 @@ describe("cleanPlan agrees with the server", () => {
     expect(planProblemMessage("too_long", "toExplore")).toContain("each item can be up to 40 characters");
     expect(planProblemMessage("too_long", "programme")).not.toContain("undefined");
   });
+  it("accepts tool names that look like links, as the server does", () => {
+    expect(cleanPlan({ ...good, title: "Move to ASP.NET" }).ok).toBe(true);
+    expect(cleanPlan({ ...good, title: "see mysite.net" })).toMatchObject({ ok: false, problem: "contact" });
+  });
   it("keeps a saved plan readable when the contact rule would now refuse it", () => {
     expect(cleanPlan({ ...good, title: "me@x.com" }, { contact: false }).ok).toBe(true);
   });

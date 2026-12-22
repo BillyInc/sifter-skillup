@@ -166,7 +166,7 @@ export default function ProgrammeCompareScreen() {
         <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
           COMPARE
         </Text>
-        <Text style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.title, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
           Compare programmes side by side
         </Text>
         <Text style={[styles.lede, { color: colors.textRole.secondary }]}>

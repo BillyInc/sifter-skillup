@@ -5,8 +5,9 @@
  * skills, tools and methods they use, typed in their own words, plus one of two
  * goals (grow in the current role, or explore a transition). Nothing is
  * suggested, matched or invented: the stack is context, not proof of skill.
- * The stack and goal are device-only (the starting-point contract does not
- * store them); contact details are refused.
+ * Continue saves the stack and goal to the account only when the notice on
+ * screen says so; otherwise they stay on this device. Contact details are
+ * refused.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, StyleSheet, TouchableOpacity } from "react-native";
@@ -21,17 +22,35 @@ import {
   MAX_STACK_ITEMS,
   MAX_STACK_ITEM_LENGTH,
   PROFESSIONAL_GOALS,
+  STACK_ACCOUNT_NOTICE,
+  STACK_CHECKING_NOTICE,
   STACK_CONTEXT_NOTE,
-  STACK_DEVICE_NOTE,
+  STACK_CHOICE_ERROR,
+  STACK_CHOICE_NOTE,
+  STACK_CHOICE_TITLE,
+  STACK_DEVICE_NOTICE,
   STACK_MESSAGE,
+  accountVersion,
   addStackItem,
+  chooseAccountVersion,
   professionalMissing,
   readProfessional,
+  sameVersion,
+  sanitiseStack,
   validateRole,
+  type StoredProfessional,
 } from "../../lib/professionalStack";
+import { checkProfessionalAccount } from "../../lib/professionalAccount";
 import type { SetupFormProps } from "../../types/onboarding";
 
-export const PROFESSIONAL_DATA_NOTICE = `${STACK_DEVICE_NOTE} ${STACK_CONTEXT_NOTE} Do not enter names, employers' contact details or other personal information.`;
+type SaveMode = "checking" | "account" | "device";
+const SAVE_NOTICE: Record<SaveMode, string> = {
+  checking: STACK_CHECKING_NOTICE,
+  account: STACK_ACCOUNT_NOTICE,
+  device: STACK_DEVICE_NOTICE,
+};
+export const professionalDataNotice = (mode: SaveMode) =>
+  `${SAVE_NOTICE[mode]} ${STACK_CONTEXT_NOTE} Do not enter names, employers' contact details or other personal information.`;
 
 export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: SetupFormProps) {
   const { colors } = useTheme();
@@ -46,23 +65,90 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const [continueAfterAdd, setContinueAfterAdd] = useState(false);
   const missing = professionalMissing(value);
 
-  // Editing: when the form is still empty, bring back this device's saved stack
-  // once. Runs only with a user id; "done" is set when the read has been
-  // applied (or found nothing), so a missing id or a StrictMode re-run cannot
-  // use it up. Never overwrites anything typed meanwhile.
-  const hydrated = useRef(false);
+  // Where Continue will save. Settles once; a late answer cannot change the
+  // notice after "this device only" has been shown.
+  const [saveMode, setSaveMode] = useState<SaveMode>("checking");
+  const continued = useRef(false);
+  const touched = useRef(false);
+
+  // The account's version, and the account version this form started from (or
+  // was told to replace). While they differ and the form holds something else
+  // again, the person chooses before Continue. This compares with the account as
+  // read when the form opened: across devices the last save wins.
+  const [account, setAccount] = useState<StoredProfessional | null>(null);
+  const [base, setBase] = useState<StoredProfessional | null>(null);
+  const current = {
+    stack: sanitiseStack({ role: roleText, items: [...stack.items, itemText] }),
+    goal,
+  };
+  const conflict = account && !sameVersion(current, account) && !sameVersion(base, account) ? account : null;
+
+  // What this form last put into (or found in) the value. Anything else there
+  // was set from outside, e.g. by a draft that loaded late.
   const valueRef = useRef(value);
   valueRef.current = value;
+  const own = useRef({ stack: value.professionalStack, goal: value.professionalGoal });
+  const change = (patch: Parameters<typeof onChange>[0]) => {
+    if ("professionalStack" in patch) own.current.stack = patch.professionalStack;
+    if ("professionalGoal" in patch) own.current.goal = patch.professionalGoal;
+    onChange(patch);
+  };
+  const fill = (saved: StoredProfessional) => {
+    change({ professionalStack: saved.stack, professionalGoal: saved.goal });
+    setRoleText(saved.stack.role ?? "");
+    setBase(saved.sync === "account" ? saved : null);
+  };
+
+  // Editing: when the form is still empty, bring back this device's saved
+  // stack. Never overwrites anything typed or resumed meanwhile.
+  const hydrated = useRef(false);
+  const hydrate = () => {
+    if (!userId) return;
+    void readProfessional(userId).then((saved) => {
+      const now = valueRef.current;
+      if (!saved || touched.current || now.professionalStack || now.professionalGoal) return;
+      fill(saved);
+    });
+  };
   useEffect(() => {
     if (hydrated.current || !userId) return;
+    hydrated.current = true;
+    hydrate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  useEffect(() => {
+    if (value.professionalStack === own.current.stack && value.professionalGoal === own.current.goal) return;
+    own.current = { stack: value.professionalStack, goal: value.professionalGoal };
+    setBase(null);
+    if (!touched.current) setRoleText(value.professionalStack?.role ?? "");
+    if (!value.professionalStack && !value.professionalGoal) hydrate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.professionalStack, value.professionalGoal]);
+
+  // The account may hold a newer copy (or the only one, on a new device). It is
+  // filled in only while the form is empty or still holds a copy that came from
+  // the account; otherwise the person is asked (see `conflict`).
+  const baseRef = useRef(base);
+  baseRef.current = base;
+  useEffect(() => {
+    if (!userId) {
+      setSaveMode("device");
+      return;
+    }
     let live = true;
-    void readProfessional(userId).then((saved) => {
+    setSaveMode("checking");
+    void checkProfessionalAccount(userId).then(async (ok) => {
+      const saved = ok ? await readProfessional(userId) : null;
       if (!live) return;
-      hydrated.current = true;
+      // Continue pressed while checking: this save stays on the device, as shown.
+      if (continued.current) return setSaveMode("device");
+      setSaveMode(ok ? "account" : "device");
+      if (!ok) return;
+      setAccount(accountVersion(userId));
       const now = valueRef.current;
-      if (!saved || now.professionalStack || now.professionalGoal) return;
-      onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
-      setRoleText(saved.stack.role ?? "");
+      const empty = !now.professionalStack && !now.professionalGoal;
+      if (saved?.sync === "account" && !touched.current && (empty || baseRef.current)) fill(saved);
     });
     return () => {
       live = false;
@@ -77,6 +163,20 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [continueAfterAdd]);
 
+  const pickAccountVersion = () => {
+    void chooseAccountVersion(userId).then((saved) => {
+      if (!saved) return;
+      fill(saved);
+      setRoleError("");
+      setItemText("");
+      setContinueError("");
+    });
+  };
+  const keepThisVersion = () => {
+    setContinueError("");
+    setBase(account);
+  };
+
   /** Commits the role box; false when it holds contact-like text. */
   const commitRole = (): boolean => {
     const result = validateRole(roleText);
@@ -85,14 +185,15 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
       return false;
     }
     setRoleError("");
-    if (result.role !== stack.role) onChange({ professionalStack: { ...stack, role: result.role } });
+    if (result.role !== stack.role) change({ professionalStack: { ...stack, role: result.role } });
     return true;
   };
 
   const submitItem = () => {
+    touched.current = true;
     const result = addStackItem(stack.items, itemText);
     if (result.ok) {
-      onChange({ professionalStack: { ...stack, items: result.items } });
+      change({ professionalStack: { ...stack, items: result.items } });
       setItemText("");
       setStatus(`Added ${result.items[result.items.length - 1]}.`);
     } else {
@@ -101,14 +202,20 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   };
 
   const removeItem = (item: string) => {
-    onChange({ professionalStack: { ...stack, items: stack.items.filter((i) => i !== item) } });
+    touched.current = true;
+    change({ professionalStack: { ...stack, items: stack.items.filter((i) => i !== item) } });
     setStatus(`Removed ${item}.`);
     setContinueError("");
     itemRef.current?.focus();
   };
 
   const handleContinue = () => {
+    touched.current = true;
     setContinueError("");
+    if (conflict) {
+      setContinueError(STACK_CHOICE_ERROR);
+      return;
+    }
     if (!commitRole()) return;
     let items = stack.items;
     if (itemText.trim()) {
@@ -125,9 +232,10 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     }
     const role = validateRole(roleText);
     const next = { ...(role.ok && role.role ? { role: role.role } : {}), items };
-    onChange({ professionalStack: next });
+    change({ professionalStack: next, professionalSaveToAccount: saveMode === "account" });
     // Continue runs from the render that holds the committed values.
     if (!goal || (!next.role && next.items.length === 0)) return;
+    continued.current = true;
     setContinueAfterAdd(true);
   };
 
@@ -149,7 +257,9 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
       </View>
       <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.label, { color: colors.textMuted }]}>DATA USE NOTICE</Text>
-        <Text style={[styles.noticeText, { color: colors.textSoft }]}>{PROFESSIONAL_DATA_NOTICE}</Text>
+        <Text accessibilityLiveRegion="polite" testID="professional-save-notice" style={[styles.noticeText, { color: colors.textSoft }]}>
+          {professionalDataNotice(saveMode)}
+        </Text>
       </View>
 
       <View style={styles.field}>
@@ -159,7 +269,12 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
         <TextInput
           value={roleText}
           onChangeText={(t) => {
-            setRoleText(t.slice(0, MAX_ROLE_LENGTH));
+            touched.current = true;
+            const text = t.slice(0, MAX_ROLE_LENGTH);
+            setRoleText(text);
+            // Kept as typed, not on blur: leaving with Back must not lose it.
+            const typed = validateRole(text);
+            change({ professionalStack: { ...stack, role: typed.ok ? typed.role : undefined } });
             if (roleError) setRoleError("");
           }}
           onBlur={commitRole}
@@ -189,6 +304,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
             ref={itemRef}
             value={itemText}
             onChangeText={(t) => {
+              touched.current = true;
               setItemText(t.slice(0, MAX_STACK_ITEM_LENGTH));
               if (status) setStatus("");
               if (continueError) setContinueError("");
@@ -256,7 +372,10 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
                 accessibilityHint={GOAL_COPY[g].description}
                 {...a11yState({ checked: selected })}
                 {...(tabStop ? null : webNoTabStop())}
-                onPress={() => onChange({ professionalGoal: g })}
+                onPress={() => {
+                  touched.current = true;
+                  change({ professionalGoal: g });
+                }}
                 style={[
                   styles.goal,
                   {
@@ -273,8 +392,29 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
         </View>
       </View>
 
+      {conflict ? (
+        <View
+          role="alert"
+          accessibilityRole="alert"
+          testID="professional-version-choice"
+          style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.accentRole.action }]}
+        >
+          <Text style={[styles.goalTitle, { color: colors.text }]}>{STACK_CHOICE_TITLE}</Text>
+          <Text style={[styles.noticeText, { color: colors.textSoft }]}>
+            {[
+              conflict.stack.role ? `Current role: ${conflict.stack.role}.` : "",
+              conflict.stack.items.length ? `Skills, tools and methods: ${conflict.stack.items.join(", ")}.` : "",
+              conflict.goal ? `Goal: ${GOAL_COPY[conflict.goal].label}.` : "",
+            ].filter(Boolean).join(" ")}
+          </Text>
+          <Text style={[styles.noticeText, { color: colors.textSoft }]}>{STACK_CHOICE_NOTE}</Text>
+          <SifterButton label="Use my account version" onPress={pickAccountVersion} variant="ghost" size="md" fullWidth />
+          <SifterButton label="Keep what I have here" onPress={keepThisVersion} variant="ghost" size="md" fullWidth />
+        </View>
+      ) : null}
+
       <View style={{ gap: Spacing.sm }}>
-        <ContinueHelper missing={effectiveMissing} readyText="You can continue. You can edit your stack later." />
+        <ContinueHelper missing={effectiveMissing} readyText={conflict ? STACK_CHOICE_ERROR : "You can continue. You can edit your stack later."} />
         {continueError ? (
           <Text
             role="alert"

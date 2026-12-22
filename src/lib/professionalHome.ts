@@ -2,9 +2,9 @@
  * Pure logic for the professional Home.
  *
  * Everything shown comes from what the person typed (their stack and goal,
- * kept on this device) and from existing Explore destinations. Nothing is
+ * kept on this device and, once they save it there, in their account) and from existing Explore destinations. Nothing is
  * inferred from a job title, scored or compared to a role: a comparison needs
- * a stored stack and a per-role capability contract that the current API does
+ * a per-role capability contract that the current API does
  * not provide, so none is attempted here.
  */
 import type { StartingPointProfile } from "../types/onboarding";
@@ -15,7 +15,7 @@ export function isProfessional(p: StartingPointProfile | null | undefined): bool
 }
 
 export type ProfessionalHomeStatus =
-  /** The device-only stack is still being read. */
+  /** The stack is still being read. */
   | "loading"
   /** Nothing is stored on this device (new device, cleared data). */
   | "empty"
@@ -74,7 +74,11 @@ export const PROFESSIONAL_GOAL_LABEL = (goal: ProfessionalGoal | undefined) =>
   goal ? GOAL_COPY[goal].label : null;
 
 export const PROFESSIONAL_EMPTY_NOTE =
-  "No stack is saved on this device. Your stack stays on the device where you entered it, so it may be missing after a sign-out or on a new device. Use Update my stack to describe your work again.";
+  "No stack is saved on this device, and we could not check your account for one. Use Update my stack to describe your work.";
+
+/** When the server can store the stack and has none for this person. */
+export const PROFESSIONAL_EMPTY_ACCOUNT_NOTE =
+  "No stack is saved to your account or on this device. Use Update my stack to describe your work.";
 
 export const PROFESSIONAL_COMPARE_NOTE =
   "Comparing your stack with a role is not available yet: roles do not record the skills, tools and methods needed to make a fair comparison, so nothing is shown rather than a guess.";

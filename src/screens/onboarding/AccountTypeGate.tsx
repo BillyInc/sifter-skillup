@@ -37,7 +37,8 @@ import {
   getOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
-import { readProfessional, STACK_REPLACE_NOTICE } from "@/lib/professionalStack";
+import { readProfessional, stackReplaceNotice } from "@/lib/professionalStack";
+import { checkProfessionalAccount } from "@/lib/professionalAccount";
 import { featureFlags } from "@/lib/featureFlags";
 import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
 import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
@@ -173,12 +174,17 @@ export default function AccountTypeGate() {
   const params = useLocalSearchParams<{ restart?: string }>();
   const [choice, setChoice] = useState<Choice | null>(null);
   // A saved professional stack is removed when another type is saved: say so.
-  const [hasStoredStack, setHasStoredStack] = useState(false);
+  const [replaceNotice, setReplaceNotice] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void readProfessional(user?.id).then((s) => {
-      if (live) setHasStoredStack(Boolean(s));
-    });
+    const show = () =>
+      readProfessional(user?.id).then((s) => {
+        if (live) setReplaceNotice(stackReplaceNotice(user?.id, s));
+      });
+    // This device first, then the account (it may hold a stack this device lacks).
+    void show()
+      .then(() => checkProfessionalAccount(user?.id))
+      .then(show);
     return () => {
       live = false;
     };
@@ -372,14 +378,14 @@ export default function AccountTypeGate() {
           ) : null}
         </View>
 
-        {hasStoredStack && choice && choice !== "professional" ? (
+        {replaceNotice && choice && choice !== "professional" ? (
           <Text
             role="status"
             accessibilityLiveRegion="polite"
             style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
             testID="stack-replace-notice"
           >
-            {STACK_REPLACE_NOTICE}
+            {replaceNotice}
           </Text>
         ) : null}
 

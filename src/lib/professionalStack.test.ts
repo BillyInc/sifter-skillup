@@ -26,6 +26,7 @@ import {
   MAX_STACK_ITEMS,
   PROFESSIONAL_STACK_KEY,
   addStackItem,
+  looksLikeProfessionalContactDetail,
   professionalMissing,
   readProfessional,
   sanitiseStack,
@@ -35,7 +36,8 @@ import {
 import { professionalHomeStatus, professionalNextAction } from "./professionalHome";
 import { saveStartingPoint, clearStartingPoint } from "./startingPoint";
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
-import { withoutDeviceOnlyFields } from "./juniorSecondary";
+import { addInterest, looksLikeContactDetail, withoutDeviceOnlyFields } from "./juniorSecondary";
+import contactCases from "./__fixtures__/contactDetailCases.json";
 import type { StartingPointProfile } from "../types/onboarding";
 
 beforeEach(() => {
@@ -51,6 +53,19 @@ const pro = (extra: Record<string, unknown> = {}) =>
     professionalGoal: "grow_current_role",
     ...extra,
   }) as unknown as StartingPointProfile;
+
+describe("contact details: the table shared with the backend", () => {
+  it.each(contactCases)("$text", ({ text, strict, professional }) => {
+    expect(looksLikeContactDetail(text)).toBe(strict);
+    expect(looksLikeProfessionalContactDetail(text)).toBe(professional);
+  });
+  it("tool names are accepted in the role and stack and survive storage; a JS student's interests stay strict", () => {
+    expect(validateRole("ASP.NET developer")).toEqual({ ok: true, role: "ASP.NET developer" });
+    expect(addStackItem([], "Socket.io")).toEqual({ ok: true, items: ["Socket.io"] });
+    expect(sanitiseStack({ role: "ASP.NET developer", items: ["Socket.io"] })).toEqual({ role: "ASP.NET developer", items: ["Socket.io"] });
+    expect(addInterest([], "Socket.io")).toMatchObject({ ok: false, reason: "contact" });
+  });
+});
 
 describe("validation", () => {
   it("accepts plain text, trims and collapses space, and bounds length", () => {
@@ -83,7 +98,7 @@ describe("validation", () => {
   });
 });
 
-describe("saving: device-only", () => {
+describe("saving without the account notice: device-only", () => {
   it("never sends the stack or goal to the server or into the cached profile", async () => {
     await saveStartingPoint(pro(), "u1");
     const body = mockSave.mock.calls[0][0];

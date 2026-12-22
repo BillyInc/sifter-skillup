@@ -160,7 +160,7 @@ export default function SignUpPage() {
       <TouchableOpacity onPress={() => router.replace("/")} style={styles.back} hitSlop={8}>
         <Text style={[styles.backText, { color: Brand.primaryDeep }]}>← Back to sign in or create account</Text>
       </TouchableOpacity>
-      <Text style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Before you begin
       </Text>
       <Text style={[styles.lede, { color: colors.textMuted }]}>

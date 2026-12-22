@@ -105,7 +105,7 @@ export function OpportunitiesScreen() {
             <Feather name="briefcase" size={22} color={colors.accentRole.action} />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>OPPORTUNITIES</Text>
-          <Text style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Opportunities are for your saved direction</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>Create an account to see opportunities connected to your programmes, domains and roles, and to save the ones you want to revisit.</Text>
           <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
@@ -126,7 +126,7 @@ export function OpportunitiesScreen() {
         <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
           OPPORTUNITIES
         </Text>
-        <Text style={[styles.heading, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.heading, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
           Opportunities
         </Text>
         <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>

@@ -326,7 +326,7 @@ export default function SignUpScreen() {
         </Text>
       </TouchableOpacity>
 
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         {isDevAccount ? "Use a dev account" : "Create your account"}
       </Text>
 
