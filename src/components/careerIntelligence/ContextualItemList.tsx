@@ -179,6 +179,25 @@ function isStudentItem(item: CareerContextItem, resources?: CareerLearningResour
     && Boolean(studentItemLinkUrl(item, resource));
 }
 
+type ListedItemFilter = {
+  resources?: CareerLearningResource[];
+  contextLevel?: CareerContextItem["contextLevel"];
+  itemScope?: "shared-foundation" | "learning-options";
+  itemTypes?: CareerContextItem["itemType"][];
+};
+
+function isListedItem(item: CareerContextItem, { resources, contextLevel, itemScope, itemTypes }: ListedItemFilter): boolean {
+  return isStudentItem(item, resources)
+    && (!contextLevel || (item.contextLevel === contextLevel && item.guidanceOwner === contextLevel))
+    && (!itemScope || matchesItemScope(item, contextLevel, itemScope))
+    && (!itemTypes?.length || itemTypes.includes(item.itemType));
+}
+
+/** Whether a list with these filters has anything to show, so a parent can hide an empty section. */
+export function hasContextualItems({ items, ...filter }: ListedItemFilter & { items?: CareerContextItem[] }): boolean {
+  return (items ?? []).some((item) => isListedItem(item, filter));
+}
+
 /**
  * Renders the owned preparation contract. Unlike the legacy skill/tool arrays,
  * each entry explains its job in this exact domain, subgroup or role and has
@@ -224,15 +243,12 @@ export function ContextualItemList({ items, itemTypes, title = "Your preparation
   const ordered = useMemo(() => {
     const seen = new Set<string>();
       const filtered = [...(items ?? [])]
-      .filter((item) => isStudentItem(item, resources)
-        && (!contextLevel || (item.contextLevel === contextLevel && item.guidanceOwner === contextLevel))
-        && (!itemScope || matchesItemScope(item, contextLevel, itemScope))
+      .filter((item) => isListedItem(item, { resources, contextLevel, itemScope, itemTypes })
         && (!sequenceBand || item.sequenceBand === sequenceBand)
         && (!(item.contextLevel === "domain" && itemScope === "learning-options" && learningRoute?.areaId)
           || (item.pathTargets ?? []).some((target) => (target.targetLevel === "subgroup" && target.targetKey === learningRoute.areaId) || (target.targetLevel === "role" && (routeRoleIds ?? []).includes(target.targetKey))))
         && (!(item.contextLevel === "domain" && itemScope === "learning-options" && learningRoute?.roleId)
           || (item.pathTargets ?? []).some((target) => target.targetLevel === "role" && target.targetKey === learningRoute.roleId))
-        && (!itemTypes?.length || itemTypes.includes(item.itemType))
         && !excluded.has(item.name.trim().toLowerCase()))
       .filter((item) => {
         const key = `${item.itemType}:${item.itemKey.trim().toLowerCase() || item.name.trim().toLowerCase()}`;

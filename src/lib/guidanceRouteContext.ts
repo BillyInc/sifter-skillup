@@ -21,6 +21,8 @@ export type GuidanceTarget =
   | "provider_session"
   | "authorised_student";
 
+export type GuidanceOrigin = "programme" | "guidance";
+
 export type GuidanceRouteContext = {
   userType?: string;
   className?: string;
@@ -40,6 +42,9 @@ export type GuidanceRouteContext = {
   resumeStage?: GuidanceResumeStage | string;
   /** Route to return to when a focused guidance session is exited. */
   entryPath?: string;
+  /** The page that opened this one, set only by that page as it navigates.
+   * Never copy it onward: it is true for a single step. */
+  openedFrom?: GuidanceOrigin;
   /** Replace a transient picker route when opening the next focused detail. */
   replaceHistory?: boolean;
   /** Keep a focused guidance step in browser history for an intentional Back path. */
@@ -170,6 +175,7 @@ export function guidanceContextQuery(
   add("guidance_student_id", context.guidanceStudentId);
   add("resume", context.resumeStage);
   add("guidance_entry", context.entryPath);
+  add("opened_from", context.openedFrom);
   if (context.subjectMatchOlevel?.length) add("olevel_subjects", context.subjectMatchOlevel.join(","));
   if (context.subjectMatchUtme?.length) add("subjects", context.subjectMatchUtme.join(","));
   if (context.subjectMatchSchoolIds?.length) add("university_match_ids", context.subjectMatchSchoolIds.join(","));
