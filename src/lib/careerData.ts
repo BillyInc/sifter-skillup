@@ -62,7 +62,30 @@ import {
 } from "../types/career";
 import { API_READ_TIMEOUT_MS, request } from "./api";
 import { ApiError } from "./errors";
-import { getCached, getCachedStale, setCached, queueWrite, cancelQueuedSave, flushQueue } from "./careerCache";
+import {
+  beginGuidanceRead,
+  beginWrite,
+  cancelQueuedSave,
+  careerAccount,
+  flushQueue,
+  getCached,
+  getCachedStale,
+  isCurrentAccount,
+  keepGuidanceRead,
+  onQueueFlushed,
+  queueGuidancePath,
+  queueNote,
+  queueWrite,
+  queuedNote,
+  dropRefusedWrite,
+  sendAs,
+  sendInOrder,
+  setCached,
+  settleGuidancePath,
+  settleSavedItem,
+  takeTurn,
+  waitingGuidancePath,
+} from "./careerCache";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
   sanitizeStudentDataState,
@@ -96,6 +119,21 @@ function rejectedWrite<T>(cause: unknown, failure: string): DataState<T> | null 
   return error<T>(failure);
 }
 
+/**
+ * The pathway endpoints answer a failed read with 200, `coming_soon` and
+ * "... temporarily unavailable.". That is a failure to retry, not a pathway
+ * that is not published.
+ */
+async function pathwayRead<T>(path: string, failure: string): Promise<DataState<T>> {
+  try {
+    const result = await request<DataState<T>>(path);
+    const failed = result.status === "coming_soon" && /temporarily unavailable/i.test(result.meta?.notice ?? "");
+    return failed ? error<T>(failure) : result;
+  } catch {
+    return error<T>(failure);
+  }
+}
+
 const inFlight = new Map<string, Promise<DataState<unknown>>>();
 
 async function readThrough<T>(
@@ -103,6 +141,10 @@ async function readThrough<T>(
   fetcher: () => Promise<DataState<T>>,
   unavailableMessage: string,
   ttlMs: number = REFERENCE_TTL_MS,
+  keep: (result: DataState<T>) => Promise<DataState<T>> = async (result) => {
+    await setCached(key, result, ttlMs);
+    return result;
+  },
 ): Promise<DataState<T>> {
   // getCached returns null past the TTL (careerCache.ts), so honouring it here
   // is what makes REFERENCE_TTL_MS / SEARCH_TTL_MS mean anything. This used to
@@ -119,10 +161,7 @@ async function readThrough<T>(
   const pending: Promise<DataState<T>> = Promise.resolve().then(async () => {
     try {
       const result = await fetcher();
-      if (result.status === "real") {
-        await setCached(key, result, ttlMs);
-        return result;
-      }
+      if (result.status === "real") return await keep(result);
       // Keep a previously verified reference result usable during a transient
       // backend/Supabase outage; never replace it with a developer-facing stub.
       return (await getCachedStale<DataState<T>>(key)) ?? result;
@@ -135,6 +174,21 @@ async function readThrough<T>(
 
   inFlight.set(key, pending as Promise<DataState<unknown>>);
   return pending;
+}
+
+export const PATH_SET_ASIDE_NOTICE =
+  "Saved on this device only, because it could not replace the path on your account. Open My World to choose which one to keep.";
+
+async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null> {
+  const waiting = await waitingGuidancePath();
+  return waiting && {
+    status: "real",
+    data: { ...waiting.input, updatedAt: new Date(waiting.savedAt).toISOString() },
+    meta: {
+      verification: "pending",
+      notice: "Saved on this device; reconnect to confirm it on your account.",
+    },
+  };
 }
 
 async function updateSavedItemsCache(next: SavedItem[]): Promise<void> {
@@ -899,67 +953,87 @@ export const careerData = {
   },
 
   async getGuidancePath(): Promise<DataState<GuidanceReportPath | null>> {
-    return readThrough(
+    // A path waiting on this device is newer than anything the account can answer.
+    const waiting = await waitingPathState();
+    if (waiting) return waiting;
+    let read: Awaited<ReturnType<typeof beginGuidanceRead>>;
+    const state = await readThrough<GuidanceReportPath | null>(
       "guidance_path",
-      () => request<DataState<GuidanceReportPath | null>>(`/api/student/guidance-path`),
+      async () => {
+        read = await beginGuidanceRead();
+        return request<DataState<GuidanceReportPath | null>>(`/api/student/guidance-path`);
+      },
       "Your saved guidance path is temporarily unavailable.",
       DETAIL_TTL_MS,
+      async (result) =>
+        (await keepGuidanceRead(read, result as Parameters<typeof keepGuidanceRead>[1]))
+          ? result
+          : (await getCachedStale<DataState<GuidanceReportPath | null>>("guidance_path")) ?? result,
     );
+    // One may have been queued while the account was being read.
+    return (await waitingPathState()) ?? state;
   },
 
   async saveGuidancePath(input: {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
   }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
+    // Path writes take turns, so they reach the server in the order they were
+    // made and an older one still queued cannot follow this one.
+    const account = careerAccount();
+    let queuedId = "";
     try {
-      const result = await request<DataState<GuidanceReportPath>>(
-        `/api/student/guidance-path`,
-        { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
-      );
-      if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
-      return result;
-    } catch (cause) {
-      const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
-      if (rejected) return rejected;
-      try {
-        const optimistic: GuidanceReportPath = {
-          source: input.source,
-          path: input.path,
-          updatedAt: new Date().toISOString(),
-        };
-        await setCached(
-          "guidance_path",
-          {
-            status: "real",
-            data: optimistic,
-            meta: {
-              verification: "pending",
-              notice: "Saved on this device; reconnect to confirm it on your account.",
-            },
-          } satisfies DataState<GuidanceReportPath>,
-          DETAIL_TTL_MS,
-        );
-        await queueWrite({
-          endpoint: "/api/student/guidance-path",
-          method: "PUT",
-          body: input,
-        });
-        await flushQueue().catch(() => 0);
-        return pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
-      } catch {
-        return comingSoon<GuidanceReportPath>("Could not save this guidance path yet.");
-      }
+      const answer = await takeTurn(account, async () => {
+        try {
+          const result = await request<DataState<GuidanceReportPath>>(
+            `/api/student/guidance-path`,
+            { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
+          );
+          if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
+          return result;
+        } catch (cause) {
+          const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
+          if (rejected) return rejected;
+          queuedId = (await queueGuidancePath(account, input)).id;
+          return null;
+        }
+      });
+      if (answer) return answer;
+    } catch {
+      return comingSoon<GuidanceReportPath>("Could not save this guidance path yet.");
     }
+    let sent = false;
+    let setAside = false;
+    const stop = onQueueFlushed((sentIds, refusedIds) => {
+      if (sentIds.has(queuedId)) sent = true;
+      if (refusedIds.has(queuedId)) setAside = true;
+    });
+    await flushQueue().catch(() => 0);
+    stop();
+    if (sent) return { status: "real", data: { source: input.source, path: input.path } };
+    return setAside
+      ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
+      : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
   },
 
   async deleteGuidanceSnapshot(snapshotId: string): Promise<DataState<GuidanceReportPath>> {
+    // Deleting a version saves the account's path again. A path still waiting
+    // here goes first: sent afterwards it would look out of date.
+    const account = careerAccount();
     try {
-      const result = await request<DataState<GuidanceReportPath>>(
-        `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
-        { method: "DELETE" },
-      );
-      if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
-      return result;
+      if (await waitingGuidancePath()) await flushQueue().catch(() => 0);
+      return await takeTurn(account, async () => {
+        if (await waitingGuidancePath()) {
+          return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
+        }
+        const result = await sendAs(account, () =>
+          request<DataState<GuidanceReportPath>>(
+            `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
+            { method: "DELETE" },
+          ));
+        if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
+        return result;
+      });
     } catch {
       return comingSoon<GuidanceReportPath>("Could not delete this saved version. Check your connection and try again.");
     }
@@ -1173,12 +1247,17 @@ export const careerData = {
     entityId: string,
     label?: string,
   ): Promise<DataState<SavedItem>> {
+    const ticket = await beginWrite("/api/career/saved");
     try {
-      const result = await request<DataState<SavedItem>>(`/api/career/saved`, {
-        method: "POST",
-        body: JSON.stringify({ entityType, entityId, label }),
-      });
+      const result = await sendInOrder(ticket, () =>
+        request<DataState<SavedItem>>(`/api/career/saved`, {
+          method: "POST",
+          body: JSON.stringify({ entityType, entityId, label }),
+        }));
       if (result.status === "real" && result.data) {
+        await settleSavedItem(ticket, { id: result.data.id, entityType, entityId }).catch(() => undefined);
+      }
+      if (result.status === "real" && result.data && isCurrentAccount(ticket.account)) {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         const previous = cached?.data ?? [];
         await updateSavedItemsCache([
@@ -1190,6 +1269,7 @@ export const careerData = {
     } catch (cause) {
       const rejected = rejectedWrite<SavedItem>(cause, "Couldn't save that. Try again.");
       if (rejected) return rejected;
+      if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
       try {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         const previous = cached?.data ?? [];
@@ -1208,7 +1288,7 @@ export const careerData = {
           endpoint: "/api/career/saved",
           method: "POST",
           body: { entityType, entityId, label },
-        });
+        }, ticket.account);
         await flushQueue().catch(() => 0);
         return pending<SavedItem>("Saved on this device — it will sync when you reconnect.");
       } catch {
@@ -1218,6 +1298,7 @@ export const careerData = {
   },
 
   async removeSavedItem(savedItemId: string): Promise<DataState<null>> {
+    const account = careerAccount();
     const cachedItems = await getCachedStale<DataState<SavedItem[]>>("saved_items");
     const cachedData = cachedItems?.data ?? [];
     const localItem = cachedData.find((item) => item.id === savedItemId);
@@ -1227,10 +1308,11 @@ export const careerData = {
       return pending<null>("Removed on this device — it will sync when you reconnect.");
     }
     try {
-      const result = await request<DataState<null>>(
-        `/api/career/saved/${encodeURIComponent(savedItemId)}`,
-        { method: "DELETE" },
-      );
+      const result = await sendAs(account, () =>
+        request<DataState<null>>(
+          `/api/career/saved/${encodeURIComponent(savedItemId)}`,
+          { method: "DELETE" },
+        ));
       if (result.status === "real") {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         if (cached?.data) {
@@ -1249,6 +1331,7 @@ export const careerData = {
       }
       const rejected = rejectedWrite<null>(cause, "Couldn't remove that. Try again.");
       if (rejected) return rejected;
+      if (!isCurrentAccount(account)) return comingSoon<null>();
       try {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         if (cached?.data) {
@@ -1257,7 +1340,7 @@ export const careerData = {
         await queueWrite({
           endpoint: `/api/career/saved/${encodeURIComponent(savedItemId)}`,
           method: "DELETE",
-        });
+        }, account);
         await flushQueue().catch(() => 0);
         return pending<null>("Removed on this device — it will sync when you reconnect.");
       } catch {
@@ -1468,6 +1551,13 @@ export const careerData = {
    * Offline-first: a failed request is queued through careerCache and flushed
    * when connectivity returns, and the caller gets an honest `pending` envelope
    * rather than a false "saved".
+   *
+   * While a note for the same item is still queued, a new save goes through the
+   * queue too (and is sent straight away). A direct request would be followed by
+   * the older queued text, which would then show as the latest note.
+   *
+   * A queued note the server refuses is an `error`, not `pending`: it is not
+   * waiting for a connection and is not sent again until the next save.
    */
   async upsertNote(
     entityType: NoteEntityType,
@@ -1475,27 +1565,44 @@ export const careerData = {
     body: string,
   ): Promise<DataState<Note>> {
     const payload = { entityType, entityId, body };
-    try {
-      return await request<DataState<Note>>(`/api/career/notes`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    } catch (cause) {
-      const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
-      if (rejected) return rejected;
+    const account = careerAccount();
+    const waiting = entityId
+      ? await queuedNote(entityType, entityId).catch(() => null)
+      : null;
+    if (!waiting) {
       try {
-        await queueWrite({
-          endpoint: "/api/career/notes",
-          method: "POST",
-          body: payload,
-        });
-        await flushQueue().catch(() => 0);
-        return pending<Note>(
-          "Kept on this device — it'll sync when you're back online.",
-        );
-      } catch {
-        return comingSoon<Note>("Couldn't save that note right now.");
+        return await sendAs(account, () =>
+          request<DataState<Note>>(`/api/career/notes`, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          }));
+      } catch (cause) {
+        const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
+        if (rejected) return rejected;
       }
+    }
+    const sent = new Set<string>();
+    const refused = new Set<string>();
+    const stop = onQueueFlushed((sentIds, refusedIds) => {
+      sentIds.forEach((id) => sent.add(id));
+      refusedIds.forEach((id) => refused.add(id));
+    });
+    try {
+      const { id } = await queueNote(payload, account);
+      await flushQueue().catch(() => 0);
+      if (sent.has(id)) return { status: "real", data: null };
+      if (refused.has(id)) {
+        // General notes have no page of their own: the caller still has the text.
+        if (!entityId) await dropRefusedWrite(id);
+        return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
+      }
+      return pending<Note>(
+        "Kept on this device — it'll sync when you're back online.",
+      );
+    } catch {
+      return comingSoon<Note>("Couldn't save that note right now.");
+    } finally {
+      stop();
     }
   },
 
@@ -1571,26 +1678,15 @@ export const careerData = {
   // ─── Phase 7: elite pathways · bridge · special flows ────────
   /** Evidence-gated elite routes for the Elite Pathways hub; no fixed count. */
   async getElitePathways(): Promise<DataState<ElitePathwaySummary[]>> {
-    try {
-      return await request<DataState<ElitePathwaySummary[]>>(
-        `/api/career/elite-pathways`,
-      );
-    } catch {
-      return comingSoon<ElitePathwaySummary[]>(
-        "Compare high-selectivity paths and the Nigerian bridge into each one.",
-      );
-    }
+    return pathwayRead(`/api/career/elite-pathways`, "We could not load the published pathways. Check your connection and try again.");
   },
 
   /** A single elite pathway (Formation / Pinnacle / bridge plan). */
   async getElitePathway(pathwayId: string): Promise<DataState<ElitePathway>> {
-    try {
-      return await request<DataState<ElitePathway>>(
-        `/api/career/elite-pathways/${encodeURIComponent(pathwayId)}`,
-      );
-    } catch {
-      return comingSoon<ElitePathway>("See the global standard, Nigerian gap, bridge steps, costs, entry points, and proof.");
-    }
+    return pathwayRead(
+      `/api/career/elite-pathways/${encodeURIComponent(pathwayId)}`,
+      "We could not load this pathway. Check your connection and try again.",
+    );
   },
 
   /** "Is Elite Right For Me" self-check questions (scored client-side). */
@@ -1603,13 +1699,10 @@ export const careerData = {
 
   /** A 6-layer bridge plan (Model 5) for a (start → destination) pair. */
   async getBridgePlan(bridgePlanId: string): Promise<DataState<BridgePlan>> {
-    try {
-      return await request<DataState<BridgePlan>>(
-        `/api/career/bridge-plans/${encodeURIComponent(bridgePlanId)}`,
-      );
-    } catch {
-      return comingSoon<BridgePlan>("Follow the six-step bridge from your Nigerian starting point to the target route.");
-    }
+    return pathwayRead(
+      `/api/career/bridge-plans/${encodeURIComponent(bridgePlanId)}`,
+      "We could not load the steps for this pathway. Check your connection and try again.",
+    );
   },
 
   /** PhD non-academic routes (+ the PhD-quant standalone). */

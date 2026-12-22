@@ -68,6 +68,11 @@ describe("AuthScreen guest cooldown", () => {
     });
   };
 
+  it("has one page heading", () => {
+    renderScreen();
+    expect(screen.getAllByRole("header")).toHaveLength(1);
+  });
+
   it("folds the retry into the single guest button, disabled with a countdown", async () => {
     renderScreen();
     await throttle(3);

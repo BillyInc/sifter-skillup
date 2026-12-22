@@ -48,7 +48,7 @@ describe("graduate in the admission browser", () => {
   it("lands in school mode for a university link, with graduate wording and no Subjects tab", async () => {
     await open({ mode: "school", school_id: "U1", user_type: "graduate" });
     expect(screen.getByText("UNIVERSITY PROGRAMMES")).toBeTruthy();
-    expect(screen.getByText("Programmes at your university")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Programmes at your university" })).toBeTruthy();
     expect(screen.getByText(/choose the programme you completed/)).toBeTruthy();
     expect(screen.getByText(/This is not an admission step/)).toBeTruthy();
     expect(screen.queryByText("Subjects")).toBeNull();

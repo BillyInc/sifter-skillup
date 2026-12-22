@@ -5,7 +5,7 @@ import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
-import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -21,6 +21,7 @@ import { studentSummary } from "@/lib/careerLabels";
 import { isD078Snapshot } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
+import { useSetAsidePath } from "./useSetAsidePath";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
 import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
@@ -30,6 +31,8 @@ import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/P
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { comingSoon, pending, real, type DataState, type DomainMatchType, type DomainRoleSummary, type DomainRoleV2, type DomainV2, type GuidanceEvidence, type GuidanceEvidenceState } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
+
+const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";
 type Snapshot = Record<string, unknown>;
@@ -152,6 +155,15 @@ export default function GuidedFieldSelectionScreen() {
   const saveSequence = useRef(0);
   const pathRef = useRef<GuidanceReportPath["path"]>({});
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const pathname = usePathname();
+  const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
+    saveSequence.current += 1; // a save still under way has nothing more to say
+    pathRef.current = accountPath;
+    setPath(accountPath);
+    setSaving(false);
+    persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
+    setNotice(waitingForChoice ? PATH_SET_ASIDE_NOTICE : null);
+  });
 
   useEffect(() => {
     let active = true;
@@ -265,10 +277,13 @@ export default function GuidedFieldSelectionScreen() {
   const selectedRoleIds = useMemo(() => new Set(selectedRoleSelections.map((entry) => String(entry.id ?? ""))), [selectedRoleSelections]);
   const hasSavedD078Route = isD078Snapshot(path.learningPlanSnapshot);
   useD078Runtime(hasSavedD078Route);
-  const pathname = usePathname();
   // Set while a saved D078 route waits for its data; cleared on leaving.
   const waitingAtPath = useRef<string | null>(null);
-  useEffect(() => () => { waitingAtPath.current = null; }, [pathname]);
+  const stopWaiting = useCallback(() => {
+    waitingAtPath.current = null;
+    setNotice((current) => current === OPENING_SAVED_ROUTE ? null : current);
+  }, []);
+  useEffect(() => stopWaiting, [pathname, stopWaiting]);
   const openDomain = (domain: DomainV2, d078: D078Runtime | null) => {
     const snapshot = path.learningPlanSnapshot as Snapshot | undefined;
     const savedD078 = d078?.d078SelectionFromSnapshot(snapshot, programmeId);
@@ -288,14 +303,14 @@ export default function GuidedFieldSelectionScreen() {
   const viewDomain = (domain: DomainV2) => {
     const runtime = peekD078Runtime();
     if (runtime || domain.id !== "D078" || !hasSavedD078Route) {
-      waitingAtPath.current = null;
+      stopWaiting();
       openDomain(domain, runtime);
       return;
     }
     // Web only: the saved route cannot be checked until the D078 data arrives.
     if (waitingAtPath.current === pathname) return;
     waitingAtPath.current = pathname;
-    setNotice("Opening your saved Social Sciences route…");
+    setNotice(OPENING_SAVED_ROUTE);
     loadD078Runtime().then(
       (loaded) => {
         if (waitingAtPath.current !== pathname) return;
@@ -647,6 +662,7 @@ export default function GuidedFieldSelectionScreen() {
 
   const persist = async (nextPath: GuidanceReportPath["path"], options: { completeSnapshot?: boolean } = {}) => {
     const sequence = ++saveSequence.current;
+    const stillCurrent = beginChoice();
     setSaving(true);
     setNotice(options.completeSnapshot ? "Saving your guidance route to My World…" : null);
     const stackByRoute = new Map(
@@ -728,6 +744,7 @@ export default function GuidedFieldSelectionScreen() {
       } else if (sessionOnlyGuidance) {
         if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
       } else {
+        if (!(await stillCurrent())) return;
         const headers = await checkedWriteHeaders(user?.id);
         const saveInput = { source: "explore" as const, path: pathWithPlan };
         const saved = await (headers
@@ -750,6 +767,7 @@ export default function GuidedFieldSelectionScreen() {
   // never waits for the request and never shows a blocking spinner.
   const persistQuietly = (nextPath: GuidanceReportPath["path"]) => {
     const sequence = ++saveSequence.current;
+    const stillCurrent = beginChoice();
     pathRef.current = nextPath;
     setPath(nextPath);
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
@@ -760,13 +778,17 @@ export default function GuidedFieldSelectionScreen() {
             ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
             : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
         } else if (!sessionOnlyGuidance) {
+          if (!(await stillCurrent())) return;
           const headers = await checkedWriteHeaders(user?.id);
           const saveInput = { source: "explore" as const, path: nextPath };
           const saved = await (headers
             ? careerData.saveGuidancePath(saveInput, headers)
             : careerData.saveGuidancePath(saveInput));
           if (sequence === saveSequence.current && saved.status !== "real") {
-            setNotice("Held on this device. It will save when you are online.");
+            // Only a pending path is sent again by itself.
+            setNotice(saved.status === "pending"
+              ? "Held on this device. It will save when you are online."
+              : saved.meta?.notice ?? "Could not save your choices. Try again.");
           }
         } else if (sequence === saveSequence.current) {
           setNotice("Held on this device. It will save when you are online.");

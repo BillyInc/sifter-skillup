@@ -1,9 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Platform } from "react-native";
 import { usePathname } from "expo-router";
 import { MAIN_CONTENT_SELECTOR, ROUTE_FOCUS_ATTR, focusAfterNavigation, watchContentFocus } from "@/lib/routeFocus";
 
 const STYLE_ID = "route-focus-style";
+
+// Kept outside the component: Back or Forward after a refresh makes Expo Router
+// mount the root layout again, and that is still a navigation in the same visit.
+let interacted = false;
+let previousPath: string | null = null;
+
+/** Tests only: start again as a newly loaded page. */
+export function resetWebRouteFocus(): void {
+  interacted = false;
+  previousPath = null;
+}
 
 /**
  * Web only, renders nothing. Mounted once above the navigators. When the route
@@ -15,8 +26,6 @@ const STYLE_ID = "route-focus-style";
  */
 export function WebRouteFocus() {
   const pathname = usePathname();
-  const previousPath = useRef(pathname);
-  const interacted = useRef(false);
 
   useEffect(() => {
     if (Platform.OS !== "web") return undefined;
@@ -27,7 +36,7 @@ export function WebRouteFocus() {
       style.textContent = `[${ROUTE_FOCUS_ATTR}]:focus, ${MAIN_CONTENT_SELECTOR}:focus { outline: none; }`;
       document.head.appendChild(style);
     }
-    const onInteract = () => { interacted.current = true; };
+    const onInteract = () => { interacted = true; };
     document.addEventListener("keydown", onInteract, true);
     document.addEventListener("pointerdown", onInteract, true);
     const stopWatching = watchContentFocus();
@@ -39,9 +48,9 @@ export function WebRouteFocus() {
   }, []);
 
   useEffect(() => {
-    if (previousPath.current === pathname) return undefined;
-    previousPath.current = pathname;
-    if (Platform.OS !== "web" || !interacted.current) return undefined;
+    const changed = previousPath !== null && previousPath !== pathname;
+    previousPath = pathname;
+    if (!changed || Platform.OS !== "web" || !interacted) return undefined;
     return focusAfterNavigation();
   }, [pathname]);
 

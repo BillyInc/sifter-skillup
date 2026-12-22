@@ -89,6 +89,10 @@ export default function CareerProfileScreen() {
   const isGuest = user?.auth_provider === "guest";
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
+  // Whose starting point has been read. Until it is this user's, the card says
+  // it is loading instead of asking a finished user to start onboarding.
+  const [profileFor, setProfileFor] = useState<string | null>(null);
+  const profileLoaded = Boolean(user?.id) && profileFor === user?.id;
   const [saved, setSaved] = useState<DataState<SavedItem[]> | null>(null);
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
   // Notifications and opportunity subscriptions stay out of this screen
@@ -101,13 +105,20 @@ export default function CareerProfileScreen() {
       setNotes(null);
       return;
     }
-    const [sp, savedState, notesState] = await Promise.all([
-      getStartingPoint(user?.id),
+    // Shown as soon as it is known: it does not wait for saved items or notes.
+    const startingPoint = getStartingPoint(user?.id)
+      .catch(() => null)
+      .then((sp) => {
+        if (!isActive()) return;
+        setProfile(sp);
+        setProfileFor(user?.id ?? null);
+      });
+    const [savedState, notesState] = await Promise.all([
       careerData.getSavedItems(),
       careerData.getAllNotes(),
+      startingPoint,
     ]);
     if (!isActive()) return;
-    setProfile(sp);
     setSaved(savedState);
     setNotes(notesState);
   }, [isGuest, user?.id]);
@@ -136,7 +147,7 @@ export default function CareerProfileScreen() {
     }
   }, [actionBusy, router, signOut]);
 
-  if (isGuest) return <GuestProfileView />;
+  if (isGuest) return <GuestProfileView onSignOut={runSignOut} busy={actionBusy} />;
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface.base }]}>
@@ -183,7 +194,11 @@ export default function CareerProfileScreen() {
               { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
             ]}
           >
-            {profile ? (
+            {!profileLoaded ? (
+              <Text accessibilityLiveRegion="polite" style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
+                Loading your starting point…
+              </Text>
+            ) : profile ? (
               <>
                 <Text style={[styles.cardEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
                   {USER_TYPE_LABEL[profile.userType] ?? "Profile"}
@@ -194,18 +209,20 @@ export default function CareerProfileScreen() {
               </>
             ) : (
               <Text style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-                {"Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
+                {user?.onboarding_completed
+                  ? "We can\u2019t show your starting point right now. You can set it again if you need to."
+                  : "Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
               </Text>
             )}
-            <TouchableOpacity
+            {profileLoaded ? <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => router.push(isGuest ? "/(auth)/signup" : "/(auth)/onboarding?restart=1")}
+              onPress={() => router.push("/(auth)/onboarding?restart=1")}
               style={styles.linkBtn}
             >
               <Text style={[styles.linkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>
-                {isGuest ? "Create account" : profile ? "Update your starting point" : "Start onboarding"}
+                {profile ? "Update your starting point" : user?.onboarding_completed ? "Set your starting point" : "Start onboarding"}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity> : null}
           </View>
         </Section>
 
@@ -367,7 +384,7 @@ export default function CareerProfileScreen() {
 }
 
 /** Guest Profile is an account entry point, not a partially loaded student profile. */
-function GuestProfileView() {
+function GuestProfileView({ onSignOut, busy }: { onSignOut: () => void; busy: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
   return (
@@ -400,6 +417,12 @@ function GuestProfileView() {
               label="Settings"
               sub="Theme, legal and app preferences"
               onPress={() => router.push('/(tabs)/settings' as any)}
+            />
+            <AccountRow
+              icon="OUT"
+              label={busy ? "Ending guest session…" : "End guest session"}
+              sub="Leave guest browsing and clear its data from this device"
+              onPress={onSignOut}
             />
           </View>
         </Section>

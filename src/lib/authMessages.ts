@@ -12,3 +12,13 @@ export function friendlyLoginError(error: unknown, fallback = "Could not sign yo
   }
   return message || fallback;
 }
+
+/**
+ * What happens to a guest session on sign-up / sign-in. Guests cannot save
+ * anything and their on-device data is cleared when the account takes over
+ * (reconcileDeviceOwner), so nothing is promised to carry over.
+ */
+export const GUEST_SIGN_UP_NOTE =
+  "You are browsing as a guest. A new account starts empty: nothing from your guest browsing is added to it.";
+export const GUEST_SIGN_IN_NOTE =
+  "You are browsing as a guest. Signing in opens your account: nothing from your guest browsing is added to it.";

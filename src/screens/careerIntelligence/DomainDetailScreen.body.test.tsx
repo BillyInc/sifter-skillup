@@ -118,6 +118,11 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(text.indexOf("Test Area")).toBeLessThan(text.search(EMPTY_LINE));
   });
 
+  it("has the domain name as its one page heading", async () => {
+    await open(domain());
+    expect(screen.getAllByRole("header").map((node) => node.props.children)).toEqual(["Test Domain"]);
+  });
+
   it("does not point to areas when there are none", async () => {
     await open(domain({ subgroups: [] }));
     expect(screen.getByText("No reviewed areas are available yet.")).toBeTruthy();
