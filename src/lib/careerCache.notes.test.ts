@@ -146,6 +146,13 @@ describe("sending", () => {
     expect(seen).toEqual([id]);
   });
 
+  it("a saved item is not dropped because the server is busy", async () => {
+    await queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityId: "x" } });
+    fetchMock().mockResolvedValueOnce(reply(429));
+    await flushQueue();
+    expect(await pendingWrites()).toBe(1);
+  });
+
   it("a refused note does not block the next one", async () => {
     await queueNote(note("bad"));
     await queueNote(note("good", "o2"));
