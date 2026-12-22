@@ -89,5 +89,11 @@
     "file": "backend/routes/plans_routes.py",
     "contains": "target[\"areaId\"] != found[\"areaId\"]",
     "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
+  },
+  {
+    "file": "src/lib/d078RuntimeAccess.web.ts",
+    "contains": "import(\"./d078Runtime\")",
+    "minCount": 1,
+    "why": "the 26 MB D078 data stays out of the website's first download; src/lib/d078FirstLoad.test.ts checks the import graph"
   }
 ]

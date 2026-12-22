@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Clipboard from "expo-clipboard";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
@@ -18,7 +18,9 @@ import { careerRoleTierLabel, compareCareerRoles } from "@/lib/careerRoleOrderin
 import { rolesForArea, type AreaRoleOption } from "@/lib/areaRoleOptions";
 import { currentAreaRoleSelections, studentDomainAreas } from "@/lib/studentDomainAreas";
 import { studentSummary } from "@/lib/careerLabels";
-import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
+import { isD078Snapshot } from "@/lib/d078SnapshotShape";
+import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
+import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
 import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
@@ -261,10 +263,16 @@ export default function GuidedFieldSelectionScreen() {
   const selectedSubgroupIds = useMemo(() => new Set((path.subgroups ?? []).map((entry) => String(entry.id ?? ""))), [path.subgroups]);
   const selectedRoleSelections = useMemo(() => currentAreaRoleSelections(path.roles ?? [], domains), [domains, path.roles]);
   const selectedRoleIds = useMemo(() => new Set(selectedRoleSelections.map((entry) => String(entry.id ?? ""))), [selectedRoleSelections]);
-  const viewDomain = (domain: DomainV2) => {
+  const hasSavedD078Route = isD078Snapshot(path.learningPlanSnapshot);
+  useD078Runtime(hasSavedD078Route);
+  const pathname = usePathname();
+  // Set while a saved D078 route waits for its data; cleared on leaving.
+  const waitingAtPath = useRef<string | null>(null);
+  useEffect(() => () => { waitingAtPath.current = null; }, [pathname]);
+  const openDomain = (domain: DomainV2, d078: D078Runtime | null) => {
     const snapshot = path.learningPlanSnapshot as Snapshot | undefined;
-    const savedD078 = d078SelectionFromSnapshot(snapshot, programmeId);
-    const savedD078Stacks = d078RouteStacksFromSnapshot(snapshot, programmeId);
+    const savedD078 = d078?.d078SelectionFromSnapshot(snapshot, programmeId);
+    const savedD078Stacks = d078?.d078RouteStacksFromSnapshot(snapshot, programmeId);
     // Reopening a route is navigation, not a save action. Carry the selected
     // route in the URL so the destination can render it immediately; never
     // wait for a guidance-path write before opening the domain page.
@@ -276,6 +284,31 @@ export default function GuidedFieldSelectionScreen() {
     ]
       .filter(Boolean).join("&");
     router.push(`${exploreNav.base}/domain/${domain.id}${query ? `?${query}` : ""}` as never);
+  };
+  const viewDomain = (domain: DomainV2) => {
+    const runtime = peekD078Runtime();
+    if (runtime || domain.id !== "D078" || !hasSavedD078Route) {
+      waitingAtPath.current = null;
+      openDomain(domain, runtime);
+      return;
+    }
+    // Web only: the saved route cannot be checked until the D078 data arrives.
+    if (waitingAtPath.current === pathname) return;
+    waitingAtPath.current = pathname;
+    setNotice("Opening your saved Social Sciences route…");
+    loadD078Runtime().then(
+      (loaded) => {
+        if (waitingAtPath.current !== pathname) return;
+        waitingAtPath.current = null;
+        setNotice(null);
+        openDomain(domain, loaded);
+      },
+      () => {
+        if (waitingAtPath.current !== pathname) return;
+        waitingAtPath.current = null;
+        setNotice("We couldn’t load your saved Social Sciences route. Check your connection, then try again or reload the page.");
+      },
+    );
   };
   const primaryDomainId = String(path.domains?.find((entry) => entry.intent === "primary")?.id ?? path.domains?.[0]?.id ?? "");
   const selectedDomains = domains.filter((domain) => selectedDomainIds.has(domain.id));

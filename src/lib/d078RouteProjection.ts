@@ -1,5 +1,7 @@
 import routeData from "@/data/d078MethodAwareUiData.json";
 
+export { INITIAL_D078_SELECTION } from "./d078RouteStacks";
+
 type RouteNode = {
   id: string;
   kind: string;
@@ -554,13 +556,6 @@ export type D078Projection = {
   requestedRoleHidden: boolean;
   orphanedItemIds: string[];
   taskFamilyIdsByArea: Record<string, string[]>;
-};
-
-export const INITIAL_D078_SELECTION: D078Selection = {
-  methodIds: [],
-  combinationIds: [],
-  componentMethodIds: {},
-  addedItemIds: [],
 };
 
 const unique = <T,>(values: T[]): T[] => [...new Set(values)];

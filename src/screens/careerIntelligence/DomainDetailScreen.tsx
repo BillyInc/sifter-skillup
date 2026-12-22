@@ -27,8 +27,8 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
-import { D078MethodAwareJourney, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import {
   pending,
@@ -235,7 +235,7 @@ function DomainBody({
         : "Connected field";
 
   if (domain.id === "D078") {
-    return <D078MethodAwareJourney
+    return <D078RuntimeBoundary>{({ D078MethodAwareJourney }) => <D078MethodAwareJourney
       domainKey={domainKey}
       programmeName={connection?.programmeName}
       programmeConnection={connection}
@@ -245,7 +245,7 @@ function DomainBody({
       initialUndoSelection={initialD078UndoSelection}
       domainRoles={domain.roles}
       domainResources={domain.resources}
-    />;
+    />}</D078RuntimeBoundary>;
   }
 
   // These mirror the filters inside each block, so a heading or card is only
