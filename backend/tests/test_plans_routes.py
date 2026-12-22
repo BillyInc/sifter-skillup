@@ -33,6 +33,10 @@ class Conflict(Exception):
 
 
 class PlanQuery(_Query):
+    def order(self, col, desc=False):
+        self.newest_first = desc
+        return super().order(col, desc)
+
     def execute(self):
         self.db.calls.append((self.op, self.name))
         if self.db.fail and self.db.fail(self):
@@ -46,7 +50,10 @@ class PlanQuery(_Query):
         if self.op == "update" and self.db.before_update:
             hook, self.db.before_update = self.db.before_update, None
             hook()
-        return super().execute()
+        out = super().execute()
+        if getattr(self, "newest_first", False):
+            out.data.reverse()
+        return out
 
 
 class PlanDB(FakeDB):
@@ -289,6 +296,22 @@ def test_stage_lookup_failure_does_not_create(fake, client):
     assert _post(client).status_code == 503 and fake.plans == []
 
 
+def test_stage_lookup_failure_does_not_edit(fake, client):
+    _saved(client)
+    before = copy.deepcopy(fake.plans)
+    fake.fail = lambda q: q.name == "student_starting_points"
+    assert _patch(client, 1, title="x").status_code == 503
+    assert fake.plans == before
+
+
+def test_list_is_newest_change_first(fake, client):
+    ids = [str(uuid.uuid4()) for _ in range(3)]
+    for pid, when in zip(ids, ("2026-12-02", "2026-12-03", "2026-12-01")):
+        _saved(client, pid=pid)
+        fake.plans[-1]["updated_at"] = when
+    assert [p["id"] for p in _list(client)] == [ids[1], ids[0], ids[2]]
+
+
 # ── Repeat saves and two devices ──────────────────────────────
 
 
@@ -420,6 +443,18 @@ def test_ordinary_text_is_not_mistaken_for_contact_details(text):
     assert cp.looks_like_contact_detail(text) is False
 
 
+def test_shared_cases_match_the_client():
+    """The same file is run against src/lib/planModel.ts, so the two rules stay equal."""
+    cases = json.loads((Path(__file__).parent / "fixtures" / "career_plan_cases.json").read_text(encoding="utf-8"))
+    for case in cases["accepted"]:
+        plan = cp.clean_plan(case["plan"])
+        assert {k: plan[k] for k in case["saved"]} == case["saved"], case["name"]
+    for case in cases["refused"]:
+        with pytest.raises(cp.PlanError):
+            cp.clean_plan(case["plan"])
+            pytest.fail(f"accepted: {case['name']}")
+
+
 def test_stored_body_is_at_most_8_kb(fake, client, monkeypatch):
     # The per-field limits keep an ordinary plan well under the cap, so the cap
     # is checked directly (in bytes) and then lowered to reach it end to end.
@@ -492,12 +527,64 @@ def test_renamed_withdrawn_and_unreadable_targets(fake, client):
     assert len(fake.plans) == 1
 
 
+OTHER_AREA = "0a1c0c1e-6f0e-4d0b-9f55-1f3f0f2f7a12"
+ROLE = {"kind": "role", "id": "D001|analyst", "domainId": "D001"}
+
+
+def test_a_role_area_must_be_a_visible_area_of_the_same_field(fake, client):
+    out = _saved(client, _plan(target={**ROLE, "areaId": AREA_ID.upper()}))
+    assert out["plan"]["target"]["areaId"] == AREA_ID and out["targetStatus"]["status"] == "available"
+    before = copy.deepcopy(fake.plans)
+    target = {**ROLE, "areaId": OTHER_AREA}
+    assert _post(client, _plan(target=target), str(uuid.uuid4())).status_code == 422  # no such area
+    row = {"id": OTHER_AREA, "label": "Elsewhere", "domain_id": "dom-78"}
+    fake.tables["domain_subgroups"].append(row)
+    assert _post(client, _plan(target=target), str(uuid.uuid4())).status_code == 422  # another field's area
+    row.update(domain_id="dom-1", data_state="review_only")
+    assert _post(client, _plan(target=target), str(uuid.uuid4())).status_code == 422  # hidden area
+    assert _patch(client, 1, target=target).status_code == 422
+    assert fake.plans == before
+    row["data_state"] = None
+    assert _patch(client, 1, target=target).json()["data"]["data"]["plan"]["target"]["areaId"] == OTHER_AREA
+
+
+def test_a_role_stays_available_when_only_its_area_is_gone(fake, client):
+    _saved(client, _plan(target={**ROLE, "areaId": AREA_ID}))
+    fake.tables["domain_subgroups"].clear()
+    assert _list(client)[0]["targetStatus"]["status"] == "available"
+    assert _patch(client, 1, title="New").status_code == 200
+
+
+@pytest.mark.parametrize("target", [{"kind": "subgroup", "id": AREA_ID}, {**ROLE, "areaId": AREA_ID}])
+def test_area_lookup_failure_is_unknown_and_saves_nothing(fake, client, target):
+    _saved(client, _plan(target=target))
+    before = copy.deepcopy(fake.plans)
+    fake.fail = lambda q: q.name == "domain_subgroups"
+    assert _list(client)[0]["targetStatus"] == {"status": "unknown", "currentLabel": None}
+    assert _post(client, _plan(target=target), str(uuid.uuid4())).status_code == 503
+    assert fake.plans == before
+
+
+def test_an_edited_target_is_checked_like_a_new_one(fake, client):
+    _saved(client)
+    before = copy.deepcopy(fake.plans)
+    for target in ({"kind": "role", "id": "D001|nobody"}, {"kind": "domain", "id": "D086"},
+                   {"kind": "subgroup", "id": AREA_ID, "domainId": "D078"}):
+        assert _patch(client, 1, target=target).status_code == 422
+    fake.fail = lambda q: q.name == "domains"
+    assert _patch(client, 1, target={"kind": "domain", "id": "D001"}).status_code == 503
+    assert fake.plans == before
+    fake.fail = None
+    out = _patch(client, 1, target={"kind": "domain", "id": "D001", "label": "client text"})
+    assert out.json()["data"]["data"]["plan"]["target"]["label"] == "Finance"
+
+
 def test_target_lookups_are_grouped(fake, client):
     for target in ({"kind": "role", "id": "D001|analyst"}, {"kind": "domain", "id": "D001"},
-                   {"kind": "subgroup", "id": AREA_ID}) * 3:
+                   {"kind": "subgroup", "id": AREA_ID}, {**ROLE, "areaId": AREA_ID}) * 3:
         _saved(client, _plan(target=target), str(uuid.uuid4()))
     fake.calls.clear()
-    assert len(_list(client)) == 9
+    assert len(_list(client)) == 12
     assert len(fake.calls) <= 5
 
 
@@ -624,6 +711,22 @@ def test_ordinary_note_save_edit_and_delete_still_work(with_notes, client):
     assert edited["id"] == "n2" and edited["body"] == "edited"
     assert client.delete(f"{NOTES}/n1").json()["data"]["status"] == "real"
     assert {n["id"] for n in client.get(NOTES).json()["data"]["data"]} == {"n2", made["id"]}
+
+
+def test_the_plan_check_does_not_reveal_another_persons_plan(with_notes, client):
+    """Their plan id must answer exactly like an id that does not exist."""
+    theirs = str(uuid.uuid4())
+    with_notes.tables["user_notes"].append(
+        {**with_notes.plans[0], "id": theirs, "user_id": OTHER})
+    before = copy.deepcopy(with_notes.tables["user_notes"])
+
+    def answers(note_id):
+        saved = client.post(NOTES, json={"id": note_id, "body": "x"})
+        gone = client.delete(f"{NOTES}/{note_id}")
+        return [(r.status_code, r.json()) for r in (saved, gone)]
+
+    assert answers(theirs) == answers(str(uuid.uuid4()))
+    assert with_notes.tables["user_notes"] == before
 
 
 def test_note_is_not_touched_when_the_plan_check_fails(with_notes, client):
