@@ -20,7 +20,7 @@ import {
   type JsUserType,
   writeInterests,
 } from "./juniorSecondary";
-import { clearProfessional, writeProfessional } from "./professionalStack";
+import { clearProfessional, noteProfessionalSave, professionalSaveCount, reconcileProfessional, recordProfessionalSave, type StartingPointAnswer } from "./professionalStack";
 
 const KEY = "@levelup_starting_point_v1";
 
@@ -32,6 +32,7 @@ export async function getStartingPoint(
   userId?: string | null,
   headers?: Record<string, string>,
 ): Promise<StartingPointProfile | null> {
+  const savesBefore = professionalSaveCount(userId);
   try {
     const server = await (headers ? careerData.getStartingPoint(headers) : careerData.getStartingPoint());
     if (server.status === "real") {
@@ -39,10 +40,13 @@ export async function getStartingPoint(
       // older server row must not silently replace it.
       const held = await reconcilePendingJs(userId, server.data ?? null);
       if (held) return held;
+      await reconcileProfessional(userId, server, savesBefore).catch(() => undefined);
     }
     if (server.status === "real" && server.data) {
-      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(server.data));
-      return server.data;
+      // The stack has its own on-device copy; it is not kept in this cache.
+      const data = withoutDeviceOnlyFields(server.data);
+      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(data));
+      return data;
     }
   } catch {
     // Fall through to local cache.
@@ -190,12 +194,22 @@ export async function saveStartingPoint(
   const js = isJsUserType(profile.userType);
   // A JS student's interests stay on this device: they are not in the request
   // body or in the cached profile, only in their own device-only key.
-  // A professional's stack and goal are device-only too (not in the contract).
+  // A professional's stack and goal are sent only when the person pressed
+  // Continue with the account notice on screen, and only with the header that
+  // was checked to belong to this user.
   const outgoing = withoutDeviceOnlyFields(profile);
+  const professional = profile.userType === "professional";
+  const toAccount = professional && profile.professionalSaveToAccount === true && Boolean(userId && headers);
+  const body: StartingPointProfile = toAccount
+    ? { ...outgoing, professionalStack: profile.professionalStack, professionalGoal: profile.professionalGoal, professionalSaveToAccount: true }
+    : outgoing;
+  if (userId) noteProfessionalSave(userId);
   let serverSaved = false;
+  let answer: StartingPointAnswer | undefined;
   try {
-    const result = await (headers ? careerData.saveStartingPoint(outgoing, headers) : careerData.saveStartingPoint(outgoing));
-    serverSaved = (result as { status?: string } | undefined)?.status === "real";
+    const result = await (headers ? careerData.saveStartingPoint(body, headers) : careerData.saveStartingPoint(body));
+    answer = result as StartingPointAnswer | undefined;
+    serverSaved = answer?.status === "real";
   } catch {
     // Local persistence below is the offline fallback.
   }
@@ -208,7 +222,8 @@ export async function saveStartingPoint(
     try {
       if (js) await writeInterests(userId, profile.interestAreas);
       // Only a professional keeps a stack; switching type removes the old one.
-      if (profile.userType === "professional") await writeProfessional(userId, profile);
+      noteProfessionalSave(userId);
+      if (professional) await recordProfessionalSave(userId, profile, toAccount, answer);
       else await clearProfessional(userId);
       // Any successful save (JS or not) settles whatever was pending.
       if (serverSaved) await AsyncStorage.removeItem(pendingKey(userId));

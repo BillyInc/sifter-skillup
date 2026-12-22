@@ -24,6 +24,7 @@ from logger import log
 from models import ResponseModel
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, clear_prefix, get_json, set_json
 from services.guidance_report import resolve_guidance_report_context
+from services import professional_stack
 from services.olevel_grades import MAX_GRADE_ENTRIES, grade_check as _olevel_grade_check, normalize_grade
 from services.report_gen import ReportContext, _d078_saved_route, build_report_docx, build_report_html
 
@@ -61,6 +62,15 @@ def _users():
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _starting_point(data: Any) -> dict:
+    """A starting-point answer that also says which optional fields this server stores.
+
+    A client only offers "saved to your account" when it sees them listed; an
+    older server does not send the list, so the client keeps its device-only note.
+    """
+    return {**_real(data), "meta": {"accountFields": list(professional_stack.FIELDS)}}
 
 
 def _real(data: Any, notice: Optional[str] = None) -> dict:
@@ -400,6 +410,8 @@ def _resolve_subject_catalog(subjects: list[str]) -> dict[str, dict]:
 
 
 def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
+    """The signed-in user's OWN starting point. Never use it for another reader:
+    it carries a professional's private stack and goal."""
     raw = row.get("raw_profile") or {}
     return {
         "id": row.get("id"),
@@ -437,7 +449,13 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
             if s.get("choice_type") == "olevel"
         ],
         "completedAt": row.get("completed_at"),
+        **professional_stack.stored_fields(row),
     }
+
+
+class ProfessionalStackIn(BaseModel):
+    role: Optional[str] = None
+    items: list[str] = Field(default_factory=list)
 
 
 class StartingPointIn(BaseModel):
@@ -468,6 +486,10 @@ class StartingPointIn(BaseModel):
     regions: list[str] = Field(default_factory=list)
     workTypes: list[str] = Field(default_factory=list)
     notifications: dict[str, Any] = Field(default_factory=dict)
+    # Professional only, in the person's own words; private to the account.
+    # Omitted = keep what is stored (older clients); null = clear it.
+    professionalStack: Optional[ProfessionalStackIn] = None
+    professionalGoal: Optional[str] = None
 
 
 class GuidanceReportPathIn(BaseModel):
@@ -601,7 +623,7 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .execute()
         )
         if not res.data:
-            return ResponseModel(data=_real(None))
+            return ResponseModel(data=_starting_point(None))
         row = res.data[0]
         subjects = (
             _svc()
@@ -611,7 +633,7 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .order("rank")
             .execute()
         )
-        return ResponseModel(data=_real(_profile_out(row, subjects.data or [])))
+        return ResponseModel(data=_starting_point(_profile_out(row, subjects.data or [])))
     except Exception as exc:  # noqa: BLE001
         log.error("student starting-point get failed", error=str(exc))
         return ResponseModel(data=_coming_soon("Starting point is temporarily unavailable."))
@@ -627,6 +649,12 @@ async def save_starting_point(
     This stores selected subjects but not grades, documents, or DOB.
     """
     user_id = current_user["id"]
+    # Outside the try: a refusal must reach the client as a refusal. The message
+    # never repeats what was typed.
+    try:
+        professional = professional_stack.clean_payload(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     try:
         svc = _svc()
         now = _now()
@@ -659,11 +687,10 @@ async def save_starting_point(
             "work_regions": _clean_list(payload.regions),
             "work_types": _clean_list(payload.workTypes),
             "notification_prefs": payload.notifications or {},
-            "raw_profile": (
-                {**payload.model_dump(), "ssClass": None}
-                if _is_js(payload.userType)
-                else payload.model_dump()
-            ),
+            "raw_profile": {
+                **payload.model_dump(exclude=set(professional_stack.FIELDS)),
+                **({"ssClass": None} if _is_js(payload.userType) else {}),
+            },
             # Starting-point setup is onboarding. Programme/university
             # resolution continues in Discovery and must not keep the account
             # behind the auth/onboarding route guard.
@@ -672,11 +699,15 @@ async def save_starting_point(
         }
         existing = (
             svc.table("student_starting_points")
-            .select("id")
+            .select("id, user_type, raw_profile")
             .eq("user_id", user_id)
             .limit(1)
             .execute()
         )
+        if payload.userType == professional_stack.USER_TYPE:
+            # Any other type simply drops them: switching type clears the stack.
+            kept = professional_stack.stored_fields(existing.data[0]) if existing.data else {}
+            profile_payload["raw_profile"].update({**kept, **professional})
         if existing.data:
             starting_id = existing.data[0]["id"]
             res = (
@@ -731,10 +762,24 @@ async def save_starting_point(
             _record_admission_pathway_choice(svc, user_id, starting_id, payload)
         _users().update({"onboarding_completed": True}).eq("id", user_id).execute()
         row = (res.data or [{}])[0]
-        return ResponseModel(data=_real(_profile_out(row, subject_rows)))
+        return ResponseModel(data=_starting_point(_profile_out(row, subject_rows)))
     except Exception as exc:  # noqa: BLE001
-        log.error("student starting-point save failed", error=str(exc))
+        # Type and code only: a database error can quote the row, which may hold
+        # a professional's own words.
+        log.error(
+            "student starting-point save failed",
+            error=type(exc).__name__,
+            code=str(getattr(exc, "code", None) or ""),
+        )
         return ResponseModel(success=False, message="Could not save starting point.", data=None)
+
+
+def purge_professional_stack(user_id: str) -> None:
+    """Best-effort removal at account deletion; never fails the deletion."""
+    try:
+        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Professional stack purge skipped during deletion", error=type(exc).__name__)
 
 
 def _path_snapshot(path: dict[str, Any]) -> dict[str, Any]:

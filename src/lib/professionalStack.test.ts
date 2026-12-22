@@ -83,7 +83,7 @@ describe("validation", () => {
   });
 });
 
-describe("saving: device-only", () => {
+describe("saving without the account notice: device-only", () => {
   it("never sends the stack or goal to the server or into the cached profile", async () => {
     await saveStartingPoint(pro(), "u1");
     const body = mockSave.mock.calls[0][0];

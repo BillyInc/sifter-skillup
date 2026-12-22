@@ -292,6 +292,18 @@ describe("saved professional stack notice", () => {
     m.unmount();
   });
 
+  it("says the account copy is removed too when the stack is saved there", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Nurse", items: [] }, professionalGoal: "grow_current_role" }, "account");
+    const m = mount(<AccountTypeGate />);
+    await flush();
+    click(radios(m.container).find((r) => r.getAttribute("aria-label") === "Graduate")!);
+    await flush();
+    expect(notice(m.container)!.textContent).toBe(
+      "A professional stack is saved to your account. Choosing a different starting point removes it from your account and this device.",
+    );
+    m.unmount();
+  });
+
   it("shows nothing when no stack is saved", async () => {
     const m = mount(<AccountTypeGate />);
     await flush();

@@ -1,22 +1,30 @@
 /**
- * Professional user type: the self-described stack (pure helpers + a small
- * on-device store).
+ * Professional user type: the self-described stack (pure helpers, the
+ * on-device store and the account-sync rules).
  *
  * A professional starts from their own account of their work: a current role
  * and the skills, tools and methods they use, in their own words. Nothing here
- * reads or writes a server contract, and nothing is inferred: the stack is
- * context the person typed, never proof of competence, and it is never matched
- * to a catalogue value without the person choosing to search for it.
+ * is inferred: the stack is context the person typed, never proof of
+ * competence, and it is never matched to a catalogue value without the person
+ * choosing to search for it.
  *
- * Device-only. The starting-point contract does not declare these fields (the
- * server drops them), and free text is the person's own words, so they are kept
- * on this device under a key family that sign-out wipes. `userType:
- * "professional"` itself is stored with the starting point (the DB check and
- * the contract already allow it).
+ * Where it is kept:
+ *  - always on this device, under a key family that sign-out wipes;
+ *  - in the person's account only after they press Continue while the "saved to
+ *    your account" notice is on screen. A stack saved before that existed, or
+ *    while the account could not be used, is never uploaded on its own.
+ *
+ * Conflict rule: a device copy that came from the account follows the account.
+ * A device copy that is NOT in the account is never overwritten and never
+ * uploaded: it stays in use on this device, labelled as such, until the person
+ * saves again or picks the account version.
+ *
+ * Limits and the contact-detail rule are mirrored by
+ * backend/services/professional_stack.py; keep them equal.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { ProfessionalGoal } from "../types/onboarding";
-import { looksLikeContactDetail } from "./juniorSecondary";
+import type { ProfessionalGoal, StartingPointProfile } from "../types/onboarding";
+import { looksLikeContactDetail, withoutDeviceOnlyFields } from "./juniorSecondary";
 
 export type { ProfessionalGoal };
 
@@ -52,12 +60,37 @@ export interface ProfessionalStack {
 export const STACK_DEVICE_NOTE =
   "Your stack and goal stay on this device only. They are not saved to your account or shared with anyone, and signing out removes them. Searching sends only the title you search for.";
 
+/** Setup form, when Continue will save to the account. */
+export const STACK_ACCOUNT_NOTICE =
+  "When you continue, your stack and goal are saved to your account, so they are there when you sign in on another device. They are not shown to schools or other users. This device keeps a copy, and signing out removes that copy. Choosing a different starting point later removes them from your account. Searching sends only the title you search for.";
+
+/** Setup form, while it is not yet known whether the account can store them. */
+export const STACK_CHECKING_NOTICE =
+  "Checking whether your stack and goal can be saved to your account. If you continue before this finishes, they stay on this device only and signing out removes them. Searching sends only the title you search for.";
+
+/** Home, when the shown stack is in the account. */
+export const STACK_ACCOUNT_NOTE =
+  "Your stack and goal are saved to your account. They are not shown to schools or other users. Signing out removes the copy on this device. Searching sends only the title you search for.";
+
+/** Home, when the account could store it but this version is not there. */
+export const STACK_NOT_IN_ACCOUNT_NOTE =
+  "This stack and goal are on this device only, not in your account. Signing out removes them. To save them to your account, choose Update my stack and continue.";
+
+/** Home, after a save the account did not accept. */
+export const STACK_SAVE_FAILED_NOTE =
+  "We could not save your latest stack and goal to your account. They are on this device only, and signing out removes them. To try again, choose Update my stack and continue.";
+
+export const STACK_DIFFERS_NOTE = "Your account has a different version.";
+
 /** Shown beside the role-search button: the one thing that leaves the device. */
 export const SEARCH_DISCLOSURE = "Searching sends this title to our search service.";
 
 /** Shown at the starting-point chooser when a saved stack exists. */
 export const STACK_REPLACE_NOTICE =
   "A professional stack is saved on this device. Choosing a different starting point removes it.";
+
+export const STACK_REPLACE_ACCOUNT_NOTICE =
+  "A professional stack is saved to your account. Choosing a different starting point removes it from your account and this device.";
 
 /** Hint beside Update my stack on Home. */
 export const STACK_UPDATE_HINT = "You'll choose Professional again; your saved stack will be filled in.";
@@ -68,8 +101,9 @@ export const STACK_CONTEXT_NOTE =
 export const STACK_OUTCOME_NOTE =
   "These are possible directions to look at, not a promise of a job, promotion or pay.";
 
+/** Cut to `max`, without half of a split emoji or a trailing space, so cleaning twice changes nothing. */
 const clean = (input: string, max: number) =>
-  input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max).replace(/[\ud800-\udbff]$/, "").trim();
 
 export const cleanRole = (input: string) => clean(input, MAX_ROLE_LENGTH);
 export const cleanStackItem = (input: string) => clean(input, MAX_STACK_ITEM_LENGTH);
@@ -138,7 +172,7 @@ export function professionalMissing(value: {
   return missing;
 }
 
-// ─── Device-only store ───────────────────────────────────────────
+// ─── On-device store ───────────────────────────────────────────
 
 /** Key family. Listed in DEVICE_USER_DATA_PREFIXES so sign-out wipes it. */
 export const PROFESSIONAL_STACK_PREFIX = "@levelup_professional_stack_";
@@ -148,11 +182,15 @@ const keyFor = (userId: string) => `${PROFESSIONAL_STACK_KEY}:${userId}`;
 export interface StoredProfessional {
   stack: ProfessionalStack;
   goal?: ProfessionalGoal;
+  /** "account": this exact version is in the account. "failed": the account did
+   * not accept it. Absent: it was never sent. */
+  sync?: "account" | "failed";
 }
 
 export async function writeProfessional(
   userId: string | null | undefined,
   value: { professionalStack?: ProfessionalStack; professionalGoal?: ProfessionalGoal },
+  sync?: StoredProfessional["sync"],
 ): Promise<void> {
   if (!userId) return;
   const stack = sanitiseStack(value.professionalStack);
@@ -161,7 +199,7 @@ export async function writeProfessional(
     await AsyncStorage.removeItem(keyFor(userId));
     return;
   }
-  await AsyncStorage.setItem(keyFor(userId), JSON.stringify({ stack, ...(goal ? { goal } : {}) }));
+  await AsyncStorage.setItem(keyFor(userId), JSON.stringify({ stack, ...(goal ? { goal } : {}), ...(sync ? { sync } : {}) }));
 }
 
 export async function readProfessional(userId: string | null | undefined): Promise<StoredProfessional | null> {
@@ -169,12 +207,13 @@ export async function readProfessional(userId: string | null | undefined): Promi
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { stack?: unknown; goal?: unknown } | null;
+    const parsed = JSON.parse(raw) as { stack?: unknown; goal?: unknown; sync?: unknown } | null;
     if (!parsed || typeof parsed !== "object") return null;
     const stack = sanitiseStack(parsed.stack as { role?: unknown; items?: unknown });
     const goal = isProfessionalGoal(parsed.goal) ? parsed.goal : undefined;
     if (stackIsEmpty(stack) && !goal) return null;
-    return { stack, ...(goal ? { goal } : {}) };
+    const sync = parsed.sync === "account" || parsed.sync === "failed" ? parsed.sync : undefined;
+    return { stack, ...(goal ? { goal } : {}), ...(sync ? { sync } : {}) };
   } catch {
     return null;
   }
@@ -182,9 +221,124 @@ export async function readProfessional(userId: string | null | undefined): Promi
 
 export async function clearProfessional(userId: string | null | undefined): Promise<void> {
   if (!userId) return;
+  accounts.delete(userId);
+  noteProfessionalSave(userId); // a read already under way must not put it back
   try {
     await AsyncStorage.removeItem(keyFor(userId));
   } catch {
     // Best effort.
   }
+}
+
+// ─── Account sync ────────────────────────────────────────────────
+
+/** What the last answer from the server said. Memory only. */
+interface AccountState {
+  /** The server lists these fields as stored; an older one does not. */
+  supported: boolean;
+  value: StoredProfessional | null;
+}
+const accounts = new Map<string, AccountState>();
+/** Counts saves, so a read that started before a save cannot undo it. */
+const saves = new Map<string, number>();
+export const professionalSaveCount = (userId?: string | null) => (userId ? (saves.get(userId) ?? 0) : 0);
+export const noteProfessionalSave = (userId: string) => void saves.set(userId, professionalSaveCount(userId) + 1);
+
+/** The part of a starting-point answer this module reads. */
+export interface StartingPointAnswer {
+  status?: string;
+  data?: unknown;
+  meta?: unknown;
+}
+
+const accountSupports = (answer: StartingPointAnswer) => {
+  const fields = (answer.meta as { accountFields?: unknown } | null | undefined)?.accountFields;
+  return Array.isArray(fields) && fields.includes("professionalStack") && fields.includes("professionalGoal");
+};
+
+const normalise = (stack: unknown, goal: unknown): StoredProfessional | null => {
+  const clean = sanitiseStack(stack as { role?: unknown; items?: unknown } | null);
+  const g = isProfessionalGoal(goal) ? goal : undefined;
+  return stackIsEmpty(clean) && !g ? null : { stack: clean, ...(g ? { goal: g } : {}) };
+};
+
+const sameVersion = (a: StoredProfessional | null, b: StoredProfessional | null) =>
+  JSON.stringify(a && [a.stack.role ?? null, a.stack.items, a.goal ?? null]) ===
+  JSON.stringify(b && [b.stack.role ?? null, b.stack.items, b.goal ?? null]);
+
+const asProfile = (v: StoredProfessional) => ({ professionalStack: v.stack, professionalGoal: v.goal });
+
+/** The request body: the stack and goal only for a professional's explicit save to the account. */
+export function startingPointBody<T extends Partial<StartingPointProfile>>(profile: T): T {
+  const body = withoutDeviceOnlyFields(profile);
+  if (profile.userType !== "professional" || profile.professionalSaveToAccount !== true) return body;
+  const value = normalise(profile.professionalStack, profile.professionalGoal);
+  return { ...body, professionalStack: value?.stack ?? null, professionalGoal: value?.goal ?? null } as T;
+}
+
+/**
+ * Apply the conflict rule to a server answer. A row that belongs to someone
+ * else (another tab signed in) is ignored entirely.
+ */
+export async function reconcileProfessional(
+  userId: string | null | undefined,
+  answer: StartingPointAnswer,
+  savesBefore: number = professionalSaveCount(userId),
+): Promise<void> {
+  if (!userId || answer.status !== "real" || professionalSaveCount(userId) !== savesBefore) return;
+  const supported = accountSupports(answer);
+  const row = (answer.data ?? null) as Partial<StartingPointProfile & { userId: string }> | null;
+  if (row && supported && row.userId !== userId) return;
+  const value = supported && row?.userType === "professional" ? normalise(row.professionalStack, row.professionalGoal) : null;
+  accounts.set(userId, { supported, value });
+  if (!supported || !row) return;
+  const device = await readProfessional(userId);
+  if (professionalSaveCount(userId) !== savesBefore) return;
+  if (value) {
+    if (!device || device.sync === "account" || sameVersion(device, value)) await writeProfessional(userId, asProfile(value), "account");
+  } else if (device?.sync === "account") {
+    // Removed from the account elsewhere (for example by changing user type).
+    await AsyncStorage.removeItem(keyFor(userId));
+  }
+}
+
+/** After a save: keep the device copy and record whether the account has this exact version. */
+export async function recordProfessionalSave(
+  userId: string,
+  profile: StartingPointProfile,
+  sent: boolean,
+  answer: StartingPointAnswer | undefined,
+): Promise<void> {
+  const mine = normalise(profile.professionalStack, profile.professionalGoal);
+  const row = answer?.status === "real" ? (answer.data as Partial<StartingPointProfile & { userId: string }> | null) : null;
+  const known = Boolean(row && row.userId === userId && accountSupports(answer!));
+  const value = known ? normalise(row!.professionalStack, row!.professionalGoal) : null;
+  if (known) accounts.set(userId, { supported: true, value });
+  const stored = known && sameVersion(mine, value);
+  await writeProfessional(userId, profile, stored ? "account" : sent ? "failed" : undefined);
+}
+
+/** The person chose the account's version over this device's. */
+export async function chooseAccountVersion(userId: string | null | undefined): Promise<StoredProfessional | null> {
+  const value = userId ? accounts.get(userId)?.value : null;
+  if (value) await writeProfessional(userId, asProfile(value), "account");
+  return readProfessional(userId);
+}
+
+export const accountStoresProfessional = (userId?: string | null) => Boolean(userId && accounts.get(userId)?.supported);
+
+/** Plain words for where the shown stack is (null: nothing to say), and whether the account differs. */
+export function stackStorage(userId: string | null | undefined, stored: StoredProfessional | null): { note: string | null; differs: boolean } {
+  const account = userId ? accounts.get(userId) : undefined;
+  if (!stored && account?.supported) return { note: null, differs: false };
+  if (stored?.sync === "account") return { note: STACK_ACCOUNT_NOTE, differs: false };
+  const differs = Boolean(stored && account?.value);
+  const note = stored?.sync === "failed" ? STACK_SAVE_FAILED_NOTE : account?.supported ? STACK_NOT_IN_ACCOUNT_NOTE : STACK_DEVICE_NOTE;
+  return { note: differs ? `${STACK_DIFFERS_NOTE} ${note}` : note, differs };
+}
+
+/** What choosing another starting point would remove; null when nothing is saved. */
+export function stackReplaceNotice(userId: string | null | undefined, stored: StoredProfessional | null): string | null {
+  if (stored?.sync === "account" || (userId && accounts.get(userId)?.value)) return STACK_REPLACE_ACCOUNT_NOTICE;
+  return stored ? STACK_REPLACE_NOTICE : null;
 }

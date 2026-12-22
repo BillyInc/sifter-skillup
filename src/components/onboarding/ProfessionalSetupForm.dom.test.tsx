@@ -11,6 +11,9 @@ jest.mock("../../lib/professionalStack", () => ({
   readProfessional: (u?: string | null) => mockRead(u),
 }));
 
+const mockCheck = jest.fn(async (_u?: string | null): Promise<boolean> => false);
+jest.mock("../../lib/professionalAccount", () => ({ checkProfessionalAccount: (u?: string | null) => mockCheck(u) }));
+
 import { ProfessionalSetupForm } from "./ProfessionalSetupForm";
 import { click, flush, mount, q, qa, type } from "./domTestHarness";
 import type { StartingPointProfile } from "../../types/onboarding";
@@ -36,6 +39,8 @@ beforeEach(() => {
   onContinue.mockClear();
   mockRead.mockReset();
   mockRead.mockResolvedValue(null);
+  mockCheck.mockReset();
+  mockCheck.mockResolvedValue(false);
 });
 
 it("starts blocked and says what is missing, with the button described by the helper", async () => {
@@ -206,4 +211,79 @@ it("clearing the box lets Continue go ahead, with no leftover message", async ()
   expect(onContinue).toHaveBeenCalledTimes(1);
   expect(q(m.container, '[role="alert"]')).toBeNull();
   m.unmount();
+});
+
+describe("saving to the account", () => {
+  const notice = (c: HTMLElement) => q(c, '[data-testid="professional-save-notice"]')!.textContent ?? "";
+  const FULL = { professionalGoal: "grow_current_role", professionalStack: { items: ["SQL"] } } as Partial<StartingPointProfile>;
+  const saved = (role: string, sync?: string) => ({ stack: { role, items: [] }, goal: "grow_current_role", ...(sync ? { sync } : {}) });
+
+  it("shows the account notice before Continue and marks the save with it", async () => {
+    mockCheck.mockResolvedValue(true);
+    const m = mount(<Harness initial={FULL} />);
+    await flush();
+    expect(notice(m.container)).toMatch(/^When you continue, your stack and goal are saved to your account/);
+    expect(notice(m.container)).toMatch(/not shown to schools or other users/);
+    expect(notice(m.container)).not.toMatch(/this device only|guarantee|salary|promotion|hired/i);
+    expect(latest.professionalSaveToAccount).toBeUndefined();
+    click(continueBtn(m.container));
+    await flush();
+    expect(latest.professionalSaveToAccount).toBe(true);
+    m.unmount();
+  });
+
+  it("with an older backend or offline the device-only notice stays and the save is marked device-only, even over a stale draft flag", async () => {
+    const m = mount(<Harness initial={{ ...FULL, professionalSaveToAccount: true }} />);
+    await flush();
+    expect(notice(m.container)).toMatch(/stay on this device only/);
+    click(continueBtn(m.container));
+    await flush();
+    expect(latest.professionalSaveToAccount).toBe(false);
+    m.unmount();
+  });
+
+  it("continuing while the check is still running keeps it on the device, as the notice says", async () => {
+    mockCheck.mockReturnValue(new Promise(() => undefined));
+    const m = mount(<Harness initial={FULL} />);
+    await flush();
+    expect(notice(m.container)).toMatch(/If you continue before this finishes, they stay on this device only/);
+    click(continueBtn(m.container));
+    await flush();
+    expect(latest.professionalSaveToAccount).toBe(false);
+    m.unmount();
+  });
+
+  it("fills in the account's copy when it arrives, replacing only this device's untouched copy", async () => {
+    let answer!: (ok: boolean) => void;
+    mockCheck.mockReturnValue(new Promise((r) => { answer = r; }));
+    mockRead.mockResolvedValueOnce(saved("Nurse", "account")).mockResolvedValueOnce(saved("Site engineer", "account"));
+    const m = mount(<Harness />);
+    await flush();
+    expect(input(m.container, "Your current role").value).toBe("Nurse");
+    answer(true);
+    await flush();
+    expect(input(m.container, "Your current role").value).toBe("Site engineer");
+    m.unmount();
+  });
+
+  it("never replaces typed text or a resumed draft with the account's copy", async () => {
+    let answer!: (ok: boolean) => void;
+    mockCheck.mockReturnValue(new Promise((r) => { answer = r; }));
+    mockRead.mockResolvedValueOnce(null).mockResolvedValueOnce(saved("Site engineer", "account"));
+    const m = mount(<Harness />);
+    await flush();
+    type(input(m.container, "Your current role"), "Welder");
+    answer(true);
+    await flush();
+    expect(input(m.container, "Your current role").value).toBe("Welder");
+    expect(latest.professionalStack).toBeUndefined();
+    m.unmount();
+
+    mockCheck.mockResolvedValue(true);
+    mockRead.mockResolvedValue(saved("Site engineer", "account"));
+    const draft = mount(<Harness initial={FULL} />);
+    await flush();
+    expect(latest.professionalStack).toEqual({ items: ["SQL"] });
+    draft.unmount();
+  });
 });

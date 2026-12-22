@@ -1218,6 +1218,10 @@ async def delete_me(
     # My World collections are purged immediately (best effort, never fails deletion).
     from routes.collections_routes import purge_user_collections
     purge_user_collections(current_user["id"])
+    # So is a professional's self-described stack (free text; best effort). The hard
+    # delete later removes the whole starting-point row.
+    from routes.student_pipeline_routes import purge_professional_stack
+    purge_professional_stack(current_user["id"])
     # A deleted sole admin must not keep an active institution seat.
     try:
         from routes.institutions_routes import revoke_user_seats
