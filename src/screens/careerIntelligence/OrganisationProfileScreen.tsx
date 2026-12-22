@@ -63,7 +63,7 @@ export function OrganisationProfileScreen({
     <DetailScaffold
       eyebrow="EMPLOYER"
       title={state.data?.name ?? "Organisation"}
-      save={{ entityType: "organisation", entityId: organisationId }}
+      save={{ entityType: "organisation", entityId: organisationId, label: state.data?.name }}
       pdf
       state={state}
       onRetry={loadOrganisation}

@@ -64,9 +64,14 @@ describe("D078 compact resource row", () => {
     expect(StyleSheet.flatten(narrowSave.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
     narrowRender.unmount();
+    // Measured before Save takes its room: 180 would leave the title too little and push Save off the row.
+    const middleRender = render(<ThemeProvider><CompactResourceRow resource={resource()} contextLevel="domain" onSave={() => undefined} /></ThemeProvider>);
+    fireEvent(screen.getByText("Interview guide for social research"), "layout", { nativeEvent: { layout: { width: 180, height: 18, x: 0, y: 0 } } });
+    expect(within(screen.getByTestId("compact-resource-row-line")).queryByRole("button", { name: /^Save/ })).toBeNull();
+    middleRender.unmount();
     render(<ThemeProvider><CompactResourceRow resource={resource()} contextLevel="domain" onSave={() => undefined} /></ThemeProvider>);
     const wideTitle = screen.getByText("Interview guide for social research");
-    fireEvent(wideTitle, "layout", { nativeEvent: { layout: { width: 180, height: 18, x: 0, y: 0 } } });
+    fireEvent(wideTitle, "layout", { nativeEvent: { layout: { width: 240, height: 18, x: 0, y: 0 } } });
     expect(StyleSheet.flatten(wideTitle.props.style).minWidth).toBe(120);
     const wideRow = screen.getByTestId("compact-resource-row-line");
     expect(within(wideRow).getByRole("button", { name: "Save Interview guide for social research" })).toBeTruthy();

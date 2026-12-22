@@ -244,7 +244,7 @@ function appendProgrammeChoice(
   };
 }
 
-export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
+export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
   const persistentDock = usePersistentLearningPlanDock();
   const routeParams = useLocalSearchParams<{ focus?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; view_only?: string | string[]; journey_mode?: string | string[]; resume?: string | string[]; user_type?: string | string[]; class_name?: string | string[]; stream?: string | string[]; olevel_subjects?: string | string[]; subjects?: string | string[]; university_match_ids?: string | string[]; university_match_filter?: string | string[]; subject_match_basis?: string | string[] }>();
@@ -293,6 +293,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const universitySelectionRoute = universitySelectionAllowed && activeResumeStage === "university_offerings";
   const [tab, setTab] = useState<ProgrammeTab>(universitySelectionRoute ? "schools" : "overview");
   const [state, setState] = useState<DataState<Programme>>(() => pending("Loading programme details..."));
+  const [foundJambProgrammeId, setFoundJambProgrammeId] = useState<string>();
+  const jambProgrammeId = routeJambProgrammeId || (foundJambProgrammeId === programmeId ? foundJambProgrammeId : undefined);
   const [schools, setSchools] = useState<JambProgrammeSchool[]>([]);
   const [requirements, setRequirements] = useState<JambProgrammeRequirements | null>(null);
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
@@ -369,6 +371,12 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
       const result = await careerData.getProgrammeForStudent(programmeId);
       if (!active) return;
+      if (result.status !== "real") {
+        // Saved programmes keep only one id, and it can be a JAMB id.
+        const jamb = await careerData.getJambProgramme(programmeId);
+        if (!active) return;
+        if (jamb.status === "real" && jamb.data) return setFoundJambProgrammeId(programmeId);
+      }
       setState(result);
       if (result.status !== "real" || !result.data) return;
       const search = await careerData.searchJambProgrammes(result.data.name);
@@ -713,7 +721,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           ? "Back to universities"
           : focusedGuidance ? "Back to home" : "Back to programme choices"}
       onBack={backToProgrammeChoices}
-      save={focusedGuidance || isViewOnly ? undefined : { entityType: "programme", entityId: activeProgrammeId }}
+      save={focusedGuidance || isViewOnly ? undefined : { entityType: "programme", entityId: activeProgrammeId, label: programme ? programmeName : undefined }}
        state={state}
       onRetry={loadProgramme}
       header={header}

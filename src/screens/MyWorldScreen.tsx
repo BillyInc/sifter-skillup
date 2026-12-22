@@ -45,6 +45,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
@@ -636,13 +637,16 @@ function GuidanceReportCard() {
   const savedSnapshots = (Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots : [])
     .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && typeof entry.snapshotId === "string"));
   const fallbackSnapshot = path.learningPlanSnapshot;
+  const isVersion = (id: unknown) => savedSnapshots.some((entry) => entry.snapshotId === id);
+  // The route in use is saved after every choice without becoming a version.
+  const currentRoute = isD078Snapshot(fallbackSnapshot) && !isVersion(fallbackSnapshot.snapshotId) ? fallbackSnapshot : undefined;
   const selectedSavedSnapshot = selectSavedSnapshot({
     learningPlanSnapshots: savedSnapshots,
-    learningPlanSnapshot: savedSnapshots[savedSnapshots.length - 1]
+    learningPlanSnapshot: currentRoute ?? savedSnapshots[savedSnapshots.length - 1]
       ?? (fallbackSnapshot && typeof fallbackSnapshot === "object" ? fallbackSnapshot : null),
   }, selectedSnapshotId);
   const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
-  const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
+  const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" && isVersion(selectedSavedSnapshot.snapshotId) ? selectedSavedSnapshot.snapshotId : null;
   const learningPlanSnapshot = selectedSavedSnapshot;
   const d078ProgrammeId = d078ProgrammeIdFromSnapshot(learningPlanSnapshot)
     ?? (typeof programme?.id === "string" ? programme.id : undefined);
@@ -874,6 +878,11 @@ function GuidanceReportCard() {
         </View>) : null}
         {savedSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan versions">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Saved versions</Text>
+          {currentRoute ? <TouchableOpacity onPress={() => setSelectedSnapshotId(null)} accessibilityRole="button" accessibilityState={{ selected: !activeSnapshotId && !selectedSnapshotUnavailable }}
+            style={[styles.reportRouteRow, { borderColor: activeSnapshotId ? colors.borderRole.subtle : colors.accentRole.action }]}>
+            <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: activeSnapshotId ? colors.textRole.primary : colors.accentRole.action }]}>Current route</Text>
+            <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{activeSnapshotId ? "Tap to preview and export" : "Selected for preview and export"}</Text>
+          </TouchableOpacity> : null}
           {savedSnapshots.map((snapshot, index) => {
             const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
             const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
@@ -1079,21 +1088,24 @@ function SavedItemRow({
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const meta = ENTITY_META[item.entityType];
+  const name = useSavedItemNames([item])(item);
 
   const open = () => {
-    if (item.entityType === "domain") exploreNav.domain(router, item.entityId);
-    else if (item.entityType === "role") exploreNav.role(router, item.entityId);
+    if (item.entityType === "domain") exploreNav.domain(router, encodeURIComponent(item.entityId));
+    else if (item.entityType === "role") exploreNav.role(router, encodeURIComponent(item.entityId));
     else if (item.entityType === "programme")
       exploreNav.programme(router, item.entityId);
     else if (item.entityType === "elite_pathway")
-      exploreNav.elitePathway(router, item.entityId);
+      exploreNav.elitePathway(router, encodeURIComponent(item.entityId));
     else if (item.entityType === "school")
       router.push("/(tabs)/explore/admission" as never);
     else if (item.entityType === "subgroup")
       exploreNav.subgroupDirect(router, item.entityId);
     else if (item.entityType === "resource")
       void openExternalUrl(item.entityId);
-    // comparison / opportunity / organisation have no live detail route yet.
+    else if (item.entityType === "opportunity" || item.entityType === "organisation")
+      router.push(`/(tabs)/opportunities/${item.entityType}/${encodeURIComponent(item.entityId)}` as never);
+    else if (item.entityType === "comparison") exploreNav.compare(router);
   };
 
   const remove = async () => {
@@ -1102,7 +1114,7 @@ function SavedItemRow({
     setRemoveNotice(null);
     try {
       const result = await careerData.removeSavedItem(item.id);
-      if (result.status === "real") onRemoved(item.label ?? meta.label);
+      if (result.status === "real") onRemoved(name);
       else setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
     } catch {
       setRemoveNotice("This item could not be removed yet. Try again.");
@@ -1125,7 +1137,7 @@ function SavedItemRow({
         onPress={open}
         style={styles.rowMain}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${item.label ?? meta.label}`}
+        accessibilityLabel={`Open ${name}`}
       >
         <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} />
         <View style={{ flex: 1 }}>
@@ -1133,7 +1145,7 @@ function SavedItemRow({
             style={[styles.rowTitle, { color: colors.textRole.primary }]}
             numberOfLines={1}
           >
-            {item.label ?? item.entityId}
+            {name}
           </Text>
           <View style={[styles.typeChip, { backgroundColor: colors.surface.subtle }]}>
             <Text style={[styles.typeChipText, { color: colors.textRole.muted }]}>
@@ -1153,7 +1165,7 @@ function SavedItemRow({
         style={styles.removeBtn}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${item.label ?? meta.label}`}
+        accessibilityLabel={`Remove ${name}`}
       >
         <GlyphIcon glyph="✕" size={16} color={colors.textRole.muted} />
       </TouchableOpacity>

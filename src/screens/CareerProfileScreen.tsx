@@ -35,6 +35,7 @@ import {
 } from "@/theme";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData } from "@/lib/careerData";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "@/lib/startingPoint";
 import {
   type DataState,
@@ -490,6 +491,7 @@ function Section({
 
 function SavedRow({ item }: { item: SavedItem }) {
   const { colors } = useTheme();
+  const nameOf = useSavedItemNames([item]);
   const meta = ENTITY_META[item.entityType];
   return (
     <View
@@ -501,7 +503,7 @@ function SavedRow({ item }: { item: SavedItem }) {
       <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} accessibilityLabel={meta.label} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.rowTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]} numberOfLines={1}>
-          {item.label ?? meta.label}
+          {nameOf(item)}
         </Text>
         <Text style={[styles.rowMeta, { color: colors.textRole.muted }]}>
           {meta.label}

@@ -785,7 +785,7 @@ export default function AdmissionBrowseScreen() {
       setNotice(
         nextCandidates.length === 0 && matcherAvailable
           ? earlySecondary
-            ? "None of the stored programme rules accept this subject combination. You can change a subject, or type a programme name above."
+            ? "None of the stored programme rules accept this subject combination. You can change a subject and try again."
             : "No programmes match this subject combination yet. Try a different valid combination, or use programme search if you already have a programme in mind."
           : state.status === "fallback"
           ? "We found possible programmes from the published requirement text. Confirm each university's current requirements before deciding."
@@ -1604,7 +1604,7 @@ export default function AdmissionBrowseScreen() {
 
       {mode === "subjects" && !loading && subjectMatchAttempted && subjectMatchStatus !== "unavailable" && !candidates.length && !subjectLimitExceeded && !notice ? (
         <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
-          <Text style={[styles.noticeText, { color: colors.text }]}>{earlySecondary ? "None of the stored programme rules accept this subject combination. You can change a subject, or type a programme name above." : "No programme matches were found for these subjects. You can adjust the subjects and try again."}</Text>
+          <Text style={[styles.noticeText, { color: colors.text }]}>{earlySecondary ? "None of the stored programme rules accept this subject combination. You can change a subject and try again." : "No programme matches were found for these subjects. You can adjust the subjects and try again."}</Text>
         </View>
       ) : null}
 

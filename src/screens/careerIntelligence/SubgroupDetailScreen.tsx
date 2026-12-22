@@ -81,7 +81,7 @@ export default function SubgroupDetailScreen() {
       title={formatCareerLabel(subgroup?.name ?? "Area")}
       backLabel={`Back to ${state.data?.name ?? "domain"}`}
       onBack={onBack}
-      save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId }}
+      save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId, label: subgroup ? formatCareerLabel(subgroup.name) : undefined }}
       reportSelection={domainId === "D078" || state.data?.id === "D078" ? undefined : { kind: "subgroups", id: subgroupId, name: subgroup?.name ?? "Area", domainId: resolvedDomainId, domainName: state.data?.name }}
       targetStudentId={targetStudentId}
       state={state}
@@ -94,6 +94,7 @@ export default function SubgroupDetailScreen() {
     >
       {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
         domainKey={domainId || "D078"}
+        programmeName={programmeConnection?.programmeName}
         areaId={resolveD078AreaId(subgroup.id) ?? subgroup.id}
         initialSelection={parseD078Selection(params.d078_selection)}
         initialRouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))}

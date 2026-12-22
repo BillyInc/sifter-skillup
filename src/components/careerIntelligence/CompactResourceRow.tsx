@@ -46,7 +46,7 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saved = fal
           numberOfLines={1}
           onLayout={(event) => {
             if (!onSave || savePlacement !== "measure") return;
-            setSavePlacement(event.nativeEvent.layout.width >= MIN_INLINE_TITLE_WIDTH ? "inline" : "below");
+            setSavePlacement(event.nativeEvent.layout.width >= MIN_INLINE_TITLE_WIDTH + SAVE_WIDTH ? "inline" : "below");
           }}
           style={[styles.title, { color: colors.textRole.primary, minWidth: saveFitsInline ? MIN_INLINE_TITLE_WIDTH : 20 }]}
         >{title}</Text>
@@ -67,6 +67,8 @@ export function CompactResourceRow({ resource, contextLevel, onSave, saved = fal
 }
 
 const MIN_INLINE_TITLE_WIDTH = 120;
+/** "Saved" button plus the row gap. The title is measured before Save takes its room. */
+const SAVE_WIDTH = 96;
 
 const styles = StyleSheet.create({
   container: { width: "100%", alignItems: "flex-start", gap: 8 },
