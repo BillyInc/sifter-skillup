@@ -1,9 +1,9 @@
 import React from "react";
 import PathwaysHubScreen from "./PathwaysHubScreen";
 
-/** Compatibility wrapper: credentials and chartership are Target path requirements. */
+/** /pathways/credentials: the role finder with an honest note on credentials. */
 export function CharteredCredentialsScreen() {
-  return <PathwaysHubScreen initialSection="target" requirementFocus="credentials" />;
+  return <PathwaysHubScreen requirementFocus="credentials" />;
 }
 
 export default CharteredCredentialsScreen;
