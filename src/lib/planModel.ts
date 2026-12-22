@@ -67,7 +67,8 @@ export const PLAN_UNREADABLE_NOTE = {
   damaged: "This plan cannot be read. You can delete it.",
 } as const;
 
-export const PLAN_CONTEXT_CHANGED_NOTE = "Your details have changed since you saved this plan.";
+/** True whether the person's details changed or they edited the plan's own list. */
+export const PLAN_CONTEXT_CHANGED_NOTE = "Your current details are different from the ones in this plan.";
 
 // ─── Text ────────────────────────────────────────────────────────
 

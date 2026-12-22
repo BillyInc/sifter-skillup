@@ -29,6 +29,13 @@ export const featureFlags = {
    * EXPO_PUBLIC_JS_USER_TYPES=true once that migration is live.
    */
   jsUserTypes: process.env.EXPO_PUBLIC_JS_USER_TYPES === "true",
+  /**
+   * Saved plans for graduates and professionals ("My plans" in My World). OFF
+   * by default and must stay off until the owner has confirmed the access rules
+   * on `user_notes`, the table plans are stored in. While off nothing is shown
+   * and no plan request is sent. Turn it on with EXPO_PUBLIC_SAVED_PLANS=true.
+   */
+  savedPlans: process.env.EXPO_PUBLIC_SAVED_PLANS === "true",
 } as const;
 
 export type FeatureFlags = typeof featureFlags;
