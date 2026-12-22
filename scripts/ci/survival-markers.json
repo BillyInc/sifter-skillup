@@ -167,6 +167,11 @@
     "why": "without the print release an admin page prints its first sheet only and cuts off the rest"
   },
   {
+    "file": "app/(auth)/_layout.tsx",
+    "contains": "redirectHref = isExplicitAuthRoute ? null : \"/(tabs)/explore\";",
+    "why": "guests are created with onboarding completed; without this rule every guest sign-up and sign-in button returns to Explore"
+  },
+  {
     "file": "src/lib/d078RuntimeAccess.web.ts",
     "contains": "import(\"./d078Runtime\")",
     "minCount": 1,

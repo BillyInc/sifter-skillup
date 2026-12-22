@@ -107,7 +107,8 @@ export function RouteIntegrityGuard() {
 
     // Password reset is public only before authentication. A stale browser
     // entry must not show a loading reset screen to an already signed-in user.
-    if (user && isPath(PASSWORD_RESET_PREFIX, pathname)) {
+    // A guest has no password and may be resetting the one of their account.
+    if (user && user.auth_provider !== "guest" && isPath(PASSWORD_RESET_PREFIX, pathname)) {
       const target = needsLegacyTypeSelection(user)
         ? "/(auth)/onboarding?restart=1"
         : !user.onboarding_completed
