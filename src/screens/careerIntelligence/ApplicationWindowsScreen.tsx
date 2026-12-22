@@ -59,11 +59,7 @@ export function ApplicationWindowsScreen() {
     >
       <View style={styles.topRow}>
         <TouchableOpacity
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            // Application windows live under Opportunities, not Explore > Pathways.
-            else opportunitiesNav.hub(router);
-          }}
+          onPress={() => opportunitiesNav.backToHub(router)}
           accessibilityRole="button"
           accessibilityLabel="Back"
           hitSlop={10}

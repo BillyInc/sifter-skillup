@@ -1,13 +1,12 @@
 /**
- * Settings is headed "Settings", and the in-page Back on My school and
- * Application windows always leads somewhere: through history when there is
- * some, otherwise to the page's own parent (opened from a link or refreshed).
+ * Settings is headed "Settings" and describes only what is on the page.
+ * The in-page Back is covered by inPageBackRealTabs.test.tsx.
  */
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn() };
+const mockRouter = { push: jest.fn(), replace: jest.fn() };
 let mockProvider = "email";
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
@@ -27,23 +26,12 @@ jest.mock("@/lib/api", () => ({ API: { getAdminMfa: jest.fn().mockResolvedValue(
 jest.mock("@/lib/provisioningData", () => ({
   studentAccountApi: { listConsentRequests: jest.fn().mockResolvedValue([]) },
 }));
-jest.mock("@/lib/careerData", () => ({
-  careerData: { getApplicationWindows: jest.fn().mockResolvedValue({ status: "real", data: [] }) },
-}));
-jest.mock("@/components/careerIntelligence", () => ({
-  DataStateView: () => null,
-  ApplicationWindowCard: () => null,
-  SubscribeButton: () => null,
-}));
-jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => () => null);
 jest.mock("@/components/account/AvatarPicker", () => () => null);
 jest.mock("@/components/account/NameToShowField", () => () => null);
 jest.mock("@/screens/TermsScreen", () => () => null);
 jest.mock("@/screens/PrivacyScreen", () => () => null);
 
 import SettingsScreen from "./SettingsScreen";
-import MySchoolScreen from "./MySchoolScreen";
-import ApplicationWindowsScreen from "./careerIntelligence/ApplicationWindowsScreen";
 
 const show = async (Screen: React.ComponentType) => {
   render(<ThemeProvider><Screen /></ThemeProvider>);
@@ -75,26 +63,5 @@ describe("Settings heading", () => {
     await show(SettingsScreen);
     expect(screen.queryByText(/^Change how the app looks/)).toBeNull();
     expect(screen.getByText("Guest settings")).toBeTruthy();
-  });
-});
-
-describe.each([
-  ["My school", MySchoolScreen, "/(tabs)/settings"],
-  ["Application windows", ApplicationWindowsScreen, "/(tabs)/opportunities"],
-] as [string, React.ComponentType, string][])("%s Back", (_name, Screen, parent) => {
-  it("is a single labelled button that goes back through history", async () => {
-    mockRouter.canGoBack.mockReturnValue(true);
-    await show(Screen);
-    fireEvent.press(screen.getByRole("button", { name: "Back" }));
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    expect(mockRouter.replace).not.toHaveBeenCalled();
-  });
-
-  it("goes to its parent page when there is no history", async () => {
-    mockRouter.canGoBack.mockReturnValue(false);
-    await show(Screen);
-    fireEvent.press(screen.getByRole("button", { name: "Back" }));
-    expect(mockRouter.back).not.toHaveBeenCalled();
-    expect(mockRouter.replace).toHaveBeenCalledWith(parent);
   });
 });

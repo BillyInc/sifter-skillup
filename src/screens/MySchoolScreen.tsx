@@ -214,11 +214,9 @@ export default function MySchoolScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            // Opened from a link or refreshed: My school lives under Settings.
-            else router.replace("/(tabs)/settings" as any);
-          }}
+          // Always Settings, its only parent. Not router.back(): the tab history
+          // starts at Explore, so after a link or refresh back() lands there.
+          onPress={() => router.replace("/(tabs)/settings" as any)}
           accessibilityRole="button"
           accessibilityLabel="Back"
           style={styles.back}
@@ -253,7 +251,7 @@ export default function MySchoolScreen() {
                 {item.message ? <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>{item.message}</Text> : null}
                 <View style={{ flexDirection: "row", gap: Spacing.sm }}>
                   <TouchableOpacity onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
-                    <Text style={[styles.choiceText, { color: colors.surface.inverse }, CompassFonts.bodyBold]}>Share</Text>
+                    <Text style={[styles.choiceText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Share</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => void respondToRequest(item, "decline")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
                     <Text style={[styles.choiceText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Keep private</Text>
@@ -305,9 +303,9 @@ export default function MySchoolScreen() {
             style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: claimBusy ? 0.6 : 1 }]}
           >
             {claimBusy ? (
-              <ActivityIndicator color={colors.surface.inverse} />
+              <ActivityIndicator color={colors.textRole.inverse} />
             ) : (
-              <Text style={[styles.btnPrimaryText, { color: colors.surface.inverse }, CompassFonts.bodyBold]}>Claim my account</Text>
+              <Text style={[styles.btnPrimaryText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Claim my account</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -339,9 +337,9 @@ export default function MySchoolScreen() {
                 style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: affBusy ? 0.6 : 1 }]}
               >
                 {affBusy ? (
-                  <ActivityIndicator color={colors.surface.inverse} />
+                  <ActivityIndicator color={colors.textRole.inverse} />
                 ) : (
-                  <Text style={[styles.btnPrimaryText, { color: colors.surface.inverse }, CompassFonts.bodyBold]}>Link school</Text>
+                  <Text style={[styles.btnPrimaryText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Link school</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -370,7 +368,7 @@ export default function MySchoolScreen() {
                       },
                     ]}
                   >
-                    <Text style={[styles.choiceText, { color: consentState === "shared" ? colors.surface.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
+                    <Text style={[styles.choiceText, { color: consentState === "shared" ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
                       Share
                     </Text>
                   </TouchableOpacity>
@@ -385,7 +383,7 @@ export default function MySchoolScreen() {
                       },
                     ]}
                   >
-                    <Text style={[styles.choiceText, { color: consentState === "none" ? colors.surface.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
+                    <Text style={[styles.choiceText, { color: consentState === "none" ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
                       Keep private
                     </Text>
                   </TouchableOpacity>
