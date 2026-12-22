@@ -351,6 +351,16 @@ describe("saving to the account", () => {
     m.unmount();
   });
 
+  it("the role is kept as it is typed, without leaving the box, and contact details never are", async () => {
+    const m = mount(<Harness />);
+    await flush();
+    type(input(m.container, "Your current role"), "Welder");
+    expect(latest.professionalStack?.role).toBe("Welder");
+    type(input(m.container, "Your current role"), "me@x.com");
+    expect(latest.professionalStack?.role).toBeUndefined();
+    m.unmount();
+  });
+
   it("editing the account version that was filled in needs no choice", async () => {
     mockCheck.mockResolvedValue(true);
     mockRead.mockResolvedValue(saved("Site engineer", "account"));

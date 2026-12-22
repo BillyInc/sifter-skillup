@@ -270,7 +270,11 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
           value={roleText}
           onChangeText={(t) => {
             touched.current = true;
-            setRoleText(t.slice(0, MAX_ROLE_LENGTH));
+            const text = t.slice(0, MAX_ROLE_LENGTH);
+            setRoleText(text);
+            // Kept as typed, not on blur: leaving with Back must not lose it.
+            const typed = validateRole(text);
+            change({ professionalStack: { ...stack, role: typed.ok ? typed.role : undefined } });
             if (roleError) setRoleError("");
           }}
           onBlur={commitRole}
