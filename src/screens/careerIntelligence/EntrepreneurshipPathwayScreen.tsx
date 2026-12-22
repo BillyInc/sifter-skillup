@@ -65,28 +65,20 @@ const NO_CONTEXT = "Not yet evidenced.";
 
 const BUILD_ROUTE = "/(tabs)/build";
 
-export interface EntrepreneurshipPathwayScreenProps {
-  /** Render as the Build component inside the shared Pathways product. */
-  embedded?: boolean;
-  /** Context passed from a selected programme/domain before entering Build. */
-  initialProgrammeName?: string;
-  initialDomainId?: string;
-}
-
 function firstParam(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
 }
 
-export function EntrepreneurshipPathwayScreen({ embedded = false, initialProgrammeName, initialDomainId }: EntrepreneurshipPathwayScreenProps) {
+export function EntrepreneurshipPathwayScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const exploreNav = useExploreNav();
   const isAdmin = exploreNav.base === ADMIN_EXPLORE_BASE;
-  // The web shell mounts this screen without props, so the route's own
-  // parameters are the fallback for the domain chosen on Build.
+  // Both apps mount this screen without props: Build puts the chosen domain in
+  // the address, so a refresh or a shared link keeps it.
   const params = useLocalSearchParams<{ domain_id?: string; programme_name?: string }>();
-  const domainId = initialDomainId ?? firstParam(params.domain_id);
-  const programmeName = initialProgrammeName ?? firstParam(params.programme_name);
+  const domainId = firstParam(params.domain_id);
+  const programmeName = firstParam(params.programme_name);
 
   const [state, setState] = React.useState<DataState<EntrepreneurshipOpportunityMap>>(() => pending());
   const [attempt, setAttempt] = React.useState(0);
@@ -147,28 +139,31 @@ export function EntrepreneurshipPathwayScreen({ embedded = false, initialProgram
     clearFilters();
   };
 
-  const goToBuild = () => {
-    if (isAdmin) exploreNav.domains(router);
-    else router.push(BUILD_ROUTE as never);
+  // A domain in the address means the student came from Build (administrators:
+  // the domain list). Going there by name matters: this page lives in the
+  // Explore stack, so router.back() can land on another Explore page, and
+  // router.dismissTo() cannot reach another tab.
+  const chooserRoute = isAdmin ? `${exploreNav.base}/domains` : BUILD_ROUTE;
+  const backLabel = !domainId ? "Back" : isAdmin ? "Back to domains" : "Back to Build";
+  const goBack = () => {
+    if (!domainId && router.canGoBack()) router.back();
+    else router.replace(chooserRoute as never);
   };
 
-  const content = (
-    <>
-      {embedded ? (
-        <TextLink label="Choose another domain" onPress={goToBuild} colors={colors} />
-      ) : (
-        <TouchableOpacity
-          style={[styles.backButton, { borderColor: colors.borderRole.subtle }]}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace((isAdmin ? `${exploreNav.base}/domains` : BUILD_ROUTE) as never);
-          }}
-        >
-          <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Back</Text>
-        </TouchableOpacity>
-      )}
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.surface.base }}
+      contentContainerStyle={[styles.scroll, webContainer as object]}
+      showsVerticalScrollIndicator={false}
+    >
+      <TouchableOpacity
+        style={[styles.backButton, { borderColor: colors.borderRole.subtle }]}
+        accessibilityRole="button"
+        accessibilityLabel={backLabel}
+        onPress={goBack}
+      >
+        <Text style={[styles.backText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{backLabel}</Text>
+      </TouchableOpacity>
 
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodySemibold]}>BUILD</Text>
       <Text
@@ -256,21 +251,7 @@ export function EntrepreneurshipPathwayScreen({ embedded = false, initialProgram
           )}
         </>
       )}
-      {!embedded ? <CareerDisclaimer variant="footer" /> : null}
-    </>
-  );
-
-  if (embedded) {
-    return <View style={[styles.embedded, { backgroundColor: colors.surface.base }]}>{content}</View>;
-  }
-
-  return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.surface.base }}
-      contentContainerStyle={[styles.scroll, webContainer as object]}
-      showsVerticalScrollIndicator={false}
-    >
-      {content}
+      <CareerDisclaimer variant="footer" />
     </ScrollView>
   );
 }
@@ -413,7 +394,6 @@ function IdeaCard({ role, colors }: { role: EntrepreneurshipRole; colors: ColorP
 export default EntrepreneurshipPathwayScreen;
 
 const styles = StyleSheet.create({
-  embedded: { gap: Spacing.md },
   scroll: {
     paddingVertical: Spacing.xl,
     paddingHorizontal: Spacing.lg,
