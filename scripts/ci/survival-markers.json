@@ -101,6 +101,11 @@
     "why": "body scrolling is off in the Expo web export, so the admin shell must be its own scroll container"
   },
   {
+    "file": "public/index.html",
+    "contains": "#root div:has(.web-admin-shell)",
+    "why": "without the print release an admin page prints its first sheet only and cuts off the rest"
+  },
+  {
     "file": "src/lib/d078RuntimeAccess.web.ts",
     "contains": "import(\"./d078Runtime\")",
     "minCount": 1,

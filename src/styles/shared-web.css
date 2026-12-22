@@ -36,7 +36,7 @@
 @media (max-width: 520px) { .web-admin-guidance-brand-full { display: none; }.web-admin-guidance-brand-compact { display: inline-flex !important; align-items: center; justify-content: center; } }
 .web-admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 264px; padding: 0 16px; border-right: 1px solid #e2e8f0; background: #fff; }
 .web-admin-nav-inner { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-.web-admin-brand { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; min-height: 82px; padding: 12px 8px; border-bottom: 1px solid #eef2f7; background: #fdfdff; }
+.web-admin-brand { display: flex; flex-shrink: 0; align-items: center; flex-wrap: wrap; gap: 0 8px; min-height: 82px; padding: 12px 8px; border-bottom: 1px solid #eef2f7; background: #fdfdff; }
 .web-admin-brand-context { display: block; width: 100%; padding-left: 5px; }
 .web-admin-brand small { display: block; overflow: hidden; color: #64748b; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .web-admin-heading img { align-self: flex-start; background: #fdfdff; }
@@ -145,3 +145,19 @@
   .web-admin-shell [data-select-checkbox][aria-checked="mixed"] > div > * { color: CanvasText !important; }
 }
 .web-admin-modal button:disabled { cursor: not-allowed; opacity: .58; }
+
+/* === printing an admin page ===
+   Print the page title and its content only: no navigation, search or dialogs,
+   and no gap where the sidebar was. The shell is a plain block so its content
+   runs over as many sheets as it needs, and a row is moved to the next sheet
+   rather than cut in two. */
+@media print {
+  .web-admin-shell { display: block; min-height: 0; background: none; }
+  .web-admin-sidebar, .web-admin-drawer-layer, .web-admin-modal-backdrop, .skip-link, .web-admin-menu, .web-admin-back, .web-admin-global-search { display: none; }
+  .web-admin-main { margin-left: 0; }
+  .web-admin-header { position: static; min-height: 0; padding: 0 0 12px; background: none; backdrop-filter: none; }
+  .web-admin-content { max-width: none; padding: 12px 0 0; }
+  .web-admin-content :is([role="button"], [role="row"], [role="listitem"], div:has(> [role="checkbox"])) { break-inside: avoid; }
+  .web-admin-content :is(h1, h2, h3, [role="heading"]) { break-after: avoid; }
+}
+/* === end printing an admin page === */

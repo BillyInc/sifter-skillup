@@ -89,38 +89,63 @@
       /* The admin shell is one long page, not a <ScrollView>, so with body
          scrolling off it has to be its own scroll container. The Vite shell
          scrolls the page instead and does not use this template. flex-start
-         lets the column grow with its content, which the sticky header needs. */
-      #root .web-admin-shell {
-        align-items: flex-start;
-        flex: 1 1 0;
-        min-height: 0;
-        overflow-y: auto;
-        /* Keep focused controls and the skip link's target clear of the sticky header. */
-        scroll-padding-top: 90px;
+         lets the column grow with its content, which the sticky header needs.
+         Screen only: a scroll container prints one page and cuts off the rest. */
+      @media screen {
+        #root .web-admin-shell {
+          align-items: flex-start;
+          flex: 1 1 0;
+          min-height: 0;
+          overflow-y: auto;
+          /* Keep focused controls and the skip link's target clear of the sticky header. */
+          scroll-padding-top: 90px;
+        }
+        /* Knowledge library: the shell holds a navigator whose screens are
+           absolutely positioned <ScrollView>s. Give the content region the height
+           left under the header and let those screens scroll. */
+        #root .web-admin-shell[data-nested-stack] {
+          align-items: stretch;
+        }
+        #root .web-admin-shell[data-nested-stack] .web-admin-main {
+          display: flex;
+          flex-direction: column;
+        }
+        #root .web-admin-shell[data-nested-stack] .web-admin-content {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          flex: 1 1 0;
+          min-height: 0;
+          width: 100%;
+          padding-bottom: 0;
+        }
       }
-      @media (max-width: 900px) {
+      @media screen and (max-width: 900px) {
         #root .web-admin-shell {
           scroll-padding-top: 144px;
         }
       }
-      /* Knowledge library: the shell holds a navigator whose screens are
-         absolutely positioned <ScrollView>s. Give the content region the height
-         left under the header and let those screens scroll. */
-      #root .web-admin-shell[data-nested-stack] {
-        align-items: stretch;
-      }
-      #root .web-admin-shell[data-nested-stack] .web-admin-main {
-        display: flex;
-        flex-direction: column;
-      }
-      #root .web-admin-shell[data-nested-stack] .web-admin-content {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        flex: 1 1 0;
-        min-height: 0;
-        width: 100%;
-        padding-bottom: 0;
+      /* Printing an admin page: every box around the shell (the page, #root and
+         the navigators' full-height wrappers) takes the height of its content,
+         so all rows print. `display` is left alone: it is what keeps the
+         earlier screens a navigator holds hidden. Pages without the admin
+         shell are not matched. */
+      @media print {
+        html:has(.web-admin-shell),
+        body:has(.web-admin-shell),
+        #root:has(.web-admin-shell),
+        #root div:has(.web-admin-shell) {
+          position: static !important;
+          height: auto !important;
+          min-height: 0 !important;
+          overflow: visible !important;
+        }
+        /* Knowledge library: release the navigator inside the shell as well.
+           Its wrappers carry no name to select them by. */
+        #root .web-admin-shell[data-nested-stack] .web-admin-content div {
+          position: static !important;
+          overflow: visible !important;
+        }
       }
     </style>
   </head>
