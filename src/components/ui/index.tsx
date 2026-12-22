@@ -215,7 +215,8 @@ export function SifterButton({
     : variant === 'track'     ? readableOn(bg, colors.accentRole.onFill, Brand.onPrimary)
     : colors.accentRole.onFill;
 
-  const fontSize = size === 'sm' ? FontSize.sm : size === 'lg' ? FontSize.lg : FontSize.md;
+  // 'sm' is narrower (padding), not smaller type: FontSize.sm is 11px, too small for a button label.
+  const fontSize = size === 'lg' ? FontSize.lg : FontSize.md;
 
   return (
     <Animated.View style={[

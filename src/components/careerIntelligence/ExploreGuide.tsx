@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, FontSize, FontWeight, Radius, Spacing, useTheme, type ColorPalette } from "../../theme";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 /**
  * The Explore guide is deliberately a product-level help surface. A small
@@ -96,7 +97,7 @@ function GuideSection({ colors, number, title, children }: { colors: ColorPalett
 
 const styles = StyleSheet.create({
   trigger: {
-    minHeight: 42,
+    minHeight: TOUCH_TARGET_MIN,
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
@@ -105,22 +106,22 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
   },
-  triggerText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  triggerText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   backdrop: { flex: 1, justifyContent: "center", alignItems: "center", padding: Spacing.lg },
   sheet: { width: "100%", maxWidth: 640, maxHeight: "88%", borderWidth: 1, borderRadius: Radius.xl, overflow: "hidden" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: Spacing.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "rgba(128,128,128,0.22)" },
   headerCopy: { gap: Spacing.xs },
-  eyebrow: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold, letterSpacing: 1 },
+  eyebrow: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, letterSpacing: 1 },
   title: { fontSize: FontSize.xl, ...CompassFonts.displayBold },
-  close: { width: 42, height: 42, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
+  close: { width: TOUCH_TARGET_MIN, height: TOUCH_TARGET_MIN, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
   content: { padding: Spacing.lg, gap: Spacing.lg },
   section: { flexDirection: "row", gap: Spacing.md },
-  number: { fontSize: FontSize.sm, fontWeight: FontWeight.bold, minWidth: 24 },
+  number: { fontSize: FontSize.md, fontWeight: FontWeight.bold, minWidth: 24 },
   sectionCopy: { flex: 1, gap: Spacing.xs },
   sectionTitle: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.55 },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.55 },
   accountNote: { flexDirection: "row", gap: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md },
-  accountText: { flex: 1, fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  accountText: { flex: 1, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default ExploreGuide;

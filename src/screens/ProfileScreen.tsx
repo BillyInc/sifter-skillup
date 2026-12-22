@@ -13,6 +13,7 @@ import { AccountActionError } from "@/components/account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import Avatar from "@/components/account/Avatar";
 import { getDisplayName } from "@/lib/displayName";
+import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { getStartingPoint } from "@/lib/startingPoint";
 import type { StartingPointProfile, UserType } from "@/types/onboarding";
 import { isAdminAccount } from "@/lib/accountType";
@@ -188,18 +189,18 @@ const styles = StyleSheet.create({
   scroll: { ...webContainer, padding: Spacing.lg, gap: Spacing.md },
   title: { fontSize: FontSize.xxl, marginBottom: Spacing.sm },
   context: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, gap: Spacing.sm },
-  contextLabel: { fontSize: FontSize.xs, letterSpacing: 0.8 },
+  contextLabel: { fontSize: FontSize.md, letterSpacing: 0.8 },
   identity: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   contextTitle: { fontSize: FontSize.lg },
-  body: { fontSize: FontSize.sm, lineHeight: 21 },
-  meta: { fontSize: FontSize.xs, lineHeight: 18 },
-  inlineAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  inlineActionText: { fontSize: FontSize.sm },
-  primaryAction: { alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#f59e0b", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
-  primaryActionText: { color: "#fff", fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
-  accountRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm },
-  accountLabel: { fontSize: FontSize.sm },
-  accountSub: { fontSize: FontSize.xs, marginTop: 2 },
+  body: { fontSize: FontSize.md, lineHeight: 21 },
+  meta: { fontSize: FontSize.md, lineHeight: 18 },
+  inlineAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  inlineActionText: { fontSize: FontSize.md },
+  primaryAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start", marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: "#f59e0b", paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  primaryActionText: { color: "#fff", fontSize: FontSize.md, ...CompassFonts.bodySemibold },
+  accountRow: { minHeight: TOUCH_TARGET_MIN, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm },
+  accountLabel: { fontSize: FontSize.md },
+  accountSub: { fontSize: FontSize.md, marginTop: 2 },
   arrow: { fontSize: FontSize.lg },
   modalOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,.45)", alignItems: "center", justifyContent: "center", padding: Spacing.xl },
   modalCard: { width: "100%", maxWidth: 420, borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.xl, gap: Spacing.md },

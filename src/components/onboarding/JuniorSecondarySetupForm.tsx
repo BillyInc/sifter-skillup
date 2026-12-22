@@ -212,12 +212,12 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.xs },
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  caption: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
-  label: { fontSize: FontSize.sm, fontWeight: "800" },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  label: { fontSize: FontSize.md, fontWeight: "800" },
   notice: { borderWidth: 1, borderRadius: 10, padding: Spacing.md, gap: Spacing.xs },
-  noticeText: { fontSize: FontSize.xs, lineHeight: 18 },
+  noticeText: { fontSize: FontSize.md, lineHeight: 18 },
   locked: { borderWidth: 1, borderRadius: 10, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, gap: 2 },
-  lockedLabel: { fontSize: FontSize.xs, fontWeight: "800" },
+  lockedLabel: { fontSize: FontSize.md, fontWeight: "800" },
   lockedText: { fontSize: FontSize.md, fontWeight: "900" },
   interests: { gap: Spacing.sm },
   inputRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  addText: { fontSize: FontSize.sm, fontWeight: "800" },
+  addText: { fontSize: FontSize.md, fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   chip: {
     minHeight: TOUCH_TARGET_MIN,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
     // A long unbroken interest must wrap inside the chip, not run past the screen.
     maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm, fontWeight: "700", flexShrink: 1, ...WRAP_LONG_WORDS },
+  chipText: { fontSize: FontSize.md, fontWeight: "700", flexShrink: 1, ...WRAP_LONG_WORDS },
 });
 
 export default JuniorSecondarySetupForm;
