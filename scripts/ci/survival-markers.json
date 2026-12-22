@@ -84,5 +84,10 @@
     "regex": "is_plan_type\\(|_refuse_plan_row\\(current_user",
     "minCount": 6,
     "why": "saved career plans share user_notes: the notes endpoints must hide and refuse plan rows"
+  },
+  {
+    "file": "backend/routes/plans_routes.py",
+    "contains": "target[\"areaId\"] != found[\"areaId\"]",
+    "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
   }
 ]

@@ -137,6 +137,10 @@ def _checked_target(svc, target: Optional[dict]) -> Optional[dict]:
         raise cp.PlanError("That target is not in the catalogue. Choose another one.")
     if target["domainId"] not in (None, found["domainId"]):
         raise cp.PlanError("domainId does not match this target.")
+    if target["areaId"] != found["areaId"]:
+        # Refused, not dropped: dropping it would make a repeat of this save
+        # look like different content.
+        raise cp.PlanError("That area is not part of this role's field. Choose the role again.")
     return {**target, "label": found["name"]}
 
 
