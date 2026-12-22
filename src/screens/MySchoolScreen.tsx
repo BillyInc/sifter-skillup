@@ -213,7 +213,16 @@ export default function MySchoolScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <TouchableOpacity onPress={() => router.back()} style={styles.back}>
+        <TouchableOpacity
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            // Opened from a link or refreshed: My school lives under Settings.
+            else router.replace("/(tabs)/settings" as any);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={styles.back}
+        >
           <Text style={[styles.backText, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>‹ Back</Text>
         </TouchableOpacity>
 

@@ -17,6 +17,7 @@ import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, FontSize, CompassFonts } from "@/theme";
 import { careerData } from "@/lib/careerData";
+import { opportunitiesNav } from "@/lib/opportunitiesNav";
 import { useResponsive } from "@/hooks/useResponsive";
 import {
   pending,
@@ -60,8 +61,11 @@ export function ApplicationWindowsScreen() {
         <TouchableOpacity
           onPress={() => {
             if (router.canGoBack()) router.back();
-            else router.replace("/(tabs)/explore/pathways" as any);
+            // Application windows live under Opportunities, not Explore > Pathways.
+            else opportunitiesNav.hub(router);
           }}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           hitSlop={10}
           style={styles.back}
         >
