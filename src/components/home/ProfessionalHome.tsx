@@ -43,8 +43,8 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
 
   return (
     <View style={styles.wrap} testID="professional-home">
-      <View style={[styles.stageStrip, card]}>
-        <View style={{ flex: 1 }}>
+      <View style={[styles.stageStrip, { flexWrap: "wrap" }, card]}>
+        <View style={{ flexGrow: 1, flexShrink: 1 }}>
           <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>I am a</Text>
           <Text style={[styles.stageValue, { color: colors.textRole.primary }, CompassFonts.displayBold]} testID="professional-label">
             Professional

@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   content: { gap: Spacing.md },
   contentDesktop: { maxWidth: 680, alignSelf: "center", width: "100%" },
-  fieldLabel: { fontSize: FontSize.sm },
+  fieldLabel: { fontSize: FontSize.md },
   cards: { gap: Spacing.sm },
   continueGroup: { gap: Spacing.sm },
   lockNote: {
@@ -439,5 +439,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.md,
   },
-  lockNoteText: { flex: 1, fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  lockNoteText: { flex: 1, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });

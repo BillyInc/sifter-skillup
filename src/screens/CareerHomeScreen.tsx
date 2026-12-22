@@ -926,15 +926,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.md,
   },
-  hi: { fontSize: FontSize.sm },
+  hi: { fontSize: FontSize.md },
   brand: { fontSize: FontSize.xxl },
   banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   bannerText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   section: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     marginTop: Spacing.sm,
     textTransform: "uppercase",
@@ -946,14 +946,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   cardEyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
   cardTitle: { fontSize: FontSize.lg },
   cardMeta: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginTop: 2,
   },
   contextCard: {
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   contextTitle: { fontSize: FontSize.md },
-  contextMeta: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  contextMeta: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
   cardActions: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -973,11 +973,13 @@ const styles = StyleSheet.create({
   },
   cardLink: {
     minHeight: 44,
+    minWidth: 44,
+    maxWidth: "100%",
     justifyContent: "center",
     marginTop: Spacing.xs,
   },
   cardLinkText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     marginTop: Spacing.xs,
   },
   list: { gap: Spacing.sm },
@@ -992,12 +994,12 @@ const styles = StyleSheet.create({
   },
   rowIcon: { fontSize: 22 },
   rowTitle: { fontSize: FontSize.md },
-  rowMeta: { fontSize: FontSize.xs, marginTop: 2 },
+  rowMeta: { fontSize: FontSize.md, marginTop: 2 },
   linkRow: {
     minHeight: 44,
     justifyContent: "center",
   },
-  linkText: { fontSize: FontSize.sm },
+  linkText: { fontSize: FontSize.md },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   gridWide: { flexWrap: "nowrap" },
   gridMobile: { flexDirection: "column", flexWrap: "nowrap" },
@@ -1027,6 +1029,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     lineHeight: FontSize.md * 1.3,
   },
-  tileBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  tileBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
 });
 

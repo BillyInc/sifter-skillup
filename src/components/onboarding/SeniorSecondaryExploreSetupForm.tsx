@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.xxl * 1.2,
   },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  caption: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   lockedContext: {
     borderWidth: 1,
     borderRadius: 10,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     gap: 2,
   },
-  lockedLabel: { fontSize: FontSize.xs, fontWeight: "800" },
+  lockedLabel: { fontSize: FontSize.md, fontWeight: "800" },
   lockedText: { fontSize: FontSize.md, fontWeight: "900" },
 });
 

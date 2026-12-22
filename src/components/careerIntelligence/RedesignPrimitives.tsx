@@ -20,6 +20,8 @@ import {
   Spacing,
   useTheme,
 } from "../../theme";
+import { TOUCH_TARGET_MIN, controlMinHeight } from "../../theme/touchTarget";
+import { useResponsive } from "../../hooks/useResponsive";
 
 export function SectionLabel({
   children,
@@ -117,6 +119,7 @@ export function FilterChip({
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
+  const responsive = useResponsive();
   return (
     <TouchableOpacity
       activeOpacity={0.78}
@@ -125,6 +128,8 @@ export function FilterChip({
       style={[
         styles.filterChip,
         {
+          minHeight: controlMinHeight(32, responsive),
+          minWidth: controlMinHeight(32, responsive),
           backgroundColor: active ? colors.accentRole.action : colors.surface.raised,
           borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
           opacity: locked ? 0.62 : 1,
@@ -233,6 +238,7 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
           activeOpacity={0.75}
           onPress={onClear ?? (() => onChangeText(""))}
           hitSlop={8}
+          style={styles.searchClear}
         >
           <Feather name="x" size={17} color={colors.textRole.muted} />
         </TouchableOpacity>
@@ -418,29 +424,30 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   sectionLabel: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
-  sectionAction: { minHeight: 28, justifyContent: "center" },
-  sectionActionText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  sectionAction: { minHeight: TOUCH_TARGET_MIN, justifyContent: "center" },
+  sectionActionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   tabs: {
-    minHeight: 38,
+    minHeight: TOUCH_TARGET_MIN,
     flexDirection: "row",
     alignItems: "flex-end",
     gap: Spacing.lg,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tab: {
-    minHeight: 38,
+    minHeight: TOUCH_TARGET_MIN,
+    minWidth: TOUCH_TARGET_MIN,
+    alignItems: "center",
     justifyContent: "center",
     borderBottomWidth: 2,
     paddingHorizontal: 1,
   },
-  tabText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  tabText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   filterChip: {
-    minHeight: 32,
     maxWidth: "100%",
     borderRadius: Radius.full,
     borderWidth: StyleSheet.hairlineWidth,
@@ -448,7 +455,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  filterChipText: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
+  filterChipText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   searchBar: {
     minHeight: 44,
     borderRadius: Radius.md,
@@ -463,6 +470,14 @@ const styles = StyleSheet.create({
     minWidth: 80,
     fontSize: FontSize.md,
     paddingVertical: 0,
+    // The input itself is the tap target, so it fills the bar.
+    minHeight: TOUCH_TARGET_MIN,
+  },
+  searchClear: {
+    minWidth: TOUCH_TARGET_MIN,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: "center",
+    justifyContent: "center",
   },
   scopeChip: {
     minHeight: 24,
@@ -472,7 +487,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  scopeChipText: { fontSize: 10, fontWeight: FontWeight.semibold },
+  scopeChipText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   listRow: {
     minHeight: 52,
     borderWidth: StyleSheet.hairlineWidth,
@@ -492,9 +507,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   listMain: { flex: 1, minWidth: 0 },
-  listTitle: { fontSize: FontSize.sm, fontWeight: FontWeight.semibold },
-  listSubtitle: { fontSize: FontSize.xs, marginTop: 2 },
-  listMeta: { fontSize: 10, marginTop: 3, letterSpacing: 0 },
+  listTitle: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
+  listSubtitle: { fontSize: FontSize.md, marginTop: 2 },
+  listMeta: { fontSize: FontSize.md, marginTop: 3, letterSpacing: 0 },
   skeletonTitle: {
     width: "54%",
     height: 12,
@@ -529,7 +544,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   lockedTitle: { flex: 1, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
-  lockedLine: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.45 },
+  lockedLine: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45 },
   lockedBadge: {
     minHeight: 22,
     borderRadius: Radius.full,
@@ -539,13 +554,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  lockedBadgeText: { fontSize: 10, fontWeight: FontWeight.semibold },
+  lockedBadgeText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   lockedAction: {
-    minHeight: 28,
+    minHeight: TOUCH_TARGET_MIN,
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 4,
   },
-  lockedActionText: { fontSize: FontSize.xs, fontWeight: FontWeight.semibold },
+  lockedActionText: { fontSize: FontSize.md, fontWeight: FontWeight.semibold },
 });

@@ -595,18 +595,18 @@ const styles = StyleSheet.create({
   activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, borderLeftWidth: 4, pointerEvents: "none" },
   suggestionText: { fontSize: 16, fontWeight: "700" },
   variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
-  variationTitle: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, fontWeight: "700" },
+  variationTitle: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45, fontWeight: "700" },
   chooseButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
   retryButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10 },
   searching: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   searchingText: { marginTop: 0 },
-  chooseText: { fontSize: FontSize.sm, fontWeight: "800" },
+  chooseText: { fontSize: FontSize.md, fontWeight: "800" },
   suggestionMeta: { fontSize: 14, lineHeight: 19, marginTop: 2 },
-  helper: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4 },
+  helper: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4 },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
   registerButton: { alignSelf: "flex-start", minHeight: TOUCH_TARGET_MIN, justifyContent: "center", borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
   // White on Brand.primary (#C2410C) is 5.18:1; the dark label it had was 3.45:1.
-  registerButtonText: { color: Brand.onPrimary, fontSize: FontSize.sm, fontWeight: "800" },
+  registerButtonText: { color: Brand.onPrimary, fontSize: FontSize.md, fontWeight: "800" },
   selectedField: {
     minHeight: 58,
     borderWidth: 1,
@@ -618,10 +618,10 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   selectedCopy: { flex: 1, gap: 2 },
-  selectedLabel: { fontSize: FontSize.xs, fontWeight: "700" },
-  selectedValue: { fontSize: FontSize.sm, fontWeight: "800" },
+  selectedLabel: { fontSize: FontSize.md, fontWeight: "700" },
+  selectedValue: { fontSize: FontSize.md, fontWeight: "800" },
   changeButton: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", paddingHorizontal: Spacing.sm },
-  changeText: { fontSize: FontSize.sm, fontWeight: "800" },
+  changeText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default LiveAdmissionSearchField;
