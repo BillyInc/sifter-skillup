@@ -161,6 +161,9 @@ async function readThrough<T>(
   return pending;
 }
 
+export const PATH_SET_ASIDE_NOTICE =
+  "Saved on this device only, because it could not replace the path on your account. Open My World to choose which one to keep.";
+
 async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null> {
   const waiting = await waitingGuidancePath();
   return waiting && {
@@ -994,7 +997,7 @@ export const careerData = {
     stop();
     if (sent) return { status: "real", data: { source: input.source, path: input.path } };
     return setAside
-      ? comingSoon<GuidanceReportPath>("Saved on this device only, because it could not replace the path on your account. Open My World to choose which one to keep.")
+      ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
       : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
   },
 

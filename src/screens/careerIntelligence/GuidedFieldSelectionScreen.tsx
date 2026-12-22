@@ -5,7 +5,7 @@ import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
 import { hasGuidanceReportContextForRoute, isGuidanceReportReadyForRoute } from "@/components/careerIntelligence/GuidanceReportButton";
-import { careerData, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
+import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -21,6 +21,7 @@ import { studentSummary } from "@/lib/careerLabels";
 import { isD078Snapshot } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
+import { useSetAsidePath } from "./useSetAsidePath";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
 import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
@@ -152,6 +153,14 @@ export default function GuidedFieldSelectionScreen() {
   const saveSequence = useRef(0);
   const pathRef = useRef<GuidanceReportPath["path"]>({});
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const pathname = usePathname();
+  const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
+    saveSequence.current += 1; // a save still under way has nothing more to say
+    pathRef.current = accountPath;
+    setPath(accountPath);
+    setSaving(false);
+    setNotice(waitingForChoice ? PATH_SET_ASIDE_NOTICE : null);
+  });
 
   useEffect(() => {
     let active = true;
@@ -265,7 +274,6 @@ export default function GuidedFieldSelectionScreen() {
   const selectedRoleIds = useMemo(() => new Set(selectedRoleSelections.map((entry) => String(entry.id ?? ""))), [selectedRoleSelections]);
   const hasSavedD078Route = isD078Snapshot(path.learningPlanSnapshot);
   useD078Runtime(hasSavedD078Route);
-  const pathname = usePathname();
   // Set while a saved D078 route waits for its data; cleared on leaving.
   const waitingAtPath = useRef<string | null>(null);
   useEffect(() => () => { waitingAtPath.current = null; }, [pathname]);
@@ -647,6 +655,7 @@ export default function GuidedFieldSelectionScreen() {
 
   const persist = async (nextPath: GuidanceReportPath["path"], options: { completeSnapshot?: boolean } = {}) => {
     const sequence = ++saveSequence.current;
+    const stillCurrent = beginChoice();
     setSaving(true);
     setNotice(options.completeSnapshot ? "Saving your guidance route to My World…" : null);
     const stackByRoute = new Map(
@@ -728,6 +737,7 @@ export default function GuidedFieldSelectionScreen() {
       } else if (sessionOnlyGuidance) {
         if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
       } else {
+        if (!(await stillCurrent())) return;
         const headers = await checkedWriteHeaders(user?.id);
         const saveInput = { source: "explore" as const, path: pathWithPlan };
         const saved = await (headers
@@ -750,6 +760,7 @@ export default function GuidedFieldSelectionScreen() {
   // never waits for the request and never shows a blocking spinner.
   const persistQuietly = (nextPath: GuidanceReportPath["path"]) => {
     const sequence = ++saveSequence.current;
+    const stillCurrent = beginChoice();
     pathRef.current = nextPath;
     setPath(nextPath);
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
@@ -760,6 +771,7 @@ export default function GuidedFieldSelectionScreen() {
             ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
             : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
         } else if (!sessionOnlyGuidance) {
+          if (!(await stillCurrent())) return;
           const headers = await checkedWriteHeaders(user?.id);
           const saveInput = { source: "explore" as const, path: nextPath };
           const saved = await (headers

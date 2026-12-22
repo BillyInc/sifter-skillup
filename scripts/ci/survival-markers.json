@@ -74,6 +74,17 @@
     "why": "JS user types stay behind their feature flag until the migration is live"
   },
   {
+    "file": "src/lib/careerCache.ts",
+    "contains": "if (!mayReplace(op, saved.data)) {",
+    "why": "#417: a path saved offline must not overwrite one that was changed elsewhere since"
+  },
+  {
+    "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
+    "contains": "if (!(await stillCurrent())) return;",
+    "minCount": 2,
+    "why": "#417: after a path is set aside, an open page must not save its old copy over the account's"
+  },
+  {
     "file": "backend/tests/test_career_resource_visibility.py",
     "contains": "dataState",
     "minCount": 2,
