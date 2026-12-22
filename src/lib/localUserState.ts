@@ -2,11 +2,14 @@ import { clearLocalAccountType } from "./accountType";
 import { clearEducatorProfile } from "./educatorProfile";
 import { clearStartingPoint } from "./startingPoint";
 import { clearOnboardingDraft } from "./onboardingDraft";
-import { clearAdminResume } from "./adminResume";
+import { LOCAL_DRAFTS_KEY, clearAdminResume } from "./adminResume";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { OfflineQueue, clearOfflineData, clearReadCache } from "./offlineQueue";
 import { DEVICE_OWNER_KEY, clearDeviceOwner, getDeviceOwner, recordDeviceOwner } from "./deviceOwner";
 import { getSavedSessionProfile } from "./sessionProfile";
+import { QUESTIONS_KEY, resolveJsStage } from "./beforeYouChoose";
+import { clearAllBrowseState } from "./browseSessionState";
+import { JS_INTERESTS_KEY, isJsUserType } from "./juniorSecondary";
 
 export async function clearLocalUserState(userId?: string | null): Promise<void> {
   await Promise.all([
@@ -38,15 +41,109 @@ export const DEVICE_USER_DATA_KEYS = [
   "pending_rewards", // rewardsEngine.ts: unsent reward results, each tagged with a userId
 ] as const;
 
-/** Key families (prefix match): per-item or per-user suffixes. */
-export const DEVICE_USER_DATA_PREFIXES = [
-  "@sifter_feed_comments_v1:", // useFeed.ts, one key per post
-  "sifter_diary_", // diaryEngine.ts, one key per user's notes
+/** Key families (prefix match): per-user suffixes here, per-item ones below. */
+const ACCOUNT_DATA_PREFIXES = [
   "levelup:admin-explore:saved-searches:", // AdminExplorePage.tsx
-  "sifter_track_setup_v1_", // TrackSetupScreen.tsx, one key per track
   "@levelup_professional_stack_", // professionalStack.ts: a professional's self-described role/stack and goal, keyed by user id
   "@levelup_before_you_choose_", // beforeYouChoose.ts: resume marker and JS2 free-text questions (a minor's own words), keyed by user id
 ] as const;
+
+export const DEVICE_USER_DATA_PREFIXES = [
+  "@sifter_feed_comments_v1:", // useFeed.ts, one key per post
+  "sifter_diary_", // diaryEngine.ts, one key per user's notes
+  "sifter_track_setup_v1_", // TrackSetupScreen.tsx, one key per track
+  ...ACCOUNT_DATA_PREFIXES,
+] as const;
+
+const ONBOARDING_DRAFT_KEY = "@levelup_onboarding_draft_v1"; // onboardingDraft.ts
+
+/**
+ * Keys stored once per account as `<name>:<user id>`, or `<name>` alone before
+ * accounts were separated. They are found by name because after a session
+ * expired, or was used in another tab, the ids on this device are not all known.
+ */
+export const ACCOUNT_DATA_KEYS = [
+  ONBOARDING_DRAFT_KEY,
+  "@levelup_starting_point_v1", // startingPoint.ts
+  "@levelup_account_type_v1", // accountType.ts
+  "@levelup_educator_profile_v1", // educatorProfile.ts
+  "@levelup_admin_resume_v1", // adminResume.ts
+  "@levelup_admin_task_v1", // adminResume.ts
+  LOCAL_DRAFTS_KEY, // adminResume.ts: roster rows (student names, guardian details)
+] as const;
+
+const isKeyOf = (name: string, key: string) => key === name || key.startsWith(`${name}:`);
+
+/** Remove every account's data except `keepUserId`'s (null: everyone's). */
+async function clearAccountKeys(keepUserId: string | null): Promise<void> {
+  try {
+    const perAccount = (key: string) =>
+      ACCOUNT_DATA_KEYS.some((name) => isKeyOf(name, key)) ||
+      ACCOUNT_DATA_PREFIXES.some((p) => key.startsWith(p));
+    const doomed = (await AsyncStorage.getAllKeys()).filter(
+      (key) => perAccount(key) && !(keepUserId && key.endsWith(`:${keepUserId}`)),
+    );
+    if (doomed.length) await AsyncStorage.multiRemove(doomed);
+  } catch {
+    // Best effort: signing in or out must still complete.
+  }
+}
+
+const hasText = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
+
+/** True when a stored list holds something a person typed: not an empty list or a blank roster row. */
+function holdsTypedText(raw: string | null): boolean {
+  try {
+    const list: unknown = JSON.parse(raw ?? "null");
+    return Array.isArray(list) && list.some((item) => hasText(item) || hasText(item?.fullName) || hasText(item?.guardianName));
+  } catch {
+    return false; // Unreadable: it could not have been shown again either.
+  }
+}
+
+/**
+ * The session expired. The person may be gone and the device may be shared, so
+ * this does not wait for the next sign-in to remove, for every account:
+ *  - an admin's roster rows (student names, guardian details);
+ *  - what a JS student typed: interests, questions and, when a JS student used
+ *    this device, recent searches.
+ * Everything else, unsent notes and writes included, stays for its author.
+ * Returns true when interests, questions or roster details someone typed were
+ * there to remove: the person would have to enter those again.
+ */
+export async function clearTextOnSessionExpiry(): Promise<boolean> {
+  clearAllBrowseState();
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const doomed = keys.filter((key) => [LOCAL_DRAFTS_KEY, QUESTIONS_KEY, JS_INTERESTS_KEY].some((name) => isKeyOf(name, key)));
+    let removed = false;
+    for (const key of doomed) if (holdsTypedText(await AsyncStorage.getItem(key))) removed = true;
+    if (doomed.length) await AsyncStorage.multiRemove(doomed);
+
+    let jsStudent = false;
+    for (const key of keys) {
+      const draft = isKeyOf(ONBOARDING_DRAFT_KEY, key);
+      if (!draft && !isKeyOf("@levelup_starting_point_v1", key)) continue;
+      try {
+        const value = JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
+        const profile = draft ? value?.studentProfile : value;
+        if (!resolveJsStage(profile) && !(draft && isJsUserType(value?.choice))) continue;
+        jsStudent = true;
+        if (!draft || !profile?.interestAreas) continue;
+        // The server's copy of the draft never has them (withoutDeviceOnlyFields).
+        const { interestAreas, ...rest } = profile;
+        await AsyncStorage.setItem(key, JSON.stringify({ ...value, studentProfile: rest }));
+        if (holdsTypedText(JSON.stringify(interestAreas))) removed = true;
+      } catch {
+        // Unreadable: nothing in it can be shown either.
+      }
+    }
+    if (jsStudent) await AsyncStorage.removeItem("@levelup_recent_searches_v1");
+    return removed;
+  } catch {
+    return false; // Best effort: the sign-out must still complete.
+  }
+}
 
 /**
  * Saved career plans: the read-only copy in the career cache, for every account.
@@ -56,12 +153,19 @@ export const DEVICE_USER_DATA_PREFIXES = [
 export const isCachedPlansKey = (key: string): boolean =>
   key.startsWith("@sifter_career_cache_v2_") && key.endsWith("_career_plans_v1"); // careerCache.ts, plansData.ts
 
-async function clearUnscopedUserKeys(): Promise<void> {
+/**
+ * The learner keys that are not scoped by account. The families that are keyed
+ * by account go with them, except when `guestId` is given: a guest arriving or
+ * leaving removes only the guest's own.
+ */
+async function clearUnscopedUserKeys(guestId?: string): Promise<void> {
+  const spared = (key: string) =>
+    guestId !== undefined && ACCOUNT_DATA_PREFIXES.some((p) => key.startsWith(p)) && !key.endsWith(`:${guestId}`);
   try {
     const all = await AsyncStorage.getAllKeys();
     const doomed = new Set<string>(DEVICE_USER_DATA_KEYS);
     for (const key of all) {
-      if (isCachedPlansKey(key) || DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))) doomed.add(key);
+      if (isCachedPlansKey(key) || (DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p)) && !spared(key))) doomed.add(key);
     }
     await AsyncStorage.multiRemove([...doomed]);
   } catch {
@@ -78,7 +182,8 @@ export { DEVICE_OWNER_KEY };
  * so if a different account (or an unknown previous owner) now signs in they
  * are removed. The same user returning keeps them. When the previous owner is
  * known and different, their device learner data (DEVICE_USER_DATA_KEYS and
- * prefixes) is removed too.
+ * prefixes) is removed too. A non-guest account also removes the drafts and
+ * profiles (ACCOUNT_DATA_KEYS) of every other account, whoever was here last.
  *
  * The previous owner is the recorded device owner or, for a session that
  * predates the owner key, the id in the still-saved session profile.
@@ -112,17 +217,21 @@ export async function reconcileDeviceOwner(
     }
   }
   if (previous !== userId) {
+    clearAllBrowseState();
     await clearReadCache();
     if (previous) await clearAdminResume(previous);
     await clearAdminResume();
     if (previous) {
       // A different account signed in after a "continue later" sign-out: the
       // previous learner's unscoped data must not carry over.
-      await clearUnscopedUserKeys();
+      await clearUnscopedUserKeys(options.guest ? userId : undefined);
     }
   }
   // Keep only this account's own queued writes (a guest keeps everyone's).
-  if (!options.guest) await OfflineQueue.dropForeign(userId);
+  if (!options.guest) {
+    await clearAccountKeys(userId);
+    await OfflineQueue.dropForeign(userId);
+  }
   await recordDeviceOwner(userId);
 }
 
@@ -132,6 +241,7 @@ export async function reconcileDeviceOwner(
  *    point, onboarding draft);
  *  - admin resume/task and roster drafts (student names, guardian details),
  *    scoped and legacy unscoped;
+ *  - the same two for every other account that used this device;
  *  - the offline write queue and cached reads (`sifter_cache_*`);
  *  - the unscoped learner keys in DEVICE_USER_DATA_KEYS and the key families
  *    in DEVICE_USER_DATA_PREFIXES;
@@ -144,13 +254,33 @@ export async function reconcileDeviceOwner(
  * same user is still signed in, because queued writes are that user's unsent data.
  */
 export async function clearAllDeviceUserData(userId?: string | null): Promise<void> {
+  clearAllBrowseState();
   await Promise.all([
     clearLocalUserState(userId),
+    clearAccountKeys(null),
     clearAdminResume(userId),
     // Unscoped legacy keys, in case the user id is unknown.
     userId ? clearAdminResume() : Promise.resolve(),
     clearOfflineData(),
     clearUnscopedUserKeys(),
     clearDeviceOwner(userId),
+  ]);
+}
+
+/**
+ * What a guest left on this device, when the guest signs out. Work another
+ * person has not sent yet, and their drafts, stay for them: a guest is not a
+ * known account, and trying the app must not cost someone else their work.
+ */
+export async function clearGuestUserData(guestId: string): Promise<void> {
+  clearAllBrowseState();
+  await Promise.all([
+    clearLocalUserState(guestId),
+    clearAdminResume(guestId),
+    clearAdminResume(),
+    OfflineQueue.dropOwner(guestId),
+    clearReadCache(),
+    clearUnscopedUserKeys(guestId),
+    clearDeviceOwner(guestId),
   ]);
 }

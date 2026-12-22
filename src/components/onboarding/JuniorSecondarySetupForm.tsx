@@ -21,7 +21,7 @@ import type { SetupFormProps } from "../../types/onboarding";
 
 /** The shared student notice names streams and subjects, which a JS student is not asked for. */
 export const JS_DATA_NOTICE =
-  "Your class (JS1 to JS3) and school name are saved to your account when the server accepts them, and are visible to your school; until then they stay on this device only. A school you type that is not in the list may be added as a new school record. Your interests stay on this device: they are not shared with your school or saved to your account. None of this determines admission or eligibility. Involve a parent, guardian, school or counsellor before sharing personal or academic information.";
+  "Your class (JS1 to JS3) and school name are saved to your account, and your school can see them. Until they are saved, they stay on this device only. If you type a school that is not in the list, it may be added as a new school. Your interests stay on this device only. We do not send them to your school or save them to your account. If you sign out, your interests are deleted. If you choose Continue later, they stay on this device until you come back or someone else signs in. If you stay away so long that you have to sign in again, they are deleted the next time Sifter opens online on this device. Nothing you type here decides if you can get into a school or course. Ask a parent, guardian, teacher or counsellor before you share details about yourself.";
 
 export const INTEREST_MESSAGE = {
   contact: "Please do not add names, phone numbers, email addresses or links. Type a short word instead. What you typed is still in the box.",
