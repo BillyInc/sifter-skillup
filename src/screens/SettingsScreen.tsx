@@ -153,11 +153,11 @@ export default function SettingsScreen() {
           <Text style={[styles.backButtonText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>‹ Back to Profile</Text>
         </TouchableOpacity>
         <View style={[styles.hero, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }, Shadow.sm]}>
-          <Text style={[styles.heroEyebrow, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>Settings</Text>
-          <Text style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Light mode is the default. Dark mode is opt-in.</Text>
-          <Text style={[styles.heroBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            Your account preferences, notifications, school link, and privacy controls live here.
-          </Text>
+          <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Settings</Text>
+          {/* Guests only get appearance and policies; the guest card below says so. */}
+          {!isGuest ? <Text style={[styles.heroBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
+            Change how the app looks, your picture, your name and your school link, or read our policies.
+          </Text> : null}
         </View>
 
         {isGuest ? (
@@ -179,7 +179,7 @@ export default function SettingsScreen() {
         <SettingsCard title="APPEARANCE">
           <Text style={[styles.cardHeadline, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Theme</Text>
           <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-            The app now starts in light mode and only changes to dark mode when you toggle it yourself.
+            The app uses light mode unless you switch to dark mode.
           </Text>
           <TouchableOpacity
             activeOpacity={0.85}
@@ -371,12 +371,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: Spacing.lg,
     gap: Spacing.sm,
-  },
-  heroEyebrow: {
-    fontSize: FontSize.xs,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
   heroTitle: {
     fontSize: FontSize.xl,
