@@ -107,13 +107,22 @@ def stored_fields(row: dict) -> dict:
     }
 
 
+class NotRemovedError(Exception):
+    """The account does hold a stack or goal and it could not be removed."""
+
+
 def erase(starting_points: Any, user_id: str) -> None:
-    """Remove the fields when the account is deleted (the row itself outlives a
-    soft delete until the hard delete removes it)."""
+    """Remove the fields: at account deletion (the row itself outlives a soft
+    delete until the hard delete removes it) and when the account becomes an
+    educator's. ``NotRemovedError`` means they are known to be there; any other
+    exception means the row could not be read."""
     rows = starting_points().select("id, raw_profile").eq("user_id", user_id).limit(1).execute().data or []
     for row in rows:
         raw = row.get("raw_profile")
-        if isinstance(raw, dict) and any(field in raw for field in FIELDS):
-            starting_points().update(
-                {"raw_profile": {k: v for k, v in raw.items() if k not in FIELDS}}
-            ).eq("id", row["id"]).execute()
+        if isinstance(raw, dict) and any(raw.get(field) for field in FIELDS):
+            try:
+                starting_points().update(
+                    {"raw_profile": {k: v for k, v in raw.items() if k not in FIELDS}}
+                ).eq("id", row["id"]).execute()
+            except Exception as exc:  # noqa: BLE001
+                raise NotRemovedError(type(exc).__name__) from None

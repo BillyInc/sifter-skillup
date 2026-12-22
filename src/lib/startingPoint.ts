@@ -187,9 +187,9 @@ async function reconcilePendingJs(
 }
 
 /**
- * A professional chose another starting point but the server did not store it.
- * Thrown before anything on the device changes, so the person can be told that
- * neither their type nor their saved stack has changed.
+ * A professional chose another starting point but the server did not confirm
+ * it. Thrown before anything on the device changes, so a retry starts from the
+ * same place and the stack is not reported as removed.
  */
 export class TypeChangeNotSavedError extends Error {
   constructor() {

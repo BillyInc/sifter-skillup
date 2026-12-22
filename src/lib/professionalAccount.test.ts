@@ -43,9 +43,9 @@ import {
   writeProfessional,
 } from "./professionalStack";
 import { getStartingPoint, saveStartingPoint, TypeChangeNotSavedError } from "./startingPoint";
-import { professionalLeftOnDevice, removeSavedProfessionalCopies } from "./professionalLeave";
+import { professionalLeftOnDevice } from "./professionalLeave";
 import { completeSignOut } from "./sessionLifecycle";
-import { cancelPendingOnboardingDraft, checkedWriteHeaders, patchOnboardingDraft, flushOnboardingDraft } from "./onboardingDraft";
+import { cancelPendingOnboardingDraft, checkedWriteHeaders, getOnboardingDraft, patchOnboardingDraft, flushOnboardingDraft } from "./onboardingDraft";
 import type { StartingPointProfile } from "../types/onboarding";
 
 const tokenFor = (sub: string) => `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
@@ -57,6 +57,7 @@ const B = { role: "Nurse", items: ["Triage"] };
 let row: Record<string, unknown> | null;
 let old = false;
 let offline = false;
+let remoteDraft: unknown = null;
 const posts: { body: any; headers: any }[] = [];
 const serve = (data: any) => {
   if (!old) return { status: "real", data, meta: META };
@@ -71,12 +72,14 @@ beforeEach(async () => {
   row = null;
   old = false;
   offline = false;
+  remoteDraft = null;
   mockToken = tokenFor("u1");
   cancelPendingOnboardingDraft();
   await clearProfessional("u1");
   mockRequest.mockReset();
   mockRequest.mockImplementation(async (path: string, options: any = {}) => {
     if (offline) throw new Error("offline");
+    if (path === "/api/users/onboarding-draft" && !options.method) return remoteDraft;
     if (path !== "/api/student/starting-point") return null;
     if (options.method !== "POST") return serve(row);
     const body = JSON.parse(options.body);
@@ -291,13 +294,26 @@ describe("Continue later (sign-out that keeps unfinished work)", () => {
     expect(JSON.parse(mockStore.get(DRAFT)!)).toMatchObject({ choice: "professional", studentProfile: { userType: "professional" } });
     expect([...mockStore.values()].join()).not.toMatch(/Data analyst|SQL/);
   });
-  it("keeps edits the account does not have, and the dialog can say so", async () => {
+  it("keeps typed words the account does not have through sign-out and back, although the server draft wins", async () => {
     await save(profile());
     draft(B);
     expect(await professionalLeftOnDevice("u1")).toBe(true);
-    await removeSavedProfessionalCopies("u1");
-    expect(await readProfessional("u1")).toBeNull();
+    await completeSignOut({ userId: "u1", preserveLocalUserState: true });
+    // Back in: the newer server draft never had the stack, and Home reads the account first.
+    remoteDraft = { choice: "professional", updatedAt: "z", studentProfile: { userType: "professional" } };
+    await getOnboardingDraft("u1");
+    await getStartingPoint("u1");
+    expect(await readProfessional("u1")).toEqual({ stack: B, goal: "grow_current_role" });
+    expect((await note()).differs).toBe(true);
+    expect(JSON.stringify(row)).not.toMatch(/Nurse/);
+  });
+  it("a refresh keeps typed words when the newer server draft wins, for the same choice only", async () => {
+    draft(B);
+    remoteDraft = { choice: "professional", updatedAt: "z", step: 2, studentProfile: { userType: "professional", regions: ["Nigeria"] } };
+    expect(await getOnboardingDraft("u1")).toMatchObject({ step: 2, studentProfile: { regions: ["Nigeria"], professionalStack: B, professionalGoal: "grow_current_role" } });
     expect(mockStore.get(DRAFT)).toMatch(/Nurse/);
+    remoteDraft = { choice: "graduate", updatedAt: "zz", studentProfile: { userType: "graduate" } };
+    expect(JSON.stringify(await getOnboardingDraft("u1"))).not.toMatch(/Nurse/);
   });
   it("keeps a device-only stack", async () => {
     await writeProfessional("u1", { professionalStack: A, professionalGoal: "grow_current_role" });

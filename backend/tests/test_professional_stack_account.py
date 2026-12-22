@@ -311,13 +311,88 @@ def test_completing_as_a_student_keeps_it(complete, db):
     assert db.rows[0]["raw_profile"]["professionalStack"] == STACK
 
 
-def test_an_educator_is_not_told_it_is_done_when_the_stack_could_not_be_removed(complete, db):
-    db.fail = RuntimeError(PRIVATE_WORDS)
+def _break_updates(monkeypatch):
+    real = _Query.execute
+
+    def execute(self):
+        if self.name == "student_starting_points" and self.action == "update":
+            raise RuntimeError(PRIVATE_WORDS)
+        return real(self)
+
+    monkeypatch.setattr(_Query, "execute", execute)
+
+
+def test_an_educator_is_not_told_it_is_done_when_the_stack_could_not_be_removed(complete, monkeypatch):
+    _break_updates(monkeypatch)
     with pytest.raises(HTTPException) as caught:
         complete("educator")
     assert caught.value.status_code == 503
     assert "could not remove your saved work stack" in caught.value.detail
     assert PRIVATE_WORDS not in caught.value.detail
+
+
+def test_an_unreadable_row_or_no_stack_never_blocks_an_educator(complete, db, monkeypatch):
+    db.fail = RuntimeError("table missing")
+    assert complete("educator").data["account_type"] == "educator"
+    db.fail = None
+    _break_updates(monkeypatch)
+    db.rows = [{"id": "sp", "user_id": "user-1", "user_type": "graduate", "raw_profile": {"professionalStack": None}}]
+    spr.clear_professional_stack("user-1")  # nothing there, nothing to fail
+
+
+@pytest.fixture
+def claim(db, monkeypatch):
+    """A claim on a listed school nobody administers: a pending educator seat."""
+    from routes import institutions_routes as ir
+
+    users = []
+
+    class Users(_Query):
+        def execute(self):
+            if self.action == "update":
+                users.append(self.payload)
+            return _Result([])
+
+    svc = SimpleNamespace(table=lambda name: (Users if name == "users" else _Query)(db, name))
+    db.rows = [{"id": "sp", "user_id": "user-1", "user_type": "professional",
+                "raw_profile": {"regions": ["Nigeria"], "professionalStack": STACK}}]
+    monkeypatch.setattr(ir, "_svc", lambda: svc)
+    monkeypatch.setattr(ir, "_find_or_create_school", lambda *_a: ir.Organization(id="s1", type="university", name="Stub"))
+    monkeypatch.setattr(ir, "_invite_for_user", lambda *_a: None)
+    monkeypatch.setattr(ir, "_existing_member_row", lambda *_a: None)
+    monkeypatch.setattr(ir, "_attach_member", lambda *_a, **_k: None)
+
+    def run():
+        user = {"id": "user-1", "account_type": "student", "admin_access_granted_at": "2026-01-01"}
+        body = ir.VerificationClaim(account_type="institution_admin", role="dean")
+        return asyncio.run(ir.submit_verification(body, user))
+
+    return run, users
+
+
+def test_the_claim_that_changes_the_type_clears_the_stack_and_returns_the_type(claim, db):
+    run, users = claim
+    out = run()
+    assert db.rows[0]["raw_profile"] == {"regions": ["Nigeria"]}
+    assert users[0]["account_type"] == "educator"
+    assert out.data["accountType"] == "educator"  # not the institution_admin asked for
+
+
+def test_the_claim_does_not_change_the_type_while_the_stack_cannot_be_removed(claim, monkeypatch):
+    run, users = claim
+    _break_updates(monkeypatch)
+    with pytest.raises(HTTPException) as caught:
+        run()
+    assert caught.value.status_code == 503
+    assert PRIVATE_WORDS not in caught.value.detail
+    assert users == []
+
+
+def test_an_unreadable_row_does_not_block_a_claim(claim, db):
+    run, users = claim
+    db.fail = RuntimeError("table missing")
+    assert run().data["accountType"] == "educator"
+    assert users
 
 
 def test_saved_plans_accept_tool_names_and_still_refuse_contact_details():

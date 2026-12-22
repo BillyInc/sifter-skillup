@@ -18,6 +18,8 @@
  * A device copy that is NOT in the account is never overwritten and never
  * uploaded: it stays in use on this device, labelled as such, until the person
  * saves again or picks the account version.
+ * Across devices the last explicit save wins: nothing checks for a version saved
+ * elsewhere after this device last read the account.
  *
  * Limits and the contact-detail rule are mirrored by
  * backend/services/professional_stack.py; keep them equal.

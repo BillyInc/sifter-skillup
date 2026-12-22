@@ -36,6 +36,7 @@ import {
   professionalMissing,
   readProfessional,
   sameVersion,
+  sanitiseStack,
   validateRole,
   type StoredProfessional,
 } from "../../lib/professionalStack";
@@ -67,40 +68,69 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   // Where Continue will save. Settles once; a late answer cannot change the
   // notice after "this device only" has been shown.
   const [saveMode, setSaveMode] = useState<SaveMode>("checking");
+  const continued = useRef(false);
   const touched = useRef(false);
-  const filled = useRef<{ stack: unknown; goal: unknown }>({ stack: undefined, goal: undefined });
 
-  // Editing: when the form is still empty, bring back this device's saved stack
-  // once. Runs only with a user id; "done" is set when the read has been
-  // applied (or found nothing), so a missing id or a StrictMode re-run cannot
-  // use it up. Never overwrites anything typed meanwhile.
-  const hydrated = useRef(false);
+  // The account's version, and the account version this form started from (or
+  // was told to replace). While they differ and the form holds something else
+  // again, the person chooses before Continue. This compares with the account as
+  // read when the form opened: across devices the last save wins.
+  const [account, setAccount] = useState<StoredProfessional | null>(null);
+  const [base, setBase] = useState<StoredProfessional | null>(null);
+  const current = {
+    stack: sanitiseStack({ role: roleText, items: [...stack.items, itemText] }),
+    goal,
+  };
+  const conflict = account && !sameVersion(current, account) && !sameVersion(base, account) ? account : null;
+
+  // What this form last put into (or found in) the value. Anything else there
+  // was set from outside, e.g. by a draft that loaded late.
   const valueRef = useRef(value);
   valueRef.current = value;
+  const own = useRef({ stack: value.professionalStack, goal: value.professionalGoal });
+  const change = (patch: Parameters<typeof onChange>[0]) => {
+    if ("professionalStack" in patch) own.current.stack = patch.professionalStack;
+    if ("professionalGoal" in patch) own.current.goal = patch.professionalGoal;
+    onChange(patch);
+  };
+  const fill = (saved: StoredProfessional) => {
+    change({ professionalStack: saved.stack, professionalGoal: saved.goal });
+    setRoleText(saved.stack.role ?? "");
+    setBase(saved.sync === "account" ? saved : null);
+  };
+
+  // Editing: when the form is still empty, bring back this device's saved
+  // stack. Never overwrites anything typed or resumed meanwhile.
+  const hydrated = useRef(false);
+  const hydrate = () => {
+    if (!userId) return;
+    void readProfessional(userId).then((saved) => {
+      const now = valueRef.current;
+      if (!saved || touched.current || now.professionalStack || now.professionalGoal) return;
+      fill(saved);
+    });
+  };
   useEffect(() => {
     if (hydrated.current || !userId) return;
-    let live = true;
-    void readProfessional(userId).then((saved) => {
-      if (!live) return;
-      hydrated.current = true;
-      const now = valueRef.current;
-      if (!saved || now.professionalStack || now.professionalGoal) return;
-      filled.current = { stack: saved.stack, goal: saved.goal };
-      onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
-      setRoleText(saved.stack.role ?? "");
-    });
-    return () => {
-      live = false;
-    };
+    hydrated.current = true;
+    hydrate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
+  useEffect(() => {
+    if (value.professionalStack === own.current.stack && value.professionalGoal === own.current.goal) return;
+    own.current = { stack: value.professionalStack, goal: value.professionalGoal };
+    setBase(null);
+    if (!touched.current) setRoleText(value.professionalStack?.role ?? "");
+    if (!value.professionalStack && !value.professionalGoal) hydrate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value.professionalStack, value.professionalGoal]);
+
   // The account may hold a newer copy (or the only one, on a new device). It is
   // filled in only while the form is empty or still holds a copy that came from
-  // the account. If the form holds anything else, the person chooses: Continue
-  // never replaces a different account version without that choice.
-  const [conflict, setConflict] = useState<StoredProfessional | null>(null);
-  const continued = useRef(false);
+  // the account; otherwise the person is asked (see `conflict`).
+  const baseRef = useRef(base);
+  baseRef.current = base;
   useEffect(() => {
     if (!userId) {
       setSaveMode("device");
@@ -114,17 +144,11 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
       // Continue pressed while checking: this save stays on the device, as shown.
       if (continued.current) return setSaveMode("device");
       setSaveMode(ok ? "account" : "device");
-      const account = ok ? accountVersion(userId) : null;
-      if (!account) return;
+      if (!ok) return;
+      setAccount(accountVersion(userId));
       const now = valueRef.current;
-      const untouched =
-        !touched.current && now.professionalStack === filled.current.stack && now.professionalGoal === filled.current.goal;
-      if (untouched && saved?.sync === "account") {
-        onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
-        setRoleText(saved.stack.role ?? "");
-      } else if (touched.current || !sameVersion({ stack: now.professionalStack ?? { items: [] }, goal: now.professionalGoal }, account)) {
-        setConflict(account);
-      }
+      const empty = !now.professionalStack && !now.professionalGoal;
+      if (saved?.sync === "account" && !touched.current && (empty || baseRef.current)) fill(saved);
     });
     return () => {
       live = false;
@@ -142,17 +166,15 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const pickAccountVersion = () => {
     void chooseAccountVersion(userId).then((saved) => {
       if (!saved) return;
-      onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
-      setRoleText(saved.stack.role ?? "");
+      fill(saved);
       setRoleError("");
       setItemText("");
       setContinueError("");
-      setConflict(null);
     });
   };
   const keepThisVersion = () => {
     setContinueError("");
-    setConflict(null);
+    setBase(account);
   };
 
   /** Commits the role box; false when it holds contact-like text. */
@@ -163,7 +185,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
       return false;
     }
     setRoleError("");
-    if (result.role !== stack.role) onChange({ professionalStack: { ...stack, role: result.role } });
+    if (result.role !== stack.role) change({ professionalStack: { ...stack, role: result.role } });
     return true;
   };
 
@@ -171,7 +193,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     touched.current = true;
     const result = addStackItem(stack.items, itemText);
     if (result.ok) {
-      onChange({ professionalStack: { ...stack, items: result.items } });
+      change({ professionalStack: { ...stack, items: result.items } });
       setItemText("");
       setStatus(`Added ${result.items[result.items.length - 1]}.`);
     } else {
@@ -181,7 +203,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
 
   const removeItem = (item: string) => {
     touched.current = true;
-    onChange({ professionalStack: { ...stack, items: stack.items.filter((i) => i !== item) } });
+    change({ professionalStack: { ...stack, items: stack.items.filter((i) => i !== item) } });
     setStatus(`Removed ${item}.`);
     setContinueError("");
     itemRef.current?.focus();
@@ -210,7 +232,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     }
     const role = validateRole(roleText);
     const next = { ...(role.ok && role.role ? { role: role.role } : {}), items };
-    onChange({ professionalStack: next, professionalSaveToAccount: saveMode === "account" });
+    change({ professionalStack: next, professionalSaveToAccount: saveMode === "account" });
     // Continue runs from the render that holds the committed values.
     if (!goal || (!next.role && next.items.length === 0)) return;
     continued.current = true;
@@ -348,7 +370,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
                 {...(tabStop ? null : webNoTabStop())}
                 onPress={() => {
                   touched.current = true;
-                  onChange({ professionalGoal: g });
+                  change({ professionalGoal: g });
                 }}
                 style={[
                   styles.goal,

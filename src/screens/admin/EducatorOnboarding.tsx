@@ -409,15 +409,18 @@ export default function EducatorOnboarding({
       // avoid accidentally selecting another active membership for this owner.
       profile.organizationId = verification.data.id;
       profile.organizationType = verification.data.type as OrganizationType;
-      const completeHeaders = await checkedWriteHeaders(user?.id);
-      if (completeHeaders) await API.completeOnboarding({ account_type: accountType }, completeHeaders);
-      else await API.completeOnboarding({ account_type: accountType });
-      // The server has removed a professional's stack from the account (it
-      // reports completion only after that); remove this device's copy too.
+      // The server decides the type (a claim on a listed school is a pending
+      // educator seat whatever role was picked); completing as another is refused.
+      const grantedType = verification.data.accountType ?? accountType;
+      profile.accountType = grantedType;
+      // It has also removed a professional's stack from the account.
       await clearProfessional(user?.id);
+      const completeHeaders = await checkedWriteHeaders(user?.id);
+      if (completeHeaders) await API.completeOnboarding({ account_type: grantedType }, completeHeaders);
+      else await API.completeOnboarding({ account_type: grantedType });
       await refreshUser();
       await saveEducatorProfile(profile, user?.id);
-      await setLocalAccountType(accountType, user?.id);
+      await setLocalAccountType(grantedType, user?.id);
       await clearOnboardingDraft(user?.id);
       router.replace(adminHomeForProfile(profile) as any);
     } catch (e) {

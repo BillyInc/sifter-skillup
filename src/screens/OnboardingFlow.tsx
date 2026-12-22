@@ -265,9 +265,10 @@ export const FINISH_ERROR_NETWORK =
   "We couldn't save your details. Check your connection and try again.";
 export const FINISH_ERROR_SERVER =
   "We couldn't save your details right now. Please try again in a moment.";
-// A professional's change of starting point that the server did not store.
+// A professional's change of starting point that the server did not confirm: it may
+// have refused it, or stored it and the answer was lost.
 export const FINISH_ERROR_TYPE_NOT_CHANGED =
-  "We couldn't save your new starting point, so you are still set up as a Professional and your work stack has not been removed. Check your connection and try again.";
+  "We couldn't confirm the change, so your work stack may still be saved. Try again, or choose another starting point.";
 // 401: the session is no longer valid. There is no in-place sign-in action
 // here (the auth layout bounces a still-signed-in user off the sign-in route,
 // and signing out would discard the draft), so the copy does not promise one.

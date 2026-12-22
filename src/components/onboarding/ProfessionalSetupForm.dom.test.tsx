@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import React, { useState } from "react";
+import React, { act, useState } from "react";
 
 jest.mock("react-native", () => jest.requireActual("react-native-web"));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
@@ -22,11 +22,13 @@ import { click, flush, mount, q, qa, type } from "./domTestHarness";
 import type { StartingPointProfile } from "../../types/onboarding";
 
 let latest: Partial<StartingPointProfile> = {};
+let setFromOutside: (p: Partial<StartingPointProfile>) => void = () => undefined;
 const onContinue = jest.fn();
 
 function Harness({ initial = {} as Partial<StartingPointProfile>, userId = "u1" as string | null }) {
   const [value, setValue] = useState<Partial<StartingPointProfile>>({ userType: "professional", ...initial });
   latest = value;
+  setFromOutside = (p) => setValue((v) => ({ ...v, ...p }));
   return (
     <ProfessionalSetupForm value={value} onChange={(p) => setValue((v) => ({ ...v, ...p }))} onContinue={onContinue} userId={userId} />
   );
@@ -333,6 +335,50 @@ describe("saving to the account", () => {
     await flush();
     expect(choice(none.container)).toBeNull();
     none.unmount();
+  });
+
+  it("no choice is asked when what was typed is the same as the account version", async () => {
+    let answer!: (ok: boolean) => void;
+    mockCheck.mockReturnValue(new Promise((r) => { answer = r; }));
+    mockAccount = saved("Site engineer");
+    const m = mount(<Harness />);
+    await flush();
+    type(input(m.container, "Your current role"), "Site engineer");
+    click(radios(m.container)[0]);
+    answer(true);
+    await flush();
+    expect(choice(m.container)).toBeNull();
+    m.unmount();
+  });
+
+  it("editing the account version that was filled in needs no choice", async () => {
+    mockCheck.mockResolvedValue(true);
+    mockRead.mockResolvedValue(saved("Site engineer", "account"));
+    mockAccount = saved("Site engineer");
+    const m = mount(<Harness />);
+    await flush();
+    type(input(m.container, "Your current role"), "Welder");
+    await flush();
+    expect(choice(m.container)).toBeNull();
+    m.unmount();
+  });
+
+  it("a draft that loads late replaces the role and items together and asks which version to keep", async () => {
+    mockCheck.mockResolvedValue(true);
+    mockRead.mockResolvedValue(saved("Site engineer", "account"));
+    mockAccount = saved("Site engineer");
+    const m = mount(<Harness />);
+    await flush();
+    expect(input(m.container, "Your current role").value).toBe("Site engineer");
+    act(() => setFromOutside({ professionalStack: { items: ["Triage"] }, professionalGoal: "explore_transition" }));
+    await flush();
+    expect(input(m.container, "Your current role").value).toBe("");
+    expect(choice(m.container)).not.toBeNull();
+    click(button(m.container, "Keep what I have here"));
+    click(continueBtn(m.container));
+    await flush();
+    expect(latest.professionalStack).toEqual({ items: ["Triage"] });
+    m.unmount();
   });
 
   it("pressing Continue during the check keeps the device-only notice when a late answer arrives", async () => {

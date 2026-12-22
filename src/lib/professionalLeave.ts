@@ -1,8 +1,8 @@
 /**
- * "Continue later" signs out but keeps unfinished work on the device. A stack
- * that is already in the account is not unfinished, so its device copies (the
- * stored one and the one filled into the setup draft) are removed; words the
- * account does not have are kept, and the leave dialog says so.
+ * "Continue later" signs out but keeps unfinished work on the device. Words
+ * the account does not have are moved from the setup draft to the on-device
+ * stack, where the form finds them again however it is reopened. A stack that
+ * is already in the account is not unfinished, so its device copies go.
  */
 import { editLocalOnboardingDraft, getLocalOnboardingDraft, type OnboardingDraft } from "./onboardingDraft";
 import {
@@ -12,6 +12,7 @@ import {
   sameVersion,
   sanitiseStack,
   stackIsEmpty,
+  writeProfessional,
   type StoredProfessional,
 } from "./professionalStack";
 
@@ -31,16 +32,20 @@ export async function professionalLeftOnDevice(userId?: string | null): Promise<
   return Boolean(draft && !sameVersion(draft, stored));
 }
 
-export async function removeSavedProfessionalCopies(userId?: string | null): Promise<void> {
+export async function settleProfessionalOnLeave(userId?: string | null): Promise<void> {
   if (!userId) return;
   const stored = await readProfessional(userId);
-  if (stored?.sync !== "account") return;
-  if (sameVersion(draftStack(await getLocalOnboardingDraft(userId)), stored)) {
+  const typed = draftStack(await getLocalOnboardingDraft(userId));
+  if (typed && !sameVersion(typed, stored)) {
+    await writeProfessional(userId, { professionalStack: typed.stack, professionalGoal: typed.goal });
+  } else if (stored?.sync === "account") {
+    await clearProfessional(userId);
+  }
+  if (typed) {
     await editLocalOnboardingDraft(userId, (draft) => {
       const { professionalStack: _stack, professionalGoal: _goal, professionalSaveToAccount: _flag, ...studentProfile } =
         draft.studentProfile ?? {};
       return { ...draft, studentProfile };
     });
   }
-  await clearProfessional(userId);
 }

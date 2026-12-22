@@ -27,6 +27,7 @@ const jwt = (sub: string, n = 1) => {
   return `${b64({ alg: "HS256" })}.${b64({ sub, n })}.sig${n}`;
 };
 let mockStoredToken: string | null = null;
+let mockGrantedType: string | null = null;
 let mockSwapAfterRead: string | null = null; // token that replaces the stored one right after the next token read
 let mockOnRequest: ((path: string) => void) | null = null;
 const mockSeen: { path: string; method: string; auth: string | null; body: string }[] = [];
@@ -50,7 +51,7 @@ jest.mock("@/lib/api", () => {
     mockSeen.push({ path, method, auth, body: String(opts.body ?? "") });
     mockOnRequest?.(path);
     if (method === "GET" && path.includes("onboarding-draft")) return DRAFT;
-    if (path.includes("/api/institutions/verify")) return { id: "org-1", type: "university" };
+    if (path.includes("/api/institutions/verify")) return { id: "org-1", type: "university", ...(mockGrantedType ? { accountType: mockGrantedType } : {}) };
     return null;
   });
   return {
@@ -105,6 +106,7 @@ async function openTabA() {
 
 beforeEach(() => {
   mockStore.clear();
+  mockGrantedType = null;
   mockSeen.length = 0;
   mockReplace.mockClear();
   mockRefreshUser.mockClear();
@@ -125,18 +127,29 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(mockReplace).toHaveBeenCalledWith("/admin");
   });
 
-  it("a former professional's device stack is removed only after completion succeeded", async () => {
+  it("a former professional's device stack is removed once the claim succeeded, not before", async () => {
     const KEY = "@levelup_professional_stack_v1:u1";
     mockStore.set(KEY, JSON.stringify({ stack: { role: "Nurse", items: [] }, sync: "account" }));
     await openTabA();
-    mockOnRequest = (path) => { if (path.includes("onboarding-complete")) throw new Error("could not remove your saved work stack"); };
+    mockOnRequest = (path) => { if (path.includes("institutions/verify")) throw new Error("could not remove your saved work stack"); };
     await finish();
     expect(mockStore.has(KEY)).toBe(true);
     expect(screen.getByText(/could not remove your saved work stack/)).toBeTruthy();
-    mockOnRequest = null;
+    // Verified, but completion fails: a reload lands in admin, so it must be gone already.
+    mockOnRequest = (path) => { if (path.includes("onboarding-complete")) throw new Error("busy"); };
     await finish();
     expect(mockStore.has(KEY)).toBe(false);
-    expect(mockReplace).toHaveBeenCalledWith("/admin");
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("completes as the account type the server decided, not the role that was picked", async () => {
+    await openTabA(); // a dean, so the form alone would complete as institution_admin
+    await finish();
+    expect(JSON.parse(wrote("/api/users/onboarding-complete")[0].body)).toEqual({ account_type: "institution_admin" });
+    mockSeen.length = 0;
+    mockGrantedType = "educator";
+    await finish();
+    expect(JSON.parse(wrote("/api/users/onboarding-complete")[0].body)).toEqual({ account_type: "educator" });
   });
 
   it("B's token stored: nothing is sent, the session-changed error shows, answers are kept", async () => {

@@ -889,13 +889,14 @@ async def complete_onboarding(body: dict, current_user: dict = Depends(Auth.get_
     if updates.get("account_type_selected_at"):
         user["account_type_selected_at"] = updates["account_type_selected_at"]
     if updates.get("account_type") in ("educator", "institution_admin"):
-        # The chooser says another starting point removes a professional's stack.
-        # Completion is only reported once that is true; a retry repeats both steps.
+        # /api/institutions/verify, which changes the type, already did this; it
+        # is a second attempt in case the row could not be read then.
         from routes.student_pipeline_routes import clear_professional_stack
+        from services.professional_stack import NotRemovedError
         try:
             clear_professional_stack(current_user["id"])
-        except Exception as exc:  # noqa: BLE001
-            log.error("Professional stack not cleared for an educator account", error=type(exc).__name__)
+        except NotRemovedError as exc:
+            log.error("Professional stack not cleared for an educator account", error=str(exc))
             raise HTTPException(
                 status_code=503,
                 detail="Your workspace is ready, but we could not remove your saved work stack. Please try again.",

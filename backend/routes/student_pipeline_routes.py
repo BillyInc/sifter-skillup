@@ -775,14 +775,24 @@ async def save_starting_point(
 
 
 def clear_professional_stack(user_id: str) -> None:
-    """Remove the stack and goal; raises when that could not be done."""
-    professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+    """Remove the stack and goal when the account becomes an educator's.
+
+    Raises ``NotRemovedError`` only when there is something that could not be
+    removed. If the row cannot be read there may be nothing to remove (most
+    educators never had one), so that is logged and does not block them.
+    """
+    try:
+        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+    except professional_stack.NotRemovedError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.error("Professional stack could not be checked for an educator account", error=type(exc).__name__)
 
 
 def purge_professional_stack(user_id: str) -> None:
     """Best-effort removal at account deletion; never fails the deletion."""
     try:
-        clear_professional_stack(user_id)
+        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
     except Exception as exc:  # noqa: BLE001
         log.warning("Professional stack purge skipped during deletion", error=type(exc).__name__)
 

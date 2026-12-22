@@ -310,6 +310,17 @@ export async function getLocalOnboardingDraft(userId?: string | null): Promise<O
   }
 }
 
+/**
+ * A professional's stack and goal are never in the server draft, so the server
+ * copy winning must not wipe them from this device (both drafts are this
+ * user's: the local one is read under their id).
+ */
+function withDeviceStack(remote: OnboardingDraft, local: OnboardingDraft | null): OnboardingDraft {
+  const { professionalStack, professionalGoal } = local?.studentProfile ?? {};
+  if ((!professionalStack && !professionalGoal) || remote.choice !== "professional" || local?.choice !== remote.choice) return remote;
+  return { ...remote, studentProfile: { ...remote.studentProfile, professionalStack, professionalGoal } };
+}
+
 export async function getOnboardingDraft(
   userId?: string | null,
 ): Promise<OnboardingDraft | null> {
@@ -324,9 +335,10 @@ export async function getOnboardingDraft(
     if (!headers && typeof API?.getToken === "function") return local;
     const remote = await request<OnboardingDraft | null>("/api/users/onboarding-draft", headers ? { headers } : {});
     if (!(await storedTokenIsFor(userId))) return local;
-    if (remote && (!local || String(remote.updatedAt ?? "") >= String(local.updatedAt ?? ""))) {
-      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(remote));
-      return remote;
+    const winner = remote && withDeviceStack(remote, local);
+    if (winner && (!local || String(winner.updatedAt ?? "") >= String(local.updatedAt ?? ""))) {
+      await AsyncStorage.setItem(keyFor(userId), JSON.stringify(winner));
+      return winner;
     }
     if (local) void queueServerWrite(userId, local);
   } catch {

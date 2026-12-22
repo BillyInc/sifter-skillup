@@ -101,7 +101,7 @@ it("a change of type that was not saved is reported and onboarding is not comple
   render(<OnboardingFlow initialPersona="professional" initialProfile={PRO} />);
   fireEvent.press(screen.getByTestId("continue"));
   await flush();
-  expect(screen.getByText(/still set up as a Professional and your work stack has not been removed/)).toBeTruthy();
+  expect(screen.getByText(/couldn't confirm the change, so your work stack may still be saved. Try again, or choose another starting point/)).toBeTruthy();
   expect(mockComplete).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
 });

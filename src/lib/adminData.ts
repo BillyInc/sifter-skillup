@@ -27,6 +27,7 @@ import type {
   RoleDemandRow,
   PeerInstitutionRow,
   PeerProgrammeComparison,
+  ClaimedOrganization,
   Organization,
   EducatorProfile,
   AffiliationStats,
@@ -146,9 +147,9 @@ export const adminData = {
   async submitVerification(
     payload: Partial<EducatorProfile>,
     headers?: Record<string, string>,
-  ): Promise<DataState<Organization>> {
+  ): Promise<DataState<ClaimedOrganization>> {
     try {
-      return fromApi(await request<Organization | DataState<Organization>>(`/api/institutions/verify`, {
+      return fromApi(await request<ClaimedOrganization | DataState<ClaimedOrganization>>(`/api/institutions/verify`, {
         method: "POST",
         body: JSON.stringify({
           ...payload,
@@ -161,7 +162,7 @@ export const adminData = {
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not create the admin workspace.";
-      return comingSoon<Organization>(
+      return comingSoon<ClaimedOrganization>(
         /failed to fetch|fetch failed|network request failed|network error|timed out|request took too long|abort/i.test(message)
           ? "The admin service could not be reached. Check that the backend is running, then try again."
           : message,
