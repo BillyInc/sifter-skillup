@@ -157,6 +157,12 @@ describe("creating JS students (secondary school)", () => {
     expect(headers).toEqual({ Authorization: "Bearer checked" });
   });
 
+  it("says that rows added by hand are only on this device and do not outlive the session", async () => {
+    useOrg("secondary_school");
+    await openReviewGrid();
+    expect(String(screen.getByTestId("local-rows-note").props.children)).toMatch(/only on this device.*removed if you sign out or your session ends/);
+  });
+
   it("still requires a stream for an SS stage", async () => {
     useOrg("secondary_school");
     await openReviewGrid();

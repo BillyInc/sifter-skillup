@@ -150,10 +150,13 @@ async function decryptJson<T>(
 /**
  * Select the account and installation namespace used by career offline data.
  *
- *  - keepStored: the "continue later" sign-out. The account is deselected but
- *    its unsent writes stay on the device for when it returns.
- *  - dropOthers: a non-guest account signed in. Whatever other accounts left
- *    behind is removed, the same policy as OfflineQueue.dropForeign.
+ *  - null: a full sign-out. Every account's cache, queue and key is removed.
+ *  - null with keepStored: a "continue later" sign-out or an expired session.
+ *    The account is deselected but its unsent writes stay for when it returns.
+ *  - an account with dropOthers: a non-guest account signed in. Whatever other
+ *    accounts left behind is removed, the same policy as OfflineQueue.dropForeign.
+ *  - an account without it (a guest, or a stored session opened again): the
+ *    account this tab had open keeps its unsent writes, not its cached copies.
  */
 export async function setCareerCacheIdentity(
   userId: string | null,
@@ -161,40 +164,40 @@ export async function setCareerCacheIdentity(
 ): Promise<void> {
   const nextUserId = userId?.trim() || null;
   if (!(nextUserId && activeUserId === nextUserId && activeDeviceId)) {
-    if (activeUserId && !options.keepStored) await clearCareerCacheUserState();
+    if (activeUserId && !options.keepStored) {
+      await clearCareerCacheUserState({ keepUnsent: Boolean(nextUserId) && !options.dropOthers });
+    }
     activeUserId = nextUserId;
     activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
     encryptionKeyPromise = null;
   }
-  if (options.dropOthers) await dropOtherAccounts();
+  if (options.dropOthers || (!nextUserId && !options.keepStored)) await dropOtherAccounts();
 }
 
+/** Removes what every account but the selected one left; with none selected, everything. */
 async function dropOtherAccounts(): Promise<void> {
-  const namespace = activeNamespace();
-  if (!namespace) return;
+  // Without a device id nothing of this account can be read now, but it is still theirs.
+  const own = activeNamespace() ?? (activeUserId ? `${storagePart(activeUserId)}_` : null);
   try {
     const foreign = (await AsyncStorage.getAllKeys()).filter(
-      (key) =>
-        (key.startsWith(QUEUE_PREFIX) && key !== `${QUEUE_PREFIX}${namespace}`) ||
-        (key.startsWith(CACHE_PREFIX) && !key.startsWith(`${CACHE_PREFIX}${namespace}_`)) ||
-        (key.startsWith(KEY_PREFIX) && key !== `${KEY_PREFIX}${namespace}`),
+      (key) => [QUEUE_PREFIX, CACHE_PREFIX, KEY_PREFIX].some((p) => key.startsWith(p) && !(own && key.startsWith(p + own))),
     );
     if (foreign.length) await AsyncStorage.multiRemove(foreign);
   } catch {}
 }
 
-/** Remove encrypted career cache, queued mutations and the account key. */
-export async function clearCareerCacheUserState(): Promise<void> {
+/** Remove encrypted career cache and, unless `keepUnsent`, queued mutations and the account key. */
+export async function clearCareerCacheUserState(options: { keepUnsent?: boolean } = {}): Promise<void> {
   const namespace = activeNamespace();
   const keyStorageKey = encryptionKeyStorageKey();
   try {
     const keys = await AsyncStorage.getAllKeys();
     const remove = keys.filter((key) =>
-      Boolean(namespace && (key.startsWith(`${CACHE_PREFIX}${namespace}_`) || key === `${QUEUE_PREFIX}${namespace}`)),
+      Boolean(namespace && (key.startsWith(`${CACHE_PREFIX}${namespace}_`) || (!options.keepUnsent && key === `${QUEUE_PREFIX}${namespace}`))),
     );
     if (remove.length) await AsyncStorage.multiRemove(remove);
   } catch {}
-  if (keyStorageKey) {
+  if (keyStorageKey && !options.keepUnsent) {
     try {
       if (IS_WEB) await AsyncStorage.removeItem(keyStorageKey);
       else await SecureStore.deleteItemAsync(keyStorageKey);

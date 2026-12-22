@@ -13,10 +13,12 @@
  */
 import { useEffect, useState } from "react";
 
-export type SignInNoticeKind = "session-ended" | "maybe-deleted";
+export type SignInNoticeKind = "session-ended" | "session-ended-removed" | "maybe-deleted";
 
 export const SIGN_IN_NOTICE_TEXT: Record<SignInNoticeKind, string> = {
   "session-ended": "Your session ended. Sign in again to continue.",
+  "session-ended-removed":
+    "Your session ended. Sign in again to continue. To keep it private, some text that was only on this device was removed, so you will need to enter it again.",
   "maybe-deleted": "If you deleted your account, thank you for being with us. If you didn't, sign in again or contact support.",
 };
 

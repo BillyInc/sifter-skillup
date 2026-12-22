@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { API } from "../../src/lib/api";
 import { OfflineQueue } from "../../src/lib/offlineQueue";
 import { getSavedSessionProfile, saveSessionProfile } from "../../src/lib/sessionProfile";
-import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from "../../src/lib/sessionLifecycle";
+import { beginSignOut, completeSignIn, completeSignOut, endExpiredSession, isNetworkFailure, prepareSignIn, startSessionGuard } from "../../src/lib/sessionLifecycle";
 import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
@@ -141,17 +141,10 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
         // The server rejected the token itself: it is dead. Anything else
         // (5xx, unknown) is transient and must not discard a valid session.
         // The learner's unsent writes are theirs to keep (same as the 7-day
-        // AUTH_HOLD in the queue): use the "continue later" path, with the
-        // preserve marker written BEFORE the token goes so other tabs, which
-        // react to its removal, leave the queue, owner and drafts alone. A
+        // AUTH_HOLD in the queue): see endExpiredSession. A
         // token another tab has replaced since is not this restore's to clear.
         const stale = await getSavedSessionProfile<WebUser>();
-        if ((await API.getToken()) === token) {
-          await beginSignOut({ preserveLocalUserState: true });
-          await API.clearToken();
-          await completeSignOut({ userId: stale?.id, preserveLocalUserState: true });
-          setSignInNotice("session-ended");
-        }
+        if ((await API.getToken()) === token) await endExpiredSession(stale?.id, () => API.clearToken());
       }
     }
   }
@@ -206,16 +199,18 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
         // The account may or may not be deleted: stay signed in and let the caller
         // say so. A 401 is the session itself being dead. After an earlier failed
         // attempt it most likely means the lost-response deletion went through, so
-        // clean up like a success; otherwise it is an expired session and local
-        // learner state is kept.
+        // clean up like a success; otherwise it is an expired session and unsent
+        // work is kept (endExpiredSession).
         if (isSessionExpiredError(error)) {
           const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
           sessionEpoch.current++;
-          await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
-          await API.clearToken();
-          await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
+          if (likelyDeleted) {
+            await beginSignOut();
+            await API.clearToken();
+            await completeSignOut({ userId: user?.id });
+            setSignInNotice("maybe-deleted");
+          } else await endExpiredSession(user?.id, () => API.clearToken());
           clearSignupLinkNotice();
-          setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
           deleteAttemptFailed.current = false;
           setUser(null);
         } else {

@@ -13,7 +13,7 @@
  *  - sign-out / delete / forced logout: the caller clears the token ->
  *    completeSignOut.
  */
-import { clearAllDeviceUserData, clearLocalUserState, reconcileDeviceOwner } from './localUserState';
+import { clearAllDeviceUserData, clearLocalUserState, clearTextOnSessionExpiry, reconcileDeviceOwner } from './localUserState';
 import { clearSessionProfile, saveSessionProfile } from './sessionProfile';
 import { clearExplicitLogout, hasExplicitLogout, markExplicitLogout, markPreserveLocalState } from './logoutState';
 import { switchLocalUser } from './offlineStorage';
@@ -21,6 +21,7 @@ import { setCareerCacheIdentity } from './careerCache';
 import { cancelPendingOnboardingDraft } from './onboardingDraft';
 import { clearPlanEdit } from './planEditDraft';
 import { settleProfessionalOnLeave } from './professionalLeave';
+import { setSignInNotice } from './signInNotice';
 
 export { isNetworkFailure } from './networkFailure';
 
@@ -113,6 +114,20 @@ export async function completeSignOut(options: {
     if (!(await ok())) return;
     await switchLocalUser('__signed_out__');
   }
+}
+
+/**
+ * The server rejected the stored token (401) and the person did not choose to
+ * leave. Their unsent notes and writes are the only copy, so they stay as with
+ * "continue later". An admin's roster rows and a JS student's own text do not:
+ * nobody may come back, and the device may be shared. The sign-in notice says
+ * when something was removed.
+ */
+export async function endExpiredSession(userId: string | null | undefined, clearToken: () => Promise<void>): Promise<void> {
+  await beginSignOut({ preserveLocalUserState: true });
+  await clearToken();
+  await completeSignOut({ userId, preserveLocalUserState: true });
+  setSignInNotice((await clearTextOnSessionExpiry()) ? 'session-ended-removed' : 'session-ended');
 }
 
 /**

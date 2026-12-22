@@ -1230,6 +1230,11 @@ function AddStudentsTab({ initialMode = "school", organizationType, organization
             Correct any unclear names, tick the students you want to create
             accounts for, then create. Ticked rows with a name become accounts.
           </Text>
+          {drafts.some((d) => isLocalDraftId(d.id)) ? (
+            <Text testID="local-rows-note" style={[styles.cardHint, { color: colors.textMuted }]}>
+              Rows you add by hand are only on this device until you create the accounts. They are removed if you sign out or your session ends.
+            </Text>
+          ) : null}
            <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? (stageOptions.some((o) => isJsStage(o.value)) ? "Choose the class (JS1-JS3 or SS1-SS3) separately for each student below. SS students also need a stream; JS students do not." : "Choose the class and stream separately for each student below.") : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
 
           {drafts.map((d) => (

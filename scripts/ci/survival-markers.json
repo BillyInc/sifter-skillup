@@ -152,6 +152,17 @@
     "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
   },
   {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearTextOnSessionExpiry()",
+    "why": "shared computers: an expired session must remove student names and guardian details typed by an admin, and a JS student's own text"
+  },
+  {
+    "file": "src/lib/localUserState.ts",
+    "regex": "clearAccountKeys\\((userId|null)\\)",
+    "minCount": 2,
+    "why": "shared computers: another account signing in, and a full sign-out, must remove every other account's drafts"
+  },
+  {
     "file": "src/screens/admin/AdminShell.tsx",
     "contains": "import \"@/styles/sharedWebStyles\";",
     "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"

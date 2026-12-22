@@ -38,6 +38,10 @@ function isGuardEntry(state: unknown): boolean {
   return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
 }
 
+/** Shown with "Continue later". True because of reconcileDeviceOwner and completeSignIn. */
+export const CONTINUE_LATER_NOTE =
+  "Continue later signs you out. Work that is not in your account yet, such as unsent notes, stays on this device for you. If someone else uses Sifter on this device before you come back, it can be removed.";
+
 /** Wait for the native Modal content to be presented before moving screen-reader focus. */
 export const NATIVE_FOCUS_DELAY_MS = 150;
 
@@ -231,6 +235,7 @@ export function OnboardingBackGuard() {
             Going back will leave onboarding. You can continue later with this
             account, or delete the account and start again.
           </Text>
+          <Text style={[styles.body, { color: colors.textSoft }]}>{CONTINUE_LATER_NOTE}</Text>
           {stackStays ? (
             <Text testID="leave-stack-note" style={[styles.body, { color: colors.text, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>
               {STACK_LEAVE_NOTE}

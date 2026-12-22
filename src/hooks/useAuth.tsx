@@ -19,7 +19,7 @@ import { OfflineQueue } from '../lib/offlineQueue';
 import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
 import { recordDeviceOwner } from '../lib/deviceOwner';
-import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
+import { beginSignOut, completeSignIn, completeSignOut, endExpiredSession, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import { useCareerQueueFlush } from './useCareerQueueFlush';
 import type { StarkzapWallet } from '../lib/starkzap';
@@ -257,8 +257,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
       } else if ((e as { status?: number })?.status === 401) {
-        // The server rejected the saved token: tell the person on the sign-in page.
-        setSignInNotice("session-ended");
+        // The server rejected the saved token: end the session here too, so its
+        // data is not left readable, and tell the person on the sign-in page. A
+        // token another tab has replaced since is not this restore's to clear.
+        const stale = await getSavedSessionProfile<UserProfile>();
+        if ((await API.getToken()) === token && epoch === sessionEpoch.current) await endExpiredSession(stale?.id, () => API.clearToken());
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -505,15 +508,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The account may or may not be deleted: stay signed in and let the caller
       // say so. A 401 is the session itself being dead. After an earlier failed
       // attempt it most likely means the lost-response deletion went through, so
-      // clean up like a success; otherwise it is an expired session and local
-      // learner state is kept.
+      // clean up like a success; otherwise it is an expired session and unsent
+      // work is kept (endExpiredSession).
       if (isSessionExpiredError(error)) {
         const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
         sessionEpoch.current++;
-        await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
-        await API.clearToken();
-        await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
-        setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
+        if (likelyDeleted) {
+          await beginSignOut();
+          await API.clearToken();
+          await completeSignOut({ userId: user?.id });
+          setSignInNotice("maybe-deleted");
+        } else await endExpiredSession(user?.id, () => API.clearToken());
         deleteAttemptFailed.current = false;
         setUser(null);
       } else {

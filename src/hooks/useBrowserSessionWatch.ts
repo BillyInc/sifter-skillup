@@ -10,6 +10,7 @@ import { hasExplicitLogout, hasPreserveLocalState } from '../lib/logoutState';
 import { tokenSubject } from '../lib/tokenSubject';
 import { getSavedSessionProfile } from '../lib/sessionProfile';
 import { completeSignOut } from '../lib/sessionLifecycle';
+import { setCareerCacheIdentity } from '../lib/careerCache';
 
 type WatchedUser = { id: string; auth_provider?: string | null };
 
@@ -166,7 +167,11 @@ export function useBrowserSessionWatch(
         // That tab already cleared the profile and recorded the sign-out.
         // Without the marker the token vanished for another reason (expiry,
         // another device, deletion) and everything is cleared as before.
-        if (await hasPreserveLocalState()) return;
+        // It is no longer this tab's to read either: deselect the account.
+        if (await hasPreserveLocalState()) {
+          if (!(await API.getToken())) await setCareerCacheIdentity(null, { keepStored: true });
+          return;
+        }
         // Re-checked before every destructive step: another tab may sign in
         // between the check above and the wipe.
         await completeSignOut({

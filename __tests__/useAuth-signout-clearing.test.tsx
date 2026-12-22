@@ -61,6 +61,7 @@ jest.mock('../src/lib/logoutState', () => ({
 jest.mock('../src/lib/localUserState', () => ({
   clearLocalUserState: jest.fn().mockResolvedValue(undefined),
   clearAllDeviceUserData: (...a: unknown[]) => mockClearAll(...a),
+  clearTextOnSessionExpiry: jest.fn().mockResolvedValue(false),
   reconcileDeviceOwner: (...a: unknown[]) => mockReconcile(...a),
 }));
 jest.mock('../src/lib/sessionProfile', () => ({

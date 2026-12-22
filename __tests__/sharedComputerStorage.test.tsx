@@ -1,0 +1,299 @@
+/**
+ * A browser used by more than one person. Runs the real storage code behind
+ * both sign-in providers: the deployed Expo one and the Vite shell's.
+ */
+import React from "react";
+import { Text } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, cleanup, render, waitFor } from "@testing-library/react-native";
+
+import { AuthProvider, useAuth as useExpoAuth } from "../src/hooks/useAuth";
+import { WebAuthProvider, useAuth as useWebAuth } from "../web/src/webAuth";
+import { flushQueue, queueNote, queuedNote, setCached, setCareerCacheIdentity } from "../src/lib/careerCache";
+import { clearSignInNotice, peekSignInNotice } from "../src/lib/signInNotice";
+import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
+import { saveAdminProvisioningDrafts } from "../src/lib/adminResume";
+import { browseStateKey, readBrowseState, writeBrowseState } from "../src/lib/browseSessionState";
+import { clearAllDeviceUserData, clearTextOnSessionExpiry, reconcileDeviceOwner } from "../src/lib/localUserState";
+import { jwt } from "../src/lib/testing/staleTabHarness";
+
+let mockToken: string | null = null;
+const mockGetMe = jest.fn();
+const mockLogin = jest.fn();
+const mockGuest = jest.fn();
+const mockDeleteMe = jest.fn();
+
+jest.mock("@react-native-community/netinfo", () => ({
+  __esModule: true,
+  default: { fetch: jest.fn(async () => ({ isConnected: false, isInternetReachable: false })), addEventListener: jest.fn(() => () => undefined) },
+}));
+jest.mock("expo-crypto", () => {
+  class Key {
+    static generate = async () => new Key();
+    static import = () => new Key();
+    encoded = async () => "k";
+  }
+  return {
+    AESEncryptionKey: Key,
+    AESKeySize: { AES256: 256 },
+    AESSealedData: { fromCombined: (v: string) => v },
+    aesEncryptAsync: async (v: Uint8Array) => ({ combined: async () => Buffer.from(v).toString("base64") }),
+    aesDecryptAsync: async (v: string) => Buffer.from(v, "base64"),
+  };
+});
+jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").Buffer }));
+jest.mock("../src/lib/api", () => ({
+  API_BASE: "http://api.test",
+  request: jest.fn(async () => null),
+  API: {
+    authLogin: (...a: unknown[]) => mockLogin(...a),
+    authGuest: (...a: unknown[]) => mockGuest(...a),
+    deleteMe: (...a: unknown[]) => mockDeleteMe(...a),
+    saveToken: jest.fn(async (t: string) => { mockToken = t; }),
+    clearToken: jest.fn(async () => { mockToken = null; }),
+    getToken: jest.fn(async () => mockToken),
+    hasStoredToken: jest.fn(() => mockToken !== null),
+    getMe: (...a: unknown[]) => mockGetMe(...a),
+    checkStreak: jest.fn(async () => undefined),
+    updateMe: jest.fn(async () => undefined),
+  },
+}));
+jest.mock("../src/lib/offlineStorage", () => ({
+  switchLocalUser: jest.fn(async () => undefined),
+  onLoginSync: jest.fn(async () => undefined),
+  getOrCreateDeviceId: jest.fn(async () => "device-1"),
+}));
+jest.mock("../src/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn(async () => "device-1") }));
+jest.mock("../src/components/auth/StarknetWalletBridge", () => ({
+  StarknetWalletBridgeProvider: ({ children }: { children: React.ReactNode }) => children,
+  useStarknetWalletBridge: () => ({ wallet: null, address: null, status: "unavailable", connectionMode: null, ready: false }),
+}));
+jest.mock("../src/components/auth/PrivyStarknetBootstrap", () => ({ PrivyStarknetBootstrap: () => null }));
+jest.mock("../src/lib/config", () => ({ PRIVY_ENABLED: false }));
+
+const person = (id: string, provider = "email") => ({ id, auth_provider: provider, onboarding_completed: true });
+const note = { entityType: "opportunity", entityId: "o1", body: "ada-note" };
+const LESSON_NOTES = "sifter_notes_v1";
+const RECENT = "@levelup_recent_searches_v1";
+const DRAFT = "@levelup_onboarding_draft_v1:ada";
+
+/** Everything stored, with sealed values opened, as someone with the browser's tools could read it. */
+async function stored(): Promise<string> {
+  const rows = await AsyncStorage.multiGet(await AsyncStorage.getAllKeys());
+  return rows.map(([k, v]) => {
+    const sealed = /"combined":"([^"]+)"/.exec(v ?? "")?.[1];
+    return `${k} = ${v}${sealed ? ` ${Buffer.from(sealed, "base64").toString()}` : ""}`;
+  }).join("\n");
+}
+
+const put = (key: string, value: unknown) => AsyncStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+
+/** What a JS student and an admin, both "ada", leave in the browser. */
+async function leaveTraces() {
+  await queueNote(note);
+  await setCached("saved_items", ["ada-saved"], 60_000);
+  await offlineWrite("/api/flags", "POST", { text: "ada-write" });
+  await saveAdminProvisioningDrafts([{ id: "local-draft-1", fullName: "ada-student", guardianName: "ada-guardian" }] as never, "ada");
+  await put("@levelup_before_you_choose_interests_v1:ada", ["ada-interest"]);
+  await put("@levelup_before_you_choose_questions_v1:ada", ["ada-question"]);
+  await put(DRAFT, { userId: "ada", choice: "js2", studentProfile: { userType: "js2", schoolName: "ada-school", interestAreas: ["ada-draft-interest"] }, updatedAt: "2026-01-01" });
+  await put("@levelup_starting_point_v1:ada", { userType: "js2", schoolName: "ada-school" });
+  await put("@levelup_educator_profile_v1:ada", { institutionName: "ada-institution" });
+  await put(LESSON_NOTES, [{ text: "ada-lesson" }]);
+  await put(RECENT, ["ada-search"]);
+}
+const UNSENT = ["ada-note", "ada-write", "ada-lesson"];
+const PRIVATE_AT_EXPIRY = ["ada-student", "ada-guardian", "ada-interest", "ada-question", "ada-draft-interest", "ada-search"];
+
+describe.each([
+  ["Expo website and app", AuthProvider, useExpoAuth],
+  ["Vite shell", WebAuthProvider, useWebAuth],
+] as const)("shared computer: %s", (_name, Provider, useAuth) => {
+  let auth: any;
+  function Probe() {
+    auth = useAuth();
+    return <Text>{auth.user?.id ?? "anon"}</Text>;
+  }
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+  /** A page load: the tab's memory is gone, storage is not. */
+  let view: ReturnType<typeof render> | null = null;
+  let loads = 0;
+  async function load() {
+    const page = <Provider key={++loads}><Probe /></Provider>;
+    await setCareerCacheIdentity(null, { keepStored: true });
+    if (view) view.rerender(page); // a new key: the provider starts again
+    else view = render(page);
+    await settle();
+    await waitFor(() => expect(auth.loading).toBe(false));
+  }
+  async function signIn(id: string) {
+    mockLogin.mockResolvedValueOnce({ token: jwt(id), user: person(id) });
+    await act(async () => { await auth.signInEmail("e", "p"); });
+    await settle();
+    expect(auth.user?.id).toBe(id);
+  }
+  async function adaThenExpiry() {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    mockGetMe.mockRejectedValue(Object.assign(new Error("Token expired"), { status: 401 }));
+    await load();
+    expect(auth.user).toBeNull();
+  }
+
+  beforeEach(async () => {
+    cleanup();
+    view = null;
+    await OfflineQueue.clear();
+    await setCareerCacheIdentity(null);
+    await AsyncStorage.clear();
+    clearSignInNotice();
+    mockToken = null;
+    mockGetMe.mockReset();
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ success: true, data: { status: "real" } }) })) as never;
+  });
+  afterAll(cleanup);
+
+  it("an expired session removes roster rows and a JS student's own text, and keeps unsent work", async () => {
+    await adaThenExpiry();
+    const left = await stored();
+    for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
+    for (const text of [...UNSENT, "ada-school"]) expect(left).toContain(text);
+    expect(mockToken).toBeNull();
+    expect(peekSignInNotice()).toBe("session-ended-removed");
+  });
+
+  it("says only that the session ended when nothing was removed", async () => {
+    await load();
+    await signIn("ada");
+    await put(RECENT, ["search"]);
+    mockGetMe.mockRejectedValue(Object.assign(new Error("Token expired"), { status: 401 }));
+    await load();
+    expect(peekSignInNotice()).toBe("session-ended");
+    expect(await AsyncStorage.getItem(RECENT)).not.toBeNull(); // not a JS student
+  });
+
+  it("says that text was removed when the only thing removed was roster rows", async () => {
+    await load();
+    await signIn("ada");
+    await saveAdminProvisioningDrafts([{ id: "local-draft-1", fullName: "ada-student" }] as never, "ada");
+    mockGetMe.mockRejectedValue(Object.assign(new Error("Token expired"), { status: 401 }));
+    await load();
+    expect(peekSignInNotice()).toBe("session-ended-removed");
+  });
+
+  it("expiry, reload, then another person: nothing of the first is left or sent", async () => {
+    await adaThenExpiry();
+    await signIn("ben");
+    await flushQueue();
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(await stored()).not.toMatch(/ada/);
+  });
+
+  it("expiry, then the same person: their note is still there and is sent as them", async () => {
+    await adaThenExpiry();
+    await signIn("ada");
+    expect((await queuedNote("opportunity", "o1"))?.body).toBe("ada-note");
+    await flushQueue();
+    const calls = (global.fetch as jest.Mock).mock.calls.filter(([url]) => String(url).endsWith("/api/career/notes"));
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1].headers.Authorization).toBe(`Bearer ${jwt("ada")}`);
+    expect(await stored()).toContain("ada-write");
+  });
+
+  it("'Continue later' keeps unsent work and drafts for the author; another account removes them", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await load();
+    const left = await stored();
+    for (const text of [...UNSENT, "ada-draft-interest"]) expect(left).toContain(text);
+    expect(await queuedNote("opportunity", "o1")).toBeNull(); // nobody signed in: not shown
+    await signIn("ben");
+    expect(await stored()).not.toMatch(/ada/);
+  });
+
+  it("a guest in between is never given the unsent note and does not remove it", async () => {
+    await adaThenExpiry();
+    mockGuest.mockResolvedValue({ token: jwt("guest_1"), user: person("guest_1", "guest") });
+    await act(async () => { await auth.authGuest(); });
+    await settle();
+    expect(auth.user?.id).toBe("guest_1");
+    expect(await queuedNote("opportunity", "o1")).toBeNull();
+    await flushQueue();
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(await stored()).toContain("ada-note");
+    await signIn("ben");
+    expect(await stored()).not.toMatch(/ada/);
+  });
+
+  it("a full sign-out removes what every account left, not only the one signing out", async () => {
+    await adaThenExpiry();
+    mockGuest.mockResolvedValue({ token: jwt("guest_1"), user: person("guest_1", "guest") });
+    await act(async () => { await auth.authGuest(); });
+    await settle();
+    await act(async () => { await auth.signOut(); });
+    expect(await stored()).not.toMatch(/ada/);
+  });
+
+  it("signing in keeps the person's own drafts", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await load();
+    await signIn("ada");
+    const left = await stored();
+    for (const text of ["ada-draft-interest", "ada-student", "ada-institution", "ada-question", ...UNSENT]) expect(left).toContain(text);
+  });
+
+  it("a session found expired while deleting the account is treated the same", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    mockDeleteMe.mockRejectedValue(Object.assign(new Error("Token expired"), { status: 401 }));
+    await act(async () => { await auth.deleteAccount().catch(() => undefined); });
+    const left = await stored();
+    for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
+    for (const text of UNSENT) expect(left).toContain(text);
+  });
+});
+
+describe("search text kept for the browser tab", () => {
+  const session = new Map<string, string>();
+  beforeEach(() => {
+    session.clear();
+    (globalThis as any).sessionStorage = {
+      get length() { return session.size; },
+      key: (i: number) => [...session.keys()][i] ?? null,
+      getItem: (k: string) => session.get(k) ?? null,
+      setItem: (k: string, v: string) => void session.set(k, v),
+      removeItem: (k: string) => void session.delete(k),
+    };
+  });
+  afterEach(() => { delete (globalThis as any).sessionStorage; });
+  it.each([
+    ["expiry", () => clearTextOnSessionExpiry()],
+    ["a full sign-out", () => clearAllDeviceUserData("ada")],
+    ["another account signing in", () => reconcileDeviceOwner("ben")],
+  ])("is removed by %s", async (_name, leave) => {
+    await reconcileDeviceOwner("ada");
+    writeBrowseState(browseStateKey("explore", "ada"), { fields: { query: "ada-query" } });
+    writeBrowseState(browseStateKey("admission", "ada"), { fields: { query: "ada-query" } });
+    session.set("other", "x");
+    await leave();
+    expect([...session.keys()]).toEqual(["other"]);
+    expect(readBrowseState(browseStateKey("explore", "ada"))).toBeNull();
+  });
+});
+
+describe("another open tab", () => {
+  it("adopting a guest session does not remove the first person's unsent note", async () => {
+    await setCareerCacheIdentity("ada");
+    await queueNote(note);
+    await setCareerCacheIdentity("guest_1");
+    expect(await queuedNote("opportunity", "o1")).toBeNull();
+    expect(await stored()).toContain("ada-note");
+  });
+});

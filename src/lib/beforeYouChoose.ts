@@ -165,7 +165,7 @@ export const PANEL_COPY = {
   js2Streams: "Subject choices can connect to programme requirements in different ways, and requirements differ between programmes and institutions. Browse programmes to see the subjects each one lists, then keep your questions for a parent, guardian, teacher or school adviser.",
   js2Browse: "Browse programmes and their listed subjects",
   js2BrowseHint: "Opens programme search. No grades are asked for. Requirements shown are an indication only: confirm them with the institution.",
-  questionsPrivacy: "Saved on this device only. Do not write names or contact details.",
+  questionsPrivacy: "Saved on this device only, and removed when you sign out or your session ends. Do not write names or contact details.",
   js3Requirements: "Programme requirements are checked one programme at a time, using the source and date recorded on each programme page, where they exist. They are an indication only: confirm them with the institution.",
   saveFailed: "Could not save that. Try again.",
   removeFailed: "Could not update your saved questions. Try again.",

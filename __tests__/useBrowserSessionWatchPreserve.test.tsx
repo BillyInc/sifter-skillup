@@ -12,6 +12,7 @@ import { render, waitFor, act } from "@testing-library/react-native";
 
 import { useBrowserSessionWatch } from "../src/hooks/useBrowserSessionWatch";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
+import { setCareerCacheIdentity } from "../src/lib/careerCache";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
 import { saveSessionProfile, getSavedSessionProfile } from "../src/lib/sessionProfile";
 import {
@@ -93,6 +94,7 @@ async function otherTabSignsOut(preserve: boolean) {
 describe("cross-tab preserve marker", () => {
   it("a 'continue later' sign-out in another tab clears React state but keeps the queue, device owner and drafts", async () => {
     const { onSignedOut } = await mountWatcher();
+    jest.mocked(setCareerCacheIdentity).mockClear();
     await otherTabSignsOut(true);
     await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
@@ -103,6 +105,9 @@ describe("cross-tab preserve marker", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0].ownerId).toBe("dave");
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("dave");
+    // This tab stops reading that account's sealed notes and saved items too.
+    expect(setCareerCacheIdentity).toHaveBeenCalledTimes(2); // the other tab's sign-out, then this tab
+    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: true });
   });
 
   it("the same applies to a bfcache pageshow after a preserve sign-out", async () => {
