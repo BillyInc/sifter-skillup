@@ -5,6 +5,8 @@ saved items / notes are deliberately KEPT through it. They are removed only
 when the account is hard deleted: call ``hard_delete_learner_content`` from the
 step that actually removes the user row (the scheduled job, or the school's
 unclaimed-student delete). Never call it from the soft-delete path.
+Saved career plans share ``user_notes`` but are purged at soft delete, by
+``career_plans.purge_user_plans``; this module is their backstop.
 
 What this removes explicitly, and why:
 

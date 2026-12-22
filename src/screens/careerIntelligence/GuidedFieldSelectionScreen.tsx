@@ -268,7 +268,7 @@ export default function GuidedFieldSelectionScreen() {
     // Reopening a route is navigation, not a save action. Carry the selected
     // route in the URL so the destination can render it immediately; never
     // wait for a guidance-path write before opening the domain page.
-    const contextQuery = guidanceContextQuery({ ...guidanceContext, focused: true }, { includeProgrammeId: true });
+    const contextQuery = guidanceContextQuery({ ...guidanceContext, focused: true, openedFrom: "guidance" }, { includeProgrammeId: true });
     const query = [
       contextQuery,
       domain.id === "D078" && savedD078 ? `d078_selection=${encodeURIComponent(JSON.stringify(savedD078))}` : "",

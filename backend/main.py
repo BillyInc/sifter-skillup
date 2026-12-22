@@ -1222,6 +1222,9 @@ async def delete_me(
     # delete later removes the whole starting-point row.
     from routes.student_pipeline_routes import purge_professional_stack
     purge_professional_stack(current_user["id"])
+    # And saved career plans, which can hold work details; ordinary notes keep their rule.
+    from career_plans import purge_user_plans
+    purge_user_plans(current_user["id"])
     # A deleted sole admin must not keep an active institution seat.
     try:
         from routes.institutions_routes import revoke_user_seats
@@ -1413,6 +1416,9 @@ app.include_router(career_router)
 
 from routes.collections_routes import router as collections_router
 app.include_router(collections_router)
+
+from routes.plans_routes import router as plans_router
+app.include_router(plans_router)
 
 from routes.institutions_routes import router as institutions_router
 app.include_router(institutions_router)
