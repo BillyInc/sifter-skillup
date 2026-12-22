@@ -1,0 +1,118 @@
+/**
+ * @jest-environment jsdom
+ *
+ * The app shell on web: the selected tab is in the DOM for a screen reader, and
+ * the desktop search field does not reopen the overlay it was just closed from,
+ * and the learning-plan dock's phone offsets do not reach desktop.
+ */
+import React, { act } from "react";
+
+jest.mock("react-native", () => {
+  // jsdom has no matchMedia, which the reduced-motion hook subscribes to.
+  (globalThis as any).matchMedia = (() => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined }));
+  return jest.requireActual("react-native-web");
+});
+let mockWidth = 390;
+jest.mock("react-native-web/dist/cjs/exports/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }) }));
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  usePathname: () => "/explore",
+  useLocalSearchParams: () => ({}),
+  useGlobalSearchParams: () => ({}),
+}));
+jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock("../careerIntelligence/PersistentLearningPlanDockPortal", () => jest.requireActual("../careerIntelligence/PersistentLearningPlanDockPortal.web"));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", username: "tester" } }) }));
+jest.mock("@/components/account/Avatar", () => () => null);
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn().mockResolvedValue(null) }));
+jest.mock("@/lib/careerData", () => ({ careerData: { searchCareer: jest.fn().mockResolvedValue({ status: "empty", data: null }) } }));
+jest.mock("@/components/careerIntelligence", () => ({
+  ...jest.requireActual("@/components/careerIntelligence/SearchComponents"),
+  SearchBar: jest.requireActual("@/components/careerIntelligence/RedesignPrimitives").SearchBar,
+}));
+jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () => null }));
+
+import { ReferenceShell } from "./ReferenceShell";
+import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
+import { DOCK_GAP, DockRoomContext, NOTES_FAB_SPACE, NotesFabContext } from "../careerIntelligence/floatingClearance";
+import { usePersistentLearningPlanDock } from "../careerIntelligence/PersistentLearningPlanDock";
+import { click, mount, q, qa, type Mounted } from "../onboarding/domTestHarness";
+
+let m: Mounted;
+const show = async (width: number, page: React.ReactNode = null) => {
+  mockWidth = width;
+  m = mount(<ReferenceShell>{page}</ReferenceShell>);
+  await act(async () => undefined);
+  return m.container;
+};
+afterEach(() => m.unmount());
+const dialog = () => q(document.body, '[role="dialog"][aria-label="Search"]');
+const escape = () => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+
+it.each([390, 1280])("marks the current tab as selected at %ipx", async (width) => {
+  const c = await show(width);
+  const tabs = qa(c, '[role="tab"]');
+  expect(tabs.length).toBeGreaterThan(4);
+  expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true").map((t) => t.getAttribute("aria-label"))).toEqual(["Explore"]);
+  expect(tabs.filter((t) => t.getAttribute("aria-selected") === null)).toEqual([]);
+});
+
+it("opens the overlay from the desktop field on click, and Escape closes it for good", async () => {
+  const c = await show(1280);
+  const field = q(c, 'input[placeholder="What do you want to find or do?"]')!;
+  act(() => field.focus());
+  expect(dialog()).toBeNull();
+  click(field);
+  await act(async () => undefined);
+  expect(dialog()).not.toBeNull();
+  await escape();
+  expect(dialog()).toBeNull();
+  expect(document.activeElement).toBe(field);
+  click(field); // and it can be opened again without leaving the field first
+  expect(dialog()).not.toBeNull();
+});
+
+it("closes the phone overlay on Escape and returns to the search button", async () => {
+  const c = await show(390);
+  const button = q(c, '[aria-label="Open contextual search"]')!;
+  act(() => button.focus());
+  click(button);
+  await act(async () => undefined);
+  expect(dialog()).not.toBeNull();
+  await escape();
+  expect(dialog()).toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+/** Stands in for the tray, which reports to the dock that it is open. */
+function Tray({ open }: { open: boolean }) {
+  const setOpen = React.useContext(DockRoomContext)!.setOpen;
+  React.useLayoutEffect(() => setOpen(open), [open, setOpen]);
+  return <span>Plan</span>;
+}
+function DockPage({ open = false }: { open?: boolean }) {
+  const dock = usePersistentLearningPlanDock();
+  React.useEffect(() => { dock?.register(() => <Tray open={open} />, "k"); }, [dock, open]);
+  return <NotesFabContext.Provider value><CareerDisclaimer /></NotesFabContext.Provider>;
+}
+
+const dockBottom = () => {
+  const anchor = q(document.body, '[data-testid="persistent-learning-plan-dock-viewport-anchor"]')!;
+  return parseFloat(anchor.style.bottom) + parseFloat(getComputedStyle(anchor.firstElementChild!.firstElementChild!).bottom);
+};
+
+it("puts an open tray just above the phone tab bar, over the notes button", async () => {
+  await show(390, <DockPage open />);
+  expect(dockBottom()).toBe(6 + 44 + 6 + DOCK_GAP);
+});
+
+it.each([
+  ["a phone", 390, 6 + 44 + 6 + NOTES_FAB_SPACE, NOTES_FAB_SPACE + 64],
+  ["desktop, unchanged", 1280, 32, 0],
+])("on %s the dock's distance from the bottom counts its web anchor once, and the page leaves room to match", async (_name, width, bottom, room) => {
+  const c = await show(width, <DockPage />);
+  expect(dockBottom()).toBe(bottom);
+  let line = qa(c, "*").find((el) => !el.children.length && /^Career guidance is indicative/.test(el.textContent!))!;
+  while (parseFloat(getComputedStyle(line).borderTopWidth) !== 1) line = line.parentElement!;
+  expect(parseFloat(getComputedStyle(line).marginBottom) || 0).toBe(room);
+});

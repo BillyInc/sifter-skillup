@@ -20,7 +20,7 @@ import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 export default function AdminExploreStack() {
   return (
     <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
-      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary} eyebrow="Programmes · domains · roles">
+      <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary} eyebrow="Programmes · domains · roles" nestedStack>
         <Stack screenOptions={{ headerShown: false }} />
       </AdminShell>
     </ExploreBaseProvider>

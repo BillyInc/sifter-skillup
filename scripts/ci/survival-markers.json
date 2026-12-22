@@ -141,6 +141,21 @@
     "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
   },
   {
+    "file": "src/screens/admin/AdminShell.tsx",
+    "contains": "import \"@/styles/sharedWebStyles\";",
+    "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "#root .web-admin-shell {",
+    "why": "body scrolling is off in the Expo web export, so the admin shell must be its own scroll container"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "#root div:has(.web-admin-shell)",
+    "why": "without the print release an admin page prints its first sheet only and cuts off the rest"
+  },
+  {
     "file": "src/lib/d078RuntimeAccess.web.ts",
     "contains": "import(\"./d078Runtime\")",
     "minCount": 1,

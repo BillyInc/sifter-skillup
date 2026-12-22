@@ -816,7 +816,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   searchIcon: { fontSize: FontSize.md },
-  searchInput: { flex: 1, fontSize: FontSize.sm, minHeight: 40 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: FontSize.sm, minHeight: 40 },
   grid: { gap: Spacing.lg },
   gridWide: { flexDirection: "row", alignItems: "flex-start" },
   gridCell: { flex: 1, minWidth: 260 },

@@ -785,10 +785,11 @@ docker-compose up -d   # starts api, celery worker, celery beat, redis
   Which of these are surfaced in the visible tab bar is decided by
   `MOBILE_NAV` / `PRIMARY_NAV` in `src/components/shell/ReferenceShell.tsx`,
   not by the presence of a route directory.
-- The `myworld` destination is labelled **Saved** pre-launch, via the
-  flag-aware `WORLD_NAV`; it becomes **My World** when
-  `featureFlags.myWorldLive` (`EXPO_PUBLIC_MY_WORLD_LIVE`) is on. The route,
-  path and NavId stay `myworld` in both cases.
+- The `myworld` destination, the saved area, is called **My World** everywhere
+  users see it, whatever `featureFlags.myWorldLive`
+  (`EXPO_PUBLIC_MY_WORLD_LIVE`) says; `WORLD_NAV` is the shared name. The flag
+  still decides what the route shows. The route, path and NavId stay `myworld`.
+  The verb "Save"/"Saved" stays on the buttons that save an item.
 - UI typeface is **Inter** (`@expo-google-fonts/inter`, weights 400/500/600/700)
   with Spline Sans Mono for data/monospace — see `src/theme/fonts.ts`.
 - Auth state managed via `src/hooks/useAuth` (React Context), token stored in SecureStore (migrated from AsyncStorage)
@@ -932,7 +933,7 @@ journeys:
   programmes → opportunities.
 - Opportunities: search/filter → result → detail → save/apply, using only
   supported actions and fields.
-- Saved/My World: discover → save → review saved items → continue exploring.
+- My World (saved items): discover → save → review saved items → continue exploring.
 - Returning user: authentication → personalized home/explore → recommendations
   and saved items, with state preserved according to existing persistence rules.
 

@@ -7,9 +7,11 @@ import { act, render, renderHook, waitFor } from '@testing-library/react-native'
 import React from 'react';
 
 import { RouteIntegrityGuard } from '../src/components/RouteIntegrityGuard';
+import * as educatorProfile from '../src/lib/educatorProfile';
 import { featureFlags } from '../src/lib/featureFlags';
 import { isLegacyLearningPath, isRetiredPath, LEGACY_LEARNING_PREFIXES } from '../src/lib/learningGate';
 import { useWebRouteGate } from '../web/src/adminRouteGate';
+import type { EducatorProfile } from '../src/types/institution';
 import type { WebUser } from '../web/src/webAuth';
 
 const mockReplace = jest.fn();
@@ -126,6 +128,18 @@ describe('native RouteIntegrityGuard', () => {
   it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-in %s to My World', async (path) => {
     await visit(path);
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/myworld'));
+  });
+  it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends an administrator on %s to their own home', async (path) => {
+    mockUser = school;
+    // The organisation type is read after the account is known, as in a browser.
+    const profile = { accountType: 'institution_admin', organizationType: 'university' } as EducatorProfile;
+    const slow = jest.spyOn(educatorProfile, 'getEducatorProfile')
+      .mockImplementation(() => new Promise((done) => { setTimeout(() => done(profile), 30); }));
+    await visit(path);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(admin)/dashboard'));
+    // The first redirect is final: the page is left before a second one could correct it.
+    expect(new Set(mockReplace.mock.calls.map(([href]) => href))).toEqual(new Set(['/(admin)/dashboard']));
+    slow.mockRestore();
   });
   it.each(['/feed', '/referral', '/leaderboard', '/merchandise', '/myworld/game-profile', '/community'])('sends signed-out %s to sign-in', async (path) => {
     mockUser = null;

@@ -56,6 +56,7 @@ import {
 import type { EducatorProfile } from "../../types/institution";
 import { saveAdminResume } from "@/lib/adminResume";
 import { AdminWebNav } from "./AdminWebNav";
+import "@/styles/sharedWebStyles";
 
 const SIDEBAR_WIDTH = 232;
 const WIDE_BREAKPOINT = 900;
@@ -130,6 +131,12 @@ export interface AdminShellProps {
   eyebrow?: string;
   /** Optional actions rendered in the top bar (e.g. export buttons). */
   actions?: ReactNode;
+  /**
+   * The children are a navigator (Knowledge library), not a page. On the Expo
+   * web export a navigator fills its parent instead of growing with its
+   * content, so the content region needs a height; see public/index.html.
+   */
+  nestedStack?: boolean;
   children: ReactNode;
 }
 
@@ -137,6 +144,7 @@ export function AdminShell({
   title = "Administrator",
   eyebrow,
   actions,
+  nestedStack = false,
   children,
 }: AdminShellProps) {
   const { colors } = useTheme();
@@ -277,6 +285,7 @@ export function AdminShell({
         title={title}
         eyebrow={eyebrow}
         actions={actions}
+        nestedStack={nestedStack}
         children={children}
         audience={audience}
         profile={profile}
@@ -290,7 +299,11 @@ export function AdminShell({
         onDrawerClose={() => setDrawerOpen(false)}
         onNavigate={navigate}
         onBack={goBack}
-        onSignOut={() => setSignOutOpen(true)}
+        onSignOut={() => {
+          // One overlay at a time: the dialog replaces the phone drawer.
+          setDrawerOpen(false);
+          setSignOutOpen(true);
+        }}
         signOutOpen={signOutOpen}
         actionBusy={actionBusy}
         onCancelAction={() => setSignOutOpen(false)}
@@ -431,6 +444,7 @@ export function WebAdminShell({
   title,
   eyebrow,
   actions,
+  nestedStack,
   children,
   audience,
   profile,
@@ -456,6 +470,7 @@ export function WebAdminShell({
   title: string;
   eyebrow?: string;
   actions?: ReactNode;
+  nestedStack?: boolean;
   children: ReactNode;
   audience: AdminAudience;
   profile: EducatorProfile | null;
@@ -480,6 +495,9 @@ export function WebAdminShell({
 }) {
   const workspaceName = profile?.organizationName || adminAudienceLabel(audience);
   const drawerRef = useRef<HTMLElement | null>(null);
+  // A ref, not getElementById: the Expo web stack keeps earlier screens mounted
+  // but hidden, so several shells (and several #main-content) can be in the DOM.
+  const mainRef = useRef<HTMLElement | null>(null);
   const narrow = useNarrowViewport();
   const drawerActive = drawerOpen && narrow && !focusedGuidance;
   // The drawer state survives a resize. Widening past the breakpoint shows the
@@ -493,7 +511,7 @@ export function WebAdminShell({
   const drawerWasActive = useRef(false);
   useEffect(() => {
     if (drawerWasActive.current && !drawerActive && !narrow) {
-      document.getElementById("main-content")?.focus();
+      mainRef.current?.focus();
     }
     drawerWasActive.current = drawerActive;
   }, [drawerActive, narrow]);
@@ -506,7 +524,7 @@ export function WebAdminShell({
   const heading = focusedGuidance ? "Guidance workspace" : title;
   const [childHeading, setChildHeading] = useState<string | null>(null);
   useEffect(() => {
-    const main = document.getElementById("main-content");
+    const main = mainRef.current;
     if (!main || focusedGuidance || heading !== ADMIN_NAV_LABELS.knowledgeLibrary) {
       setChildHeading(null);
       return undefined;
@@ -542,6 +560,13 @@ export function WebAdminShell({
   useEffect(() => {
     if (drawerActive) drawerRef.current?.focus();
   }, [drawerActive]);
+  // The sign-out dialog takes focus, keeps Tab inside, closes on Escape and
+  // returns focus to whatever opened it.
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEscapeToClose(signOutOpen, () => { if (!actionBusy) onCancelAction(); }, () => dialogRef.current);
+  useEffect(() => {
+    if (signOutOpen) dialogRef.current?.focus();
+  }, [signOutOpen]);
   // The sidebar and the drawer both render this tree, so each instance gets its
   // own id prefix: the group labels are referenced by aria-labelledby.
   const renderNav = (idPrefix: string) => (
@@ -566,8 +591,8 @@ export function WebAdminShell({
   );
 
   return (
-    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`}>
-      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
+    <div className={`web-admin-shell${focusedGuidance ? " is-focused" : ""}`} data-nested-stack={nestedStack ? "" : undefined}>
+      {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView?.(); }}>Skip to content</a> : null}
       {!focusedGuidance ? <aside className="web-admin-sidebar" aria-label="Administrator sidebar">{renderNav("sidebar")}</aside> : null}
       {drawerActive ? <div className="web-admin-drawer-layer"><button className="web-admin-drawer-backdrop" onClick={onDrawerClose} aria-label="Close navigation" /><aside className="web-admin-drawer" ref={drawerRef} tabIndex={-1} aria-label="Administrator navigation drawer">{renderNav("drawer")}</aside></div> : null}
       <section className="web-admin-main">
@@ -593,9 +618,9 @@ export function WebAdminShell({
           {actions ? <div className="web-admin-actions">{actions}</div> : null}
         </header>
         {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `Route context: ${guidancePathLabel}. ` : ""}Navigation is collapsed while you work. Your target and resume context remain attached to this route.</span></div> : null}
-        <main className="web-admin-content" id="main-content" tabIndex={-1}>{children}</main>
+        <main className="web-admin-content" id="main-content" tabIndex={-1} ref={mainRef}>{children}</main>
       </section>
-      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
+      {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
     </div>
   );
 }

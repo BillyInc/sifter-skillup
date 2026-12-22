@@ -458,7 +458,7 @@ export function LearningInterestScreen() {
       </View>
 
           <View style={[styles.panel, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-          <View style={styles.panelHeading}><View><Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learning choices selected now and recently</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 100 choices. Search by name to inspect a specific choice, including one outside this ranked preview.</Text></View></View>
+          <View style={styles.panelHeading}><View style={styles.panelCopy}><Text accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>Learning choices selected now and recently</Text><Text style={[styles.help, { color: colors.textRole.secondary }]}>Showing up to 100 choices. Search by name to inspect a specific choice, including one outside this ranked preview.</Text></View></View>
           {data.top_selections.length ? (compactLayout
             ? data.top_selections.map((row: LearningInterestSelection) => <View key={`${row.entity_type}:${row.entity_id}`} testID="learning-interest-selection-card" style={[styles.selectionCard, { borderColor: colors.borderRole.subtle }]}>
                 <View style={styles.selectionCardHeader}><Text style={[styles.rowName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{row.entity_label}</Text><Text style={[styles.typeTag, { color: colors.textRole.secondary, borderColor: colors.borderRole.subtle }]}>{filterLabel(row.entity_type)}</Text></View>
@@ -500,17 +500,17 @@ export function LearningInterestScreen() {
 const styles = StyleSheet.create({
   page: { padding: Spacing.xl, gap: Spacing.lg, width: "100%", maxWidth: 1440, alignSelf: "center" },
   headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: Spacing.lg, flexWrap: "wrap" },
-  headingCopy: { flex: 1, minWidth: 280, gap: Spacing.xs },
+  headingCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0, gap: Spacing.xs },
   title: { fontSize: FontSize.xxl }, subtitle: { fontSize: FontSize.md, lineHeight: 23, maxWidth: 900 },
   export: { minHeight: TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, justifyContent: "center" },
   filterBlock: { gap: Spacing.xs }, sectionTitle: { fontSize: FontSize.md }, chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   inlineState: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, schoolScope: { fontSize: FontSize.sm },
-  chip: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
+  chip: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md, justifyContent: "center" }, chipSelected: { borderWidth: 3, paddingVertical: Spacing.xs - 2, paddingHorizontal: Spacing.md - 2 }, chipText: { fontSize: FontSize.sm },
   input: { minWidth: 220, flexGrow: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, minHeight: TARGET_MIN, fontSize: FontSize.sm },
   selectedFilter: { borderWidth: 1, borderRadius: Radius.full, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md }, searchResults: { borderWidth: 1, borderRadius: Radius.md, overflow: "hidden", maxHeight: 360 }, searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.md, padding: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth }, searchResultCopy: { flex: 1, gap: 2 },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md }, metric: { flexGrow: 1, flexBasis: 230, minWidth: 210, borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.xs }, metricCompact: { flexBasis: 180, minWidth: 170, padding: Spacing.md },
   metricHead: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm }, metricHeadText: { flex: 1 }, metricTitle: { fontSize: FontSize.sm }, metricValue: { fontSize: 32 }, help: { fontSize: FontSize.xs, lineHeight: 18 }, comparison: { fontSize: FontSize.xs, lineHeight: 18 }, body: { fontSize: FontSize.sm, lineHeight: 21 },
-  panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" },
+  panel: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md }, panelHeading: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.md, flexWrap: "wrap" }, panelCopy: { flexShrink: 1 },
   // The scroll content is never narrower than the table (so it scrolls instead of squeezing columns) and never narrower than the panel (so it fills a wide one).
   tableScroll: { minWidth: "100%", width: TABLE_MIN_WIDTH }, tableBox: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: TABLE_MIN_WIDTH }, cellEnd: { alignItems: "flex-end" }, cellTextEnd: { textAlign: "right" }, capitalize: { textTransform: "capitalize" }, rowText: { fontSize: FontSize.sm },
   tableHeader: { flexDirection: "row", alignItems: "flex-end", gap: Spacing.sm, paddingBottom: Spacing.sm, borderBottomWidth: 1 }, tableHead: { fontSize: FontSize.xs, fontWeight: "700" }, tableRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, paddingVertical: Spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
