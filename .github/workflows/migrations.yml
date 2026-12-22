@@ -284,9 +284,18 @@ jobs:
   leave-one-out-gate:
     name: Leave-one-out coverage (all shards agree)
     needs: [leave-one-out]
+    # Always run, so a failed or cancelled shard turns this check red instead of skipping
+    # it (GitHub treats a skipped check as passing).
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Require every shard to have succeeded
+        env:
+          SHARDS_RESULT: ${{ needs.leave-one-out.result }}
+        run: |
+          echo "shards: $SHARDS_RESULT"
+          [ "$SHARDS_RESULT" = "success" ]
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:

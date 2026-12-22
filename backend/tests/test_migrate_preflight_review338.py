@@ -144,7 +144,8 @@ def test_preflight_out_file_hashes_to_the_printed_sha_on_any_os(
     real = pathlib.Path.write_text
 
     def windows_write_text(self, data, *a, **kw):  # text mode on Windows: LF -> CRLF
-        return real(self, data.replace("\n", "\r\n"), *a, **kw)
+        # newline="": the real writer must not translate the inserted CRLF again (CRCRLF)
+        return real(self, data.replace("\n", "\r\n"), *a, **{**kw, "newline": ""})
 
     monkeypatch.setattr(pathlib.Path, "write_text", windows_write_text)
     root, mpath, _ = setup(tmp_path)
@@ -580,7 +581,7 @@ def test_an_a_b_a_edit_during_the_analysis_binds_the_checksum_to_the_analysed_by
     path = mf.entry_files(target, root)[0]
     sha_a = mf.entry_checksum(target, root)
     bytes_b = path.read_bytes() + b"\n-- B: the bytes the analysis actually saw\n"
-    sha_b = hashlib.sha256(bytes_b).hexdigest()
+    sha_b = hashlib.sha256(pf.sqlio.normalise_bytes(bytes_b)).hexdigest()
     real = pf.sqlio.read_capped
 
     def read_b(p, max_bytes):
@@ -643,3 +644,95 @@ def test_the_leave_one_out_gate_fails_when_a_shard_report_is_missing(tmp_path):
     same = ["a", "b", "c"]
     _write_shards(tmp_path, [same] * 3, [[0], [1], [2]])
     assert gate.check(tmp_path, 4)
+
+
+# ------------------------------------------------------------ review of 771f26aa
+
+
+def _group_root(tmp_path):
+    root = make_root(tmp_path, {"a.sql": "CREATE TABLE skillup_dev.a (x int);\n"})
+    (root / "parts").mkdir()
+    part = root / "parts" / "part-001.sql"
+    part.write_text("-- " + "x" * (pf._HASH_CACHE_MIN_BYTES + 10) + "\n")
+    manifest = mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "single", "kind": "schema", "path": "a.sql"},
+                {
+                    "id": "group",
+                    "kind": "seed",
+                    "parts_glob": "parts/part-*.sql",
+                    "expected_parts": 1,
+                    "verify_rows": [{"table": "a", "min_rows": 1}],
+                },
+            ]
+        }
+    )
+    catalog = FakeCatalog(relations={"skillup_dev.a"}, counts={"skillup_dev.a": 5})
+    return root, part, manifest, catalog
+
+
+def test_a_large_part_edited_with_the_same_size_and_mtime_loses_its_checksum(
+    tmp_path, monkeypatch
+):
+    """The freshness re-check must bypass the memo, or both passes hit the same cache."""
+    import os
+
+    root, part, manifest, catalog = _group_root(tmp_path)
+    pf._HASH_CACHE.clear()
+    real = pf.analyse_manifest
+
+    def edit_keeping_size_and_mtime(*args, **kwargs):
+        out = real(*args, **kwargs)
+        st = part.stat()
+        body = part.read_bytes()
+        part.write_bytes(body[:3] + b"y" + body[4:])  # same size
+        os.utime(part, ns=(st.st_atime_ns, st.st_mtime_ns))  # same mtime
+        return out
+
+    monkeypatch.setattr(pf, "analyse_manifest", edit_keeping_size_and_mtime)
+    report = pf.build_report(manifest, root, catalog)
+    by_id = {e["id"]: e for e in report.document["entries"]}
+    assert by_id["group"]["checksum"] is None
+    assert by_id["single"]["verdict"] != pf.PRESENT
+    pf._HASH_CACHE.clear()
+
+
+def test_an_input_unreadable_only_during_the_analysis_makes_no_entry_present(
+    tmp_path, monkeypatch
+):
+    """A competing creator the analysis could not read changes other entries' verdicts."""
+    root, _, manifest = setup(tmp_path)
+    flaky = mf.entry_files(manifest.entries[1], root)[0]
+    real = pf.sqlio.read_capped
+
+    def unreadable_once(p, max_bytes):
+        if p == flaky:
+            raise OSError("transient")
+        return real(p, max_bytes)
+
+    monkeypatch.setattr(pf.sqlio, "read_capped", unreadable_once)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    verdicts = {
+        e["id"]: (e["verdict"], e["reason"]) for e in report.document["entries"]
+    }
+    assert not [i for i, (v, _) in verdicts.items() if v == pf.PRESENT], verdicts
+    assert "inconsistent read" in verdicts[manifest.entries[0].id][1]
+
+
+def test_a_consistent_run_still_reports_present(tmp_path):
+    root, _, manifest = setup(tmp_path)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    assert pf.PRESENT in {e["verdict"] for e in report.document["entries"]}
+
+
+def test_offline_baseline_accepts_utf16_free_form_evidence(tmp_path, capsys):
+    root, mpath, _ = setup(tmp_path)
+    pre = tmp_path / "evidence.json"
+    pre.write_bytes(json.dumps({"note": "checked by hand"}).encode("utf-16"))
+    out = tmp_path / "out.json"
+    argv = ["baseline", "--preflight", str(pre), "--operator", "ana", "--out", str(out)]
+    assert run(mpath, root, None, *argv, "--entries", "migration_a") == 0, (
+        capsys.readouterr().err
+    )
+    assert out.exists()

@@ -78,7 +78,7 @@ import re
 import zlib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 from . import manifest as mf
 from . import sqlio, sqltx
@@ -1330,7 +1330,11 @@ def _report_sha256_file(path: Path) -> str:
     return _HASH_CACHE[key]
 
 
-def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
+def entry_checksums(
+    manifest: mf.Manifest,
+    root: Path,
+    hasher: Callable[[Path], str] = _report_sha256_file,
+) -> dict[str, str | None]:
     """Ledger checksum per entry id (and per ``[[unordered]]`` path), ``None`` if unreadable.
 
     These are the exact values ``baseline`` / ``baseline-record`` write to the ledger, so
@@ -1344,7 +1348,7 @@ def entry_checksums(manifest: mf.Manifest, root: Path) -> dict[str, str | None]:
     for entry in entries:
         try:
             out.setdefault(
-                entry.id, mf.entry_checksum(entry, root, hasher=_report_sha256_file)
+                entry.id, mf.entry_checksum(entry, root, hasher=hasher)
             )
         except (
             OSError,
@@ -1362,14 +1366,16 @@ def build_report(
     schema: str = "skillup_dev",
 ) -> Report:
     entries: list[dict[str, Any]] = []
-    checksums = entry_checksums(manifest, root)
+    checksums = before_checksums = entry_checksums(manifest, root)
     analyses = analyse_manifest(manifest, root, schema)
     # The checksum and the analysis read each file separately. For a parsed single file the
     # checksum is the hash of the very bytes the analysis consumed (so an edit at any point,
     # even A->B->A, leaves a checksum that baseline will refuse against the current file).
     # Groups and oversized files have no parsed bytes: keep the before/after comparison, and
-    # drop (None) a checksum that moved: baseline rejects an entry without one.
-    after = entry_checksums(manifest, root)
+    # drop (None) a checksum that moved: baseline rejects an entry without one. The "after"
+    # pass bypasses the memo: an edit that keeps size and mtime would otherwise hit the cache
+    # twice and look unchanged.
+    after = entry_checksums(manifest, root, hasher=sqlio.sha256_file)
     analysed_sha = {a.id: a.content_sha256 for a in analyses if a.content_sha256}
     checksums = {
         k: (
@@ -1379,6 +1385,19 @@ def build_report(
         )
         for k, v in checksums.items()
     }
+    # A verdict can depend on other entries (a competing creator makes an object weak). If
+    # any input moved during the run, or was unreadable to the analysis but readable around
+    # it, the analyses are not one snapshot: no entry may be reported present from them.
+    unstable = sorted(
+        {k for k, v in after.items() if v != before_checksums.get(k)}
+        | {
+            a.id
+            for a in analyses
+            if a.note == "file unreadable: not parsed" and after.get(a.id) is not None
+        }
+    )
+    if unstable:
+        _HASH_CACHE.clear()  # a stale memo must not make the rerun unstable as well
     for analysed in analyses:
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []
@@ -1401,6 +1420,11 @@ def build_report(
             )
         elif verdict == PRESENT:
             verdict, reason = decide(checked, analysed.do_blocks)
+        if verdict == PRESENT and unstable:
+            verdict, reason = (
+                UNKNOWN,
+                "inconsistent read of " + ", ".join(unstable) + ": rerun preflight",
+            )
         if verdict == UNKNOWN and analysed.note and not checked:
             reason = analysed.note
         entries.append(

@@ -3004,3 +3004,12 @@ def test_a_named_column_constraint_added_by_alter_table_is_unverified(tmp_path, 
     assert pf.count_data_statements(sql) == 1, sql
     got = one_entry(tmp_path, sql, AllButCatalog())
     assert got["unverified_data_statements"] == 1 and not baselinable(got)
+
+
+def test_a_failed_leave_one_out_shard_turns_the_coverage_gate_red_not_skipped(wf):
+    gate = wf["jobs"]["leave-one-out-gate"]
+    assert gate["needs"] == ["leave-one-out"]
+    assert gate["if"] == "always()"  # a skipped check would read as passing
+    first = steps_of(gate)[0]
+    assert "needs.leave-one-out.result" in json.dumps(first)
+    assert '= "success" ]' in first["run"]

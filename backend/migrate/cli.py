@@ -131,7 +131,9 @@ def _require_present_if_structured(
     """
     try:
         raw = preflight_file.read_bytes()
-        document = json.loads(raw.decode("utf-8"))
+        # bytes, not .decode("utf-8"): json detects UTF-8/16/32, so legacy free-form
+        # evidence saved as UTF-16 still validates, as it did before structured reports.
+        document = json.loads(raw)
     except (OSError, ValueError) as exc:  # UnicodeDecodeError is a ValueError
         raise BaselineError(f"cannot read preflight result {preflight_file}: {exc}")
     if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
@@ -159,7 +161,7 @@ def _require_present_if_structured(
 
 def _require_checksums_match(raw: bytes, rows: Sequence[dict[str, Any]]) -> None:
     """A structured preflight records each entry's file checksum: it must equal the row's."""
-    document = json.loads(raw.decode("utf-8"))
+    document = json.loads(raw)
     if not (isinstance(document, dict) and document.get("format") == pf_mod.FORMAT):
         return
     reviewed = {e["id"]: e.get("checksum") for e in document["entries"]}
