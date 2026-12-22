@@ -11,8 +11,12 @@ import {
 import { adminHomeForProfile } from "../lib/adminAudience";
 import { getEducatorProfile } from "../lib/educatorProfile";
 import { resolvePostAuthHref } from "../lib/resumeNavigation";
-import { isLegacyLearningPath, MY_WORLD_LEARNING_SOURCE } from "../lib/learningGate";
-import { featureFlags } from "../lib/featureFlags";
+import {
+  isLegacyLearningPath,
+  isRetiredPath,
+  MY_WORLD_LEARNING_SOURCE,
+  RETIRED_PAGE_HREF,
+} from "../lib/learningGate";
 import type { EducatorProfile } from "../types/institution";
 
 const LEGACY_COMMUNITY_PREFIX = "/community";
@@ -126,9 +130,9 @@ export function RouteIntegrityGuard() {
 
     // The legacy learning/game layer is disabled for the current release.
     // Redirect stale browser entries and deep links instead of reopening
-    // simulator, lesson, game, portfolio or guild surfaces.
-    if (isLegacyLearningPath(pathname) && !featureFlags.learningGameEnabled) {
-      router.replace((user ? "/(tabs)/myworld" : "/(auth)/sign-in") as never);
+    // simulator, lesson, game, portfolio, guild or learner referral surfaces.
+    if (isRetiredPath(pathname)) {
+      router.replace((user ? RETIRED_PAGE_HREF : "/(auth)/sign-in") as never);
       previousPathRef.current = pathname;
       return;
     }
