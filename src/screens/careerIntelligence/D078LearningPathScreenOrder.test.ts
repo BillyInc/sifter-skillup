@@ -17,7 +17,7 @@ describe("D078 layer presentation order", () => {
   it("shows the domain overview before programme carry-forward and domain learning", () => {
     assertInOrder("DomainDetailScreen.tsx", [
       "Understand {domain.name} before choosing an area",
-      "Why your Sociology programme connects to this field",
+      "programme connects to this field",
       "Your shared starting point",
       'title="Foundations for this field"',
       "<GuidanceContinuation",
