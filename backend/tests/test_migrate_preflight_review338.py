@@ -358,6 +358,23 @@ def test_the_real_postgres_helper_drops_libpq_variables(monkeypatch):
     assert not any(k.startswith("PG") for k in env)
 
 
+def test_the_cluster_fixture_scrubs_libpq_variables_for_in_process_clients_too(
+    monkeypatch,
+):
+    """An inherited PGPORT/PGHOSTADDR would send PsycopgExecutor to another server than the
+    private cluster; they are gone for the fixture's lifetime and restored afterwards."""
+    import os
+
+    from tests import test_migrate_preflight_realpg as real
+
+    monkeypatch.setenv("PGPORT", "55439")
+    monkeypatch.setenv("PGHOSTADDR", "10.0.0.9")
+    with real.scrubbed_libpq_environ():
+        assert not any(k.startswith("PG") for k in os.environ)
+    assert os.environ["PGPORT"] == "55439"
+    assert os.environ["PGHOSTADDR"] == "10.0.0.9"
+
+
 # ------------------------------------------------------------ report hashing is memoised
 
 
@@ -529,25 +546,53 @@ def test_an_index_or_view_rename_does_not_re_create_a_dropped_original():
     assert pf.count_data_statements(sql) == 2  # each rename counts, none "re-creates"
 
 
-def test_a_file_edited_between_the_analysis_and_the_checksum_loses_its_checksum(
+def test_a_file_edited_after_the_analysis_keeps_the_analysed_checksum_not_the_new_one(
     tmp_path, monkeypatch
 ):
-    """The report must not bind a sha to SQL it did not analyse: drop the checksum."""
+    """The checksum is the hash of the bytes analysed, so a later edit cannot rebind it."""
     root, _, manifest = setup(tmp_path)
     real = pf.analyse_manifest
     target = manifest.entries[0]
+    path = mf.entry_files(target, root)[0]
+    analysed_sha = mf.entry_checksum(target, root)
 
     def edit_after_analysis(*args, **kwargs):
         out = real(*args, **kwargs)
-        path = mf.entry_files(target, root)[0]
         path.write_bytes(path.read_bytes() + b"\n-- edited after the analysis\n")
         return out
 
     monkeypatch.setattr(pf, "analyse_manifest", edit_after_analysis)
     report = pf.build_report(manifest, root, FakeCatalog(**FULL))
     by_id = {e["id"]: e["checksum"] for e in report.document["entries"]}
-    assert by_id[target.id] is None
+    assert by_id[target.id] == analysed_sha
+    assert by_id[target.id] != mf.entry_checksum(
+        target, root
+    )  # baseline will refuse it
     assert all(by_id[e.id] for e in manifest.entries[1:])
+
+
+def test_an_a_b_a_edit_during_the_analysis_binds_the_checksum_to_the_analysed_bytes(
+    tmp_path, monkeypatch
+):
+    """The file is A before and after, but the analysis read B: the checksum must be B's."""
+    root, _, manifest = setup(tmp_path)
+    target = manifest.entries[0]
+    path = mf.entry_files(target, root)[0]
+    sha_a = mf.entry_checksum(target, root)
+    bytes_b = path.read_bytes() + b"\n-- B: the bytes the analysis actually saw\n"
+    sha_b = hashlib.sha256(bytes_b).hexdigest()
+    real = pf.sqlio.read_capped
+
+    def read_b(p, max_bytes):
+        return bytes_b if p == path else real(p, max_bytes)
+
+    monkeypatch.setattr(pf.sqlio, "read_capped", read_b)
+    report = pf.build_report(manifest, root, FakeCatalog(**FULL))
+    by_id = {e["id"]: e["checksum"] for e in report.document["entries"]}
+    assert by_id[target.id] == sha_b != sha_a
+    assert (
+        mf.entry_checksum(target, root) == sha_a
+    )  # the restored file no longer matches
 
 
 def _write_shards(directory, lists, ran):

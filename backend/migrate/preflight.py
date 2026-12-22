@@ -903,6 +903,9 @@ class EntryEffects:
     inline_unchecked: int = (
         0  # inline CREATE TABLE constraints: creator records, not checked
     )
+    # sha256 of the normalised bytes this analysis consumed (single parsed files only); the
+    # same value ``sqlio.sha256_file`` yields for those bytes
+    content_sha256: str | None = None
 
 
 def _norm_key(effect: Effect) -> tuple[str, ...]:
@@ -953,7 +956,9 @@ def analyse_manifest(
                     result.note or f"file larger than {max_bytes} bytes: not parsed"
                 )
             else:
-                sql_text = sqlio.normalise_bytes(raw).decode("utf-8", "replace")
+                normalised = sqlio.normalise_bytes(raw)
+                result.content_sha256 = hashlib.sha256(normalised).hexdigest()
+                sql_text = normalised.decode("utf-8", "replace")
                 ops = extract_ops(sql_text, schema)
                 result.data_statements = count_data_statements(sql_text)
                 result.do_blocks = count_do_blocks(sql_text)
@@ -1359,11 +1364,21 @@ def build_report(
     entries: list[dict[str, Any]] = []
     checksums = entry_checksums(manifest, root)
     analyses = analyse_manifest(manifest, root, schema)
-    # The checksum and the analysis read each file separately. A file that changed in
-    # between would bind the reviewed sha to SQL that was never analysed, so a checksum
-    # that no longer matches is dropped (None): baseline rejects an entry without one.
+    # The checksum and the analysis read each file separately. For a parsed single file the
+    # checksum is the hash of the very bytes the analysis consumed (so an edit at any point,
+    # even A->B->A, leaves a checksum that baseline will refuse against the current file).
+    # Groups and oversized files have no parsed bytes: keep the before/after comparison, and
+    # drop (None) a checksum that moved: baseline rejects an entry without one.
     after = entry_checksums(manifest, root)
-    checksums = {k: (v if after.get(k) == v else None) for k, v in checksums.items()}
+    analysed_sha = {a.id: a.content_sha256 for a in analyses if a.content_sha256}
+    checksums = {
+        k: (
+            analysed_sha[k]
+            if k in analysed_sha and v is not None
+            else (v if after.get(k) == v else None)
+        )
+        for k, v in checksums.items()
+    }
     for analysed in analyses:
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []

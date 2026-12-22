@@ -24,6 +24,7 @@ be intercepted and leaves a ``pfpg*`` directory under /dev/shm (or the temp dir)
 from __future__ import annotations
 
 import atexit
+import contextlib
 import glob
 import gzip
 import json
@@ -389,16 +390,28 @@ def sweep(
     return result
 
 
+@contextlib.contextmanager
+def scrubbed_libpq_environ():
+    """No ``PG*`` variables in ``os.environ`` for the duration, restored afterwards, so the
+    in-process ``PsycopgExecutor`` clients see the same settings as the server and its
+    subprocess clients (an inherited PGPORT/PGHOSTADDR would send them to another server)."""
+    with pytest.MonkeyPatch.context() as mp:
+        for key in [k for k in os.environ if k.startswith("PG")]:
+            mp.delenv(key)
+        yield
+
+
 @pytest.fixture(scope="module")
 def cluster():
     if MISSING:  # only reachable in CI: outside it the module is skipped above
         pytest.fail(f"real-PostgreSQL oracle cannot run in CI: {MISSING}")
-    c = Cluster()
-    try:
-        c.start()
-        yield c
-    finally:
-        c.stop()
+    with scrubbed_libpq_environ():
+        c = Cluster()
+        try:
+            c.start()
+            yield c
+        finally:
+            c.stop()
 
 
 _PRELUDE_RESULT: dict = {}
