@@ -31,6 +31,8 @@ type Eligible = Extract<PlanOwner, { kind: "current" }>;
 
 export const COPY_NOTICE =
   "Saving copies these details to your account so you can open this plan on another device. Only you can see it in the app.";
+/** The server writes the catalogue's own name over the one the page used. */
+export const COPY_TARGET_NAME = "The target is saved under its name in the catalogue, which can differ from the name shown here.";
 export const COPY_REFERENCES = "The plan also keeps the date and which catalogue entries these names point to.";
 
 /** What to do next, added to the message. */
@@ -88,14 +90,17 @@ function Entry({ userId, target }: { userId: string; target: PlanTarget | null }
   return (
     <>
       {owner ? (
-        <PlanButton
-          label="Save as a plan"
-          accessibilityLabel={target?.label ? `Save as a plan: ${target.label}` : "Save as a plan"}
-          onPress={() => {
-            opened.current += 1;
-            setOpen({ key: opened.current, owner, target });
-          }}
-        />
+        // As wide as its label. The wrapper is here so that a hidden button takes no space.
+        <View style={styles.button}>
+          <PlanButton
+            label="Save as a plan"
+            accessibilityLabel={target?.label ? `Save as a plan: ${target.label}` : "Save as a plan"}
+            onPress={() => {
+              opened.current += 1;
+              setOpen({ key: opened.current, owner, target });
+            }}
+          />
+        </View>
       ) : null}
       {open ? (
         <SavePlanDialog
@@ -518,6 +523,7 @@ function SavePlanDialog({
           </PlanText>
         ))}
         <PlanText strong>{COPY_NOTICE}</PlanText>
+        {shown.target ? <PlanText muted>{COPY_TARGET_NAME}</PlanText> : null}
         <PlanText muted>{COPY_REFERENCES}</PlanText>
       </View>
       <PlanText muted>{PLAN_NOTE}</PlanText>
@@ -574,6 +580,7 @@ function KindChoice({ label, kinds, value, onChange }: { label: string; kinds: P
 }
 
 const styles = StyleSheet.create({
+  button: { alignItems: "flex-start" },
   heading: { fontSize: FontSize.md },
   preview: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.xs },
   option: {

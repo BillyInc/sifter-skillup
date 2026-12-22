@@ -79,7 +79,7 @@ async function serve(path: string, init: RequestInit = {}) {
   }
   if (path === "/api/student/starting-point") return real(server.profile);
   if (path === "/api/career/domains") return server.fail.catalogue ? server.fail.catalogue() : real(CATALOGUE);
-  if (path.startsWith("/api/career/v2/domains/") || path.startsWith("/api/career/domains/")) return real(DOMAINS[path.includes("D078") ? "D078" : "D001"]);
+  if (path.startsWith("/api/career/v2/domains/") || path.startsWith("/api/career/domains/")) return server.fail.field ? server.fail.field() : real(DOMAINS[path.includes("D078") ? "D078" : "D001"]);
   if (method === "GET") return real(structuredClone(server.rows));
   const id = path.split("/").pop();
   const at = server.rows.findIndex((r) => r.id === id);
@@ -425,6 +425,21 @@ describe("choosing a target", () => {
     server.fail = {};
     await press("Try again");
     expect(has("Example field")).toBe(true);
+  });
+  it("a slow answer for a field that was left does not replace the one now open", async () => {
+    await choosing({ target: null }, "none", "Choose a target");
+    let late!: () => void;
+    server.fail.field = () => new Promise((done) => { late = () => done(real(DOMAINS.D078)); });
+    await press("Social Sciences");
+    await press("Back to all fields");
+    server.fail = {};
+    await press("Example field");
+    late();
+    await flush(50);
+    expect(has("Example Area")).toBe(true);
+    expect(has("Reviewed Area")).toBe(false);
+    await press("Use this field: Example field");
+    expect(sent()[0].target).toMatchObject({ id: "D001", label: "Example field" });
   });
   it("a refused target stays on the card with what to do", async () => {
     await choosing({ target: null }, "none", "Choose a target");

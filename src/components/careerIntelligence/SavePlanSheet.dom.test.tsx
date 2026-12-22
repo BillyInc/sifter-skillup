@@ -53,11 +53,12 @@ import { areaTarget, contextLines, fieldTarget, roleTarget } from "@/lib/planVie
 import { writeProfessional } from "@/lib/professionalStack";
 import type { PlanTarget } from "@/types/careerPlan";
 import { click, flush, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
-import { COPY_NOTICE, SavePlanButton } from "./SavePlanSheet";
+import { COPY_NOTICE, COPY_TARGET_NAME, SavePlanButton } from "./SavePlanSheet";
 
 const token = (id: string) => `h.${Buffer.from(JSON.stringify({ user_id: id, sub: id })).toString("base64url")}.s`;
 const UUID = "11111111-1111-4111-8111-111111111111";
 const GRADUATE = { userType: "graduate", programmeName: "Example Programme", schoolName: "Example University", intendedJambProgrammeId: UUID };
+const SCHOOL = "33333333-3333-4333-8333-333333333333";
 const ROLE = roleTarget({ key: "D001|example role", name: "example role" })!;
 
 let server: { profile: any; rows: any[]; fail: Record<string, () => unknown>; calls: string[] };
@@ -220,12 +221,27 @@ describe("what is copied", () => {
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/myworld");
     expect(dialog()).toBeNull();
   });
-  it("graduate: the school can be left out", async () => {
+  it("graduate: leaving out the school leaves out its id as well as its name", async () => {
+    server.profile = { ...GRADUATE, preferredSchoolId: SCHOOL };
+    await openForm();
+    await press("Save plan");
+    expect(posts()[0].plan.startingContext.programme).toMatchObject({ schoolId: SCHOOL, schoolName: "Example University" });
+    view.unmount();
+    mockRequest.mockClear();
     await openForm();
     await press("Leave out the school");
     expect(preview()).not.toContain("Example University");
     await press("Save plan");
     expect(posts()[0].plan.startingContext.programme).toEqual({ jambProgrammeId: UUID, name: "Example Programme", schoolId: null, schoolName: null });
+    expect(JSON.stringify(posts())).not.toContain(SCHOOL);
+  });
+  it("says that the target is saved under the catalogue's name, only when there is one", async () => {
+    await openForm(fieldTarget("D078", "Social Sciences & Behavioural Research"));
+    expect(preview()).toContain(COPY_TARGET_NAME);
+    view.unmount();
+    await professional();
+    await openForm(null);
+    expect(preview()).not.toContain(COPY_TARGET_NAME);
   });
   it("graduate: starting from skills leaves the programme out and needs a skill", async () => {
     await openForm();
@@ -326,6 +342,38 @@ describe("saving", () => {
     await press("Save plan");
     expect(posts()[1].id).toBe(posts()[0].id);
     expect(server.rows).toHaveLength(1);
+  });
+  it("an id that belongs to someone else is replaced on the next try, and kept after that", async () => {
+    refuse(409, "This plan could not be saved with that id.");
+    await openForm();
+    await press("Save plan");
+    expect(q(body(), "[role='alert']")!.textContent).toContain("This plan could not be saved. Try again.");
+    loseAnswer();
+    await press("Try again");
+    await press("Try again");
+    const ids = posts().map((p) => p.id);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(ids[2]).toBe(ids[1]);
+    expect(server.rows.map((r) => r.id)).toEqual([ids[1]]);
+  });
+  it("a save that finishes after the page has gone leaves no form to save again", async () => {
+    await openForm();
+    type(input("Title"), "Typed");
+    let answer!: () => void;
+    server.fail.POST = () => {
+      const [path, init] = mockRequest.mock.calls[mockRequest.mock.calls.length - 1];
+      server.fail = {};
+      return new Promise((done) => { answer = () => done(serve(path, init)); });
+    };
+    await press("Save plan");
+    view.unmount();
+    answer();
+    await flush(50);
+    expect(server.rows).toHaveLength(1);
+    await openForm();
+    expect(input("Title").value).toBe("Example Role");
+    await press("Save plan");
+    expect(posts()[1].id).not.toBe(posts()[0].id);
   });
   it("starts a new id for a new plan", async () => {
     await openForm();

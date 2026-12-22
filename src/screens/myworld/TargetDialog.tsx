@@ -127,7 +127,7 @@ export function TargetDialog({
                 {area ? (
                   <PlanButton label="Use this area" tone="primary" accessibilityLabel={`Use this area: ${formatCareerLabel(area.name)}`} onPress={() => choose(areaTarget(found.id, area.id, area.name))} />
                 ) : (
-                  <PlanButton label="Use this field" tone="primary" accessibilityLabel={`Use this field: ${found.name}`} onPress={() => choose(fieldTarget(found.id, found.name))} />
+                  <PlanButton label="Use this field" tone="primary" accessibilityLabel={`Use this field: ${field.name}`} onPress={() => choose(fieldTarget(found.id, field.name))} />
                 )}
               </View>
               {!area && areas.length ? (

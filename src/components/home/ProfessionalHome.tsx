@@ -74,7 +74,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
           {STACK_OUTCOME_NOTE}
         </Text>
-        {props.savePlan ? <View style={{ alignItems: "flex-start" }}>{props.savePlan}</View> : null}
+        {props.savePlan}
       </View>
 
       <View style={[styles.primary, card]} testID="professional-stack">
