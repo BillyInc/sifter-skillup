@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   title: { fontSize: FontSize.md },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   action: {
     alignSelf: "flex-start",
     minHeight: TOUCH_TARGET_MIN,
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     marginTop: Spacing.xs,
   },
-  actionText: { fontSize: FontSize.sm },
+  actionText: { fontSize: FontSize.md },
 });
 
 export default SubjectNotice;

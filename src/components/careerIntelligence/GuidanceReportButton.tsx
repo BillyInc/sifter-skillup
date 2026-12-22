@@ -380,8 +380,8 @@ export function GuidanceReportButton({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "flex-start", gap: Spacing.xs },
-  trayIcon: { width: 36, height: 36, borderWidth: 1, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  notice: { fontSize: FontSize.xs, maxWidth: 230 },
+  trayIcon: { width: 44, height: 44, borderWidth: 1, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  notice: { fontSize: FontSize.md, maxWidth: 230 },
 });
 
 export default GuidanceReportButton;

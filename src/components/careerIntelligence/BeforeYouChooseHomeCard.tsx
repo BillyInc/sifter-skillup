@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, minHeight: 44, marginBottom: Spacing.md },
   copy: { gap: Spacing.xs },
   cta: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.lg, justifyContent: "center", alignSelf: "flex-start", marginTop: Spacing.md },
-  ctaText: { color: "#fff", fontSize: FontSize.sm },
-  eyebrow: { fontSize: FontSize.xs, letterSpacing: 0.8 },
-  title: { fontSize: FontSize.md },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  ctaText: { color: "#fff", fontSize: FontSize.md },
+  eyebrow: { fontSize: FontSize.md, letterSpacing: 0.8 },
+  title: { fontSize: FontSize.lg },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });

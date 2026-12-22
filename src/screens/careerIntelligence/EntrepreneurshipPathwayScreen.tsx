@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
   },
   backText: { fontSize: FontSize.md, fontWeight: FontWeight.bold },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.heavy,
     letterSpacing: 1.5,
     marginTop: Spacing.sm,
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   chipText: { fontSize: FontSize.md },
-  smallLabel: { fontSize: FontSize.sm },
+  smallLabel: { fontSize: FontSize.md },
   notice: {
     borderWidth: 1,
     borderRadius: Radius.lg,

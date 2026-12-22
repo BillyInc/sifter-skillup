@@ -2,6 +2,7 @@ import React, { type ReactNode } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import type { DataState, DataStatus } from "../../types/career";
 
 const PRESET: Record<Exclude<DataStatus, "real">, { icon: keyof typeof Feather.glyphMap; title: string; body: string }> = {
@@ -74,7 +75,7 @@ export function DataStateView<T>({
               {title} - {body}
             </Text>
             {retry ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Retry loading this content" onPress={retry}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Retry loading this content" onPress={retry} style={styles.compactRetry}>
                 <Text style={[styles.retryText, { color: colors.accentRole.action }]}>Try again</Text>
               </Pressable>
             ) : null}
@@ -144,10 +145,11 @@ const styles = StyleSheet.create({
   panel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.xl, alignItems: "center", gap: 4 },
   panelIcon: { width: 42, height: 42, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
   panelTitle: { fontSize: FontSize.lg, fontWeight: "600", marginTop: Spacing.xs },
-  panelBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, textAlign: "center", maxWidth: 360 },
-  retry: { marginTop: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  retryText: { fontSize: FontSize.sm, fontWeight: "700" },
+  panelBody: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, textAlign: "center", maxWidth: 360 },
+  retry: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, alignItems: "center", justifyContent: "center", marginTop: Spacing.sm, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  compactRetry: { minHeight: TOUCH_TARGET_MIN, minWidth: TOUCH_TARGET_MIN, justifyContent: "center", alignSelf: "flex-start" },
+  retryText: { fontSize: FontSize.md, fontWeight: "700" },
   compact: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
-  compactText: { flex: 1, fontSize: FontSize.xs, fontWeight: "600" },
+  compactText: { flex: 1, fontSize: FontSize.md, fontWeight: "600" },
   compactContent: { flex: 1, gap: 2 },
 });
