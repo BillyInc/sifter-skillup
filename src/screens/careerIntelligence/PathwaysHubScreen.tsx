@@ -295,7 +295,7 @@ function OverviewSection({ colors, onSelect }: { colors: ColorPalette; onSelect:
       <TouchableOpacity onPress={() => onSelect("build")} style={[styles.featureCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
         <Feather name="briefcase" size={22} color={colors.accentRole.action} />
         <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Build from knowledge</Text>
-        <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Open the existing entrepreneurship Opportunity Map from a programme, domain, skill, idea, or market problem.</Text>
+        <Text style={[styles.cardBody, { color: colors.textRole.secondary }, CompassFonts.body]}>Look at project, service and venture ideas linked to a domain, where reviewed ideas are available.</Text>
       </TouchableOpacity>
     </View>
   );
