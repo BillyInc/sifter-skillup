@@ -64,7 +64,7 @@ const groups = getAdminNavGroups({ organizationType: "secondary_school", role: "
 let root: Root;
 let host: HTMLElement;
 
-function Harness({ title = "Home", children }: { title?: string; children?: React.ReactNode }) {
+function Harness({ title = "Home", busy = false, children }: { title?: string; busy?: boolean; children?: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [signOutOpen, setSignOutOpen] = React.useState(false);
   return (
@@ -87,7 +87,7 @@ function Harness({ title = "Home", children }: { title?: string; children?: Reac
         setSignOutOpen(true);
       }}
       signOutOpen={signOutOpen}
-      actionBusy={false}
+      actionBusy={busy}
       onCancelAction={() => setSignOutOpen(false)}
       onRunAction={() => {}}
       adminSearch=""
@@ -332,6 +332,19 @@ describe("WebAdminShell sign-out dialog", () => {
     press("Escape");
     expect(dialog()).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("holds focus while sign-out is running and its buttons are disabled", () => {
+    installMatchMedia(false);
+    mount(<Harness busy />);
+    act(() => document.querySelector<HTMLButtonElement>(".web-admin-account button")!.click());
+    (document.activeElement as HTMLElement).blur();
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    act(() => void document.dispatchEvent(tab));
+    expect(tab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(dialog());
+    press("Escape");
+    expect(dialog()).not.toBeNull();
   });
 
   it("replaces the phone drawer and returns focus to the menu button", () => {
