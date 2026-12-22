@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Modal,
@@ -38,6 +38,7 @@ import { RouteButton } from "./RouteButton";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
 import { SaveButton } from "./SaveButton";
+import { DockRoomContext } from "./floatingClearance";
 import { LearningResourceBadge } from "./LearningResourceBadge";
 import { LearningResourcesBlock } from "./LearningResourcesBlock";
 import { sortLearningResources } from "./learningResourcePresentation";
@@ -517,6 +518,19 @@ function RouteLayers({
   );
 }
 
+/** Everything below the tray's header: one scroll area on a short screen, fixed rows around the plan otherwise. */
+function TrayBody({ scroll, children }: { scroll: boolean; children: React.ReactNode }) {
+  return scroll ? <ScrollView testID="guided-learning-tray-body" style={styles.shortBody} nestedScrollEnabled>{children}</ScrollView> : <>{children}</>;
+}
+
+/** Under this height the tray scrolls as one below its header, or its fixed rows would leave no room for the plan. */
+const SHORT_TRAY_HEIGHT = 600;
+
+function toPx(value: unknown, windowHeight: number): number {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.endsWith("vh") ? (parseFloat(value) * windowHeight) / 100 : Infinity;
+}
+
 export function GuidedLearningTray({
   stackSet,
   d078Route,
@@ -541,7 +555,8 @@ export function GuidedLearningTray({
   style,
 }: GuidedLearningTrayProps) {
   const { colors } = useTheme();
-  const { width: viewportWidth } = useWindowDimensions();
+  const { width: viewportWidth, height: viewportHeight } = useWindowDimensions();
+  const dockRoom = useContext(DockRoomContext);
   const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<GuidedLearningTrayMode>(initialMode);
   const [programmeRemovalRoute, setProgrammeRemovalRoute] = useState<D078TrayContext | null>(null);
@@ -611,6 +626,15 @@ export function GuidedLearningTray({
     ]).start();
   }, [dropKey, dropOpacity, dropProgress, pendingDropLabel, reducedMotion, totalSelected]);
 
+  const open = displayMode !== "icon" && routeCount > 0;
+  const setDockOpen = dockRoom?.setOpen;
+  // Before paint, so the dock does not visibly jump after the tray opens.
+  useLayoutEffect(() => {
+    if (!open || !setDockOpen) return undefined;
+    setDockOpen(true);
+    return () => setDockOpen(false);
+  }, [open, setDockOpen]);
+
   const changeMode = (next: GuidedLearningTrayMode) => {
     if (!forceIcon) setMode(next);
     onModeChange?.(next);
@@ -672,9 +696,14 @@ export function GuidedLearningTray({
   }
 
   const compact = displayMode === "compact";
-  const mid = displayMode === "mid";
+  const trayStyle = [styles.tray, styles.trayOpen, displayMode === "full" && styles.trayFull, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }, style];
+  // In the dock the tray grows up from the bottom, so any height the screen does
+  // not have would push its header off the top. maxHeight also limits a height.
+  const wantedMaxHeight = toPx(StyleSheet.flatten<ViewStyle>(trayStyle).maxHeight, viewportHeight);
+  const fit = dockRoom ? { minHeight: 0, maxHeight: Math.min(dockRoom.maxHeight, wantedMaxHeight) } : null;
+  const short = !!dockRoom && dockRoom.maxHeight < SHORT_TRAY_HEIGHT;
   return (
-    <View testID="guided-learning-tray" style={[styles.tray, styles.trayOpen, displayMode === "full" && styles.trayFull, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }, style]}>
+    <View testID="guided-learning-tray" style={[trayStyle, fit]}>
       <Animated.View pointerEvents="none" style={[styles.dropPill, { opacity: dropOpacity, transform: [{ translateY: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: dropProgress.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }], backgroundColor: colors.accentRole.fill }]}>
         <Text style={[styles.dropPillText, { color: colors.accentRole.onFill }]}>{pendingDropLabel || "Added to your plan"}</Text>
       </Animated.View>
@@ -690,6 +719,7 @@ export function GuidedLearningTray({
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={18} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
         </View>
       </View>
+      <TrayBody scroll={short}>
       {stackSet.warnings.length || d078RouteList.length > 1 ? <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.accentRole.warning }]}>
         <Feather name="info" size={16} color={colors.accentRole.warning} />
         <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>You are adding multiple routes. They will stay separate in your saved report; items are not treated as one combined qualification path.</Text>
@@ -703,7 +733,7 @@ export function GuidedLearningTray({
           ))}
         </View>
       </View> : null}
-      {compact ? <ScrollView style={styles.routeScrollCompact} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>{d078RouteList.map((route, routeIndex) => <View key={`compact-d078-${route.stackId ?? routeIndex}`} style={styles.compactD078Summary}>
+      {compact ? <ScrollView style={short ? styles.routeScrollShort : styles.routeScrollCompact} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>{d078RouteList.map((route, routeIndex) => <View key={`compact-d078-${route.stackId ?? routeIndex}`} style={styles.compactD078Summary}>
         {(route.programmeSelected ?? Boolean(route.programmeLabel)) ? <View style={styles.d078Row}>
           <Feather name="check" size={20} color={colors.accentRole.action} />
           <Feather name="book-open" size={18} color={colors.accentRole.action} />
@@ -729,7 +759,7 @@ export function GuidedLearningTray({
         })}
         <Text style={[styles.d078Meta, { color: colors.textRole.muted }]}>{route.choices.length} selected method/design{route.choices.length === 1 ? "" : "s"} · {route.selectedItems.length} added item{route.selectedItems.length === 1 ? "" : "s"}</Text>
       </View>)}</ScrollView> : null}
-      {!compact ? <ScrollView style={[styles.routeScroll, displayMode === "full" && styles.routeScrollFull]} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>
+      {!compact ? <ScrollView style={short ? styles.routeScrollShort : [styles.routeScroll, displayMode === "full" && styles.routeScrollFull]} contentContainerStyle={styles.routeScrollContent} nestedScrollEnabled>
         {d078RouteList.map((route, routeIndex) => {
           // A legacy/single-route caller has no active flag. Keep its route
           // editable; in a multi-route tray only the explicitly active route
@@ -804,6 +834,7 @@ export function GuidedLearningTray({
         {onPrint ? <RouteButton label="Print / download" onPress={() => { setActionNotice(null); onPrint(); }} variant="quiet" style={styles.actionButton} /> : null}
         {onShare ? <RouteButton label="Share summary" onPress={() => { setActionNotice(null); onShare(); }} variant="quiet" style={styles.actionButton} /> : null}
       </View> : null}
+      </TrayBody>
       <Modal transparent visible={Boolean(programmeRemovalRoute)} animationType="fade" onRequestClose={() => setProgrammeRemovalRoute(null)}>
         <View style={styles.confirmationBackdrop}>
           <View accessibilityRole="alert" style={[styles.confirmationCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
@@ -855,6 +886,9 @@ const styles = StyleSheet.create({
   routeScroll: { maxHeight: 360, marginTop: Spacing.md, flexShrink: 1, minHeight: 0 },
   routeScrollCompact: { maxHeight: 220, marginTop: Spacing.sm, flexShrink: 1, minHeight: 0 },
   routeScrollFull: { flex: 1, minHeight: 0, maxHeight: undefined as any },
+  // The tray scrolls as one: the plan takes its full height inside it.
+  routeScrollShort: { marginTop: Spacing.sm, flexGrow: 0, flexShrink: 0 },
+  shortBody: { flexShrink: 1, minHeight: 0 },
   routeScrollContent: { gap: Spacing.md, paddingBottom: Spacing.xs },
   d078Section: { gap: Spacing.xs, marginTop: Spacing.md },
   compactD078Summary: { paddingHorizontal: Spacing.sm, paddingBottom: Spacing.xs },

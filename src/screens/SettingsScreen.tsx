@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CompassFonts, FontSize, Radius, Shadow, Spacing, useTheme, webContainer } from '@/theme';
+import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
 import { useAuth } from '@/hooks/useAuth';
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
@@ -351,14 +352,14 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   backButton: {
-    minHeight: 44,
+    minHeight: TOUCH_TARGET_MIN,
     justifyContent: 'center',
     alignSelf: 'flex-start',
     paddingHorizontal: Spacing.xs,
     marginBottom: Spacing.xs,
   },
   backButtonText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   safe: { flex: 1 },
   scroll: {
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   heroBody: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     lineHeight: 20,
   },
   card: {
@@ -387,7 +388,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   cardTitle: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: '900',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   cardBody: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     lineHeight: 20,
   },
   row: {
@@ -406,49 +407,55 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   rowLabel: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: '900',
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
   rowValue: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: '700',
   },
   toggleBtn: {
     borderRadius: Radius.xl,
     borderWidth: 1,
     paddingVertical: 12,
+    minHeight: TOUCH_TARGET_MIN,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   toggleBtnText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: '700',
   },
   linkBtn: {
     borderRadius: Radius.xl,
     borderWidth: 1,
     paddingVertical: 12,
+    minHeight: TOUCH_TARGET_MIN,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   linkBtnText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: '700',
   },
   signOutBtn: {
     borderRadius: Radius.xl,
     paddingVertical: Spacing.md,
+    minHeight: TOUCH_TARGET_MIN,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   signOutBtnText: {
     color: '#fff',
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: '900',
   },
-  deleteAccountBtn: { borderRadius: Radius.xl, borderWidth: 1, paddingVertical: Spacing.md, alignItems: 'center' },
-  deleteAccountBtnText: { fontSize: FontSize.sm, fontWeight: '900' },
+  deleteAccountBtn: { borderRadius: Radius.xl, borderWidth: 1, paddingVertical: Spacing.md, minHeight: TOUCH_TARGET_MIN, alignItems: 'center', justifyContent: 'center' },
+  deleteAccountBtnText: { fontSize: FontSize.md, fontWeight: '900' },
   mfaVerifyBox: { gap: Spacing.sm },
-  mfaInput: { borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, fontSize: FontSize.md, letterSpacing: 3 },
+  mfaInput: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, fontSize: FontSize.md, letterSpacing: 3 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: Radius.xl, borderWidth: 1, padding: Spacing.xl, gap: Spacing.md },
   modalTitle: { fontSize: FontSize.xl },

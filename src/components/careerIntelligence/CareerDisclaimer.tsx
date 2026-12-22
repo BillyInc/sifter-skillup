@@ -9,6 +9,7 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Radius } from "../../theme";
+import { useFloatingClearance } from "./floatingClearance";
 
 export interface CareerDisclaimerProps {
   variant?: "footer" | "inline";
@@ -19,6 +20,7 @@ const DISCLAIMER_TEXT =
 
 export function CareerDisclaimer({ variant = "footer" }: CareerDisclaimerProps) {
   const { colors } = useTheme();
+  const clearance = useFloatingClearance();
 
   if (variant === "inline") {
     return (
@@ -36,7 +38,7 @@ export function CareerDisclaimer({ variant = "footer" }: CareerDisclaimerProps) 
   }
 
   return (
-    <View style={[styles.footer, { borderTopColor: colors.border }]}>
+    <View style={[styles.footer, { borderTopColor: colors.border, marginBottom: clearance }]}>
       <Text style={[styles.footerText, { color: colors.textMuted }]}>
         {DISCLAIMER_TEXT}
       </Text>

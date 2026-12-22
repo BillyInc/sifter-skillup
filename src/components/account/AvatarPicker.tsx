@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from '@/theme';
+import { TEXT_MIN } from '@/theme/touchTarget';
 import { API } from '@/lib/api';
 import { AVATAR_PRESETS, avatarUrlForPreset, getAvatarPreset, isUploadedAvatar } from '@/lib/avatarPresets';
 import { AVATAR_GUIDANCE, AVATAR_PRIVACY_NOTE, pickAvatarPhoto, type PickedPhoto } from '@/lib/avatarUpload';
@@ -148,18 +149,18 @@ export default function AvatarPicker({
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.sm },
-  help: { fontSize: FontSize.xs, lineHeight: 17 },
+  help: { fontSize: TEXT_MIN, lineHeight: 17 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   cell: { width: 88, minHeight: 44, borderRadius: Radius.md, alignItems: 'center', paddingVertical: Spacing.sm, paddingHorizontal: 4, gap: 4 },
-  cellLabel: { fontSize: FontSize.xs, ...CompassFonts.bodyMedium },
-  error: { fontSize: FontSize.xs },
+  cellLabel: { fontSize: TEXT_MIN, ...CompassFonts.bodyMedium },
+  error: { fontSize: TEXT_MIN },
   photoBox: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.sm, gap: Spacing.sm },
-  photoTitle: { fontSize: FontSize.sm, ...CompassFonts.bodyBold },
+  photoTitle: { fontSize: FontSize.md, ...CompassFonts.bodyBold },
   previewRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, alignItems: 'center' },
   preview: { width: 120, height: 120, borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
   previewImg: { width: '100%', height: '100%' },
   photoActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   btn: { minHeight: 44, borderRadius: Radius.md, paddingHorizontal: Spacing.md, alignItems: 'center', justifyContent: 'center' },
   btnGhost: { borderWidth: 1, backgroundColor: 'transparent' },
-  btnText: { fontSize: FontSize.sm, ...CompassFonts.bodyBold },
+  btnText: { fontSize: FontSize.md, ...CompassFonts.bodyBold },
 });

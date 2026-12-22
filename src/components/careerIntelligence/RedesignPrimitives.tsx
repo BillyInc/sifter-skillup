@@ -1,6 +1,7 @@
 import React, { forwardRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -149,6 +150,18 @@ export function FilterChip({
   );
 }
 
+/**
+ * The app's focus ring (web/src/styles.css draws the same one for onboarding):
+ * 3px solid in the focus colour, 2px off the bordered box, so a focused field
+ * shows one ring and not the browser's own box inside the border. The ring
+ * lives in the component because the Expo export does not load that stylesheet.
+ * Plain objects, not StyleSheet entries: react-native-web then writes them
+ * inline, which also beats the Vite shell's `input:focus-visible` rule.
+ */
+const webFocusRing = (color: string): object | null =>
+  Platform.OS === "web" ? { outlineWidth: 3, outlineStyle: "solid", outlineColor: color, outlineOffset: 2 } : null;
+const webNoOutline = (): object | null => (Platform.OS === "web" ? { outlineStyle: "none", outlineWidth: 0 } : null);
+
 export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "value" | "onChangeText" | "onFocus" | "onBlur"> & {
   value: string;
   onChangeText: (value: string) => void;
@@ -195,6 +208,7 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
           borderColor,
         },
         focused && { borderWidth: 1.5 },
+        focused && webFocusRing(colors.borderRole.focus),
         style,
       ]}
     >
@@ -226,6 +240,7 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
           styles.searchInput,
           { color: colors.textRole.primary },
           disabled && { opacity: 0.5 },
+          webNoOutline(),
           inputStyle,
         ]}
         {...inputProps}

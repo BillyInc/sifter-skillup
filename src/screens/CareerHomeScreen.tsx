@@ -860,13 +860,13 @@ export default function CareerHomeScreen() {
 
       {/* Your saved paths */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        Saved paths
+        Saved in My World
       </Text>
       <DataStateView
         state={saved.data ? filterDomainsRoles(saved.data) : saved}
         empty={(rows) => rows.length === 0}
         emptyTitle="Nothing saved yet"
-        emptyBody="Save programmes, domains or roles to return to them here."
+        emptyBody="Save programmes, domains or roles and they are kept in My World."
         onRetry={loadCareerHome}
       >
         {(rows) => (
