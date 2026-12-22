@@ -1,0 +1,566 @@
+{
+  "as_of": "2026-12-12",
+  "status": "applied_sociology_item_and_relationship_copy_repair",
+  "scope": "Five existing Sociology and Social Anthropology learning items; six exact task/item route links with embedded context where present; one existing optional survey-workflow sequence explanation; two existing item-level relationship annotations; and three newly registered source records. No requirements, ownership, routes, endpoints, relationship types, alternatives, or sequence topology changed.",
+  "source_search": {
+    "queries": [
+      "UK Data Service qualitative secondary analysis original sample project and social context guidance",
+      "UK Data Service data-level documentation text data context transcripts speaker labels transcription conventions",
+      "Gephi official quickstart nodes edges network measures source target data",
+      "Columbia University social network analysis network boundaries measures interpretation",
+      "AAPOR best practices sample design survey questionnaire testing and population inference",
+      "U.S. Census Bureau Appendix A2 questionnaire cognitive interviews think aloud testing",
+      "Nigeria General Household Survey Panel sampling questionnaire documentation NBS",
+      "R survey package official CRAN weights strata clusters variance estimation",
+      "HM Treasury Magenta Book qualitative evaluation reflexivity auditability evidence interpretation"
+    ],
+    "source_ids": [
+      "external:gephi-quickstart-2026",
+      "src:cdc-field-epi-qualitative-2024",
+      "src:columbia-social-network-analysis",
+      "src:d078-aapor-survey-best-practices",
+      "src:d078-cran-survey-package-2026-12-12",
+      "src:d078-magenta-quality-qualitative-evaluation",
+      "src:d078-nbs-general-household-survey-panel-2023-2024",
+      "src:d078-networkx-introduction-docs-2026",
+      "src:d078-tool-igraph-2026-12-03",
+      "src:d078-ukds-data-level-documentation-2026-12-12",
+      "src:d078-us-census-questionnaire-pretesting-2026-12-12",
+      "src:uk-data-service-qualitative-reuse"
+    ],
+    "new_source_records": [
+      "src:d078-cran-survey-package-2026-12-12",
+      "src:d078-ukds-data-level-documentation-2026-12-12",
+      "src:d078-us-census-questionnaire-pretesting-2026-12-12"
+    ],
+    "limits": "UK and U.S. government guidance supports general methods but is not a Nigerian legal or institutional rule. The Nigerian survey catalogue is an example, not a universal dataset. Software documentation establishes available functions, not the validity of a chosen method. Qualitative evaluation guidance supports transparent, context-sensitive interpretation but does not prescribe one universal qualitative tradition."
+  },
+  "counts": {
+    "item_nodes_rewritten": 5,
+    "item_copy_fields_rewritten": 54,
+    "task_item_links_rewritten": 6,
+    "embedded_task_contexts_rewritten": 5,
+    "existing_sequence_explanations_rewritten": 1,
+    "item_relationship_annotations_rewritten": 3,
+    "source_records_added": 3,
+    "source_references_added": 15
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "label_before": "Secondary qualitative-data analysis and provenance assessment",
+      "label_after": "Reanalyze interviews or observation records for a new question",
+      "fields_before": {
+        "label": "Secondary qualitative-data analysis and provenance assessment",
+        "meaning": "Re-analysis of qualitative material collected in an earlier project to answer a new or related question, with attention to the original study context and sampling.",
+        "plain_language_meaning": "Re-analysis of qualitative material collected in an earlier project to answer a new or related question, with attention to the original study context and sampling.",
+        "why_it_matters": "Review catalogue, instruments, sample and field context; select relevant cases; document how new concepts or comparisons relate to the original data; produce a bounded re-analysis.",
+        "field_context": "Allows sociologists and anthropologists to study social change or compare accounts without always collecting new data, where accessible data and ethics permit.",
+        "contextual_use": null,
+        "learner_output": "Review catalogue, instruments, sample and field context; select relevant cases; document how new concepts or comparisons relate to the original data; produce a bounded re-analysis.",
+        "limitations": [
+          "Original data may not contain the concepts or detail needed for the new question.",
+          "Re-use can be constrained by consent, disclosure risk, access, and data quality."
+        ],
+        "prerequisites": [
+          "read original documentation and data collection context",
+          "check access/consent and disclosure risk",
+          "define new question"
+        ],
+        "valid_alternatives": [
+          "new primary research where feasible",
+          "documentary/historical analysis when interviews are unavailable"
+        ]
+      },
+      "fields_after": {
+        "label": "Reanalyze interviews or observation records for a new question",
+        "meaning": "Secondary qualitative analysis reuses earlier material—words, observations or records about people's meanings and experiences—to answer a new question. Check why it was collected, who or what it includes and how it was made. For example, old interviews may help compare views of access to work if they asked about that topic. They cannot answer questions the original project never asked.",
+        "plain_language_meaning": "Secondary qualitative analysis reuses earlier material—words, observations or records about people's meanings and experiences—to answer a new question. Check why it was collected, who or what it includes and how it was made. For example, old interviews may help compare views of access to work if they asked about that topic. They cannot answer questions the original project never asked.",
+        "why_it_matters": "In Sociology and Social Anthropology, existing interviews, diaries and observations can help compare people's accounts across groups or periods without arranging another collection of information. The comparison is useful only when the original study's purpose, who it included, setting and record-keeping are clear enough for the new question.",
+        "field_context": "Use this approach to study what people said or did in an earlier project, while keeping its setting and purpose visible. A project description, interview guide, observation notes and report can show what researchers asked, whom they included and what the records leave out.",
+        "contextual_use": "Choose this optional item when suitable interviews, diaries or observation notes already exist and the new question can be answered from them. Confirm that reuse is permitted, the original study context is documented, and the records contain the detail you need. Use new interviews or observation when those records cannot answer the question; skip reuse when access or permission is missing.",
+        "learner_output": "A short analysis plan and account supported by examples: state the new question, describe who or what the original study included and where/when it took place, explain which records you selected and why, and show how examples support your conclusion. Note missing context, permission limits and what the old material cannot answer.",
+        "limitations": [
+          "The earlier study asked its own questions. Its records may not include the people, experiences or detail needed for a different question.",
+          "Reuse depends on the original permission terms, rules for accessing the records and privacy protections; remove or protect identifying details as required.",
+          "If the study's setting, question wording or record-making process is poorly documented, later readers may not be able to judge what an account means."
+        ],
+        "prerequisites": [
+          "A clear new question and a basic explanation of the people or experiences it concerns.",
+          "Read the original study description, question guide and available notes so you know why and how the records were made.",
+          "Check permission, access rules and privacy before opening or reusing personal accounts."
+        ],
+        "valid_alternatives": [
+          "Collect new interviews or observations when the existing records lack the needed question, people or context.",
+          "Analyze documents created during the period of interest when those records answer the question better than interviews do."
+        ]
+      },
+      "added_source_ids": [
+        "src:uk-data-service-qualitative-reuse",
+        "src:d078-ukds-data-level-documentation-2026-12-12",
+        "src:d078-magenta-quality-qualitative-evaluation"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-social-network-analysis",
+      "label_before": "Social network analysis (Gephi or R/Python alternatives)",
+      "label_after": "Social network analysis: examine patterns of social relationships",
+      "fields_before": {
+        "label": "Social network analysis (Gephi or R/Python alternatives)",
+        "meaning": "A family of methods for describing relationships among people, groups, or organizations as nodes and ties, and studying properties such as connections, clusters, and network position.",
+        "plain_language_meaning": "A family of methods for describing relationships among people, groups, or organizations as nodes and ties, and studying properties such as connections, clusters, and network position.",
+        "why_it_matters": "Create a documented node/edge table, define what counts as a tie, calculate question-appropriate network measures, and make a readable graph with interpretation cautions.",
+        "field_context": "Provides a relational lens on social organization; network measures are only meaningful when tie definitions and data collection match the social question.",
+        "contextual_use": null,
+        "learner_output": "Create a documented node/edge table, define what counts as a tie, calculate question-appropriate network measures, and make a readable graph with interpretation cautions.",
+        "limitations": [
+          "Centrality is not importance in every substantive sense.",
+          "Missing ties, boundary choices, and privacy risk can distort conclusions.",
+          "A graph image is not a causal explanation."
+        ],
+        "prerequisites": [
+          "network concepts and data structure",
+          "data provenance and privacy assessment",
+          "basic spreadsheet or scripting skills depending on tool"
+        ],
+        "valid_alternatives": [
+          "Gephi for interactive exploration/visualization",
+          "R igraph or Python NetworkX for code-based analysis",
+          "manual relational mapping for small bounded cases"
+        ],
+        "relationships": [
+          {
+            "type": "used_for",
+            "target": "relational_social_pattern_analysis",
+            "why": "Graph methods represent and summarize ties."
+          },
+          {
+            "type": "alternative_to",
+            "target": "Gephi_visual_analysis",
+            "why": "R/Python libraries allow scripted, reproducible workflows; tool choice depends on task and scale."
+          }
+        ]
+      },
+      "fields_after": {
+        "label": "Study relationship patterns among people, groups and organizations",
+        "meaning": "Social network analysis studies who is connected to whom. It represents people, groups or organizations as nodes (points) and recorded relationships as ties (links). Researchers count ties, find groups whose members often connect, or identify people who link separate groups. For example, partnership records can show which organizations have few links. These results describe recorded relationships; they do not explain why a link exists or measure a person's general importance.",
+        "plain_language_meaning": "Social network analysis studies who is connected to whom. It represents people, groups or organizations as nodes (points) and recorded relationships as ties (links). Researchers count ties, find groups whose members often connect, or identify people who link separate groups. For example, partnership records can show which organizations have few links. These results describe recorded relationships; they do not explain why a link exists or measure a person's general importance.",
+        "why_it_matters": "This is useful in Sociology and Social Anthropology when the question is about relationships themselves—for example, how organizations coordinate, how advice travels through a group, or which people connect separate groups. The relationship must be defined before counting it: a friendship, referral, message or collaboration creates a different network.",
+        "field_context": "Use it for a clearly bounded set of people or organizations and a stated kind of relationship. A table listing who is connected to whom can be explored in Gephi or analyzed with R's igraph or Python's NetworkX. Gephi emphasizes interactive visual exploration; saved code can record analysis steps so they can be repeated. Protect personal or sensitive records and explain who or what may be missing.",
+        "contextual_use": "Choose this option for patterns in activity through websites, apps or other digital services only when suitable records show relationships among people, groups or organizations. State what counts as a tie, whose connections are included and where the records came from. Skip it for online text that contains no relationship information, for questions about individual meaning alone, or when privacy or access rules do not permit the analysis.",
+        "learner_output": "A table showing which people or organizations are included and their recorded relationships; a network picture if useful; counts or position measures tied to the question; and an interpretation that explains missing links, privacy choices and what the network cannot establish.",
+        "limitations": [
+          "A centrality score is one measure of a person's position in the recorded network, such as how many direct ties they have; it is not a general measure of importance or influence.",
+          "A missing person or relationship, or a boundary (the set of people or groups included) that leaves relevant connections out, can change the apparent pattern.",
+          "A network picture shows recorded links, not their causes, quality or meaning unless other evidence supports that interpretation."
+        ],
+        "prerequisites": [
+          "Know what relationship the question asks about and how one record will represent it.",
+          "Be able to organize a table of people or groups and the links recorded between them.",
+          "Check where the records came from, permission and privacy risks before displaying or analyzing personal connections."
+        ],
+        "valid_alternatives": [
+          "Gephi for interactive exploration, visual layout and selected network measures.",
+          "R's igraph or Python's NetworkX for network analysis written as code, which can record steps for later checking or repetition.",
+          "A hand-built table or diagram for a small, clearly bounded set of relationships when formal measures are unnecessary."
+        ],
+        "relationships": [
+          {
+            "type": "used_for",
+            "target": "relational_social_pattern_analysis",
+            "why": "Use this method when the research question concerns the pattern of recorded relationships—for example, who is connected to whom or which groups connect otherwise separate parts. The relationship definition and included people determine what the resulting counts mean."
+          },
+          {
+            "type": "alternative_to",
+            "target": "Gephi_visual_analysis",
+            "why": "R's igraph and Python's NetworkX can analyze networks through saved code steps; Gephi offers interactive visual exploration and selected measures. They overlap for some tasks, but differ in workflow, skills and features, so choose for the analysis and output needed."
+          }
+        ]
+      },
+      "added_source_ids": [
+        "src:columbia-social-network-analysis",
+        "external:gephi-quickstart-2026",
+        "src:d078-tool-igraph-2026-12-03",
+        "src:d078-networkx-introduction-docs-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-survey-analysis-r",
+      "label_before": "Design-aware analysis of social survey data (R or documented alternatives)",
+      "label_after": "Analyze survey results using the sample design",
+      "fields_before": {
+        "label": "Design-aware analysis of social survey data (R or documented alternatives)",
+        "meaning": "A way to summarize and compare survey responses while using the dataset's supplied weights, strata, clusters and other design information when required.",
+        "plain_language_meaning": "A way to summarize and compare survey responses while using the dataset's supplied weights, strata, clusters and other design information when required.",
+        "why_it_matters": "Read the survey documentation, identify the correct analysis variables, create weighted estimates with suitable uncertainty calculations, and produce a reproducible result with a population and dataset scope note.",
+        "field_context": "This supports quantitative sociology/social anthropology for population patterns and group comparisons; R is one available implementation, not the method itself or a universal prerequisite.",
+        "contextual_use": null,
+        "learner_output": "Read the survey documentation, identify the correct analysis variables, create weighted estimates with suitable uncertainty calculations, and produce a reproducible result with a population and dataset scope note.",
+        "limitations": [
+          "A package cannot repair missing coverage, poor measurement, or undocumented design.",
+          "The UK examples are not Nigerian survey instructions; use the Nigerian dataset's own documentation and weights."
+        ],
+        "prerequisites": [
+          "introductory statistics",
+          "ability to read a survey codebook and design documentation",
+          "basic R for the linked implementation"
+        ],
+        "valid_alternatives": [
+          "SPSS or Stata when the user has access and the workflow handles the survey design correctly",
+          "published dataset estimates when independent re-analysis is outside scope"
+        ],
+        "relationships": [
+          {
+            "type": "builds_on",
+            "target": "social_survey_design_sampling_and_question_pretesting",
+            "why": "Analysis must reflect how the survey population and sample were defined."
+          },
+          {
+            "type": "complements",
+            "target": "reproducible_data_management",
+            "why": "Code and decisions should be recorded so estimates can be checked."
+          }
+        ]
+      },
+      "fields_after": {
+        "label": "Analyze survey answers based on how people were selected",
+        "meaning": "Survey analysis summarizes answers and accounts for how people were selected. A sample is the people selected; respondents are those who answer. Survey weights tell calculations how each response contributes to an estimate (a calculated result from survey answers). Strata are groups sampled separately; clusters are groups, such as local areas, selected together. Survey documents explain when these choices affect results and their uncertainty—how much an estimate may vary.",
+        "plain_language_meaning": "Survey analysis summarizes answers and accounts for how people were selected. A sample is the people selected; respondents are those who answer. Survey weights tell calculations how each response contributes to an estimate (a calculated result from survey answers). Strata are groups sampled separately; clusters are groups, such as local areas, selected together. Survey documents explain when these choices affect results and their uncertainty—how much an estimate may vary.",
+        "why_it_matters": "In Sociology and Social Anthropology, number-based survey analysis describes patterns across a defined group only when calculations match the survey's question wording, respondent selection and collection plan. Use the survey's own documents to decide whether weights, strata, clusters or other details matter; software cannot decide that for you.",
+        "field_context": "This optional skill can help analyze Nigerian or international social surveys. The Nigeria General Household Survey is one local example with its own description, questionnaires and notes on how respondents were selected. R is a computer language used for number-based analysis; its survey package, Stata and SPSS are statistical software that can account for survey design. The correct settings depend on the survey and procedure.",
+        "contextual_use": "Choose this option when you are estimating or comparing patterns from a survey and its documents explain how people were selected. Read the survey's definitions, weights and selection notes first. Skip the software workflow when published results already answer the question or when the records lack information needed for a sound analysis; weights do not fix missing coverage or poor questions.",
+        "learner_output": "A table or short report that names who and what period the result describes, the survey source, the question analyzed, the selection details used, and an estimate with an uncertainty range when supported. Save the calculation steps so another person can check or repeat them, and state coverage and measurement limits.",
+        "limitations": [
+          "Weights and calculations that account for selection do not bring back people the survey did not reach or correct a poorly worded question.",
+          "Using the wrong weights or omitting relevant selection details can make estimates or their uncertainty misleading; follow the survey documents.",
+          "A result from one country, survey round or target group should not be presented as a result for every population or period."
+        ],
+        "prerequisites": [
+          "Basic statistics, such as counts, percentages and comparisons between groups.",
+          "Ability to read a survey description, questionnaire and codebook (a guide to the questions, variables and recorded answer codes).",
+          "Basic use of R for the R example; another suitable software tool can be used when it correctly handles the survey's design."
+        ],
+        "valid_alternatives": [
+          "Use an official published estimate when it already answers the question and its target group, dates and calculation method are documented.",
+          "Use SPSS or Stata when available and when the chosen procedure correctly uses the survey's documented design information.",
+          "Report results only for the people who answered when the survey's selection or coverage does not support a result for the wider group."
+        ],
+        "relationships": [
+          {
+            "type": "builds_on",
+            "target": "social_survey_design_sampling_and_question_pretesting",
+            "why": "Before interpreting survey results, check the group the survey aimed to describe, how people were selected, what each question asked and how answers were collected. This information determines which calculations fit; the learner does not need to have designed or collected the survey."
+          },
+          {
+            "type": "complements",
+            "target": "reproducible_data_management",
+            "why": "Keep the dataset description, variable choices, software steps and calculation settings together so another analyst can check how the reported survey result was produced."
+          }
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-nbs-general-household-survey-panel-2023-2024",
+        "src:d078-cran-survey-package-2026-12-12",
+        "src:d078-aapor-survey-best-practices"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-survey-design",
+      "label_before": "Social survey design, sampling, and question pretesting",
+      "label_after": "Plan a survey and test whether its questions work",
+      "fields_before": {
+        "label": "Social survey design, sampling, and question pretesting",
+        "meaning": "A method for deciding who a survey should represent, how people will be selected, how concepts become answerable questions, and how to test that questions are understood as intended.",
+        "plain_language_meaning": "A method for deciding who a survey should represent, how people will be selected, how concepts become answerable questions, and how to test that questions are understood as intended.",
+        "why_it_matters": "Produce a sampling/instrument plan that records the target population, sample selection, measurement definitions, question wording, pilot findings and known sources of survey error.",
+        "field_context": "Used in sociology and social anthropology when the question calls for comparable reports across people or communities; it does not replace ethnography or make a survey representative by itself.",
+        "contextual_use": null,
+        "learner_output": "Produce a sampling/instrument plan that records the target population, sample selection, measurement definitions, question wording, pilot findings and known sources of survey error.",
+        "limitations": [
+          "Convenience or poorly covered samples do not support population-representative claims.",
+          "Translation and local-language equivalence need review and testing with intended respondents."
+        ],
+        "prerequisites": [
+          "clear research question and population",
+          "basic concepts of measurement and sampling",
+          "ethics and permission planning"
+        ],
+        "valid_alternatives": [
+          "secondary analysis when a fit-for-purpose existing survey exists",
+          "qualitative research when meanings or process rather than population estimates are the focus"
+        ],
+        "relationships": [
+          {
+            "type": "supports",
+            "target": "structured_field_survey_collection",
+            "why": "The design defines what the digital or paper form must collect."
+          },
+          {
+            "type": "complements",
+            "target": "cognitive_pretesting",
+            "why": "Pretesting checks whether questions are interpreted as intended before full collection."
+          }
+        ]
+      },
+      "fields_after": {
+        "label": "Plan a survey and test whether its questions work",
+        "meaning": "Survey design plans what to ask, whom to reach and how to collect answers. Define the target group (the people the question concerns) and decide whether to describe respondents or estimate a pattern for that wider group. Choose how respondents will be selected, write clear questions and test drafts with intended respondents by asking what they mean and how they would answer.",
+        "plain_language_meaning": "Survey design plans what to ask, whom to reach and how to collect answers. Define the target group (the people the question concerns) and decide whether to describe respondents or estimate a pattern for that wider group. Choose how respondents will be selected, write clear questions and test drafts with intended respondents by asking what they mean and how they would answer.",
+        "why_it_matters": "A well-planned survey links each question to the study question and makes clear who can answer it. Testing draft wording can uncover terms people interpret differently, missing answer choices or confusing time periods before these problems affect many responses. How respondents are reached and chosen also limits what the findings can represent.",
+        "field_context": "Sociologists and social anthropologists use surveys when comparable answers across people or communities can help answer the question. Survey results do not automatically describe a wider group: that depends on who could be reached, who answered and how questions worked in the relevant language and setting. When a question needs detailed meanings or everyday practice in context, interviews or extended observation may fit better.",
+        "contextual_use": "Choose this conditional item when creating or adapting a questionnaire, or when you need to assess how an existing survey chose its respondents and asked its questions. If you are only analyzing an existing dataset, read its documentation; you do not need to have designed the survey yourself. Skip a new survey when suitable existing evidence already answers the question or another method better fits it.",
+        "learner_output": "A short survey plan naming the target population, how respondents will be reached and selected, what each question measures, draft question wording, collection mode, test notes from intended respondents, revisions made and limits on who the answers can describe.",
+        "limitations": [
+          "A test with a small group can reveal confusing questions but cannot prove that every intended respondent will understand them the same way.",
+          "A carefully worded survey cannot represent people who were not reachable or who did not respond unless the design and analysis address those gaps appropriately.",
+          "Translations and local expressions need review and testing with people who use those languages; a literal translation may change a question's meaning."
+        ],
+        "prerequisites": [
+          "A focused research question and a clear description of whose answers could help answer it.",
+          "Basic understanding of how a question, response choices and respondent selection affect the evidence collected.",
+          "Ethics and permission planning for contacting people and handling their answers."
+        ],
+        "valid_alternatives": [
+          "Analyze an existing survey when its questions, respondents and dates fit the new question.",
+          "Use interviews or observation when you need detailed accounts or to understand how people act in a particular setting; these methods do not by themselves estimate how common an experience is across a population."
+        ],
+        "relationships": [
+          {
+            "type": "supports",
+            "target": "structured_field_survey_collection",
+            "why": "The plan states which answers a paper or online form needs to collect, who should be asked and how response choices should be presented."
+          },
+          {
+            "type": "complements",
+            "target": "cognitive_pretesting",
+            "why": "After drafting questions, ask intended respondents to explain what they think each question means and how they choose an answer. Their explanations can expose wording that needs revision before collection."
+          }
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-aapor-survey-best-practices",
+        "src:d078-us-census-questionnaire-pretesting-2026-12-12",
+        "src:d078-nbs-general-household-survey-panel-2023-2024"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:soc-c2",
+      "label_before": "Reflexive, auditable interpretation",
+      "label_after": "Interpret social accounts and make your reasoning traceable",
+      "fields_before": {
+        "label": "Reflexive, auditable interpretation",
+        "meaning": "Qualitative evidence interpretation and comparison needed for the stated task only when its question and evidence call for it.",
+        "plain_language_meaning": "Qualitative evidence interpretation and comparison needed for the stated task only when its question and evidence call for it.",
+        "why_it_matters": "This supports the task by linking the question/evidence to the stated output; it is not a general prerequisite for every route.",
+        "field_context": null,
+        "contextual_use": null,
+        "learner_output": "An auditable codebook or analytic memo with examples, counterexamples and a bounded interpretation.",
+        "limitations": [
+          "Coding software or recurring language cannot establish a theme's truth, prevalence or cause without design and contextual reasoning."
+        ],
+        "prerequisites": [
+          "A defined concept/question and a responsibly collected or selected corpus."
+        ],
+        "valid_alternatives": [
+          "Quantitative analysis for distribution/association questions; mixed methods when the question genuinely needs both."
+        ],
+        "complements": [
+          "Reflexive memoing",
+          "Source triangulation and negative-case analysis"
+        ]
+      },
+      "fields_after": {
+        "label": "Interpret social accounts and make your reasoning traceable",
+        "meaning": "Reflexive interpretation means checking how a researcher's experiences, expectations and choices shape what they notice and conclude from social records. Keep a record of decisions, show examples supporting your reading and examine accounts that challenge it. In qualitative research—study of people's meanings, experiences and settings—this makes the researcher's role visible; it does not remove interpretation or prove one reading is fact.",
+        "plain_language_meaning": "Reflexive interpretation means checking how a researcher's experiences, expectations and choices shape what they notice and conclude from social records. Keep a record of decisions, show examples supporting your reading and examine accounts that challenge it. In qualitative research—study of people's meanings, experiences and settings—this makes the researcher's role visible; it does not remove interpretation or prove one reading is fact.",
+        "why_it_matters": "When comparing interviews, observations or documents in Sociology and Social Anthropology, the researcher helps decide what to notice and how to describe a pattern. Writing down those choices and checking accounts that challenge the pattern lets a reader see how the evidence supports the interpretation and where it may be incomplete.",
+        "field_context": "Use reflexive interpretation when a task asks what social accounts mean in their setting, how accounts differ, or what information complicates a pattern. Researchers can describe their standpoint—their experience and position in relation to the topic or people—and the choices made while interpreting material. Different approaches to qualitative research use different practices; there is no single checklist for all of them.",
+        "contextual_use": "Choose this optional item when you are interpreting or comparing interviews, observation notes or documents and need to explain how the evidence led to your conclusion. It is not a required precondition for every D078 route, and a written decision record does not by itself prove that an interpretation is correct.",
+        "learner_output": "A short analytic memo (a note explaining how you reached an interpretation) with a clear question, examples from the material, at least one account that complicates the pattern, the choices or assumptions that shaped your reading, and limits on what the information can show. If the method uses a codebook (a list of labels and rules for sorting parts of the material), include examples showing how the rules were applied.",
+        "limitations": [
+          "Recording decisions makes reasoning easier to inspect; it does not remove the researcher's influence or prove that one interpretation is the only possible one.",
+          "A few vivid accounts do not establish how common an experience is across all the people you want to describe.",
+          "Repeated words or software-generated labels cannot establish what a recurring idea means or what caused it without returning to the setting and material."
+        ],
+        "prerequisites": [
+          "A defined question and responsibly collected or selected interviews, observations or documents.",
+          "A basic understanding of how the chosen way of interpreting evidence fits the question and material."
+        ],
+        "valid_alternatives": [
+          "Use counts or numerical comparisons when the question asks how common a pattern is or whether two measured features vary together; explain which people the figures can describe.",
+          "Combine interviews or observations with numerical information when the question needs both people's accounts and a measured pattern; explain how each source contributes."
+        ],
+        "complements": [
+          "Reflexive memoing: write brief notes on how your experience, decisions and questions change during the study.",
+          "Compare more than one source when appropriate, explaining where the sources agree or differ rather than treating agreement as automatic proof.",
+          "Examine a counterexample: an account or observation that does not fit the pattern you first noticed."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-magenta-quality-qualitative-evaluation",
+        "src:cdc-field-epi-qualitative-2024"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-secondary-and-documentary-research->area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "source": "area-task:d078-social-anthro-secondary-and-documentary-research",
+      "target": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Analyze existing qualitative, documentary, and archival evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when existing interviews, diaries or observation notes contain material for a new question and the original study's purpose, setting, participants and reuse permissions can be checked. It can support a comparison without another collection round; skip it when the records lack needed detail or permission.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains optional: choose it only when earlier qualitative records fit the new question and may legally and ethically be reused. If the context or access terms cannot be checked, use another source or collect new evidence where appropriate."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-computational-social-inquiry->area_enrichment_item:d078-soc-social-network-analysis",
+      "source": "area-task:d078-social-anthro-computational-social-inquiry",
+      "target": "area_enrichment_item:d078-soc-social-network-analysis",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "explanation_after": "Choose social network analysis only when the digital or organizational records show who or what is connected to whom—for example, documented collaboration among groups. Define each recorded link and who is included; online text or activity counts alone do not automatically provide relationship data.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This is a conditional, skippable choice. Use it for a question about recorded relationships and only with suitable, permitted data; skip it when the question concerns individual meaning alone or no links between people or groups are recorded."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-survey-design-and-analysis->area_enrichment_item:d078-soc-survey-design",
+      "source": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "target": "area_enrichment_item:d078-soc-survey-design",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when you are creating or adapting a survey, or need to judge how an existing survey chose respondents and asked questions. Testing draft wording can reveal misunderstandings before collection. If you only analyze existing results, inspect the survey documentation; you need not have designed the survey.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains conditional and skippable. Choose survey-design learning when the route includes questionnaire planning or assessment; skip new survey design when an existing source or another method better fits the question."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-social-anthro-survey-design-and-analysis->area_enrichment_item:d078-soc-survey-analysis-r",
+      "source": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "target": "area_enrichment_item:d078-soc-survey-analysis-r",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when estimating or comparing patterns from a sample survey. Read the dataset's own documentation to see whether its supplied weights or selection details affect the calculation, then report who and which period the result describes. Software does not fix missing coverage or poor questions.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains conditional and skippable. Choose it when the survey design affects the estimate; use a suitable published estimate or describe respondents only when those choices better match the evidence and question."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:soc-02->area_enrichment_item:soc-c2",
+      "source": "area-task:soc-02",
+      "target": "area_enrichment_item:soc-c2",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Interpret and compare qualitative material. Whether it is useful depends on your question and output.",
+      "explanation_after": "Choose this when interpreting or comparing qualitative material—such as interview accounts or observation notes—and you need to show how examples support your reading and how other accounts complicate it. Keep a short record of the decisions that shaped the interpretation.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This is an optional useful item for interpreting and comparing social accounts. It does not make the interpretation certain or apply as a required step to quantitative-only routes."
+    },
+    {
+      "edge_id": "reviewed-local-task-item:area-task:d078-sociology-social-anthropology-interpret-social-evidence->area_enrichment_item:soc-c2",
+      "source": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+      "target": "area_enrichment_item:soc-c2",
+      "relationship": "task_has_area_learning_item",
+      "edge_scope": "task_context",
+      "explanation_before": "The source contract places this area learning option under Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.. Whether it is useful depends on your question and output.",
+      "explanation_after": "For this task, use reflexive interpretation to compare interview, observation or documentary accounts: show the evidence behind a pattern, include a case that challenges it, and explain how context and researcher choices shaped the reading. This supports a bounded interpretation; it does not establish prevalence or cause.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "Choose it when the task asks for a contextual interpretation of social accounts. It remains optional and cannot replace an appropriate numerical method when the question is about how common a pattern is."
+    },
+    {
+      "edge_id": "area-sequence:direct-area-order:02",
+      "source": "area_enrichment_item:d078-soc-survey-design",
+      "target": "area_enrichment_item:d078-soc-survey-analysis-r",
+      "relationship": "builds_on",
+      "edge_scope": "existing_sequence_explanation",
+      "explanation_before": "Social survey design, sampling, and question pretesting builds on Design-aware analysis of social survey data (R or documented alternatives): A way to summarize and compare survey responses while using the dataset's supplied weights, strata, clusters and other design information when required. This grounding supports the more focused work described by A method for deciding who a survey should represent, how people will be selected, how concepts become answerable questions, and how to test that questions are… The connection is optional and non-blocking; use the narrower item only when the question, evidence and route call for it.",
+      "explanation_after": "Survey analysis builds on understanding how the survey was planned and how respondents were selected. Before calculating or interpreting results, check the group the survey aimed to describe, its question wording, sample and collection method. You do not need to have designed the survey yourself; this is an optional workflow for the selected dataset.",
+      "condition_before": "When interpreting a selected survey dataset, first review its question wording, sample and collection method; you do not need to have designed or collected the survey yourself.",
+      "condition_after": "When analyzing a selected survey dataset, first review its target group, question wording, respondent selection and collection method. This recommended order does not make survey design a compulsory prerequisite; learners need not have designed or collected the survey."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "task_family_id": "area-task:d078-social-anthro-secondary-and-documentary-research",
+      "explanation_before": "The source contract places this area learning option under Analyze existing qualitative, documentary, and archival evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when existing interviews, diaries or observation notes contain material for a new question and the original study's purpose, setting, participants and reuse permissions can be checked. It can support a comparison without another collection round; skip it when the records lack needed detail or permission.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains optional: choose it only when earlier qualitative records fit the new question and may legally and ethically be reused. If the context or access terms cannot be checked, use another source or collect new evidence where appropriate."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-social-network-analysis",
+      "task_family_id": "area-task:d078-social-anthro-computational-social-inquiry",
+      "explanation_before": "The source contract places this area learning option under Study digitally mediated social patterns with computational methods. Whether it is useful depends on your question and output.",
+      "explanation_after": "Choose social network analysis only when the digital or organizational records show who or what is connected to whom—for example, documented collaboration among groups. Define each recorded link and who is included; online text or activity counts alone do not automatically provide relationship data.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This is a conditional, skippable choice. Use it for a question about recorded relationships and only with suitable, permitted data; skip it when the question concerns individual meaning alone or no links between people or groups are recorded."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-survey-design",
+      "task_family_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "explanation_before": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when you are creating or adapting a survey, or need to judge how an existing survey chose respondents and asked questions. Testing draft wording can reveal misunderstandings before collection. If you only analyze existing results, inspect the survey documentation; you need not have designed the survey.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains conditional and skippable. Choose survey-design learning when the route includes questionnaire planning or assessment; skip new survey design when an existing source or another method better fits the question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-survey-analysis-r",
+      "task_family_id": "area-task:d078-social-anthro-survey-design-and-analysis",
+      "explanation_before": "The source contract places this area learning option under Design and analyze social survey evidence. Whether it is useful depends on your question and output.",
+      "explanation_after": "Use this option when estimating or comparing patterns from a sample survey. Read the dataset's own documentation to see whether its supplied weights or selection details affect the calculation, then report who and which period the result describes. Software does not fix missing coverage or poor questions.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "This remains conditional and skippable. Choose it when the survey design affects the estimate; use a suitable published estimate or describe respondents only when those choices better match the evidence and question."
+    },
+    {
+      "node_id": "area_enrichment_item:soc-c2",
+      "task_family_id": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+      "explanation_before": "The source contract places this area learning option under Compare interview, observation or documentary accounts to describe a social pattern, explain how context shapes it and report differences or evidence that challenges the interpretation.. Whether it is useful depends on your question and output.",
+      "explanation_after": "For this task, use reflexive interpretation to compare interview, observation or documentary accounts: show the evidence behind a pattern, include a case that challenges it, and explain how context and researcher choices shaped the reading. This supports a bounded interpretation; it does not establish prevalence or cause.",
+      "condition_before": "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
+      "condition_after": "Choose it when the task asks for a contextual interpretation of social accounts. It remains optional and cannot replace an appropriate numerical method when the question is about how common a pattern is."
+    }
+  ],
+  "node_relationship_annotations": [
+    {
+      "node_id": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "type": "requires",
+      "target": "data_provenance_and_context_review",
+      "why_before": "Original sample, interaction, and purpose shape what can be concluded.",
+      "why_after": "Before reuse, check the original study description, how and why the records were made, who was included, the setting, and the permission terms. Those details define what the records can support for a new question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-soc-secondary-qual-analysis",
+      "type": "supports",
+      "target": "comparative_or_longitudinal_social_analysis",
+      "why_before": "Reusable records can support cross-case/time comparison.",
+      "why_after": "Earlier interviews or observations can support comparisons across groups or periods when their questions, participants and settings are documented well enough to make the comparison fair."
+    },
+    {
+      "node_id": "area_enrichment_item:soc-c2",
+      "relationship_index": 0,
+      "text_before": "SOC-M2 may use manual coding or software; SOC-C2 requires reflexivity, traceability and human interpretation.",
+      "text_after": "Qualitative coding can be done by hand or with software. Reflexive interpretation adds a clear record of the researcher's choices and human judgment; software does not decide what an account means."
+    }
+  ],
+  "protected_graph_hash_before": "ca5fd28c98f41db6d18917d2f2811bb06a2cc78f2d146d676efd653ba950d45a",
+  "protected_graph_hash_after": "ca5fd28c98f41db6d18917d2f2811bb06a2cc78f2d146d676efd653ba950d45a",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; data integrity checks do not establish desktop/mobile rendering or learner comprehension.",
+  "follow_up": [
+    "The separate route-ordering graph remains authoritative. This copy batch changed one existing sequence explanation and condition only; edge direction, policy, endpoints and blocking behavior were preserved.",
+    "Four area items remain flagged for missing contextual-use copy in the current census: three Economics items and one Sociology agent-based-model item.",
+    "The full D078 term-by-term accuracy and first-use review remains open. Automated term scans are candidate finders, not learner comprehension evidence."
+  ],
+  "post_census_copy_refinement": {
+    "status": "applied",
+    "reason": "The first census flagged all five repaired item definitions as longer than 70 words and two technical headings as lacking a visible definition candidate. Definitions were tightened without dropping the technical concepts; one heading was rewritten to remove an unexplained sample term, while the network-analysis heading remains paired with its immediately visible definition.",
+    "fields_refined": 54,
+    "route_or_lane_changes": 0
+  }
+}

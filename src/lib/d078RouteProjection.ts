@@ -11,6 +11,7 @@ type RouteNode = {
   requirement_level?: string;
   requirement_reason?: string;
   requirement_scope?: { area_ids?: string[]; [key: string]: unknown };
+  required_selected_domain_item_ids?: string[];
   student_visible?: boolean;
   meaning?: string;
   plain_language_meaning?: string;
@@ -108,6 +109,7 @@ type CombinationDesign = {
     active_method_ids: string[];
     area_routes: Array<{
       area_id: string;
+      task_family_ids?: string[];
       method_contributions: CombinationMethodContribution[];
       role_ids: string[];
       role_contributions_by_id?: Record<string, Array<{
@@ -201,6 +203,11 @@ type UiRouteData = {
     version?: string;
     counts?: Record<string, number>;
   };
+  alternative_relationship_reconciliation?: {
+    typed_alternative_edge_count?: number;
+    approved_selectable_typed_edge_count?: number;
+    unapproved_typed_edge_count?: number;
+  };
   context_enrichment_summary?: Record<string, unknown>;
   nodes_by_id: Record<string, RouteNode>;
 };
@@ -231,6 +238,8 @@ export type D078TypedRelationshipEdge = {
   targetResolved: boolean;
   alternativeReviewDisposition?: "approved" | "unapproved" | string;
   selectable?: boolean;
+  sourceSupportEdgeId?: string;
+  routeItemExposureApproved?: boolean;
   routeAvailability?: "available_in_declared_routes" | "unavailable_destination";
   routeAvailabilityReason?: string;
 };
@@ -261,7 +270,54 @@ export function isD078SelectableAlternativeEdge(edge: D078TypedRelationshipEdge)
 
 const data = routeData as unknown as UiRouteData;
 export const D078_SOCIETY_KNOWLEDGE_ITEM_ID = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
+const edgesByRelationship = new Map<string, D078TypedRelationshipEdge[]>();
+const edgesByRelationshipAndSource = new Map<string, Map<string, D078TypedRelationshipEdge[]>>();
+const edgesByRelationshipAndTarget = new Map<string, Map<string, D078TypedRelationshipEdge[]>>();
+for (const edge of data.typed_relationship_edges ?? []) {
+  const edges = edgesByRelationship.get(edge.relationship) ?? [];
+  edges.push(edge);
+  edgesByRelationship.set(edge.relationship, edges);
 
+  const sourceIndex = edgesByRelationshipAndSource.get(edge.relationship) ?? new Map<string, D078TypedRelationshipEdge[]>();
+  const sourceEdges = sourceIndex.get(edge.sourceId) ?? [];
+  sourceEdges.push(edge);
+  sourceIndex.set(edge.sourceId, sourceEdges);
+  edgesByRelationshipAndSource.set(edge.relationship, sourceIndex);
+
+  const targetIndex = edgesByRelationshipAndTarget.get(edge.relationship) ?? new Map<string, D078TypedRelationshipEdge[]>();
+  const targetEdges = targetIndex.get(edge.targetId) ?? [];
+  targetEdges.push(edge);
+  targetIndex.set(edge.targetId, targetEdges);
+  edgesByRelationshipAndTarget.set(edge.relationship, targetIndex);
+}
+const relationshipEdges = (relationship: string) => edgesByRelationship.get(relationship) ?? [];
+const relationshipEdgesFrom = (relationship: string, sourceId: string) =>
+  edgesByRelationshipAndSource.get(relationship)?.get(sourceId) ?? [];
+const relationshipEdgesTo = (relationship: string, targetId: string) =>
+  edgesByRelationshipAndTarget.get(relationship)?.get(targetId) ?? [];
+const relationshipEdgesForNode = (relationship: string, nodeId: string) => [
+  ...relationshipEdgesFrom(relationship, nodeId),
+  ...relationshipEdgesTo(relationship, nodeId),
+];
+const indexRowsBy = <T,>(rows: T[], keyFor: (row: T) => string): Map<string, T[]> => {
+  const index = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = keyFor(row);
+    if (!key) continue;
+    const values = index.get(key) ?? [];
+    values.push(row);
+    index.set(key, values);
+  }
+  return index;
+};
+const methodAreaRoutesByMethod = indexRowsBy(data.method_area_routes, (row) => row.method_id);
+const methodRoleRoutesByMethod = indexRowsBy(data.method_area_role_routes, (row) => row.method_id);
+const combinationAreaRoutesById = indexRowsBy(data.combination_area_routes, (row) => row.combination_id);
+const combinationRoleRoutesById = indexRowsBy(data.combination_area_role_routes, (row) => row.combination_id);
+const roleToolRoutesByRole = indexRowsBy(data.role_tool_routes, (row) => row.role_id);
+const reviewedSequenceEdges = (data.typed_relationship_edges ?? []).filter((edge) =>
+  edge.sequenceApproved === true && ["conditional_prerequisite", "workflow"].includes(edge.sequencePolicy ?? ""),
+);
 function hasReviewedEvidence(edge: D078TypedRelationshipEdge, evidenceBasis: string, sourceRoles: string[]): boolean {
   if (edge.status !== "resolved_ready_for_use" || edge.evidenceBasis !== evidenceBasis) return false;
   return (edge.sourceReferences ?? []).some((reference) => {
@@ -271,6 +327,33 @@ function hasReviewedEvidence(edge: D078TypedRelationshipEdge, evidenceBasis: str
   });
 }
 
+// `specialist_extension_of` runs from the narrower extension (source) to the
+// broader method it extends (target); the 2026-12-04 relationship direction
+// repair reversed the six reviewed method-extension edges to this convention.
+// Selecting the broader method may therefore offer the source extension, and
+// selecting the extension never offers the broader method back.
+function isApprovedMethodExtensionEdge(edge: D078TypedRelationshipEdge, methodId: string): boolean {
+  if (edge.relationship !== "specialist_extension_of"
+    || edge.targetId !== methodId
+    || edge.routeItemExposureApproved !== true
+    || edge.status !== "resolved_ready_for_use"
+    || edge.selectable !== true
+    || edge.blockingPolicy !== "never"
+    || edge.sequencePolicy !== "none"
+    || edge.sequenceApproved !== false
+    || edge.recommendationOnly !== true
+    || edge.evidenceBasis !== "relationship_specific_method_extension_review_plus_source_backed_target_contract") return false;
+  const reviewedSourceRoles = new Set((edge.sourceReferences ?? [])
+    .filter((reference) => {
+      const url = String(reference.url ?? reference.source_url ?? "").trim();
+      const locator = String(reference.locator ?? "").trim();
+      return url.startsWith("https://") || Boolean(locator);
+    })
+    .map((reference) => String(reference.source_role ?? "")));
+  return reviewedSourceRoles.has("method_extension_relationship_evidence")
+    && reviewedSourceRoles.has("extension_item_evidence");
+}
+
 function hasReviewedAreaTaskItemEvidence(edge: D078TypedRelationshipEdge): boolean {
   const accepted: Record<string, string[]> = {
     reviewed_area_task_item_synthesis: ["area_task_evidence", "area_item_evidence"],
@@ -278,6 +361,11 @@ function hasReviewedAreaTaskItemEvidence(edge: D078TypedRelationshipEdge): boole
     reviewed_peer_method_paper_and_project_learning_material: ["area_item_evidence", "task_specific_learning_resource"],
     reviewed_canonical_domain_tool_area_context: ["domain_item_evidence", "area_task_evidence"],
   };
+  if (edge.evidenceBasis === "reviewed_internal_task_learning_concept_to_existing_canonical_item") {
+    return hasReviewedEvidence(edge, edge.evidenceBasis, ["area_task_item_relationship_evidence"])
+      && (edge.sourceReferences ?? []).some((reference) => reference.source_role === "area_item_evidence"
+        && Boolean(String(reference.url ?? "").trim() || String(reference.locator ?? "").trim()));
+  }
   const roles = accepted[edge.evidenceBasis ?? ""];
   return Boolean(roles && hasReviewedEvidence(edge, edge.evidenceBasis ?? "", roles));
 }
@@ -289,24 +377,71 @@ function hasReviewedRoleTaskItemEvidence(edge: D078TypedRelationshipEdge): boole
 }
 
 function areaItemEdgesForTaskFamilies(familyIds: Set<string>, areaId: string): D078TypedRelationshipEdge[] {
-  return data.typed_relationship_edges.filter((edge) => {
-    if (edge.relationship !== "task_has_area_learning_item"
-      || edge.status !== "resolved_ready_for_use"
+  const cacheKey = `${areaId}\u0000${[...familyIds].sort().join("\u0000")}`;
+  const cached = areaItemEdgesByFamilyCache.get(cacheKey);
+  if (cached) return cached;
+  const result = [...familyIds].flatMap((familyId) => relationshipEdgesFrom("task_has_area_learning_item", familyId)).filter((edge) => {
+    if (edge.status !== "resolved_ready_for_use"
       || !familyIds.has(edge.sourceId)
       || !hasReviewedAreaTaskItemEvidence(edge)) return false;
     const item = data.nodes_by_id[edge.targetId];
     return Boolean(item && (item.area_id === areaId || edge.areaId === areaId) && item.student_visible === true
       && item.student_selectable !== false && item.approval !== "unapproved");
   });
+  areaItemEdgesByFamilyCache.set(cacheKey, result);
+  return result;
+}
+
+const areaItemEdgesByFamilyCache = new Map<string, D078TypedRelationshipEdge[]>();
+const areaToolEdgesByFamilyCache = new Map<string, D078TypedRelationshipEdge[]>();
+function areaToolEdgesForTaskFamilies(familyIds: Set<string>, areaId: string): D078TypedRelationshipEdge[] {
+  const cacheKey = `${areaId}\u0000${[...familyIds].sort().join("\u0000")}`;
+  const cached = areaToolEdgesByFamilyCache.get(cacheKey);
+  if (cached) return cached;
+  const familyItemIds = new Set(areaItemEdgesForTaskFamilies(familyIds, areaId).map((edge) => edge.targetId));
+  const result = [...familyItemIds].flatMap((itemId) => relationshipEdgesFrom("area_item_has_contextual_tool_option", itemId)).filter((edge) => {
+    if (edge.status !== "resolved_ready_for_use"
+      || edge.evidenceBasis !== "reviewed_area_item_tool_support"
+      || edge.blockingPolicy !== "never"
+      || edge.sequencePolicy !== "none"
+      || edge.sequenceApproved !== false
+      || edge.recommendationOnly !== true
+      || edge.selectable !== true
+      || edge.sourceResolved === false
+      || edge.targetResolved === false
+      || !edge.sourceSupportEdgeId
+      || !familyItemIds.has(edge.sourceId)) return false;
+    const tool = data.nodes_by_id[edge.targetId];
+    return Boolean(tool && tool.kind === "area_tool_option" && tool.area_id === areaId
+      && tool.student_visible === true && tool.student_selectable !== false
+      && tool.approval !== "unapproved" && edge.areaId === areaId
+      && (edge.sourceReferences ?? []).some((reference) =>
+        reference.source_role === "area_item_tool_support_evidence"
+        && String(reference.url ?? reference.source_url ?? "").startsWith("https://")));
+  });
+  areaToolEdgesByFamilyCache.set(cacheKey, result);
+  return result;
 }
 
 function hasReviewedAreaFamilyToRoleTaskEvidence(edge: D078TypedRelationshipEdge): boolean {
   const references = edge.sourceReferences ?? [];
+  // The reviewed graph records the task-family side as area_task_evidence
+  // (with an internal source locator) and the occupational side as an
+  // authoritative_work_sources URL. Requiring a legacy `evidence` label here
+  // hid valid crosswalks even though both reviewed sides were present.
+  const corroboratingSourceRoles = [
+    "area_task_evidence",
+    "evidence",
+    "explanatory_sources",
+    "authoritative_work_source_ids",
+    "explanatory_source_ids",
+  ];
   return hasReviewedEvidence(edge, "reviewed_cross_source_task_scope_synthesis", [
-    "authoritative_work_sources", "evidence", "explanatory_sources", "authoritative_work_source_ids", "explanatory_source_ids",
+    "authoritative_work_sources", ...corroboratingSourceRoles,
   ])
     && references.some((reference) => reference.source_role === "authoritative_work_sources" && String(reference.url ?? "").trim())
-    && references.some((reference) => ["evidence", "explanatory_sources", "authoritative_work_source_ids", "explanatory_source_ids"].includes(String(reference.source_role ?? "")));
+    && references.some((reference) => corroboratingSourceRoles.includes(String(reference.source_role ?? ""))
+      && Boolean(String(reference.url ?? "").trim() || String(reference.locator ?? "").trim()));
 }
 
 export type D078Selection = {
@@ -360,6 +495,8 @@ export type VisibleArea = {
   selectedAreaContextFamilyIds: string[];
   /** Reviewed area-owned cards belonging to each selectable work context. */
   areaItemIdsByTaskFamily: Record<string, string[]>;
+  /** Reviewed area tools reachable through that family's area items. */
+  areaToolIdsByTaskFamily: Record<string, string[]>;
   routeCount: number;
   methodContributions: Array<{
     methodId: string;
@@ -382,6 +519,7 @@ export type VisibleRole = {
     familyLabel: string;
     taskId: string;
     taskLabel: string;
+    taskEvidenceText?: string;
     explanation: string;
     learnerOutput?: string | string[];
     limitations?: string[];
@@ -389,9 +527,9 @@ export type VisibleRole = {
     condition?: string;
     fitClaimLimit?: string;
     roleItemIds: string[];
-    selectionBasis: "selected_work_focus" | "selected_domain_learning" | "selected_area_learning" | "method_route";
+    selectionBasis: "selected_work_focus" | "selected_domain_learning" | "selected_area_learning";
   }>;
-  /** Role items with reviewed evidence links to a selected non-method-only task context. */
+  /** Role items with reviewed evidence links to a currently visible family/task context. */
   contextualRoleItemIds: string[];
 };
 
@@ -434,10 +572,8 @@ export function orderD078ItemsByReviewedSequence(ids: string[]): string[] {
   const candidates = new Set(orderedIds);
   const adjacency = new Map(orderedIds.map((id) => [id, new Set<string>()]));
   const indegree = new Map(orderedIds.map((id) => [id, 0]));
-  for (const edge of data.typed_relationship_edges ?? []) {
-    if (edge.sequenceApproved !== true
-      || !["conditional_prerequisite", "workflow"].includes(edge.sequencePolicy ?? "")
-      || !candidates.has(edge.sourceId) || !candidates.has(edge.targetId)) continue;
+  for (const edge of reviewedSequenceEdges) {
+    if (!candidates.has(edge.sourceId) || !candidates.has(edge.targetId)) continue;
     const targets = adjacency.get(edge.sourceId)!;
     if (targets.has(edge.targetId)) continue;
     targets.add(edge.targetId);
@@ -484,10 +620,8 @@ export function orderD078RequirementLanesBySequence(
   const adjacency = new Map(lanes.map((lane) => [lane, new Set<string>()]));
   const indegree = new Map(lanes.map((lane) => [lane, 0]));
 
-  for (const edge of data.typed_relationship_edges ?? []) {
-    if (edge.sequenceApproved !== true
-      || !["conditional_prerequisite", "workflow"].includes(edge.sequencePolicy ?? "")
-      || !laneByItem.has(edge.sourceId) || !laneByItem.has(edge.targetId)) continue;
+  for (const edge of reviewedSequenceEdges) {
+    if (!laneByItem.has(edge.sourceId) || !laneByItem.has(edge.targetId)) continue;
     const sourceLane = laneByItem.get(edge.sourceId)!;
     const targetLane = laneByItem.get(edge.targetId)!;
     if (sourceLane === targetLane || !laneSet.has(sourceLane) || !laneSet.has(targetLane)) continue;
@@ -537,7 +671,26 @@ function isToolId(id: string): boolean {
 }
 
 function isAreaStageTool(id: string): boolean {
-  return data.nodes_by_id[id]?.display_stage === "area";
+  const node = data.nodes_by_id[id];
+  return node?.display_stage === "area"
+    || id.startsWith("area-item:")
+    || id.startsWith("area_enrichment_item:")
+    || id.startsWith("area_learning_item:")
+    || node?.kind === "area_tool_option"
+    || node?.kind === "area_tool_application_reference";
+}
+
+function isAreaOwnedItem(id: string): boolean {
+  const node = data.nodes_by_id[id];
+  return isAreaStageTool(id)
+    || id.startsWith("area_foundation:")
+    || node?.kind === "area_foundation";
+}
+
+function belongsToAreaRoute(id: string, areaId: string): boolean {
+  if (!isAreaOwnedItem(id)) return true;
+  const ownerAreaId = data.nodes_by_id[id]?.area_id;
+  return typeof ownerAreaId !== "string" || ownerAreaId === areaId;
 }
 
 function areaNode(areaId: string): RouteNode | undefined {
@@ -621,6 +774,25 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     if (!toolsByArea.has(areaId)) toolsByArea.set(areaId, new Set());
     return areaSupports.get(areaId)!;
   };
+  const addAreaTool = (areaId: string, itemId: string) => {
+    if (!belongsToAreaRoute(itemId, areaId)) return;
+    if (!isAreaStageTool(itemId)) tools.add(itemId);
+    toolsByArea.get(areaId)!.add(itemId);
+  };
+  const addAreaLearningItem = (areaId: string, itemId: string) => {
+    if (!belongsToAreaRoute(itemId, areaId)) return;
+    if (isToolId(itemId)) addAreaTool(areaId, itemId);
+    else areaItems.get(areaId)!.add(itemId);
+  };
+  const addRouteItem = (areaId: string, itemId: string) => {
+    if (!belongsToAreaRoute(itemId, areaId)) return;
+    if (isToolId(itemId)) addAreaTool(areaId, itemId);
+    else if (isAreaOwnedItem(itemId)) areaItems.get(areaId)!.add(itemId);
+    else {
+      domainItems.add(itemId);
+      domainItemsByArea.get(areaId)!.add(itemId);
+    }
+  };
   const addRole = (roleId: string, areaId: string, methodId?: string, combinationId?: string) => {
     if (!areaSupports.has(areaId)) return;
     const key = `${areaId}\u0000${roleId}`;
@@ -655,9 +827,9 @@ export function projectD078Route(selection: D078Selection): D078Projection {
       taskFamilies.get(areaId)!.add(id);
     }
     for (const edge of areaItemEdgesForTaskFamilies(new Set(contribution.task_family_ids), areaId)) {
-      if (isNodeAvailable(edge.targetId)) areaItems.get(areaId)!.add(edge.targetId);
+      if (isNodeAvailable(edge.targetId)) addAreaLearningItem(areaId, edge.targetId);
     }
-    for (const id of availableIds(route.area_item_ids as string[] | undefined)) areaItems.get(areaId)!.add(id);
+    for (const id of availableIds(route.area_item_ids as string[] | undefined)) addAreaLearningItem(areaId, id);
     for (const id of availableIds(route.explanatory_item_ids as string[] | undefined)) explanatoryItems.get(areaId)!.add(id);
     const downstreamIds = combinationId
       ? [
@@ -665,17 +837,15 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         ...availableIds(route.task_linked_domain_item_ids as string[] | undefined),
       ]
       : routeItemIds(route, isNodeAvailable);
-    for (const id of downstreamIds) {
-      if (isToolId(id)) {
-        if (!isAreaStageTool(id)) tools.add(id);
-        toolsByArea.get(areaId)!.add(id);
-      }
-      else if (String(id).startsWith("area-item:") || String(id).startsWith("area_enrichment_item:") || String(id).startsWith("area_learning_item:")) areaItems.get(areaId)!.add(id);
-      else { domainItems.add(id); domainItemsByArea.get(areaId)!.add(id); }
+    for (const id of downstreamIds) addRouteItem(areaId, id);
+    // Exact, reviewed specialist extensions are selectable domain learning
+    // after their source method is chosen. They are not prerequisites and do
+    // not change the primary-method selection.
+    for (const edge of relationshipEdgesTo("specialist_extension_of", methodId)) {
+      if (isApprovedMethodExtensionEdge(edge, methodId)) addRouteItem(areaId, edge.sourceId);
     }
     for (const id of routeToolIds(route).filter(isNodeAvailable)) {
-      if (!isAreaStageTool(id)) tools.add(id);
-      toolsByArea.get(areaId)!.add(id);
+      addAreaTool(areaId, id);
     }
   };
 
@@ -684,8 +854,8 @@ export function projectD078Route(selection: D078Selection): D078Projection {
   // design choice below.
   if (selectedMethods.length === 1 && selectedCombos.length === 0 || selectedCombos.length > 0 && selectedMethods.length > 0) {
     for (const methodId of selectedMethods) {
-    for (const route of data.method_area_routes.filter((row) => row.method_id === methodId)) addMethodRoute(methodId, route);
-    for (const route of data.method_area_role_routes.filter((row) => row.method_id === methodId)) {
+    for (const route of methodAreaRoutesByMethod.get(methodId) ?? []) addMethodRoute(methodId, route);
+    for (const route of methodRoleRoutesByMethod.get(methodId) ?? []) {
       addRole(route.role_id, route.area_id, methodId);
       const key = roleItemKey(route.role_id, route.area_id);
       const items = roleItemsByRole.get(key) ?? { items: new Set<string>(), methodItems: new Set<string>() };
@@ -716,9 +886,9 @@ export function projectD078Route(selection: D078Selection): D078Projection {
           taskFamilies.get(areaId)!.add(id);
         }
         for (const edge of areaItemEdgesForTaskFamilies(new Set(contribution.task_family_ids ?? []), areaId)) {
-          if (isNodeAvailable(edge.targetId)) areaItems.get(areaId)!.add(edge.targetId);
+          if (isNodeAvailable(edge.targetId)) addAreaLearningItem(areaId, edge.targetId);
         }
-        for (const id of availableIds(contribution.area_item_ids)) areaItems.get(areaId)!.add(id);
+        for (const id of availableIds(contribution.area_item_ids)) addAreaLearningItem(areaId, id);
         // A selected exact design owns these method-attributed choices too.
         // Keep them attached to their contributing method in the area detail,
         // while making them selectable in the domain lane. Omitting these
@@ -728,29 +898,11 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         for (const id of availableIds([
           ...(contribution.available_item_ids ?? []),
           ...(contribution.domain_downstream_item_ids ?? []),
-        ])) {
-          if (isToolId(id)) {
-            if (!isAreaStageTool(id)) tools.add(id);
-            toolsByArea.get(areaId)!.add(id);
-          } else if (id.startsWith("area-item:") || id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:")) {
-            areaItems.get(areaId)!.add(id);
-          } else {
-            domainItems.add(id);
-            domainItemsByArea.get(areaId)!.add(id);
-          }
-        }
+        ])) addRouteItem(areaId, id);
         for (const id of availableIds(contribution.explanatory_item_ids)) explanatoryItems.get(areaId)!.add(id);
-        for (const id of availableIds(contribution.task_linked_domain_item_ids)) {
-          if (isToolId(id)) {
-            if (!isAreaStageTool(id)) tools.add(id);
-            toolsByArea.get(areaId)!.add(id);
-          }
-          else if (id.startsWith("area-item:") || id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:")) areaItems.get(areaId)!.add(id);
-          else { domainItems.add(id); domainItemsByArea.get(areaId)!.add(id); }
-        }
+        for (const id of availableIds(contribution.task_linked_domain_item_ids)) addRouteItem(areaId, id);
         for (const id of availableIds([...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])])) {
-          if (!isAreaStageTool(id)) tools.add(id);
-          toolsByArea.get(areaId)!.add(id);
+          addAreaTool(areaId, id);
         }
       }
       for (const roleId of route.role_ids) {
@@ -769,7 +921,7 @@ export function projectD078Route(selection: D078Selection): D078Projection {
   for (const combinationId of selectedCombos) {
     const combo = knownCombos.get(combinationId)!;
     if (combo.area_routes.length) {
-      for (const route of data.combination_area_routes.filter((row) => row.combination_id === combinationId)) {
+      for (const route of combinationAreaRoutesById.get(combinationId) ?? []) {
         const areaId = route.area_id;
         if (!areaNode(areaId)) continue;
         const support = ensureArea(areaId);
@@ -778,50 +930,35 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         for (const contribution of route.method_contributions ?? []) {
           support.methodContributions.set(contribution.method_id, contribution);
           const contributionFamilyIds = availableIds(contribution.task_family_ids);
-          for (const id of contributionFamilyIds) taskFamilies.get(areaId)!.add(id);
+          for (const id of contributionFamilyIds) {
+            support.tasks.add(id);
+            taskFamilies.get(areaId)!.add(id);
+          }
           // Fixed named-design routes use method contributions as the exact
           // area/task bridge. Materialize their reviewed family→area-item
           // edges just as the single-method and component-variant paths do;
           // otherwise area-owned cards disappear on fixed combined designs.
           for (const edge of areaItemEdgesForTaskFamilies(new Set(contributionFamilyIds), areaId)) {
-            if (isNodeAvailable(edge.targetId)) areaItems.get(areaId)!.add(edge.targetId);
+            if (isNodeAvailable(edge.targetId)) addAreaLearningItem(areaId, edge.targetId);
           }
-          for (const id of availableIds(contribution.area_item_ids)) areaItems.get(areaId)!.add(id);
-        for (const id of availableIds(contribution.task_linked_domain_item_ids)) {
-            if (isToolId(id)) {
-              if (!isAreaStageTool(id)) tools.add(id);
-              toolsByArea.get(areaId)!.add(id);
-            }
-            else if (id.startsWith("area-item:") || id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:")) areaItems.get(areaId)!.add(id);
-            else { domainItems.add(id); domainItemsByArea.get(areaId)!.add(id); }
-          }
+          for (const id of availableIds(contribution.area_item_ids)) addAreaLearningItem(areaId, id);
+          for (const id of availableIds(contribution.task_linked_domain_item_ids)) addRouteItem(areaId, id);
           // Preserve the exact design's method-attributed downstream choices.
           // These are not the legacy design-wide aggregate: each contribution
           // is scoped to this selected design and its evidenced area route.
           for (const id of availableIds([
             ...(contribution.available_item_ids ?? []),
             ...(contribution.domain_downstream_item_ids ?? []),
-          ])) {
-            if (isToolId(id)) {
-              if (!isAreaStageTool(id)) tools.add(id);
-              toolsByArea.get(areaId)!.add(id);
-            } else if (id.startsWith("area-item:") || id.startsWith("area_enrichment_item:") || id.startsWith("area_learning_item:")) {
-              areaItems.get(areaId)!.add(id);
-            } else {
-              domainItems.add(id);
-              domainItemsByArea.get(areaId)!.add(id);
-            }
-          }
+          ])) addRouteItem(areaId, id);
           for (const id of availableIds([...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])])) {
-            if (!isAreaStageTool(id)) tools.add(id);
-            toolsByArea.get(areaId)!.add(id);
+            addAreaTool(areaId, id);
           }
         }
         for (const id of route.explanatory_item_ids ?? []) explanatoryItems.get(areaId)!.add(id);
         for (const roleId of route.role_ids ?? []) addRole(roleId, areaId, undefined, combinationId);
 
       }
-      for (const route of data.combination_area_role_routes.filter((row) => row.combination_id === combinationId)) {
+      for (const route of combinationRoleRoutesById.get(combinationId) ?? []) {
         addRole(route.role_id, route.area_id, undefined, combinationId);
         const key = roleItemKey(route.role_id, route.area_id);
         const items = roleItemsByRole.get(key) ?? { items: new Set<string>(), methodItems: new Set<string>() };
@@ -831,6 +968,44 @@ export function projectD078Route(selection: D078Selection): D078Projection {
       }
     } else {
       addFrameCombinationRoutes(combinationId, methodIdsForSelection(selection, combo));
+    }
+  }
+
+  // Area-owned optional tools are linked to the route only through their
+  // reviewed `area_item_has_contextual_tool_option` edge (they are not listed in
+  // any method route's tool ids). Register the tools that edge validates for
+  // this area's task families so they can be offered once the learner picks the
+  // linked work focus; areaToolEdgesForTaskFamilies keeps the evidence, area,
+  // visibility and never-blocking checks, and unfocused areas still hide them.
+  for (const [areaId, familyIds] of taskFamilies) {
+    if (!areaSupports.has(areaId)) continue;
+    for (const edge of areaToolEdgesForTaskFamilies(familyIds, areaId)) addAreaTool(areaId, edge.targetId);
+  }
+
+  // A reviewed family→role-task→role chain is the authoritative downstream
+  // bridge. Do not make a valid role disappear merely because an older route
+  // snapshot omitted its role id; the selected task family still scopes the
+  // role to the chosen area and method/design. The learner must select that
+  // family before the role becomes visible below.
+  for (const [areaId, familyIds] of taskFamilies) {
+    const support = areaSupports.get(areaId);
+    if (!support) continue;
+    for (const familyId of familyIds) {
+      for (const familyEdge of relationshipEdgesFrom("area_task_family_supports_role_task", familyId)) {
+      if (!hasReviewedAreaFamilyToRoleTaskEvidence(familyEdge)) continue;
+      const task = data.nodes_by_id[familyEdge.targetId];
+      const roleId = task?.role_id;
+      if (!task || task.kind !== "role_task_family" || typeof roleId !== "string"
+        || !Array.isArray(task.area_ids) || !task.area_ids.includes(areaId)) continue;
+      const roleEdge = relationshipEdgesFrom("role_task_family_of_role", task.id).find((edge) =>
+        edge.sourceId === task.id
+        && edge.targetId === roleId
+        && hasReviewedEvidence(edge, "role_task_set_source_profile", ["authoritative_work_sources"]),
+      );
+      if (!roleEdge) continue;
+      for (const methodId of support.methods) addRole(roleId, areaId, methodId);
+      for (const combinationId of support.combos) addRole(roleId, areaId, undefined, combinationId);
+      }
     }
   }
 
@@ -845,31 +1020,24 @@ export function projectD078Route(selection: D078Selection): D078Projection {
       ...(toolsByArea.get(areaId) ?? []),
       ...(domainItemsByArea.get(areaId) ?? []),
     ]);
-    for (const edge of data.typed_relationship_edges ?? []) {
-      if (edge.sequenceApproved !== true
-        || !["conditional_prerequisite", "workflow"].includes(edge.sequencePolicy ?? "")
-        || !areaTargets.has(edge.targetId)
+    for (const edge of reviewedSequenceEdges) {
+      if (!areaTargets.has(edge.targetId)
         || !isNodeAvailable(edge.sourceId)) continue;
       const source = data.nodes_by_id[edge.sourceId];
       if (!source || knownMethods.has(edge.sourceId)) continue;
-      if (isToolId(edge.sourceId)) {
-        if (!isAreaStageTool(edge.sourceId)) tools.add(edge.sourceId);
-        toolsByArea.get(areaId)!.add(edge.sourceId);
-      } else if (edge.sourceId.startsWith("area-item:")
-        || edge.sourceId.startsWith("area_enrichment_item:")
-        || edge.sourceId.startsWith("area_learning_item:")) {
-        targetItems.add(edge.sourceId);
-      } else {
-        domainItems.add(edge.sourceId);
-        domainItemsByArea.get(areaId)!.add(edge.sourceId);
-      }
+      if (!belongsToAreaRoute(edge.sourceId, areaId)) continue;
+      addRouteItem(areaId, edge.sourceId);
     }
   }
 
   const domainRouteOptionIds = new Set([...domainItems, ...tools]);
   const selectedDomainItemIds = new Set(selection.addedItemIds.filter((id) => domainRouteOptionIds.has(id)));
   const selectedDomainContextFamiliesByArea = new Map<string, Set<string>>();
-  for (const edge of data.typed_relationship_edges) {
+  const domainContextEdges = [
+    ...relationshipEdges("domain_item_supports_area_task"),
+    ...relationshipEdges("task_family_available_after_selected_domain_option"),
+  ];
+  for (const edge of domainContextEdges) {
     const isReviewedDomainTaskLink = edge.relationship === "domain_item_supports_area_task"
       && hasReviewedEvidence(edge, "reviewed_domain_item_area_task_synthesis", ["domain_item_evidence", "area_task_evidence"]);
     const isReviewedDomainOptionGate = edge.relationship === "task_family_available_after_selected_domain_option"
@@ -885,19 +1053,51 @@ export function projectD078Route(selection: D078Selection): D078Projection {
       selectedDomainContextFamiliesByArea.set(areaId, matches);
     }
   }
+  const selectedTaskFamiliesByArea = Object.fromEntries([...taskFamilies.entries()].map(([areaId, eligibleIds]) => {
+    const eligible = new Set(eligibleIds);
+    return [areaId, unique((selection.taskFamilyIdsByArea?.[areaId] ?? []).filter((id) => eligible.has(id)))];
+  }));
+  const areaLearningAvailableBeforeAreaContext = new Map<string, Set<string>>();
+  for (const [areaId, routeFamilies] of taskFamilies) {
+    const allFamilyEdges = areaItemEdgesForTaskFamilies(new Set(routeFamilies), areaId);
+    const allFamilyLinkedIds = new Set(allFamilyEdges.map((edge) => edge.targetId));
+    const alreadyFocusedFamilies = new Set([
+      ...(selectedTaskFamiliesByArea[areaId] ?? []),
+      ...(selectedDomainContextFamiliesByArea.get(areaId) ?? []),
+    ]);
+    const focusedFamilyIds = new Set(allFamilyEdges
+      .filter((edge) => alreadyFocusedFamilies.has(edge.sourceId) && isNodeAvailable(edge.targetId))
+      .map((edge) => edge.targetId));
+    const generalUnlinkedIds = [
+      ...(areaItems.get(areaId) ?? []),
+      ...(toolsByArea.get(areaId) ?? []),
+    ].filter((id) => !allFamilyLinkedIds.has(id));
+    areaLearningAvailableBeforeAreaContext.set(areaId, new Set([...generalUnlinkedIds, ...focusedFamilyIds]));
+  }
+  const selectedAreaItemIdsByArea = new Map<string, Set<string>>();
+  for (const [areaId, availableIds] of areaLearningAvailableBeforeAreaContext) {
+    selectedAreaItemIdsByArea.set(areaId, new Set(selection.addedItemIds.filter((id) => availableIds.has(id))));
+  }
   const selectedAreaContextFamiliesByArea = new Map<string, Set<string>>();
-  const selectedAreaItemIds = new Set(selection.addedItemIds.filter((id) =>
-    [...areaItems.values(), ...toolsByArea.values()].some((items) => items.has(id))));
-  for (const edge of data.typed_relationship_edges) {
-    if (edge.relationship !== "task_has_area_learning_item"
-      || !hasReviewedAreaTaskItemEvidence(edge)
-      || !selectedAreaItemIds.has(edge.targetId)) continue;
-    for (const [areaId, routeFamilyIds] of taskFamilies) {
-      if (!routeFamilyIds.has(edge.sourceId)) continue;
+  for (const [areaId, selectedItemIds] of selectedAreaItemIdsByArea) {
+    const routeFamilyIds = taskFamilies.get(areaId);
+    if (!routeFamilyIds?.size) continue;
+    for (const itemId of selectedItemIds) {
+      for (const edge of relationshipEdgesTo("task_has_area_learning_item", itemId)) {
+      if (!routeFamilyIds.has(edge.sourceId) || !hasReviewedAreaTaskItemEvidence(edge)) continue;
       const matches = selectedAreaContextFamiliesByArea.get(areaId) ?? new Set<string>();
       matches.add(edge.sourceId);
       selectedAreaContextFamiliesByArea.set(areaId, matches);
+      }
     }
+  }
+  const selectedContextFamiliesByArea = new Map<string, Set<string>>();
+  for (const areaId of taskFamilies.keys()) {
+    selectedContextFamiliesByArea.set(areaId, new Set([
+      ...(selectedTaskFamiliesByArea[areaId] ?? []),
+      ...(selectedDomainContextFamiliesByArea.get(areaId) ?? []),
+      ...(selectedAreaContextFamiliesByArea.get(areaId) ?? []),
+    ]));
   }
 
   const visibleAreas: VisibleArea[] = [...areaSupports.entries()].flatMap(([areaId, support]) => {
@@ -926,6 +1126,17 @@ export function projectD078Route(selection: D078Selection): D078Projection {
           .map((edge) => edge.targetId)
           .filter((itemId) => areaItems.get(areaId)?.has(itemId))),
       ])),
+      areaToolIdsByTaskFamily: Object.fromEntries([...support.tasks].map((familyId) => [
+        familyId,
+        unique([
+          ...areaItemEdgesForTaskFamilies(new Set([familyId]), areaId)
+            .map((edge) => edge.targetId)
+            .filter((toolId) => toolsByArea.get(areaId)?.has(toolId) && isToolId(toolId)),
+          ...areaToolEdgesForTaskFamilies(new Set([familyId]), areaId)
+            .map((edge) => edge.targetId)
+            .filter((toolId) => toolsByArea.get(areaId)?.has(toolId)),
+        ]),
+      ])),
       routeCount: support.routes.size,
       methodContributions: [...support.methodContributions.values()].map((contribution) => {
         const contributionIsActive = support.methods.has(contribution.method_id) || [...support.combos].some((comboId) => {
@@ -945,8 +1156,9 @@ export function projectD078Route(selection: D078Selection): D078Projection {
           // route's broad aggregate list as if every standalone method item
           // belonged to that exact design.
           ...(contributionIsActive ? contribution.domain_downstream_item_ids ?? [] : []),
-          ]),
-          toolIds: unique([...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])]),
+          ]).filter((itemId) => !isAreaOwnedItem(itemId) && belongsToAreaRoute(itemId, areaId)),
+          toolIds: unique([...(contribution.tool_ids ?? []), ...(contribution.domain_tool_ids ?? [])])
+            .filter((itemId) => belongsToAreaRoute(itemId, areaId)),
         };
       }),
     }] : [];
@@ -961,58 +1173,33 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     || a.label.localeCompare(b.label),
   );
   const visibleAreaIds = new Set(visibleAreas.map((area) => area.areaId));
-  const selectedTaskFamiliesByArea = Object.fromEntries([...taskFamilies.entries()].map(([areaId, eligibleIds]) => {
-    const eligible = new Set(eligibleIds);
-    return [areaId, unique((selection.taskFamilyIdsByArea?.[areaId] ?? []).filter((id) => eligible.has(id)))];
-  }));
   const visibleRoles: VisibleRole[] = [...roleSupports.values()].flatMap((support) => {
     const roleId = support.roleId;
     const node = data.nodes_by_id[roleId];
     const selectedFamilies = new Set(selectedTaskFamiliesByArea[support.areaId] ?? []);
     const domainContextFamilies = selectedDomainContextFamiliesByArea.get(support.areaId) ?? new Set<string>();
-    const selectedAreaItems = new Set(selection.addedItemIds.filter((id) =>
-      areaItems.get(support.areaId)?.has(id) || toolsByArea.get(support.areaId)?.has(id)));
-    const areaContextFamilies = new Set(data.typed_relationship_edges
-      .filter((edge) => edge.relationship === "task_has_area_learning_item"
-        && hasReviewedAreaTaskItemEvidence(edge)
-        && selectedAreaItems.has(edge.targetId)
-        && taskFamilies.get(support.areaId)?.has(edge.sourceId))
-      .map((edge) => edge.sourceId));
-    // Every role shown on this method/design route keeps its baseline route.
-    // Once the learner selects a work focus, narrow the role's task narrative
-    // to that focus; role visibility and the role's general learning items do
-    // not become task-specific without a reviewed link.
-    const routeFamilies = taskFamilies.get(support.areaId) ?? new Set<string>();
-    const explicitContextFamilies = new Set([
-      ...selectedFamilies,
-      ...domainContextFamilies,
-      ...areaContextFamilies,
-    ]);
-    // With no optional focus, preserve every task context on the baseline
-    // method/design route. Once the learner chooses domain/area learning or a
-    // task family, carry only those explicitly supported contexts forward.
-    const relevantFamilies = explicitContextFamilies.size ? explicitContextFamilies : routeFamilies;
+    const areaContextFamilies = selectedAreaContextFamiliesByArea.get(support.areaId) ?? new Set<string>();
+    // A method/area route alone does not establish which kind of work the
+    // learner intends to follow. Reveal roles only through an explicitly
+    // selected or inherited family context with reviewed role-task evidence.
+    const relevantFamilies = selectedContextFamiliesByArea.get(support.areaId) ?? new Set<string>();
+    if (!relevantFamilies.size) return [];
     const taskContexts: VisibleRole["taskContexts"] = [];
-    for (const familyEdge of data.typed_relationship_edges.filter((edge) =>
-      edge.relationship === "area_task_family_supports_role_task"
-      && hasReviewedAreaFamilyToRoleTaskEvidence(edge)
-      && relevantFamilies.has(edge.sourceId),
-    )) {
+    const roleTaskEdges = [...relevantFamilies].flatMap((familyId) =>
+      relationshipEdgesFrom("area_task_family_supports_role_task", familyId))
+      .filter(hasReviewedAreaFamilyToRoleTaskEvidence);
+    for (const familyEdge of roleTaskEdges) {
       const task = data.nodes_by_id[familyEdge.targetId];
       if (!task || task.kind !== "role_task_family" || task.role_id !== roleId
         || !Array.isArray(task.area_ids) || !task.area_ids.includes(support.areaId)) continue;
-      const roleEdge = data.typed_relationship_edges.find((edge) =>
-        edge.relationship === "role_task_family_of_role"
-        && edge.sourceId === task.id
-        && edge.targetId === roleId
+      const roleEdge = relationshipEdgesFrom("role_task_family_of_role", task.id).find((edge) =>
+        edge.targetId === roleId
         && hasReviewedEvidence(edge, "role_task_set_source_profile", ["authoritative_work_sources"]),
       );
       if (!roleEdge) continue;
       const family = data.nodes_by_id[familyEdge.sourceId];
-      const roleItemIds = unique(data.typed_relationship_edges
-        .filter((edge) => edge.relationship === "role_task_supports_role_item"
-          && edge.sourceId === task.id
-          && hasReviewedRoleTaskItemEvidence(edge))
+      const roleItemIds = unique(relationshipEdgesFrom("role_task_supports_role_item", task.id)
+        .filter(hasReviewedRoleTaskItemEvidence)
         .map((edge) => edge.targetId)
         .filter((itemId) => {
           const item = data.nodes_by_id[itemId];
@@ -1026,6 +1213,9 @@ export function projectD078Route(selection: D078Selection): D078Projection {
         familyLabel: family?.label ?? familyEdge.sourceId,
         taskId: task.id,
         taskLabel: task.label,
+        ...(typeof task.task_evidence_text === "string" && task.task_evidence_text.trim()
+          ? { taskEvidenceText: task.task_evidence_text }
+          : {}),
         explanation: familyEdge.explanation ?? "",
         ...(typeof task.learner_output === "string" || Array.isArray(task.learner_output) ? { learnerOutput: task.learner_output as string | string[] } : {}),
         ...(Array.isArray(task.limitations) ? { limitations: task.limitations as string[] } : {}),
@@ -1043,13 +1233,15 @@ export function projectD078Route(selection: D078Selection): D078Projection {
             ? "selected_domain_learning"
             : areaContextFamilies.has(familyEdge.sourceId)
               ? "selected_area_learning"
-              : "method_route",
+              : "selected_work_focus",
       });
     }
-    const contextualRoleItemIds = unique(taskContexts
-      .filter((context) => context.selectionBasis !== "method_route")
-      .flatMap((context) => context.roleItemIds));
-    return visibleAreaIds.has(support.areaId) && node ? [{
+    const contextualRoleItemIds = unique(taskContexts.flatMap((context) => context.roleItemIds));
+    const contextualItems = roleItemsByRole.get(roleItemKey(roleId, support.areaId))
+      ?? { items: new Set<string>(), methodItems: new Set<string>() };
+    contextualRoleItemIds.forEach((id) => contextualItems.items.add(id));
+    roleItemsByRole.set(roleItemKey(roleId, support.areaId), contextualItems);
+    return visibleAreaIds.has(support.areaId) && node && taskContexts.length ? [{
       roleId,
       label: node.label,
       areaId: support.areaId,
@@ -1063,32 +1255,38 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     // First reflect a selected area work focus or a selected domain item that
     // connects to that role through the reviewed family/task/role path. Then
     // use method/design route coverage. This is route fit, not job readiness.
-    const aContextSupport = a.taskContexts.filter((context) => context.selectionBasis !== "method_route").length;
-    const bContextSupport = b.taskContexts.filter((context) => context.selectionBasis !== "method_route").length;
+    const aContextSupport = a.taskContexts.length;
+    const bContextSupport = b.taskContexts.length;
     const aRouteSupport = a.supportingMethodIds.length + a.supportingCombinationIds.length;
     const bRouteSupport = b.supportingMethodIds.length + b.supportingCombinationIds.length;
     return bContextSupport - aContextSupport || bRouteSupport - aRouteSupport || a.label.localeCompare(b.label);
   });
   const selectedRole = visibleRoles.find((role) => role.roleId === selection.roleId && role.areaId === selection.areaId);
   const selectedRoleTaskIds = new Set(selectedRole?.taskContexts
-    .filter((context) => context.selectionBasis !== "method_route")
     .map((context) => context.taskId) ?? []);
   const selectedRoleToolRoutes = selectedRole
-    ? data.role_tool_routes.filter((route) => route.role_id === selectedRole.roleId && route.area_ids.includes(selectedRole.areaId))
+    ? (roleToolRoutesByRole.get(selectedRole.roleId) ?? []).filter((route) =>
+      route.area_ids.includes(selectedRole.areaId)
+      && Boolean(route.task_node_id && selectedRoleTaskIds.has(route.task_node_id)))
     : [];
   const roleToolRoutes = selectedRoleToolRoutes.map((route) => ({
     ...route,
     contextualToSelection: selectedRoleTaskIds.size > 0 && Boolean(route.task_node_id && selectedRoleTaskIds.has(route.task_node_id)),
   }));
   const roleToolIds = unique(selectedRoleToolRoutes.map((route) => route.tool_node_id));
+  const roleItems = selectedRole ? roleItemsByRole.get(roleItemKey(selectedRole.roleId, selectedRole.areaId)) : undefined;
+  const selectedRoleContextItemIds = new Set(selectedRole?.contextualRoleItemIds ?? []);
+  const selectedRoleItemIds = unique([...(roleItems?.items ?? [])].filter((id) => selectedRoleContextItemIds.has(id)));
+  const selectedMethodSpecificRoleItemIds = unique([...(roleItems?.methodItems ?? [])].filter((id) => selectedRoleContextItemIds.has(id)));
   const activeItemIds = new Set([
     ...domainItems,
     ...tools,
     ...(data.nodes_by_id[D078_SOCIETY_KNOWLEDGE_ITEM_ID]?.student_visible === true ? [D078_SOCIETY_KNOWLEDGE_ITEM_ID] : []),
     ...(selection.areaId ? areaItems.get(selection.areaId) ?? [] : []),
+    ...(selection.areaId ? toolsByArea.get(selection.areaId) ?? [] : []),
     ...(selection.areaId ? visibleAreas.find((area) => area.areaId === selection.areaId)?.areaFoundationIds ?? [] : []),
-    ...(selectedRole ? roleItemsByRole.get(selectedRole.roleId)?.items ?? [] : []),
-    ...(selectedRole ? roleItemsByRole.get(selectedRole.roleId)?.methodItems ?? [] : []),
+    ...selectedRoleItemIds,
+    ...selectedMethodSpecificRoleItemIds,
     ...roleToolIds,
   ]);
   const foundations = data.foundation_item_ids.map((id) => ({ id, label: data.nodes_by_id[id]?.label ?? id }));
@@ -1149,7 +1347,6 @@ export function projectD078Route(selection: D078Selection): D078Projection {
       })),
     };
   });
-  const roleItems = selectedRole ? roleItemsByRole.get(roleItemKey(selectedRole.roleId, selectedRole.areaId)) : undefined;
   const exactUnselected = combinations.some((combo) => combo.matchStatus === "exact");
   const partialUnselected = combinations.some((combo) => combo.matchStatus === "partial");
   const hiddenBecause: D078Projection["hiddenBecause"] = selectedCombos.length > 0 ? null
@@ -1168,21 +1365,63 @@ export function projectD078Route(selection: D078Selection): D078Projection {
     domainItemIds: [...domainItems],
     toolIds: [...tools],
     domainItemIdsByArea: Object.fromEntries([...domainItemsByArea.entries()].map(([key, values]) => [key, [...values]])),
-    toolIdsByArea: Object.fromEntries([...toolsByArea.entries()].map(([key, values]) => [key, [...values]])),
+    toolIdsByArea: Object.fromEntries([...toolsByArea.entries()].map(([areaId, values]) => {
+      const routeFamilies = new Set(taskFamilies.get(areaId) ?? []);
+      const selectedFamilies = selectedContextFamiliesByArea.get(areaId) ?? new Set<string>();
+      const allFamilyEdges = areaItemEdgesForTaskFamilies(routeFamilies, areaId);
+      const allFamilyLinkedIds = new Set(allFamilyEdges.map((edge) => edge.targetId));
+      const selectedFamilyLinkedTools = areaItemEdgesForTaskFamilies(selectedFamilies, areaId)
+        .map((edge) => edge.targetId)
+        .filter((id) => values.has(id) && isToolId(id));
+      const selectedFamilySupportedTools = areaToolEdgesForTaskFamilies(selectedFamilies, areaId)
+        .map((edge) => edge.targetId)
+        .filter((id) => values.has(id));
+      const allFamilySupportedTools = new Set(areaToolEdgesForTaskFamilies(routeFamilies, areaId).map((edge) => edge.targetId));
+      const contributionOwnedTools = new Set<string>();
+      const selectedContributionTools = new Set<string>();
+      for (const contribution of areaSupports.get(areaId)?.methodContributions.values() ?? []) {
+        for (const toolId of contribution.tool_ids ?? []) {
+          const owners = contribution.task_family_ids ?? [];
+          if (!owners.length) continue;
+          contributionOwnedTools.add(toolId);
+          if (owners.some((familyId) => selectedFamilies.has(familyId))) selectedContributionTools.add(toolId);
+        }
+      }
+      const familyItemIds = new Set(allFamilyEdges.map((edge) => edge.targetId));
+      const relatedToolsForSelectedItems = new Set<string>();
+      for (const familyItemId of familyItemIds) {
+        for (const relationship of ["alternative_to", "alternative_tool_option", "supports", "useful_for", "tool_for"]) {
+          for (const edge of relationshipEdgesForNode(relationship, familyItemId)) {
+            if (edge.status !== "resolved_ready_for_use") continue;
+        if (isToolId(edge.sourceId) && familyItemIds.has(edge.targetId) && selectedFamilies.size) relatedToolsForSelectedItems.add(edge.sourceId);
+        if (isToolId(edge.targetId) && familyItemIds.has(edge.sourceId) && selectedFamilies.size) relatedToolsForSelectedItems.add(edge.targetId);
+          }
+        }
+      }
+      const generalUnlinkedTools = [...values].filter((id) => !allFamilyLinkedIds.has(id)
+        && !allFamilySupportedTools.has(id) && !contributionOwnedTools.has(id));
+      return [areaId, unique([
+        ...generalUnlinkedTools,
+        ...selectedFamilyLinkedTools,
+        ...selectedFamilySupportedTools,
+        ...[...relatedToolsForSelectedItems].filter((id) => values.has(id)),
+        ...selectedContributionTools,
+      ])];
+    })),
     areaItemIdsByArea: Object.fromEntries([...areaItems.entries()].map(([areaId, values]) => {
-      const selectedFamilies = new Set(selectedTaskFamiliesByArea[areaId] ?? []);
-      if (!selectedFamilies.size) return [areaId, [...values]];
       const routeFamilies = new Set(taskFamilies.get(areaId) ?? []);
       const allLinkedEdges = areaItemEdgesForTaskFamilies(routeFamilies, areaId);
-      const selectedLinkedEdges = areaItemEdgesForTaskFamilies(selectedFamilies, areaId);
       const allLinkedIds = new Set(allLinkedEdges.map((edge) => edge.targetId));
-      const selectedLinkedIds = selectedLinkedEdges.map((edge) => edge.targetId).filter(isNodeAvailable);
+      const selectedFamilies = selectedContextFamiliesByArea.get(areaId) ?? new Set<string>();
+      const selectedLinkedIds = areaItemEdgesForTaskFamilies(selectedFamilies, areaId)
+        .map((edge) => edge.targetId)
+        .filter((id) => areaItems.get(areaId)?.has(id) && isNodeAvailable(id));
       const generalUnlinkedIds = [...values].filter((id) => !allLinkedIds.has(id));
       return [areaId, unique([...selectedLinkedIds, ...generalUnlinkedIds])];
     })),
     explanatoryItemIdsByArea: Object.fromEntries([...explanatoryItems.entries()].map(([key, values]) => [key, [...values]])),
-    roleItemIds: selectedRole ? [...(roleItems?.items ?? [])] : [],
-    methodSpecificRoleItemIds: selectedRole ? [...(roleItems?.methodItems ?? [])] : [],
+    roleItemIds: selectedRoleItemIds,
+    methodSpecificRoleItemIds: selectedMethodSpecificRoleItemIds,
     roleToolIds,
     roleToolRoutes,
     hiddenBecause,
@@ -1295,17 +1534,23 @@ export function toggleD078ComponentMethod(selection: D078Selection, combinationI
 }
 
 export function cascadeD078Selection(selection: D078Selection): D078Selection {
-  const projection = projectD078Route(selection);
+  const initialProjection = projectD078Route(selection);
   const taskFamilyIdsByArea = Object.fromEntries(Object.entries(selection.taskFamilyIdsByArea ?? {}).flatMap(([areaId, selectedIds]) => {
-    const eligible = new Set(projection.taskFamilyIdsByArea[areaId] ?? []);
+    const eligible = new Set(initialProjection.taskFamilyIdsByArea[areaId] ?? []);
     const retained = unique(selectedIds.filter((id) => eligible.has(id)));
     return retained.length ? [[areaId, retained]] : [];
   }));
-  return {
+  const familyScopedSelection = {
     ...selection,
     taskFamilyIdsByArea,
-    ...(projection.requestedAreaHidden ? { areaId: undefined, roleId: undefined } : {}),
-    ...(!projection.requestedAreaHidden && projection.requestedRoleHidden ? { roleId: undefined } : {}),
+    addedItemIds: selection.addedItemIds.filter((id) =>
+      selectableD078ItemIds(initialProjection, selection.areaId, selection).has(id)),
+  };
+  const finalProjection = projectD078Route(familyScopedSelection);
+  return {
+    ...familyScopedSelection,
+    ...(finalProjection.requestedAreaHidden ? { areaId: undefined, roleId: undefined } : {}),
+    ...(!finalProjection.requestedAreaHidden && finalProjection.requestedRoleHidden ? { roleId: undefined } : {}),
   };
 }
 
@@ -1325,7 +1570,7 @@ export function toggleD078TaskFamily(selection: D078Selection, areaId: string, f
   const taskFamilyIdsByArea = { ...(selection.taskFamilyIdsByArea ?? {}) };
   if (next.length) taskFamilyIdsByArea[areaId] = next;
   else delete taskFamilyIdsByArea[areaId];
-  return { ...selection, taskFamilyIdsByArea };
+  return cascadeD078Selection({ ...selection, taskFamilyIdsByArea });
 }
 
 export function selectD078Role(selection: D078Selection, roleId: string): D078Selection {
@@ -1380,7 +1625,7 @@ export function selectedD078ItemsForTray(
 export function toggleD078AddedItem(selection: D078Selection, itemId: string): D078Selection {
   const projection = projectD078Route(selection);
   const selectable = selectableD078ItemIds(projection, selection.areaId, selection);
-  return toggleD078AddedItemWithinRoute(selection, itemId, selectable);
+  return cascadeD078Selection(toggleD078AddedItemWithinRoute(selection, itemId, selectable));
 }
 
 /** Apply an item checkbox change against a route's already-resolved eligible set. */

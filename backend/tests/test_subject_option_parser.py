@@ -37,14 +37,41 @@ def test_any_other_subject_is_an_open_slot_after_an_arts_requirement():
 
 
 def test_utme_catalogue_matches_current_jamb_approved_subject_set():
-    assert len(parser.UTME_CODES) == 23
+    # JAMB's 2026 training manual lists 25 approved subjects; the live checker
+    # dropdown currently omits Computer Studies and Physical and Health Education.
+    assert len(parser.UTME_CODES) == 25
     assert parser.UTME_CODES == {
         "ENG", "AGRIC", "ARA", "ART", "BIO", "CHEM", "CRS", "COMM",
         "ECON", "FRE", "GEO", "GOV", "HAU", "HEC", "HIS", "IGB",
-        "IRS", "LIT", "MATH", "MUS", "PHY", "ACC", "YOR",
+        "IRS", "LIT", "MATH", "MUS", "PHY", "ACC", "YOR", "CSC", "PHE",
     }
-    assert {"FMATH", "CIV", "CAT", "TD", "IT", "CSC", "PHE"}.isdisjoint(parser.UTME_CODES)
+    assert {"FMATH", "CIV", "CAT", "TD", "IT"}.isdisjoint(parser.UTME_CODES)
     assert {"FMATH", "CIV", "CAT", "TD", "IT"}.issubset(parser.OLEVEL_CODES)
+    assert {"CSC", "PHE"}.issubset(parser.OLEVEL_CODES)
+
+
+def test_agricultural_engineering_named_olevel_list_uses_existing_and_missing_subject_identities():
+    source = Path(__file__).resolve().parents[2] / "data/career-mapping/jamb/engineering_offerings.json"
+    programme = next(
+        row for row in json.loads(source.read_text(encoding="utf-8"))["programmes"]
+        if row["jamb_name"] == "Agricultural Engineering"
+    )
+    parsed = parser.parse_olevel(programme["olevel_requirement"])
+
+    assert parsed is not None
+    minimum, parts = parsed
+    assert minimum == 5
+    assert {part[1] for part in parts if part[0] == "required"} == {"ENG", "MATH", "PHY", "CHEM"}
+    pool = next(part[2] for part in parts if part[0] == "one_of")
+    assert set(pool) == {
+        "AGR_MACH", "CROP_HUSB", "IMPL_MACH", "INT_AGR", "MAT_MACH",
+        "MAT_WORK", "MWK", "TD", "TRACTOR", "TRANS_SYS", "WWK",
+    }
+    assert {"INT_AGR", "MAT_MACH", "TRACTOR", "TRANS_SYS", "IMPL_MACH", "CROP_HUSB", "MAT_WORK", "AGR_MACH"}.issubset(parser.OLEVEL_CODES)
+    assert {"INT_AGR", "MAT_MACH", "TRACTOR", "TRANS_SYS", "IMPL_MACH", "CROP_HUSB", "MAT_WORK", "AGR_MACH"}.isdisjoint(parser.UTME_CODES)
+    assert parser.SUBJECT_CODES["building/engineering drawing"] == "TD"
+    assert parser.SUBJECT_CODES["general metal work"] == "MWK"
+    assert parser.SUBJECT_CODES["general wood work"] == "WWK"
 
 
 def test_exact_sociology_brochure_rule_is_matchable_without_turning_math_pass_into_credit():
@@ -102,7 +129,7 @@ def test_sociology_arts_offerings_have_distinct_exact_and_university_rules():
     assert ("required", "ENG") in arts_rule[1]
     assert ("required", "MATH") in arts_rule[1]
     assert any(part[0] == "one_of" and part[1] == 1 and set(part[2]) == {"GOV", "HIS", "ECON"} for part in arts_rule[1])
-    assert any(part[0] == "one_of" and part[1] == 1 and set(parser.ARTS + parser.SOCIAL).issuperset(part[2]) for part in arts_rule[1])
+    assert any(part[0] == "one_of" and part[1] == 1 and set(parser.OLEVEL_ARTS + parser.SOCIAL).issuperset(part[2]) for part in arts_rule[1])
 
     kashere = parse_local_exception(
         "UTME: requires Five credit passes at SSCE (or its equivalent) in English, "
@@ -139,17 +166,96 @@ def test_subject_seed_exam_memberships_match_parser_catalogues():
 
     assert memberships["utme"] == parser.UTME_CODES
     assert memberships["olevel"] == parser.OLEVEL_CODES
-    assert len(memberships["olevel"]) == 82
+    assert len(memberships["olevel"]) == 91
+    assert {"CSCI", "INTS"} <= memberships["olevel"]
+    assert not ({"CSCI", "INTS"} & memberships["utme"])
+    assert {"BIO", "ECON", "MATH"} <= memberships["utme"] & memberships["olevel"]
+
+    # Computer Science and Computer Studies are distinct identities. Computer
+    # Studies and Physical and Health Education are shared exam subjects per
+    # JAMB's approved list; Integrated Science remains O'Level-only.
+    catalog_rows = {
+        row.split("'", 2)[1]: row
+        for row in seed.read_text(encoding="utf-8-sig").splitlines()
+        if row.startswith("('")
+    }
+    assert "('CSC',  'Computer Studies'," in catalog_rows["CSC"]
+    assert "('CSCI', 'Computer Science'," in catalog_rows["CSCI"]
+    assert "('INTS', 'Integrated Science'," in catalog_rows["INTS"]
+    assert "ARRAY['utme','olevel']" in catalog_rows["CSC"]
+    assert "ARRAY['utme','olevel']" in catalog_rows["PHE"]
 
 
-def test_utme_agricultural_science_brochure_alias_maps_to_current_agriculture_label():
+def test_efik_ibibio_brochure_rule_requires_efik_and_three_other_olevel_credits():
+    source_file = PARSER_DIR / "jamb" / "arts_hum_offerings.json"
+    source = json.loads(source_file.read_text(encoding="utf-8"))
+    offering = next(row for row in source["programmes"] if row["jamb_name"] == "Efik-Ibibio")
+    enrich_file = PARSER_DIR / "jamb" / "enrich" / "arts_hum__efik_ibibio.json"
+    enrich = json.loads(enrich_file.read_text(encoding="utf-8"))
+    text = enrich["olevel_requirement"]
+
+    assert offering["institutions"] == ["UYO"]
+    assert text == "Five (5) SSC credit passes or equivalent including English Language and Efik."
+    correction = enrich["requirement_extraction_corrections"][0]
+    assert correction["layer"] == "olevel"
+    assert correction["source_locator"].startswith("Arts and Humanities brochure, printed p. 248 (PDF page 119)")
+
+    parsed = parser.parse_olevel(text)
+    assert parsed is not None
+    minimum, parts = parsed
+    assert minimum == 5
+    assert {part[1] for part in parts if part[0] == "required"} == {"ENG", "EFIK"}
+    group = next(part for part in parts if part[0] == "one_of")
+    assert group[1] == 3
+    assert set(group[2]) == parser.OLEVEL_CODES - {"ENG", "EFIK"}
+    assert parser.olevel_parts_are_matchable(text, parsed)
+
+    rule = source_rule(text, "olevel")
+    assert rule["rule_status"] == "matchable"
+    assert rule["rule_json"]["creditMinimum"] == 5
+    assert set(rule["rule_json"]["required"]) == {"ENG", "EFIK"}
+    assert rule["rule_json"]["groups"][0]["minimum"] == 3
+
+    assert "EFIK" in parser.OLEVEL_CODES
+    assert "EFIK" not in parser.UTME_CODES
+    catalog_seed = (Path(__file__).parents[1] / "seed_subject_catalog.sql").read_text(encoding="utf-8-sig")
+    assert "('EFIK', 'Efik'," in catalog_seed
+    efik_row = next(line for line in catalog_seed.splitlines() if line.startswith("('EFIK'"))
+    assert "ARRAY['olevel']" in efik_row
+
+
+def test_subject_seed_has_no_aliases_owned_by_multiple_canonical_codes():
+    seed = Path(__file__).parents[1] / "seed_subject_catalog.sql"
+    owners = {}
+    for line in seed.read_text(encoding="utf-8-sig").splitlines():
+        match = re.match(
+            r"\('([^']+)',\s*'([^']+)',\s*ARRAY\[(.*?)\],\s*ARRAY\[",
+            line.strip(),
+        )
+        if not match:
+            continue
+        code, canonical_name, aliases_sql = match.groups()
+        labels = [canonical_name] + re.findall(r"'((?:[^']|'')*)'", aliases_sql)
+        for label in labels:
+            identity = re.sub(r"[^a-z0-9]+", " ", label.casefold()).strip()
+            owners.setdefault(identity, set()).add(code)
+
+    collisions = {
+        label: sorted(codes)
+        for label, codes in owners.items()
+        if len(codes) > 1
+    }
+    assert not collisions, json.dumps(collisions, indent=2)
+
+
+def test_agriculture_is_one_subject_identity_across_utme_and_olevel():
     assert parser.parse_utme(
         "Mathematics, Physics and Agricultural Science."
     ) == [("required", "MATH"), ("required", "PHY"), ("required", "AGRIC")]
     olevel = parser.parse_olevel(
         "Five credit passes including Agricultural Science."
     )
-    assert olevel[1][0] == ("required", "AGR")
+    assert olevel[1][0] == ("required", "AGRIC")
 
 
 def test_utme_subject_pool_category_unions_are_explicit_not_stream_guesses():
@@ -210,6 +316,21 @@ def test_olevel_plural_any_other_subjects_uses_credit_minimum_for_slot_count():
     )
 
 
+def test_unrestricted_general_credits_survive_nbc_specific_relevant_clause():
+    text = (
+        "Five (5) SSC credit passes to include English Language, Mathematics "
+        "and any other subjects. For NBC, the other two (2) relevant subjects "
+        "could be from Accounting, Commerce, Office Practice and Economics."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    assert parsed[0] == 5
+    assert parsed[1][:2] == [("required", "ENG"), ("required", "MATH")]
+    assert parsed[1][2][0:2] == ("one_of", 3)
+    assert parser.olevel_parts_are_matchable(text, parsed)
+
+
 def test_olevel_numbered_category_group_remains_scoped_and_exact():
     parsed = parser.parse_olevel(
         "Five (5) SSC credit passes including English Language, Mathematics "
@@ -220,7 +341,7 @@ def test_olevel_numbered_category_group_remains_scoped_and_exact():
     assert parsed[0] == 5
     group = parsed[1][-1]
     assert group[0:2] == ("one_of", 3)
-    assert set(group[2]) == set(parser.SCIENCE) - {"ENG", "MATH"}
+    assert set(group[2]) == set(parser.OLEVEL_SCIENCE) - {"ENG", "MATH"}
 
 
 def test_olevel_glued_any_other_arts_subject_is_recovered_without_widening_scope():
@@ -233,7 +354,7 @@ def test_olevel_glued_any_other_arts_subject_is_recovered_without_widening_scope
     assert parsed[0] == 5
     assert parsed[1][:2] == [("required", "IGB"), ("required", "ENG")]
     assert parsed[1][2][0:2] == ("one_of", 1)
-    assert set(parsed[1][2][2]) == set(parser.ARTS) - {"IGB", "ENG"}
+    assert set(parsed[1][2][2]) == set(parser.OLEVEL_ARTS) - {"IGB", "ENG"}
 
 
 def test_olevel_glued_conjunction_before_any_other_is_recovered_from_ibass_cell():
@@ -272,7 +393,7 @@ def test_olevel_any_n_science_or_social_science_keeps_the_source_scope():
     assert parsed[0] == 5
     group = parsed[1][-1]
     assert group[0:2] == ("one_of", 2)
-    assert set(group[2]) == set(parser.SCIENCE + parser.SOCIAL) - {
+    assert set(group[2]) == set(parser.OLEVEL_SCIENCE + parser.SOCIAL) - {
         "ENG", "MATH", "CHEM"
     }
     assert parser.olevel_parts_are_matchable(
@@ -280,6 +401,19 @@ def test_olevel_any_n_science_or_social_science_keeps_the_source_scope():
         "Chemistry and any two (2) Science/Social Science subjects.",
         parsed,
     )
+
+
+def test_olevel_science_category_matches_the_current_waec_subject_group():
+    # WAEC's current WASSCE guidance lists these ten subjects in its Science
+    # group. Keep this golden set independent of the parser's category list so
+    # a catalogue edit cannot silently widen the meaning of "Science".
+    waec_science_codes = {
+        "BIO", "CHEM", "PHY", "AGRIC", "FMATH", "PE", "HSC", "FSN", "GEO", "TD",
+    }
+
+    assert set(parser.OLEVEL_SCIENCE) == waec_science_codes
+    assert set(parser.category_codes("Science subjects", parser.OLEVEL_CODES)) == waec_science_codes
+    assert {"CSCI", "CSC", "INTS", "PHE", "COMM", "ECON"}.isdisjoint(waec_science_codes)
 
 
 def test_two_utme_groups_keep_category_and_named_alternatives_distinct():
@@ -303,17 +437,21 @@ def test_distinct_exam_subjects_resolve_to_distinct_catalogue_codes():
     # Separate source-listed subjects must not be silently counted as a
     # neighbouring subject merely because they share a broad discipline.
     supported = {
-        "Home Management": "HMG", "Health Education": "HED",
-        "Physical Education": "PE", "Data Processing": "DPR",
+        "Home Management": "HMG", "Health Education": "HSC",
+        "Health Science": "HSC", "Physical Education": "PE",
+        "Physical and Health Education": "PHE",
         "Book Keeping": "BOOKKEEP", "Bookkeeping": "BOOKKEEP",
+        "Computer Studies": "CSC", "Computer Science": "CSCI",
+        "Data Processing": "DPR", "Integrated Science": "INTS",
+        "Integrated Sciences": "INTS",
         "Textile": "TXT", "Nutrition": "NUTR", "Agriculture": "AGRIC",
+        "Agricultural Science": "AGRIC",
         "Dyeing & Bleaching": "DYEB", "Clothing and Textile": "CLT",
     }
     for name, code in supported.items():
         assert parser.resolve_token(name, parser.OLEVEL_CODES) == [code], name
     for name in (
         "ICT",
-        "Computer Science",
         "Zoology",
         "Botany",
         "Agriculture/Science",
@@ -324,7 +462,7 @@ def test_distinct_exam_subjects_resolve_to_distinct_catalogue_codes():
 
 def test_jamb_source_aliases_preserve_observed_labels_and_reject_unverified_merges():
     assert parser.resolve_token("Additional/Further Mathematics", parser.OLEVEL_CODES) == ["FMATH"]
-    assert parser.resolve_token("Agriculture Science", parser.OLEVEL_CODES) == ["AGR"]
+    assert parser.resolve_token("Agriculture Science", parser.OLEVEL_CODES) == ["AGRIC"]
     assert parser.resolve_token("Dyeing & Bleaching", parser.OLEVEL_CODES) == ["DYEB"]
     assert parser.resolve_token("Catering Craft Practice", parser.OLEVEL_CODES) == ["CAT"]
     assert parser.resolve_token(
@@ -418,24 +556,28 @@ def test_human_biology_utme_relevant_pool_uses_its_explicit_official_subject_lis
     ]
 
 
-def test_mixed_school_subject_evidence_is_split_by_exam_layer():
+def test_mixed_school_subject_evidence_is_split_and_qualified_pool_stays_review_only():
     overrides_path = PARSER_DIR / "jamb" / "brochure_subject_overrides.json"
     overrides = json.loads(overrides_path.read_text(encoding="utf-8"))
 
-    for programme_name, institution, expected_types in (
-        ("Marine Science and Technology", "FUTA", {"olevel", "utme"}),
-        ("Information and Media Technology", "MINNA", {"olevel", "utme"}),
-    ):
-        entries = [
-            row
-            for row in overrides[programme_name]["add_institution_waivers"]
-            if row["institution"] == institution
-        ]
-        parsed = [parse_local_exception(row["note"]) for row in entries]
+    futa_entries = [
+        row for row in overrides["Marine Science and Technology"]["add_institution_waivers"]
+        if row["institution"] == "FUTA"
+    ]
+    futa_parsed = [parse_local_exception(row["note"]) for row in futa_entries]
+    assert len(futa_entries) == 2
+    assert {row["exam_type"] for row in futa_parsed} == {"olevel", "utme"}
+    assert all(row["status"] == "parsed" for row in futa_parsed)
 
-        assert len(entries) == 2
-        assert {row["exam_type"] for row in parsed} == expected_types
-        assert all(row["status"] == "parsed" for row in parsed)
+    minna_entries = [
+        row for row in overrides["Information and Media Technology"]["add_institution_waivers"]
+        if row["institution"] == "MINNA"
+    ]
+    minna_parsed = [parse_local_exception(row["note"]) for row in minna_entries]
+    assert len(minna_entries) == 2
+    assert minna_parsed[0] == {"status": "needs_review", "reason": "olevel_parse_failed"}
+    assert minna_parsed[1]["status"] == "parsed"
+    assert minna_parsed[1]["exam_type"] == "utme"
 
     futa_olevel = next(
         parse_local_exception(row["note"])
@@ -491,6 +633,28 @@ def test_unresolved_qualifier_does_not_become_catalogue_wide():
         ) is None
 
 
+def test_qualifier_attached_to_a_subject_category_stays_unresolved():
+    for qualifier in ("relevant", "suitable", "appropriate", "related", "cognate", "pertinent"):
+        assert parser.parse_utme(
+            "English Language, Mathematics and any two "
+            f"{qualifier} Arts or Social Science subjects"
+        ) is None
+        assert parser.parse_utme(
+            "English Language, Mathematics, Physics and one "
+            f"{qualifier} Science subject"
+        ) is None
+        assert parser.parse_olevel(
+            "Five SSC credit passes in English Language, Mathematics and "
+            f"any three {qualifier} Science subjects"
+        ) is None
+
+    # The same finite category is executable when the source does not add an
+    # unresolved course-specific qualifier.
+    assert parser.parse_utme(
+        "English Language, Mathematics and any two Arts or Social Science subjects"
+    ) is not None
+
+
 def test_explicit_qualifier_scope_is_matchable():
     parsed = parser.parse_utme(
         "English Language, Mathematics and one other suitable subject "
@@ -523,7 +687,7 @@ def test_fixed_credit_minimum_with_named_inclusions_allows_unspecified_remainder
     assert parser.olevel_parts_are_matchable(text, parsed)
 
 
-def test_including_with_multiple_unstated_credits_stays_nonmatchable():
+def test_including_with_multiple_unstated_credits_uses_the_declared_total():
     text = (
         "Five (5) SSC credit passes including English Language, Mathematics "
         "and Economics."
@@ -539,7 +703,7 @@ def test_including_with_multiple_unstated_credits_stays_nonmatchable():
     ]
     assert parsed[1][3][0:2] == ("one_of", 2)
     assert set(parsed[1][3][2]) == set(parser.OLEVEL_CODES) - {"ENG", "MATH", "ECON"}
-    assert not parser.olevel_parts_are_matchable(text, parsed)
+    assert parser.olevel_parts_are_matchable(text, parsed)
 
 
 def test_category_qualified_subject_choice_resolves_only_the_listed_options():
@@ -557,7 +721,7 @@ def test_category_qualified_subject_choice_resolves_only_the_listed_options():
             ("required", "PHY"),
             ("required", "CHEM"),
             ("required", "MATH"),
-            ("one_of", 1, ["AGR", "BIO", "FMATH"]),
+            ("one_of", 1, ["AGRIC", "BIO", "FMATH"]),
         ],
     )
     assert parser.olevel_parts_are_matchable(text, parsed)
@@ -635,6 +799,232 @@ def test_olevel_at_least_count_from_named_list_is_executable_but_pass_is_not():
         ],
     )
     assert parser.olevel_parts_are_matchable(text, parsed)
-    assert parser.parse_olevel(
+    pass_only = (
         "Five credits including English and Mathematics and at least a pass in Physics"
+    )
+    assert parser.parse_olevel(pass_only) == (
+        5,
+        [
+            ("required", "ENG"),
+            ("required", "MATH"),
+            ("one_of", 3, sorted(set(parser.OLEVEL_CODES) - {"ENG", "MATH"})),
+        ],
+    )
+    assert parser.olevel_pass_conditions(pass_only) == ["PHY"]
+
+
+def test_olevel_fixed_credit_total_opens_unstated_slots_after_named_alternatives():
+    text = (
+        "Five (5) O'Level credit passes to include English Language, "
+        "Government or History and Economics."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    assert parsed[0] == 5
+    assert ("required", "ENG") in parsed[1]
+    assert ("required", "ECON") in parsed[1]
+    choice = next(part for part in parsed[1] if part[0] == "one_of")
+    assert choice[1] == 1 and set(choice[2]) == {"GOV", "HIS"}
+    open_slots = [part for part in parsed[1] if part[0] == "one_of" and part != choice]
+    assert open_slots and sum(part[1] for part in open_slots) == 2
+    assert parser.olevel_parts_are_matchable(text, parsed)
+
+
+def test_olevel_pass_only_conditions_stay_separate_from_credit_slots():
+    for phrase in (
+        "Five credits including English, Literature in English and Government plus a pass in Mathematics.",
+        "Five credits including English, Government or History, Economics and any other two subjects and at least a pass in Mathematics.",
+    ):
+        parsed = parser.parse_olevel(phrase)
+        assert parsed is not None
+        assert parser.olevel_pass_conditions(phrase) == ["MATH"]
+        assert parser.olevel_parts_are_matchable(phrase, parsed)
+        rule = source_rule(phrase, "olevel")
+        assert rule["rule_status"] == "matchable"
+        assert rule["rule_json"]["passRequiredCodes"] == ["MATH"]
+
+
+def test_olevel_arts_social_sciences_scope_and_relations_choice_resolve_exactly():
+    text = (
+        "Five (5) O'Level credit passes in Arts or Social Sciences to include "
+        "English Language and Islamic Studies or Arabic."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    assert parsed[0] == 5
+    assert ("required", "ENG") in parsed[1]
+    religious_or_arabic = next(
+        part for part in parsed[1]
+        if part[0] == "one_of" and set(part[2]) == {"ARA", "IRS"}
+    )
+    scoped_remainder = next(
+        part for part in parsed[1]
+        if part[0] == "one_of" and part[1] == 3
+    )
+    assert set(scoped_remainder[2]) == set(parser.OLEVEL_ARTS + parser.SOCIAL) - {"ENG"}
+    assert religious_or_arabic[3] == scoped_remainder[3]
+    assert parser.olevel_parts_are_matchable(text, parsed)
+
+
+def test_olevel_one_of_the_following_resolves_religious_studies_to_jamb_choices():
+    text = (
+        "Five (5) SSC credit passes to include English Language and one of the following "
+        "subjects, Religious Studies, Geography, Economics and History."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    choice = next(part for part in parsed[1] if part[0] == "one_of")
+    assert choice[1] == 1
+    assert {"CRS", "IRS", "GEO", "ECON", "HIS"} <= set(choice[2])
+    assert parser.olevel_parts_are_matchable(text, parsed)
+
+
+def test_olevel_preferably_is_saved_as_advisory_not_a_required_subject():
+    text = (
+        "Five (5) credits at SSC in English, Mathematics, Chemistry, "
+        "Agricultural Science or Biology or Home Economics, and any other "
+        "Science subject, preferably Physics."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    assert parsed[0] == 5
+    assert parser.olevel_parts_are_matchable(text, parsed)
+    assert parser.olevel_preferred_codes(text) == ["PHY"]
+    rule = source_rule(text, "olevel")
+    assert rule["rule_status"] == "matchable"
+    assert rule["rule_json"]["preferredCodes"] == ["PHY"]
+    science_group = next(
+        part for part in parsed[1]
+        if part[0] == "one_of" and part[1] == 1 and "PHY" in part[2]
+    )
+    assert science_group
+
+
+def test_kanuri_utme_open_social_and_arts_group_is_executable():
+    parsed = parser.parse_utme(
+        "Literature in English; and any other two (2) subjects in Arts and the Social Sciences"
+    )
+
+    assert parsed is not None
+    assert ("required", "LIT") in parsed
+    group = next(part for part in parsed if part[0] == "one_of")
+    assert group[1] == 2
+    assert set(group[2]) == set(parser.ARTS + parser.SOCIAL) - {"LIT"}
+
+
+def test_utme_numbered_category_with_an_exact_named_list_parses_all_choices():
+    source = (
+        "English Language, Biology and two other Science subjects from "
+        "Chemistry, Physics, Mathematics and Geography."
+    )
+    parsed = parser.parse_utme(source)
+
+    assert parsed == [
+        ("required", "ENG"),
+        ("required", "BIO"),
+        ("one_of", 2, ["CHEM", "GEO", "MATH", "PHY"]),
+    ]
+
+
+def test_variable_sitting_counts_and_unscoped_relevance_remain_review_only():
+    assert parser.parse_olevel(
+        "Five (5)/six (6) SSC credit passes at one or two sittings to include English, Mathematics and any other Science subjects."
     ) is None
+    assert parser.parse_olevel(
+        "Five credits including English, Mathematics and three relevant subjects."
+    ) is None
+
+
+def test_utme_any_two_of_named_subjects_and_open_science_pool_is_complete():
+    parsed = parser.parse_utme(
+        "Biology and any two (2) of Physics, Chemistry and any other Science subject"
+    )
+
+    assert parsed is not None
+    assert ("required", "BIO") in parsed
+    group = next(part for part in parsed if part[0] == "one_of")
+    assert group[1] == 2
+    assert set(group[2]) == {"AGRIC", "CHEM", "GEO", "PHY"}
+
+
+def test_arts_and_science_is_a_union_of_named_utme_categories():
+    parsed = parser.parse_utme(
+        "Government; and any other two (2) Arts and Science subjects"
+    )
+
+    assert parsed is not None
+    assert ("required", "GOV") in parsed
+    group = next(part for part in parsed if part[0] == "one_of")
+    expected = set(
+        parser.category_codes("Arts and Science", parser.UTME_CODES) or []
+    )
+    expected.discard("ENG")
+    expected.discard("GOV")
+    assert group[1] == 2
+    assert set(group[2]) == expected
+
+
+def test_olevel_required_alternative_and_category_slots_are_distinct_and_keep_pass_level():
+    text = (
+        "Five (5) SSC credit passes to include English Language, "
+        "Government/History and any other three (3) subjects from Arts/Social Sciences "
+        "with at least 'O' Level pass in Mathematics."
+    )
+    parsed = parser.parse_olevel(text)
+
+    assert parsed is not None
+    assert parsed[0] == 5
+    groups = [part for part in parsed[1] if part[0] == "one_of"]
+    assert len(groups) == 2
+    assert {part[3] for part in groups} == {"olevel_distinct_credit_subjects"}
+    assert parser.olevel_pass_conditions(text) == ["MATH"]
+    assert parser.olevel_parts_are_matchable(text, parsed)
+    rule = source_rule(text, "olevel")
+    assert rule["rule_status"] == "matchable"
+    assert rule["rule_json"]["passRequiredCodes"] == ["MATH"]
+
+
+def test_olevel_apostrophe_and_pdf_spacing_repairs_are_lossless():
+    apostrophe = parser.parse_olevel(
+        "Five (5)'O' Level credit passes to include English Language, "
+        "Literature in English and Mathematics."
+    )
+    assert apostrophe is not None and apostrophe[0] == 5
+    assert {"ENG", "LIT", "MATH"} <= {
+        part[1] for part in apostrophe[1] if part[0] == "required"
+    }
+
+    marine = parser.parse_olevel(
+        "Five (5) SSC credit passes to include English, Language, Mathematics, "
+        "Biology, Chemistry and any other Sciencesubject."
+    )
+    assert marine is not None and marine[0] == 5
+    assert {"ENG", "MATH", "BIO", "CHEM"} <= {
+        part[1] for part in marine[1] if part[0] == "required"
+    }
+    assert parser.olevel_parts_are_matchable(
+        "Five (5) SSC credit passes to include English, Language, Mathematics, "
+        "Biology, Chemistry and any other Sciencesubject.",
+        marine,
+    )
+
+
+def test_missing_comma_does_not_make_english_an_alternative_to_government_or_history():
+    source = (
+        "Five (5) SSC credit passes including English Language Government or History "
+        "and at least a pass in Mathematics"
+    )
+    rule = source_rule(source, "olevel")
+
+    assert rule["rule_status"] == "matchable"
+    assert "ENG" in rule["rule_json"]["required"]
+    group = next(
+        part for part in rule["rule_json"]["groups"]
+        if {"GOV", "HIS"} <= set(part["subjects"])
+    )
+    assert set(group["subjects"]) == {"GOV", "HIS"}
+    assert rule["rule_json"]["passRequiredCodes"] == ["MATH"]

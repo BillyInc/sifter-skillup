@@ -29,9 +29,25 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
         }
         cls.routes = cls.graph["selection_progression_contract"]["routes"]
         cls.ui = json.loads(UI_PATH.read_text(encoding="utf-8"))
+        cls.source_routes_by_id = {
+            str(route.get("route_node_id")): route
+            for route in cls.graph.get("method_area_routes", [])
+            if route.get("route_node_id")
+        }
+        cls.source_routes_by_id.update({
+            str(node["id"]): node
+            for node in cls.graph.get("nodes", [])
+            if node.get("kind") == "combination_area_route"
+        })
+        for design in cls.graph.get("combination_designs", []):
+            for variant in design.get("component_route_variants", []):
+                for route in variant.get("area_routes", []):
+                    route_id = route.get("id")
+                    if route_id:
+                        cls.source_routes_by_id[str(route_id)] = route
 
     def _stage_item_positions(self, stages: list[dict]) -> dict[str, tuple[int, int, int, str]]:
-        """Map item to stage/lane/card coordinates; tools are parallel tool choices."""
+        """Map item to stage/lane/card coordinates; tools are selectable support choices."""
         positions: dict[str, tuple[int, int, int, str]] = {}
         for stage_index, stage in enumerate(stages):
             for item_index, item_id in enumerate(stage.get("item_ids", [])):
@@ -68,7 +84,7 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
     def test_all_supported_single_design_and_component_routes_have_nine_ordered_stages(self):
         self.assertEqual(
             self.graph["selection_progression_contract"]["version"],
-            "d078-selection-progression-contract-2026-11-14-v9",
+            "d078-selection-progression-contract-2026-12-01-v11",
         )
         self.assertEqual(len(self.routes), 207)
         self.assertEqual(
@@ -93,8 +109,14 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
             ])
             self.assertEqual(plan["stages"][0]["item_ids"], FOUNDATIONS)
             self.assertFalse(plan["stages"][0]["skippable"])
-            self.assertTrue(plan["stages"][5]["zero_selection_preserves_general_route"])
+            self.assertEqual(plan["stages"][5]["minimum_explicit_selections"], 1)
+            self.assertTrue(plan["stages"][5]["reviewed_inherited_domain_context_satisfies_minimum"])
+            self.assertTrue(plan["stages"][5]["selection_is_route_context_not_learning_requirement"])
+            self.assertTrue(plan["stages"][5]["all_family_learning_items_remain_skippable"])
+            self.assertTrue(plan["stages"][5]["context_required_to_reveal_family_learning_or_roles"])
+            self.assertFalse(plan["stages"][5]["blocks_progression"])
             self.assertTrue(plan["stages"][5]["multiple_selection_allowed"])
+            self.assertTrue(plan["stages"][7]["role_visibility_requires_selected_or_inherited_family_context"])
             task_choices = plan["stages"][5]
             area_learning = plan["stages"][6]
             preparation = {row["task_family_id"]: row for row in task_choices["preparation_contexts"]}
@@ -145,6 +167,47 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                     "area",
                     (route["route_id"], item_id),
                 )
+
+    def test_area_owned_choices_and_contribution_copy_stay_on_their_owner_route(self):
+        area_owned_kinds = {
+            "area_foundation", "area_enrichment_item", "area_learning_item",
+            "area_tool_option", "area_tool_application_reference",
+        }
+
+        def is_area_owned(item_id: str) -> bool:
+            node = self.nodes[item_id]
+            return (
+                node.get("display_stage") == "area"
+                or node.get("kind") in area_owned_kinds
+                or item_id.startswith(("area-item:", "area_foundation:", "area_enrichment_item:", "area_learning_item:"))
+            )
+
+        for route in self.routes:
+            with self.subTest(route=route["route_id"]):
+                stages = route["sequence_plan"]["stages"]
+                area_id = route["area_id"]
+                method_stage = stages[3]
+                method_stage_ids = {
+                    *method_stage.get("tool_ids", []),
+                    *method_stage.get("layer_two_three_item_ids", []),
+                    *[item for lane in method_stage.get("item_ids_by_requirement_lane", {}).values() for item in lane],
+                }
+                self.assertFalse({item for item in method_stage_ids if is_area_owned(item)})
+
+                area_stage = stages[6]
+                area_stage_ids = {
+                    *area_stage.get("tool_ids", []),
+                    *[item for lane in area_stage.get("item_ids_by_requirement_lane", {}).values() for item in lane],
+                    *[item for group in area_stage.get("task_family_learning_groups", [])
+                      for lane in group.get("item_ids_by_requirement_lane", {}).values() for item in lane],
+                    *[item for group in area_stage.get("task_family_learning_groups", []) for item in group.get("tool_ids", [])],
+                    *[item for lane in area_stage.get("general_area_learning_group", {}).get("item_ids_by_requirement_lane", {}).values() for item in lane],
+                    *area_stage.get("general_area_learning_group", {}).get("tool_ids", []),
+                }
+                for item_id in area_stage_ids:
+                    node = self.nodes[item_id]
+                    if is_area_owned(item_id) and node.get("area_id"):
+                        self.assertEqual(node["area_id"], area_id, (route["route_id"], item_id, node["area_id"]))
 
     def test_optional_society_choice_is_exactly_between_compulsory_foundations_and_methods(self):
         contract = self.graph["selection_progression_contract"]
@@ -206,7 +269,7 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                     self.assertFalse(group["blocks_progression"])
                     self.assertTrue(group["group_order_is_not_a_prerequisite"])
                     self.assertEqual(group["within_group_order_policy"],
-                                     "reviewed_sequence_edges_only; otherwise_parallel_choices")
+                                     "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim")
                 expected_method_ids = {
                     *[item for lane in method_stage.get("item_ids_by_requirement_lane", {}).values() for item in lane],
                     *method_stage.get("tool_ids", []),
@@ -272,6 +335,24 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                 self.assertEqual(role_stage["learning_order_group_policy"]["role_items_without_a_reviewed_upstream_area_task_and_role_task_path"],
                                  "exclude_from_student_selection")
 
+    def test_route_role_candidates_keep_reviewed_source_order_without_implying_learning_rank(self):
+        for route in self.routes:
+            with self.subTest(route=route["route_id"]):
+                source_route = self.source_routes_by_id.get(route["route_id"])
+                self.assertIsNotNone(source_route, route["route_id"])
+                expected = list(dict.fromkeys(
+                    str(role_id) for role_id in source_route.get("role_ids", [])
+                    if str(role_id) in self.nodes
+                ))
+                self.assertEqual(route["role_ids"], expected)
+                self.assertEqual(len(route["role_ids"]), len(set(route["role_ids"])))
+                role_stage = next(
+                    stage for stage in route["sequence_plan"]["stages"]
+                    if stage["stage_id"] == "role_choices"
+                )
+                self.assertTrue(set(role_stage["role_ids"]).issubset(set(expected)))
+                self.assertTrue(role_stage["roles_are_contextual_choices_not_a_learning_sequence"])
+
     def test_only_the_shared_foundation_spine_uses_the_needed_lane(self):
         """Conditional safeguards must not masquerade as universal route gates."""
         responsible = self.nodes["domain-item:d078-responsible-research"]
@@ -324,7 +405,23 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                 self.assertEqual(disposition["selection_policy"], "skippable", route["route_id"])
                 self.assertEqual(disposition["requirement_lane"], "useful_optional", route["route_id"])
         self.assertGreater(routes_with_research_ethics, 0)
-        self.assertLess(routes_with_research_ethics, len(self.routes))
+        # This used to assert that the conditional item appeared on fewer than
+        # all routes. The current source review explicitly covers all 23
+        # selectable methods as conditional fits (not universal requirements),
+        # including archival, scenario and participatory routes. Visibility is
+        # therefore correct on each route as long as the learner-facing
+        # condition stays attached and the item remains skippable/nonblocking.
+        ethics_fits = [
+            row for row in self.graph.get("method_item_fit_audit", {}).get("dispositions", [])
+            if row.get("item_id") == "domain-item:d078-responsible-research"
+        ]
+        self.assertEqual(
+            {row.get("method_id") for row in ethics_fits},
+            set(self.graph.get("method_node_ids", [])),
+        )
+        self.assertTrue(all(row.get("disposition") == "externally_supported_conditional_fit" for row in ethics_fits))
+        self.assertTrue(all(row.get("external_sources") and row.get("local_evidence") for row in ethics_fits))
+        self.assertEqual(routes_with_research_ethics, len(self.routes))
 
     def test_only_evidence_backed_in_route_edges_order_items_and_are_nonblocking(self):
         checked_edges = set()
@@ -377,6 +474,26 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
         self.assertEqual(sum(self.edges[edge_id]["sequence_policy"] == "conditional_prerequisite" for edge_id in all_approved_sequence_edges), 3)
         self.assertEqual(sum(self.edges[edge_id]["sequence_policy"] == "workflow" for edge_id in all_approved_sequence_edges), 12)
         self.assertEqual(checked_edges, all_approved_sequence_edges)
+
+    def test_legacy_approved_sequence_rows_are_reconciled_to_canonical_evidence_edges(self):
+        legacy = [
+            edge for edge in self.graph.get("edges", [])
+            if edge.get("status") == "approved_conditional_sequence"
+        ]
+        self.assertEqual(legacy, [], "stale approval labels must not survive as competing sequence records")
+        reconciliation = self.graph.get("area_sequence_reconciliation", {})
+        superseded = reconciliation.get("legacy_approved_sequence_duplicates_superseded", [])
+        self.assertEqual(reconciliation.get("legacy_approved_sequence_duplicate_count"), len(superseded))
+        self.assertEqual(superseded, [{
+            "legacy_edge_id": "prerequisite_for:domain-item:d078-quantitative-approach->area_enrichment_item:d078-econ-applied-econometrics",
+            "canonical_edge_id": "area-sequence:sequence:d078-econ-quant-foundation-to-applied-econometrics",
+            "reason": "Exact route-scoped pair is represented by the canonical evidence-backed sequence disposition.",
+        }])
+        self.assertIn(superseded[0]["canonical_edge_id"], self.edges)
+        canonical = self.edges[superseded[0]["canonical_edge_id"]]
+        self.assertTrue(canonical.get("sequence_approved"))
+        self.assertEqual(canonical.get("sequence_policy"), "conditional_prerequisite")
+        self.assertTrue(canonical.get("source_references"))
 
     def test_new_external_workflows_are_exact_route_scoped_and_nonblocking(self):
         expected = {
@@ -453,10 +570,10 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                     )
                     continue
                 if record["stage_id"] != "domain_foundations" and not record["sequence_edge_ids"]:
-                    self.assertIn("parallel_choice_in_selected_route_context", record["ordering_roles"])
+                    self.assertIn("skippable_choice_without_pairwise_precedence_in_selected_route_context", record["ordering_roles"])
                     self.assertEqual(
                         ordering_scope.get("within_group"),
-                        "parallel_choices_within_the_selected_ordered_route_group",
+                        "skippable_choices_with_no_pairwise_precedence_claim_within_selected_route_group",
                     )
                 elif record["sequence_edge_ids"]:
                     self.assertEqual(
@@ -510,11 +627,23 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
 
     def test_reviewed_method_extensions_are_route_choices_not_order_edges(self):
         reconciliation = self.graph["method_extension_route_reconciliation"]
-        self.assertEqual(reconciliation["route_item_exposure_edges_approved"], 5)
+        expected_pairs = {
+            ("domain-method:network-analysis", "domain-method:social-network-analysis"),
+            ("domain-item:d078-quantitative-approach", "domain-item:d078-sensitivity-and-robustness-analysis"),
+            ("domain-item:experiments-quasi-experiments-and-causal-inference", "domain-item:d078-sensitivity-and-robustness-analysis"),
+            ("domain-item:longitudinal-panel-and-multilevel-data", "domain-item:d078-sensitivity-and-robustness-analysis"),
+            ("domain-item:programme-evaluation-and-theory-of-change", "domain-item:d078-sensitivity-and-robustness-analysis"),
+            ("domain-item:programme-evaluation-and-theory-of-change", "domain-item:d078-scenario-analysis"),
+        }
+        self.assertEqual(reconciliation["route_item_exposure_edges_approved"], len(expected_pairs))
         self.assertEqual(reconciliation["sequence_edges_added"], 0)
         edge_ids = set(reconciliation["edge_ids"])
-        self.assertEqual(len(edge_ids), 5)
+        self.assertEqual(len(edge_ids), len(expected_pairs))
         edges_by_id = {edge.get("id"): edge for edge in self.graph["edges"]}
+        self.assertEqual(
+            {(edges_by_id[edge_id]["source"], edges_by_id[edge_id]["target"]) for edge_id in edge_ids},
+            expected_pairs,
+        )
         for edge_id in edge_ids:
             edge = edges_by_id[edge_id]
             item_id = edge["target"]
@@ -523,9 +652,50 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
             self.assertNotEqual(node.get("approval"), "unapproved", item_id)
             self.assertTrue(edge.get("source_references"), edge_id)
             self.assertTrue(all(reference.get("url", "").startswith("http") for reference in edge["source_references"]))
+            self.assertTrue(any(reference.get("source_role") == "method_extension_relationship_evidence"
+                                and reference.get("locator") and reference.get("accessed_on")
+                                for reference in edge["source_references"]), edge_id)
+            self.assertTrue(any(reference.get("source_role") == "extension_item_evidence"
+                                for reference in edge["source_references"]), edge_id)
+            self.assertEqual(edge.get("route_item_exposure_disposition"), "approved_optional_route_choice")
             self.assertEqual(edge.get("sequence_policy"), "none")
+            self.assertFalse(edge.get("sequence_approved"))
             self.assertEqual(edge.get("blocking_policy"), "never")
             self.assertTrue(edge.get("recommendation_only"))
+            self.assertIn("does not silently select the target", edge.get("selection_effect", ""))
+        method_to_method = [
+            edge for edge in self.graph["edges"]
+            if edge.get("relationship") == "specialist_extension_of"
+            and edge.get("source", "").startswith("domain-method:")
+            and edge.get("target", "").startswith("domain-method:")
+        ]
+        self.assertEqual(
+            {(edge["source"], edge["target"]) for edge in method_to_method},
+            {("domain-method:network-analysis", "domain-method:social-network-analysis")},
+        )
+        self.assertTrue(all(edge.get("route_item_exposure_approved") is True for edge in method_to_method))
+        self.assertEqual(
+            reconciliation["network_analysis_specialist_direction"]["canonical_pair"],
+            ["domain-method:network-analysis", "domain-method:social-network-analysis"],
+        )
+        network_routes = [route for route in self.routes
+                          if "domain-method:network-analysis" in route["sequence_plan"]["method_ids"]]
+        social_network_routes = [route for route in self.routes
+                                 if "domain-method:social-network-analysis" in route["sequence_plan"]["method_ids"]]
+        self.assertTrue(network_routes)
+        self.assertTrue(social_network_routes)
+        for route in network_routes:
+            domain_stage_ids = {
+                item_id for lane in route["sequence_plan"]["stages"][3]["item_ids_by_requirement_lane"].values()
+                for item_id in lane
+            }
+            self.assertIn("domain-method:social-network-analysis", domain_stage_ids, route["route_id"])
+        for route in social_network_routes:
+            domain_stage_ids = {
+                item_id for lane in route["sequence_plan"]["stages"][3]["item_ids_by_requirement_lane"].values()
+                for item_id in lane
+            }
+            self.assertNotIn("domain-method:network-analysis", domain_stage_ids, route["route_id"])
         for route in self.routes:
             selected_methods = set(route["sequence_plan"]["method_ids"])
             expected_items = {
@@ -544,10 +714,10 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
                                    if record["item_id"] == item_id)
                 self.assertEqual(disposition["selection_policy"], "skippable")
                 self.assertFalse(disposition["sequence_edge_ids"])
-                self.assertIn("parallel_choice_in_selected_route_context", disposition["ordering_roles"])
+                self.assertIn("skippable_choice_without_pairwise_precedence_in_selected_route_context", disposition["ordering_roles"])
 
 
-    def test_optional_domain_area_role_choices_do_not_block_baseline_routes(self):
+    def test_optional_learning_can_be_skipped_but_family_context_gates_family_learning_and_roles(self):
         for route in self.routes:
             stages = route["sequence_plan"]["stages"]
             method_learning = stages[3]
@@ -557,14 +727,20 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
             roles = stages[7]
             role_learning = stages[8]
             self.assertTrue(method_learning["skippable_when_not_selected"])
-            self.assertTrue(method_learning["skipping_preserves_baseline_area_and_role_routes"])
+            self.assertTrue(method_learning["skipping_preserves_method_supported_areas_but_roles_still_require_a_reviewed_family_context"])
             self.assertTrue(area_start["foundation_skippable"])
-            self.assertTrue(family_stage["zero_selection_preserves_general_route"])
+            self.assertEqual(family_stage["minimum_explicit_selections"], 1)
+            self.assertTrue(family_stage["reviewed_inherited_domain_context_satisfies_minimum"])
+            self.assertTrue(family_stage["context_required_to_reveal_family_learning_or_roles"])
+            self.assertFalse(family_stage["blocks_progression"])
+            self.assertFalse(family_stage["blocks_area_overview_or_partial_route_save"])
             self.assertFalse(area_learning["blocks_progression"])
             self.assertTrue(area_learning["non_required_items_skippable"])
-            self.assertTrue(roles["roles_are_parallel_choices_not_a_learning_sequence"])
+            self.assertTrue(roles["roles_are_contextual_choices_not_a_learning_sequence"])
+            self.assertTrue(roles["role_visibility_requires_selected_or_inherited_family_context"])
+            self.assertFalse(roles["blocks_progression"])
             self.assertTrue(role_learning["all_role_items_skippable"])
-            self.assertTrue(role_learning["within_group_items_are_parallel_choices_inside_ordered_route"])
+            self.assertTrue(role_learning["within_group_items_are_skippable_choices_without_pairwise_order_claim"])
 
     def test_order_contract_rejects_legacy_unordered_wording_and_role_item_flags(self):
         contract = self.graph["selection_progression_contract"]
@@ -572,8 +748,11 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
         self.assertNotIn("no_relative_order_claim", rendered)
         self.assertNotIn("independent_skippable_choice", rendered)
         self.assertIn("nine route stages are ordered", contract["ordering_model"]["route_progression"])
-        self.assertIn("not an unordered route", contract["ordering_model"]["item_pair_order"])
-        self.assertIn("parallel skippable choices", contract["ordering_model"]["item_pair_order"])
+        self.assertIn("does not detach the item", contract["ordering_model"]["item_pair_order"])
+        self.assertIn("route stage/group", contract["ordering_model"]["item_pair_order"])
+        self.assertIn("no pairwise order is claimed", contract["ordering_model"]["item_pair_order"])
+        self.assertNotIn("parallel", contract["ordering_model"]["item_pair_order"])
+        self.assertNotIn("parallel", contract["role_item_sequence_policy"])
         for node in self.nodes.values():
             if node.get("role_sequence_status"):
                 self.assertNotIn("sequence_approved", node)
@@ -581,16 +760,23 @@ class D078RouteSequenceCompletenessTests(unittest.TestCase):
 
         for route in self.routes:
             plan = route["sequence_plan"]
-            self.assertEqual(plan["version"], "d078-route-sequence-plan-2026-11-14-v6")
+            self.assertEqual(plan["version"], "d078-route-sequence-plan-2026-12-01-v8")
             for stage in plan["stages"]:
                 route_ordering = stage["route_ordering"]
                 self.assertEqual(route_ordering["position"], stage["position"])
                 self.assertEqual(route_ordering["scope"], "ordered_progressive_route_stage")
 
-    def test_exported_ui_graph_matches_regenerated_route_plan(self):
+    def test_exported_ui_graph_keeps_contract_summary_and_all_referenced_sequence_edges(self):
         graph_contract = self.graph["selection_progression_contract"]
         ui_contract = self.ui["selection_progression_contract"]
-        self.assertEqual(ui_contract, graph_contract)
+        # The application export intentionally carries only the contract
+        # version/counts; the full per-route plans stay in the canonical audit
+        # graph to avoid bloating the client bundle. Validate parity for the
+        # exported summary, then verify each route's reviewed sequence edges
+        # are present in the UI data.
+        self.assertEqual(set(ui_contract), {"version", "counts"})
+        self.assertEqual(ui_contract["version"], graph_contract["version"])
+        self.assertEqual(ui_contract["counts"], graph_contract["counts"])
         ui_edge_ids = {edge["id"] for edge in self.ui["typed_relationship_edges"] if edge.get("id")}
         for route in self.routes:
             self.assertTrue(all(edge_id in ui_edge_ids for edge_id in route["sequence_plan"].get("conditional_prerequisite_edge_ids", [])))

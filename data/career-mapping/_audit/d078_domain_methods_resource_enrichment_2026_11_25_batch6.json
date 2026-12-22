@@ -1,0 +1,710 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "batch_id": "D078-DOMAIN-LINKS-06",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "not_audited",
+  "scope_note": "Six canonical domain targets: graph concepts, network analysis, social network analysis, and three graph-analysis tools.",
+  "batch_closure_rule": "Every target has at least one attached direct resource link and exact locator. This batch is not a quality audit or live deployment; access, video metadata, and link health still require final audit.",
+  "targets": [
+    {
+      "item_key": "graph-theory-concepts-for-networks",
+      "node_id": "domain-knowledge:graph-theory-concepts-for-networks",
+      "item_name": "Graph concepts for network data",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-network-barabasi-graph-theory",
+        "d078-network-hanneman-graphs",
+        "d078-network-networkx-tutorial",
+        "d078-network-turing-structural-video"
+      ]
+    },
+    {
+      "item_key": "network-analysis",
+      "node_id": "domain-method:network-analysis",
+      "item_name": "Network analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-network-hanneman-data",
+        "d078-network-barabasi-graph-theory",
+        "d078-network-hanneman-centrality",
+        "d078-network-turing-structural-video",
+        "d078-network-ukds-methods-video"
+      ]
+    },
+    {
+      "item_key": "social-network-analysis",
+      "node_id": "domain-method:social-network-analysis",
+      "item_name": "Social network analysis",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-04",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-network-hanneman-data",
+        "d078-network-hanneman-graphs",
+        "d078-network-turing-structural-video",
+        "d078-network-ukds-methods-video",
+        "d078-network-hanneman-centrality",
+        "d078-network-oyo-sna-case"
+      ]
+    },
+    {
+      "item_key": "d078-networkx-tool",
+      "node_id": "domain-item:d078-networkx-tool",
+      "item_name": "NetworkX for analysing relationship data as a graph",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-network-networkx-tutorial",
+        "d078-network-barabasi-graph-theory",
+        "d078-network-networkx-centrality-docs",
+        "d078-network-networkx-pydata-video"
+      ]
+    },
+    {
+      "item_key": "d078-igraph-tool",
+      "node_id": "domain-item:d078-igraph-tool",
+      "item_name": "R/igraph for social network analysis",
+      "nigeria_context_required": false,
+      "resource_ids": [
+        "d078-network-igraph-tutorial",
+        "d078-network-hanneman-data",
+        "d078-network-igraph-degree-reference",
+        "d078-network-igraph-betweenness-reference",
+        "d078-network-datacamp-igraph-video"
+      ]
+    },
+    {
+      "item_key": "d078-social-network-tool",
+      "node_id": "domain-item:d078-social-network-tool",
+      "item_name": "Gephi for visualising relationship data",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-network-gephi-quickstart",
+        "d078-network-gephi-lite-docs",
+        "d078-network-gephi-lite-app",
+        "d078-network-grandjean-gephi-video",
+        "d078-network-gephi-csv-reference",
+        "d078-network-oyo-sna-case"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-network-barabasi-graph-theory",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Network Science, Chapter 2: Graph Theory",
+      "provider": "Albert-László Barabási / Network Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public online textbook chapter.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://www.networksciencebook.com/chapter/2",
+      "sourceUrl": "https://www.networksciencebook.com/chapter/2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "barabasi-network-science-chapter-2",
+        "source_type": "author-hosted online textbook",
+        "locator": "Sections 2.1–2.4 and 2.12: nodes, links, directed/undirected graphs, degree, paths, distances, graph representations, and exercises.",
+        "access_terms": "Chapter is publicly readable without payment; publisher retains any applicable rights.",
+        "scope_note": "General network-science text; pair with the sociology-specific social-network chapters for social research design.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_chapter_content_checked"
+      }
+    },
+    {
+      "id": "d078-network-hanneman-data",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Social Network Methods, Chapter 1: Social Network Data",
+      "provider": "Robert A. Hanneman and Mark Riddle / University of California, Riverside",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public online textbook chapter; authors permit use and distribution with citation.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://faculty.ucr.edu/~hanneman/nettext/C1_Social_Network_Data.html",
+      "sourceUrl": "https://faculty.ucr.edu/~hanneman/nettext/C1_Social_Network_Data.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "hanneman-riddle-chapter-1-social-network-data",
+        "source_type": "sociology-department online textbook",
+        "locator": "Chapter 1: populations and samples, boundaries, levels of analysis, relations, tie sampling, multiple relations, and measurement scales.",
+        "access_terms": "Publicly accessible; authors explicitly allow use and distribution with citation.",
+        "scope_note": "Sociology-oriented methods text; examples are not a Nigeria-specific dataset.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "university_hosted_chapter_and_reuse_statement_checked"
+      }
+    },
+    {
+      "id": "d078-network-hanneman-graphs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Social Network Methods, Chapter 3: Using Graphs to Represent Social Relations",
+      "provider": "Robert A. Hanneman and Mark Riddle / University of California, Riverside",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public online textbook chapter; authors permit use and distribution with citation.",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://faculty.ucr.edu/~hanneman/nettext/C3_Graphs.html",
+      "sourceUrl": "https://faculty.ucr.edu/~hanneman/nettext/C3_Graphs.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "hanneman-riddle-chapter-3-graphs",
+        "source_type": "sociology-department online textbook",
+        "locator": "Chapter 3: graphs and sociograms, binary/signed/valued graphs, directed ties, multiplex relations, and study questions.",
+        "access_terms": "Publicly accessible; authors explicitly allow use and distribution with citation.",
+        "scope_note": "Introduces graph representations for social relations; it is not a complete mathematical graph-theory course.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "university_hosted_chapter_and_reuse_statement_checked"
+      }
+    },
+    {
+      "id": "d078-network-hanneman-centrality",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to Social Network Methods, Chapter 10: Centrality and Power",
+      "provider": "Robert A. Hanneman and Mark Riddle / University of California, Riverside",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public online textbook chapter; authors permit use and distribution with citation.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://faculty.ucr.edu/~hanneman/nettext/C10_Centrality.html",
+      "sourceUrl": "https://faculty.ucr.edu/~hanneman/nettext/C10_Centrality.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "hanneman-riddle-chapter-10-centrality",
+        "source_type": "sociology-department online textbook",
+        "locator": "Chapter 10: centrality measures and their interpretation in social networks.",
+        "access_terms": "Publicly accessible; authors explicitly allow use and distribution with citation.",
+        "scope_note": "Read after the data-boundary and graph-representation chapters; measures do not independently establish social importance.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "university_hosted_chapter_checked"
+      }
+    },
+    {
+      "id": "d078-network-turing-structural-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Network Analysis: Introduction to Structural Thinking",
+      "provider": "The Alan Turing Institute / Bernie Hogan",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public YouTube lecture video.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=2ZHuj8uBinM",
+      "sourceUrl": "https://www.youtube.com/watch?v=2ZHuj8uBinM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "alan-turing-institute-structural-thinking-video",
+        "source_type": "research-institute lecture video",
+        "locator": "Full introductory class: preferential attachment, small worlds, homophily, the friendship paradox, and clustering.",
+        "access_terms": "Free public YouTube stream; account, regional playback, and captions may vary.",
+        "scope_note": "Recorded in 2017 and published in 2018; conceptual lecture, not current software training or Nigerian empirical evidence.",
+        "video_metadata": {
+          "duration_seconds": null,
+          "captions_status": "not_verified"
+        },
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_institute_event_and_video_metadata_checked_duration_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-network-ukds-methods-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Network Analysis: Techniques and Methods of Analysis",
+      "provider": "UK Data Service",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public YouTube research-methods webinar.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=9vg3F4J-Tww",
+      "sourceUrl": "https://www.youtube.com/watch?v=9vg3F4J-Tww",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "uk-data-service-sna-techniques-methods-video",
+        "source_type": "national data service research-methods webinar",
+        "locator": "Full third webinar in the SNA methods series; description identifies network size, density, cohesion, paths, structural holes, and advanced approaches.",
+        "access_terms": "Free public YouTube stream; account, regional playback, and captions may vary.",
+        "scope_note": "UK Data Service examples and data-service context are not Nigerian policy or sampling standards.",
+        "video_metadata": {
+          "duration_seconds": null,
+          "captions_status": "not_verified"
+        },
+        "accessed_on": "2026-11-25",
+        "verification_status": "publisher_video_title_and_scope_checked_duration_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-network-oyo-sna-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Social Network Analysis of the Schistosomiasis Control Program in Two Oyo State LGAs",
+      "provider": "PLOS Neglected Tropical Diseases",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Open-access research article PDF.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://journals.plos.org/plosntds/article/file?id=10.1371%2Fjournal.pntd.0011266&type=printable",
+      "sourceUrl": "https://journals.plos.org/plosntds/article/file?id=10.1371%2Fjournal.pntd.0011266&type=printable",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "plos-ntd-oyo-schistosomiasis-sna-study",
+        "source_type": "peer-reviewed open-access research article",
+        "locator": "Abstract; Materials and methods; Results; sections reporting network design, measures, and Gephi analysis.",
+        "access_terms": "Open-access article; reuse follows the article's Creative Commons licence and attribution terms.",
+        "scope_note": "Empirical case in Ibadan North and Akinyele LGAs, Oyo State; the paper reports Gephi 0.9.6 and is a case study rather than software training.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "open_access_article_and_nigeria_case_details_checked"
+      }
+    },
+    {
+      "id": "d078-network-networkx-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetworkX Tutorial",
+      "provider": "NetworkX project documentation",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public software documentation and code examples.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://networkx.org/documentation/stable/tutorial.html",
+      "sourceUrl": "https://networkx.org/documentation/stable/tutorial.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "networkx-stable-tutorial",
+        "source_type": "official software tutorial",
+        "locator": "Creating a graph; nodes and edges; graph properties; drawing; saving and reading graphs.",
+        "access_terms": "Free public documentation; examples require a Python environment to run.",
+        "scope_note": "Use with a compatible current NetworkX install; Python basics are useful for the code exercises.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_stable_tutorial_and_code_sections_checked"
+      }
+    },
+    {
+      "id": "d078-network-networkx-centrality-docs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NetworkX Centrality Algorithms Reference",
+      "provider": "NetworkX project documentation",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public reference documentation with API examples.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://networkx.org/documentation/stable/reference/algorithms/centrality.html",
+      "sourceUrl": "https://networkx.org/documentation/stable/reference/algorithms/centrality.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "networkx-centrality-reference",
+        "source_type": "official API reference",
+        "locator": "Degree, eigenvector, closeness, current-flow, and betweenness centrality sections.",
+        "access_terms": "Free public documentation; runnable examples require Python and NetworkX.",
+        "scope_note": "API reference, not a social-theory course; select measures against a defined network and research question.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_stable_reference_sections_checked"
+      }
+    },
+    {
+      "id": "d078-network-networkx-pydata-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Graphs for Data Science with NetworkX",
+      "provider": "PyData Global / Bruno Gonçalves",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public PyData conference tutorial on YouTube.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=9fnBuvV39aY",
+      "sourceUrl": "https://www.youtube.com/watch?v=9fnBuvV39aY",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "pydata-global-networkx-graphs-for-data-science",
+        "source_type": "conference hands-on software tutorial",
+        "locator": "Full PyData Global tutorial using NetworkX and real-world datasets; video page description identifies it as a multi-part tutorial.",
+        "access_terms": "Free public YouTube stream; examples may require Python packages and data files.",
+        "scope_note": "Published in 2021; check code against current NetworkX documentation before relying on version-specific calls.",
+        "video_metadata": {
+          "duration_seconds": null,
+          "captions_status": "not_verified"
+        },
+        "accessed_on": "2026-11-25",
+        "verification_status": "pydata_publisher_video_title_and_tutorial_scope_checked_duration_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-network-igraph-tutorial",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Brief Introduction to igraph in R",
+      "provider": "R/igraph project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public package tutorial and code examples.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://r.igraph.org/articles/igraph.html",
+      "sourceUrl": "https://r.igraph.org/articles/igraph.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "igraph-r-official-tutorial",
+        "source_type": "official package tutorial",
+        "locator": "Creating graphs, adding edges, inspecting graph structure, and plotting; run the R examples.",
+        "access_terms": "Free public documentation and open-source R package.",
+        "scope_note": "Requires R familiarity; package documentation teaches operations, not social-science research design.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_r_package_tutorial_and_examples_checked"
+      }
+    },
+    {
+      "id": "d078-network-igraph-degree-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "igraph Degree and Degree Distribution Reference",
+      "provider": "R/igraph project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public reference documentation with R examples.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://r.igraph.org/reference/degree.html",
+      "sourceUrl": "https://r.igraph.org/reference/degree.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "igraph-r-degree-reference",
+        "source_type": "official package API reference",
+        "locator": "Usage, mode/loop/normalization arguments, value description, and examples for degree and degree distribution.",
+        "access_terms": "Free public documentation; examples require R and igraph.",
+        "scope_note": "Reference for software parameters; interpretation depends on the network definition and tie measurement.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_r_reference_and_examples_checked"
+      }
+    },
+    {
+      "id": "d078-network-igraph-betweenness-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "igraph Vertex and Edge Betweenness Reference",
+      "provider": "R/igraph project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public reference documentation with R examples.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 40,
+      "url": "https://r.igraph.org/reference/betweenness.html",
+      "sourceUrl": "https://r.igraph.org/reference/betweenness.html",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "igraph-r-betweenness-reference",
+        "source_type": "official package API reference",
+        "locator": "Definition, directed/weighted/cutoff arguments, exact versus cutoff calculations, and examples.",
+        "access_terms": "Free public documentation; examples require R and igraph.",
+        "scope_note": "Advanced API reference; consult the method text before choosing weighting, direction, or cutoff options.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_r_reference_and_parameters_checked"
+      }
+    },
+    {
+      "id": "d078-network-datacamp-igraph-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "R Tutorial: What Are Social Networks?",
+      "provider": "DataCamp",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public YouTube video clip; the full associated DataCamp course may require an account or payment.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=taP2GGs1WPY",
+      "sourceUrl": "https://www.youtube.com/watch?v=taP2GGs1WPY",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "datacamp-r-social-networks-video-clip",
+        "source_type": "software-learning video excerpt",
+        "locator": "Public video clip introducing social networks and the R igraph package.",
+        "access_terms": "The individual YouTube clip is publicly viewable; this does not establish free access to the complete DataCamp course.",
+        "scope_note": "Short introductory clip; use the official R/igraph tutorial for the complete free software workflow.",
+        "video_metadata": {
+          "duration_seconds": null,
+          "captions_status": "not_verified"
+        },
+        "accessed_on": "2026-11-25",
+        "verification_status": "publisher_video_page_and_clip_scope_checked_duration_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-network-gephi-quickstart",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Gephi Quickstart: Visualize and Analyze Your First Network",
+      "provider": "Gephi project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public tool tutorial; Gephi Lite runs in a browser.",
+      "mediaType": "tutorial",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://gephi.org/quickstart/",
+      "sourceUrl": "https://gephi.org/quickstart/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gephi-project-quickstart",
+        "source_type": "official tool quickstart",
+        "locator": "Quickstart steps for opening Gephi Lite, importing a Source/Target CSV, laying out a graph, and viewing network metrics.",
+        "access_terms": "Free public tutorial; Gephi Lite is available as a browser-based application.",
+        "scope_note": "Use the current Gephi Lite workflow shown on the project page; desktop Gephi may use different screens.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_project_quickstart_current_lite_steps_checked"
+      }
+    },
+    {
+      "id": "d078-network-gephi-lite-docs",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Gephi Lite Documentation",
+      "provider": "Gephi Lite developer team",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public user manual and feature documentation.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 20,
+      "url": "https://docs.gephi.org/lite/",
+      "sourceUrl": "https://docs.gephi.org/lite/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gephi-lite-official-documentation",
+        "source_type": "official software documentation",
+        "locator": "User manual sections on Gephi Lite features, network exploration, and analysis controls.",
+        "access_terms": "Free public documentation; English-language content.",
+        "scope_note": "The developer team notes that documentation is not exhaustive; use the quickstart for the first workflow.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_docs_scope_and_manual_sections_checked"
+      }
+    },
+    {
+      "id": "d078-network-gephi-lite-app",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Open Gephi Lite Network Visualizer",
+      "provider": "Gephi project",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free open-source browser application; no installation required.",
+      "mediaType": "software",
+      "learningLevel": "all_levels",
+      "sequenceOrder": 30,
+      "url": "https://lite.gephi.org/",
+      "sourceUrl": "https://gephi.org/lite/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gephi-lite-official-browser-app",
+        "source_type": "official open-source software application",
+        "locator": "Launch the Gephi Lite web application and import a permitted graph file for practice.",
+        "access_terms": "Free web app under GPL-3.0; project states that graph data remains on the learner's computer unless they choose GitHub Gists.",
+        "scope_note": "Use synthetic, public, or permitted data; the app is a tool, not a methods course.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_project_license_privacy_and_app_link_checked"
+      }
+    },
+    {
+      "id": "d078-network-grandjean-gephi-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Gephi: Introduction to Network Analysis and Visualization",
+      "provider": "Martin Grandjean",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public YouTube tutorial with a linked written walkthrough and example datasets.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=GXtbL8avpik",
+      "sourceUrl": "https://www.martingrandjean.ch/gephi-introduction/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "martin-grandjean-gephi-2022-video",
+        "source_type": "researcher-created software tutorial video",
+        "locator": "00:00 introduction; 00:58 one-mode data; 03:14 visualization; 08:00 modularity and betweenness; 11:33 two-mode data; 14:38 projection.",
+        "access_terms": "Free public YouTube stream; linked written tutorial and data files are publicly available.",
+        "scope_note": "Voice-over published in 2022 and based on a 2015 workflow; author notes that the interface has since been updated, so follow the current Gephi quickstart for changed steps.",
+        "video_metadata": {
+          "duration_seconds": null,
+          "captions_status": "not_verified"
+        },
+        "accessed_on": "2026-11-25",
+        "verification_status": "creator_page_video_version_and_timestamps_checked_duration_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-network-gephi-csv-reference",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Gephi CSV Import Format Reference",
+      "provider": "Gephi Desktop Documentation",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Free public software reference documentation.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://docs.gephi.org/desktop/User_Manual/Import/CSV_Format/",
+      "sourceUrl": "https://docs.gephi.org/desktop/User_Manual/Import/CSV_Format/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gephi-desktop-csv-format-reference",
+        "source_type": "official software import-format manual",
+        "locator": "CSV import format requirements for node and edge tables.",
+        "access_terms": "Free public documentation.",
+        "scope_note": "Desktop Gephi manual; compare import controls with Gephi Lite when using the browser app.",
+        "accessed_on": "2026-11-25",
+        "verification_status": "official_csv_format_page_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-knowledge:graph-theory-concepts-for-networks",
+      "resources": [
+        {"resource_id": "d078-network-barabasi-graph-theory", "locator": "Sections 2.1–2.4; graph, node/link, degree, path, distance, and network-type definitions."},
+        {"resource_id": "d078-network-hanneman-graphs", "locator": "Chapter 3: graphs and sociograms, binary/signed/valued graphs, direction, and multiplex ties."},
+        {"resource_id": "d078-network-networkx-tutorial", "locator": "Create a graph; add nodes and edges; inspect graph elements and degree."},
+        {"resource_id": "d078-network-turing-structural-video", "locator": "Full introductory class on small worlds, homophily, preferential attachment, and clustering."}
+      ]
+    },
+    {
+      "node_id": "domain-method:network-analysis",
+      "resources": [
+        {"resource_id": "d078-network-hanneman-data", "locator": "Chapter 1: network-data structure, relation types, population boundaries, and tie measurement."},
+        {"resource_id": "d078-network-barabasi-graph-theory", "locator": "Sections 2.2–2.11: graph properties, degree, paths, distances, connectedness, and graph types."},
+        {"resource_id": "d078-network-hanneman-centrality", "locator": "Chapter 10: centrality measures and their interpretation."},
+        {"resource_id": "d078-network-turing-structural-video", "locator": "Full class: classic structural concepts including homophily, small worlds, and clustering."},
+        {"resource_id": "d078-network-ukds-methods-video", "locator": "Full methods webinar: size, density, cohesion, paths, structural holes, and advanced approaches."}
+      ]
+    },
+    {
+      "node_id": "domain-method:social-network-analysis",
+      "resources": [
+        {"resource_id": "d078-network-hanneman-data", "locator": "Chapter 1: social-network populations, boundaries, relations, tie sampling, and measurement."},
+        {"resource_id": "d078-network-hanneman-graphs", "locator": "Chapter 3: graph and matrix representations of social relations; study questions."},
+        {"resource_id": "d078-network-turing-structural-video", "locator": "Full introductory class: homophily, clustering, small worlds, and structural thinking."},
+        {"resource_id": "d078-network-ukds-methods-video", "locator": "Full webinar on social-science SNA measures and methods, including paths and structural holes."},
+        {"resource_id": "d078-network-hanneman-centrality", "locator": "Chapter 10: centrality and power in social networks."},
+        {"resource_id": "d078-network-oyo-sna-case", "locator": "Abstract, Materials and methods, Results, and Gephi analysis sections for the Oyo State case."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-networkx-tool",
+      "resources": [
+        {"resource_id": "d078-network-networkx-tutorial", "locator": "Full official tutorial: graph creation, nodes, edges, attributes, drawing, and file input/output."},
+        {"resource_id": "d078-network-barabasi-graph-theory", "locator": "Sections 2.2–2.4 for graph, node/edge, degree, and path concepts used by the software."},
+        {"resource_id": "d078-network-networkx-centrality-docs", "locator": "Degree, eigenvector, closeness, current-flow, and betweenness API sections."},
+        {"resource_id": "d078-network-networkx-pydata-video", "locator": "Full PyData Global tutorial using NetworkX to build graph analysis with real-world datasets."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-igraph-tool",
+      "resources": [
+        {"resource_id": "d078-network-igraph-tutorial", "locator": "Official R tutorial: create a graph, add edges, inspect structure, and plot."},
+        {"resource_id": "d078-network-hanneman-data", "locator": "Chapter 1: social-network data structure and relation definitions before coding."},
+        {"resource_id": "d078-network-igraph-degree-reference", "locator": "Degree and degree-distribution usage, arguments, return values, and R examples."},
+        {"resource_id": "d078-network-igraph-betweenness-reference", "locator": "Betweenness definition and directed, weighted, normalized, and cutoff arguments."},
+        {"resource_id": "d078-network-datacamp-igraph-video", "locator": "Public introductory video clip about social networks and the R igraph package."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-social-network-tool",
+      "resources": [
+        {"resource_id": "d078-network-gephi-quickstart", "locator": "Current quickstart: open Gephi Lite, import Source/Target CSV, lay out and inspect a network."},
+        {"resource_id": "d078-network-gephi-lite-docs", "locator": "Official Gephi Lite user manual and feature documentation."},
+        {"resource_id": "d078-network-gephi-lite-app", "locator": "Open the official browser-based Gephi Lite application for practice."},
+        {"resource_id": "d078-network-grandjean-gephi-video", "locator": "00:58 one-mode networks; 03:14 visualization; 08:00 modularity/betweenness; 11:33 two-mode data; 14:38 projection."},
+        {"resource_id": "d078-network-gephi-csv-reference", "locator": "Node and edge CSV import format reference."},
+        {"resource_id": "d078-network-oyo-sna-case", "locator": "Methods and results sections report Gephi 0.9.6 use in an open Nigerian social-network study."}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,491 @@
+{
+  "schema_version": "2026-12-02.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-14",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "longitudinal_panel_and_multilevel_data",
+      "node_id": "domain-item:longitudinal-panel-and-multilevel-data",
+      "item_name": "Longitudinal, panel and multilevel data",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b14-longitudinal-panel-video"]
+    },
+    {
+      "item_key": "measurement_and_operationalisation",
+      "node_id": "domain-item:measurement-and-operationalisation",
+      "item_name": "Turning ideas into observable measures",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-b14-measurement-questionnaire-course", "d078-b14-measurement-ncrm-video"]
+    },
+    {
+      "item_key": "open_science_preregistration_and_reproducibility",
+      "node_id": "domain-item:open-science-preregistration-and-reproducibility",
+      "item_name": "Keeping a clear, repeatable research record",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b14-openscience-cos-video", "d078-b14-openscience-unilag-policy"]
+    },
+    {
+      "item_key": "participatory_and_action_research",
+      "node_id": "domain-item:participatory-and-action-research",
+      "item_name": "Participatory and action research",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b14-par-ncrm-video", "d078-b14-par-tni-toolkit", "d078-b14-par-katsina-toolkit"]
+    },
+    {
+      "item_key": "pilot_and_cognitive_pretesting",
+      "node_id": "domain-item:pilot-and-cognitive-pretesting",
+      "item_name": "Piloting questions before fieldwork",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b14-pilot-questionnaire-course", "d078-b14-pilot-ncrm-video", "d078-b14-pilot-nbs-case"]
+    },
+    {
+      "item_key": "programme_evaluation_and_theory_of_change",
+      "node_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "item_name": "Programme evaluation and theory of change",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-02",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-b14-evaluation-unicef-case", "d078-b14-evaluation-ondo-manual", "d078-b14-evaluation-naca-case"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b14-longitudinal-panel-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Longitudinal Data Analysis Using R: Introduction to Panel Data",
+      "provider": "Statistical Horizons",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public YouTube seminar excerpt introducing longitudinal and panel data analysis.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=yQPbSHbrbu8",
+      "sourceUrl": "https://www.youtube.com/watch?v=yQPbSHbrbu8",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statistical-horizons-longitudinal-panel-r-introduction-video",
+        "source_type": "public seminar video from a quantitative methods training provider",
+        "locator": "YouTube video: Longitudinal Data Analysis Using R: An Introduction to Panel Data; public first-hour seminar excerpt introduces longitudinal panel data.",
+        "access_terms": "Free to watch on YouTube. This is the public first-hour seminar excerpt; the full seminar and other course materials may require paid registration.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "public_video_listing_and_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b14-measurement-questionnaire-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Questionnaire development and testing: self-paced video course",
+      "provider": "Statistics Norway via UN SDG:Learn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Eight-hour introductory self-paced course with video lectures and module materials.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://statistics.unsdglearn.org/courses/questionnaire-development-and-testing/",
+      "sourceUrl": "https://statistics.unsdglearn.org/courses/questionnaire-development-and-testing/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statistics-norway-questionnaire-development-and-testing-course",
+        "source_type": "official Statistics Norway course record on UN SDG:Learn",
+        "locator": "Course details and modules: specification, operationalisation, design and testing; testing includes expert appraisal, cognitive interviews, behaviour coding and focus groups.",
+        "access_terms": "Listed as free, introductory and self-paced; English-language course with video lectures; no certificate.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_course_page_opened_and_course_details_checked"
+      }
+    },
+    {
+      "id": "d078-b14-measurement-ncrm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Asking survey questions: identifying problems",
+      "provider": "National Centre for Research Methods, University of Southampton",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Direct public video link; the NCRM resource page also provides transcript and slides.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=nC-PCCkXVYY&t=7",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/asking_survey_questions",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-asking-survey-questions-identifying-problems-video",
+        "source_type": "NCRM research methods training video",
+        "locator": "NCRM page, video 'Asking survey questions: identifying problems'; direct player begins at about 00:07 and discusses questionnaire assumptions and sources of measurement error.",
+        "access_terms": "Free to watch; NCRM page provides downloadable transcript and slides. Reuse rights for the video are not stated on the resource page.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_ncrm_page_and_embedded_video_id_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b14-openscience-cos-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Registration and preregistration on OSF",
+      "provider": "Center for Open Science",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Public official-channel video with practical OSF registration and preregistration guidance.",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 15,
+      "url": "https://www.youtube.com/watch?v=1fsqW-9MwNw",
+      "sourceUrl": "https://www.youtube.com/watch?v=1fsqW-9MwNw",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "center-for-open-science-registration-preregistration-video",
+        "source_type": "official Center for Open Science video",
+        "locator": "Video 'Registration & Preregistration'; description identifies OSF study registration and preregistration walkthrough.",
+        "access_terms": "Free to watch on the Center for Open Science YouTube channel; reuse rights for the video are not stated here.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_channel_listing_and_video_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b14-openscience-unilag-policy",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "University of Lagos Research Ethics Policy: data confidentiality and access",
+      "provider": "University of Lagos Research Management Office",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public university policy PDF.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://research.unilag.edu.ng/wp-content/uploads/2022/08/UNILAG-Research-Ethics-Policy.pdf#page=28",
+      "sourceUrl": "https://research.unilag.edu.ng/wp-content/uploads/2022/08/UNILAG-Research-Ethics-Policy.pdf#page=28",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unilag-research-ethics-policy-data-confidentiality-access",
+        "source_type": "official Nigerian university research ethics policy PDF",
+        "locator": "Section 17, printed pp. 28-29: open access to publicly funded primary data subject to confidentiality, anonymisation and access controls; data retention and secure storage requirements.",
+        "access_terms": "Publicly accessible University of Lagos policy PDF; institutional policy scope applies to UNILAG research. Reuse rights are not stated in the linked document.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_policy_pdf_opened_and_section_17_checked"
+      }
+    },
+    {
+      "id": "d078-b14-par-ncrm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Participatory data gathering with Ketso",
+      "provider": "National Centre for Research Methods, University of Manchester",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Direct public training video; the NCRM resource page also provides transcript and slides.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=6zzWydWQ8rk&t=7",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/participatory_data_gathering",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-participatory-data-gathering-ketso-video",
+        "source_type": "NCRM research methods training video",
+        "locator": "NCRM page, 'Participatory data gathering with Ketso'; direct player begins at about 00:07 and includes research-design considerations and a visual participatory toolkit.",
+        "access_terms": "Free to watch; NCRM page provides downloadable transcript and slides. Reuse rights for the video are not stated on the resource page.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_ncrm_page_and_embedded_video_id_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b14-par-tni-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "A Toolkit for Participatory Action Research",
+      "provider": "Transnational Institute, PLAAS and project partners",
+      "region": "africa",
+      "accessType": "free",
+      "delivery": "Public 16-page practical toolkit PDF with participatory methods and a multi-country Africa case study.",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.tni.org/files/publication-downloads/a_toolkit_for_participatory_action_research.pdf#page=2",
+      "sourceUrl": "https://www.tni.org/en/publication/a-toolkit-for-participatory-action-research",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "tni-toolkit-participatory-action-research-africa",
+        "source_type": "research and advocacy consortium participatory action research toolkit",
+        "locator": "PDF pp. 2-13: project context includes Nigeria, Mali, Uganda and South Africa; methods include mapping, timelines, actor analysis and visioning, with a worked land-governance case.",
+        "access_terms": "Free to read and download from the publisher. The PDF does not establish an open reuse licence; do not assume permission to reproduce it.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "publisher_page_and_pdf_pages_2_to_13_checked"
+      }
+    },
+    {
+      "id": "d078-b14-par-katsina-toolkit",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Community Needs Assessment and Development Toolkit for FRILIA-Katsina State",
+      "provider": "Katsina State Government, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public state-government toolkit PDF with community needs assessment templates and participatory field methods.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://mols.kt.gov.ng/wp-content/uploads/Community-Needs-Assessment-Development-Toolkit-KATSINA-STATE.pdf#page=6",
+      "sourceUrl": "https://mols.kt.gov.ng/wp-content/uploads/Community-Needs-Assessment-Development-Toolkit-KATSINA-STATE.pdf#page=6",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "katsina-frilia-community-needs-assessment-development-toolkit",
+        "source_type": "official Nigerian state-government community assessment toolkit",
+        "locator": "Printed p. 6: participatory community assessment methods, including household surveys, key-informant interviews, focus groups, community asset mapping and transect walks; templates appear in the final section.",
+        "access_terms": "Publicly accessible PDF hosted on a Katsina State Government .gov.ng site; no separate reuse licence was verified.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_pdf_opened_and_participatory_methods_and_templates_checked"
+      }
+    },
+    {
+      "id": "d078-b14-pilot-questionnaire-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Questionnaire development and testing: self-paced video course",
+      "provider": "Statistics Norway via UN SDG:Learn",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Eight-hour introductory self-paced course with video lectures and module materials.",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 5,
+      "url": "https://statistics.unsdglearn.org/courses/questionnaire-development-and-testing/",
+      "sourceUrl": "https://statistics.unsdglearn.org/courses/questionnaire-development-and-testing/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "statistics-norway-questionnaire-development-and-testing-course-pilot",
+        "source_type": "official Statistics Norway course record on UN SDG:Learn",
+        "locator": "Course testing module: expert appraisal, cognitive interviews, behaviour coding and focus groups; course page links the public lecture videos.",
+        "access_terms": "Listed as free, introductory and self-paced; English-language course with video lectures; no certificate.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_course_page_opened_and_testing_module_checked"
+      }
+    },
+    {
+      "id": "d078-b14-pilot-ncrm-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "How to conduct cognitive interviews",
+      "provider": "National Centre for Research Methods, University of Southampton",
+      "region": "global",
+      "accessType": "free",
+      "delivery": "Direct public training video; the NCRM resource page provides transcript and slides.",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://www.youtube.com/watch?v=_asiIDGAPzM",
+      "sourceUrl": "https://www.youtube.com/watch?v=_asiIDGAPzM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ncrm-cognitive-interviewing-survey-pretesting-video",
+        "source_type": "official National Centre for Research Methods YouTube training video",
+        "locator": "NCRM video 'How to conduct cognitive interviews'; practical guidance on planning and conducting cognitive-interview projects.",
+        "access_terms": "Free to watch on the official NCRM YouTube channel; reuse rights for the video are not stated on the channel page.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_ncrm_channel_listing_and_video_description_checked_player_playback_not_verified"
+      }
+    },
+    {
+      "id": "d078-b14-pilot-nbs-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Corruption in Nigeria: Patterns and Trends, 2024 survey methods annex",
+      "provider": "National Bureau of Statistics, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public national survey report PDF with cognitive testing and field pilot documentation.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.nigerianstat.gov.ng/download/1241532#page=148",
+      "sourceUrl": "https://www.nigerianstat.gov.ng/download/1241532#page=148",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nbs-corruption-in-nigeria-2024-cognitive-testing-pilot-annex",
+        "source_type": "official Nigerian National Bureau of Statistics survey report",
+        "locator": "Methodological annex, printed p. 146: cognitive testing with 24 respondents in Lagos and Kano, followed by a 200-household field pilot in Nasarawa and Oyo; explains revisions informed by the tests.",
+        "access_terms": "Public NBS report PDF; free to read. Reuse rights for the report are not stated in the linked copy.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_report_opened_and_cognitive_testing_and_pilot_sections_checked"
+      }
+    },
+    {
+      "id": "d078-b14-evaluation-unicef-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Evaluability Assessment of UNICEF Nigeria Training Investments: draft theory of change",
+      "provider": "UNICEF Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public evaluation report PDF with a documented theory-of-change case.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.unicef.org/nigeria/media/1421/file/Nigeria-evaluability-assessment-report-UNICEF-training-investments_1.pdf.pdf#page=20",
+      "sourceUrl": "https://www.unicef.org/nigeria/media/1421/file/Nigeria-evaluability-assessment-report-UNICEF-training-investments_1.pdf.pdf#page=20",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "unicef-nigeria-training-investments-evaluability-theory-of-change",
+        "source_type": "UNICEF Nigeria programme evaluability assessment report",
+        "locator": "PDF Exhibit 3.3, pp. 15-16: draft theory of change for UNICEF Nigeria training investments, including outcomes, assumptions and external influences.",
+        "access_terms": "Public UNICEF Nigeria report PDF; free to read. Reuse rights for the report are not stated in the linked copy.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_unicef_report_opened_and_exhibit_3_3_checked"
+      }
+    },
+    {
+      "id": "d078-b14-evaluation-ondo-manual",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Ondo State Monitoring and Evaluation Implementation Manual",
+      "provider": "Ondo State Government, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public state-government implementation manual PDF.",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 60,
+      "url": "https://mepb.on.gov.ng/wp-content/uploads/2018/11/ONDO-STATE-MONITORING-AND-EVALUATION-IMPLEMENTATION-MANUAL.pdf#page=9",
+      "sourceUrl": "https://mepb.on.gov.ng/wp-content/uploads/2018/11/ONDO-STATE-MONITORING-AND-EVALUATION-IMPLEMENTATION-MANUAL.pdf#page=9",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ondo-state-me-implementation-manual-theory-of-change-results-chain",
+        "source_type": "official Nigerian state public-sector monitoring and evaluation manual",
+        "locator": "Printed pp. 9-10: results chain as a basis for logical-framework and theory-of-change approaches; manual covers indicators, data collection, evaluation and reporting.",
+        "access_terms": "Public Ondo State Government PDF; free to read. Reuse rights are not stated in the linked copy.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_state_manual_opened_and_results_chain_and_purpose_checked"
+      }
+    },
+    {
+      "id": "d078-b14-evaluation-naca-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Adolescents, Young People and HIV Control in Nigeria: monitoring and evaluation pathways",
+      "provider": "National Agency for the Control of AIDS, Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "delivery": "Public national programme investment-case PDF with monitoring and evaluation framework.",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.naca.gov.ng/wp-content/uploads/2021/11/AYP_Investment-case_Nigeria_SEPT2021-UPDATE.pdf#page=37",
+      "sourceUrl": "https://www.naca.gov.ng/wp-content/uploads/2021/11/AYP_Investment-case_Nigeria_SEPT2021-UPDATE.pdf#page=37",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "naca-nigeria-ayp-hiv-investment-case-me-pathways",
+        "source_type": "official Nigerian National Agency for the Control of AIDS investment case",
+        "locator": "PDF printed p. 26, Figure 11: monitoring and evaluation framework and pathways of change from interventions through outputs and outcomes to impact.",
+        "access_terms": "Public NACA report PDF; free to read. Reuse rights are not stated in the linked copy.",
+        "accessed_on": "2026-12-02",
+        "verification_status": "official_naca_pdf_opened_and_figure_11_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:longitudinal-panel-and-multilevel-data",
+      "resources": [
+        {"resource_id": "d078-b14-longitudinal-panel-video", "locator": "YouTube video: Longitudinal Data Analysis Using R: An Introduction to Panel Data; public first-hour seminar excerpt."}
+      ]
+    },
+    {
+      "node_id": "domain-item:measurement-and-operationalisation",
+      "resources": [
+        {"resource_id": "d078-b14-measurement-questionnaire-course", "locator": "Course modules on specification, operationalisation, questionnaire design and testing; free introductory video-lecture course."},
+        {"resource_id": "d078-b14-measurement-ncrm-video", "locator": "NCRM video 'Asking survey questions: identifying problems'; measurement error and question design."}
+      ]
+    },
+    {
+      "node_id": "domain-item:open-science-preregistration-and-reproducibility",
+      "resources": [
+        {"resource_id": "d078-b14-openscience-cos-video", "locator": "Official Center for Open Science video 'Registration & Preregistration'; OSF registration workflow."},
+        {"resource_id": "d078-b14-openscience-unilag-policy", "locator": "University of Lagos Research Ethics Policy, section 17, printed pp. 28-29: primary data access, confidentiality, anonymisation and retention."}
+      ]
+    },
+    {
+      "node_id": "domain-item:participatory-and-action-research",
+      "resources": [
+        {"resource_id": "d078-b14-par-ncrm-video", "locator": "NCRM video 'Participatory data gathering with Ketso'; participatory methods and toolkit use."},
+        {"resource_id": "d078-b14-par-tni-toolkit", "locator": "TNI participatory action research toolkit, PDF pp. 2-13: Africa/Nigeria project context and practical participatory methods."},
+        {"resource_id": "d078-b14-par-katsina-toolkit", "locator": "Katsina State community needs assessment toolkit, printed p. 6 and templates section: participatory community field methods."}
+      ]
+    },
+    {
+      "node_id": "domain-item:pilot-and-cognitive-pretesting",
+      "resources": [
+        {"resource_id": "d078-b14-pilot-questionnaire-course", "locator": "Statistics Norway course testing module: cognitive interviews, expert appraisal, behaviour coding and focus groups."},
+        {"resource_id": "d078-b14-pilot-ncrm-video", "locator": "Official NCRM video 'How to conduct cognitive interviews'; practical guidance for cognitive-interview projects."},
+        {"resource_id": "d078-b14-pilot-nbs-case", "locator": "NBS Corruption in Nigeria 2024 methodological annex, printed p. 146: cognitive testing in Lagos/Kano and field pilot in Nasarawa/Oyo."}
+      ]
+    },
+    {
+      "node_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "resources": [
+        {"resource_id": "d078-b14-evaluation-unicef-case", "locator": "UNICEF Nigeria training-investments evaluability report, Exhibit 3.3, PDF pp. 15-16: draft theory of change."},
+        {"resource_id": "d078-b14-evaluation-ondo-manual", "locator": "Ondo State M&E Implementation Manual, printed pp. 9-10: results chain, theory-of-change approaches and evaluation system."},
+        {"resource_id": "d078-b14-evaluation-naca-case", "locator": "NACA Nigeria AYP HIV investment case, printed p. 26, Figure 11: M&E pathways of change."}
+      ]
+    }
+  ]
+}

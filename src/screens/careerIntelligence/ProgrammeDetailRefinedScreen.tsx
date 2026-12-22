@@ -266,7 +266,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const subjectMatchScopeApplied = (Array.isArray(routeParams.university_match_filter) ? routeParams.university_match_filter[0] : routeParams.university_match_filter) === "1";
   const hasSubjectMatchContext = subjectMatchOlevel.length > 0 || subjectMatchUtme.length > 0;
   const universityOptionsOnly = activeJourneyMode === "universities_only";
-  const undergraduateContext = activeUserType === "student" || activeJourneyMode === "undergraduate_career" || activeJourneyMode === "undergraduate_programmes";
+  // A graduate follows the programme they completed: same structure as the
+  // undergraduate view (no university picker), but its own wording.
+  const graduateContext = activeUserType === "graduate";
+  const undergraduateContext = activeUserType === "student" || graduateContext || activeJourneyMode === "undergraduate_career" || activeJourneyMode === "undergraduate_programmes";
   const secondaryUniversityFlow = ["senior_secondary", "ss3_secondary", "jamb"].includes(activeUserType ?? "");
   // University choice is part of the secondary-school exploration flow.
   // An undergraduate already studies the selected programme, so stale or
@@ -551,7 +554,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+          recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: traySelectedSchool.schoolId,
@@ -560,7 +563,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           });
         }
         if (traySelectedSchool?.schoolId !== school.schoolId) {
-          recordLearningInterest("selection_added", "institution", school.schoolId, institutionLabel(school), {
+          recordLearningInterest(user?.id, "selection_added", "institution", school.schoolId, institutionLabel(school), {
             learner_stage: activeUserType,
             programme_id: activeProgrammeId,
             institution_id: school.schoolId,
@@ -589,7 +592,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
     if (!nextSelected && traySelectedSchool?.schoolId) {
-      recordLearningInterest("selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
+      recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
         learner_stage: activeUserType,
         programme_id: activeProgrammeId,
         institution_id: traySelectedSchool.schoolId,
@@ -597,7 +600,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         route_label: `${programmeName} → ${institutionLabel(traySelectedSchool)}`,
       });
     }
-    recordLearningInterest(nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
+    recordLearningInterest(user?.id, nextSelected ? "selection_added" : "selection_removed", "programme", activeProgrammeId, programmeName, {
       learner_stage: activeUserType,
       programme_id: activeProgrammeId,
       institution_id: traySelectedSchool?.schoolId,
@@ -744,6 +747,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
            earlySecondary={earlySecondary}
            secondaryUniversityFlow={secondaryUniversityFlow}
            undergraduateContext={undergraduateContext}
+           graduateContext={graduateContext}
            subjectMatchScopeApplied={subjectMatchScopeApplied}
            universitySelectionAllowed={universitySelectionAllowed}
           notice={notice}
@@ -884,6 +888,7 @@ export function ProgrammeDetailBody({
   earlySecondary,
   secondaryUniversityFlow,
   undergraduateContext,
+  graduateContext,
   subjectMatchScopeApplied,
   universitySelectionAllowed,
   notice,
@@ -924,6 +929,7 @@ export function ProgrammeDetailBody({
   earlySecondary: boolean;
   secondaryUniversityFlow: boolean;
   undergraduateContext: boolean;
+  graduateContext: boolean;
   subjectMatchScopeApplied: boolean;
   universitySelectionAllowed: boolean;
   notice: string | null;
@@ -1004,7 +1010,9 @@ export function ProgrammeDetailBody({
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
               <SectionLabel>{earlySecondary ? "Programme preview" : "Programme overview"}</SectionLabel>
               {undergraduateContext
-                ? renderProgrammeOverviewCopy(`The themes below explain what ${programmeName} studies and what you will learn.`)
+                ? renderProgrammeOverviewCopy(graduateContext
+                  ? `The themes below explain what ${programmeName} covers. They describe the programme, not what any one graduate has mastered.`
+                  : `The themes below explain what ${programmeName} studies and what you will learn.`)
                 : earlySecondary
                   ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers. When you are ready, choose a university to see its requirements.</Text>
                   : <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is the programme identity. Choose a university to see this programme at that university, what you will study, and its requirements.</Text>}
@@ -1033,10 +1041,10 @@ export function ProgrammeDetailBody({
               </View>
             </View>
           ) : null}
-          {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} /> : null}
+          {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
           {!selectedSchool ? (
             <>
-              {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} /> : null}
+              {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}
               {secondaryUniversityFlow && hasProgrammeLearningPreview ? (
                 <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} variant={earlySecondary ? "teaser" : undefined} />
               ) : null}
@@ -1138,7 +1146,7 @@ export function ProgrammeDetailBody({
               /> : null}
               {data.curriculumContract?.status === "available" ? <DataSourceBadge verification="verified" source="National curriculum and admission programme records" /> : null}
               <View style={styles.block}>
-                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is your current programme. Follow what it teaches into the domains, subgroups, roles, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
+                {undergraduateContext ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>{graduateContext ? "This is the programme you completed. Follow" : "This is your current programme. Follow"} what it teaches into the domains, subgroups, roles, skills, tools, and certifications that can help you plan what to learn next.</Text> : null}
                 {viewOnly ? <Text style={[styles.body, { color: colors.textRole.muted }]}>This is a read-only route because subject fit has not been confirmed. You can inspect the programme and requirements while keeping your current choices unchanged.</Text> : null}
                 {showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, guidanceContext)} /> : <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}><SectionLabel>University options review</SectionLabel><Text style={[styles.body, { color: colors.textRole.secondary }]}>You have reviewed this university&apos;s programme details and requirements. Career guidance is not part of this session mode.</Text><TouchableOpacity onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}><Text style={styles.primaryText}>Change university</Text></TouchableOpacity></View>}
               </View>

@@ -1,0 +1,364 @@
+{
+  "as_of": "2026-12-13",
+  "batch": 19,
+  "status": "batch_copy_complete_scoped_census_passed_full_d078_review_open",
+  "scope": "Seven existing student-visible Economics task families; task labels, explanatory task copy, and learner outputs only.",
+  "items": [
+    {
+      "node_id": "area-task:d078-econ-computational-economic-scenarios",
+      "label_before": "Explore economic mechanisms with computational and simulation models",
+      "label_after": "Explore how economic rules shape results in a computer model",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Explore how economic rules shape results in a computer model",
+        "task_evidence_text": "A computer model is a simplified economic process with stated rules. Use it to explore how choices by people, businesses, or governments may interact. Run different conditions and assumptions (what the model treats as true), then compare results with theory or records. The results show what follows from the rules; they do not prove the same process happens in real life.",
+        "learner_output": "A saved model and notes another person can use to run it again; a list of its rules, starting values, and other conditions; results from more than one run; checks showing how results change when assumptions change; and a note that the results are simulated, not observed economic outcomes or a forecast."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/6",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/4",
+        "CASEVO_PAPER",
+        "MESA_FRAMEWORK",
+        "AEA_AI_AGENTS_UPDATE",
+        "SICSS_CURRICULUM",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/8",
+        "AEA_GENAI_ECON",
+        "NISER_EIR_2026",
+        "FPP3",
+        "CORE_DOING_ECON",
+        "external:bank-of-england-interdisciplinary-macroeconomic-model",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/6/candidate_items/0",
+        "MESA_DOCS",
+        "MESA_ABM_EXPLAINER",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/6/candidate_items/1",
+        "CASEVO_REPOSITORY",
+        "LLM_HUMAN_PARTICIPANT_DIVERSITY",
+        "UNESCO_GENAI",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/21/area_routes/0",
+        "casevo_readme_tutorial",
+        "external:https://github.com/rgCASS/casevo",
+        "external:https://arxiv.org/abs/2412.19498",
+        "casevo_paper",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/22/area_routes/0",
+        "mesa_first_model",
+        "external:https://mesa.readthedocs.io/stable/index.html",
+        "external:https://programminghistorian.org/en/lessons/simulating-historical-communication-networks-python",
+        "external:https://mesa.readthedocs.io/stable/tutorials/0_first_model.html",
+        "external:https://mesa.readthedocs.io/stable/",
+        "national_academies_social_models",
+        "ncrm_agent_based_modelling",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/26/area_routes/1",
+        "gmu_css_catalog"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family task/output; simulation alternatives and limits remain in the linked source-backed route."
+    },
+    {
+      "node_id": "area-task:d078-econ-construct-and-analyze-data",
+      "label_before": "Build and analyze economic evidence",
+      "label_after": "Prepare economic information and explain the results",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Prepare economic information and explain the results",
+        "task_evidence_text": "Start with a clear question about prices, work, income, spending, or another economic issue. Choose information and measures that fit the question; check their definitions, units, dates, and missing records. Record each step used to prepare and analyze the information, then summarize results in tables or charts. A pattern by itself does not show what caused it.",
+        "learner_output": "An organized, documented file of economic information; an analysis file, tables, or charts with steps another person can follow; and a short note explaining what the results show, which people or periods they cover, and what they cannot establish."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/1",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/6",
+        "CORE_ECON_OPEN",
+        "NBS_NLSS",
+        "NISER_EIR_2026",
+        "CORE_DOING_ECON",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/7",
+        "EFFECT_CAUSAL",
+        "AEA_AI_COVARIATES",
+        "external:imf-weo-dataset"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family task/output; keeps tool choice separate from whether information represents the group or whether an estimate is valid."
+    },
+    {
+      "node_id": "area-task:d078-econ-distribution-development-and-welfare",
+      "label_before": "Analyze distribution, poverty, labour, and development outcomes",
+      "label_after": "Compare income, poverty, work, and development across groups",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Compare income, poverty, work, and development across groups",
+        "task_evidence_text": "Compare economic results across groups, places, or time. Define what each measure means and which people it covers; consider whether prices, household size, or missing records affect the comparison. Group averages can hide differences within a group. A difference in the numbers can describe a pattern, but it does not by itself explain why the pattern occurred.",
+        "learner_output": "A comparison of economic measures across groups or places, with each measure defined, sources and time period named, and a careful note on differences, missing coverage, and possible explanations that the information can or cannot support."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/4",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/6",
+        "CORE_ECON_OPEN",
+        "NBS_NLSS",
+        "NISER_EIR_2026",
+        "CORE_DOING_ECON",
+        "external:world-bank-poverty-impact-evaluation-handbook",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/4/candidate_items/0",
+        "CORE_DOING_ECONOMICS",
+        "NBS_NLFS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/4/candidate_items/1",
+        "NBS_CATALOG",
+        "AFROBAROMETER_NIGERIA",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/7/area_routes/1",
+        "rug_open_case_research_reader_2026",
+        "open_textbook_comparative_casebook_2026",
+        "G08",
+        "G09"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family task/output; preserves the source limits about welfare definitions, price adjustment, coverage, and aggregate averages."
+    },
+    {
+      "node_id": "area-task:d078-econ-official-statistics-sector-and-policy-analysis",
+      "label_before": "Interpret national accounts, labour, and public-finance statistics",
+      "label_after": "Use official figures to explain production, work, and government budgets",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use official figures to explain production, work, and government budgets",
+        "task_evidence_text": "Use published economic figures to describe an economy or part of it. National accounts estimate production, income, and spending; labour statistics describe work; government-budget statistics track revenue, spending, and borrowing. Check each figure's meaning, unit, dates, area or organizations covered, category system, revisions, and limits. Figures from different sources may not be comparable just because they share a name.",
+        "learner_output": "A short report or chart that names each figure's source and release date, explains its meaning and unit, identifies the people or organizations and period covered, shows a suitable comparison, and notes revisions or other limits."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/5",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/6",
+        "CORE_ECON_OPEN",
+        "NBS_NLSS",
+        "NISER_EIR_2026",
+        "CORE_DOING_ECON",
+        "external:imf-weo-dataset",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/5/candidate_items/0",
+        "UN_2025_SNA",
+        "NBS_GDP_METHODOLOGY",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/5/candidate_items/1",
+        "ILO_LABOUR_STATISTICAL_STANDARDS",
+        "NBS_NLFS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/5/candidate_items/2",
+        "IMF_GFSM_UPDATE",
+        "NES_NIGERIA",
+        "internal:data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz#$/records/8/area_routes/1",
+        "leicester_doing_archival_research_2026",
+        "ipsrm_archival_research_chapter_2026",
+        "G09",
+        "G12"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family task/output and source-vintage constraints; makes no claim that a particular Nigerian series has adopted a newer international standard."
+    },
+    {
+      "node_id": "area-task:d078-econ-policy-and-program-evaluation",
+      "label_before": "Evaluate economic or public-policy interventions",
+      "label_after": "Assess the results of an economic or public programme",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Assess the results of an economic or public programme",
+        "task_evidence_text": "Study what an economic or public programme did, who it reached, and whether results match its aims. State the expected changes and what information can show. A theory-of-change diagram maps how activities are expected to lead to results. Compare periods or groups only when the comparison fits. A change over time alone does not prove the programme caused it; state other possible explanations and limits.",
+        "learner_output": "An evaluation question and plan; where useful, a simple diagram or written chain linking programme activities to expected results; an analysis and results summary; and a recommendation limited to what the information supports. Separate observed change from any claim about what caused it."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/areas/1/task_families/2",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/7",
+        "EFFECT_CAUSAL",
+        "AEA_AI_COVARIATES",
+        "external:uk-magenta-book-annex-a"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the area task-family task/output and evaluation alternatives; preserves the distinction between descriptive/process evaluation and causal conclusions."
+    },
+    {
+      "node_id": "area-task:econ-03",
+      "label_before": "Build a forecast or nowcast with uncertainty",
+      "label_after": "Estimate an economic measure for now or a future period",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Estimate an economic measure for now or a future period",
+        "task_evidence_text": "A nowcast estimates the current period before full official figures are available; a forecast estimates a future value. Use past and current measures, compare with a simple starting estimate, and record data sources and dates. Show a range or alternative cases. Estimates depend on information and assumptions available at the time; shocks or revisions can change them.",
+        "learner_output": "A chart or table with a current or future estimate, a simple comparison estimate, the period being estimated, and a range or alternative cases showing uncertainty; notes on the data sources and release dates; and a short explanation of assumptions, risks, and limits. State that the estimate is conditional, not a promise."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/8",
+        "AEA_GENAI_ECON",
+        "NISER_EIR_2026",
+        "FPP3",
+        "CORE_DOING_ECON",
+        "external:otexts-fpp3-forecast-evaluation",
+        "external:onet-economists-forecast-task",
+        "openlearn_jamovi",
+        "ukds_data_skills",
+        "ESCO_OCCUPATIONS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/8/items/0"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the ECON-03 task/output; defines nowcast and forecast in the task explanation and retains the source record's baseline, uncertainty, data-date, and structural-change caveats."
+    },
+    {
+      "node_id": "area-task:econ-04",
+      "label_before": "Use AI/ML to construct or enrich an economic measure, then validate inference",
+      "label_after": "Use computer tools to create and check economic measures from records",
+      "fields_before": {
+        "task_evidence_text": null,
+        "learner_output": null
+      },
+      "fields_after": {
+        "label": "Use computer tools to create and check economic measures from records",
+        "task_evidence_text": "AI and machine learning help computers find patterns in examples. They can label text or images to create a measure. Define the idea first; compare computer labels with human-checked examples and count missed or wrong labels across groups, languages, or periods. Measurement error means a value does not match the idea it should represent. Use analysis that accounts for it; accurate labels do not ensure sound conclusions.",
+        "learner_output": "A short definition of the economic idea being measured; the written rules used to create labels or values; examples checked by people; a report of missed and incorrect labels and how they vary across groups or periods; and an analysis note explaining how remaining errors affect the estimate and conclusions."
+      },
+      "source_ids_already_attached_to_task": [
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/9",
+        "AEA_AI_COVARIATES",
+        "AEA_GENAI_ECON",
+        "NBS_NLSS",
+        "EFFECT_CAUSAL",
+        "external:aea-ai-ml-generated-covariates-2026",
+        "edinburgh_css_course",
+        "edinburgh_css_labs",
+        "openlearn_jamovi",
+        "ukds_data_skills",
+        "ESCO_OCCUPATIONS",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/9/items/0",
+        "internal:data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz#$/area_task_families/9/items/1"
+      ],
+      "source_record_locator": "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10/D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json",
+      "copy_basis": "Paraphrases the ECON-04 task/output and existing AEA AI/ML-generated-covariate evidence; distinguishes classification accuracy from measurement quality and valid economic conclusions."
+    }
+  ],
+  "counts": {
+    "task_families": 7,
+    "copy_fields": 21
+  },
+  "protected_graph_hash_before": "6e2efc3783c81a91c9f7e08edbdd6ad8ce736b0d928a6eb9aa85d1cb77f9634b",
+  "protected_graph_hash_after": "6e2efc3783c81a91c9f7e08edbdd6ad8ce736b0d928a6eb9aa85d1cb77f9634b",
+  "protected_graph_hash_match": true,
+  "routes_requirement_lanes_ownership_and_relationships_changed": false,
+  "gzip_matches_canonical_json": true,
+  "external_reference_basis": [
+    {
+      "id": "src:d078-aea-text-as-data-economic-analysis-2025",
+      "url": "https://www.aeaweb.org/articles?id=10.1257/jep.20231365",
+      "scope": "text-derived economic measures and limits"
+    },
+    {
+      "id": "src:d078-aea-generated-covariates-2026",
+      "url": "https://www.aeaweb.org/articles?id=10.1257/pandp.20261020",
+      "scope": "measurement error in generated economic variables and assumptions for inference"
+    },
+    {
+      "id": "src:d078-aapor-survey-best-practices",
+      "url": "https://aapor.org/standards-and-ethics/best-practices/",
+      "scope": "transparent reporting and limits for survey-derived measures where relevant"
+    }
+  ],
+  "rendered_review": "Not performed; data integrity checks do not establish browser rendering or learner comprehension.",
+  "runtime_sync": {
+    "report": "data/career-mapping/_audit/D078_ECONOMICS_TASK_COPY_REPAIR_2026_12_13_BATCH19_RUNTIME_SYNC.json",
+    "protected_hash_match": true,
+    "canonical_runtime_copy_match": true
+  },
+  "post_census_copy_refinements": [
+    {
+      "node_id": "area-task:d078-econ-computational-economic-scenarios",
+      "field": "task_evidence_text",
+      "before": "A computer model is a simplified version of an economic process that follows stated rules. Use one to explore how choices by people, businesses, or governments may interact. Run it with different starting conditions and assumptions (what the model treats as true), then see which results change. Compare those results with economic theory or observed records. The model shows what follows from its rules; it does not prove that the same process happens in real life.",
+      "after": "A computer model is a simplified economic process with stated rules. Use it to explore how choices by people, businesses, or governments may interact. Run different conditions and assumptions (what the model treats as true), then compare results with theory or records. The results show what follows from the rules; they do not prove the same process happens in real life.",
+      "word_count_before": 76,
+      "word_count_after": 61,
+      "trigger": "Full-census review flagged the previous task description for length; the revision preserves its definition, task fit, and limit."
+    },
+    {
+      "node_id": "area-task:d078-econ-official-statistics-sector-and-policy-analysis",
+      "field": "task_evidence_text",
+      "before": "Use published economic figures to describe an economy or a part of it. National accounts organize estimates of production, income, and spending; labour statistics describe employment and work; government-budget statistics track public revenue, spending, and borrowing. Check each figure's meaning, unit, dates, area or organizations covered, category system, revisions, and known limits. Do not assume figures from different sources are directly comparable just because they share a name.",
+      "after": "Use published economic figures to describe an economy or part of it. National accounts estimate production, income, and spending; labour statistics describe work; government-budget statistics track revenue, spending, and borrowing. Check each figure's meaning, unit, dates, area or organizations covered, category system, revisions, and limits. Figures from different sources may not be comparable just because they share a name.",
+      "word_count_before": 68,
+      "word_count_after": 59,
+      "trigger": "Full-census review flagged the previous task description for length; the revision preserves its definition, task fit, and limit."
+    },
+    {
+      "node_id": "area-task:d078-econ-policy-and-program-evaluation",
+      "field": "task_evidence_text",
+      "before": "Study what an economic or public programme did, who it reached, and whether the results match its aims. State what changes were expected and what information can show. A theory-of-change diagram, which maps how activities are expected to lead to results, can help when it fits the programme. Compare results before and after or across groups only when the comparison is appropriate. A change over time alone does not prove that the programme caused it; explain assumptions, other possible explanations, and limits.",
+      "after": "Study what an economic or public programme did, who it reached, and whether results match its aims. State the expected changes and what information can show. A theory-of-change diagram maps how activities are expected to lead to results. Compare periods or groups only when the comparison fits. A change over time alone does not prove the programme caused it; state other possible explanations and limits.",
+      "word_count_before": 82,
+      "word_count_after": 65,
+      "trigger": "Full-census review flagged the previous task description for length; the revision preserves its definition, task fit, and limit."
+    },
+    {
+      "node_id": "area-task:econ-03",
+      "field": "task_evidence_text",
+      "before": "A nowcast estimates a value for the current period before complete official figures are available; a forecast estimates a future value. Use past and currently available economic measures, compare the result with a simple starting estimate, and record which data releases and dates you used. Show a range or alternative cases to explain uncertainty. These estimates depend on the information and assumptions available at the time; a shock or later revision can change them.",
+      "after": "A nowcast estimates the current period before full official figures are available; a forecast estimates a future value. Use past and current measures, compare with a simple starting estimate, and record data sources and dates. Show a range or alternative cases. Estimates depend on information and assumptions available at the time; shocks or revisions can change them.",
+      "word_count_before": 74,
+      "word_count_after": 57,
+      "trigger": "Full-census review flagged the previous task description for length; the revision preserves its definition, task fit, and limit."
+    },
+    {
+      "node_id": "area-task:econ-04",
+      "field": "task_evidence_text",
+      "before": "Artificial intelligence and machine learning are computer methods that find patterns in examples; they can, for instance, label text or images to create an economic measure. First define what the measure is meant to represent. Compare computer-generated values with examples checked by people, count missed or incorrect labels, and see whether errors differ across relevant groups, languages, or periods. Measurement error means that the generated value does not match the idea it is meant to measure. Use an analysis that accounts for this error and its assumptions. Accurate labels alone do not guarantee a sound economic conclusion.",
+      "after": "Artificial intelligence and machine learning are computer methods that find patterns in examples. They can label text or images to create a measure. Define what it should represent; compare computer labels with human-checked examples and count missed or incorrect labels across groups, languages, or periods. Measurement error is a mismatch between the values and the idea measured. Use analysis that accounts for such errors; accurate labels alone do not guarantee a sound economic conclusion.",
+      "word_count_before": 97,
+      "word_count_after": 74,
+      "trigger": "Full-census review flagged the previous task description for length; the revision preserves its definition, task fit, and limit."
+    },
+    {
+      "node_id": "area-task:econ-04",
+      "field": "task_evidence_text",
+      "before": "Artificial intelligence and machine learning are computer methods that find patterns in examples. They can label text or images to create a measure. Define what it should represent; compare computer labels with human-checked examples and count missed or incorrect labels across groups, languages, or periods. Measurement error is a mismatch between the values and the idea measured. Use analysis that accounts for such errors; accurate labels alone do not guarantee a sound economic conclusion.",
+      "after": "AI and machine learning help computers find patterns in examples. They can label text or images to create a measure. Define the idea first; compare computer labels with human-checked examples and count missed or wrong labels across groups, languages, or periods. Measurement error means a value does not match the idea it should represent. Use analysis that accounts for it; accurate labels do not ensure sound conclusions.",
+      "word_count_before": 74,
+      "word_count_after": 67,
+      "trigger": "The first census-guided shortening remained above the 70-word review threshold; this revision preserves definitions, validation steps, and the interpretation limit."
+    }
+  ],
+  "post_census_refinement_hash_match": true,
+  "post_census": {
+    "census_file": "data/career-mapping/_audit/D078_STUDENT_FACING_COPY_SWEEP_2026_12_07.json",
+    "all_audited_copy_units": 7494,
+    "graph_backed_visible_copy_units": 5835,
+    "static_ui_copy_units": 1064,
+    "top_level_journey_copy_units": 11,
+    "relationship_copy_units": 584,
+    "candidate_term_occurrences": 6084,
+    "unexplained_candidate_occurrences": 2254,
+    "terms_with_unexplained_candidates": 149,
+    "distinct_candidate_terms": 259,
+    "candidate_flagged_nodes": 56,
+    "candidate_issue_counts": {
+      "missing_task_output": 36,
+      "long_copy_unit_over_70_words": 17,
+      "possible_internal_or_audit_language": 3
+    },
+    "batch19_node_issues": {
+      "area-task:d078-econ-computational-economic-scenarios": [],
+      "area-task:d078-econ-construct-and-analyze-data": [],
+      "area-task:d078-econ-distribution-development-and-welfare": [],
+      "area-task:d078-econ-official-statistics-sector-and-policy-analysis": [],
+      "area-task:d078-econ-policy-and-program-evaluation": [],
+      "area-task:econ-03": [],
+      "area-task:econ-04": []
+    },
+    "batch19_unexplained_term_candidates": 0,
+    "heuristic_limit": "No heuristic flag is not proof of accuracy, route first-use placement, or learner comprehension; human review remains open."
+  }
+}

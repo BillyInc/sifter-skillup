@@ -1,0 +1,601 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_13_INTERDISCIPLINARY_FOUNDATIONS",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 8,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 8
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_or_africa_specific_source_required": true,
+    "all_targets_have_source_locator": true,
+    "sequence_order_checked": true
+  },
+  "sources_reused_from": [
+    "Closed D078 domain and area catalog: sociology, social network analysis, political science and Nigerian ethnography",
+    "NOUN CRS 173: Nigerian academic study of religion and religious pluralism",
+    "ANTH 101 open cultural-anthropology book, course and direct lesson videos",
+    "HarvardX and OpenLearn religious-literacy courses; British cases are explicitly comparative",
+    "CEC undergraduate Sociology of Religion video and Harvard Divinity School public lecture",
+    "International Political Science Association introductory video"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:4:social-network-analysis-optional",
+      "target_name": "social network analysis",
+      "role_ids": [
+        "role:D078:10:political-scientist",
+        "role:D078:18:statistician",
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:politics-governance-public-policy",
+        "D078:social-research-evaluation",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-network-hanneman-data",
+          "locator": "Begin with network boundaries, actors, relations and social-network data."
+        },
+        {
+          "resource_id": "d078-network-networkx-tutorial",
+          "locator": "Practise building and inspecting a small network with NetworkX."
+        },
+        {
+          "resource_id": "d078-b23-ncrm-sna-basics-video",
+          "locator": "Watch a social-network-analysis introduction before interpreting measures."
+        },
+        {
+          "resource_id": "d078-network-networkx-centrality-docs",
+          "locator": "Consult the advanced centrality definitions and algorithm references."
+        },
+        {
+          "resource_id": "d078-network-oyo-sna-case",
+          "locator": "Study an applied Nigerian health-programme network case from Oyo State."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:5:sociology-optional",
+      "target_name": "sociology",
+      "role_ids": [
+        "role:D078:24:demographer",
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-society-noun-css111",
+          "locator": "Use NOUN's Nigeria-focused introductory sociology course and self-assessment units."
+        },
+        {
+          "resource_id": "d078-society-openlearn-social-sciences",
+          "locator": "Build a broad beginner foundation in social-science questions and social life."
+        },
+        {
+          "resource_id": "d078-society-openstax-intro-sociology",
+          "locator": "Read the open textbook definition and scope of sociology."
+        },
+        {
+          "resource_id": "d078-society-noun-video",
+          "locator": "Watch NOUN's introductory sociology video as a Nigerian-context companion."
+        },
+        {
+          "resource_id": "d078-domain-openstax-research-methods",
+          "locator": "Connect sociological questions to research design and evidence."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-science-advanced",
+          "locator": "Advance to theoretical questions about what makes social science distinctive."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:11:religious-studies-optional",
+      "target_name": "religious studies",
+      "role_ids": [
+        "role:D078:19:anthropologist",
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-noun-crs173-study-of-religion",
+          "locator": "Start with Nigerian academic approaches, social context and religious pluralism."
+        },
+        {
+          "resource_id": "d078-role-harvard-religious-literacy-course",
+          "locator": "Use the free-audit course for introductory comparative religious literacy."
+        },
+        {
+          "resource_id": "d078-role-openlearn-religious-diversity-course",
+          "locator": "Study lived religion and diversity; keep the British examples comparative."
+        },
+        {
+          "resource_id": "d078-role-cec-sociology-of-religion-video",
+          "locator": "Watch an undergraduate lecture on religion, institutions and social life; examples are Indian."
+        },
+        {
+          "resource_id": "d078-role-harvard-religious-literacy-talk-video",
+          "locator": "Extend to an advanced public-institutions discussion and contrast with Nigerian evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:14:anthropology-optional",
+      "target_name": "anthropology",
+      "role_ids": [
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "Start with NOUN's Nigeria-focused ethnography lesson video."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Read the Nigerian ethnography course guide on culture, social relations and communities."
+        },
+        {
+          "resource_id": "d078-role-anth101-cultural-anthropology-course",
+          "locator": "Work through the free fieldwork, culture and social-structure lessons and challenges."
+        },
+        {
+          "resource_id": "d078-role-anth101-cultural-anthropology-book",
+          "locator": "Read the free cultural-anthropology text and relate its cases to Nigerian settings."
+        },
+        {
+          "resource_id": "d078-role-anth101-fieldwork-video",
+          "locator": "Watch the fieldwork lesson on participant observation and reflexive inquiry."
+        },
+        {
+          "resource_id": "d078-role-anth101-culture-video",
+          "locator": "Use the lesson video to practise holistic, reflexive observation of culture."
+        },
+        {
+          "resource_id": "d078-method2-olcreate-ethnography",
+          "locator": "Advance to a critical, reflexive treatment of ethnographic knowledge and positionality."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:37:political-science-optional",
+      "target_name": "political science",
+      "role_ids": [
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-ipsa-political-science-introduction-video",
+          "locator": "Begin with IPSA's overview of the discipline, subfields and careers."
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Read the open text's systematic study of politics and evidence."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Ground introductory concepts in NOUN's Nigerian political-science courseware."
+        },
+        {
+          "resource_id": "d078-area-pol-comparative-government-oer-textbook",
+          "locator": "Compare political institutions and regimes across cases."
+        },
+        {
+          "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
+          "locator": "Examine an applied public-sector governance case through the OGP webinar."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:38:politics-optional",
+      "target_name": "politics",
+      "role_ids": [
+        "role:D078:19:anthropologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-video",
+          "locator": "Observe how political organisation appears within Nigerian social and cultural life."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Use the Nigeria ethnography guide's material on socio-political organisation."
+        },
+        {
+          "resource_id": "d078-role-ipsa-political-science-introduction-video",
+          "locator": "Use the discipline overview to orient basic questions about power and public life."
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Read the chapter defining politics and political analysis."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Study Nigerian institutions and introductory political concepts in NOUN courseware."
+        },
+        {
+          "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
+          "locator": "Extend to applied governance and public-sector decision-making."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:45:social-sciences-optional",
+      "target_name": "social sciences",
+      "role_ids": [
+        "role:D078:12:genealogist",
+        "role:D078:15:thanatology-researcher"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-domain-openlearn-social-world-video",
+          "locator": "Start with an introductory video on how social sciences examine social life."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-sciences-course",
+          "locator": "Work through social-science questions and interdisciplinary perspectives."
+        },
+        {
+          "resource_id": "d078-domain-openstax-sociology-intro",
+          "locator": "Use sociology as one concrete example of a social-science discipline."
+        },
+        {
+          "resource_id": "d078-domain-nuc-social-sciences-ccmas",
+          "locator": "Compare the Nigerian NUC curriculum structure across social-science disciplines."
+        },
+        {
+          "resource_id": "d078-domain-openlearn-social-science-advanced",
+          "locator": "Advance to theoretical debates about the social in social science."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:9:politics-essential",
+      "target_name": "politics",
+      "role_ids": [
+        "role:D078:10:political-scientist",
+        "role:D078:11:economic-adviser",
+        "role:D078:21:tax-policy-analyst"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-13",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-ipsa-political-science-introduction-video",
+          "locator": "Begin with a concise discipline overview and questions about political life."
+        },
+        {
+          "resource_id": "d078-area-pol-openstax-political-science-textbook",
+          "locator": "Study power, institutions and systematic political analysis in an open text."
+        },
+        {
+          "resource_id": "d078-area-pol-noun-pol111-elements-political-science",
+          "locator": "Anchor political concepts in Nigerian courseware and institutions."
+        },
+        {
+          "resource_id": "d078-area-pol-comparative-government-oer-textbook",
+          "locator": "Apply comparative concepts to distinguish institutions and political systems."
+        },
+        {
+          "resource_id": "d078-area-pol-ogp-ai-public-sector-impact-webinar",
+          "locator": "Connect politics to contemporary governance and public-sector policy decisions."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-noun-crs173-study-of-religion",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN CRS 173: Introduction to the Study of Religion",
+      "provider": "National Open University of Nigeria (NOUN); course developed by Obafemi Awolowo University and Lagos State University contributors",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://nou.edu.ng/coursewarecontent/CRS%20173.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/CRS%20173.pdf#page=2",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-noun-crs173-study-of-religion",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Course guide and Units 1-4 introduce academic approaches, social context, pluralism and the study of religion in Nigeria.",
+        "access_terms": "Free public courseware for educational reading; the PDF is copyrighted and must not be redistributed or commercialized without permission.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Official NOUN-hosted PDF opened; course title, contributors, introductory outcomes, approaches and Nigerian/African context checked."
+      }
+    },
+    {
+      "id": "d078-role-anth101-cultural-anthropology-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ANTH 101: Anthropology for Everyone",
+      "provider": "Michael Wesch and ANTH 101 connected-course contributors",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://anth101.com/",
+      "sourceUrl": "https://anth101.com/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-anth101-cultural-anthropology-course",
+        "source_type": "free connected introductory cultural-anthropology course",
+        "locator": "Use the ten open lessons and ten challenges to practise fieldwork, culture, social structure and comparative perspective.",
+        "access_terms": "Open course content is publicly accessible; the linked textbook and media use CC BY-NC-SA 4.0 terms.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Course home page identifies the free open course, textbook, original videos, podcasts and ten applied challenges."
+      }
+    },
+    {
+      "id": "d078-role-anth101-cultural-anthropology-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Art of Being Human: A Free Cultural Anthropology Textbook",
+      "provider": "Michael Wesch; ANTH 101",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 25,
+      "url": "https://anth101.com/book/",
+      "sourceUrl": "https://anth101.com/book/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-anth101-cultural-anthropology-book",
+        "source_type": "open cultural-anthropology textbook",
+        "locator": "Read the open chapters on fieldwork, culture, social structure, religion and globalization; pair examples with Nigerian cases.",
+        "access_terms": "Free online reading and PDF; CC BY-NC-SA 4.0 requires attribution, non-commercial use and share-alike for adaptations.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Publisher-hosted book page confirms free online text and PDF, chapter structure and CC BY-NC-SA 4.0 license."
+      }
+    },
+    {
+      "id": "d078-role-anth101-fieldwork-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ANTH 101 Lesson 1: Fieldwork (Video)",
+      "provider": "Michael Wesch; ANTH 101",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 30,
+      "url": "https://www.youtube.com/watch?v=cUxn0cyQIJg",
+      "sourceUrl": "https://anth101.com/lesson1/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-anth101-fieldwork-video",
+        "source_type": "direct YouTube lesson video embedded by the open ANTH 101 course",
+        "locator": "Watch the lesson introduction to fieldwork, participant observation, cultural relativism and questioning assumptions.",
+        "access_terms": "Free public YouTube video subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "ANTH 101 Lesson One page embeds this video and confirms its fieldwork and participant-observation learning scope."
+      }
+    },
+    {
+      "id": "d078-role-anth101-culture-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ANTH 101 Lesson 2: The Art of Seeing (Video)",
+      "provider": "Michael Wesch; ANTH 101",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 35,
+      "url": "https://www.youtube.com/watch?v=wWLZywu6enY",
+      "sourceUrl": "https://anth101.com/lesson2/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-anth101-culture-video",
+        "source_type": "direct YouTube lesson video embedded by the open ANTH 101 course",
+        "locator": "Use the lesson video to practise noticing assumptions and interpreting culture at both broad and everyday scales.",
+        "access_terms": "Free public YouTube video subject to player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "ANTH 101 Lesson Two page embeds this video and describes holistic and reflexive cultural observation."
+      }
+    },
+    {
+      "id": "d078-role-openlearn-religious-diversity-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenLearn: Religious Diversity—Rethinking Religion",
+      "provider": "The Open University",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "course",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=68590&intro=1&section=0",
+      "sourceUrl": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=68590&intro=1&section=0",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-openlearn-religious-diversity-course",
+        "source_type": "free open-university religious-studies course",
+        "locator": "Study religious studies, lived religion and diversity; its British examples are comparative and must not substitute for Nigerian cases.",
+        "access_terms": "Free course; a free account is needed for enrolment, progress tracking and a statement of participation. Examples focus on Britain.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "OpenLearn course page confirms free 12-hour intermediate level, religious-studies content and its Britain-specific cases."
+      }
+    },
+    {
+      "id": "d078-role-harvard-religious-literacy-course",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "HarvardX: Religious Literacy—Traditions and Scriptures",
+      "provider": "Harvard Faculty of Arts and Sciences; Harvard Divinity School",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "course",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://pll.harvard.edu/course/religious-literacy-traditions-and-scriptures",
+      "sourceUrl": "https://pll.harvard.edu/course/religious-literacy-traditions-and-scriptures",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-harvard-religious-literacy-course",
+        "source_type": "university online religious-literacy course with free audit",
+        "locator": "Use the free audit course to compare religious diversity, change and social roles; add Nigerian examples from NOUN CRS 173.",
+        "access_terms": "Harvard lists course auditing as free; verified certificates and edX subscription access are paid. Choose audit, not the free trial.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Harvard course page states free audit, introductory level, four-week format and learning outcomes on religion in social life."
+      }
+    },
+    {
+      "id": "d078-role-cec-sociology-of-religion-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "CEC: Sociology of Religion (Undergraduate MOOC Video)",
+      "provider": "Consortium for Educational Communication, University Grants Commission, India",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://www.youtube.com/watch?v=aNSf3bn_IDM",
+      "sourceUrl": "https://www.youtube.com/watch?v=aNSf3bn_IDM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-cec-sociology-of-religion-video",
+        "source_type": "direct video from a verified Indian higher-education consortium channel",
+        "locator": "Review how beliefs, institutions, interfaith relations and religious diversity shape social life; examples are not Nigerian-specific.",
+        "access_terms": "Free public YouTube video subject to player availability and platform terms; Indian examples are not Nigerian-specific, and course enrolment or certification is not included.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "CEC channel listing identifies an undergraduate Sociology of Religion MOOC and its university instructor; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-harvard-religious-literacy-talk-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Harvard Divinity School: Religious Literacy—What’s at Stake?",
+      "provider": "Harvard Divinity School; speakers David N. Hempton and Stephen Prothero",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=lkxRrVbfRjM",
+      "sourceUrl": "https://www.youtube.com/watch?v=lkxRrVbfRjM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-harvard-religious-literacy-talk-video",
+        "source_type": "direct Harvard Divinity School public lecture video",
+        "locator": "Use this dated public lecture to examine religion in public institutions; pair its US policy discussion with Nigerian evidence.",
+        "access_terms": "Free public YouTube video subject to player availability and platform terms; recorded in 2013 and not a current policy briefing.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "Harvard Divinity School channel listing identifies the lecture, speakers, date and public-policy/religious-literacy focus; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-ipsa-political-science-introduction-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IPSA: Introduction to Political Science (Video)",
+      "provider": "International Political Science Association; Professor Sukkary",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 300,
+      "url": "https://www.youtube.com/watch?v=jQK0Xbfel-M",
+      "sourceUrl": "https://www.ipsa.org/na/news/introduction-political-science",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-ipsa-political-science-introduction-video",
+        "source_type": "direct YouTube introductory video embedded by the International Political Science Association",
+        "locator": "Start with the discipline’s scope, subfields, everyday relevance and career options before comparing Nigerian institutions and cases.",
+        "access_terms": "Free public YouTube video subject to player availability and platform terms; published in 2014, so use for discipline basics rather than current facts.",
+        "accessed_on": "2026-12-13",
+        "verification_status": "IPSA page identifies the video, Professor Sukkary and its introduction to political science, subdisciplines and career options."
+      }
+    }
+  ]
+}

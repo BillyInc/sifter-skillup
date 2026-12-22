@@ -27,6 +27,7 @@ import { useSignInNotice } from "../../src/lib/signInNotice";
 import { SignupLinkNotice, addSignupLinkNotice, clearSignupLinkNotice } from "./signupLinkNotice";
 import { checkDisplayName, describeCodeRequestFailure, describeLinkFailure, describeSignupFailure } from "../../src/lib/signupFeedback";
 import { TERMS_VERSION, PRIVACY_VERSION } from "../../src/lib/legal";
+import { focusContentWhenReady, watchContentFocus } from "../../src/lib/routeFocus";
 import "./styles.css";
 
 const PLATFORM_NAV: { id: NavId; href: string; label: string }[] = [
@@ -624,6 +625,16 @@ function GlobalSearchDropdown({
 function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
   const { signOut } = useAuth();
   const query = new URLSearchParams(window.location.search);
+  // A route change swaps the page under the sidebar link that was clicked, and a
+  // step change inside a route unmounts the control that had focus. In both
+  // cases focus belongs on the new content's heading, not on the Skip link.
+  const previousFocusPath = useRef(path);
+  useEffect(() => {
+    if (previousFocusPath.current === path) return;
+    previousFocusPath.current = path;
+    return focusContentWhenReady();
+  }, [path]);
+  useEffect(() => watchContentFocus(), []);
   const focusedGuidance = query.get("focus") === "guidance"
     || query.get("guided") === "1"
     || query.get("journey") === "guided_subject_discovery"

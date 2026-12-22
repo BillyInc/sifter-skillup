@@ -5,7 +5,7 @@
  * fetch: the checked token for the same user, nothing at all for a stale one,
  * and never a throw into the UI.
  */
-import { recordLearningInterest, setLearningInterestOwner } from "@/lib/learningInterest";
+import { recordLearningInterest } from "@/lib/learningInterest";
 import { harness, jwt, resetHarness, wrote } from "@/lib/testing/staleTabHarness";
 
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
@@ -24,13 +24,12 @@ const { queueWrite, pendingWrites } = jest.requireMock("@/lib/careerCache") as {
 describe("recordLearningInterest under a stale tab", () => {
   beforeEach(() => {
     queueWrite.mockClear();
-    setLearningInterestOwner("u1");
   });
 
   it("sends the checked token when the stored token is the tab's own user", async () => {
     const t1 = jwt("u1");
     resetHarness(t1);
-    recordLearningInterest("selection_added", "tool", "python", "Python", { programme_id: "p1" });
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python", { programme_id: "p1" });
     await settle();
     const sent = wrote(EVENT);
     expect(sent).toHaveLength(1);
@@ -42,7 +41,7 @@ describe("recordLearningInterest under a stale tab", () => {
     const t1 = jwt("u1");
     resetHarness(t1);
     harness.swapAfterRead = jwt("u2");
-    recordLearningInterest("selection_removed", "tool", "python", "Python");
+    recordLearningInterest("u1", "selection_removed", "tool", "python", "Python");
     await settle();
     const sent = wrote(EVENT);
     expect(sent).toHaveLength(1);
@@ -53,8 +52,8 @@ describe("recordLearningInterest under a stale tab", () => {
     resetHarness(jwt("u2"));
     const unhandled = jest.fn();
     process.on("unhandledRejection", unhandled);
-    expect(() => recordLearningInterest("selection_added", "tool", "python", "Python")).not.toThrow();
-    expect(() => recordLearningInterest("selection_copied", "domain", "D078", "Sociology")).not.toThrow();
+    expect(() => recordLearningInterest("u1", "selection_added", "tool", "python", "Python")).not.toThrow();
+    expect(() => recordLearningInterest("u1", "selection_copied", "domain", "D078", "Sociology")).not.toThrow();
     await settle();
     process.off("unhandledRejection", unhandled);
     expect(wrote(EVENT)).toHaveLength(0);
@@ -63,18 +62,23 @@ describe("recordLearningInterest under a stale tab", () => {
     expect(unhandled).not.toHaveBeenCalled();
   });
 
-  it("uses the owner at the time of the selection, not at send time", async () => {
+  it("attributes the event to the explicit owner, not to whoever signs in later", async () => {
+    // The stored token is u2's by send time; the explicit owner is u1: dropped.
     resetHarness(jwt("u2"));
-    recordLearningInterest("selection_added", "tool", "python", "Python");
-    setLearningInterestOwner("u2");
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python");
     await settle();
     expect(wrote(EVENT)).toHaveLength(0);
+    // And with u2 as the explicit owner the same stored token is the right one.
+    const t2 = jwt("u2");
+    resetHarness(t2);
+    recordLearningInterest("u2", "selection_added", "tool", "python", "Python");
+    await settle();
+    expect(wrote(EVENT).map((r) => r.auth)).toEqual([`Bearer ${t2}`]);
   });
 
-  it("with no owner (signed out) nothing is sent or queued", async () => {
+  it.each([[undefined], [null], [""]])("with no owner (%p) nothing is sent or queued", async (owner) => {
     resetHarness(jwt("u1"));
-    setLearningInterestOwner(null);
-    recordLearningInterest("selection_added", "tool", "python", "Python");
+    recordLearningInterest(owner, "selection_added", "tool", "python", "Python");
     await settle();
     expect(harness.seen).toHaveLength(0);
     expect(queueWrite).not.toHaveBeenCalled();
@@ -83,7 +87,7 @@ describe("recordLearningInterest under a stale tab", () => {
   it("an event queued behind pending writes carries its owner", async () => {
     resetHarness(jwt("u1"));
     pendingWrites.mockResolvedValueOnce(1);
-    recordLearningInterest("selection_added", "tool", "python", "Python");
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python");
     await settle();
     expect(queueWrite).toHaveBeenCalledWith(expect.objectContaining({ endpoint: EVENT, ownerUserId: "u1" }));
     expect(harness.seen).toHaveLength(0);
@@ -92,7 +96,7 @@ describe("recordLearningInterest under a stale tab", () => {
   it("an event queued after a transient failure carries its owner", async () => {
     resetHarness(jwt("u1"));
     global.fetch = (async () => { throw new TypeError("Network request failed"); }) as typeof fetch;
-    recordLearningInterest("selection_added", "tool", "python", "Python");
+    recordLearningInterest("u1", "selection_added", "tool", "python", "Python");
     await settle();
     expect(queueWrite).toHaveBeenCalledWith(expect.objectContaining({ endpoint: EVENT, ownerUserId: "u1" }));
   });

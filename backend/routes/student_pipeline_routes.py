@@ -350,7 +350,6 @@ def _canonical_subject_name(value: str) -> str:
         "literature": "Literature in English",
         "lit in english": "Literature in English",
         "computer": "Computer Studies",
-        "computer science": "Computer Studies",
         "crs": "Christian Religious Studies",
         "crk": "Christian Religious Studies",
         "irs": "Islamic Religious Studies",
@@ -489,7 +488,20 @@ class InstitutionRegisterIn(BaseModel):
     address: Optional[str] = None
 
 
+# JS1-JS3 are first-class user types (ss_class stays null). They explore without
+# choosing a programme or university: the server never records an admission
+# pathway choice or a preferred institution type for them, whatever the payload
+# carries (see ``_record_admission_pathway_choice`` and ``save_starting_point``).
+JS_USER_TYPES = frozenset({"js1", "js2", "js3"})
+
+
+def _is_js(user_type: Any) -> bool:
+    return str(user_type or "").strip().lower() in JS_USER_TYPES
+
+
 def _admission_resolution_complete(payload: StartingPointIn) -> bool:
+    if _is_js(payload.userType):
+        return True  # nothing to resolve for JS; no pathway choice is ever recorded
     if payload.userType not in ("jamb", "ss3_secondary", "senior_secondary"):
         return True
     programme = (
@@ -505,9 +517,34 @@ def _admission_resolution_complete(payload: StartingPointIn) -> bool:
     return bool(programme and school)
 
 
+def _school_is_secondary(school_id: str) -> bool:
+    """True only for a school whose recorded type is explicitly secondary_school.
+
+    Fails closed (False) when the school does not exist, has a NULL/blank/unknown
+    type, or the lookup errors."""
+    try:
+        from routes import provisioning_routes as prov
+
+        org_type = prov._school_org_type(school_id)
+        return prov._org_allows_js_stages(org_type, org_type is not None)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("student school type lookup failed", error=str(exc))
+        return False
+
+
 def _upsert_secondary_school_affiliation(svc, user_id: str, payload: StartingPointIn) -> None:
     school_id = _clean_text(payload.secondarySchoolId)
-    if not school_id or payload.userType not in ("ss3_secondary", "senior_secondary"):
+    if not school_id or payload.userType not in (
+        "ss3_secondary",
+        "senior_secondary",
+        *sorted(JS_USER_TYPES),
+    ):
+        return
+    # A JS learner is a minor: only ever link them to an explicit secondary
+    # school, never to a client-supplied university or tutorial-centre id.
+    # Skip (do not fail the save) otherwise.
+    if _is_js(payload.userType) and not _school_is_secondary(school_id):
+        log.warning("js student secondary school affiliation skipped: not a secondary school")
         return
     try:
         svc.table("student_affiliations").upsert({
@@ -522,6 +559,8 @@ def _upsert_secondary_school_affiliation(svc, user_id: str, payload: StartingPoi
 
 
 def _record_admission_pathway_choice(svc, user_id: str, starting_id: str, payload: StartingPointIn) -> None:
+    if _is_js(payload.userType):
+        return
     school_id = _clean_text(payload.preferredSchoolId)
     jamb_programme_id = _clean_text(payload.intendedJambProgrammeId)
     if not school_id or not jamb_programme_id:
@@ -592,7 +631,9 @@ async def save_starting_point(
         svc = _svc()
         now = _now()
         preferred_type = _clean_text(payload.preferredInstitutionType or payload.institutionType)
-        if payload.userType in {"jamb", "ss3_secondary"}:
+        if _is_js(payload.userType):
+            preferred_type = None
+        elif payload.userType in {"jamb", "ss3_secondary"}:
             preferred_type = "university" if (
                 _clean_text(payload.preferredSchoolId) or _clean_text(payload.preferredSchool)
             ) else None
@@ -600,7 +641,8 @@ async def save_starting_point(
             "user_id": user_id,
             "user_type": payload.userType,
             "ss_door": _clean_text(payload.ssDoor),
-            "ss_class": _clean_text(payload.ssClass),
+            # JS is a user type, not an SS class: ss_class is always NULL for it.
+            "ss_class": None if _is_js(payload.userType) else _clean_text(payload.ssClass),
             "stream": _clean_text(payload.stream),
             "explore_intent": _clean_list(payload.exploreIntent),
             # Score bands are not school-specific admission requirements. Keep
@@ -617,7 +659,11 @@ async def save_starting_point(
             "work_regions": _clean_list(payload.regions),
             "work_types": _clean_list(payload.workTypes),
             "notification_prefs": payload.notifications or {},
-            "raw_profile": payload.model_dump(),
+            "raw_profile": (
+                {**payload.model_dump(), "ssClass": None}
+                if _is_js(payload.userType)
+                else payload.model_dump()
+            ),
             # Starting-point setup is onboarding. Programme/university
             # resolution continues in Discovery and must not keep the account
             # behind the auth/onboarding route guard.
@@ -3243,8 +3289,8 @@ def _match_structured_subject_options(
             for i in items
         }
         source_for_subjects = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             str(opt.get("source_text") or ""),
             maxsplit=1,
             flags=re.I,
@@ -3279,10 +3325,16 @@ def _match_structured_subject_options(
                 for other in source_subjects
             )
         ]
+        # A subject cited only in a separate pass condition is typed in
+        # ``passRequiredCodes`` and intentionally has no credit-slot item.
+        # Keep it out of the credit-item completeness check; it is still
+        # enforced below as a required selected subject.
+        pass_required_norms = {subject["norm"] for subject in pass_required}
         unrepresented_source_subjects = [
             subject["name"]
             for subject in source_subjects
             if subject["norm"] not in item_subject_norms
+            and subject["norm"] not in pass_required_norms
         ]
         if unrepresented_source_subjects:
             continue
@@ -3326,8 +3378,8 @@ def _match_structured_subject_options(
         # condition. Scope the review check to the ordinary applicant rule,
         # matching the parser.
         source_scope_text = re.split(
-            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)\s+"
-            r"(?:holders?|candidates?)?\b",
+            r"\s+(?:for|in)\s+(?:nbc|ntc|nabteb|tc\s*ii|technic(?:al)?\s+certificate)"
+            r"(?:\s*,|\b)(?:\s*(?:holders?|candidates?))?",
             source_lower,
             maxsplit=1,
             flags=re.I,
@@ -3363,10 +3415,27 @@ def _match_structured_subject_options(
         generic_olevel_scope = (
             exam_type == "olevel"
             and broad_group
-            and (bool(unresolved_scope) or (
-                not explicit_open_scope
-                and len(required) < max(1, min_required - 1)
-            ))
+            and (
+                bool(unresolved_scope)
+                or (
+                    not explicit_open_scope
+                    and not (
+                        min_required > 0
+                        and sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) < 20
+                        )
+                        + len(required)
+                        + sum(
+                            group_min.get(key, 1)
+                            for key, names in grouped.items()
+                            if len(names) >= 20
+                        )
+                        == min_required
+                    )
+                )
+            )
         )
         if generic_olevel_scope:
             continue

@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-03",
+  "copy_only": true,
+  "domain_tool_nodes_updated": 34,
+  "area_tool_records_updated": 17,
+  "area_tool_options_updated": 14,
+  "role_tool_routes_updated": 95,
+  "tool_nodes_by_kind": {
+    "area_enrichment_item": 17,
+    "area_tool_option": 14,
+    "domain_emerging_learning_item": 2,
+    "domain_learning_item": 32
+  },
+  "source_registry_records_added": 56,
+  "source_references_added_to_nodes": 84,
+  "runtime_source_references_added_to_nodes": 82,
+  "graph_only_source_references_not_projected": 2,
+  "source_records": 56,
+  "alternatives_and_comparisons_unchanged": true,
+  "role_route_context_prerequisites_alternatives_official_refs_and_resources_unchanged": true,
+  "node_ids_edges_route_identity_ownership_lanes_visibility_and_selection_unchanged": true,
+  "graph_runtime_copy_matches_for_projected_nodes": true,
+  "graph_only_copy_nodes_preserved_outside_runtime_projection": [
+    "area_enrichment_item:d078-econ-casevo-llm-sim"
+  ],
+  "compressed_graph_matches_json": true,
+  "files": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz",
+    "src\\data\\d078MethodAwareUiData.json"
+  ]
+}

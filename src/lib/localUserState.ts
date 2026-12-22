@@ -44,6 +44,8 @@ export const DEVICE_USER_DATA_PREFIXES = [
   "sifter_diary_", // diaryEngine.ts, one key per user's notes
   "levelup:admin-explore:saved-searches:", // AdminExplorePage.tsx
   "sifter_track_setup_v1_", // TrackSetupScreen.tsx, one key per track
+  "@levelup_professional_stack_", // professionalStack.ts: a professional's self-described role/stack and goal, keyed by user id
+  "@levelup_before_you_choose_", // beforeYouChoose.ts: resume marker and JS2 free-text questions (a minor's own words), keyed by user id
 ] as const;
 
 async function clearUnscopedUserKeys(): Promise<void> {

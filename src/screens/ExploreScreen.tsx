@@ -47,6 +47,11 @@ import { SaveButton } from "@/components/careerIntelligence/SaveButton";
 import { SkillDiscoveryPanel } from "@/components/careerIntelligence/SkillDiscoveryPanel";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { browseByTypeLabels, openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
+import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
+import { graduateUniversityRow } from "@/lib/searchResults";
+import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
+import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -265,6 +270,10 @@ export default function ExploreScreen({
     setRecents((prev) => [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 5));
   };
 
+  // Stage-aware Before You Choose: only for a signed-in student whose saved
+  // starting point records a JS stage. Everyone else sees Explore unchanged.
+  const jsStage = exploreJsStage({ adminAudience, isGuest, startingPointResolved, startingPoint });
+
   const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
   const showSkillMatcher = !adminAudience || (
     adminType === "secondary_school" ||
@@ -334,24 +343,28 @@ export default function ExploreScreen({
         ))}
       </View> : null}
 
+      {jsStage ? (
+        <BeforeYouChoosePanel
+          stage={jsStage}
+          userId={user?.id}
+          actions={{
+            openRoles: () => launchSearch("", "roles"),
+            openDomains: () => exploreNav.domains(router),
+            openSkillsMatcher: () => exploreNav.skillsMatcher(router),
+            openProgrammeRequirements: () => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search" }),
+          }}
+        />
+      ) : null}
+
       {/* The main student task belongs immediately below search. It should not
           be buried beneath the skill workspace or field discovery cards. */}
-      {!adminAudience ? (
+      {!adminAudience && !jsStage && (isGuest || startingPointResolved) ? (
         <AdmissionEntryCard
           isGuest={isGuest}
           undergraduate={startingPoint?.userType === "student"}
-          onPress={() => {
-            if (isGuest) {
-              router.push("/(auth)/signup" as never);
-            } else if (startingPoint?.userType === "student") {
-              exploreNav.admissionHub(router, "school", null, {
-                userType: "student",
-                journey: "undergraduate_programmes",
-              });
-            } else {
-              exploreNav.admissionHub(router, "programme");
-            }
-          }}
+          graduate={startingPoint?.userType === "graduate"}
+          professional={startingPoint?.userType === "professional"}
+          onPress={() => openExploreEntry(router, exploreNav as never, { isGuest, startingPoint })}
         />
       ) : null}
 
@@ -383,8 +396,8 @@ export default function ExploreScreen({
           <SectionLabel>Browse by type</SectionLabel>
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
           <View style={styles.filterRow}>
-            <FilterChip label="JAMB programmes" onPress={() => exploreNav.admissionHub(router, "programme")} />
-            <FilterChip label="Universities" onPress={() => exploreNav.admissionHub(router, "school")} />
+            <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
+            <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />
             <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
             <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
             <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
@@ -553,7 +566,9 @@ export default function ExploreScreen({
                         <ListRow
                           onPress={() => exploreNav.programme(router, p.id, searchUserType === "student"
                             ? { userType: "student", schoolId: searchSchoolId ?? undefined, journeyMode: "undergraduate_career" }
-                            : undefined)}
+                            : searchUserType === "graduate"
+                              ? { userType: "graduate" }
+                              : undefined)}
                           icon="book-open"
                           title={p.name}
                           subtitle={meta}
@@ -773,7 +788,7 @@ function ExploreIdle({
           partially initialised guidance route. */}
       {!adminAudience && isGuest ? (
         <GuestExploreActions onCreateAccount={() => router.push("/(auth)/signup" as never)} />
-      ) : !adminAudience && startingPointResolved && startingPoint?.userType === "student" ? null
+      ) : !adminAudience && startingPointResolved && (startingPoint?.userType === "student" || startingPoint?.userType === "graduate" || resolveJsStage(startingPoint)) ? null
       : !adminAudience && startingPointResolved ? (
         <View style={styles.section}>
           <SectionLabel>Starting points</SectionLabel>
@@ -836,8 +851,30 @@ function ExploreIdle({
   );
 }
 
-function AdmissionEntryCard({ isGuest, undergraduate, onPress }: { isGuest: boolean; undergraduate: boolean; onPress: () => void }) {
+export function AdmissionEntryCard({ isGuest, undergraduate, graduate = false, professional = false, onPress }: { isGuest: boolean; undergraduate: boolean; graduate?: boolean; professional?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
+  if (professional && !isGuest) {
+    return (
+      <TouchableOpacity
+        activeOpacity={0.88}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${PROFESSIONAL_EXPLORE_ENTRY.eyebrow}. ${PROFESSIONAL_EXPLORE_ENTRY.title}. ${PROFESSIONAL_EXPLORE_ENTRY.body} ${PROFESSIONAL_EXPLORE_ENTRY.action}.`}
+        style={[styles.admissionCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
+      >
+        <View style={[styles.admissionIcon, { backgroundColor: colors.accentRole.action + "14" }]}>
+          <Feather name="compass" size={22} color={colors.accentRole.action} />
+        </View>
+        <View style={styles.admissionLeft}>
+          <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.eyebrow}</Text>
+          <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{PROFESSIONAL_EXPLORE_ENTRY.title}</Text>
+          <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>{PROFESSIONAL_EXPLORE_ENTRY.body}</Text>
+          <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>{PROFESSIONAL_EXPLORE_ENTRY.action} <Text style={{ fontSize: 16 }}>→</Text></Text>
+        </View>
+        <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
+      </TouchableOpacity>
+    );
+  }
   return (
     <TouchableOpacity
       activeOpacity={0.88}
@@ -848,13 +885,13 @@ function AdmissionEntryCard({ isGuest, undergraduate, onPress }: { isGuest: bool
         <Feather name="book-open" size={22} color={colors.accentRole.action} />
       </View>
       <View style={styles.admissionLeft}>
-        <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
-        <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
+        <Text style={[styles.admissionEyebrow, { color: colors.accentRole.action }]}>{graduate ? "MY PROGRAMME" : undergraduate ? "MY UNIVERSITY" : "PROGRAMME + UNIVERSITY"}</Text>
+        <Text style={[styles.admissionTitle, { color: colors.textRole.primary }]}>{graduate ? "Explore the programme I completed" : undergraduate ? "I’m studying this programme" : "Find a programme and university"}</Text>
         <Text style={[styles.admissionBody, { color: colors.textRole.secondary }]}>
-          {isGuest ? "Create an account to start connected guidance." : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
+          {isGuest ? "Create an account to start connected guidance." : graduate ? "See the domains, roles and skills your completed programme connects to. These are possible directions, not guaranteed outcomes." : undergraduate ? "Choose your university and programme, then follow what you are learning into domains, subgroups, roles and next skills." : "Start with what you know, your subjects, or a university and compare the right options."}
         </Text>
         <Text style={[styles.admissionAction, { color: colors.accentRole.action }]}>
-          {isGuest ? "Create account to start" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
+          {isGuest ? "Create account to start" : graduate ? "Explore programme" : "Start matching"} <Text style={{ fontSize: 16 }}>→</Text>
         </Text>
       </View>
       <Feather name="arrow-up-right" size={20} color={colors.textRole.muted} />
@@ -1055,6 +1092,7 @@ function buildExtendedSearchGroups(
 ): { label: string; scope: ResultFilter; items: SearchResult[] }[] {
   const basePath = base || "/(tabs)/explore";
   const undergraduate = data.userType === "student";
+  const graduate = data.userType === "graduate";
   return [
     {
       label: "Universities",
@@ -1064,14 +1102,18 @@ function buildExtendedSearchGroups(
         type: "university" as const,
         title: item.name,
         subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
-        meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
-        actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
-        contextHint: undergraduate
-          ? "Open a programme to follow its domains, subgroups, roles, and next skills."
-          : "Review this university's programmes and admission requirements.",
-        href: undergraduate
-          ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-          : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+        ...(graduate
+          ? graduateUniversityRow(item.id, basePath)
+          : {
+              meta: undergraduate ? "Explore programmes" : "View programmes and requirements",
+              actionLabel: undergraduate ? "Explore university programmes" : "Check university requirements",
+              contextHint: undergraduate
+                ? "Open a programme to follow its domains, subgroups, roles, and next skills."
+                : "Review this university's programmes and admission requirements.",
+              href: undergraduate
+                ? `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
+                : `${basePath}/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+            }),
         icon: "home",
       })),
     },

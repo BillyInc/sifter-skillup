@@ -93,13 +93,13 @@ describe("LiveAdmissionSearchField programme matching", () => {
     const ui = render(<ControlledProgrammeSearch />);
     fireEvent.changeText(ui.getByLabelText("Programme"), "I want to study nursing");
 
-    await waitFor(() => expect(ui.getByLabelText("Choose Nursing/Nursing Science")).toBeTruthy());
+    await waitFor(() => expect(ui.getByLabelText("Choose this programme: Nursing/Nursing Science")).toBeTruthy());
     // Still a typing field: nothing was chosen for the learner.
     expect(ui.queryByLabelText("Change programme")).toBeNull();
     expect((ui.getByLabelText("Programme") as any).props.value).toBe("I want to study nursing");
     expect(onSelect).not.toHaveBeenCalledWith(expect.objectContaining({ id: "nursing-one" }));
 
-    fireEvent.press(ui.getByLabelText("Choose Nursing/Nursing Science"));
+    fireEvent.press(ui.getByLabelText("Choose this programme: Nursing/Nursing Science"));
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "nursing-one", name: "Nursing/Nursing Science" }));
     await waitFor(() => expect(ui.getByLabelText("Change programme")).toBeTruthy());
     expect(ui.getByText("Nursing/Nursing Science")).toBeTruthy();
@@ -387,13 +387,13 @@ describe("LiveAdmissionSearchField accessibility", () => {
     const onSelect = jest.fn();
     const ui = render(<LiveAdmissionSearchField label="Programme" value="" onSelect={onSelect} placeholder="Search" kind="programme" />);
     fireEvent.changeText(ui.getByLabelText("Programme"), "nursing");
-    await waitFor(() => expect(ui.getByRole("button", { name: "Choose Community Nursing" })).toBeTruthy());
-    expect(ui.getByRole("button", { name: "Choose Nursing Science" })).toBeTruthy();
+    await waitFor(() => expect(ui.getByRole("button", { name: "Choose this programme: Community Nursing" })).toBeTruthy());
+    expect(ui.getByRole("button", { name: "Choose this programme: Nursing Science" })).toBeTruthy();
     expect(ui.getByText("2 results available").props["aria-live"]).toBe("polite");
     // Buttons inside rows: no listbox/option roles and no combobox on this input.
     expect(ui.queryAllByRole("option")).toHaveLength(0);
     expect(ui.getByLabelText("Programme").props.role).toBeUndefined();
-    fireEvent.press(ui.getByRole("button", { name: "Choose Community Nursing" }));
+    fireEvent.press(ui.getByRole("button", { name: "Choose this programme: Community Nursing" }));
     expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: "b" }));
   });
 });
@@ -474,4 +474,3 @@ describe("LiveAdmissionSearchField on native", () => {
     expect(focus).not.toHaveBeenCalled();
   });
 });
-

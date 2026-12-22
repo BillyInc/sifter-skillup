@@ -293,6 +293,16 @@ This example illustrates the display rule. The route, order and labels must matc
 
 Programme matching should feed the same task-family graph when the evidence supports it. Keep the evidence path visible: curriculum outcome → canonical learning item → supported task family. Do not draw a direct programme-to-role edge merely because a role uses a broadly related skill.
 
+### 2026-11-30 programme-to-task routes and manageable display
+
+The programme matcher must preserve the existing D/F/A programme-to-domain channel and add a separate task-specific route channel. A programme can therefore have no whole-domain D/F/A match and still have a supported path to a particular area task family. This is not an art-only exception and must not change D/F/A labels. See `docs/manual-review/PROGRAMME_TO_TASK_TRANSFER_AND_FOUNDATION_ROUTING_RECOMMENDATION_2026_11_30.md` for the full contract and review.
+
+Keep the first programme-page view compact: show D/F/A matches separately from a small ranked set of reviewed task-family routes, grouped by domain and area. Each task route says which programme evidence supports it and what first learning bridge it needs. Opening a route enters the domain page and preserves the learning order **domain → area → role**: show the domain foundation and relevant domain sequence first, then highlight how that path reaches the matched area task family and any evidenced role extension. Expand for the full item path, dependencies, alternatives, evidence and any supported role examples. Do not expose every programme item or every candidate task by default, and do not imply that a task match alone confers qualification, employability, or market demand.
+
+Use one canonical full learning graph. For a selected task family, derive a focused route from the task's supported dependency closure and relevant shared orientation; do not create a second short-track taxonomy. Optional/useful items stay skippable. Curriculum coverage is not mastery and does not automatically skip an item. Personal claims such as “I can draw” use the same reviewed items and task families, with clarification examples where the phrase is ambiguous. Only the task-relevant art or other programme items appear; relevance is determined by the task evidence, not by programme category.
+
+Run candidate generation over every canonical programme with curriculum evidence and every sourced area task family. Preserve the chain programme source claim → typed canonical item(s) → task family → optional supported role. Semantic matching may retrieve review candidates but cannot approve edges. Audit denominators and incomplete profiles across the catalogue; missing evidence remains unassessed, not a negative or positive match. This shared enrichment feeds both programme and skills entry without a second matcher-only source sweep.
+
 ## Display and interaction rules from established design guidance
 
 - Use a visible label for the search field; do not rely on placeholder text as the only label. Keep examples as hint text or examples below the field. W3C WAI recommends explicit labels and a close, predictable relationship between labels and controls. [WAI form labels](https://www.w3.org/WAI/tutorials/forms/labels/)

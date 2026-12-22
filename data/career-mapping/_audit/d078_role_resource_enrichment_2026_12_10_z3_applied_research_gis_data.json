@@ -1,0 +1,713 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_10_APPLIED_RESEARCH_GIS_DATA",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 15,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 15
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 domain and area method, statistics, GIS and fieldwork resources",
+    "closed role resources for Nigerian archives, oral history and archaeology"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:106:conduct-research-interview-essential",
+      "target_name": "conduct research interview",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Follow the beginner interview-planning sequence, then prepare an informed-consent and recording plan for the local oral-history setting."
+        },
+        {
+          "resource_id": "d078-b10-interviews-yale-basics-video",
+          "locator": "Use the video for basic interview preparation and question practice; follow the Nigerian research-ethics policy for consent and safeguarding."
+        },
+        {
+          "resource_id": "d078-b10-interviews-noun-ethics",
+          "locator": "Check the NOUN ethics policy for consent, confidentiality and participant protection before collecting testimony."
+        },
+        {
+          "resource_id": "d078-role-family-customary-court-records-ifla",
+          "locator": "Use the Nigerian customary-court archive case to understand how interview evidence can be compared with dated documentary records."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:108:inspect-data-essential",
+      "target_name": "inspect data",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "Treat National Library family-history entries as leads; inspect provenance and corroborate before inferring a relationship."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Use the Nigerian historiography units to appraise source context and avoid treating a record as self-explanatory."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Review the transcript-checking and metadata steps; adapt its Australian examples to Nigerian names and languages."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Use the National Archives portal to identify Nigerian records and note access or description gaps."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:110:conduct-qualitative-research-essential",
+      "target_name": "conduct qualitative research",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Use the open text to plan a bounded qualitative question, collect non-numeric evidence and document interpretation."
+        },
+        {
+          "resource_id": "d078-method2-sage-qualitative-video",
+          "locator": "Watch the method-focused video as an intermediate guide to qualitative analysis; check the linked chapter for context."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Apply the Nigerian university policy's consent and data-protection requirements to interview or record-based work."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Use the Nigerian ethnography courseware as a local example, while distinguishing oral testimony from documentary evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:12:statistics-optional",
+      "target_name": "statistics",
+      "role_ids": [
+        "role:D078:17:economic-development-coordinator",
+        "role:D078:4:business-economics-researcher",
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "Study introductory concepts and exercises, then work through Nigerian social-science examples."
+        },
+        {
+          "resource_id": "d078-role-applied-statquest-histogram-video",
+          "locator": "Use this short visual lesson to understand distributions before summarising a dataset."
+        },
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "Compare the introductory concepts with NOUN's Nigerian social-science statistics courseware."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-ghs-panel-data",
+          "locator": "Inspect the 2023–2024 Nigerian General Household Survey panel documentation and available data; respect access terms and survey design."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:133:geographic-information-systems-essential",
+      "target_name": "geographic information systems",
+      "role_ids": [
+        "role:D078:22:geographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Work through the current QGIS manual for layer management, coordinate systems and spatial processing."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Start with this beginner desktop-GIS tutorial before building a small reproducible map."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Watch a social-science QGIS workshop on importing, processing and mapping spatial data."
+        },
+        {
+          "resource_id": "d078-b27-nigeria-boundaries",
+          "locator": "Practice with Nigeria administrative boundaries; check the dataset's version, source and geographic-unit limitations."
+        },
+        {
+          "resource_id": "d078-spatial-worldpop-nigeria-v3",
+          "locator": "Use the Nigeria population grid as a separate population surface, not a substitute for official enumeration totals."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:134:geographic-information-systems-optional",
+      "target_name": "geographic information systems",
+      "role_ids": [
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-cambridge-qgis-archaeology-guide",
+          "locator": "Follow the archaeology-focused QGIS tutorial for project setup, coordinate systems and map outputs."
+        },
+        {
+          "resource_id": "d078-spatial-qgis-training-manual",
+          "locator": "Use the official manual for current software operations and reproducible layer processing."
+        },
+        {
+          "resource_id": "d078-spatial-ucdavis-tutorial",
+          "locator": "Work through this beginner GIS tutorial to practise importing and managing spatial layers."
+        },
+        {
+          "resource_id": "d078-spatial-cessda-video",
+          "locator": "Watch the social-science workshop for a second format and compare it with archaeological mapping needs."
+        },
+        {
+          "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+          "locator": "Read the Nigerian field-school report for how site survey and excavation evidence are recorded; it is not a GIS manual."
+        },
+        {
+          "resource_id": "d078-role-archaeology-ife-sungbo-project-video",
+          "locator": "Use the Nigerian project video as a bounded site example; do not infer access to sensitive archaeological coordinates."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:144:inspect-data-essential",
+      "target_name": "inspect data",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-history-nln-family-history-collection",
+          "locator": "Inspect repository descriptions and provenance, treating family-history narratives as leads rather than verified relations."
+        },
+        {
+          "resource_id": "d078-role-history-noun-edu760-history-methods",
+          "locator": "Compare primary and oral sources using the Nigerian history-methods units."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Use the transcript and documentation checklist as an adapted interview-record inspection workflow."
+        },
+        {
+          "resource_id": "d078-role-national-archives-research-portal",
+          "locator": "Check source descriptions and archival context in the official Nigerian archive portal."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:151:interpret-current-data-essential",
+      "target_name": "interpret current data",
+      "role_ids": [
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-area-econ-nbs-labour-report",
+          "locator": "Study the NBS labour-force report as a dated Nigerian statistical release; use its definitions and reference period rather than treating it as live data."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-labour-survey-video",
+          "locator": "Watch the NBS-linked lesson for a beginner overview; verify current measures in the latest report before making claims."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-ghs-panel-data",
+          "locator": "Use the Nigerian household panel as a documented example and preserve its sample, wave and variable definitions."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Review Nigerian survey design and field documentation before interpreting estimates or comparing periods."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:26:gather-data-essential",
+      "target_name": "gather data",
+      "role_ids": [
+        "role:D078:15:thanatology-researcher",
+        "role:D078:3:sociologist"
+      ],
+      "area_ids": [
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b12-kobo-quickstart",
+          "locator": "Build a small practice form and test its skip logic before any field collection."
+        },
+        {
+          "resource_id": "d078-method-kobo-xlsform-guide",
+          "locator": "Use the intermediate XLSForm guide to document question definitions, validation and repeatable form changes."
+        },
+        {
+          "resource_id": "d078-b12-kobo-video",
+          "locator": "Watch the beginner field-data collection walkthrough; confirm current interface steps in Kobo's documentation."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-methodology",
+          "locator": "Study Nigerian survey design, enumerator roles and field procedures as a local collection example."
+        },
+        {
+          "resource_id": "d078-method-nbs-time-use-catalog",
+          "locator": "Inspect the National Bureau of Statistics time-use study documentation and instruments; data access and reuse terms apply."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:3:interview-techniques-optional",
+      "target_name": "interview techniques",
+      "role_ids": [
+        "role:D078:12:genealogist",
+        "role:D078:19:anthropologist",
+        "role:D078:3:sociologist",
+        "role:D078:5:media-scientist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Learn interview preparation and question sequencing in a self-paced introductory course."
+        },
+        {
+          "resource_id": "d078-b10-interviews-yale-basics-video",
+          "locator": "Use the video to practise open questions and follow-up prompts."
+        },
+        {
+          "resource_id": "d078-b10-interviews-noun-ethics",
+          "locator": "Check NOUN's Nigeria-based consent, confidentiality and participant-protection guidance."
+        },
+        {
+          "resource_id": "d078-role-family-history-nla-oral-history-video",
+          "locator": "Compare oral-history interviewing guidance, adapting language, consent and community protocols to the Nigerian setting."
+        },
+        {
+          "resource_id": "d078-role-family-customary-court-records-ifla",
+          "locator": "Use this Nigerian archival example to plan triangulation rather than treating interview testimony as the sole record."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:40:quantitative-analysis-optional",
+      "target_name": "quantitative analysis",
+      "role_ids": [
+        "role:D078:24:demographer",
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:psychology-social-behaviour"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-openintro-statistics-book",
+          "locator": "Work through introductory analysis concepts and exercises before applying methods to a defined question."
+        },
+        {
+          "resource_id": "d078-role-applied-statquest-histogram-video",
+          "locator": "Use visual explanation as a first step, then document assumptions and uncertainty in the analysis."
+        },
+        {
+          "resource_id": "d078-role-applied-noun-fss211-statistics",
+          "locator": "Review a Nigerian social-science courseware sequence for variables and statistical reasoning."
+        },
+        {
+          "resource_id": "d078-area-econ-nbs-ghs-panel-data",
+          "locator": "Practise with a Nigerian household panel only after reviewing its sample design, wave and access conditions."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:47:surveying-optional",
+      "target_name": "surveying",
+      "role_ids": [
+        "role:D078:22:geographer",
+        "role:D078:6:archaeologist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-applied-noun-esm421-surveying-courseware",
+          "locator": "Study the Nigerian courseware sections on reconnaissance, measurement, field books and error; practice requires supervised equipment use."
+        },
+        {
+          "resource_id": "d078-role-applied-total-station-coordinate-video",
+          "locator": "Observe a coordinate-measurement demonstration, but do not treat an unverified video as calibration or safety training."
+        },
+        {
+          "resource_id": "d078-role-applied-surcon-registration-guidance",
+          "locator": "Check Nigeria's professional registration boundary; this resource does not authorize cadastral or legal survey practice."
+        },
+        {
+          "resource_id": "d078-role-archaeology-unn-edem-ani-fieldwork-report",
+          "locator": "Compare the Nigerian archaeological field school's survey and excavation context; its methods are site-specific."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:51:use-data-processing-techniques-essential",
+      "target_name": "use data processing techniques",
+      "role_ids": [
+        "role:D078:24:demographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-b9-pandas-intro-tutorials",
+          "locator": "Use the official Pandas tutorials to inspect, transform and validate tabular data reproducibly."
+        },
+        {
+          "resource_id": "d078-b9-pandas-datacarpentry-socialsci",
+          "locator": "Follow the social-science Python lesson for a beginner data-cleaning workflow."
+        },
+        {
+          "resource_id": "d078-b9-pandas-sicss-video",
+          "locator": "Watch a computational social-science lesson and record transformations in a reproducible script."
+        },
+        {
+          "resource_id": "d078-b27-nbs-ghs-panel",
+          "locator": "Use Nigeria's documented household panel as a practice source; preserve the original and follow microdata access terms."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:84:conduct-qualitative-research-essential",
+      "target_name": "conduct qualitative research",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method2-open-qualitative-textbook",
+          "locator": "Use the open textbook to plan a bounded qualitative question and systematic evidence trail."
+        },
+        {
+          "resource_id": "d078-method2-sage-qualitative-video",
+          "locator": "Watch the intermediate video on qualitative analysis, then document the coding and interpretation steps."
+        },
+        {
+          "resource_id": "d078-b21-qual-research-ethics-noun",
+          "locator": "Apply the Nigerian ethics policy before collecting or storing oral-history materials."
+        },
+        {
+          "resource_id": "d078-area-noun-css132-ethnography-pdf",
+          "locator": "Use Nigerian ethnography courseware as a regional example, not a universal description of Nigerian communities."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:85:conduct-research-interview-essential",
+      "target_name": "conduct research interview",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-10",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openlearn-interviews",
+          "locator": "Plan an interview and practise a question route with the introductory course."
+        },
+        {
+          "resource_id": "d078-b10-interviews-yale-basics-video",
+          "locator": "Use the video for interview preparation and question practice; adapt its examples to the interviewee and setting."
+        },
+        {
+          "resource_id": "d078-b10-interviews-noun-ethics",
+          "locator": "Check Nigerian consent and confidentiality requirements before recording or retaining testimony."
+        },
+        {
+          "resource_id": "d078-role-family-customary-court-records-ifla",
+          "locator": "Use the Nigerian archive case to plan source triangulation and distinguish testimony from dated court records."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-applied-cambridge-qgis-archaeology-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Introduction to QGIS and map-making for archaeological data",
+      "provider": "McDonald Institute for Archaeological Research, University of Cambridge",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 840,
+      "url": "https://www.mahsa.arch.cam.ac.uk/sites/default/files/2026-03/Tutorial%201%20-%20Introduction%20to%20QGIS%20and%20map%20making.pdf#page=4",
+      "sourceUrl": "https://www.mahsa.arch.cam.ac.uk/sites/default/files/2026-03/Tutorial%201%20-%20Introduction%20to%20QGIS%20and%20map%20making.pdf#page=4",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-cambridge-qgis-archaeology-guide",
+        "source_type": "university archaeology GIS tutorial PDF",
+        "locator": "Tutorial demonstrates QGIS project setup, coordinate reference systems, importing and styling vector/GeoJSON layers, attribute inspection and map export. Its sample data are not Nigerian archaeological records; use only with provenance-cleared site data.",
+        "access_terms": "Public PDF. Rights for figures, datasets and reuse were not independently confirmed; link to the source and do not redistribute.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Cambridge-hosted PDF opened; tutorial purpose, QGIS version context and workflows checked."
+      }
+    },
+    {
+      "id": "d078-role-applied-noun-esm421-surveying-courseware",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "ESM421 Elements of Surveying: Nigerian university courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 841,
+      "url": "https://nou.edu.ng/coursewarecontent/ESM%20421%20ELEMENTS%20OF%20SURVEYING.pdf#page=13",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/ESM%20421%20ELEMENTS%20OF%20SURVEYING.pdf#page=13",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-noun-esm421-surveying-courseware",
+        "source_type": "official Nigerian university surveying courseware",
+        "locator": "Course units cover survey principles, reconnaissance, field measurement and recording, chain/compass/level/theodolite methods, calculations and error sources. This is educational material; field practice requires appropriate equipment, supervision and permissions.",
+        "access_terms": "Public NOUN courseware PDF; NOUN prohibits commercial/financial use of e-courseware. Link to the source and do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN-hosted PDF opened; course identity, survey workflow and field-measurement content checked."
+      }
+    },
+    {
+      "id": "d078-role-applied-surcon-registration-guidance",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Surveyors Council of Nigeria: registration and scope FAQ",
+      "provider": "Surveyors Council of Nigeria (SURCON)",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "advanced",
+      "sequenceOrder": 842,
+      "url": "https://surcon.gov.ng/f-a-q/",
+      "sourceUrl": "https://surcon.gov.ng/f-a-q/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-surcon-registration-guidance",
+        "source_type": "official Nigerian survey-regulator FAQ",
+        "locator": "Official FAQ defines a registered surveyor and outlines regulated professional cadres. This is a boundary/registration reference, not a shortcut to licensure; consult current SURCON requirements and a registered supervisor before professional work.",
+        "access_terms": "Public regulator information page. Requirements can change; verify current law and Council guidance before acting.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "SURCON official page checked for registration criteria and regulated-scope statements."
+      }
+    },
+    {
+      "id": "d078-role-applied-total-station-coordinate-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Total-station coordinate measurement: field demonstration",
+      "provider": "Surveying tutorial video publisher",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 843,
+      "url": "https://www.youtube.com/watch?v=x9qtMWS2JFY",
+      "sourceUrl": "https://www.youtube.com/watch?v=x9qtMWS2JFY",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-total-station-coordinate-video",
+        "source_type": "open video demonstration of total-station surveying",
+        "locator": "Demonstration measures an unknown point from known control points. Use to observe an instrument workflow only; the publisher's professional credentials and the video's accuracy/field conditions were not independently established.",
+        "access_terms": "Public YouTube video; playback, captions and geographic availability were not independently verified. Do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Direct video title and described coordinate-measurement topic checked; technical accuracy, credentials and playback remain unverified."
+      }
+    },
+    {
+      "id": "d078-role-applied-noun-fss211-statistics",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "FSS211 Social Science Statistics: Nigerian courseware",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 844,
+      "url": "https://nou.edu.ng/coursewarecontent/FSS%20211%20SOCIAL%20SCIENCE%20STATISTICS.pdf#page=21",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/FSS%20211%20SOCIAL%20SCIENCE%20STATISTICS.pdf#page=21",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-noun-fss211-statistics",
+        "source_type": "official Nigerian university social-science statistics courseware",
+        "locator": "Social-science statistics courseware explains data, variables and the use of statistics to study relationships in social data. Use it as an introductory Nigerian teaching resource, not a substitute for a current statistical methods text or analysis practice.",
+        "access_terms": "Public NOUN PDF; NOUN prohibits commercial/financial use of e-courseware. Link to the original and do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "NOUN PDF opened; course title, Nigerian source and social-science statistics coverage checked."
+      }
+    },
+    {
+      "id": "d078-role-applied-openintro-statistics-book",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "OpenIntro Statistics: introductory text and exercises",
+      "provider": "OpenIntro",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "beginner",
+      "sequenceOrder": 845,
+      "url": "https://www.openintro.org/book/os/",
+      "sourceUrl": "https://www.openintro.org/book/os/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-openintro-statistics-book",
+        "source_type": "open introductory statistics textbook",
+        "locator": "Free introductory statistics textbook with exercises, data and software companion material. Examples are international; pair it with Nigerian survey documentation to interpret local definitions and sampling designs.",
+        "access_terms": "Open textbook access is free; check the linked edition's license and terms before copying or adapting content.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "OpenIntro book page checked for free online text, exercises and companion data resources."
+      }
+    },
+    {
+      "id": "d078-role-applied-statquest-histogram-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "StatQuest: Histograms, clearly explained",
+      "provider": "StatQuest with Josh Starmer",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 846,
+      "url": "https://www.youtube.com/watch?v=qBigTkBLU6g",
+      "sourceUrl": "https://www.youtube.com/watch?v=qBigTkBLU6g",
+      "sourceConfidence": "medium",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-applied-statquest-histogram-video",
+        "source_type": "statistics instructional video",
+        "locator": "Short visual introduction to histograms and distribution shape. Use as a first explanation, then practice with a documented social-science dataset and report bin choices and limitations.",
+        "access_terms": "Public YouTube video; playback, captions and regional availability were not independently verified. Do not rehost.",
+        "accessed_on": "2026-12-10",
+        "verification_status": "Direct video title and topic metadata checked; playback and captions not independently verified."
+      }
+    }
+  ]
+}

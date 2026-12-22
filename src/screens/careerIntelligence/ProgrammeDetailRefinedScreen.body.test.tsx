@@ -16,7 +16,11 @@ jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn() }));
 jest.mock("@/components/careerIntelligence", () => ({
   DataSourceBadge: () => null,
   ContextualItemList: () => null,
-  DegreeSkills: () => null,
+  DegreeSkills: ({ completed }: { completed?: boolean }) => {
+    const ReactActual = jest.requireActual("react");
+    const { Text } = jest.requireActual("react-native");
+    return ReactActual.createElement(Text, null, completed ? "What this programme covers" : "What you will study");
+  },
   ProgrammeBooksLink: () => {
     const ReactActual = jest.requireActual("react");
     const { Text } = jest.requireActual("react-native");
@@ -132,6 +136,35 @@ describe("programme preview and university downstream", () => {
     const renderedTree = JSON.stringify(rendered.toJSON());
     expect(renderedTree.indexOf("Programme overview")).toBeGreaterThanOrEqual(0);
     expect(renderedTree.indexOf("Programme overview")).toBeLessThan(renderedTree.indexOf("Books"));
+  });
+
+  it("treats the programme as completed background for a graduate, with no admission wording or promise", () => {
+    renderBody({
+      ...baseProps,
+      secondaryUniversityFlow: false,
+      undergraduateContext: true,
+      graduateContext: true,
+      universitySelectionAllowed: false,
+      selectedSchool: null,
+    });
+    expect(screen.getByText("What this programme covers")).toBeTruthy();
+    expect(screen.queryByText("What you will study")).toBeNull();
+    expect(screen.queryByText(/what you will learn/)).toBeNull();
+    expect(screen.queryByText(/Choose a university/i)).toBeNull();
+    expect(screen.queryByText(/requirements/i)).toBeNull();
+  });
+
+  it("keeps the forward-looking heading for an undergraduate", () => {
+    renderBody({
+      ...baseProps,
+      secondaryUniversityFlow: false,
+      undergraduateContext: true,
+      graduateContext: false,
+      universitySelectionAllowed: false,
+      selectedSchool: null,
+    });
+    expect(screen.getByText("What you will study")).toBeTruthy();
+    expect(screen.queryByText("What this programme covers")).toBeNull();
   });
 
   it("starts undergraduate tray with the programme and does not invent university context when none was selected", () => {

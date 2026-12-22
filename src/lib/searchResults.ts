@@ -85,20 +85,40 @@ function subgroupRows(result: CareerSearchResult): SearchResult[] {
   }));
 }
 
+/**
+ * Wording and link for a university result seen by a graduate. The university
+ * is where they studied, so it is a programme list, not an admission step.
+ * Shared by the search overlay and the Explore results page.
+ */
+export function graduateUniversityRow(schoolId: string, basePath = "/(tabs)/explore") {
+  return {
+    meta: "Explore programmes",
+    actionLabel: "View university programmes",
+    contextHint:
+      "Open a programme to see the domains, roles and skills it connects to. Your completed programme is background, not an admission step.",
+    href: `${basePath}/admission?mode=school&school_id=${encodeURIComponent(schoolId)}&user_type=graduate`,
+  };
+}
+
 function universityRows(result: CareerSearchResult): SearchResult[] {
+  const student = result.userType === "student";
   return (result.universities ?? []).map((item) => ({
     id: item.id,
     type: "university" as const,
     title: item.name,
     subtitle: [item.city, item.state].filter(Boolean).join(", ") || "University",
-    meta: result.userType === "student" ? "Explore programmes" : "View programmes and requirements",
-    actionLabel: result.userType === "student" ? "Explore university programmes" : "Check university requirements",
-    contextHint: result.userType === "student"
-      ? "Open a programme to follow its domains, subgroups, roles, and next skills."
-      : "Review this university's programmes and admission requirements.",
-    href: result.userType === "student"
-      ? `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
-      : `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+    ...(result.userType === "graduate"
+      ? graduateUniversityRow(item.id)
+      : {
+          meta: student ? "Explore programmes" : "View programmes and requirements",
+          actionLabel: student ? "Explore university programmes" : "Check university requirements",
+          contextHint: student
+            ? "Open a programme to follow its domains, subgroups, roles, and next skills."
+            : "Review this university's programmes and admission requirements.",
+          href: student
+            ? `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}&user_type=student&journey=undergraduate_programmes`
+            : `/(tabs)/explore/admission?mode=school&school_id=${encodeURIComponent(item.id)}`,
+        }),
     icon: "home",
   }));
 }
@@ -160,19 +180,25 @@ function opportunityRows(result: CareerSearchResult): SearchResult[] {
 }
 
 function programmeRows(result: CareerSearchResult): SearchResult[] {
+  const graduate = result.userType === "graduate";
+  const student = result.userType === "student";
   return (result.programmes ?? []).map((p) => ({
     id: p.id,
     type: "programme" as const,
     title: p.name,
     subtitle: p.discipline,
     meta: p.institutionType,
-    actionLabel: result.userType === "student" ? "Open programme-to-career guidance" : "Open programme preview",
-    contextHint: result.userType === "student"
-      ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
-      : "Start with the programme preview, then choose a university.",
-    href: result.userType === "student"
-      ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=student&journey_mode=undergraduate_career${result.schoolId ? `&school_id=${encodeURIComponent(result.schoolId)}` : ""}`
-      : undefined,
+    actionLabel: graduate || student ? "Open programme-to-career guidance" : "Open programme preview",
+    contextHint: graduate
+      ? "See the domains, roles and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
+      : student
+        ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
+        : "Start with the programme preview, then choose a university.",
+    href: graduate
+      ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=graduate`
+      : student
+        ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=student&journey_mode=undergraduate_career${result.schoolId ? `&school_id=${encodeURIComponent(result.schoolId)}` : ""}`
+        : undefined,
     icon: "book",
   }));
 }

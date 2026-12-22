@@ -3,9 +3,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   DEVICE_USER_DATA_KEYS,
+  DEVICE_USER_DATA_PREFIXES,
   clearAllDeviceUserData,
   reconcileDeviceOwner,
 } from "../src/lib/localUserState";
+import { QUESTIONS_KEY, RESUME_KEY } from "../src/lib/beforeYouChoose";
 import { saveAdminResume, getAdminResume } from "../src/lib/adminResume";
 
 jest.mock("@react-native-community/netinfo", () => ({
@@ -52,6 +54,25 @@ describe("clearAllDeviceUserData", () => {
     for (const key of DEVICE_USER_DATA_KEYS) await AsyncStorage.setItem(key, "x");
     await clearAllDeviceUserData("u1");
     for (const key of DEVICE_USER_DATA_KEYS) expect(await AsyncStorage.getItem(key)).toBeNull();
+  });
+});
+
+describe("Before You Choose data (a minor's free-text questions)", () => {
+  const keys = [`${QUESTIONS_KEY}:u1`, `${RESUME_KEY}:u1`, `${QUESTIONS_KEY}:u2`];
+  it("is covered by a declared key family", () => {
+    for (const key of keys) expect(DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))).toBe(true);
+  });
+  it("is removed on sign-out / account deletion, while unrelated keys stay", async () => {
+    for (const key of [...keys, ...KEPT_KEYS]) await AsyncStorage.setItem(key, "x");
+    await clearAllDeviceUserData("u1");
+    for (const key of keys) expect(await AsyncStorage.getItem(key)).toBeNull();
+    for (const key of KEPT_KEYS) expect(await AsyncStorage.getItem(key)).toBe("x");
+  });
+  it("is removed when a different account signs in after a continue-later sign-out", async () => {
+    await AsyncStorage.setItem(`${QUESTIONS_KEY}:u1`, "x");
+    await AsyncStorage.setItem("@levelup_device_owner_v1", "u1");
+    await reconcileDeviceOwner("u2");
+    expect(await AsyncStorage.getItem(`${QUESTIONS_KEY}:u1`)).toBeNull();
   });
 });
 

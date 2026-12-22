@@ -14,6 +14,7 @@ from auth import Auth
 from database import db
 from models import ResponseModel
 from legal_versions import analytics_consent_is_current
+from routes import provisioning_routes
 
 router = APIRouter(prefix="/api/analytics/learning-interest", tags=["learning analytics"])
 _SCHEMA = "skillup_dev"
@@ -22,6 +23,22 @@ _ENTITY_TYPES = {
     "skill", "competency", "knowledge", "method_item", "tool",
     "certification", "other_learning_item",
 }
+# Learner stages the app itself produces (SS class labels, starting-point user
+# types). The client-sent ``learner_stage`` is mapped through this list; anything
+# else is stored as NULL instead of as free text. JS1-JS3 are deliberately absent:
+# a JS learner is never captured (see ``capture_learning_interest``).
+_LEARNER_STAGES = frozenset({
+    "ss1", "ss2", "ss3", "senior_secondary", "ss3_secondary", "jamb", "student",
+    "undergraduate", "graduate", "professional", "skilled_worker",
+})
+# Unnumbered JS-family labels ("JS", "JSS", "Junior Secondary") still claim JS.
+# Matched on the compacted label, so "Junior Sec", "jnr-sec" and "JSS one" are covered
+# while "jamb", "jsss", "junior" and "Year 7" are not.
+_BARE_JS_LABELS = frozenset({
+    "js", "jss", "juniorsecondary", "juniorsecondaryschool", "juniorsec", "jnrsec",
+    "jnrsecondary", "juniorhigh", "juniorhighschool",
+    "jsone", "jstwo", "jsthree", "jssone", "jsstwo", "jssthree",
+})
 _SCHOOL_ROLES = {"owner", "institution_admin", "admin", "dean", "hod", "counsellor"}
 _ANALYTICS_SCHEMA_ERROR_CODES = {"PGRST202", "PGRST204", "PGRST205", "42P01", "42703", "42883"}
 _ANALYTICS_SETUP_MESSAGE = (
@@ -57,6 +74,81 @@ def _service():
     return db.get_service_client().schema(_SCHEMA)
 
 
+def _prov():
+    # provisioning_routes owns the JS-stage rules; reuse them, never copy them.
+    return provisioning_routes
+
+
+def _is_js_stage_label(value) -> bool:
+    """True when a stage/class label names JS1-JS3 or the JS family ("js1",
+    "JSS 1A", "Basic 8", "JS 1-3", bare "JS" / "Junior Secondary")."""
+    if not isinstance(value, str) or not value.strip():
+        return False
+    prov = _prov()
+    return (prov._class_stage_label(value) in prov._JS_LABELS
+            or prov._normalise_org_type(value) in prov._JS_STAGES
+            or prov._compact_label(value) in _BARE_JS_LABELS)
+
+
+def _normalise_learner_stage(raw) -> tuple[Optional[str], bool]:
+    """Map the client-sent stage onto the allow-list.
+
+    Returns ``(stage, claims_js)``. ``stage`` is None for free text or an unknown
+    value; ``claims_js`` is True when the client labelled the event JS1-JS3.
+    """
+    if not isinstance(raw, str) or not raw.strip():
+        return None, False
+    if _is_js_stage_label(raw):
+        return None, True
+    key = raw.strip().lower().replace("-", "_").replace(" ", "_")
+    if key in _LEARNER_STAGES:
+        return key, False
+    label = _prov()._class_stage_label(raw)
+    return (label if label in {"ss1", "ss2", "ss3"} else None), False
+
+
+def _learner_stage_status(user: dict) -> str:
+    """Server-side stage check for the signed-in learner.
+
+    Returns ``"js"`` (confirmed JS1-JS3), ``"unavailable"`` (the stage could not
+    be determined) or ``"clear"``. Capture is allowed only for ``"clear"``, so a
+    failed lookup still fails closed, but it is reported as a lookup failure and
+    never as a JS learner. The starting-point read is done here, with its own
+    try/except, because ``provisioning_routes._starting_point_js_ids`` swallows
+    its errors and answers "JS" for every id, which cannot be told apart from a
+    real JS learner.
+    """
+    if not isinstance(user, dict):
+        _log.error("learning-interest stage lookup impossible: no user record")
+        return "unavailable"
+    user_id = str(user.get("id") or "")
+    if not user_id:
+        _log.error("learning-interest stage lookup impossible: user has no id")
+        return "unavailable"
+    try:
+        prov = _prov()
+        settings = user.get("settings")
+        account_labels = [
+            user.get("student_class"), user.get("provisioned_user_type"),
+            settings.get("provisionedUserType") if isinstance(settings, dict) else None,
+        ]
+        if prov._user_holds_js_stage(user) or any(_is_js_stage_label(v) for v in account_labels):
+            return "js"
+        rows = (
+            _service().table("student_starting_points")
+            .select("user_id, user_type")
+            .eq("user_id", user_id)
+            .execute()
+            .data
+        ) or []
+        if any(_is_js_stage_label(r.get("user_type")) for r in rows):
+            return "js"
+        return "clear"
+    except Exception as exc:  # noqa: BLE001
+        _log.error("learning-interest stage lookup failed: %s", type(exc).__name__)
+        return "unavailable"
+
+
 def _analytics_rpc(function_name: str, parameters: dict):
     """Return aggregate analytics or a clear setup response for missing schema.
 
@@ -82,8 +174,19 @@ async def capture_learning_interest(
         return ResponseModel(data={"tracked": False, "reason": "analytics_opt_out"})
     if event.entity_type not in _ENTITY_TYPES:
         raise HTTPException(status_code=422, detail="Unsupported learning selection type.")
+    stage, claims_js = _normalise_learner_stage(event.learner_stage)
+    # JS1-JS3 learners are minors: nothing is recorded for them, whatever the
+    # client says. A JS label on a non-JS account is also dropped (fail closed).
+    if claims_js:
+        return ResponseModel(data={"tracked": False, "reason": "js_minor_not_tracked"})
+    stage_status = _learner_stage_status(current_user)
+    if stage_status == "js":
+        return ResponseModel(data={"tracked": False, "reason": "js_minor_not_tracked"})
+    if stage_status != "clear":
+        # Fail closed: nothing is captured when the stage cannot be confirmed.
+        return ResponseModel(data={"tracked": False, "reason": "stage_lookup_unavailable"})
     route_context = {
-        "stage": event.learner_stage,
+        "stage": stage,
         "programme": event.programme_id,
         "institution": event.institution_id,
         "domain": event.domain_id,
@@ -96,7 +199,7 @@ async def capture_learning_interest(
         json.dumps(route_context, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     selection_scope = event.selection_scope_id or json.dumps({
-        "stage": event.learner_stage,
+        "stage": stage,
         "programme": event.programme_id,
         "institution": event.institution_id,
         "domain": event.domain_id,
@@ -108,7 +211,7 @@ async def capture_learning_interest(
         "event_id": str(event.event_id), "user_id": current_user["id"],
         "event_type": event.action, "entity_type": event.entity_type,
         "entity_id": event.entity_id, "entity_label": event.entity_label.strip(),
-        "learner_stage": event.learner_stage, "programme_id": event.programme_id,
+        "learner_stage": stage, "programme_id": event.programme_id,
         "institution_id": event.institution_id,
         "domain_id": event.domain_id, "area_id": event.area_id, "role_id": event.role_id,
         "method_ids": sorted(set(event.method_ids)), "design_ids": sorted(set(event.design_ids)),
@@ -230,7 +333,8 @@ def _is_missing_seat_status(exc: Exception) -> bool:
     )
 
 
-def _verified_school_memberships(user_id: str) -> list[dict]:
+def _verified_seat_rows(user_id: str) -> list[dict]:
+    """Active, verified seats with a school-analytics role (one row per seat)."""
     # Analytics scope needs an ACTIVE seat. Pending claims ('invited'), suspended
     # and revoked seats never count, even when their verified flag is set. Only a
     # schema that has no seat_status column at all falls back to the older lookup.
@@ -244,11 +348,15 @@ def _verified_school_memberships(user_id: str) -> list[dict]:
         memberships = (_service().table("institution_members").select("school_id, role, verified")
                        .eq("user_id", user_id)
                        .order("verified", desc=True).limit(100).execute().data or [])
-    school_ids = list(dict.fromkeys(
-        str(row["school_id"]) for row in memberships
+    return [
+        row for row in memberships
         if row.get("role") in _SCHOOL_ROLES and row.get("school_id")
         and row.get("verified") is True and row.get("seat_status") in (None, "active")
-    ))
+    ]
+
+
+def _verified_school_memberships(user_id: str) -> list[dict]:
+    school_ids = list(dict.fromkeys(str(row["school_id"]) for row in _verified_seat_rows(user_id)))
     if not school_ids:
         return []
     schools = (_service().table("schools").select("id, name, official_name, institution_type")
@@ -260,6 +368,41 @@ def _verified_school_memberships(user_id: str) -> list[dict]:
                         or by_id.get(school_id, {}).get("name") or "Institution"),
         "institution_type": by_id.get(school_id, {}).get("institution_type") or "institution",
     } for school_id in school_ids if school_id in by_id]
+
+
+def _scope_allows_js(user_id: str, school_id: str) -> bool:
+    """JS1-JS3 analytics are visible only to a verified write-role seat in an
+    explicit ``secondary_school``. Fails closed on any lookup problem, a missing
+    or unknown organisation type, or an advisory (read-only) role."""
+    try:
+        prov = _prov()
+        seats = [row for row in _verified_seat_rows(user_id)
+                 if str(row["school_id"]) == str(school_id)
+                 and row.get("role") in prov.PROVISIONING_WRITE_ROLES]
+        if not seats:
+            return False
+        schools = (_service().table("schools").select("id, institution_type")
+                   .in_("id", [str(school_id)]).execute().data or [])
+        org_type = next((row.get("institution_type") for row in schools
+                         if str(row.get("id")) == str(school_id)), None)
+        return prov._org_allows_js_stages(org_type, org_type is not None)
+    except Exception as exc:  # noqa: BLE001
+        _log.warning("learning-interest JS scope lookup failed: %s", type(exc).__name__)
+        return False
+
+
+def _strip_js_stage_options(data, user_id: str, school_id: str):
+    """Remove JS stage options from a filter-options payload unless the scope
+    may see JS. Response shape is unchanged."""
+    options = data.get("options") if isinstance(data, dict) else None
+    if not isinstance(options, list):
+        return data
+    kept = [o for o in options if not (
+        isinstance(o, dict) and o.get("filter_type") == "learner_stage"
+        and (_is_js_stage_label(o.get("filter_id")) or _is_js_stage_label(o.get("filter_label"))))]
+    if len(kept) == len(options) or _scope_allows_js(user_id, school_id):
+        return data
+    return {**data, "options": kept}
 
 
 def _verified_school_id(user_id: str, requested_school_id: Optional[str] = None) -> Optional[str]:
@@ -313,6 +456,8 @@ async def learning_interest_filter_options(
         "p_query": q.strip(),
         "p_filter_type": filter_type,
     })
+    if resolved_school_id:
+        options = _strip_js_stage_options(options, current_user["id"], resolved_school_id)
     return ResponseModel(data=options)
 
 
@@ -372,6 +517,8 @@ async def school_learning_interest(
     resolved_school_id = _verified_school_id(current_user["id"], str(school_id) if school_id else None)
     if not resolved_school_id:
         raise HTTPException(status_code=403, detail="Verified school-owner analytics access is required.")
+    if _is_js_stage_label(learner_stage) and not _scope_allows_js(current_user["id"], resolved_school_id):
+        raise _prov()._js_not_allowed()
     until = datetime.now(timezone.utc)
     data = await _aggregate(since=until - timedelta(days=days), until=until,
                             school_id=resolved_school_id, entity_type=entity_type,

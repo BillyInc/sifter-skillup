@@ -37,23 +37,46 @@ import {
   getOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
+import { readProfessional, STACK_REPLACE_NOTICE } from "@/lib/professionalStack";
+import { featureFlags } from "@/lib/featureFlags";
+import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
+import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
 
 type Choice =
+  | JsUserType
   | "ss1_secondary"
   | "ss2_secondary"
   | "ss3_secondary"
   | "jamb"
   | "student"
+  | "graduate"
+  | "professional"
   | "educator";
 
-const PERSONAS: {
+type Persona = {
   type: Choice;
   icon: keyof typeof Feather.glyphMap;
   title: string;
   subtitle: string;
   userType?: UserType;
   preset?: Partial<StartingPointProfile>;
-}[] = [
+};
+
+/**
+ * JS1-JS3 cards. Their one-line copy lives beside the stage copy in
+ * beforeYouChoose.ts (and is covered by its language guard), so the chooser
+ * promises nothing. They are offered only while featureFlags.jsUserTypes is on.
+ */
+const JS_PERSONAS: Persona[] = JS_USER_TYPES.map((stage) => ({
+  type: stage,
+  icon: "compass",
+  title: `${STAGE_COPY[stage].label} Student`,
+  subtitle: STAGE_CARD_COPY[stage],
+  userType: stage,
+  preset: { userType: stage },
+}));
+
+const BASE_PERSONAS: Persona[] = [
   {
     type: "ss1_secondary",
     icon: "map",
@@ -95,6 +118,22 @@ const PERSONAS: {
     preset: { userType: "student", institutionType: "university" },
   },
   {
+    type: "graduate",
+    icon: "award",
+    title: "Graduate",
+    subtitle: "Start from the programme you completed or the skills you have gained",
+    userType: "graduate",
+    preset: { userType: "graduate" },
+  },
+  {
+    type: "professional",
+    icon: "briefcase",
+    title: "Professional",
+    subtitle: "Start from your current role and the skills and tools you use at work",
+    userType: "professional",
+    preset: { userType: "professional" },
+  },
+  {
     type: "educator",
     icon: "home",
     title: "Educator / Institution",
@@ -102,7 +141,10 @@ const PERSONAS: {
   },
 ];
 
-const ALLOWED_CHOICES = new Set<Choice>(PERSONAS.map((p) => p.type));
+/** The cards on offer. Read at call time so the flag is honoured, not frozen at import. */
+function availablePersonas(): Persona[] {
+  return featureFlags.jsUserTypes ? [...JS_PERSONAS, ...BASE_PERSONAS] : BASE_PERSONAS;
+}
 
 /**
  * Chooser key of a saved draft, or null when it cannot be resumed.
@@ -114,20 +156,33 @@ function resolveDraftChoice(
   draft: { choice?: string; studentProfile?: Partial<StartingPointProfile> } | null | undefined,
 ): Choice | null {
   if (!draft?.choice) return null;
-  if (ALLOWED_CHOICES.has(draft.choice as Choice)) return draft.choice as Choice;
+  const allowed = new Set<Choice>(availablePersonas().map((p) => p.type));
+  if (allowed.has(draft.choice as Choice)) return draft.choice as Choice;
   if (draft.choice === "senior_secondary") {
     const key = onboardingDraftChoiceKey(draft.studentProfile, "senior_secondary");
-    return key && ALLOWED_CHOICES.has(key as Choice) ? (key as Choice) : null;
+    return key && allowed.has(key as Choice) ? (key as Choice) : null;
   }
   return null;
 }
 
 export default function AccountTypeGate() {
+  const PERSONAS = availablePersonas();
   const { colors } = useTheme();
   const resp = useResponsive();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ restart?: string }>();
   const [choice, setChoice] = useState<Choice | null>(null);
+  // A saved professional stack is removed when another type is saved: say so.
+  const [hasStoredStack, setHasStoredStack] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readProfessional(user?.id).then((s) => {
+      if (live) setHasStoredStack(Boolean(s));
+    });
+    return () => {
+      live = false;
+    };
+  }, [user?.id]);
   const [flowChoice, setFlowChoice] = useState<Choice | null>(null);
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
@@ -263,7 +318,7 @@ export default function AccountTypeGate() {
   // first card while nothing is chosen. Arrow keys move between the cards.
   const tabStopType = choice ?? studentPersonas[0]?.type;
 
-  const renderCard = (p: (typeof PERSONAS)[number]) => (
+  const renderCard = (p: Persona) => (
     <OptionCard
       key={p.type}
       icon={p.icon}
@@ -287,6 +342,7 @@ export default function AccountTypeGate() {
 
       <View style={[styles.content, resp.isDesktop && styles.contentDesktop]}>
         <Text
+          accessibilityRole="header"
           style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}
         >
           Choose your starting point
@@ -315,6 +371,17 @@ export default function AccountTypeGate() {
             </>
           ) : null}
         </View>
+
+        {hasStoredStack && choice && choice !== "professional" ? (
+          <Text
+            role="status"
+            accessibilityLiveRegion="polite"
+            style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
+            testID="stack-replace-notice"
+          >
+            {STACK_REPLACE_NOTICE}
+          </Text>
+        ) : null}
 
         <View style={[styles.lockNote, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Feather name="info" size={16} color={colors.accentRole.action} />

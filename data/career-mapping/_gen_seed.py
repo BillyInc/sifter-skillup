@@ -75,10 +75,12 @@ def waiver_exam_type(note):
         return "general"
     has_utme = bool(re.search(r"\bUTME(?:\s+SUBJECTS?)?\b", text, re.I))
     has_olevel = bool(re.search(
-        r"O.?LEVEL|O/L|SSC|SSCE|credit\s+pass|sittings?", text, re.I
+        r"\b(?:O.?LEVEL|O/L|SSCE?|credit\s+pass|sittings?)\b", text, re.I
     ))
     has_direct = bool(re.search(
-        r"DIRECT\s+ENTRY|A.?LEVEL|IJMB|JUPEB|NCE|ND/HND|OND|HND", text, re.I
+        r"\b(?:DIRECT\s+ENTRY|A.?LEVEL|IJMB|JUPEB|NCE|ND\s*/\s*HND|OND|HND)\b",
+        text,
+        re.I,
     ))
     if has_direct and not (has_utme or has_olevel):
         return "direct_entry"
@@ -188,7 +190,7 @@ def ingest_offerings(path, faculty, degree):
             codes = w.get("institutions") or ([w["institution"]] if w.get("institution") else [])
             for c in codes:
                 nc = norm_code(c)
-                if nc: waiver_by_code.setdefault(nc, []).append(w.get("note", ""))
+                if nc: waiver_by_code.setdefault(nc, []).append(w)
         # Some extracted brochure rows put the institution only in the waiver
         # column and omit it from the main institution list.  The waiver is
         # still evidence of a university-scoped offering, so retain that
@@ -202,7 +204,11 @@ def ingest_offerings(path, faculty, degree):
             if not nc: continue
             sid = uid("school", nc)
             rows["schools"].setdefault(nc, sid)
-            remarks = " | ".join(x for x in waiver_by_code.get(nc, []) if x) or None
+            remarks = " | ".join(
+                str(waiver.get("note") or "").strip()
+                for waiver in waiver_by_code.get(nc, [])
+                if str(waiver.get("note") or "").strip()
+            ) or None
             spid = uid("sp", nc, jname)
             if spid not in school_programme_by_id:
                 # Keep the university-scoped brochure fields on the offering
@@ -224,22 +230,60 @@ def ingest_offerings(path, faculty, degree):
                 existing = [part for part in (prior or "").split(" | ") if part]
                 if remarks not in existing:
                     school_programme_by_id[spid][6] = " | ".join([*existing, remarks])
-            for waiver_index, note in enumerate(waiver_by_code.get(nc, [])):
-                note = (note or "").strip()
+            for waiver_index, waiver in enumerate(waiver_by_code.get(nc, [])):
+                note = str(waiver.get("note") or "").strip()
                 if not note:
                     continue
                 local_rule = parse_local_exception(note)
+                waiver_layer = (
+                    local_rule.get("exam_type")
+                    if local_rule.get("reason") == "subject_substitution_requires_baseline"
+                    else waiver_exam_type(note)
+                )
+                baseline_field = {
+                    "utme": "utme_subjects",
+                    "olevel": "olevel_requirement",
+                }.get(waiver_layer)
+                if baseline_field and local_rule.get("reason") == "subject_substitution_requires_baseline":
+                    local_rule = parse_local_exception(note, baseline_text=pr.get(baseline_field))
                 exception_id = uid("spe", nc, jname, str(waiver_index), note)
+                programme_source = pr.get("source_verification") or {}
+                source_url = (
+                    waiver.get("source_url")
+                    or programme_source.get("official_source_url")
+                    or ""
+                )
+                source_locator = (
+                    waiver.get("source_locator")
+                    or programme_source.get("pdf_table_locator")
+                    or f"{jname} requirement row for {nc}"
+                )
+                source_file = (
+                    waiver.get("source_file")
+                    or programme_source.get("source_file")
+                    or path.replace("\\", "/")
+                )
+                source_label = str(waiver.get("source_label") or "").strip()
+                if source_url and source_url not in source_label:
+                    source_label = f"{source_label} | {source_url}" if source_label else source_url
+                if source_locator and source_locator not in source_label:
+                    source_label = f"{source_label} | {source_locator}" if source_label else source_locator
+                if not source_label:
+                    source_label = "Official admission source"
                 rows["school_programme_requirement_exceptions"].append(
                     (
                         exception_id,
                         spid,
                         sid,
                         jid,
-                        waiver_exam_type(note),
+                        (
+                            local_rule.get("exam_type")
+                            if local_rule.get("reason") == "subject_substitution_requires_baseline"
+                            else waiver_exam_type(note)
+                        ),
                         note,
-                        path.replace("\\", "/"),
-                        f"{path}:{jname}:{nc}:{waiver_index}",
+                        source_file,
+                        f"{source_label} | {path}:{jname}:{nc}:{waiver_index}",
                         local_rule.get("status", "needs_review"),
                     )
                 )
@@ -397,8 +441,75 @@ for _exception_index, _exception in enumerate(rows["school_programme_requirement
     ]
     if _exception[4] in {"utme", "olevel"}:
         _target_options = [option for option in _target_options if option[5] == _exception[4]]
-    if not _target_options:
-        continue
+    _full_target_options = [option for option in _target_options if option[6] == "full"]
+    if _full_target_options:
+        _target_options = _full_target_options
+    else:
+        # A university may explicitly say "same as in [programme]" even
+        # though the referenced programme is not listed as an offering at
+        # that university. In that case, use the referenced programme's
+        # national layer as the source-backed baseline for this offering.
+        _national_requirement = next((
+            row for row in rows["programme_subject_requirements"]
+            if str(row[1]) == _target_jid
+        ), None)
+        _national_column = {"utme": 2, "olevel": 3}.get(_exception[4])
+        _baseline_text = (
+            _national_requirement[_national_column]
+            if _national_requirement and _national_column is not None
+            else None
+        )
+        if _baseline_text:
+            _baseline_note = str(_baseline_text)
+            if not re.search(r"\b(?:UTME|O\s*['’]?\s*Level|O/L|SSCE?|SSC)\b", _baseline_note, re.I):
+                _baseline_note = f"{_exception[4].upper()}: {_baseline_note}"
+            _national_rule = parse_local_exception(_baseline_note)
+            if (
+                _national_rule.get("status") == "parsed"
+                and _national_rule.get("rule_scope") == "full"
+                and _national_rule.get("exam_type") == _exception[4]
+            ):
+                _new_option_id = uid("school_subj_opt", _exception[0], _exception[4])
+                rows["school_programme_subject_options"].append(
+                    (
+                        _new_option_id, _exception[0], _exception[1], _exception[2],
+                        _exception[3], _exception[4], "full",
+                        f"Inherited national {_exception[4].upper()} requirement from {_target_name}",
+                        _national_rule["min_required"],
+                _baseline_text,
+                        _national_rule.get("condition_text"),
+                        json.dumps(_national_rule.get("pass_required_codes") or []),
+                    )
+                )
+                _group_index = 0
+                for _part in _national_rule["parts"]:
+                    if _part[0] == "required":
+                        _codes = [_part[1]]
+                        _role = "required"
+                        _group_key = None
+                        _group_min = None
+                        _distinct_group = None
+                    else:
+                        _, _group_min, _codes, *_tail = _part
+                        _role = "one_of"
+                        _group_index += 1
+                        _group_key = f"group_{_group_index}"
+                        _distinct_group = _tail[0] if _tail else None
+                    for _subject_code in _codes:
+                        rows["school_programme_subject_option_items"].append(
+                            (
+                                uid("school_subj_item", _exception[0], _group_key or "required", _subject_code),
+                                _new_option_id, _subject_code, _role, _group_key,
+                                _group_min, _distinct_group,
+                            )
+                        )
+                rows["school_programme_requirement_exceptions"][_exception_index] = (
+                    *_exception[:8], "parsed"
+                )
+                _cross_refs_resolved += 1
+                continue
+        if not _target_options:
+            continue
     # Multiple source rows may resolve to the same effective rule.  Deduplicate
     # those by layer and item semantics, but retain one option for each exam
     # layer when the reference genuinely supplies both UTME and O-level rules.
@@ -447,6 +558,88 @@ for _exception_index, _exception in enumerate(rows["school_programme_requirement
     rows["school_programme_requirement_exceptions"][_exception_index] = (*_exception[:8], "parsed")
     _cross_refs_resolved += 1
 print(f"university cross-references resolved: {_cross_refs_resolved}")
+
+# A standalone in-lieu note supplies only one side of a subject rule. When a
+# university's own full programme rule was inherited through an explicit
+# brochure cross-reference (or parsed from another exact source row), compose
+# the substitution into that rule. Keep it partial when zero or multiple
+# distinct baselines can support the replacement.
+_substitutions_composed = 0
+for _exception_index, _exception in enumerate(rows["school_programme_requirement_exceptions"]):
+    _substitution = parse_local_exception(_exception[5])
+    if _substitution.get("reason") != "subject_substitution_requires_baseline":
+        continue
+    _layer = _substitution.get("exam_type")
+    _local_options = [
+        option for option in rows["school_programme_subject_options"]
+        if str(option[1]) == str(_exception[0])
+        and option[5] == _layer
+        and option[6] == "partial"
+    ]
+    if not _local_options:
+        continue
+    _baselines = [
+        option for option in rows["school_programme_subject_options"]
+        if str(option[3]) == str(_exception[2])
+        and str(option[4]) == str(_exception[3])
+        and option[5] == _layer
+        and option[6] == "full"
+    ]
+    _composed_by_signature = {}
+    for _baseline in _baselines:
+        _composed = parse_local_exception(
+            _exception[5], baseline_text=_baseline[9]
+        )
+        if _composed.get("status") != "parsed" or _composed.get("rule_scope") != "full":
+            continue
+        _signature = (
+            int(_composed["min_required"]),
+            repr(_composed["parts"]),
+            tuple(_composed.get("pass_required_codes") or []),
+        )
+        _composed_by_signature.setdefault(_signature, _composed)
+    if len(_composed_by_signature) != 1:
+        continue
+    _composed = next(iter(_composed_by_signature.values()))
+    for _option in _local_options:
+        _option_index = rows["school_programme_subject_options"].index(_option)
+        rows["school_programme_subject_options"][_option_index] = (
+            *_option[:6], "full", _option[7], _composed["min_required"],
+            _composed["rule_text"], _composed.get("condition_text"),
+            json.dumps(_composed.get("pass_required_codes") or []),
+        )
+        _option_id = str(_option[0])
+        rows["school_programme_subject_option_items"] = [
+            item for item in rows["school_programme_subject_option_items"]
+            if str(item[1]) != _option_id
+        ]
+        _group_index = 0
+        for _part in _composed["parts"]:
+            if _part[0] == "required":
+                _codes = [_part[1]]
+                _role = "required"
+                _group_key = None
+                _group_min = None
+                _distinct_group = None
+            else:
+                _, _group_min, _codes, *_tail = _part
+                _role = "one_of"
+                _group_index += 1
+                _group_key = f"group_{_group_index}"
+                _distinct_group = _tail[0] if _tail else None
+            for _subject_code in _codes:
+                rows["school_programme_subject_option_items"].append(
+                    (
+                        uid("school_subj_item", _exception[0], _group_key or "required", _subject_code),
+                        _option[0], _subject_code, _role, _group_key,
+                        _group_min, _distinct_group,
+                    )
+                )
+    rows["school_programme_requirement_exceptions"][_exception_index] = (
+        *_exception[:8], "parsed"
+    )
+    _substitutions_composed += 1
+print(f"in-lieu substitutions composed with university programme rules: {_substitutions_composed}")
 
 # ── 2b. jamb/enrich overlay — richer per-programme requirements ─
 # 101 per-programme files (medical/agriculture/education/engineering/arts_hum)

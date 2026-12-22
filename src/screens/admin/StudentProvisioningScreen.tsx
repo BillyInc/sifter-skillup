@@ -14,7 +14,7 @@
  * Privacy: uploaded images are sent for transient extraction and never stored;
  * the grid never carries academic data.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -50,7 +50,22 @@ import {
 } from "@/lib/adminResume";
 import { useAuth } from "@/hooks/useAuth";
 import { learnerStageLabel } from "@/lib/adminLearnerAudience";
+import {
+  canGuideStage,
+  classLabelForStage,
+  isJsStage,
+  isStageAllowedForOrg,
+  provisioningStageOptions,
+  rosterRowsForOrganization,
+  sanitizeDraftForOrg,
+  stageNeedsStream,
+} from "@/lib/provisioningStages";
 import { RosterFilterBar } from "@/components/admin/RosterFilters";
+import { RosterBatchWorkspace } from "@/components/admin/RosterBatchWorkspace";
+import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
+import { SessionChangedError, checkedWriteHeaders, FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { isSessionChangedMessage } from "@/lib/sessionChangedNotice";
+import { describeBatchRemovalError, describeRemovalResult, displayOrder, selectionInView, selectionPresentIn, summariseSelection, withoutIds } from "@/lib/rosterSelection";
 import {
   EMPTY_ROSTER_FILTERS,
   applyRosterFilters,
@@ -84,18 +99,9 @@ const STREAMS: { value: ProvisioningStream; label: string }[] = [
   { value: "commercial", label: "Commercial" },
 ];
 
-const SECONDARY_STAGES: { value: ProvisioningStudentType; label: string }[] = [
-  { value: "ss1", label: "SS1" },
-  { value: "ss2", label: "SS2" },
-  { value: "ss3", label: "SS3" },
-];
-
-// Tutorial centres and JAMB cafes start learners at O-level or UTME. O-level
-// uses the existing "ss3" starting point; UTME is the existing "jamb" one.
-const JAMB_STAGES: { value: ProvisioningStudentType; label: string }[] = [
-  { value: "ss3", label: "O-level" },
-  { value: "jamb", label: "UTME (JAMB)" },
-];
+// Stage options (JS1-JS3 for secondary schools only; O-level/UTME for tutorial
+// centres and JAMB cafes) come from src/lib/provisioningStages.ts, keyed on the
+// saved organisation type. The server enforces the same rule.
 
 function streamLabel(stream?: ProvisioningStream | null) {
   return STREAMS.find((s) => s.value === stream)?.label ?? "";
@@ -204,7 +210,7 @@ export function StudentProvisioningScreen({
         {organizationContextReady && !isUniversity ? <>
         {/* Tab switch */}
         <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} />
-        {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
+        {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
         </> : null}
       </View>
     </AdminShell>
@@ -223,20 +229,59 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const providerOrg = organizationType === "tutorial_centre" || organizationType === "jamb_cafe";
   // Tutorial centres have no class: show their O-level / UTME starting point.
   const stageText = (s: { studentClass?: string | null; studentType?: string | null }) =>
-    s.studentClass || (providerOrg && s.studentType ? learnerStageLabel(s.studentType, organizationType) : null);
+    s.studentClass ||
+    ((providerOrg || isJsStage(s.studentType)) && s.studentType ? learnerStageLabel(s.studentType, organizationType) : null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<RosterSummary | null>(null);
   const [mergeCandidates, setMergeCandidates] = useState<ProvisioningMergeCandidate[]>([]);
   const [actioningCandidate, setActioningCandidate] = useState<string | null>(null);
-  const [selectedForDeletion, setSelectedForDeletion] = useState<Record<string, boolean>>({});
+  const { user } = useAuth();
+  // Selected student ids, in memory only (never in the URL or device storage).
+  // Always read through selectionInView so a filtered-out or removed row can
+  // never be acted on.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  // A ref, not state: two taps in the same frame must not both reach the server.
+  const deleteInFlight = useRef(false);
+  const [removalNotice, setRemovalNotice] = useState<string | null>(null);
+  // Focus: the Remove trigger is restored when the dialog closes, Cancel (the
+  // safe choice) gets initial focus, and the result notice is focused after the
+  // list reloads (the trigger is gone once its selection is). Web only; native
+  // screen readers move focus themselves.
+  const removeTriggerRef = useRef<View>(null);
+  const cancelRef = useRef<View>(null);
+  const noticeRef = useRef<View>(null);
+  // Pending focus timers, cleared on unmount so none outlives the screen.
+  const focusTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const focusSoon = (ref: React.RefObject<View | null>, delayMs = 50) => {
+    if (Platform.OS !== "web") return;
+    const id = setTimeout(() => {
+      focusTimers.current.delete(id);
+      (ref.current as unknown as { focus?: () => void } | null)?.focus?.();
+    }, delayMs);
+    focusTimers.current.add(id);
+  };
+  useEffect(() => {
+    const timers = focusTimers.current;
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
   const [consentRequestBusy, setConsentRequestBusy] = useState(false);
   const [consentRequestMessage, setConsentRequestMessage] = useState<string | null>(null);
   // Filter choice is remembered for the session so opening a student and coming
   // back does not lose it.
   const [rosterFilters, setRosterFilters] = useState<RosterFilters>(() => getRememberedRosterFilters());
+
+  // The server never sends a JS-stage row to a non-secondary organisation; this
+  // is the matching client-side guard (defence in depth, never the only one).
+  const scopeRoster = useCallback(
+    (r: RosterSummary): RosterSummary => ({ ...r, students: rosterRowsForOrganization(r.students, organizationType) }),
+    [organizationType],
+  );
 
   const load = useCallback(() => {
     setLoading(true);
@@ -246,14 +291,44 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       provisioningData.listMergeCandidates().catch(() => [] as ProvisioningMergeCandidate[]),
     ])
       .then(([r, candidates]) => {
-        setData(r);
+        setData(scopeRoster(r));
         setMergeCandidates(candidates.filter((c) => c.status !== "confirmed" && c.status !== "dismissed"));
       })
       .catch((e) => setError(e?.message ?? "Could not load students."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [scopeRoster]);
 
   useEffect(() => load(), [load]);
+
+  // A fresh roster is the truth: selected ids that are no longer in it (removed
+  // elsewhere, or by a request whose outcome was unknown) leave the selection.
+  useEffect(() => {
+    if (!data) return;
+    setSelectedIds((current) => {
+      const next = selectionPresentIn(current, data.students);
+      return next.length === current.length ? current : next;
+    });
+  }, [data]);
+
+  useEffect(() => {
+    if (deleteConfirmOpen) focusSoon(cancelRef);
+  }, [deleteConfirmOpen]);
+
+  useEffect(() => {
+    // After the dialog's fade-out: the modal's focus trap hands focus back to the
+    // trigger about 250ms after it closes and would otherwise take it from here.
+    if (removalNotice && !loading) focusSoon(noticeRef, 400);
+  }, [removalNotice, loading]);
+
+  const closeDialog = () => {
+    if (deleteBusy) return;
+    setDeleteConfirmOpen(false);
+    focusSoon(removeTriggerRef);
+  };
+  const changeSelection = (next: string[]) => {
+    setRemovalNotice(null);
+    setSelectedIds(next);
+  };
 
   const resolveMergeCandidate = useCallback(
     async (candidateId: string, action: MergeAction) => {
@@ -268,7 +343,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
           provisioningData.getRoster(),
           provisioningData.listMergeCandidates().catch(() => [] as ProvisioningMergeCandidate[]),
         ]);
-        setData(r);
+        setData(scopeRoster(r));
         setMergeCandidates(candidates.filter((c) => c.status !== "confirmed" && c.status !== "dismissed"));
       } catch (e) {
         setError((e as Error)?.message ?? "Could not update that merge candidate.");
@@ -276,28 +351,38 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
         setActioningCandidate(null);
       }
     },
-    [],
+    [scopeRoster],
   );
 
   const deletableStudents = summaryStudents(data);
-  const selectedDeleteIds = Object.keys(selectedForDeletion).filter((id) => selectedForDeletion[id]);
-  const deleteSelected = async () => {
-    if (!selectedDeleteIds.length || deleteBusy) return;
+  const removeSelected = async (ids: string[]) => {
+    if (!ids.length || deleteInFlight.current) return;
+    deleteInFlight.current = true;
     setDeleteBusy(true);
     setError(null);
+    setRemovalNotice(null);
     try {
-      await provisioningData.deleteStudents(selectedDeleteIds);
-      setData((current) => current ? {
-        ...current,
-        students: current.students.filter((student) => !selectedDeleteIds.includes(student.userId)),
-        totalAffiliated: Math.max(0, current.totalAffiliated - selectedDeleteIds.length),
-      } : current);
-      setSelectedForDeletion({});
+      // Evaluated here, not inside the client: the guard must throw before any
+      // request is sent when the stored session now belongs to someone else.
+      const headers = await checkedWriteHeaders(user?.id);
+      const deleted = await provisioningData.deleteStudents(ids, headers);
+      // Only the removed ids leave the selection; accounts deferred by the batch
+      // cap stay selected for the next run.
+      if (deleted === ids.length) setSelectedIds((current) => withoutIds(current, ids));
       setDeleteConfirmOpen(false);
+      setRemovalNotice(describeRemovalResult(deleted, ids.length).message);
       load();
     } catch (e) {
-      setError((e as Error)?.message ?? "Could not delete the selected student accounts.");
+      setDeleteConfirmOpen(false);
+      if (e instanceof SessionChangedError) {
+        setRemovalNotice(FINISH_ERROR_SESSION_CHANGED);
+      } else {
+        const outcome = describeBatchRemovalError(e);
+        setRemovalNotice(outcome.message);
+        if (outcome.refresh) load();
+      }
     } finally {
+      deleteInFlight.current = false;
       setDeleteBusy(false);
     }
   };
@@ -320,6 +405,37 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
     }
   };
 
+  const noticeNode = (removalNotice ? (
+        <View
+          ref={noticeRef}
+          style={styles.noticeRow}
+          {...(Platform.OS === "web" ? ({ tabIndex: -1 } as object) : null)}
+        >
+          <View style={{ flex: 1, minWidth: 200 }}>
+            {isSessionChangedMessage(removalNotice) ? (
+              <SessionChangedAlert message={removalNotice} />
+            ) : (
+              <Text
+                testID="roster-removal-notice"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                style={[styles.privacyNote, { color: colors.text }]}
+              >
+                {removalNotice}
+              </Text>
+            )}
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss message"
+            onPress={() => setRemovalNotice(null)}
+            style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44 }]}
+          >
+            <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Dismiss</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -330,7 +446,17 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   if (error) {
     return (
       <View style={styles.center}>
+        {/* The outcome of a removal must survive a failed refresh. */}
+        {noticeNode}
         <Text style={[styles.emptyBody, { color: colors.textMuted }]}>{error}</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Try again"
+          onPress={load}
+          style={[styles.miniBtn, { borderColor: colors.border, minHeight: 44, marginTop: Spacing.sm }]}
+        >
+          <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Try again</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -347,9 +473,24 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
   const filterGroups = buildRosterFilterGroups(summary.students, rosterFilters, stageText);
   const activeFilters = sanitizeRosterFilters(rosterFilters, filterGroups);
   const shownStudents = applyRosterFilters(summary.students, activeFilters, stageText);
+  // The selection is whatever is still on screen: a filter change or a reload
+  // silently drops rows that are no longer visible.
+  // One display-ordered, de-duplicated list drives both what is rendered and
+  // which accounts a capped removal takes first.
+  const displayedStudents = displayOrder(shownStudents, stageText);
+  // Filter changes and reloads prune selectedIds (changeFilters, the roster
+  // effect), so it only ever holds ids that are on screen.
+  const viewSelected = selectedIds;
+  const selection = summariseSelection(displayedStudents, viewSelected);
   const changeFilters = (next: RosterFilters) => {
     setRosterFilters(next);
     rememberRosterFilters(next);
+    setRemovalNotice(null);
+    // Drop selected students the new filters hide, for good: they must not
+    // come back selected when the filter is changed again.
+    setSelectedIds((current) =>
+      selectionInView(current, applyRosterFilters(summary.students, sanitizeRosterFilters(next, buildRosterFilterGroups(summary.students, next, stageText)), stageText)),
+    );
   };
   const resetFilters = () => changeFilters({ ...EMPTY_ROSTER_FILTERS });
 
@@ -399,20 +540,12 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>{consentRequestMessage}</Text>
       ) : null}
 
+      {noticeNode}
       {deletableStudents.length ? (
-      <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
-          Select a school-managed student to remove a wrong account. Deletion is
-          available only before guidance is completed and before the student claims
-          the account; claimed or guided accounts are protected by the server.
+        <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
+          Select students to act on several at once. A wrong, school-created account can be removed only before the
+          student claims it and before guidance is saved; claimed or guided accounts are protected by the server.
         </Text>
-      ) : null}
-      {selectedDeleteIds.length ? (
-        <TouchableOpacity
-          onPress={() => setDeleteConfirmOpen(true)}
-          style={[styles.miniBtn, { borderColor: colors.danger, alignSelf: "flex-start" }]}
-        >
-          <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.danger }]}>Delete selected ({selectedDeleteIds.length})</Text>
-        </TouchableOpacity>
       ) : null}
 
       <MergeCandidatesPanel
@@ -469,98 +602,77 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
               </TouchableOpacity>
             </View>
           ) : null}
-          {shownStudents.map((s) => (
-            <View
-              key={s.userId}
-              style={[
-                styles.rosterRow,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              {s.provenance === "provisioned" && s.claimState === "unclaimed" && !s.guidanceComplete ? (
-                <TouchableOpacity
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: Boolean(selectedForDeletion[s.userId]) }}
-                  onPress={() => setSelectedForDeletion((current) => ({ ...current, [s.userId]: !current[s.userId] }))}
-                  style={[styles.checkbox, { borderColor: colors.border, backgroundColor: selectedForDeletion[s.userId] ? colors.text : "transparent" }]}
-                >
-                  {selectedForDeletion[s.userId] ? <Text style={[styles.checkmark, CompassFonts.displayBold]}>✓</Text> : null}
-                </TouchableOpacity>
-              ) : null}
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.rosterName, CompassFonts.bodyBold, { color: colors.text }]}>
-                  {s.fullName || "Unnamed student"}
-                </Text>
-                {!![stageText(s), s.stream ? `${streamLabel(s.stream)} stream` : null].filter(Boolean).length && (
-                  <Text style={[styles.rosterMeta, { color: colors.textMuted }]}>
-                    {[stageText(s), s.stream ? `${streamLabel(s.stream)} stream` : null].filter(Boolean).join(" · ")}
-                  </Text>
-                )}
-              </View>
-              <Text
-                style={[
-                  styles.badge,
-                  CompassFonts.bodyBold,
-                  {
-                    color: colors.textMuted,
-                    backgroundColor: colors.bgSecondary,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                {s.provenance === "provisioned" && s.claimState === "unclaimed"
-                  ? "School-managed"
-                  : s.hasConsent
-                    ? "Shared by student"
-                    : "Claimed"}
-              </Text>
-              {s.guidanceComplete ? (
-                <>
-                  {s.visible && (s.provenance === "provisioned" || s.hasConsent) ? (
-                    <>
-                      <TouchableOpacity
-                        onPress={() => provisioningData.openReportHtml(s.userId)}
-                        style={[styles.miniBtn, { borderColor: colors.border }]}
-                      >
-                        <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Report</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => router.push(`/(admin)/students/${encodeURIComponent(s.userId)}/guidance?student_class=${encodeURIComponent(s.studentClass ?? "")}&student_type=${encodeURIComponent(s.studentType ?? "")}&stream=${encodeURIComponent(s.stream ?? "")}` as never)}
-                        style={[styles.miniBtn, { borderColor: colors.border }]}
-                      >
-                        <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Review guidance</Text>
-                      </TouchableOpacity>
-                    </>
-                  ) : null}
-                </>
-              ) : s.visible && (s.provenance === "provisioned" || s.hasConsent) ? (
-                <TouchableOpacity
-                  onPress={() => router.push(`/(admin)/students/${encodeURIComponent(s.userId)}/guidance?student_class=${encodeURIComponent(s.studentClass ?? "")}&student_type=${encodeURIComponent(s.studentType ?? "")}&stream=${encodeURIComponent(s.stream ?? "")}` as never)}
-                  style={[styles.miniBtn, { borderColor: colors.border }]}
-                >
-                  <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Guide student</Text>
-                </TouchableOpacity>
-              ) : null}
-              {s.provenance === "provisioned" && s.claimState === "unclaimed" ? (
-                <TouchableOpacity
-                  onPress={() => provisioningData.openLoginCard(s.userId)}
-                  style={[styles.miniBtn, { borderColor: colors.border }]}
-                >
-                <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Claim card</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ))}
+          {shownStudents.length ? (
+            <RosterBatchWorkspace
+              students={displayedStudents}
+              selected={viewSelected}
+              onSelectedChange={changeSelection}
+              stageText={stageText}
+              canGuide={canGuideStage}
+              metaText={(st) => [stageText(st), st.stream ? `${streamLabel(st.stream)} stream` : null].filter(Boolean).join(" · ")}
+              onRequestRemoval={() => setDeleteConfirmOpen(true)}
+              removalBusy={deleteBusy}
+              removeButtonRef={removeTriggerRef}
+              onReport={(st) => { void provisioningData.openReportHtml(st.userId); }}
+              onGuide={(st) =>
+                router.push(`/(admin)/students/${encodeURIComponent(st.userId)}/guidance?student_class=${encodeURIComponent(st.studentClass ?? "")}&student_type=${encodeURIComponent(st.studentType ?? "")}&stream=${encodeURIComponent(st.stream ?? "")}` as never)
+              }
+              onOpenClaimCard={(st) => { void provisioningData.openLoginCard(st.userId); }}
+            />
+          ) : null}
         </View>
       )}
-      <Modal visible={deleteConfirmOpen} transparent animationType="fade" onRequestClose={() => setDeleteConfirmOpen(false)}>
+      <Modal visible={deleteConfirmOpen} transparent animationType="fade" onRequestClose={closeDialog}>
         <View style={styles.modalBackdrop}>
-          <View style={[styles.confirmCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>Delete student accounts?</Text>
-            <Text style={[styles.lede, { color: colors.textMuted }]}>This permanently removes {selectedDeleteIds.length} unclaimed, unguided school-created account{selectedDeleteIds.length === 1 ? "" : "s"} and invalidates its claim code. Claimed or guided accounts cannot be deleted.</Text>
+          <View
+            accessibilityViewIsModal
+            style={[styles.confirmCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            {...(Platform.OS === "web" ? ({ role: "alertdialog", "aria-modal": true, "aria-labelledby": "roster-remove-title" } as object) : null)}
+          >
+            <Text nativeID="roster-remove-title" accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
+              {selection.deferred > 0
+                ? `Remove the first ${selection.batchIds.length} of ${selection.removable} accounts?`
+                : `Remove ${selection.removable} student account${selection.removable === 1 ? "" : "s"}?`}
+            </Text>
+            <Text style={[styles.lede, { color: colors.textMuted }]}>
+              {selection.deferred > 0
+                ? `Removing the first ${selection.batchIds.length} of ${selection.removable}, in the order shown; the other ${selection.deferred} stay selected for the next run. `
+                : ""}
+              This permanently removes {selection.batchIds.length} unclaimed, unguided school-created account{selection.batchIds.length === 1 ? "" : "s"} and
+              invalidates the claim code{selection.batchIds.length === 1 ? "" : "s"}. It cannot be undone.
+              {selection.protectedCount > 0
+                ? ` ${selection.protectedCount} other selected account${selection.protectedCount === 1 ? " is" : "s are"} claimed, shared or guided and will not be touched.`
+                : ""}
+              {" "}If any account has been claimed or guided since this list loaded, the server removes none of them.
+            </Text>
             <View style={styles.cardActions}>
-              <SecondaryButton label="Cancel" onPress={() => setDeleteConfirmOpen(false)} />
-              <PrimaryButton label="Delete permanently" onPress={deleteSelected} busy={deleteBusy} />
+              <TouchableOpacity
+                ref={cancelRef as never}
+                testID="roster-remove-cancel"
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                disabled={deleteBusy}
+                onPress={closeDialog}
+                style={[styles.btnSecondary, { borderColor: colors.border }]}
+              >
+                <Text style={[styles.btnSecondaryText, CompassFonts.bodyBold, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="roster-remove-confirm"
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${selection.batchIds.length} account${selection.batchIds.length === 1 ? "" : "s"}`}
+                disabled={deleteBusy}
+                onPress={() => void removeSelected(selection.batchIds)}
+                style={[styles.btnPrimary, styles.btnDanger, { backgroundColor: colors.danger, borderColor: colors.danger, opacity: deleteBusy ? 0.6 : 1 }]}
+              >
+                {deleteBusy ? (
+                  <ActivityIndicator color={colors.bg} />
+                ) : (
+                  <Text style={[styles.btnPrimaryText, CompassFonts.bodyBold, { color: colors.bg }]}>
+                    Remove {selection.batchIds.length} account{selection.batchIds.length === 1 ? "" : "s"}
+                  </Text>
+                )}
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -697,7 +809,7 @@ function MergeCandidatesPanel({
 // Add students tab — import → review/select → done
 // ─────────────────────────────────────────────────────────────
 
-function AddStudentsTab({ initialMode = "school", organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationId?: string; organizationContextReady: boolean }) {
+function AddStudentsTab({ initialMode = "school", organizationType, organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationType?: string | null; organizationId?: string; organizationContextReady: boolean }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [stage, setStage] = useState<AddStage>("import");
@@ -711,7 +823,15 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
   const [resumeHydrated, setResumeHydrated] = useState(false);
   const [localDraftsHydrated, setLocalDraftsHydrated] = useState(false);
   const defaultStudentType: ProvisioningStudentType = initialMode === "jamb" ? "jamb" : "ss1";
-  const stageOptions = initialMode === "jamb" ? JAMB_STAGES : SECONDARY_STAGES;
+  const stageOptions = provisioningStageOptions(organizationType, initialMode);
+  const stageFallback: ProvisioningStudentType | null = initialMode === "jamb" ? "jamb" : null;
+  // A restored draft may hold a stage this organisation cannot (JS outside a
+  // secondary school): it is reset rather than shown or submitted.
+  const cleanDraft = useCallback(
+    (draft: ProvisionDraft): ProvisionDraft => sanitizeDraftForOrg(draft, organizationType, stageFallback),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [organizationType, initialMode],
+  );
   const showStream = initialMode === "school";
 
   useEffect(() => {
@@ -741,10 +861,10 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       if (!localDrafts.length) return;
       setDrafts((current) => {
         const currentIds = new Set(current.map((draft) => draft.id));
-        return [...localDrafts.filter((draft) => !currentIds.has(draft.id)), ...current];
+        return [...localDrafts.filter((draft) => !currentIds.has(draft.id)).map(cleanDraft), ...current];
       });
     }).finally(() => setLocalDraftsHydrated(true));
-  }, [user?.id]);
+  }, [user?.id, cleanDraft]);
 
   useEffect(() => {
     if (!user?.id || !localDraftsHydrated) return;
@@ -761,14 +881,14 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       .listDrafts(organizationId)
       .then((d) => {
         if (d.length) {
-          setDrafts(d.map((draft) => ({
+          setDrafts(d.map((draft) => cleanDraft({
             ...draft,
             studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
           })));
         }
       })
       .catch(() => {});
-  }, [defaultStudentType, organizationContextReady, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, organizationContextReady, organizationId, showStream]);
 
   const pickAndExtract = useCallback(async () => {
     setError(null);
@@ -803,7 +923,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
         setError("No student names could be read from that file. Try a clearer image or add students manually.");
         return;
       }
-      const normalized: ProvisionDraft[] = staged.map((draft) => ({
+      const normalized: ProvisionDraft[] = staged.map((draft) => cleanDraft({
         ...draft,
         studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
       }));
@@ -817,7 +937,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
 
   const pickDocumentAndExtract = useCallback(async () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
@@ -859,7 +979,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       }
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
       if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
-      setDrafts(staged.map((draft) => ({
+      setDrafts(staged.map((draft) => cleanDraft({
         ...draft,
         studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
       })));
@@ -870,7 +990,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
 
   const addManualRow = useCallback(async () => {
     setError(null);
@@ -944,14 +1064,23 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
       );
       const selectedDrafts = drafts.filter((d) => selectedOriginalIds.has(d.id));
       if (showStream && selectedDrafts.some((d) => !d.studentType)) {
-        throw new Error("Choose SS1, SS2 or SS3 for each selected student.");
+        throw new Error("Choose a class for each selected student.");
       }
-      if (showStream && selectedDrafts.some((d) => !d.stream)) {
+      // The picker never offers a stage this organisation may not use; this
+      // also stops a stale or restored row (the server would refuse it anyway).
+      if (selectedDrafts.some((d) => !isStageAllowedForOrg(organizationType, d.studentType ?? defaultStudentType))) {
+        throw new Error("One or more selected students have a class this organisation cannot create. Choose the class again.");
+      }
+      if (showStream && selectedDrafts.some((d) => stageNeedsStream(d.studentType) && !d.stream)) {
         throw new Error("Choose a stream for every selected student before creating accounts.");
       }
+      // Evaluated here, before any request: when the stored session now belongs
+      // to someone else this throws SessionChangedError and nothing is sent.
+      const writeHeaders = await checkedWriteHeaders(user?.id);
       if (localSelected.length) {
         const staged = await provisioningData.createDrafts({
           organizationId,
+          headers: writeHeaders,
           manualRows: localSelected.map((d) => ({
             fullName: d.fullName ?? "",
             studentClass: d.studentClass ?? undefined,
@@ -979,7 +1108,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
         .filter((d) => selectedIds.has(d.id) && (d.fullName ?? "").trim())
         .map((d) => ({
           draftId: d.id,
-          stream: showStream ? d.stream ?? undefined : undefined,
+          stream: showStream && stageNeedsStream(d.studentType) ? d.stream ?? undefined : undefined,
           studentType: d.studentType ?? defaultStudentType,
         }));
       if (!items.length) {
@@ -991,17 +1120,21 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
           .filter((d) => selectedIds.has(d.id))
           .map((d) => commitDraft(d)),
       );
-      const result = await provisioningData.generate(items, organizationId);
+      const result = await provisioningData.generate(items, organizationId, writeHeaders);
       setGenerated(result);
       setDrafts((prev) => prev.filter((d) => !selectedIds.has(d.id)));
       setSelected({});
       setStage("done");
     } catch (e) {
-      setError((e as Error)?.message ?? "Account creation failed.");
+      setError(
+        e instanceof SessionChangedError
+          ? FINISH_ERROR_SESSION_CHANGED
+          : (e as Error)?.message ?? "Account creation failed.",
+      );
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, selected, commitDraft, showStream]);
+  }, [defaultStudentType, drafts, organizationId, organizationType, selected, commitDraft, showStream, user?.id]);
 
   const clearSelectedRows = useCallback(async () => {
     const ids = drafts.filter((d) => selected[d.id] && !isLocalDraftId(d.id)).map((d) => d.id);
@@ -1097,7 +1230,7 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
             Correct any unclear names, tick the students you want to create
             accounts for, then create. Ticked rows with a name become accounts.
           </Text>
-           <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? "Choose the class and stream separately for each student below." : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
+           <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? (stageOptions.some((o) => isJsStage(o.value)) ? "Choose the class (JS1-JS3 or SS1-SS3) separately for each student below. SS students also need a stream; JS students do not." : "Choose the class and stream separately for each student below.") : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
 
           {drafts.map((d) => (
             <View
@@ -1139,13 +1272,15 @@ function AddStudentsTab({ initialMode = "school", organizationId, organizationCo
                   value={d.studentType ?? defaultStudentType}
                   options={stageOptions}
                   onChange={(studentType) => {
-                    const studentClass = showStream ? studentType.toUpperCase() : undefined;
-                    const updated = { ...d, studentType, studentClass };
-                    patchDraft(d.id, { studentType, studentClass });
+                    const studentClass = showStream ? classLabelForStage(studentType) : undefined;
+                    // JS students carry no stream: clear one chosen for an earlier SS stage.
+                    const stream = stageNeedsStream(studentType) ? d.stream : null;
+                    const updated = { ...d, studentType, studentClass, stream };
+                    patchDraft(d.id, { studentType, studentClass, stream });
                     commitDraft(updated);
                   }}
                 />
-                {showStream ? <StreamPicker
+                {showStream && stageNeedsStream(d.studentType ?? defaultStudentType) ? <StreamPicker
                   label="Stream"
                   compact
                   value={d.stream ?? undefined}
@@ -1453,6 +1588,8 @@ function StagePicker({
           return (
             <TouchableOpacity
               key={option.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => onChange(option.value)}
               style={[
                 styles.streamPill,
@@ -1776,6 +1913,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   btnPrimaryText: { fontSize: FontSize.md },
+  // Destructive confirm: danger fill, a border for forced-colors, and the same
+  // 44px+ target as the other dialog button.
+  btnDanger: { borderWidth: 2, paddingHorizontal: Spacing.lg, minHeight: 44 },
+  noticeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
   btnSecondary: {
     borderWidth: 1,
     borderRadius: Radius.full,

@@ -1,0 +1,161 @@
+{
+  "version": "d078-method-extension-route-evidence-2026-11-20-v1",
+  "reviewed_on": "2026-11-23",
+  "purpose": "Evidence-backed, optional method-to-specialist-extension choices. These records never create prerequisite or workflow order edges.",
+  "selection_semantics": {
+    "stage": "method_linked_domain_learning",
+    "primary_method_effect": "Selecting an extension adds only that skippable learning choice; it does not silently select the target as another primary method or invoke a combined design.",
+    "multi_method_rule": "A second primary method must be selected through the method chooser and receives downstream only through an exact supported named design.",
+    "skip_rule": "Skipping any extension leaves the selected method route available and does not block progression."
+  },
+  "records": [
+    {
+      "id": "d078-extension-network-analysis-social-network-analysis",
+      "source_method_id": "domain-method:network-analysis",
+      "target_item_id": "domain-method:social-network-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer this specialist branch when the selected network question concerns ties among people, groups, organisations or other social actors. Keep the broader network-analysis route when the entities or relationships are not social, and let the learner skip this branch.",
+      "rationale": "Network analysis is the broader approach to representing entities and relationships. Social network analysis applies that relational approach to social actors and social ties. It is a specialist, skippable route choice—not a prerequisite and not a separate combined design that must be learned alongside every network method.",
+      "fit_claim_limit": "This branch is for questions about social actors and their relationships. It does not establish that network data are complete or representative, prove causation, or require every network-analysis learner to study social network analysis.",
+      "source_references": [
+        {
+          "id": "external:oxford-bibliographies-social-network-analysis-2016",
+          "title": "Oxford Bibliographies in Sociology, Social Network Analysis",
+          "publisher": "Oxford University Press",
+          "url": "https://academic.oup.com/reference/62417/reference-article-abstract/556013482?login=false",
+          "locator": "Introduction: describes social network analysis as a methodology for capturing, storing, visualising and analysing relational data about entities and their connections; the article is authored by network-analysis scholars at the University of Manchester.",
+          "accessed_on": "2026-11-23",
+          "source_role": "method_extension_evidence"
+        },
+        {
+          "id": "external:columbia-qmss-social-network-analysis-course-2024",
+          "title": "Columbia University QMSS GR5062, Social Network Analysis",
+          "publisher": "Columbia University",
+          "url": "https://doc.sis.columbia.edu/subj/QMSS/G5062-20241-001/",
+          "locator": "Course description: the Social Network Analysis course teaches the foundations of network analysis, including network data, measures and applications.",
+          "accessed_on": "2026-11-23",
+          "source_role": "method_scope_evidence"
+        },
+        {
+          "id": "external:sage-social-network-analysis-entry",
+          "title": "SAGE Encyclopedia of Qualitative Research Methods, Social Network Analysis",
+          "publisher": "SAGE",
+          "url": "https://methods.sagepub.com/ency/edvol/embed/sage-encyc-qualitative-research-methods/chpt/social-network-analysis",
+          "locator": "Entry: explains social networks as actors represented by nodes and their relations represented by ties, and describes analysis of the patterns in those social ties.",
+          "accessed_on": "2026-11-23",
+          "source_role": "method_scope_evidence"
+        }
+      ]
+    },
+    {
+      "id": "d078-extension-quantitative-sensitivity",
+      "source_method_id": "domain-item:d078-quantitative-approach",
+      "target_item_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer when reasonable analytic choices or assumptions could change a quantitative conclusion; it is not needed for every quantitative question.",
+      "rationale": "Sensitivity and robustness checks let learners examine whether a quantitative finding changes under plausible analysis choices. They are useful when that uncertainty matters, not a universal step after every quantitative method.",
+      "source_references": [
+        {
+          "id": "external:govuk-magenta-tiger-sensitivity-2026",
+          "title": "Transparency in Government Evaluation Research (TIGER), Magenta Book annex",
+          "publisher": "UK Government",
+          "url": "https://www.gov.uk/government/publications/the-magenta-book/transparency-in-government-evaluation-research-t-i-g-e-r-html",
+          "locator": "Section ‘Robustness and sensitivity analyses’: checks whether quantitative impact-evaluation results change under reasonable analysis choices, including model specification and outlier handling.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_extension_evidence"
+        }
+      ]
+    },
+    {
+      "id": "d078-extension-experimental-sensitivity",
+      "source_method_id": "domain-item:experiments-quasi-experiments-and-causal-inference",
+      "target_item_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer for a quantitative experimental or quasi-experimental impact evaluation when plausible analysis choices could change the estimated effect; do not imply every experiment needs every robustness check.",
+      "rationale": "Quantitative impact evaluations can be sensitive to reasonable analysis choices. The extension helps learners test consequential choices while keeping the design and identification assumptions explicit.",
+      "source_references": [
+        {
+          "id": "external:govuk-magenta-tiger-sensitivity-2026",
+          "title": "Transparency in Government Evaluation Research (TIGER), Magenta Book annex",
+          "publisher": "UK Government",
+          "url": "https://www.gov.uk/government/publications/the-magenta-book/transparency-in-government-evaluation-research-t-i-g-e-r-html",
+          "locator": "Section ‘Robustness and sensitivity analyses’: quantitative impact-evaluation results can change under reasonable analytic choices.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_extension_evidence"
+        },
+        {
+          "id": "external:govuk-magenta-book-evaluation-2026",
+          "title": "Magenta Book: Central Government guidance on evaluation",
+          "publisher": "UK Government",
+          "url": "https://www.gov.uk/government/publications/the-magenta-book/magenta-book-central-government-guidance-on-evaluation-html",
+          "locator": "Section 3.5.1 identifies quantitative impact evaluations as experimental or quasi-experimental; this supports the route scope, not a requirement to perform sensitivity analysis in every such study.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_scope_evidence"
+        }
+      ]
+    },
+    {
+      "id": "d078-extension-longitudinal-sensitivity",
+      "source_method_id": "domain-item:longitudinal-panel-and-multilevel-data",
+      "target_item_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer only when longitudinal or multilevel data are used in a quantitative evaluation and plausible model or analysis choices could alter the conclusion; this does not apply to every longitudinal study.",
+      "rationale": "A sensitivity check can help show whether an evaluation result depends on reasonable analysis decisions. The link is conditional on an actual quantitative evaluation and a consequential specification choice; panel or multilevel data alone do not make it compulsory.",
+      "source_references": [
+        {
+          "id": "external:govuk-magenta-tiger-sensitivity-2026",
+          "title": "Transparency in Government Evaluation Research (TIGER), Magenta Book annex",
+          "publisher": "UK Government",
+          "url": "https://www.gov.uk/government/publications/the-magenta-book/transparency-in-government-evaluation-research-t-i-g-e-r-html",
+          "locator": "Section ‘Robustness and sensitivity analyses’: examines whether quantitative impact-evaluation findings change under reasonable analysis choices. The route condition limits this to longitudinal/multilevel evaluations where such choices matter.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_extension_evidence"
+        }
+      ]
+    },
+    {
+      "id": "d078-extension-programme-evaluation-sensitivity",
+      "source_method_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "target_item_id": "domain-item:d078-sensitivity-and-robustness-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer when a quantitative evaluation result may change under plausible choices such as model specification, control variables or outlier handling; it is not a prerequisite for qualitative or process evaluation.",
+      "rationale": "Sensitivity analysis helps evaluation learners test whether important quantitative findings depend on reasonable analytic decisions, while preserving the distinction between quantitative and other evaluation approaches.",
+      "source_references": [
+        {
+          "id": "external:govuk-magenta-tiger-sensitivity-2026",
+          "title": "Transparency in Government Evaluation Research (TIGER), Magenta Book annex",
+          "publisher": "UK Government",
+          "url": "https://www.gov.uk/government/publications/the-magenta-book/transparency-in-government-evaluation-research-t-i-g-e-r-html",
+          "locator": "Section ‘Robustness and sensitivity analyses’: describes checking whether quantitative impact-evaluation findings change under different data-analysis choices.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_extension_evidence"
+        }
+      ]
+    },
+    {
+      "id": "d078-extension-programme-evaluation-scenarios",
+      "source_method_id": "domain-item:programme-evaluation-and-theory-of-change",
+      "target_item_id": "domain-item:d078-scenario-analysis",
+      "decision": "approve_optional_route_choice",
+      "condition": "Offer when the evaluation or decision question asks how an option may perform under different plausible future conditions; scenarios are not predictions and do not replace evaluation of observed outcomes.",
+      "rationale": "Scenario analysis can extend decision-focused evaluation by testing policy or programme options against alternative future conditions. It is useful only when the question concerns future uncertainty.",
+      "source_references": [
+        {
+          "id": "external:govuk-futures-toolkit-2024",
+          "title": "The Futures Toolkit",
+          "publisher": "UK Government Office for Science",
+          "url": "https://www.gov.uk/government/publications/futures-toolkit-for-policy-makers-and-analysts/the-futures-toolkit-html",
+          "locator": "‘Policy Stress-testing’ and ‘Scenarios’ sections: use scenarios to test policy options across plausible future conditions; scenarios describe possibilities, not predictions.",
+          "accessed_on": "2026-11-20",
+          "source_role": "method_extension_evidence"
+        }
+      ]
+    }
+  ],
+  "invariants": {
+    "sequence_policy": "none",
+    "blocking_policy": "never",
+    "recommendation_only": true,
+    "no_sequence_edges_added": true
+  }
+}

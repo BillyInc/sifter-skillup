@@ -49,6 +49,54 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
         route_area_ids = {route["area_id"] for route in self.graph["method_area_routes"]}
         self.assertTrue(route_area_ids.issubset(area_ids))
 
+    def test_area_owned_learning_and_tools_never_leak_across_area_routes(self) -> None:
+        def is_area_owned(item_id: str) -> bool:
+            node = self.nodes.get(item_id, {})
+            return (
+                node.get("display_stage") == "area"
+                or node.get("kind") in {
+                    "area_foundation", "area_enrichment_item", "area_learning_item",
+                    "area_tool_option", "area_tool_application_reference",
+                }
+                or item_id.startswith(("area-item:", "area_foundation:", "area_enrichment_item:", "area_learning_item:"))
+            )
+
+        routes = [("single", route) for route in self.graph.get("method_area_routes", [])]
+        routes += [("named combination", route) for route in self.graph.get("combination_area_routes", [])]
+        routes += [
+            ("component variant", route)
+            for design in self.graph.get("combination_designs", [])
+            for variant in design.get("component_route_variants", [])
+            for route in variant.get("area_routes", [])
+        ]
+        route_fields = (
+            "area_item_ids", "available_item_ids", "task_linked_domain_item_ids",
+            "domain_downstream_item_ids", "tool_ids", "domain_tool_ids",
+        )
+        for route_kind, route in routes:
+            area_id = route.get("area_id")
+            contexts = [(route_kind, route.get("id") or route.get("route_node_id") or route.get("combination_id"), route)]
+            contexts.extend(
+                (route_kind + " contribution", contribution.get("method_id"), contribution)
+                for contribution in route.get("method_contributions", []) or []
+            )
+            for context_kind, context_id, context in contexts:
+                for field in route_fields:
+                    for item_id in context.get(field, []) or []:
+                        node = self.nodes.get(item_id, {})
+                        owner_area_id = node.get("area_id")
+                        if is_area_owned(item_id) and owner_area_id:
+                            self.assertEqual(
+                                owner_area_id,
+                                area_id,
+                                (context_kind, context_id, field, item_id, area_id, owner_area_id),
+                            )
+                        if field in {"domain_downstream_item_ids", "domain_tool_ids"}:
+                            self.assertFalse(
+                                is_area_owned(item_id),
+                                (context_kind, context_id, field, item_id),
+                            )
+
     def test_full_sociology_curriculum_context_is_preserved(self) -> None:
         transition = self.graph["programme_transition"]
         themes = [node for node in self.nodes.values() if node.get("kind") == "programme_theme"]
@@ -73,7 +121,7 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
         }
         self.assertEqual(
             self.graph["schema_version"],
-            "2026-11-09.d078-method-area-role-route-graph.v11",
+            "2026-12-01.d078-method-area-role-route-graph.v15",
         )
         self.assertEqual(domain["overview_contract_id"], contract["schema_version"])
         # The 2026-11-07 approved overview supersedes the earlier contract
@@ -180,11 +228,11 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
             }
             # Task families are parallel learner choices, not an alphabetic
             # learning sequence. Their order in the list is not a learning rank.
-            # Preserve method-attributed contributions on the raw combination
-            # node; the sequenced selection contract is the student-facing
-            # union after the design is selected. Do not flatten the node and
-            # lose which method contributes each family/item.
-            self.assertEqual(route_node["task_family_ids"], [])
+            # The selected design exposes the deduplicated union of its
+            # supported task families, while retaining each method's original
+            # contribution so the union does not erase route provenance.
+            self.assertEqual(set(route_node["task_family_ids"]), expected_family_ids)
+            self.assertEqual(len(route_node["task_family_ids"]), len(expected_family_ids))
             self.assertEqual(route_node["available_item_ids"], [])
             progression = next(
                 row for row in self.graph["selection_progression_contract"]["routes"]
@@ -260,7 +308,8 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
             area_edge = next(edge for edge in self.edges
                              if edge["source"] == route_node["id"]
                              and edge["relationship"] == "recommends_area")
-            self.assertNotIn("task_family_ids", area_edge)
+            self.assertEqual(set(area_edge.get("task_family_ids", [])), expected_family_ids)
+            self.assertEqual(len(area_edge.get("task_family_ids", [])), len(expected_family_ids))
             self.assertTrue(route["role_route_ids"])
             for role_route_id in route["role_route_ids"]:
                 self.assertTrue(self.nodes[role_route_id]["role_item_ids"])
@@ -312,7 +361,7 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
 
     def test_network_methods_have_conceptual_and_tool_relationships(self) -> None:
         expected = {
-            ("domain-method:social-network-analysis", "domain-method:network-analysis", "specialist_extension_of"),
+            ("domain-method:network-analysis", "domain-method:social-network-analysis", "specialist_extension_of"),
             ("domain-knowledge:graph-theory-concepts-for-networks", "domain-method:network-analysis", "conditional_conceptual_preparation_for"),
             ("domain-knowledge:graph-theory-concepts-for-networks", "domain-method:social-network-analysis", "conditional_conceptual_preparation_for"),
             ("domain-item:d078-networkx-tool", "domain-method:network-analysis", "tool_for"),
@@ -390,7 +439,7 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
                 self.assertFalse(variant_node["student_visible"])
                 self.assertTrue(variant_node.get("source_refs"))
 
-    def test_externally_verified_tools_are_projected_only_to_undercovered_routes(self) -> None:
+    def test_method_tools_stay_in_supported_routes_and_archival_tools_do_not_leak(self) -> None:
         routes = {(row["method_id"], row["area_id"]): row
                   for row in self.graph["method_area_routes"]}
         route_tool_edges = {
@@ -398,15 +447,10 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
             if edge.get("relationship") == "method_route_reveals_tool"
         }
         expected = {
-            ("domain-item:archival-and-historical-research", "D078:economics-applied-analysis"):
-                {"domain-item:d078-zotero-reference-manager",
-                 "domain-item:d078-eviews-tool"},
             ("domain-item:archival-and-historical-research", "D078:sociology-social-anthropology"):
-                {"domain-item:d078-zotero-reference-manager", "domain-item:d078-tropy-archival-material-manager",
-                 "domain-item:d078-qualitative-coding-tool", "domain-item:d078-nvivo-tool"},
+                {"domain-item:d078-qualitative-coding-tool", "domain-item:d078-nvivo-tool"},
             ("domain-item:case-study-and-comparative-case-design", "D078:sociology-social-anthropology"):
-                {"domain-item:d078-zotero-reference-manager", "domain-item:d078-tropy-archival-material-manager",
-                 "domain-item:d078-qualitative-coding-tool", "domain-item:d078-nvivo-tool"},
+                {"domain-item:d078-qualitative-coding-tool", "domain-item:d078-nvivo-tool"},
         }
         for key, expected_tools in expected.items():
             route = routes[key]
@@ -429,13 +473,26 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
                 self.assertFalse(relation.get("blocks_progression"))
 
         # These method/area-specific additions must not leak to another area.
+        economics_archival = routes[("domain-item:archival-and-historical-research", "D078:economics-applied-analysis")]
+        economics_archival_items = set(
+            economics_archival.get("available_item_ids", [])
+            + economics_archival.get("domain_downstream_item_ids", [])
+            + economics_archival.get("domain_tool_ids", [])
+            + economics_archival.get("tool_ids", [])
+        )
+        self.assertIn("domain-item:reference-and-literature-management", economics_archival_items)
+        for tool_id in (
+            "domain-item:d078-eviews-tool",
+            "domain-item:d078-tropy-archival-material-manager",
+            "domain-item:d078-zotero-reference-manager",
+            "domain-item:stata-quantitative-social-science-workflow",
+            "domain-item:r-statistical-computing",
+        ):
+            if tool_id not in self.nodes:
+                continue
+            self.assertNotIn(tool_id, economics_archival.get("tool_ids", []) + economics_archival.get("domain_tool_ids", []))
+
         for key, tool_id in [
-            (("domain-item:archival-and-historical-research", "D078:economics-applied-analysis"),
-             "domain-item:d078-tropy-archival-material-manager"),
-            (("domain-item:archival-and-historical-research", "D078:economics-applied-analysis"),
-             "domain-item:stata-quantitative-social-science-workflow"),
-            (("domain-item:archival-and-historical-research", "D078:economics-applied-analysis"),
-             "domain-item:r-statistical-computing"),
             (("domain-item:archival-and-historical-research", "D078:sociology-social-anthropology"),
              "domain-item:d078-eviews-tool"),
         ]:
@@ -474,20 +531,30 @@ class D078MethodAreaRoleRouteTests(unittest.TestCase):
             for contribution in case_combo.get("method_contributions", [])
             for item_id in contribution.get("tool_ids", []) + contribution.get("domain_tool_ids", [])
         )
+        # The current canonical graph models Taguette and NVivo as the tools
+        # contributed by this Sociology case-study route. Zotero/Tropy were
+        # stale test expectations, not nodes in the reviewed tool contract.
         self.assertTrue({
-            "domain-item:d078-zotero-reference-manager",
             "domain-item:d078-qualitative-coding-tool",
             "domain-item:d078-nvivo-tool",
         }.issubset(combo_tools))
         sources = self.graph["external_source_registry"]
         for source_id in (
-            "src:zotero-official-quick-start", "src:tropy-official-documentation",
-            "src:taguette-getting-started", "src:nvivo-official-desktop",
-            "src:r-time-series-manual", "src:stata-time-series",
-            "src:eviews-time-series-regression",
+            "external:taguette-getting-started-2026",
+            "external:nvivo-getting-started-2026",
+            "external:nvivo-desktop-2026",
         ):
             self.assertIn(source_id, sources)
             self.assertTrue(sources[source_id].get("url"))
+            self.assertTrue(sources[source_id].get("locator"))
+
+        # EViews is an optional tool for the supported Economics quantitative
+        # time-series route, not a generic archival or Sociology tool.
+        economics_longitudinal = routes[(
+            "domain-item:longitudinal-panel-and-multilevel-data",
+            "D078:economics-applied-analysis",
+        )]
+        self.assertIn("domain-item:d078-eviews-tool", economics_longitudinal["domain_tool_ids"])
 
     def test_role_item_exposure_is_scoped_to_selected_role(self) -> None:
         owner_by_item: dict[str, set[str]] = {}

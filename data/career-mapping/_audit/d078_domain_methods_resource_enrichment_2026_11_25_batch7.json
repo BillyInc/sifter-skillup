@@ -1,0 +1,176 @@
+{
+  "schema_version": "d078-domain-learning-resource-links.v2",
+  "batch_id": "D078-DOMAIN-LINKS-07",
+  "content_scope": "resource_links_only",
+  "target_count": 6,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "not_audited",
+  "targets": [
+    {
+      "item_key": "d078-society-and-social-world-knowledge",
+      "node_id": "runtime-item:domain:d078:d078-society-and-social-world-knowledge",
+      "item_name": "Society and the social world: relationships, cultures, communities and institutions",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-society-noun-css111", "d078-society-noun-nsc210", "d078-society-openlearn-social-sciences", "d078-society-openstax-intro-sociology", "d078-society-noun-video"]
+    },
+    {
+      "item_key": "d078-statistical-tool-choice",
+      "node_id": "domain-item:d078-statistical-tool-choice",
+      "item_name": "Choose a quantitative analysis tool that fits the task",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-stat-tool-openlearn-jamovi", "d078-stat-tool-jamovi-docs", "d078-stat-tool-test-choice", "d078-stat-tool-jamovi-video"]
+    },
+    {
+      "item_key": "pilot-and-cognitive-pretesting",
+      "node_id": "domain-item:pilot-and-cognitive-pretesting",
+      "item_name": "Piloting questions before fieldwork",
+      "nigeria_context_required": true,
+      "resource_ids": ["d078-pilot-gesis-guide", "d078-pilot-ncrm-video", "d078-pilot-ncrm-transcript", "d078-pilot-gesis-slides", "d078-pilot-nbs-manual"]
+    },
+    {
+      "item_key": "reference-and-literature-management",
+      "node_id": "domain-item:reference-and-literature-management",
+      "item_name": "Finding and organising research sources",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-reference-zotero-quickstart", "d078-reference-zotero-collections", "d078-reference-zotero-video"]
+    },
+    {
+      "item_key": "reliability-validity-and-uncertainty",
+      "node_id": "domain-item:reliability-validity-and-uncertainty",
+      "item_name": "Checking reliability, validity and uncertainty",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-measurement-gesis-reliability", "d078-measurement-gesis-validity", "d078-measurement-jamovi-reliability", "d078-measurement-hraf-video"]
+    },
+    {
+      "item_key": "systematic-and-scoping-evidence-synthesis",
+      "node_id": "domain-item:systematic-and-scoping-evidence-synthesis",
+      "item_name": "Evidence synthesis: systematic reviews and scoping reviews",
+      "nigeria_context_required": false,
+      "resource_ids": ["d078-synthesis-jbi-manual", "d078-synthesis-prisma-scr", "d078-synthesis-prisma-2020", "d078-synthesis-oli-course", "d078-synthesis-auburn-intro-video", "d078-synthesis-auburn-search-video"]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-society-noun-css111", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "NOUN CSS111: Introduction to Sociology", "provider": "National Open University of Nigeria", "region": "nigeria", "accessType": "free", "delivery": "Public courseware PDF", "mediaType": "document", "learningLevel": "beginner", "sequenceOrder": 10, "url": "https://nou.edu.ng/coursewarecontent/CSS111%20INTRODUCTION%20%20TO%20SOCIOLOGY.pdf", "sourceUrl": "https://nou.edu.ng/coursewarecontent/CSS111%20INTRODUCTION%20%20TO%20SOCIOLOGY.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "noun-css111-introduction-sociology", "source_type": "NOUN courseware", "locator": "Unit 1: definition and subject matter; Unit 2: society and culture", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_courseware_pdf_checked"}
+    },
+    {
+      "id": "d078-society-noun-nsc210", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "NOUN NSC210: Introduction to Sociology II", "provider": "National Open University of Nigeria", "region": "nigeria", "accessType": "free", "delivery": "Public courseware PDF", "mediaType": "document", "learningLevel": "beginner", "sequenceOrder": 20, "url": "https://nou.edu.ng/coursewarecontent/NSC%20210.pdf", "sourceUrl": "https://nou.edu.ng/coursewarecontent/NSC%20210.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "noun-nsc210-introduction-sociology-ii", "source_type": "NOUN courseware", "locator": "Course units on society, human relationships, groups, culture and institutions", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_courseware_pdf_checked"}
+    },
+    {
+      "id": "d078-society-openlearn-social-sciences", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "You and your world: Introducing the social sciences", "provider": "The Open University OpenLearn", "region": "global", "accessType": "free", "delivery": "Free online course; account optional for reading", "mediaType": "course", "learningLevel": "beginner", "sequenceOrder": 30, "url": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-0?intro=1", "sourceUrl": "https://www.open.edu/openlearn/society-politics-law/you-and-your-world-introducing-the-social-sciences/content-section-0?intro=1", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "openlearn-you-and-your-world", "source_type": "Open University free course", "locator": "Introduction and sections on society, social worlds, relationships, cultures, communities and institutions", "access_terms": "Free course; optional account for profile/certificate", "accessed_on": "2026-11-25", "verification_status": "course_sections_and_access_checked"}
+    },
+    {
+      "id": "d078-society-openstax-intro-sociology", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Introduction to Sociology 3e: What Is Sociology?", "provider": "OpenStax", "region": "global", "accessType": "free", "delivery": "Free open textbook section", "mediaType": "book", "learningLevel": "beginner", "sequenceOrder": 40, "url": "https://openstax.org/books/introduction-sociology-3e/pages/1-1-what-is-sociology", "sourceUrl": "https://openstax.org/books/introduction-sociology-3e/pages/1-1-what-is-sociology", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "openstax-introduction-sociology-3e-1-1", "source_type": "open textbook", "locator": "Section 1.1, What Is Sociology?", "access_terms": "Free online; CC BY-NC-SA", "accessed_on": "2026-11-25", "verification_status": "section_and_license_checked"}
+    },
+    {
+      "id": "d078-society-noun-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "NOUN CSS111: Introduction to Sociology video", "provider": "NOUN Faculty of Social Sciences", "region": "nigeria", "accessType": "free", "delivery": "Public video", "mediaType": "video", "learningLevel": "beginner", "sequenceOrder": 50, "url": "https://www.youtube.com/watch?v=kvAXOBnGEX4", "sourceUrl": "https://www.youtube.com/watch?v=kvAXOBnGEX4", "sourceConfidence": "medium", "dataState": "source_backed", "sourceProvenance": {"source_id": "noun-css111-intro-sociology-video", "source_type": "NOUN course video", "locator": "Full introductory lecture; duration and caption availability not verified", "access_terms": "Free public video", "accessed_on": "2026-11-25", "verification_status": "title_and_publisher_metadata_checked_video_details_open"}
+    },
+    {
+      "id": "d078-stat-tool-openlearn-jamovi", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Getting started with jamovi", "provider": "The Open University OpenLearn", "region": "global", "accessType": "free", "delivery": "Free online course; account optional for lessons", "mediaType": "course", "learningLevel": "beginner", "sequenceOrder": 10, "url": "https://www.open.edu/openlearn/health-sports-psychology/getting-started-jamovi/content-section-0?active-tab=content-tab", "sourceUrl": "https://www.open.edu/openlearn/health-sports-psychology/getting-started-jamovi/content-section-0?active-tab=content-tab", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "openlearn-getting-started-jamovi", "source_type": "Open University free course", "locator": "Course lessons from setup through introductory t-tests", "access_terms": "Free lessons; account for participation statement", "accessed_on": "2026-11-25", "verification_status": "course_content_and_access_checked"}
+    },
+    {
+      "id": "d078-stat-tool-jamovi-docs", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "jamovi documentation", "provider": "jamovi project", "region": "global", "accessType": "free", "delivery": "Free software documentation", "mediaType": "webpage", "learningLevel": "beginner", "sequenceOrder": 20, "url": "https://docs.jamovi.org/", "sourceUrl": "https://docs.jamovi.org/", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "jamovi-official-docs", "source_type": "official software documentation", "locator": "First Steps and Analyses documentation", "access_terms": "Free public documentation and software", "accessed_on": "2026-11-25", "verification_status": "official_documentation_checked"}
+    },
+    {
+      "id": "d078-stat-tool-test-choice", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "jamovi: choosing a statistical test", "provider": "jamovi project", "region": "global", "accessType": "free", "delivery": "Free interactive reference", "mediaType": "tutorial", "learningLevel": "beginner", "sequenceOrder": 30, "url": "https://jamovi.app/learn/statistical-tests/", "sourceUrl": "https://jamovi.app/learn/statistical-tests/", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "jamovi-statistical-test-choice", "source_type": "software project learning page", "locator": "Statistical-test selection chart: outcome type, variable structure and study design", "access_terms": "Free public page", "accessed_on": "2026-11-25", "verification_status": "chart_content_checked"}
+    },
+    {
+      "id": "d078-stat-tool-jamovi-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Introduction to jamovi for data analysis", "provider": "Andrew Livingstone", "region": "global", "accessType": "free", "delivery": "Public video", "mediaType": "video", "learningLevel": "beginner", "sequenceOrder": 40, "url": "https://www.youtube.com/watch?v=12fZ8J3yHAk", "sourceUrl": "https://www.youtube.com/watch?v=12fZ8J3yHAk", "sourceConfidence": "medium", "dataState": "source_backed", "sourceProvenance": {"source_id": "andrew-livingstone-jamovi-intro-video", "source_type": "software tutorial video", "locator": "Video introduction covering installation, analyses and saving; duration and caption availability not verified", "access_terms": "Free public video", "accessed_on": "2026-11-25", "verification_status": "title_and_video_page_metadata_checked_details_open"}
+    },
+    {
+      "id": "d078-pilot-gesis-guide", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "GESIS Guidelines: Cognitive Pretesting", "provider": "GESIS – Leibniz Institute for the Social Sciences", "region": "global", "accessType": "free", "delivery": "Free methods guide PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 10, "url": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/cognitive_pretesting_lenzer_hadler_neuert_3.0_2024.pdf", "sourceUrl": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/cognitive_pretesting_lenzer_hadler_neuert_3.0_2024.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "gesis-cognitive-pretesting-guidelines-2024", "source_type": "GESIS survey-methods guide", "locator": "Cognitive pretesting procedure, cognitive interviews and web probing", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_pdf_and_sections_checked"}
+    },
+    {
+      "id": "d078-pilot-ncrm-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "NCRM: Cognitive interviewing", "provider": "National Centre for Research Methods", "region": "global", "accessType": "free", "delivery": "Public methods video", "mediaType": "video", "learningLevel": "intermediate", "sequenceOrder": 20, "url": "https://www.youtube.com/watch?v=OVRgH0OrQPM", "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/asking_survey_questions", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "ncrm-cognitive-interviewing-video", "source_type": "NCRM survey-methods video", "locator": "Cognitive interviewing video embedded in Asking survey questions: identifying problems", "access_terms": "Free public video and companion page", "accessed_on": "2026-11-25", "verification_status": "ncrm_resource_page_and_video_metadata_checked"}
+    },
+    {
+      "id": "d078-pilot-ncrm-transcript", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "NCRM Cognitive interviewing transcript", "provider": "National Centre for Research Methods", "region": "global", "accessType": "free", "delivery": "Free transcript PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 30, "url": "https://repository.ncrm.ac.uk/resources/online/asking_survey_questions/downloads/transcripts/Cognitive%20interviewing.pdf", "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/asking_survey_questions", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "ncrm-cognitive-interviewing-transcript", "source_type": "NCRM video transcript", "locator": "Full transcript for Cognitive interviewing", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_transcript_link_checked"}
+    },
+    {
+      "id": "d078-pilot-gesis-slides", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "GESIS Cognitive Pretesting teaching slides", "provider": "GESIS – Leibniz Institute for the Social Sciences", "region": "global", "accessType": "free", "delivery": "Free teaching slides PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 40, "url": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/2025_cognitive_lenzner_slides_2.pdf", "sourceUrl": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/2025_cognitive_lenzner_slides_2.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "gesis-cognitive-pretesting-slides-2025", "source_type": "GESIS teaching slides", "locator": "Cognitive pretesting slides, 2025", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_pdf_checked"}
+    },
+    {
+      "id": "d078-pilot-nbs-manual", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Nigeria Labour Force Survey 2022: Instruction Manual", "provider": "National Bureau of Statistics Nigeria", "region": "nigeria", "accessType": "free", "delivery": "Public survey manual PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 50, "url": "https://microdata.nigerianstat.gov.ng/index.php/catalog/151/download/1102", "sourceUrl": "https://microdata.nigerianstat.gov.ng/index.php/catalog/151", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "nbs-nlfs-2022-instruction-manual", "source_type": "NBS survey documentation", "locator": "Pretest Survey and Pilot Survey sections, pages 11–14", "access_terms": "Free public catalogue download", "accessed_on": "2026-11-25", "verification_status": "official_catalogue_and_pdf_locator_checked"}
+    },
+    {
+      "id": "d078-reference-zotero-quickstart", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Zotero Quick Start Guide", "provider": "Zotero", "region": "global", "accessType": "free", "delivery": "Free official tutorial", "mediaType": "tutorial", "learningLevel": "beginner", "sequenceOrder": 10, "url": "https://www.zotero.org/support/quick_start_guide", "sourceUrl": "https://www.zotero.org/support/quick_start_guide", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "zotero-quick-start-guide", "source_type": "official software tutorial", "locator": "Collecting sources, organising items, citing and creating bibliographies", "access_terms": "Free public guide and software", "accessed_on": "2026-11-25", "verification_status": "official_guide_sections_checked"}
+    },
+    {
+      "id": "d078-reference-zotero-collections", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Zotero collections and tags", "provider": "Zotero", "region": "global", "accessType": "free", "delivery": "Free official tutorial", "mediaType": "tutorial", "learningLevel": "beginner", "sequenceOrder": 20, "url": "https://www.zotero.org/support/collections_and_tags", "sourceUrl": "https://www.zotero.org/support/quick_start_guide", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "zotero-collections-and-tags", "source_type": "official software tutorial", "locator": "Collections and tags documentation", "access_terms": "Free public guide and software", "accessed_on": "2026-11-25", "verification_status": "official_documentation_page_checked"}
+    },
+    {
+      "id": "d078-reference-zotero-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Getting Started With Zotero", "provider": "University of Alabama Libraries", "region": "global", "accessType": "free", "delivery": "Public library tutorial video", "mediaType": "video", "learningLevel": "beginner", "sequenceOrder": 30, "url": "https://www.youtube.com/watch?v=1vHzZPcJ1oU", "sourceUrl": "https://www.youtube.com/watch?v=1vHzZPcJ1oU", "sourceConfidence": "medium", "dataState": "source_backed", "sourceProvenance": {"source_id": "ua-libraries-getting-started-zotero-video", "source_type": "university library tutorial video", "locator": "Workshop on source capture, organising references, PDFs, citations and bibliographies; duration and caption availability not verified", "access_terms": "Free public video", "accessed_on": "2026-11-25", "verification_status": "publisher_and_video_description_checked_video_details_open"}
+    },
+    {
+      "id": "d078-measurement-gesis-reliability", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "GESIS: Reliability – Precision of Measurement", "provider": "GESIS – Leibniz Institute for the Social Sciences", "region": "global", "accessType": "free", "delivery": "Free methods guide PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 10, "url": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/reliability_precision_measurement_danner_2016.pdf", "sourceUrl": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/reliability_precision_measurement_danner_2016.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "gesis-reliability-precision-measurement", "source_type": "GESIS survey-methods guide", "locator": "Reliability, precision of measurement, assumptions and reliability estimates", "access_terms": "Free public PDF; CC BY-NC 4.0", "accessed_on": "2026-11-25", "verification_status": "official_pdf_and_license_checked"}
+    },
+    {
+      "id": "d078-measurement-gesis-validity", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "GESIS: Validity in Survey Research", "provider": "GESIS – Leibniz Institute for the Social Sciences", "region": "global", "accessType": "free", "delivery": "Free methods guide PDF", "mediaType": "document", "learningLevel": "intermediate", "sequenceOrder": 20, "url": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/validity_in_survey_research_repke_birkenmaier_lechner_2024.pdf", "sourceUrl": "https://www.gesis.org/fileadmin/admin/Dateikatalog/pdf/guidelines/validity_in_survey_research_repke_birkenmaier_lechner_2024.pdf", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "gesis-validity-survey-research-2024", "source_type": "GESIS survey-methods guide", "locator": "Validity in survey research, 2024 edition", "access_terms": "Free public PDF", "accessed_on": "2026-11-25", "verification_status": "official_pdf_and_sections_checked"}
+    },
+    {
+      "id": "d078-measurement-jamovi-reliability", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "jamovi tutorial: Reliability analysis", "provider": "jamovi project", "region": "global", "accessType": "free", "delivery": "Free guided tutorial and synthetic practice data", "mediaType": "practice", "learningLevel": "intermediate", "sequenceOrder": 30, "url": "https://jamovi.app/tutorials/", "sourceUrl": "https://jamovi.app/tutorials/", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "jamovi-reliability-analysis-tutorial", "source_type": "software project tutorial", "locator": "Reliability analysis (Cronbach’s α) tutorial and linked practice data", "access_terms": "Free tutorial, data and expected results", "accessed_on": "2026-11-25", "verification_status": "tutorial_and_practice_material_checked"}
+    },
+    {
+      "id": "d078-measurement-hraf-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "The Art of Measurement", "provider": "Human Relations Area Files, Yale University", "region": "global", "accessType": "free", "delivery": "Public lecture video", "mediaType": "video", "learningLevel": "intermediate", "sequenceOrder": 40, "url": "https://hraf.yale.edu/advanced-ccc/6.%20The%20Art%20of%20Measurement/measurement.html", "sourceUrl": "https://hraf.yale.edu/advanced-ccc/6.%20The%20Art%20of%20Measurement/measurement.html", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "hraf-art-of-measurement-video", "source_type": "Yale HRAF teaching video", "locator": "Lecture on operationalisation, reliability, validity and measurement error", "access_terms": "Free public video page", "accessed_on": "2026-11-25", "verification_status": "official_page_and_video_topic_checked"}
+    },
+    {
+      "id": "d078-synthesis-jbi-manual", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "JBI Manual: Scoping Reviews", "provider": "Joanna Briggs Institute", "region": "global", "accessType": "free", "delivery": "Free online methods manual", "mediaType": "book", "learningLevel": "advanced", "sequenceOrder": 10, "url": "https://jbi-global-wiki.refined.site/space/MANUAL/355862497/10.%2BScoping%2Breviews", "sourceUrl": "https://jbi-global-wiki.refined.site/space/MANUAL/355862497/10.%2BScoping%2Breviews", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "jbi-manual-scoping-reviews", "source_type": "JBI evidence synthesis manual", "locator": "Chapter 10: Scoping reviews; see framework, protocol, searching, selection and reporting sections", "access_terms": "Free public online manual", "accessed_on": "2026-11-25", "verification_status": "current_manual_page_and_sections_checked"}
+    },
+    {
+      "id": "d078-synthesis-prisma-scr", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "PRISMA-ScR Checklist", "provider": "PRISMA", "region": "global", "accessType": "free", "delivery": "Free checklist PDF", "mediaType": "document", "learningLevel": "advanced", "sequenceOrder": 20, "url": "https://static1.squarespace.com/static/65b880e13b6ca75573dfe217/t/65b9e60d891cf662fa5f7c13/1706681870986/PRISMA-ScR-Fillable-Checklist_11Sept2019.pdf", "sourceUrl": "https://www.prisma-statement.org/Extensions/ScopingReviews", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "prisma-scr-checklist", "source_type": "PRISMA reporting guideline", "locator": "PRISMA Extension for Scoping Reviews checklist", "access_terms": "Free public PDF; CC BY 4.0", "accessed_on": "2026-11-25", "verification_status": "official_checklist_and_license_checked"}
+    },
+    {
+      "id": "d078-synthesis-prisma-2020", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "PRISMA 2020 Checklist", "provider": "PRISMA", "region": "global", "accessType": "free", "delivery": "Free checklist PDF", "mediaType": "document", "learningLevel": "advanced", "sequenceOrder": 30, "url": "https://static1.squarespace.com/static/65b880e13b6ca75573dfe217/t/67ad313f1c80aa5235fce0d0/1739403584136/PRISMA_2020_checklist.pdf", "sourceUrl": "https://www.prisma-statement.org/prisma-2020", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "prisma-2020-checklist", "source_type": "PRISMA reporting guideline", "locator": "PRISMA 2020 checklist", "access_terms": "Free public PDF; CC BY 4.0", "accessed_on": "2026-11-25", "verification_status": "official_checklist_and_license_checked"}
+    },
+    {
+      "id": "d078-synthesis-oli-course", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Systematic Reviews and Meta-Analysis", "provider": "Carnegie Mellon University Open Learning Initiative / Campbell Collaboration", "region": "global", "accessType": "mixed", "delivery": "Free pilot course; registration and course key required", "mediaType": "course", "learningLevel": "advanced", "sequenceOrder": 40, "url": "https://oli.cmu.edu/courses/systematic-reviews-and-meta-analysis/", "sourceUrl": "https://oli.cmu.edu/courses/systematic-reviews-and-meta-analysis/", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "cmu-oli-systematic-reviews-meta-analysis", "source_type": "university open course", "locator": "Course modules on review workflow, searching, screening, appraisal and meta-analysis", "access_terms": "Free pilot; OLI account and course key required", "accessed_on": "2026-11-25", "verification_status": "course_page_modules_and_access_terms_checked"}
+    },
+    {
+      "id": "d078-synthesis-auburn-intro-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Systematic Reviews: Introduction", "provider": "Auburn University Libraries", "region": "global", "accessType": "free", "delivery": "Public methods video", "mediaType": "video", "learningLevel": "beginner", "sequenceOrder": 50, "url": "https://auburn.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=8b97c145-af1e-4aac-ae47-ac3600efaa1e", "sourceUrl": "https://libguides.auburn.edu/systematicreviews/videos", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "auburn-systematic-review-introduction-video", "source_type": "university library lecture video", "locator": "Introduction to systematic reviews; source page lists 8:51 runtime", "access_terms": "Free public video", "accessed_on": "2026-11-25", "verification_status": "library_video_page_and_duration_checked"}
+    },
+    {
+      "id": "d078-synthesis-auburn-search-video", "domainId": "D078", "ownershipScope": "domain", "reviewStatus": "approved_guidance_v1", "resourceType": "skill_learning", "targetName": "Systematic Review Searching", "provider": "Auburn University Libraries", "region": "global", "accessType": "free", "delivery": "Public methods video", "mediaType": "video", "learningLevel": "intermediate", "sequenceOrder": 60, "url": "https://auburn.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=fe2a5132-bf03-446f-b998-ac390109f7f5", "sourceUrl": "https://libguides.auburn.edu/systematicreviews/videos", "sourceConfidence": "high", "dataState": "source_backed", "sourceProvenance": {"source_id": "auburn-systematic-review-searching-video", "source_type": "university library lecture video", "locator": "Systematic-review search strategies; source page lists 26:14 runtime", "access_terms": "Free public video", "accessed_on": "2026-11-25", "verification_status": "library_video_page_and_duration_checked"}
+    }
+  ],
+  "item_resource_mappings": [
+    {"node_id": "runtime-item:domain:d078:d078-society-and-social-world-knowledge", "resources": [
+      {"resource_id": "d078-society-noun-css111", "locator": "PDF Unit 1: definition and subject matter; Unit 2: society and culture"},
+      {"resource_id": "d078-society-noun-nsc210", "locator": "Course units on society, human relationships, groups, culture and institutions"},
+      {"resource_id": "d078-society-openlearn-social-sciences", "locator": "Introduction and sections on society, social worlds, relationships, cultures, communities and institutions"},
+      {"resource_id": "d078-society-openstax-intro-sociology", "locator": "Section 1.1, What Is Sociology?"},
+      {"resource_id": "d078-society-noun-video", "locator": "Full introductory lecture"}
+    ]},
+    {"node_id": "domain-item:d078-statistical-tool-choice", "resources": [
+      {"resource_id": "d078-stat-tool-openlearn-jamovi", "locator": "Course lessons from setup through introductory t-tests"},
+      {"resource_id": "d078-stat-tool-jamovi-docs", "locator": "First Steps and Analyses documentation"},
+      {"resource_id": "d078-stat-tool-test-choice", "locator": "Statistical-test selection chart: outcome type, variable structure and study design"},
+      {"resource_id": "d078-stat-tool-jamovi-video", "locator": "Video introduction covering installation, analyses and saving"}
+    ]},
+    {"node_id": "domain-item:pilot-and-cognitive-pretesting", "resources": [
+      {"resource_id": "d078-pilot-gesis-guide", "locator": "Cognitive pretesting procedure, cognitive interviews and web probing"},
+      {"resource_id": "d078-pilot-ncrm-video", "locator": "Cognitive interviewing video embedded in Asking survey questions: identifying problems"},
+      {"resource_id": "d078-pilot-ncrm-transcript", "locator": "Full transcript for Cognitive interviewing"},
+      {"resource_id": "d078-pilot-gesis-slides", "locator": "Cognitive pretesting slides, 2025"},
+      {"resource_id": "d078-pilot-nbs-manual", "locator": "Pretest Survey and Pilot Survey sections, pages 11–14"}
+    ]},
+    {"node_id": "domain-item:reference-and-literature-management", "resources": [
+      {"resource_id": "d078-reference-zotero-quickstart", "locator": "Collecting sources, organising items, citing and creating bibliographies"},
+      {"resource_id": "d078-reference-zotero-collections", "locator": "Collections and tags documentation"},
+      {"resource_id": "d078-reference-zotero-video", "locator": "Workshop on source capture, organising references, PDFs, citations and bibliographies"}
+    ]},
+    {"node_id": "domain-item:reliability-validity-and-uncertainty", "resources": [
+      {"resource_id": "d078-measurement-gesis-reliability", "locator": "Reliability, precision of measurement, assumptions and reliability estimates"},
+      {"resource_id": "d078-measurement-gesis-validity", "locator": "Validity in survey research, 2024 edition"},
+      {"resource_id": "d078-measurement-jamovi-reliability", "locator": "Reliability analysis (Cronbach’s α) tutorial and linked practice data"},
+      {"resource_id": "d078-measurement-hraf-video", "locator": "Lecture on operationalisation, reliability, validity and measurement error"}
+    ]},
+    {"node_id": "domain-item:systematic-and-scoping-evidence-synthesis", "resources": [
+      {"resource_id": "d078-synthesis-jbi-manual", "locator": "Chapter 10: Scoping reviews; framework, protocol, searching, selection and reporting sections"},
+      {"resource_id": "d078-synthesis-prisma-scr", "locator": "PRISMA Extension for Scoping Reviews checklist"},
+      {"resource_id": "d078-synthesis-prisma-2020", "locator": "PRISMA 2020 checklist"},
+      {"resource_id": "d078-synthesis-oli-course", "locator": "Course modules on review workflow, searching, screening, appraisal and meta-analysis"},
+      {"resource_id": "d078-synthesis-auburn-intro-video", "locator": "Introduction to systematic reviews; source page lists 8:51 runtime"},
+      {"resource_id": "d078-synthesis-auburn-search-video", "locator": "Systematic-review search strategies; source page lists 26:14 runtime"}
+    ]}
+  ]
+}

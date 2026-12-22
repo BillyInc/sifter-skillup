@@ -494,7 +494,7 @@ export function LiveAdmissionSearchField({
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel={`Choose ${r.name}`}
+                accessibilityLabel={`Choose this programme: ${r.name}`}
                 onPress={() => {
                   focusChangeRequest.current = Date.now();
                   programmeQueryBeforeSelection.current = query.trim();

@@ -37,7 +37,7 @@ test("does not append a guardrail to an output stored in a combined expected-out
 
 test("explains a technical word the first time it appears", () => {
   expect(studentFacingCopy("Computational work uses an algorithm."))
-    .toBe("Computational (using defined computer-run steps or models to organize or analyse data, measure patterns or simulate scenarios; simply using a computer is not enough) work uses an algorithm (a defined set of steps or rules a computer follows to turn input into output).");
+    .toBe("Computational (using defined computer-run steps or models to organize or analyse data, measure patterns or simulate scenarios; simply using a computer is not enough) work uses an algorithm (a set of precise instructions a computer follows to sort, count, match or change information).");
   expect(studentFacingCopy("A chi-square check can sit beside ethnography."))
     .toContain("chi-square (a calculation that summarizes how far actual category counts differ from the counts predicted by a stated starting assumption)");
   expect(studentFacingCopy("A chi-square check can sit beside ethnography."))

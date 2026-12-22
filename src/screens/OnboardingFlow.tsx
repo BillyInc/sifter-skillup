@@ -37,6 +37,10 @@ import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { SeniorSecondaryExploreSetupForm } from "@/components/onboarding/SeniorSecondaryExploreSetupForm";
 import { JambSetupForm } from "@/components/onboarding/JambSetupForm";
 import { CurrentStudentSetupForm } from "@/components/onboarding/CurrentStudentSetupForm";
+import { GraduateSetupForm } from "@/components/onboarding/GraduateSetupForm";
+import { ProfessionalSetupForm } from "@/components/onboarding/ProfessionalSetupForm";
+import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
+import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
@@ -90,6 +94,10 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
       resumeStage: "programme_preview",
     },
   );
+
+  // JS1-JS3 explore: no admission, programme or subject parameters. The Before
+  // You Choose panel lives on Explore.
+  if (isJsUserType(profile.userType)) return "/(tabs)/explore";
 
   if (profile.userType === "senior_secondary") {
     if (programmeId) {
@@ -383,7 +391,7 @@ export default function OnboardingFlow({
             if (draft.step) setStep(draft.step);
             setSchoolCode(savedProfile.schoolCode ?? "");
             setSchoolCodeOpen(Boolean(savedProfile.schoolCode));
-            setProfile((prev) => ({
+            setProfile((prev) => sanitiseJuniorProfile({
               ...prev,
               ...(initialProfile ?? {}),
               ...savedProfile,
@@ -470,11 +478,13 @@ export default function OnboardingFlow({
       return;
     }
     completedAtRef.current ??= new Date().toISOString();
-    const full: StartingPointProfile = {
+    // A JS student is never sent a stream, subjects, programme or grades, even
+    // if a stale draft carried them.
+    const full: StartingPointProfile = sanitiseJuniorProfile({
       userType: profile.userType ?? initialPersona ?? "student",
       ...profile,
       completedAt: completedAtRef.current,
-    };
+    });
     try {
       // Every write below is checked against THIS form's user and sent with
       // exactly the token that was checked: a stale tab whose stored token now
@@ -597,7 +607,9 @@ export default function OnboardingFlow({
           </TouchableOpacity>
         ) : null}
 
-      {schoolCodeOpen ? (
+      {/* A school code links a learner to a school roster; a graduate or professional has no
+          school to link to, so the card is not offered. */}
+      {profile.userType === "graduate" || profile.userType === "professional" ? null : schoolCodeOpen ? (
         <View style={[styles.schoolCodeCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           <View style={styles.schoolCodeHeader}>
             <View style={{ flex: 1, gap: Spacing.xs }}>
@@ -659,6 +671,15 @@ export default function OnboardingFlow({
           ) : null}
           {profile.userType === "student" ? (
             <CurrentStudentSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "graduate" ? (
+            <GraduateSetupForm {...setupProps} />
+          ) : null}
+          {profile.userType === "professional" ? (
+            <ProfessionalSetupForm {...setupProps} />
+          ) : null}
+          {isJsUserType(profile.userType) ? (
+            <JuniorSecondarySetupForm {...setupProps} />
           ) : null}
         </View>
         {finishError ? (

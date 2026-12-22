@@ -226,8 +226,6 @@ verify_rows = [
 approval = "replacement seed: back up programme_subject_rule_records yourself first (the runner takes no backup); must be applied in the same run as seed_subject_options; explicit approval"
 must_apply_with = ["seed_subject_options"]
 note = "Replacement seed (DELETE FROM programme_subject_rule_records); CLAUDE.md: both replacement subject seeds must be deployed together."
-authoritative = "sql"
-authoritative_reason = "the .sql is the later generation (last commit 2026-10-24 vs 2026-10-17 for the .sql.gz); the committed Sociology matcher audit of 2026-10-24 is generated against it; the two copies differ in row content with the same 1260 INSERTs"
 source = "CLAUDE.md 'Canonical 2026-09-11 order'"
 
 [[entry]]
@@ -252,8 +250,6 @@ verify_rows = [
 approval = "replacement seed: back up the two matcher tables yourself first (the runner takes no backup); must be applied in the same run as seed_subject_rule_records; explicit approval"
 must_apply_with = ["seed_subject_rule_records"]
 note = "Documented replacement seed: DELETEs and rebuilds programme_subject_options and programme_subject_option_items."
-authoritative = "sql"
-authoritative_reason = "the .sql is the later generation (last commit 2026-10-24 vs 2026-10-22 for the .sql.gz): parsed_at stamps 2026-10-24T12:20:17Z against 2026-10-22T17:10:18Z, 9378 vs 8781 INSERT statements, and it is paired with the 2026-10-24 rule-record seed that must deploy with it"
 source = "CLAUDE.md 'Canonical 2026-09-11 order'"
 
 
@@ -855,6 +851,35 @@ source = "MIGRATION_RUNBOOK.md table A #21; CLAUDE.md 'Current selection is a se
 
 
 [[entry]]
+id = "migration_js_user_types_2026-12-17"
+kind = "schema"
+allow_destructive_reason = "DROP CONSTRAINT IF EXISTS student_starting_points_user_type_check (migration_js_user_types_2026-12-17.sql) is re-added in the same transaction with the same name and the original seven values plus js1, js2, js3, so it only widens a CHECK; no table, column or row is removed"
+path = "migration_js_user_types_2026-12-17.sql"
+requires = [
+  # proven by SQL: migration_js_user_types_2026-12-17.sql ALTER TABLE skillup_dev.student_starting_points; the table and its first CHECK are created by migration_student_pipeline_live.sql:85
+  "migration_student_pipeline_live",
+]
+external_requires = [
+  { ref = "migration_ss3_secondary_starting_point_patch.sql", evidence = "that patch drops and re-adds the same constraint student_starting_points_user_type_check with only the original seven values, so it must run BEFORE this file or it narrows the CHECK again and removes js1/js2/js3" },
+]
+verify = []
+note = "PROPOSED, NOT APPLIED. Widens only the user_type CHECK by js1, js2, js3; the ss_class CHECK is unchanged (JS learners keep ss_class NULL). Must follow the SS3 patch, which is unordered in this manifest."
+source = "Header of migration_js_user_types_2026-12-17.sql; JS1-JS3 user-types plan, PR A"
+
+[[entry]]
+id = "migration_learning_interest_exclude_js_2026-12-18"
+kind = "schema"
+allow_destructive_reason = "DROP FUNCTION IF EXISTS get_learning_interest_analytics(...) (16-argument signature) and get_learning_interest_filter_options(...) (5-argument signature) in migration_learning_interest_exclude_js_2026-12-18.sql remove the previous signatures so the added p_exclude_js parameter does not leave ambiguous overloads; each is immediately followed in the same transaction by CREATE OR REPLACE of the same-named function with the p_exclude_js BOOLEAN DEFAULT FALSE parameter, and REVOKE/GRANT to service_role is re-issued. No table, column or row is changed or removed"
+path = "migration_learning_interest_exclude_js_2026-12-18.sql"
+requires = [
+  "migration_learning_interest_current_selections_2026-10-28",
+  "migration_js_user_types_2026-12-17",
+]
+verify = []
+note = "PROPOSED, NOT APPLIED. Adds p_exclude_js BOOLEAN DEFAULT FALSE to both learning-interest RPCs; with TRUE, events and current selections with a JS learner_stage or a student_starting_points.user_type of js1-js3 are excluded. The Python backend does not pass the parameter yet (the file is unapplied); it enforces the JS boundary itself until this is applied and the call is wired in a follow-up."
+source = "Header of migration_learning_interest_exclude_js_2026-12-18.sql; learning-interest analytics JS1-JS3 audit, proposal C"
+
+[[entry]]
 id = "migration_hard_delete_backoff_2026-11-21"
 kind = "schema"
 path = "migration_hard_delete_backoff_2026-11-21.sql"
@@ -1020,6 +1045,10 @@ path = "migration_signup_auth_apply_now_patch.sql"
 reason = "Provisioning/auth/account group: runbook table A and CLAUDE.md's fresh list disagree on its position (e.g. migration_school_identity is #17 after the pipeline in table A but before it in CLAUDE.md; table A makes provisioning a dependency of the pipeline migration that the canonical order applies earlier)."
 
 [[unordered]]
+path = "migration_sociology_theme_resource_enrichment_2026-11-16.sql"
+reason = "Sociology theme-resource data enrichment (a seed kept in a migration_ file; inserts/updates skillup_dev.career_learning_resources for the Sociology programme, 113 rows over 14 themes). Not named in MIGRATION_RUNBOOK.md's authoritative D078/Sociology apply order, so its position is not stated; it needs the Sociology programme (seed_career_pilot), migration_career_resources_v1 and the programme-theme layers before it. Local candidate preparation only; never applied automatically. Needs an owner decision on where it joins the runbook order."
+
+[[unordered]]
 path = "migration_ss3_secondary_starting_point_patch.sql"
 reason = "Provisioning/auth/account group: runbook table A and CLAUDE.md's fresh list disagree on its position (e.g. migration_school_identity is #17 after the pipeline in table A but before it in CLAUDE.md; table A makes provisioning a dependency of the pipeline migration that the canonical order applies earlier)."
 
@@ -1142,4 +1171,3 @@ reason = "Optional all-programme curriculum refresh; the runbook says the D078-o
 [[unordered]]
 path = "seed_programme_curriculum_contract_2026-10-02_parts_gz"
 reason = "Optional all-programme curriculum refresh; the runbook says the D078-only path does not need it."
-

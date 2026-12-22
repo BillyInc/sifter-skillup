@@ -20,7 +20,7 @@ jobs:
   # shards instead of after them. `frontend` (below) is the single aggregate that
   # keeps the "Frontend Checks" check name stable for CI gate and branch rules.
   frontend-static:
-    name: Frontend static (types and web build)
+    name: Frontend static (web builds)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -38,19 +38,6 @@ jobs:
         run: |
           gunzip -kf data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json.gz
           gunzip -kf data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json.gz
-
-      - name: TypeScript Check
-        run: |
-          OUTPUT=$(npx tsc --noEmit 2>&1 || true)
-          FILTERED=$(echo "$OUTPUT" | grep -v 'src/data/' | grep '^src/' || true)
-          TOTAL=$(echo "$OUTPUT" | grep -c 'error TS' || true)
-          GATED=$(echo "$FILTERED" | grep -c . || true)
-          echo "tsc errors: $TOTAL total, $GATED gating (src/ excluding src/data/)"
-          echo "tsc errors: $TOTAL total, $GATED gating" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$FILTERED" ]; then
-            echo "$FILTERED"
-            exit 1
-          fi
 
       - name: Web Build
         run: npx expo export --platform web
@@ -71,9 +58,44 @@ jobs:
           path: dist/
           retention-days: 7
 
-  # The jest suite, split with jest's own --shard. Every shard records how many
-  # test files exist in total, how many it was assigned and how many it ran, so
-  # the aggregate can prove the shards together covered the whole suite.
+  # The type check used to run in series before the web builds (~55 s on the critical
+  # path). It is independent of them, so it runs as its own parallel job.
+  frontend-types:
+    name: Frontend types (tsc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Decompress generated data the app imports
+        run: |
+          gunzip -kf data/career-mapping/_audit/sociology_theme_student_abilities_2026_10_22.json.gz
+          gunzip -kf data/career-mapping/_audit/sociology_curriculum_contract_2026-09-17.json.gz
+
+      - name: TypeScript Check
+        run: |
+          OUTPUT=$(npx tsc --noEmit 2>&1 || true)
+          FILTERED=$(echo "$OUTPUT" | grep -v 'src/data/' | grep '^src/' || true)
+          TOTAL=$(echo "$OUTPUT" | grep -c 'error TS' || true)
+          GATED=$(echo "$FILTERED" | grep -c . || true)
+          echo "tsc errors: $TOTAL total, $GATED gating (src/ excluding src/data/)"
+          echo "tsc errors: $TOTAL total, $GATED gating" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FILTERED" ]; then
+            echo "$FILTERED"
+            exit 1
+          fi
+
+  # The jest suite, split into 4 shards by a deterministic, timing-based partition
+  # (.github/scripts/jest-shard.py + .github/jest-test-timings.json) instead of jest's
+  # count/size based --shard, which left one shard ~2x slower than the others.
+  # Every shard records how many test files exist in total, how many it was
+  # assigned and how many it ran, so the aggregate can prove the shards together
+  # covered the whole suite (an unlisted new test file is still assigned to a shard).
   frontend-tests:
     name: Frontend tests (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
@@ -100,11 +122,17 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          TOTAL=$(npx jest --ci --listTests | grep -c . || true)
-          LISTED=$(npx jest --ci --shard="${SHARD}/4" --listTests | grep -c . || true)
+          npx jest --ci --listTests > all-tests.txt
+          TOTAL=$(grep -c . all-tests.txt || true)
+          python3 .github/scripts/jest-shard.py --shard "$SHARD" --of 4 \
+            --timings .github/jest-test-timings.json --summary < all-tests.txt > shard-tests.txt
+          LISTED=$(grep -c . shard-tests.txt || true)
           echo "suite has $TOTAL test files; shard $SHARD/4 is assigned $LISTED"
+          mapfile -t FILES < shard-tests.txt
+          # An empty list must never fall through to a bare `jest` (the whole suite).
+          [ "${#FILES[@]}" -gt 0 ] || { echo "::error::shard $SHARD/4 was assigned no test files"; exit 1; }
           set +e
-          npx jest --ci --shard="${SHARD}/4" --json --outputFile=jest-result.json
+          npx jest --ci --runTestsByPath "${FILES[@]}" --json --outputFile=jest-result.json
           STATUS=$?
           set -e
           RAN=$(jq '.numTotalTestSuites' jest-result.json)
@@ -122,21 +150,22 @@ jobs:
           path: shard-report/
           retention-days: 3
 
-  # The one stable "Frontend Checks" check. Fails if the static job or any shard
+  # The one stable "Frontend Checks" check. Fails if the static job, the type check or any shard
   # failed, was cancelled or was skipped, and fails if the shards did not run
   # exactly the test files an unsharded run would list (nothing silently dropped).
   frontend:
     name: Frontend Checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [frontend-static, frontend-tests]
+    needs: [frontend-static, frontend-types, frontend-tests]
     if: always()
     steps:
       - name: Require the static job and every shard to have succeeded
         run: |
           echo "static: ${{ needs.frontend-static.result }}"
+          echo "types:  ${{ needs.frontend-types.result }}"
           echo "tests:  ${{ needs.frontend-tests.result }}"
-          if [ "${{ needs.frontend-static.result }}" != "success" ] || [ "${{ needs.frontend-tests.result }}" != "success" ]; then
+          if [ "${{ needs.frontend-static.result }}" != "success" ] || [ "${{ needs.frontend-types.result }}" != "success" ] || [ "${{ needs.frontend-tests.result }}" != "success" ]; then
             exit 1
           fi
       - name: Download shard reports
@@ -164,12 +193,34 @@ jobs:
             exit 1
           fi
 
-  backend:
-    name: Backend Checks
+  # The backend suite is split by test file into three parallel jobs. The two
+  # migration-manifest files alone took ~320 s of the ~420 s suite (measured), so
+  # they get a job each; everything else runs in `core`. The split is by
+  # construction exhaustive: `core` ignores exactly the files the other two select
+  # (plus the real-PostgreSQL oracle, which runs in migrations.yml), so no test is
+  # dropped. `backend` below is the single "Backend Checks" aggregate.
+  backend-tests:
+    name: Backend tests (${{ matrix.group }})
     runs-on: ubuntu-latest
-    # 30, not 20: the suite alone took ~15.5 minutes once the real-PostgreSQL oracle ran here
-    # as well; it now runs only in the migrations workflow (see the ignore below).
+    # 30, not 20: the whole suite alone took ~15.5 minutes once the real-PostgreSQL oracle ran
+    # here as well; it now runs only in the migrations workflow (see the ignore below).
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: core
+            ruff: true
+            pytest_args: >-
+              --ignore=tests/test_migrate_preflight_realpg.py
+              --ignore=tests/test_migrate_repo_manifest.py
+              --ignore=tests/test_migrate_preflight_baseline.py
+          - group: migrate-manifest
+            ruff: false
+            pytest_args: tests/test_migrate_repo_manifest.py
+          - group: migrate-preflight
+            ruff: false
+            pytest_args: tests/test_migrate_preflight_baseline.py
     defaults:
       run:
         working-directory: backend
@@ -187,6 +238,7 @@ jobs:
       # (see [tool.ruff.lint.per-file-ignores] in backend/pyproject.toml for the
       # three documented exceptions). A new finding fails the build.
       - name: Ruff
+        if: matrix.ruff
         run: uv run ruff check .
       # The whole suite, not a hand-maintained list of five files.
       #
@@ -196,13 +248,11 @@ jobs:
       # never ran in CI. A test that cannot fail the build is documentation, and
       # nobody edits an allowlist they don't know exists.
       #
-      # All 199 currently pass under exactly this environment.
-      #
       # Excluded on purpose: tests/test_migrate_preflight_realpg.py (a ~12 minute oracle that
       # starts its own PostgreSQL cluster). It runs in .github/workflows/migrations.yml, which
       # runs every tests/test_migrate_*.py; running it here too only doubled the time.
-      - name: Tests
-        run: uv run pytest -v --ignore=tests/test_migrate_preflight_realpg.py
+      - name: Tests (${{ matrix.group }})
+        run: uv run pytest -v ${{ matrix.pytest_args }}
         env:
           DEBUG: 'true'
           JWT_SECRET: 58tdjjpRND_pueUvjawwv5zBaiT5oz6FBOMM-vXUodWpUSexzeSReWpcHBK95pfV
@@ -211,6 +261,37 @@ jobs:
           SUPABASE_SERVICE_KEY: placeholder
           REDIS_URL: redis://localhost:6379/0
           SINGLE_DEVICE_ENFORCEMENT: 'false'
+
+  # The one stable "Backend Checks" check. Fails if any backend test job failed, was
+  # cancelled or was skipped.
+  backend:
+    name: Backend Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [backend-tests]
+    if: always()
+    steps:
+      - name: Require every backend test job to have succeeded
+        run: |
+          echo "backend tests: ${{ needs.backend-tests.result }}"
+          if [ "${{ needs.backend-tests.result }}" != "success" ]; then
+            exit 1
+          fi
+
+  # Fails when a merge silently dropped or flattened work that already landed (see
+  # scripts/ci/README.md). Standard library only, no install step, runs in seconds.
+  # Deliberately independent of the other jobs (no `needs`, and not in `ci-gate`),
+  # so a red frontend or backend suite can neither hide nor cause its result.
+  post-merge-guard:
+    name: Post-merge guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Guard self-tests
+        run: python3 -m unittest scripts/ci/test_post_merge_guard.py
+      - name: Check for flattened files, missing newlines and dropped fixes
+        run: python3 scripts/ci/post_merge_guard.py
 
   # One stable check name for branch protection. It fails if either job (the
   # `frontend` job is itself the aggregate of the static job and the jest shards) failed,

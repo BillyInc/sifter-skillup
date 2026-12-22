@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "batch_id": "D078_ROLE_RESOURCE_ENRICHMENT_2026_12_12_RESEARCH_PROPOSAL_REPORTING",
+  "content_scope": "resource_links_only",
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "target_count": 5,
+  "target_count_by_source_node_kind": {
+    "role_item_candidate": 5
+  },
+  "resource_standard": {
+    "minimum_links_per_target": 3,
+    "minimum_distinct_media_types": 3,
+    "minimum_distinct_learning_levels": 2,
+    "nigeria_specific_source_required": true,
+    "all_targets_have_source_locator": true
+  },
+  "sources_reused_from": [
+    "closed D078 OpenStax sociology research-methods resource",
+    "closed D078 NCRM community-study video and transcript",
+    "NOUN DES 311 social-science research-methodology courseware",
+    "UBC/BCcampus open social-research textbook chapters",
+    "Universiti Malaya, FCCU and IIT Madras public teaching videos"
+  ],
+  "targets": [
+    {
+      "target_id": "role-item:41:research-design-optional",
+      "target_name": "research design",
+      "role_ids": [
+        "role:D078:12:genealogist",
+        "role:D078:8:social-work-researcher"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:social-research-evaluation",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Section 2.2 compares surveys, field research, experiments and secondary data as design choices."
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "Part 1 introduces community-study rationale and design as a social-research example."
+        },
+        {
+          "resource_id": "d078-role-research-noun-des311-methodology",
+          "locator": "NOUN Module 1 covers social-research designs and quantitative, qualitative and mixed approaches."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-proposal-components",
+          "locator": "Use the proposal chapter to align a research question with a feasible design."
+        },
+        {
+          "resource_id": "d078-b10-mixed-ncrm-transcript",
+          "locator": "Read how the example connects community-study design, evidence and ethical limits."
+        },
+        {
+          "resource_id": "d078-role-research-ncrm-methods-transcript",
+          "locator": "Compare ethnography, interviews, maps, documents, surveys and statistics; note mixed-method limits."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-methods-section",
+          "locator": "Practise justifying and writing methods that fit the proposed question."
+        },
+        {
+          "resource_id": "d078-role-research-ncrm-cumulative-knowledge-video",
+          "locator": "Extend to how individual studies contribute to cumulative evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:44:scientific-research-methodology-optional",
+      "target_name": "scientific research methodology",
+      "role_ids": [
+        "role:D078:11:economic-adviser",
+        "role:D078:7:economic-policy-officer"
+      ],
+      "area_ids": [
+        "D078:economics-applied-analysis",
+        "D078:politics-governance-public-policy"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Start with method selection and trade-offs among major social-science designs."
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "See a community-study example of aligning a social question with a design."
+        },
+        {
+          "resource_id": "d078-role-research-noun-des311-methodology",
+          "locator": "Use the Nigerian guide for quantitative, qualitative and mixed social research."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-proposal-components",
+          "locator": "Use proposal components to state the question, method and feasibility."
+        },
+        {
+          "resource_id": "d078-b10-mixed-ncrm-transcript",
+          "locator": "Review how method combinations and ethics shape evidence in a community study."
+        },
+        {
+          "resource_id": "d078-role-research-ncrm-methods-transcript",
+          "locator": "Compare fieldwork, interviews, documents, surveys, statistics and mixed methods."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-methods-section",
+          "locator": "Advance to a developed justification of methods and evidence."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:52:write-research-proposals-optional",
+      "target_name": "write research proposals",
+      "role_ids": [
+        "role:D078:1:criminologist",
+        "role:D078:24:demographer"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:psychology-social-behaviour",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Review research questions, study designs and method trade-offs before drafting a proposal."
+        },
+        {
+          "resource_id": "d078-role-research-noun-des311-methodology",
+          "locator": "NOUN Module 4 (pp. 103-126) covers reports, proposals, ethics and referencing."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-proposal-components",
+          "locator": "Follow the proposal components and worksheet to structure a research plan."
+        },
+        {
+          "resource_id": "d078-role-research-um-proposal-video",
+          "locator": "Watch a university lecturer's guided webinar on social-science proposals."
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "Use the community-study example to make a proposal question and design concrete."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-methods-section",
+          "locator": "Strengthen the proposal by aligning methods, evidence and feasibility."
+        },
+        {
+          "resource_id": "d078-role-research-fccu-grant-proposal-video",
+          "locator": "Advance to a grant workshop with proposal headings and evaluator-reviewed sample."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:8:multidisciplinary-research-optional",
+      "target_name": "multidisciplinary research",
+      "role_ids": [
+        "role:D078:18:statistician",
+        "role:D078:24:demographer",
+        "role:D078:9:behavioural-scientist"
+      ],
+      "area_ids": [
+        "D078:computational-digital-social-science",
+        "D078:human-geography-population",
+        "D078:psychology-social-behaviour",
+        "D078:social-research-evaluation"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-method-openstax-sociology",
+          "locator": "Begin with contrasting approaches and the fit between questions and methods."
+        },
+        {
+          "resource_id": "d078-b10-case-ncrm-community-design",
+          "locator": "Observe a place-based design linking community dimensions in one study."
+        },
+        {
+          "resource_id": "d078-role-research-noun-des311-methodology",
+          "locator": "Use the Nigerian guide's coverage of quantitative, qualitative and mixed methods."
+        },
+        {
+          "resource_id": "d078-b10-mixed-ncrm-transcript",
+          "locator": "Read about mixed evidence and ethics in the community-study example."
+        },
+        {
+          "resource_id": "d078-role-research-ncrm-methods-transcript",
+          "locator": "Compare ethnography, maps, documents, surveys, statistics and mixed-method evidence."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-methods-section",
+          "locator": "State how evidence from different methods fits the study question."
+        },
+        {
+          "resource_id": "d078-role-research-ncrm-cumulative-knowledge-video",
+          "locator": "Advance to how studies contribute to cumulative knowledge."
+        }
+      ]
+    },
+    {
+      "target_id": "role-item:107:write-work-related-reports-essential",
+      "target_name": "write work-related reports",
+      "role_ids": [
+        "role:D078:12:genealogist"
+      ],
+      "area_ids": [
+        "D078:human-geography-population",
+        "D078:sociology-social-anthropology"
+      ],
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-12",
+      "nigeria_context_required": true,
+      "resource_links": [
+        {
+          "resource_id": "d078-role-research-iitm-report-writing-video",
+          "locator": "Start with a concise lecture on planning and revising a research report."
+        },
+        {
+          "resource_id": "d078-role-research-noun-des311-methodology",
+          "locator": "NOUN Modules 3-4 (pp. 89-126) cover findings, reports, proposals and references."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-effective-academic-writing",
+          "locator": "Use the social-science guide for clear research sections and writing genres."
+        },
+        {
+          "resource_id": "d078-role-research-ubc-drawing-conclusions",
+          "locator": "Advance to interpreting analysed evidence and writing defensible conclusions."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-role-research-noun-des311-methodology",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NOUN DES 311: Research Methodology (social-science course guide)",
+      "provider": "National Open University of Nigeria",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://nou.edu.ng/coursewarecontent/RESEARCH%20METHODOLOGY%20DES%20311.pdf#page=1",
+      "sourceUrl": "https://nou.edu.ng/coursewarecontent/RESEARCH%20METHODOLOGY%20DES%20311.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-noun-des311-methodology",
+        "source_type": "official Nigerian university courseware PDF",
+        "locator": "Course guide modules on research designs, quantitative/qualitative/mixed methods, fieldwork, sampling, analysis, reporting, proposal writing and ethics; use pp. 89-126 for findings, reports and proposals.",
+        "access_terms": "Public NOUN courseware is free to read; link to the institution-hosted file. The URL does not itself grant redistribution rights.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NOUN courseware PDF opened; course code, social-science scope, course objectives, report/proposal module and research-design contents checked."
+      }
+    },
+    {
+      "id": "d078-role-research-ubc-proposal-components",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Practicing and Presenting Social Research: components of a research proposal",
+      "provider": "UBC Library / BCcampus Open Education; Oral Robinson and Alexander Wilson",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://pressbooks.bccampus.ca/undergradresearch/chapter/components-of-a-research-proposal/",
+      "sourceUrl": "https://pressbooks.bccampus.ca/undergradresearch/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ubc-proposal-components",
+        "source_type": "open-access undergraduate social-research textbook chapter",
+        "locator": "Chapter 9 walks through research-proposal components, including title, abstract, question, rationale and the capacity to answer it; use its proposal worksheet and template in the following chapter.",
+        "access_terms": "Free online chapter under CC BY-NC 4.0 except where otherwise noted; attribution and non-commercial conditions apply to reuse. Institutional ethics steps are illustrative and must be replaced with the student's Nigerian institution's process.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted chapter and book license opened; chapter title, proposal scope and license checked."
+      }
+    },
+    {
+      "id": "d078-role-research-ubc-methods-section",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Practicing and Presenting Social Research: drafting the methods section",
+      "provider": "UBC Library / BCcampus Open Education; Oral Robinson and Alexander Wilson",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://pressbooks.bccampus.ca/undergradresearch/chapter/drafting-the-methods-section/",
+      "sourceUrl": "https://pressbooks.bccampus.ca/undergradresearch/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ubc-methods-section",
+        "source_type": "open-access undergraduate social-research textbook chapter",
+        "locator": "Chapter 44 on explaining and drafting research methods; use its associated worksheet to align the proposed question, method and evidence plan.",
+        "access_terms": "Free online chapter under CC BY-NC 4.0 except where otherwise noted; attribution and non-commercial conditions apply to reuse. It is a writing guide, not a discipline-specific or Nigerian ethics approval standard.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official book contents identify Chapter 44 as Drafting the Methods Section; the publisher's book page confirms license and full-text access."
+      }
+    },
+    {
+      "id": "d078-role-research-ncrm-methods-transcript",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NCRM Community Studies: methods, evidence and mixed-methods transcript",
+      "provider": "National Centre for Research Methods; University of Edinburgh Sociology",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 56,
+      "url": "https://repository.ncrm.ac.uk/resources/online/community_studies/downloads/transcripts/Community_studies_methods_2.pdf#page=1",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/community_studies",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ncrm-methods-transcript",
+        "source_type": "research-methods lecture transcript from a national methods centre",
+        "locator": "Transcript covers ethnographic observation, interviews, visual and network maps, documentary records, surveys, official statistics, comparison, mixed methods and limits of combining evidence.",
+        "access_terms": "Public NCRM transcript PDF is free to read; link to the source document. It is a community-studies case, not a universal method recipe.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Official NCRM transcript opened; the listed methods, mixed-method discussion and limitations were checked against the source text."
+      }
+    },
+    {
+      "id": "d078-role-research-ncrm-cumulative-knowledge-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "NCRM: Building a cumulative body of knowledge through community studies",
+      "provider": "National Centre for Research Methods; University of Edinburgh Sociology",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 70,
+      "url": "https://www.youtube.com/watch?v=MHloPqf-Iio",
+      "sourceUrl": "https://repository.ncrm.ac.uk/resources/online/all/community_studies",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ncrm-cumulative-knowledge-video",
+        "source_type": "official national research-methods-centre video lecture",
+        "locator": "Part 3 of Graham Crow's three-part NCRM series on community-study research design; use the linked NCRM page for the wider learning resource, slides and transcripts.",
+        "access_terms": "Public YouTube video is free to watch, subject to current player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "NCRM attribution, indexed video title and part-three description checked; linked official NCRM learning-resource page reviewed; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-research-um-proposal-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Universiti Malaya: Things to Know When Writing a Research Proposal",
+      "provider": "Universiti Malaya, Department of Educational Foundation and Humanities",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 45,
+      "url": "https://www.youtube.com/watch?v=j-dKeU3RbbM",
+      "sourceUrl": "https://www.youtube.com/watch?v=j-dKeU3RbbM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-um-proposal-video",
+        "source_type": "university research-proposal webinar",
+        "locator": "Webinar by a senior lecturer on planning a comprehensive research proposal, with explicit social-science and religious-studies framing.",
+        "access_terms": "Public YouTube webinar is free to watch, subject to current player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Universiti Malaya channel attribution, speaker affiliation, title and social-science proposal description checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-research-fccu-grant-proposal-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "FCCU Center for Learning and Teaching: Research Proposal and Writing in Social Sciences Research",
+      "provider": "Forman Christian College University, Center for Learning and Teaching",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "advanced",
+      "sequenceOrder": 75,
+      "url": "https://www.youtube.com/watch?v=sI5bzl58ePI",
+      "sourceUrl": "https://www.youtube.com/watch?v=sI5bzl58ePI",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-fccu-grant-proposal-video",
+        "source_type": "university social-science proposal-writing workshop",
+        "locator": "Recorded session covers proposal form and headings, grant-search routes, a successful sample proposal with evaluator comments, and the transition from academic to grant writing.",
+        "access_terms": "Public YouTube workshop is free to watch, subject to current player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "FCCU Center for Learning and Teaching channel attribution, title, 2024 publication metadata and indexed session outline checked; playback was not independently verified."
+      }
+    },
+    {
+      "id": "d078-role-research-ubc-effective-academic-writing",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Practicing and Presenting Social Research: effective academic writing",
+      "provider": "UBC Library / BCcampus Open Education; Oral Robinson and Alexander Wilson",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 80,
+      "url": "https://pressbooks.bccampus.ca/undergradresearch/chapter/effecting-effective-academic-writing/",
+      "sourceUrl": "https://pressbooks.bccampus.ca/undergradresearch/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ubc-effective-academic-writing",
+        "source_type": "open-access social-research textbook chapter",
+        "locator": "Chapter 30 compares writing practices across social-science genres and addresses research sections such as methods, results, discussion and conclusion; it assumes familiarity with basic writing.",
+        "access_terms": "Free online chapter under CC BY-NC 4.0 except where otherwise noted; attribution and non-commercial conditions apply to reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted chapter and license opened; chapter's intended writing scope and prerequisite familiarity with writing basics checked."
+      }
+    },
+    {
+      "id": "d078-role-research-ubc-drawing-conclusions",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Practicing and Presenting Social Research: drawing conclusions from data",
+      "provider": "UBC Library / BCcampus Open Education; Oral Robinson and Alexander Wilson",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "book",
+      "learningLevel": "advanced",
+      "sequenceOrder": 81,
+      "url": "https://pressbooks.bccampus.ca/undergradresearch/chapter/drawing-conclusions-from-your-data/",
+      "sourceUrl": "https://pressbooks.bccampus.ca/undergradresearch/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-ubc-drawing-conclusions",
+        "source_type": "open-access social-research textbook chapter",
+        "locator": "Chapter 74 addresses moving from analyzed data to defensible conclusions; read alongside the book's data-quality, discussion and writing chapters.",
+        "access_terms": "Free online chapter under CC BY-NC 4.0 except where otherwise noted; attribution and non-commercial conditions apply to reuse.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "Publisher-hosted chapter opened; chapter title, book context and license checked."
+      }
+    },
+    {
+      "id": "d078-role-research-iitm-report-writing-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "IIT Madras: Writing an Essay or a Research Report",
+      "provider": "IIT Madras BS Degree Programme",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 12,
+      "url": "https://www.youtube.com/watch?v=rTdNZ0qYvwM",
+      "sourceUrl": "https://www.youtube.com/watch?v=rTdNZ0qYvwM",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "d078-role-research-iitm-report-writing-video",
+        "source_type": "university undergraduate academic-writing lesson",
+        "locator": "Lecture 69 in English 2 discusses structuring and revising an essay or research report; use as a concise entry point before the full report-writing units in NOUN DES 311.",
+        "access_terms": "Public YouTube lecture is free to watch, subject to current player availability and platform terms; playback was not independently verified.",
+        "accessed_on": "2026-12-12",
+        "verification_status": "IIT Madras BS channel attribution, lecture title, course context and indexed description checked; playback was not independently verified."
+      }
+    }
+  ]
+}

@@ -51,6 +51,9 @@ import { getDisplayName } from "@/lib/displayName";
 import Avatar from "@/components/account/Avatar";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
+  js1: "Junior secondary (JS1)",
+  js2: "Junior secondary (JS2)",
+  js3: "Junior secondary (JS3)",
   senior_secondary: "Senior secondary (SS1/SS2)",
   ss3_secondary: "Senior secondary (SS3)",
   jamb: "JAMB / UTME candidate",
@@ -397,6 +400,12 @@ function GuestProfileView() {
 function summariseStartingPoint(p: StartingPointProfile): string {
   const parts: string[] = [];
   switch (p.userType) {
+    case "js1":
+    case "js2":
+    case "js3":
+      parts.push(p.userType.toUpperCase());
+      if (p.secondarySchoolName) parts.push(p.secondarySchoolName);
+      break;
     case "senior_secondary":
       if (p.ssClass) parts.push(p.ssClass.toUpperCase());
       if (p.jambSubjects?.length)

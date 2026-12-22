@@ -3394,7 +3394,18 @@
     "Literature in English",
     "and two (2) other Arts or Social Science subjects"
    ],
-   "olevel_requirement": "Five (5) SSC credit passes or equivalent including English",
+   "olevel_requirement": "Five (5) SSC credit passes or equivalent including English Language and Efik.",
+   "requirement_extraction_corrections": [
+    {
+     "layer": "olevel",
+     "original_extracted_text": "Five (5) SSC credit passes or equivalent including English",
+     "corrected_text": "Five (5) SSC credit passes or equivalent including English Language and Efik.",
+     "reason": "The extracted O'Level cell was truncated after English. The official IBASS table explicitly includes Efik as a required credit; with five credits total, the remaining three credits are unrestricted by this national cell.",
+     "source_url": "https://ibass.jamb.gov.ng/assets/uploads/brochure-degree-arts.pdf",
+     "source_locator": "Arts and Humanities brochure, printed p. 248 (PDF page 119), EFIK-IBIBIO row, O'Level REQUIREMENTS cell; the next programme row is Communication Arts.",
+     "verification_date": "2026-12-12"
+    }
+   ],
    "direct_entry": "Two (2) 'A' Level passes or equivalent in Arts or Social Science subjects.",
    "institution_waivers": [
     {

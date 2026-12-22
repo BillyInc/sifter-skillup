@@ -492,7 +492,7 @@ export function LearningInterestScreen() {
           {activityBuckets.length ? <ScrollView horizontal accessibilityLabel="Scrollable selection activity chart" {...scrollRegion("Scrollable selection activity chart")} showsHorizontalScrollIndicator contentContainerStyle={[styles.chart, { minWidth: Math.max(320, activityBuckets.length * 52) }]} style={styles.chartScroll}>{activityBuckets.map((row) => <View key={row.key} accessible accessibilityRole="image" accessibilityLabel={`${row.label}: ${row.additions} additions and ${row.removals} removals`} style={styles.barColumn}><View style={styles.chartValues}><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>+{row.additions}</Text><Text style={[styles.barValue, CompassFonts.bodySemibold, { color: colors.textRole.secondary }]}>−{row.removals}</Text></View><View style={styles.barPair}><View style={[styles.bar, { height: row.additions ? Math.max(4, Math.round((row.additions / maxDaily) * 110)) : 0, backgroundColor: colors.accentRole.action }]} /><View style={[styles.bar, styles.barRemoved, { height: row.removals ? Math.max(4, Math.round((row.removals / maxDaily) * 110)) : 0, borderColor: colors.textRole.secondary }]} /></View><Text style={[styles.barDate, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}</Text></View>)}</ScrollView> : <Text style={[styles.empty, CompassFonts.body, { color: colors.textRole.secondary }]}>No activity in this period.</Text>}
         </View>
       </> : null}
-      
+
     </ScrollView>
   </AdminShell>;
 }

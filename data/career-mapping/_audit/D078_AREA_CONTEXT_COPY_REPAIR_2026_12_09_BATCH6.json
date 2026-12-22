@@ -1,0 +1,330 @@
+{
+  "as_of": "2026-12-09",
+  "status": "applied_copy_only_batch",
+  "scope": "Four existing selectable Computational and Digital Social Science area items, their four task-item edge explanations and four embedded task contexts, plus four official or peer-reviewed source records.",
+  "source_search": {
+    "queries": [
+      "ODD protocol for describing agent-based models: design, assumptions, replication and evaluation limits",
+      "Mesa official first-model documentation: agents, rules, repeated runs and outputs",
+      "scikit-learn official text-feature, classification and model-evaluation documentation",
+      "Nigeria Data Protection Act 2023: lawful processing, clear information and risk assessment for personal data"
+    ],
+    "source_ids": [
+      "src:d078-odd-agent-based-model-protocol-2020",
+      "src:d078-mesa-first-model-docs-2026",
+      "src:d078-scikit-learn-user-guide-2026",
+      "src:d078-nigeria-data-protection-act-2023"
+    ],
+    "limits": "Mesa and scikit-learn documentation establish software behavior, not the validity of a social model or construct. ODD guides reporting and design but does not prove validity. The NDPA is law, not individualized legal advice; no blanket consent or DPIA claim is made."
+  },
+  "counts": {
+    "item_nodes_rewritten": 4,
+    "student_visible_task_item_edge_explanations_rewritten": 4,
+    "embedded_task_context_explanations_rewritten": 4,
+    "new_source_registry_records": 4
+  },
+  "items": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-agent-based-social-simulation",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Agent-based modelling for a stated social mechanism",
+        "meaning": "A method for representing agents, states, rules and interactions to explore scenarios and possible emergent patterns under explicit assumptions.",
+        "plain_language_meaning": "A method for representing agents, states, rules and interactions to explore scenarios and possible emergent patterns under explicit assumptions.",
+        "why_it_matters": "Adds simulation only when the learner can state the social mechanism and what the simulation can/ cannot answer.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A documented model with rules, parameters, run logs, sensitivity/scenario analysis and comparison with relevant evidence.",
+        "limitations": [
+          "Simulated outcomes depend on rules and parameters; they do not establish real-world prevalence, causal truth or prediction accuracy.",
+          "A visually impressive simulation is not validation."
+        ],
+        "prerequisites": [
+          "A social mechanism that can be stated as rules.",
+          "Basic programming or model configuration and validation/sensitivity concepts."
+        ],
+        "valid_alternatives": [
+          "Empirical survey/interview/administrative analysis when observed behaviour is the question.",
+          "Non-simulation analytical model."
+        ],
+        "complements": [
+          "Mesa",
+          "Casevo",
+          "Empirical evidence to inform or assess assumptions."
+        ]
+      },
+      "fields_after": {
+        "label": "Agent-based modelling: explore how stated social rules could produce group patterns",
+        "meaning": "In agent-based modelling, a computer represents people or groups as separate units—called agents—that follow stated rules and interact. Researchers run the model to explore what those assumptions could produce. The result shows what happens under the chosen rules; it does not by itself show what real people will do.",
+        "plain_language_meaning": "In agent-based modelling, a computer represents people or groups as separate units—called agents—that follow stated rules and interact. Researchers run the model to explore what those assumptions could produce. The result shows what happens under the chosen rules; it does not by itself show what real people will do.",
+        "why_it_matters": "A simulation is useful only when the researcher can explain the social process being represented and what question the model can answer. Stating rules and checking how results change when assumptions change makes the model easier to understand and assess.",
+        "field_context": "In Computational and Digital Social Science, agent-based modelling explores how stated actions and interactions may produce larger patterns. It is one kind of computational method; Mesa and Casevo are separate software frameworks that can implement some models.",
+        "contextual_use": "For a question about how a social pattern could emerge through interaction, describe each agent, its available actions, the rules for interaction and the setting. Use relevant evidence to justify assumptions, run the model more than once where randomness matters, and compare results under alternative assumptions. Keep model runs separate from observations of real people.",
+        "learner_output": "A documented simulation record stating the question, agents, rules, assumptions and evidence used; how the model was run; how results changed across runs or assumptions; and what the model cannot establish.",
+        "limitations": [
+          "Simulated patterns depend on the model's rules, starting conditions and parameters; they do not establish real-world prevalence, causal truth or prediction accuracy.",
+          "A clear or realistic-looking display does not validate the model.",
+          "The ODD protocol can help describe a model's purpose, design, procedures and evaluation, but using it does not prove fitness for purpose."
+        ],
+        "prerequisites": [
+          "A social process that can be described as actions and interaction rules.",
+          "Basic programming or model-configuration skills, depending on the software used.",
+          "A plan to document assumptions and compare model output with relevant evidence or alternative assumptions."
+        ],
+        "valid_alternatives": [
+          "Use survey, interview or administrative-record analysis when the question is about behaviour or outcomes that were actually observed; a simulation cannot replace those observations.",
+          "Use a non-simulation statistical or theoretical model when it answers the question with fewer assumptions about individual interactions."
+        ],
+        "complements": [
+          "Mesa is a Python framework for implementing and examining agent-based models; its tutorial shows agents acting under rules and collecting results.",
+          "Casevo is a separate experimental framework for networked social simulations with language-model-enabled agents; it is not interchangeable with every Mesa model and does not validate simulated behaviour.",
+          "Empirical evidence—information collected from real settings—can inform or challenge model assumptions; the model output remains simulated evidence."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-odd-agent-based-model-protocol-2020",
+        "src:d078-mesa-first-model-docs-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-computational-question-formulation",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Translate a social question into a computational task",
+        "meaning": "The skill of deciding whether a social question needs repeatable data processing, text/network analysis or simulation and stating the output before choosing code or a package.",
+        "plain_language_meaning": "The skill of deciding whether a social question needs repeatable data processing, text/network analysis or simulation and stating the output before choosing code or a package.",
+        "why_it_matters": "Stops the learner from starting with Python or a library before defining the social construct, data and expected output.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A task specification linking question, data, operation, output, validation and limitations.",
+        "limitations": [
+          "A computational plan does not validate the construct, data or inference.",
+          "Technical feasibility is not evidence of disciplinary relevance."
+        ],
+        "prerequisites": [
+          "A bounded social question and basic data/research literacy.",
+          "Understanding that code implements a method rather than replacing it."
+        ],
+        "valid_alternatives": [
+          "Manual/spreadsheet workflow for a small simple dataset.",
+          "Qualitative or non-computational study design where computation adds no defensible value."
+        ],
+        "complements": [
+          "Research design",
+          "Data provenance",
+          "Python/R/Jupyter as route options."
+        ]
+      },
+      "fields_after": {
+        "label": "Turn a social question into a clear computer-based analysis",
+        "meaning": "Before choosing software, decide what the social question asks, what records or data could answer it, what computer-run operation fits, and what result should be produced. Options include repeatable data-processing steps, text analysis, network analysis—a study of recorded relationships—or simulation—a computer run of stated rules.",
+        "plain_language_meaning": "Before choosing software, decide what the social question asks, what records or data could answer it, what computer-run operation fits, and what result should be produced. Options include repeatable data-processing steps, text analysis, network analysis—a study of recorded relationships—or simulation—a computer run of stated rules.",
+        "why_it_matters": "Starting with the question and expected result helps a learner choose a suitable method and data source instead of starting with a popular programming language or package and forcing the question to fit it.",
+        "field_context": "In Computational and Digital Social Science, this planning skill connects a social-science question to a specific computational operation and an interpretable result. It is not itself code, a software tool or evidence that the chosen data can answer the question.",
+        "contextual_use": "For a study of whether a public discussion changes over time, specify what counts as a discussion record, which time period and sources are covered, whether the task is to compare text or count a pattern, and what table or chart would answer the question. State how missing records and a different possible explanation will be checked before selecting a package.",
+        "learner_output": "A task specification naming the social question, data source and coverage, planned operation, expected result, checks and limits; for example, a table comparing a clearly defined pattern across stated time periods.",
+        "limitations": [
+          "A clear computational plan does not prove that the data capture the social idea of interest or cover the people the question is about.",
+          "A technically possible operation is not automatically relevant to the social question.",
+          "Software implements selected steps; it does not decide whether the measure, comparison or interpretation is appropriate."
+        ],
+        "prerequisites": [
+          "A bounded social question and a basic understanding of the evidence it needs.",
+          "Ability to describe what one row or record represents and what each important field means.",
+          "The distinction between a research method and software that carries out part of it."
+        ],
+        "valid_alternatives": [
+          "Use a manual or spreadsheet workflow for a small, simple dataset when it is accurate, transparent and repeatable enough for the task.",
+          "Choose interviews, observation or other non-computational research when computer processing adds no defensible value to the question."
+        ],
+        "complements": [
+          "Research design clarifies the question, evidence and comparison before the computational steps are selected.",
+          "Data provenance records where the data came from and how they were changed, so the analysis can be traced.",
+          "Python, R and Jupyter are different optional tools for carrying out and recording suitable computational work; choosing one does not define the method."
+        ]
+      },
+      "added_source_ids": []
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-content-analysis-and-text-classification",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Analyse digital text with human validation and error reporting",
+        "meaning": "A method for analysing text or digital content using a documented codebook, dictionary or supervised model, with human-reviewed checks and error/limit reporting.",
+        "plain_language_meaning": "A method for analysing text or digital content using a documented codebook, dictionary or supervised model, with human-reviewed checks and error/limit reporting.",
+        "why_it_matters": "Connects computational text work to social meaning, coding validity and sampling limits.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A provenance-aware text-analysis report with sample scope, coding/model validation, errors and limitations.",
+        "limitations": [
+          "Accuracy does not prove construct validity, representativeness, causality or ethical permission.",
+          "Automated labels may miss context, irony, dialect or local language meaning."
+        ],
+        "prerequisites": [
+          "Construct definition, lawful access and documented sample.",
+          "A human-reviewed reference set if supervised classification is used."
+        ],
+        "valid_alternatives": [
+          "Manual coding, interviews, surveys or document research."
+        ],
+        "complements": [
+          "Manual/content analysis",
+          "Qualitative reading",
+          "scikit-learn or another tool only when evaluation is appropriate."
+        ]
+      },
+      "fields_after": {
+        "label": "Analyze digital text with computer-assisted coding checked by people",
+        "meaning": "Text analysis can be done by people or with computer support. A researcher may apply a written set of coding rules, a word list or a model trained on examples to sort text into categories. They then compare some results with human-reviewed examples, record errors and explain what the approach may miss.",
+        "plain_language_meaning": "Text analysis can be done by people or with computer support. A researcher may apply a written set of coding rules, a word list or a model trained on examples to sort text into categories. They then compare some results with human-reviewed examples, record errors and explain what the approach may miss.",
+        "why_it_matters": "A computer can sort many text records quickly, but its categories may not match the social meaning a researcher wants to study. Checking examples by people and reporting errors helps readers judge how much to trust the result.",
+        "field_context": "In Computational and Digital Social Science, this item applies to a defined text or digital-content question. It supports consistent sorting or pattern-finding; the researcher still decides what the categories mean and whether the source, sample and interpretation fit the question.",
+        "contextual_use": "If the question is how people describe a policy change in public posts, define what counts as a relevant post and what each category means before processing. Check a sample of the computer's labels against careful human review, including local wording, irony and context, and state which people or posts the sample may miss. Collect or reuse the posts only when the planned use is permitted and ethically justified.",
+        "learner_output": "A text-analysis report stating the source and sample, the categories or word rules, how human checks were done, what errors were found, which groups or language forms may be missed, and what conclusions the method can support.",
+        "limitations": [
+          "A high classification score does not prove that the categories capture the intended social idea or that the sample represents a wider population.",
+          "Automated labels can miss context, irony, dialect, code-switching or local language meaning.",
+          "Text patterns alone do not establish why people wrote something or whether one event caused another.",
+          "Publicly viewable text is not automatically ethically appropriate or legally available for every research use."
+        ],
+        "prerequisites": [
+          "A clearly defined idea to study and a documented set of text sources and selection limits.",
+          "Permission and ethical handling appropriate to the source, people and planned use.",
+          "For supervised classification, a set of examples reviewed and labelled by people using clear rules."
+        ],
+        "valid_alternatives": [
+          "Use manual coding when the text set is small enough for careful reading or when meaning depends strongly on context.",
+          "Use interviews, surveys or document research when the question needs people's accounts or a source designed to answer that question rather than patterns in online traces."
+        ],
+        "complements": [
+          "Qualitative reading can explain why a pattern or category may carry different meanings in different contexts.",
+          "Digital-trace sampling analysis examines who or what the platform records and who may be absent before results are generalized.",
+          "A human-reviewed validation sample checks whether the computer's categories agree with carefully reviewed examples; it does not settle representativeness or ethical permission."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-scikit-learn-user-guide-2026"
+      ]
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-data-provenance-and-digital-ethics",
+      "area_id": "D078:computational-digital-social-science",
+      "fields_before": {
+        "label": "Track data provenance, permissions and digital-research risk",
+        "meaning": "The ability to document data origin, collection process, access permission, transformations, privacy risk, platform limits and version history.",
+        "plain_language_meaning": "The ability to document data origin, collection process, access permission, transformations, privacy risk, platform limits and version history.",
+        "why_it_matters": "Makes a computational result traceable and ethically bounded, especially for digital traces or personal data.",
+        "field_context": "This is a D078 area-level addition or route-specific option, not automatically a shared domain foundation.",
+        "contextual_use": null,
+        "learner_output": "A provenance/ethics record with source, access, transformations, permissions, retention and limitation notes.",
+        "limitations": [
+          "A public URL does not mean unrestricted ethical reuse.",
+          "Anonymisation and code do not eliminate re-identification or platform bias."
+        ],
+        "prerequisites": [
+          "Know the dataset/platform and intended use.",
+          "Awareness of personal/sensitive data and applicable rules."
+        ],
+        "valid_alternatives": [
+          "Use aggregate/open data where individual-level data are unnecessary.",
+          "Manual/document research when digital collection is not permitted or representative."
+        ],
+        "complements": [
+          "NDPC context",
+          "Jupyter/notebook record",
+          "Data dictionary and reproducible environment."
+        ]
+      },
+      "fields_after": {
+        "label": "Record where digital data came from and how they were handled",
+        "meaning": "Data provenance is the record of where data came from and what happened to them. In digital research, document the source, how records were collected, access permission, each cleaning or conversion step, privacy risks, platform limits and version changes so readers can trace the analysis back to its inputs.",
+        "plain_language_meaning": "Data provenance is the record of where data came from and what happened to them. In digital research, document the source, how records were collected, access permission, each cleaning or conversion step, privacy risks, platform limits and version changes so readers can trace the analysis back to its inputs.",
+        "why_it_matters": "A traceable record helps another researcher understand how a result was produced and helps the team notice when data use, privacy or platform conditions make an analysis unsafe or misleading.",
+        "field_context": "In Computational and Digital Social Science, this skill is especially relevant when records come from websites, apps, administrative systems or other digital services. A public link does not by itself establish permission, participant expectations or suitability for research.",
+        "contextual_use": "Before analyzing records from a digital service, note who created the source, how the records were obtained, what use was authorized, what was removed or recoded, which version was analyzed and what the platform does not show. If people can be identified or harmed, use safeguards and seek the required institutional or specialist guidance before collection or sharing.",
+        "learner_output": "A data-handling record listing the source and date, collection method and permission, transformations, version, access controls, retention plan and known coverage or privacy limits; a data dictionary explains what each field means.",
+        "limitations": [
+          "A provenance record makes data handling more transparent; it does not by itself make collection lawful, ethical or representative.",
+          "Removing names or using code does not guarantee that people cannot be identified from other details.",
+          "A record cannot recover information that the platform never collected or that the researcher could not access."
+        ],
+        "prerequisites": [
+          "Know the data source, intended research use and people or groups the records may concern.",
+          "Understand basic file, field and version records so that changes can be documented.",
+          "Check the ethical review, access terms and current data-protection requirements that apply to the planned project."
+        ],
+        "valid_alternatives": [
+          "Use a sufficiently detailed aggregate or open dataset when individual-level records are unnecessary and the source supports the question.",
+          "Use document or other non-digital evidence when platform collection is not permitted, safe or suitable; changing the source does not remove the need to assess privacy and ethics."
+        ],
+        "complements": [
+          "A data dictionary defines the meaning and format of each recorded field; it helps interpret a dataset but does not identify its source or permissions.",
+          "A reproducible notebook records analysis steps; provenance records where the inputs came from and how they changed before analysis.",
+          "Ethics and data-protection review assesses risks and permitted use; a provenance log supplies evidence for that review but cannot replace it."
+        ]
+      },
+      "added_source_ids": [
+        "src:d078-nigeria-data-protection-act-2023"
+      ]
+    }
+  ],
+  "task_edges": [
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-digital-trace-content-analysis->area_enrichment_item:d078-computational-digital-social-science-content-analysis-and-text-classification",
+      "pair": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis|area_enrichment_item:d078-computational-digital-social-science-content-analysis-and-text-classification",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this item after defining the text source, the idea to classify and the records included. It can help sort many texts consistently, but compare a human-reviewed sample, report errors and explain who or what the source may miss. Choose it only when text data and their permitted use fit the question."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-computational-question-formulation",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-computational-question-formulation",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this planning skill before choosing software: state the social question, what each record represents, the operation to perform, the expected result and how it will be checked. It helps the learner choose a workable analysis rather than starting with Python, R or a package and forcing the question to fit."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-data-provenance-and-digital-ethics",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-data-provenance-and-digital-ethics",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this skill throughout the data workflow: record the source, access permission, collection, cleaning or recoding steps, version and limits so a reader can trace how inputs became the analyzed dataset. This documents data handling; it does not replace the analysis method or ethics review."
+    },
+    {
+      "edge_id": "task_has_area_learning_item:area-task:d078-computational-digital-social-science-reproducible-social-data->area_enrichment_item:d078-computational-digital-social-science-agent-based-social-simulation",
+      "pair": "area-task:d078-computational-digital-social-science-reproducible-social-data|area_enrichment_item:d078-computational-digital-social-science-agent-based-social-simulation",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "An agent-based simulation is a fit for this dataset workflow only when the question asks what stated interaction rules could produce and the model is informed by documented social evidence. Record the data's role, model rules, runs and checks. Skip the simulation when the task is only to summarize observed records; a model run does not predict real behaviour by itself."
+    }
+  ],
+  "embedded_task_contexts": [
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-agent-based-social-simulation",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "An agent-based simulation is a fit for this dataset workflow only when the question asks what stated interaction rules could produce and the model is informed by documented social evidence. Record the data's role, model rules, runs and checks. Skip the simulation when the task is only to summarize observed records; a model run does not predict real behaviour by itself."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-computational-question-formulation",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this planning skill before choosing software: state the social question, what each record represents, the operation to perform, the expected result and how it will be checked. It helps the learner choose a workable analysis rather than starting with Python, R or a package and forcing the question to fit."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-content-analysis-and-text-classification",
+      "task_family_id": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+      "old_explanation": "The source contract places this area learning option under Analyse digital text or trace data only after defining the construct, platform/population scope, collection permissions and sampling limits; validate coding or model results against human-reviewed examples.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this item after defining the text source, the idea to classify and the records included. It can help sort many texts consistently, but compare a human-reviewed sample, report errors and explain who or what the source may miss. Choose it only when text data and their permitted use fit the question."
+    },
+    {
+      "node_id": "area_enrichment_item:d078-computational-digital-social-science-data-provenance-and-digital-ethics",
+      "task_family_id": "area-task:d078-computational-digital-social-science-reproducible-social-data",
+      "old_explanation": "The source contract places this area learning option under Build a reproducible workflow for a bounded social-science dataset: preserve provenance, clean and document variables, analyse a stated question, visualise results and report limits.. Whether it is useful depends on your question and output.",
+      "new_explanation": "Use this skill throughout the data workflow: record the source, access permission, collection, cleaning or recoding steps, version and limits so a reader can trace how inputs became the analyzed dataset. This documents data handling; it does not replace the analysis method or ethics review."
+    }
+  ],
+  "protected_graph_hash_before": "6c3906eec91458c2d32f463f55d4d6c53da0025a73621c1014135217ddb50563",
+  "protected_graph_hash_after": "6c3906eec91458c2d32f463f55d4d6c53da0025a73621c1014135217ddb50563",
+  "artifacts": [
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json",
+    "data\\career-mapping\\_audit\\D078_METHOD_AREA_ROLE_ROUTE_GRAPH_2026_10_19.json.gz"
+  ],
+  "rendered_review": "Not performed; runtime projection and rendered first-use checks remain open."
+}

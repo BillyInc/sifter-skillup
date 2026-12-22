@@ -9,6 +9,8 @@ partial option is never allowed to reach the subject matcher.
 
 from __future__ import annotations
 
+import gzip
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -29,6 +31,21 @@ SEED = ROOT / "backend" / "seed_subject_options.sql"
 CAREER_SEED = ROOT / "backend" / "seed_career_pilot.sql"
 CATALOG_SEED = ROOT / "backend" / "seed_subject_catalog.sql"
 RULE_SEED = ROOT / "backend" / "seed_subject_rule_records.sql"
+
+
+def _read_seed(path: Path) -> str:
+    """Read a seed from its raw .sql, or from the committed .sql.gz transport.
+
+    The large generated seeds are stored only as ``.sql.gz`` (see CLAUDE.md,
+    "Repository transport rule"); the decompressed bytes are the same SQL.
+    """
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    gz = path.with_name(path.name + ".gz")
+    if gz.exists():
+        with gzip.open(gz, "rt", encoding="utf-8") as handle:
+            return handle.read()
+    raise FileNotFoundError(f"{path} (or {gz.name}) not found")
 OPTION_RE = re.compile(
     r"SELECT '([^']+)', '([^']+)', '([^']+)', '(utme|olevel)', '[^']*', (\d+), "
     r"'((?:''|[^'])*)', 'https://"
@@ -90,9 +107,9 @@ def section_ids(sql: str, heading: str, next_heading: str) -> set[str]:
 
 
 def main() -> None:
-    career_sql = CAREER_SEED.read_text(encoding="utf-8")
-    catalog_sql = CATALOG_SEED.read_text(encoding="utf-8")
-    rule_sql = RULE_SEED.read_text(encoding="utf-8")
+    career_sql = _read_seed(CAREER_SEED)
+    catalog_sql = _read_seed(CATALOG_SEED)
+    rule_sql = _read_seed(RULE_SEED)
     jamb_ids = section_ids(
         career_sql,
         "-- jamb_programmes:",
@@ -106,16 +123,16 @@ def main() -> None:
     catalog_codes = set(re.findall(r"\('([A-Z][A-Z0-9_]*)',\s*'", catalog_sql))
     if not jamb_ids or not requirement_ids or not catalog_codes:
         raise SystemExit("Subject-option SQL audit could not read the prerequisite seed identities")
-    options: dict[str, tuple[str, int, str, str]] = {}
-    typed_rules: dict[tuple[str, str], tuple[str, str, str, str]] = {}
+    options: dict[str, tuple[str, str, int, str, str]] = {}
+    typed_rules: dict[tuple[str, str], tuple[str, str, str, str, dict]] = {}
     required: defaultdict[str, int] = defaultdict(int)
     groups: defaultdict[str, dict[str, int]] = defaultdict(dict)
     subject_codes: defaultdict[str, set[str]] = defaultdict(set)
-    for line in SEED.read_text(encoding="utf-8").splitlines():
+    for line in _read_seed(SEED).splitlines():
         option = OPTION_RE.search(line)
         if option:
-            option_id, _jamb_id, _requirement_id, exam_type, minimum, source_text = option.groups()
-            options[option_id] = (exam_type, int(minimum), source_text, line)
+            option_id, jamb_id, _requirement_id, exam_type, minimum, source_text = option.groups()
+            options[option_id] = (jamb_id, exam_type, int(minimum), source_text, line)
             continue
         item = REQUIRED_RE.search(line)
         group = None
@@ -145,16 +162,24 @@ def main() -> None:
         )
         if typed:
             _record_id, programme_id, requirement_id, exam_type, status, kind = typed.groups()
-            source_match = re.search(r"::jsonb, '((?:''|[^'])*)', 'https://", line)
+            typed_json = re.search(
+                r"'([^']+)', '([^']+)', '([^']+)', '([^']+)', '([^']+)', "
+                r"'((?:''|[^'])*)'::jsonb, '((?:''|[^'])*)', 'https://",
+                line,
+            )
+            if not typed_json:
+                continue
+            rule_json = json.loads(typed_json.group(6).replace("''", "'"))
             typed_rules[(programme_id, exam_type)] = (
                 requirement_id,
                 status,
                 kind,
-                (source_match.group(1) if source_match else "").replace("''", "'"),
+                typed_json.group(7).replace("''", "'"),
+                rule_json,
             )
 
     errors: list[str] = []
-    for option_id, (exam_type, minimum, source_text, _line) in options.items():
+    for option_id, (jamb_id, exam_type, minimum, source_text, _line) in options.items():
         item_count = required[option_id] + sum(groups[option_id].values())
         if item_count == 0:
             errors.append(f"{option_id} ({exam_type}) has no option items")
@@ -162,18 +187,35 @@ def main() -> None:
             errors.append(
                 f"{option_id} ({exam_type}) declares {minimum} but represents {item_count}"
             )
-        missing_named = source_codes(source_text, exam_type) - subject_codes[option_id]
+        pass_codes = (
+            set(_parser.olevel_pass_conditions(source_text))
+            if exam_type == "olevel"
+            else set()
+        )
+        missing_named = (
+            source_codes(source_text, exam_type)
+            - pass_codes
+            - subject_codes[option_id]
+        )
         if missing_named:
             errors.append(
                 f"{option_id} ({exam_type}) source names {sorted(missing_named)} "
                 "but emitted items do not represent them"
             )
+        typed_rule = typed_rules.get((jamb_id, exam_type))
+        if pass_codes and typed_rule:
+            emitted_pass_codes = set(typed_rule[4].get("passRequiredCodes") or [])
+            if pass_codes - emitted_pass_codes:
+                errors.append(
+                    f"{option_id} (olevel) pass-only source subjects "
+                    f"{sorted(pass_codes - emitted_pass_codes)} are missing from passRequiredCodes"
+                )
 
     option_programme_ids = set()
     option_requirement_ids = set()
     missing_typed_rules: list[str] = []
     invalid_typed_status: list[str] = []
-    for line in SEED.read_text(encoding="utf-8").splitlines():
+    for line in _read_seed(SEED).splitlines():
         option = OPTION_RE.search(line)
         if option:
             option_programme_ids.add(option.group(2))
@@ -182,7 +224,7 @@ def main() -> None:
             if typed is None:
                 missing_typed_rules.append(f"{option.group(2)} ({option.group(4)})")
             else:
-                requirement_id, status, _kind, typed_source = typed
+                requirement_id, status, _kind, typed_source, _rule_json = typed
                 if requirement_id != option.group(3):
                     errors.append(
                         f"option {option.group(1)} requirement ID disagrees with typed rule record"

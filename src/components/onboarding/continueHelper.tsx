@@ -141,6 +141,16 @@ export function jambMissing(value: Profile, opts?: { subjectsLater?: boolean }):
   return missing;
 }
 
+/**
+ * JS1 / JS2 / JS3 setup. The stage is chosen on the first screen and the school
+ * and interests are optional, so nothing else can block Continue.
+ */
+export function juniorSecondaryMissing(value: Profile): string[] {
+  return value.userType === "js1" || value.userType === "js2" || value.userType === "js3"
+    ? []
+    : ["your class"];
+}
+
 /** Undergraduate setup. */
 export function undergraduateMissing(value: Profile): string[] {
   const missing: string[] = [];

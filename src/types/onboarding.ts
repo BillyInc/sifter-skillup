@@ -16,6 +16,9 @@ export type { InstitutionType };
 
 /** The front-door user types (Mockup 1.2). */
 export type UserType =
+  | "js1" // JS1 - explores without pressure (own user type, ssClass unset)
+  | "js2" // JS2 - compares options (own user type, ssClass unset)
+  | "js3" // JS3 - checks school-confirmed streams and verified requirements
   | "senior_secondary" // SS1 / SS2 - exploring (career & subject guidance)
   | "ss3_secondary" // SS3 student still attached to a secondary school
   | "jamb" // JAMB / UTME candidate outside ordinary school onboarding
@@ -23,6 +26,9 @@ export type UserType =
   | "skilled_worker" // artisan / skilled trade
   | "professional" // working / career change
   | "graduate"; // NYSC / job seeker / early career
+
+/** The two professional goals. Neither is an outcome promise. */
+export type ProfessionalGoal = "grow_current_role" | "explore_transition";
 
 /** SS3 "three doors" (no personality test - mirrors the admission mechanism). */
 export type SsDoor =
@@ -96,6 +102,15 @@ export interface StartingPointProfile {
 
   /** Bookkeeping. */
   completedAt?: string;
+
+  /**
+   * Professional: the self-described stack and goal. DEVICE-ONLY: the
+   * starting-point contract does not declare them, so they are stripped from
+   * every request body and the cached profile (see withoutDeviceOnlyFields)
+   * and kept in professionalStack.ts under a key family sign-out wipes.
+   */
+  professionalStack?: { role?: string; items: string[] };
+  professionalGoal?: ProfessionalGoal;
 
   /** Prior field domain key from career search (for professionals/changers/graduates). */
   priorFieldDomainKey?: string;

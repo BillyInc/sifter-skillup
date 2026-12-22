@@ -1,0 +1,24 @@
+{
+  "as_of": "2026-12-09",
+  "status": "guarded_copy_and_sources_projected",
+  "batch_report": "data\\career-mapping\\_audit\\D078_AREA_CONTEXT_COPY_REPAIR_2026_12_09_BATCH8.json",
+  "source_copy_nodes": 4,
+  "source_copy_fields": 44,
+  "task_edge_explanations": 4,
+  "nested_graph_contexts": 4,
+  "runtime_context_note": "The reduced runtime item projection has no area_task_contexts property; task-specific copy is carried by typed relationship edges.",
+  "new_source_records": [
+    "src:d078-afrisenti-benchmark-paper-2023",
+    "src:d078-jpal-data-cleaning-management",
+    "src:d078-pandas-getting-started-2026",
+    "src:d078-python-tutorial-docs-2026",
+    "src:d078-world-bank-dime-data-cleaning-handbook"
+  ],
+  "protected_runtime_hash_before": "a32bca38547148a41e8c2fc3fc7a7dc4deb854ebc63780d46dd51e8494f3dcf1",
+  "protected_runtime_hash_after": "a32bca38547148a41e8c2fc3fc7a7dc4deb854ebc63780d46dd51e8494f3dcf1",
+  "protected_hash_match": true,
+  "artifacts": [
+    "src\\data\\d078MethodAwareUiData.json"
+  ],
+  "rendered_review": "Not performed; runtime data parity does not prove what a browser renders or what a learner understands."
+}

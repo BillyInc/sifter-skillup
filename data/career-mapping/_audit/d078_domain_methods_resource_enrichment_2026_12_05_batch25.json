@@ -1,0 +1,325 @@
+{
+  "schema_version": "2026-12-05.d078-domain-method-resource-enrichment.v1",
+  "batch_id": "D078-DOMAIN-LINKS-25",
+  "content_scope": "resource_links_only",
+  "target_count": 2,
+  "status": "locally_prepared_not_live",
+  "quality_review_status": "closed",
+  "merge_existing_resources": true,
+  "targets": [
+    {
+      "item_key": "d078-interpretative-phenomenological-analysis",
+      "node_id": "domain-item:d078-interpretative-phenomenological-analysis",
+      "item_name": "Interpretative phenomenological analysis (IPA)",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-05",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-b25-ipa-birkbeck-intro",
+        "d078-b25-ipa-apa-webinar",
+        "d078-b25-ipa-sample-chapter",
+        "d078-b25-ipa-nigeria-case"
+      ]
+    },
+    {
+      "item_key": "d078-process-tracing",
+      "node_id": "domain-item:d078-process-tracing",
+      "item_name": "Process tracing for within-case causal mechanisms",
+      "quality_review_status": "closed",
+      "quality_reviewed_on": "2026-12-05",
+      "nigeria_context_required": true,
+      "resource_ids": [
+        "d078-b25-process-collier-article",
+        "d078-b25-process-collier-exercises",
+        "d078-b25-process-ricks-liu-guide",
+        "d078-b25-process-ricks-liu-appendix",
+        "d078-b25-process-gothenburg-video",
+        "d078-b25-process-nigeria-thesis"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "d078-b25-ipa-birkbeck-intro",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "About Interpretative Phenomenological Analysis",
+      "provider": "IPA@BBK / Birkbeck, University of London",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "webpage",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://ipa.bbk.ac.uk/about-ipa/",
+      "sourceUrl": "https://ipa.bbk.ac.uk/about-ipa/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ipa-bbk-about-ipa-method-overview",
+        "source_type": "university-hosted specialist method resource",
+        "locator": "About IPA: lived experience and participant sense-making; phenomenology, hermeneutics and idiographic case-by-case analysis.",
+        "access_terms": "Free public method overview.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "official_birkbeck_ipa_method_page_opened_and_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b25-ipa-apa-webinar",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Essentials of Interpretative Phenomenological Analysis: author webinar",
+      "provider": "American Psychological Association / Jonathan A. Smith and Isabella E. Nizza",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://www.youtube.com/watch?v=5YM8Xxs8ucA",
+      "sourceUrl": "https://go.apa.org/apabookswebinars/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "apa-essentials-ipa-author-webinar-2021",
+        "source_type": "professional association method webinar",
+        "locator": "APA Books webinar featuring the authors of Essentials of Interpretative Phenomenological Analysis; APA describes it as a 45-minute introduction and author discussion.",
+        "access_terms": "Free public YouTube recording; playback, captions and current runtime were not independently checked.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "apa_webinar_catalog_and_youtube_title_description_verified_player_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b25-ipa-sample-chapter",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Essentials of Interpretative Phenomenological Analysis: free sample chapter",
+      "provider": "American Psychological Association / Smith and Nizza",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.apa.org/pubs/books/essentials-interpretative-phenomenological-analysis-sample-chapter.pdf",
+      "sourceUrl": "https://www.apa.org/pubs/books/essentials-interpretative-phenomenological-analysis-sample-chapter.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "apa-essentials-ipa-sample-chapter-analysis-steps",
+        "source_type": "official publisher sample chapter",
+        "locator": "Sample chapter contents: interview design and conduct, first-case analysis steps 1–4, cross-case analysis and study write-up. This is a sample, not the complete book.",
+        "access_terms": "Free publisher sample PDF; full book access or purchase is separate.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "official_apa_sample_pdf_and_table_of_contents_checked"
+      }
+    },
+    {
+      "id": "d078-b25-ipa-nigeria-case",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Nigerian women’s lived health experiences during COVID-19: IPA study",
+      "provider": "Open-access peer-reviewed study / PubMed Central",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11256442/",
+      "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11256442/",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "nigerian-women-health-covid-ipa-open-study-2024",
+        "source_type": "open-access peer-reviewed Nigerian IPA application",
+        "locator": "Methods and study design: IPA with a feminist perspective; Nigerian health-system setting, purposive recruitment, semi-structured interviews, case-focused analysis and interpretation.",
+        "access_terms": "Free full text through PubMed Central.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "full_text_method_section_and_nigerian_study_context_checked"
+      }
+    },
+    {
+      "id": "d078-b25-process-collier-article",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Understanding Process Tracing",
+      "provider": "David Collier / UC Berkeley eScholarship",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 10,
+      "url": "https://escholarship.org/content/qt4fh4z41c/qt4fh4z41c.pdf",
+      "sourceUrl": "https://escholarship.org/uc/item/4fh4z41c",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "collier-understanding-process-tracing-berkeley-open-copy",
+        "source_type": "peer-reviewed methods article in university repository",
+        "locator": "Article pp. 823–830 and 2019 addendum: diagnostic evidence, causal-process observations, description, causal sequences and process-tracing tests.",
+        "access_terms": "Free repository full-text PDF.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "berkeley_repository_record_and_full_text_pdf_opened"
+      }
+    },
+    {
+      "id": "d078-b25-process-collier-exercises",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Teaching Process Tracing: Examples and Exercises",
+      "provider": "David Collier / University of California, Berkeley",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "beginner",
+      "sequenceOrder": 20,
+      "url": "https://polisci.berkeley.edu/sites/default/files/people/u3827/Teaching%20Process%20Tracing.pdf",
+      "sourceUrl": "https://polisci.berkeley.edu/sites/default/files/people/u3827/Teaching%20Process%20Tracing.pdf",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "berkeley-collier-process-tracing-teaching-exercises",
+        "source_type": "university-hosted teaching exercises",
+        "locator": "Exercises accompanying Collier (2011), with worked examples across comparative politics, international relations, public health and other fields.",
+        "access_terms": "Free direct PDF.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "berkeley_pdf_opened_and_exercise_scope_checked"
+      }
+    },
+    {
+      "id": "d078-b25-process-ricks-liu-guide",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Process-Tracing Research Designs: A Practical Guide",
+      "provider": "Jacob I. Ricks and Amy H. Liu / Cambridge University Press",
+      "region": "global",
+      "accessType": "mixed",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 30,
+      "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/1AD4062D94FD81299724B41699D1972E/S1049096518000975a.pdf/div-class-title-process-tracing-research-designs-a-practical-guide-div.pdf",
+      "sourceUrl": "https://www.cambridge.org/core/journals/ps-political-science-and-politics/article/processtracing-research-designs-a-practical-guide/1AD4062D94FD81299724B41699D1972E",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ricks-liu-practical-process-tracing-research-design-guide-2018",
+        "source_type": "peer-reviewed methods article and design checklist",
+        "locator": "Practical checklist for developing a theory-testing process-tracing design; publisher identifies an accompanying online appendix with four applied examples.",
+        "access_terms": "Cambridge publisher page is public; access to the full article PDF may vary by institution or location.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "cambridge_article_record_and_direct_pdf_metadata_checked_access_conditions_may_vary"
+      }
+    },
+    {
+      "id": "d078-b25-process-ricks-liu-appendix",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "Process-Tracing Research Designs: Online Appendix",
+      "provider": "Jacob I. Ricks and Amy H. Liu / Cambridge University Press",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 40,
+      "url": "https://static.cambridge.org/content/id/urn%3Acambridge.org%3Aid%3Aarticle%3AS1049096518000975/resource/name/S1049096518000975sup001.pdf",
+      "sourceUrl": "https://www.cambridge.org/core/journals/ps-political-science-and-politics/article/processtracing-research-designs-a-practical-guide/1AD4062D94FD81299724B41699D1972E",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "ricks-liu-process-tracing-design-guide-online-appendix",
+        "source_type": "publisher-hosted supplementary teaching appendix",
+        "locator": "Online appendix contains four worked examples that apply the article’s process-tracing design checklist.",
+        "access_terms": "Free direct publisher-hosted supplementary PDF.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "cambridge_supplement_pdf_opened_and_appendix_record_matched"
+      }
+    },
+    {
+      "id": "d078-b25-process-gothenburg-video",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "GLD Research Seminar Series: Process Tracing",
+      "provider": "Governance and Local Development Institute / University of Gothenburg; David Waldner",
+      "region": "global",
+      "accessType": "free",
+      "mediaType": "video",
+      "learningLevel": "intermediate",
+      "sequenceOrder": 50,
+      "url": "https://www.youtube.com/watch?v=MwtqqJbszLg",
+      "sourceUrl": "https://gld.gu.se/en/video-library/video-lectures-about-the-research-process",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "gothenburg-gld-waldner-process-tracing-lecture",
+        "source_type": "university research seminar video",
+        "locator": "GLD lecture by David Waldner on process tracing, causal mechanisms and causal inference; the university video page lists a 1:08:09 duration and recommended readings.",
+        "access_terms": "Free public YouTube recording; playback and captions were not independently verified.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "gothenburg_video_listing_and_youtube_title_description_verified_player_captions_unverified"
+      }
+    },
+    {
+      "id": "d078-b25-process-nigeria-thesis",
+      "domainId": "D078",
+      "ownershipScope": "domain",
+      "reviewStatus": "approved_guidance_v1",
+      "resourceType": "skill_learning",
+      "targetName": "The Politics of Pro-Poor Service Delivery: Nigeria’s Conditional Grant Scheme to Local Government Areas",
+      "provider": "Bala Yunusa Yusuf / University of Manchester",
+      "region": "nigeria",
+      "accessType": "free",
+      "mediaType": "document",
+      "learningLevel": "advanced",
+      "sequenceOrder": 60,
+      "url": "https://pure.manchester.ac.uk/ws/portalfiles/portal/93532170/FULL_TEXT.PDF",
+      "sourceUrl": "https://pure.manchester.ac.uk/ws/portalfiles/portal/93532170/FULL_TEXT.PDF",
+      "sourceConfidence": "high",
+      "dataState": "source_backed",
+      "sourceProvenance": {
+        "source_id": "yusuf-nigeria-conditional-grants-process-tracing-thesis-2017",
+        "source_type": "open university doctoral thesis applying process tracing in Nigeria",
+        "locator": "Abstract and empirical chapters: explicit process-tracing methodology applied to national and local implementation of Nigeria’s Conditional Grant Scheme, including two local-government case studies.",
+        "access_terms": "Free full-text PDF in the University of Manchester research repository.",
+        "accessed_on": "2026-12-05",
+        "verification_status": "repository_full_text_and_explicit_process_tracing_nigeria_application_checked"
+      }
+    }
+  ],
+  "item_resource_mappings": [
+    {
+      "node_id": "domain-item:d078-interpretative-phenomenological-analysis",
+      "resources": [
+        {"resource_id": "d078-b25-ipa-birkbeck-intro", "locator": "Official method overview: lived experience, participant sense-making and IPA’s phenomenological, hermeneutic and idiographic commitments."},
+        {"resource_id": "d078-b25-ipa-apa-webinar", "locator": "Author-led beginner webinar introducing the method and discussing the step-by-step book; runtime and playback are not independently confirmed."},
+        {"resource_id": "d078-b25-ipa-sample-chapter", "locator": "Sample chapter sections on interview design/conduct, first-case analysis, cross-case analysis and write-up; sample only."},
+        {"resource_id": "d078-b25-ipa-nigeria-case", "locator": "Open Nigerian case applying IPA to women’s lived health experiences; use the method section and study design as an applied example, not as a universal template."}
+      ]
+    },
+    {
+      "node_id": "domain-item:d078-process-tracing",
+      "resources": [
+        {"resource_id": "d078-b25-process-collier-article", "locator": "Open methods article and addendum on diagnostic evidence, CPOs, causal sequences and process-tracing tests."},
+        {"resource_id": "d078-b25-process-collier-exercises", "locator": "Instructor and learner exercises using multiple published cases; intended to accompany Collier’s 2011 article."},
+        {"resource_id": "d078-b25-process-ricks-liu-guide", "locator": "Publisher PDF of the practical checklist for designing a theory-testing process-tracing study; article access conditions may vary."},
+        {"resource_id": "d078-b25-process-ricks-liu-appendix", "locator": "Supplemental worked examples applying the Ricks–Liu process-tracing design checklist."},
+        {"resource_id": "d078-b25-process-gothenburg-video", "locator": "University-listed 1:08:09 seminar on process tracing, causal mechanisms and causal inference; player and captions not independently verified."},
+        {"resource_id": "d078-b25-process-nigeria-thesis", "locator": "Doctoral thesis explicitly uses process tracing to analyze Nigeria’s Conditional Grant Scheme and local-government implementation cases."}
+      ]
+    }
+  ]
+}

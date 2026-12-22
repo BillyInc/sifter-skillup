@@ -162,15 +162,16 @@ restoration, or export/printing. Do not treat the 34-pack document as fully
 accepted until those remaining click-by-click expectations are checked and
 rendered acceptance is performed. No SQL was changed or regenerated here.
 
-### Current ordering-scope correction — 2026-11-14
+### Current ordering-scope correction — 2026-12-01
 
 The 2026-11-06 edge counts above are historical. The current generated graph is
-schema `2026-11-14.d078-method-area-role-route-graph.v12`, with 207 nine-stage
+schema `2026-12-01.d078-method-area-role-route-graph.v15`, with 207 nine-stage
 route plans and 15 reviewed order edges (3 conditional prerequisites and 12
 workflow recommendations). The role audit still approves zero item-to-item
-prerequisites; this means role items are parallel choices inside their
-selected, ordered role-task context, not that the role path is unordered.
-Current wording and regression requirements are in
+prerequisites. Role items remain selectable only inside their selected,
+ordered role-task context; where no pairwise order edge exists, the graph does
+not claim that one optional item must precede another or that they must be
+learned together. Current wording and regression requirements are in
 `D078_ROUTE_ORDERING_SCOPE_CONTRACT_2026_11_14.md`. It supersedes any older
 description here that presents a missing item-pair edge as a missing route
 sequence. The separate student UI/release gate remains closed pending the

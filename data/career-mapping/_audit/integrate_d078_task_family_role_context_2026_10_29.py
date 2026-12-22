@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import gzip
 import json
+import runpy
 import re
+import time
 from copy import deepcopy
 from collections import Counter, defaultdict
 from itertools import combinations
@@ -25,11 +27,22 @@ ROLE_ITEM_RECONCILIATION_PATH = ROOT / "data/career-mapping/_audit/D078_ROLE_ITE
 ROLE_ITEM_ROUTE_DISPOSITIONS_PATH = ROOT / "data/career-mapping/_audit/D078_ROLE_ITEM_TASK_ROUTE_DISPOSITIONS_2026_11_03.json"
 CROSSWALK_PATH = ROOT / "data/career-mapping/_audit/D078_DOMAIN_AREA_ROUTE_CROSSWALK_2026_10_10.json.gz"
 AREA_ENRICHMENT_DIR = ROOT / "data/career-mapping/_audit/d078_area_enrichment_lanes_2026_10_10"
-AREA_CATALOG_PATH = ROOT / "data/career-mapping/domain_specialization_catalog.json"
+AREA_CATALOG_PATH = ROOT / "data/career-mapping/domain_specialization_catalog.json.gz"
 ROLE_LIBRARY_PATH = ROOT / "data/career-mapping/role_library_v3_cleaned.json"
 REPORT_PATH = ROOT / "data/career-mapping/_audit/D078_TASK_FAMILY_ROLE_CONTEXT_RECONCILIATION_2026_10_29.json"
 SEQUENCE_DISPOSITION_PATH = ROOT / "data/career-mapping/_audit/D078_SEQUENCE_DISPOSITION_2026_10_17.json.gz"
 ROUTE_SEQUENCE_WORKFLOW_APPROVALS_PATH = ROOT / "data/career-mapping/_audit/D078_ROUTE_SEQUENCE_WORKFLOW_APPROVALS_2026_11_08.json"
+METHOD_EXTENSION_ROUTE_EVIDENCE_PATH = ROOT / "data/career-mapping/_audit/d078_method_extension_route_evidence_2026_11_20.json"
+AREA_03_04_EMERGING_SUPPLEMENT_PATH = AREA_ENRICHMENT_DIR / "D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz"
+AREA_01_02_ECONOMICS_ENRICHMENT_PATH = AREA_ENRICHMENT_DIR / "D078_AREAS_01_02_DEEP_ENRICHMENT_2026_10_10.json.gz"
+
+# The compressed area ledgers are shared by every routed family. Keep a
+# process-local index so they are decompressed and traversed once per run.
+_AREA_ENRICHMENT_FAMILY_RECORD_INDEX: dict[
+    str, list[tuple[dict[str, Any], str, str, dict[str, Any], int]]
+] | None = None
+_AREA_ENRICHMENT_FAMILY_RECORD_INDEX_SIGNATURE: tuple[tuple[str, int, int], ...] | None = None
+D078_PROFILE_ROUTE_PLANS = False
 
 # The Oct-10 area lane uses stable short IDs (SOC-01, ECON-01, etc.) while the
 # current route graph uses descriptive task-family IDs. These explicit aliases
@@ -45,6 +58,9 @@ FAMILY_SOURCE_RECORD_ALIASES: dict[str, list[str]] = {
     "social-anthro-fieldwork-and-community-evidence": ["SOC-01"],
     "social-anthro-qualitative-and-mixed-analysis": ["SOC-02"],
     "social-anthro-survey-design-and-analysis": ["SOC-06"],
+    "politics-governance-public-policy-ai-supported-policy-evidence-synthesis": [
+        "D078:politics-governance-public-policy:ai-supported-policy-evidence-synthesis",
+    ],
 }
 
 # Final, itemized dispositions for the family nodes that are not referenced by
@@ -415,6 +431,290 @@ ROLE_FAMILY_MAP: dict[str, list[dict[str, str]]] = {
     ],
 }
 
+# These task families were added or made selectable after the original role
+# crosswalk. Complete their downstream role-task paths from the exact area
+# task records and the existing role-task records above. Each link is a
+# conditional work-context match, never a claim that the method is a universal
+# job duty. The generator attaches both source records to each typed edge.
+ROLE_FAMILY_MAP_ADDITIONS: dict[str, list[dict[str, str]]] = {
+    "statistician": [
+        {
+            "family": "area-task:d078-computational-digital-social-science-core-task-family",
+            "why": "The role task applies statistical methods to numerical data; this computational-social-science focus can lead to that work when the selected project includes quantitative data analysis.",
+            "condition": "Show only when the project involves numerical or coded data that need statistical interpretation. Computational social research is broader than statistics, and this link does not make programming or statistical analysis compulsory for every route.",
+        },
+        {
+            "family": "area-task:d078-computational-digital-social-science-digital-trace-content-analysis",
+            "why": "The role task covers analysis and interpretation of numerical data; this content-analysis route can support it when coding or model outputs are quantified and statistically examined.",
+            "condition": "Use only for a quantitative or quantified-content branch with suitable data and validated coding. Qualitative interpretation of digital text alone does not imply a statistician task.",
+        },
+    ],
+    "economist": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task analyses economic data or models to explain patterns, forecasts or policy implications; computational scenarios can make assumptions explicit and compare their economic consequences.",
+            "condition": "Use for an economic modelling or scenario assignment. A scenario is not automatically a forecast, causal estimate or routine duty of every economist.",
+        },
+    ],
+    "economic-adviser": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task interprets economic evidence and explains options or scenarios to a decision-maker; this family provides a bounded way to compare the implications of stated assumptions.",
+            "condition": "Show when the advice concerns alternative economic assumptions or future conditions. Do not present a scenario as a prediction or a recommended decision by itself.",
+        },
+    ],
+    "business-economics-researcher": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task researches markets, organisations or strategy and explains economic implications; computational scenarios can compare how the stated market or business assumptions change the result.",
+            "condition": "Use only when a market, organisation or strategy question calls for scenario analysis. A model does not replace evidence about the real market or organisation.",
+        },
+    ],
+    "economic-policy-officer": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task examines economic policy options; a scenario can help compare plausible consequences of clearly stated policy assumptions.",
+            "condition": "Use when a policy question has a future horizon or meaningful uncertainty. Keep scenarios distinct from forecasts and causal impact estimates.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
+            "why": "The role task monitors evidence about policy design and implementation; a carefully checked evidence synthesis can help organize relevant findings for that work.",
+            "condition": "Use only when reviewing evidence for an economic-policy question. AI assistance must be checked against the cited source material and does not replace policy judgement.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+            "why": "The role task examines policy options and implementation evidence; analysis of policy text can help compare how options are framed or specified.",
+            "condition": "Show only when policy documents or text are part of the question. Text frequency or wording alone does not establish policy effects.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
+            "why": "The role task monitors policy evidence; evaluating an AI-enabled public intervention is relevant when the officer's assignment concerns its design, implementation or outcomes.",
+            "condition": "Use only for an AI-enabled public intervention within the policy remit. Do not infer that every policy officer works on AI or that an observed outcome proves causation.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+            "why": "The role task monitors policy implementation; a community scorecard can provide structured evidence about how a public service or policy is experienced locally.",
+            "condition": "Show when the assignment includes local service oversight or community evidence. A scorecard is not a substitute for representative measurement or formal audit.",
+        },
+    ],
+    "tax-policy-analyst": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task estimates revenue and distributional implications of tax proposals; a bounded scenario can compare those implications under stated assumptions.",
+            "condition": "Use only for fiscal or tax-policy scenarios with appropriate data and assumptions. A scenario is not a revenue forecast unless separately estimated and validated.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
+            "why": "The role task analyses tax rules and proposals; a checked evidence synthesis can organize research relevant to a fiscal or tax-policy question.",
+            "condition": "Limit this route to tax or fiscal evidence. Verify every AI-assisted summary against the original sources and preserve uncertainty and jurisdiction.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+            "why": "The role task interprets tax rules and policy proposals; computational text analysis can help examine the wording or structure of those documents.",
+            "condition": "Use only when tax legislation, regulations or policy documents are the evidence. Text analysis does not by itself determine legal effect or fiscal impact.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
+            "why": "The role task examines fiscal and administrative implications; this evaluation context is relevant when an AI-enabled public intervention has a material tax, revenue or public-finance dimension.",
+            "condition": "Show only when the intervention has a direct fiscal or tax-policy question. Do not imply that all AI-enabled public services belong to tax analysis.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+            "why": "The role task considers fiscal and administrative implications; oversight evidence can be relevant when a scorecard examines public spending, revenue administration or fiscal commitments.",
+            "condition": "Use only for a scorecard with a defined fiscal or tax-administration dimension; general community-service oversight is outside this role context.",
+        },
+    ],
+    "political-scientist": [
+        {
+            "family": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
+            "why": "The role task studies political systems and institutions and analyzes policy evidence; a source-checked synthesis can organize findings for a bounded political or public-policy question.",
+            "condition": "Use only when the selected question needs evidence synthesis. AI-generated summaries or citations must be verified against the original sources.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+            "why": "The role task analyzes political documents and institutions; computational text analysis can help examine a defined set of policy or political texts.",
+            "condition": "Use when the research question and corpus justify computational text analysis. A text pattern does not alone establish public opinion, intent or policy impact.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
+            "why": "The role task examines political institutions and public policy; this family applies when the question evaluates an AI-enabled public policy or service.",
+            "condition": "Keep the jurisdiction, intervention, comparison and outcome explicit. This is not a general requirement for political-science work.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+            "why": "The role task studies political institutions and processes; a community scorecard can provide bounded evidence about public-service accountability or implementation.",
+            "condition": "Use when community or legislative oversight is part of the question. A scorecard is not automatically representative or an independent audit.",
+        },
+    ],
+    "economic-development-coordinator": [
+        {
+            "family": "area-task:d078-econ-computational-economic-scenarios",
+            "why": "The role task coordinates evidence-informed development initiatives and tracks outcomes; scenarios can help compare plausible local development conditions and planning assumptions.",
+            "condition": "Use for a defined development-planning question with relevant local evidence. The model does not replace community knowledge or establish what will happen.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-ai-supported-policy-evidence-synthesis",
+            "why": "The role task uses evidence to coordinate development initiatives; a checked synthesis may help organize evidence relevant to a specific programme or policy decision.",
+            "condition": "Show only when evidence review informs a development initiative. Verify AI-assisted summaries against their sources and include local context.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-computational-policy-text-analysis",
+            "why": "The role task coordinates initiatives shaped by local policy; analysis of policy text can help clarify stated goals, eligibility or implementation provisions.",
+            "condition": "Use only when relevant policy or programme documents are part of the assignment. Text analysis does not show whether implementation matched the document.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-evaluate-ai-enabled-public-interventions",
+            "why": "The role task coordinates initiatives and tracks outcomes; this context applies when the initiative is an AI-enabled public intervention.",
+            "condition": "Use only for a defined public initiative involving an AI system. Assess implementation, access and outcomes; do not treat technology deployment as evidence of effectiveness.",
+        },
+        {
+            "family": "area-task:d078-politics-governance-public-policy-legislative-community-scorecard-oversight",
+            "why": "The role task convenes partners and tracks development initiatives; community scorecards can support a genuine local feedback or service-oversight task.",
+            "condition": "Show only when affected communities participate in a defined oversight process. Partner coordination alone is not community accountability research.",
+        },
+    ],
+    "behavioural-scientist": [
+        {
+            "family": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
+            "why": "The role task formulates questions about behaviour and selects observation or measurement methods; this family applies those skills to diagnosing and testing a behaviour-focused intervention.",
+            "condition": "Use when a specific behaviour, setting and plausible intervention are defined. Do not infer a person's motive or diagnose a condition from group-level evidence.",
+        },
+        {
+            "family": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+            "why": "The role task studies behaviour in social settings; this family examines how identity, group membership and context relate to behaviour or participation.",
+            "condition": "Use when group or institutional context is part of the question; avoid treating group patterns as individual traits.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+            "why": "The role task selects appropriate ways to observe or measure behaviour; adapting a measure across cultural or language groups helps check whether its questions and interpretation still fit.",
+            "condition": "Use only when a measure crosses a relevant cultural or language context. Translation alone does not establish measurement equivalence.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+            "why": "The role task examines behaviour in social settings; online interaction and network traces can provide evidence when the question concerns digitally mediated behaviour.",
+            "condition": "Use only when digital traces fit the question and collection is permitted and ethical. Platform users and visible traces may not represent the wider population.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+            "why": "The role task interprets behaviour within context; human-checked AI assistance may help organize qualitative material while the researcher remains responsible for interpretation.",
+            "condition": "Use only when AI assistance is appropriate and the material can be handled safely. Verify outputs against the source material and protect confidential data.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-study-ai-mediated-social-behaviour-and-simulation",
+            "why": "The role task studies behaviour in social settings; this family supports investigating how AI-mediated interactions may shape behaviour and testing clearly stated social-agent assumptions.",
+            "condition": "Use only for a question about AI-mediated interaction or a modelled social mechanism. A simulation is not direct evidence of real people's behaviour.",
+        },
+    ],
+    "criminologist": [
+        {
+            "family": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
+            "why": "The role task compares evidence about crime and justice patterns and possible responses; behaviour-focused intervention work can apply when the response concerns a justice setting.",
+            "condition": "Use only for a defined justice or crime-prevention question. It does not assess individual guilt or provide clinical diagnosis.",
+        },
+        {
+            "family": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+            "why": "The role task examines social conditions related to crime and justice; group identity and participation can be relevant when the justice question concerns group or institutional context.",
+            "condition": "Use only where the selected justice question directly concerns group membership, participation or institutional treatment; do not infer individual risk from group identity.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+            "why": "The role task compares justice-related evidence; adapting a measure can be relevant when a justice construct or survey is used across cultural or language groups.",
+            "condition": "Use only for a defined justice-related measure and population. Do not treat a translated score as comparable without testing its meaning and measurement properties.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-digital-trace-and-online-network-research",
+            "why": "The role task investigates justice-related social patterns; online traces or networks may be relevant when the question concerns digitally mediated offending, victimization or justice interactions.",
+            "condition": "Use only for a justice-specific digital question and lawful, ethical data access. Online traces do not establish an individual's guilt or represent all activity.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+            "why": "The role task compares evidence about crime and justice; human-checked qualitative analysis can support a justice study using interviews, records or documents.",
+            "condition": "Use only for relevant justice material with privacy and safety safeguards. AI-assisted coding is not a finding until checked against source material.",
+        },
+    ],
+    "thanatology-researcher": [
+        {
+            "family": "area-task:d078-psychology-social-behaviour-behavioural-insights-intervention",
+            "why": "The role task investigates social, cultural or psychological aspects of death and bereavement; an intervention study may be relevant when it concerns support or practices in that context.",
+            "condition": "Use only for a clearly defined death, dying or bereavement question and with appropriate participant safeguards. This does not imply clinical treatment work.",
+        },
+        {
+            "family": "area-task:d078-psychology-social-behaviour-group-identity-and-participation",
+            "why": "The role task examines social and cultural practices around death and bereavement; group identity or participation may be relevant when studying how communities respond to loss.",
+            "condition": "Use only when group or community context is part of the question; do not generalize one community's practices to all people.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-culturally-grounded-measure-adaptation",
+            "why": "The role task compares death- and bereavement-related social or psychological evidence; measure adaptation may be relevant when such a measure is used across cultural or language settings.",
+            "condition": "Use only for a measure relevant to death, dying or bereavement. Check meaning and validity in each setting; translation alone is insufficient.",
+        },
+        {
+            "family": "area-task:d078-social-behaviour-interaction-human-in-the-loop-ai-qualitative-analysis",
+            "why": "The role task may interpret accounts of death, dying or bereavement; human-checked assistance can help organize qualitative material without replacing contextual interpretation.",
+            "condition": "Use only when qualitative material is relevant and can be handled with consent, privacy and sensitivity safeguards. Verify every model-assisted output.",
+        },
+    ],
+    "sociologist": [
+        {
+            "family": "area-task:d078-social-anthro-computational-social-inquiry",
+            "why": "The role task interprets evidence to explain social patterns; computational inquiry can help examine digitally mediated patterns when it fits the sociological question.",
+            "condition": "Use only when digital or computational evidence answers the selected question. Keep platform coverage, access limits and uncertainty visible.",
+        },
+        {
+            "family": "area-task:d078-social-anthro-survey-design-and-analysis",
+            "why": "The role task gathers or interprets evidence about groups and institutions; survey design can support a sociological question when a survey is an appropriate way to collect or analyze that evidence.",
+            "condition": "Use only when the question, population, sampling and instrument fit a survey. A survey is one route, not a universal sociologist duty.",
+        },
+        {
+            "family": "area-task:d078-sociology-social-anthropology-qualitative-interview",
+            "why": "The role task gathers evidence about social relationships and institutions; a carefully planned interview can help examine how people describe a bounded experience or process.",
+            "condition": "Use only when interviews fit the question and participants can be approached ethically. Interview accounts do not automatically represent a whole population.",
+        },
+        {
+            "family": "area-task:soc-05",
+            "why": "The role task explains social patterns; agent-based simulation can explore how explicit assumptions about individual actions may produce group-level patterns.",
+            "condition": "Use as an optional modelling route. State and test assumptions; simulated patterns are not direct observations of real society or proof of causation.",
+        },
+    ],
+    "anthropologist": [
+        {
+            "family": "area-task:d078-social-anthro-computational-social-inquiry",
+            "why": "The role task studies human life and social organization using contextual evidence; computational inquiry can help examine digital social practices when interpreted in cultural context.",
+            "condition": "Use only when digital evidence is relevant and its cultural, linguistic and platform context is examined. Digital traces do not replace contextual field or documentary evidence in every study.",
+        },
+        {
+            "family": "area-task:d078-social-anthro-survey-design-and-analysis",
+            "why": "The role task studies human groups and social organization; surveys can support a bounded population question when their categories and sampling fit the cultural context.",
+            "condition": "Use only when a survey fits the research question and population. Check local meaning and coverage; survey measures do not replace ethnographic interpretation in every study.",
+        },
+        {
+            "family": "area-task:d078-sociology-social-anthropology-qualitative-interview",
+            "why": "The role task uses contextual and field evidence; an interview can support inquiry into how people describe a practice, relationship or institution.",
+            "condition": "Use when interviews fit the question and setting. Attend to language, consent, relationship and context; one account is not a universal cultural claim.",
+        },
+    ],
+    "media-scientist": [
+        {
+            "family": "area-task:d078-social-anthro-computational-social-inquiry",
+            "why": "The role task studies media institutions and use; computational inquiry can help examine digital media content or audience patterns when tied to a defined media question.",
+            "condition": "Use only when the evidence concerns media or digitally mediated social practice. Platform data may be incomplete and should not be treated as all audience activity.",
+        },
+        {
+            "family": "area-task:d078-social-anthro-survey-design-and-analysis",
+            "why": "The role task studies media use and audience responses; a survey can help collect audience evidence when the sample and questions fit the media question.",
+            "condition": "Use only when survey evidence is appropriate. State who was reached, who was missed and what the responses can represent.",
+        },
+        {
+            "family": "area-task:d078-sociology-social-anthropology-qualitative-interview",
+            "why": "The role task interprets media use and audience responses; interviews can help understand how people describe their media practices or experiences.",
+            "condition": "Use when interviews fit the audience question. A small qualitative sample explains experiences but does not estimate population prevalence.",
+        },
+    ],
+}
+
+for _role_slug, _links in ROLE_FAMILY_MAP_ADDITIONS.items():
+    ROLE_FAMILY_MAP[_role_slug].extend(_links)
+
 
 def load_json_or_gzip(path: Path) -> dict[str, Any]:
     if path.exists() and path.suffix != ".gz":
@@ -740,6 +1040,54 @@ METHOD_AREA_TASK_FAMILY_RECONCILIATIONS: tuple[dict[str, Any], ...] = (
             "source_role": "area_task_route_evidence",
         }],
     },
+    {
+        "area_id": "D078:economics-applied-analysis",
+        "method_ids": ["domain-item:experiments-quasi-experiments-and-causal-inference"],
+        "remove": "area-task:econ-02",
+        "add": "area-task:d078-econ-construct-and-analyze-data",
+        "decision": "economic_experiment_route_uses_canonical_data_analysis_family",
+        "reason": "The exact experiment route needs the canonical economic-data analysis family for estimating and interpreting relationships. The separate policy-and-programme-evaluation family remains available for intervention evaluation; the older ECON-02 node duplicates the analysis stage.",
+        "condition": "Offer economic-data analysis when the experiment or quasi-experiment produces economic evidence to analyze. It is not a claim that every economic experiment is a policy evaluation or that association alone establishes causation.",
+        "source_references": [{
+            "id": "internal:d078_area_role_task_sets_2026_10_09#ECON-02",
+            "title": "D078 Economics task-set and canonical data-analysis reconciliation",
+            "url": "",
+            "locator": "ECON-02's estimate/relationship task is represented by the canonical construct-and-analyze-data family; policy/programme evaluation remains a distinct route when the question evaluates an intervention.",
+            "source_role": "area_task_route_evidence",
+        }],
+    },
+    {
+        "area_id": "D078:sociology-social-anthropology",
+        "method_ids": ["domain-item:discourse-and-conversation-analysis"],
+        "remove": "area-task:soc-02",
+        "add": "area-task:d078-sociology-social-anthropology-interpret-social-evidence",
+        "decision": "sociology_discourse_route_uses_canonical_evidence_interpretation_family",
+        "reason": "The canonical interpret-social-evidence family already covers comparing qualitative material and has reviewed area learning and role-task links. SOC-02 repeats that task and must not appear as a second selectable family.",
+        "condition": "Offer the canonical family when discourse or conversation analysis is used to interpret a bounded social question; choose only the evidence and coding steps that fit the corpus.",
+        "source_references": [{
+            "id": "internal:d078_area_role_task_sets_2026_10_09#SOC-02",
+            "title": "D078 Sociology task-set and canonical evidence-interpretation reconciliation",
+            "url": "",
+            "locator": "SOC-02's qualitative-material comparison task is represented by the canonical interpret-social-evidence family and its reviewed item and role links.",
+            "source_role": "area_task_route_evidence",
+        }],
+    },
+    {
+        "area_id": "D078:social-research-evaluation",
+        "method_ids": ["domain-item:systematic-and-scoping-evidence-synthesis"],
+        "remove": "area-task:d078-social-research-evaluation-core-task-family",
+        "add": "area-task:d078-social-research-evaluation-design-social-study",
+        "decision": "evidence_synthesis_route_uses_social_study_design_context",
+        "reason": "The broad area-core task is not a distinct task family for evidence synthesis. The canonical design-social-study family supplies the bounded question, evidence, method, ethics and inference context; programme evaluation remains a separate optional focus when the review question concerns a programme.",
+        "condition": "Use the study-design context to frame the review question and evidence plan. Do not imply that every evidence synthesis evaluates a programme or that a review automatically yields causal conclusions.",
+        "source_references": [{
+            "id": "internal:d078_area_role_task_sets_2026_10_09#social-research-evaluation-design-social-study",
+            "title": "D078 Social Research and Evaluation design-social-study task-set",
+            "url": "",
+            "locator": "The canonical family requires a bounded social question, evidence strategy, method and limits; it is the area-owned context for applying the selected evidence-synthesis method.",
+            "source_role": "area_task_route_evidence",
+        }],
+    },
 )
 
 
@@ -811,7 +1159,7 @@ def apply_method_area_task_family_reconciliations(graph: dict[str, Any]) -> dict
                 ))
     results: list[dict[str, Any]] = []
     prior_decisions = {
-        (row.get("area_id"), tuple(row.get("method_ids", [])), row.get("removed_family_id")): row
+        (row.get("area_id"), tuple(sorted(row.get("method_ids", []))), row.get("removed_family_id")): row
         for row in graph.get("method_area_task_family_reconciliation", {}).get("decisions", [])
     }
 
@@ -831,8 +1179,29 @@ def apply_method_area_task_family_reconciliations(graph: dict[str, Any]) -> dict
         if not matching_contexts:
             prior = prior_decisions.get((area_id, tuple(sorted(method_ids)), old_family))
             if prior:
-                results.append({**prior, "status": "already_applied"})
-                continue
+                expected_route_ids = {str(value) for value in prior.get("matched_route_ids", []) if value}
+                route_records = {
+                    route_id: route for route_id, route, active_methods in route_contexts
+                    if route_id in expected_route_ids
+                    and (route.get("area_id") or route.get("_reconciliation_area_id")) == area_id
+                    and active_methods.intersection(method_ids)
+                    and str(route.get("route_node_id") or route.get("id") or "") == route_id
+                }
+                already_applied = bool(expected_route_ids) and expected_route_ids.issubset(route_records)
+                if already_applied:
+                    already_applied = all(
+                        old_family not in route_records[route_id].get("task_family_ids", [])
+                        and (new_family is None or new_family in route_records[route_id].get("task_family_ids", []))
+                        for route_id in expected_route_ids
+                    )
+                if already_applied:
+                    results.append({**prior, "status": "already_applied"})
+                    continue
+                raise SystemExit(
+                    f"Prior method/area family reconciliation is stale or incomplete: "
+                    f"{sorted(method_ids)} -> {area_id} / {old_family}; "
+                    f"expected routes={sorted(expected_route_ids)}, present={sorted(route_records)}"
+                )
             raise SystemExit(
                 f"Reviewed method/area family disposition matched no route: "
                 f"{sorted(method_ids)} -> {area_id} / {old_family}"
@@ -1034,6 +1403,136 @@ def apply_method_area_task_family_reconciliations(graph: dict[str, Any]) -> dict
         "new_learning_items_created": 0,
         "prerequisites_or_order_edges_created": 0,
         "decisions": results,
+    }
+
+
+def reconcile_economic_inference_item_family(graph: dict[str, Any]) -> dict[str, Any]:
+    """Move ECON-C1 from retired ECON-02 into the reviewed canonical family.
+
+    The experiment-route disposition replaces ECON-02 with the canonical
+    economic-data analysis family. Keep the item optional and expose it only
+    after that family is selected; do not leave it as a free-floating area card.
+    """
+    old_family_id = "area-task:econ-02"
+    canonical_family_id = "area-task:d078-econ-construct-and-analyze-data"
+    item_id = "area_enrichment_item:econ-c1"
+    edge_id = f"task_has_area_learning_item:{canonical_family_id}->{item_id}"
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", []) if node.get("id")}
+    edges = graph.setdefault("edges", [])
+    old_edges = [edge for edge in edges if edge.get("relationship") == "task_has_area_learning_item"
+                 and edge.get("source") == old_family_id and edge.get("target") == item_id]
+    canonical_edges = [edge for edge in edges if edge.get("id") == edge_id]
+    if len(old_edges) > 1 or len(canonical_edges) > 1:
+        raise SystemExit("ECON-C1 family reconciliation found duplicate exact item links")
+    old_edge = old_edges[0] if old_edges else None
+    canonical_edge = canonical_edges[0] if canonical_edges else None
+    family = nodes.get(canonical_family_id)
+    item = nodes.get(item_id)
+    if not family or family.get("student_visible") is not True or not item:
+        raise SystemExit("ECON-C1 cannot be routed without the approved canonical family and item")
+    item_refs = [ref for ref in (item.get("source_references") or item.get("evidence") or [])
+                 if isinstance(ref, dict) and (str(ref.get("url") or "").startswith("https://")
+                                               or str(ref.get("locator") or "").strip())]
+    if (not item.get("meaning") or not item.get("learner_output") or not item.get("limitations")
+            or not any(str(ref.get("url") or "").startswith("https://")
+                       and ref.get("source_role") == "area_item_evidence" for ref in item_refs)):
+        raise SystemExit("ECON-C1 remains unavailable until its own meaning, output, limits and external evidence are intact")
+    route_disposition = next((record for record in METHOD_AREA_TASK_FAMILY_RECONCILIATIONS
+                              if record.get("decision") == "economic_experiment_route_uses_canonical_data_analysis_family"), None)
+    if not route_disposition or route_disposition.get("remove") != old_family_id or route_disposition.get("add") != canonical_family_id:
+        raise SystemExit("ECON-C1 has no exact reviewed old-family-to-canonical-family disposition")
+
+    if old_edge:
+        if old_edge.get("status") != "resolved_ready_for_use" or old_edge.get("evidence_basis") != "reviewed_area_task_item_synthesis":
+            raise SystemExit("ECON-C1 source-family link is not a reviewed source relationship")
+        source_refs = list(old_edge.get("source_references") or [])
+    elif canonical_edge:
+        source_refs = list(canonical_edge.get("source_references") or [])
+    else:
+        raise SystemExit("ECON-C1 has neither its reviewed source-family link nor an idempotent canonical link")
+
+    family_route_ref = {
+        **(route_disposition.get("source_references") or [{}])[0],
+        "source_role": "area_task_evidence",
+        "relationship_scope": f"{canonical_family_id}->{item_id}",
+    }
+    source_refs = _unique_contract_refs(source_refs + [family_route_ref])
+    if (not any(ref.get("source_role") == "area_task_evidence" for ref in source_refs)
+            or not any(ref.get("source_role") == "area_item_evidence" for ref in source_refs)):
+        raise SystemExit("ECON-C1 canonical family link lacks both task and item evidence")
+
+    item.update({
+        "approval": "approved",
+        "student_visible": True,
+        "student_selectable": True,
+        "student_visibility_reason": "Exact reviewed item evidence is retained and the retired ECON-02 task context has been reconciled to the visible canonical Build and analyze economic evidence family.",
+    })
+
+    replacement = {
+        "id": edge_id,
+        "source": canonical_family_id,
+        "target": item_id,
+        "area_id": "D078:economics-applied-analysis",
+        "relationship": "task_has_area_learning_item",
+        "status": "resolved_ready_for_use",
+        "student_visible": True,
+        "selectable": True,
+        "recommendation_only": True,
+        "requirement_lane": item.get("requirement_lane", "useful_optional"),
+        "blocking_policy": "never",
+        "sequence_policy": "none",
+        "sequence_approved": False,
+        "evidence_basis": "reviewed_area_task_item_synthesis",
+        "evidence_source_ids": sorted({str(ref.get("id") or ref.get("source_id")) for ref in source_refs if ref.get("id") or ref.get("source_id")}),
+        "source_references": source_refs,
+        "condition": "Show after the learner chooses Build and analyze economic evidence when interpreting an economic relationship, intervention or causal estimate. It is useful and skippable; descriptive analysis does not require a causal claim.",
+        "explanation": "The source enrichment placed this item under the older ECON-02 relationship-estimation family. The reviewed route reconciliation replaces that family with Build and analyze economic evidence for the experiment route. This optional item therefore appears within that canonical family, where it helps learners match the strength of an economic claim to its design and evidence.",
+        "fit_claim_limit": "This optional item supports careful interpretation of economic relationships and interventions. It does not make causal inference compulsory for descriptive analysis or establish causal impact by itself.",
+    }
+    edges[:] = [edge for edge in edges if edge is not old_edge and edge.get("id") != edge_id]
+    edges.append(replacement)
+    contexts = item.setdefault("area_task_contexts", [])
+    contexts[:] = [context for context in contexts if context.get("task_family_id") not in {old_family_id, canonical_family_id}]
+    contexts.append({
+        "task_family_id": canonical_family_id,
+        "task_family_label": family.get("label"),
+        "relationship": "task_has_area_learning_item",
+        "explanation": replacement["explanation"],
+        "condition": replacement["condition"],
+        "source_references": source_refs,
+    })
+
+    route_fields = {
+        "area_item_ids", "available_item_ids", "domain_downstream_item_ids",
+        "task_linked_domain_item_ids", "tool_ids", "domain_tool_ids",
+    }
+    removed_route_copies = 0
+
+    def remove_direct_route_copy(value: Any) -> None:
+        nonlocal removed_route_copies
+        if isinstance(value, dict):
+            for key, child in list(value.items()):
+                if key in route_fields and isinstance(child, list):
+                    before = len(child)
+                    value[key] = [candidate for candidate in child if candidate != item_id]
+                    removed_route_copies += before - len(value[key])
+                else:
+                    remove_direct_route_copy(child)
+        elif isinstance(value, list):
+            for child in value:
+                remove_direct_route_copy(child)
+
+    remove_direct_route_copy(graph)
+    return {
+        "status": "item_relinked_to_reviewed_canonical_family",
+        "old_family_id": old_family_id,
+        "canonical_family_id": canonical_family_id,
+        "item_id": item_id,
+        "edge_id": edge_id,
+        "relationship_source": "existing ECON-02 item contract plus exact experiment-route family reconciliation",
+        "removed_direct_route_copies": removed_route_copies,
+        "item_remains_optional_and_nonblocking": True,
+        "roles_remain_available_through_selected_canonical_family": True,
     }
 
 
@@ -1273,32 +1772,57 @@ def _family_source_refs(family: dict[str, Any], task_sets: dict[str, Any]) -> li
             for record in area.get(bucket, []):
                 if _normalise_family_key(record.get("task_id") or record.get("task_family_id")) in wanted_ids:
                     matched_records.append((record, "data/career-mapping/_audit/d078_area_role_task_sets_2026_10_09.json.gz", "$/area_task_sets", task_sets.get("source_registry", {})))
-    for artifact_path in sorted(AREA_ENRICHMENT_DIR.glob("*.json.gz")):
-        relative = artifact_path.relative_to(ROOT).as_posix()
-        try:
-            document = load_json_or_gzip(artifact_path)
-        except (OSError, json.JSONDecodeError):
-            continue
-        for record, pointer in walk_dicts_with_pointer(document):
-            # The canonical early-area ledger uses `area_task_families[].id`
-            # and the family-level `evidence`/`learning` arrays. Later lanes
-            # use task_id/task_family_id and route_ownership. Read both forms.
-            record_id = (
-                record.get("task_id")
-                or record.get("task_family_id")
-                or (record.get("id") if any(key in record for key in ("task", "items", "learner_output")) else None)
-            )
-            if _normalise_family_key(record_id) not in wanted_ids:
+    global _AREA_ENRICHMENT_FAMILY_RECORD_INDEX, _AREA_ENRICHMENT_FAMILY_RECORD_INDEX_SIGNATURE
+    enrichment_paths = sorted(AREA_ENRICHMENT_DIR.glob("*.json.gz"))
+    signature = tuple(
+        (str(path), path.stat().st_mtime_ns, path.stat().st_size)
+        for path in enrichment_paths
+    )
+    if signature != _AREA_ENRICHMENT_FAMILY_RECORD_INDEX_SIGNATURE:
+        family_index: dict[str, list[tuple[dict[str, Any], str, str, dict[str, Any], int]]] = defaultdict(list)
+        ordinal = 0
+        for artifact_path in enrichment_paths:
+            relative = artifact_path.relative_to(ROOT).as_posix()
+            try:
+                document = load_json_or_gzip(artifact_path)
+            except (OSError, json.JSONDecodeError):
                 continue
-            if record.get("area_id") and record.get("area_id") != family.get("area_id"):
-                continue
-            matched_records.append((record, relative, pointer, _document_source_registry(document, task_sets.get("source_registry", {}))))
+            registry = _document_source_registry(document)
+            for record, pointer in walk_dicts_with_pointer(document):
+                # The canonical early-area ledger uses `area_task_families[].id`
+                # and the family-level `evidence`/`learning` arrays. Later lanes
+                # use task_id/task_family_id and route_ownership. Read both forms.
+                record_id = (
+                    record.get("task_id")
+                    or record.get("task_family_id")
+                    or (record.get("id") if any(key in record for key in ("task", "items", "learner_output")) else None)
+                )
+                normalized_id = _normalise_family_key(record_id)
+                if normalized_id:
+                    family_index[normalized_id].append((record, relative, pointer, registry, ordinal))
+                ordinal += 1
+        _AREA_ENRICHMENT_FAMILY_RECORD_INDEX = dict(family_index)
+        _AREA_ENRICHMENT_FAMILY_RECORD_INDEX_SIGNATURE = signature
 
-    refs: dict[tuple[str, str, str], dict[str, str]] = {}
+    indexed_records = [
+        row
+        for source_id in wanted_ids
+        for row in (_AREA_ENRICHMENT_FAMILY_RECORD_INDEX or {}).get(source_id, [])
+    ]
+    for record, relative, pointer, registry, _ordinal in sorted(indexed_records, key=lambda row: row[4]):
+        if record.get("area_id") and record.get("area_id") != family.get("area_id"):
+            continue
+        matched_records.append((
+            record,
+            relative,
+            pointer,
+            registry or task_sets.get("source_registry", {}),
+        ))
+
+    refs: dict[tuple[str, str, str, str], dict[str, str]] = {}
     for record, artifact, pointer, registry in matched_records:
-        refs[_source_pointer(artifact, pointer, "D078 area task-family source record", "area_task_evidence")["id"], "", pointer] = _source_pointer(
-            artifact, pointer, "D078 area task-family source record", "area_task_evidence",
-        )
+        area_record_ref = _source_pointer(artifact, pointer, "D078 area task-family source record", "area_task_evidence")
+        refs[(area_record_ref["id"], "", pointer, area_record_ref["source_role"])] = area_record_ref
         for field, role in (
             ("authoritative_work_source_ids", "authoritative_work_sources"),
             ("evidence_source_ids", "authoritative_work_sources"),
@@ -1316,7 +1840,7 @@ def _family_source_refs(family: dict[str, Any], task_sets: dict[str, Any]) -> li
                     for row in raw_ids
                 ]
             for reference in _registry_refs(raw_ids if isinstance(raw_ids, list) else [], registry, role):
-                refs[(reference["id"], reference["url"], reference["locator"])] = reference
+                refs[(reference["id"], reference["url"], reference["locator"], reference["source_role"])] = reference
         for field, role in (("evidence", "authoritative_work_sources"), ("authoritative_work_sources", "authoritative_work_sources"), ("explanatory_sources", "explanatory_sources")):
             rows = record.get(field, [])
             if isinstance(rows, dict):
@@ -1324,9 +1848,9 @@ def _family_source_refs(family: dict[str, Any], task_sets: dict[str, Any]) -> li
             if not isinstance(rows, list):
                 continue
             for reference in refs_from_records(rows, role):
-                refs[(reference["id"], reference["url"], reference["locator"])] = reference
+                refs[(reference["id"], reference["url"], reference["locator"], reference["source_role"])] = reference
     for reference in EXTERNAL_AREA_FAMILY_EVIDENCE.get(wanted, []):
-        refs[(reference["id"], reference["url"], reference["locator"])] = reference
+        refs[(reference["id"], reference["url"], reference["locator"], reference["source_role"])] = reference
     if refs:
         return list(refs.values())
     return area_family_source_refs(family, task_sets.get("source_registry", {}))
@@ -1669,6 +2193,45 @@ def _index_area_item_claims(task_sets: dict[str, Any]) -> dict[tuple[str, str], 
             label = record.get("label") or record.get("item_label") or record.get("name")
             if item_ref or label:
                 add_claim_with_aliases(family_ref, item_ref, label, relative, pointer, record, local_registry)
+
+    # A small, exact canonical-item crosswalk connects normalized
+    # learning_item_relationships in the local task set to already-reviewed
+    # area item IDs. Those relationships are not part of candidate_items, so
+    # the generic recursive index cannot infer their target identity. Record
+    # the explicit crosswalk here so the later route-evidence pass does not
+    # erase valid addendum edges as “no exact source membership.”
+    for link in AREA_TASK_ITEM_LINK_ADDENDA:
+        source_task_id = str(link["source_task_id"])
+        expected_labels = {_normalise_label(label) for label in link["relationship_labels"]}
+        matches = []
+        for area_index, area in enumerate(task_sets.get("area_task_sets", [])):
+            for bucket in ("task_families", "additional_task_families"):
+                for family_index, family in enumerate(area.get(bucket, [])):
+                    task_id = str(family.get("task_id") or family.get("task_family_id") or "")
+                    if task_id != source_task_id:
+                        continue
+                    for relationship_index, relationship in enumerate(family.get("learning_item_relationships", [])):
+                        if _normalise_label(relationship.get("label")) not in expected_labels:
+                            continue
+                        matches.append((
+                            area_index, bucket, family_index, relationship_index,
+                            family, relationship,
+                        ))
+        if not matches:
+            raise SystemExit(
+                "Exact area task-item crosswalk has no matching local relationship record: "
+                f"{source_task_id} -> {link['item_id']}"
+            )
+        for area_index, bucket, family_index, relationship_index, _family, relationship in matches:
+            add_claim(
+                source_task_id,
+                link["item_id"],
+                relationship.get("label"),
+                "data/career-mapping/_audit/d078_area_role_task_sets_2026_10_09.json.gz",
+                f"$/area_task_sets/{area_index}/{bucket}/{family_index}/learning_item_relationships/{relationship_index} (explicit canonical item crosswalk)",
+                relationship,
+                task_sets.get("source_registry", {}),
+            )
     return claims
 
 
@@ -1705,15 +2268,18 @@ def _source_item_contexts(value: Any, pointer: str = "$", inherited_family_id: s
 
 
 def walk_dicts_with_pointer(value: Any, pointer: str = "$"):
-    """Walk dictionaries without losing the exact JSON pointer to each record."""
-    if isinstance(value, dict):
-        yield value, pointer
-        for key, child in value.items():
-            escaped = str(key).replace("~", "~0").replace("/", "~1")
-            yield from walk_dicts_with_pointer(child, f"{pointer}/{escaped}")
-    elif isinstance(value, list):
-        for index, child in enumerate(value):
-            yield from walk_dicts_with_pointer(child, f"{pointer}/{index}")
+    """Iteratively walk dictionaries without losing exact JSON pointers."""
+    stack: list[tuple[Any, str]] = [(value, pointer)]
+    while stack:
+        current, current_pointer = stack.pop()
+        if isinstance(current, dict):
+            yield current, current_pointer
+            for key, child in reversed(list(current.items())):
+                escaped = str(key).replace("~", "~0").replace("/", "~1")
+                stack.append((child, f"{current_pointer}/{escaped}"))
+        elif isinstance(current, list):
+            for index in range(len(current) - 1, -1, -1):
+                stack.append((current[index], f"{current_pointer}/{index}"))
 
 
 def _area_item_evidence_refs(
@@ -1788,6 +2354,32 @@ def reconcile_route_relationship_evidence(
     }
     for edge in graph.get("edges", []):
         relation = edge.get("relationship")
+        prior_legacy = edge.get("legacy_area_route_reconciliation")
+        if isinstance(prior_legacy, dict):
+            if prior_legacy.get("disposition") == "retargeted_to_canonical_context":
+                if (
+                    edge.get("status") != "resolved_ready_for_use"
+                    or edge.get("student_visible") is not True
+                    or not edge.get("source_references")
+                ):
+                    raise SystemExit(f"Previously reconciled legacy edge lost its reviewed state: {edge.get('id')}")
+                if relation == "domain_item_supports_area_task":
+                    counts["domain_item_area_task_total"] += 1
+                    counts["domain_item_area_task_evidence_resolved"] += 1
+                elif relation == "task_has_area_learning_item":
+                    counts["area_task_item_total"] += 1
+                    counts["area_task_item_evidence_resolved"] += 1
+                continue
+            if prior_legacy.get("disposition") == "excluded_duplicate_of_canonical_context":
+                if edge.get("status") != "excluded_from_student_route" or edge.get("student_visible") is not False:
+                    raise SystemExit(f"Previously excluded duplicate legacy edge became visible: {edge.get('id')}")
+                if relation == "domain_item_supports_area_task":
+                    counts["domain_item_area_task_total"] += 1
+                    counts["domain_item_area_task_excluded_without_exact_crosswalk"] += 1
+                elif relation == "task_has_area_learning_item":
+                    counts["area_task_item_total"] += 1
+                    counts["area_task_item_excluded_without_exact_source_membership"] += 1
+                continue
         if relation == "domain_item_supports_area_task":
             counts["domain_item_area_task_total"] += 1
             family = families.get(edge.get("target"))
@@ -1906,8 +2498,15 @@ def reconcile_route_relationship_evidence(
                 counts["area_task_item_excluded_without_exact_source_membership"] += 1
                 continue
             task_connection = str(item.get("task_connection") or item.get("task_use") or item.get("contextual_use") or "").strip()
+            exact_supplement_route = (
+                edge.get("id", "").startswith("reviewed-supplement-family-item:")
+                and edge.get("candidate_disposition") == "exact_scenario_analysis_route_materialized"
+            )
             edge.update({
-                "evidence_basis": "reviewed_area_task_item_synthesis",
+                "evidence_basis": (
+                    "reviewed_nested_supplement_membership_and_final_candidate_disposition"
+                    if exact_supplement_route else "reviewed_area_task_item_synthesis"
+                ),
                 "evidence_source_ids": sorted({ref["id"] for ref in item_refs + family_refs}),
                 "source_references": item_refs + family_refs,
                 "condition": task_connection or "Use this learning item when the selected task-family question and output call for it; the item retains its own useful or conditional lane.",
@@ -1921,6 +2520,300 @@ def reconcile_route_relationship_evidence(
             })
             counts["area_task_item_evidence_resolved"] += 1
     return counts
+
+
+def reconcile_legacy_area_route_edges(graph: dict[str, Any]) -> dict[str, Any]:
+    """Move exact reviewed legacy-family links onto current families or exclude duplicates.
+
+    This is deliberately an explicit, source-auditable ledger. It does not
+    infer destinations from similar labels and preserves old family IDs on
+    transformed edges for audit.
+    """
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", [])}
+    edges = graph.setdefault("edges", [])
+    registry = graph.setdefault("external_source_registry", {})
+    source_id = "external:oxford-refugee-resident-digital-age-2021"
+    source_record = {
+        "title": "From Refugee to Resident in the Digital Age: How Migrants Use Digital Media to Negotiate Everyday Life in a New Country",
+        "url": "https://academic.oup.com/jrs/article/34/4/3629/6371324",
+        "supports": "A bounded qualitative study of refugee navigation and settlement uses interviews and participant observation; its methods report that interview transcripts and observation notes were organized and coded with NVivo.",
+        "limits": "This is one qualitative migration/settlement study. It supports NVivo only for suitable place-based narrative evidence; it does not support demographic estimation, all Human Geography work, or a claim that NVivo is required.",
+        "publisher": "Oxford University Press, Journal of Refugee Studies",
+        "accessed_on": "2026-11-24",
+    }
+    previous = registry.get(source_id)
+    if previous and previous.get("url") != source_record["url"]:
+        raise SystemExit(f"Source ID collision: {source_id}")
+    registry[source_id] = source_record
+
+    canonical_targets = {
+        "area-task:d078-economics-applied-analysis-social-economic-data-analysis": (
+            "area-task:d078-econ-construct-and-analyze-data",
+            "economic_data_analysis_route_uses_canonical_construct_analyze_family",
+            "Use this optional link when the selected Economics question requires the named data-quality, measurement, sampling, statistical-software or reproducibility support. It is not a universal prerequisite.",
+        ),
+        "area-task:d078-economics-applied-analysis-policy-evaluation": (
+            "area-task:d078-econ-policy-and-program-evaluation",
+            "economic_policy_evaluation_route_uses_canonical_evaluation_family",
+            "Use this optional link only when the question evaluates a policy, programme or intervention, or uses evidence synthesis to inform that evaluation. It does not imply causal impact from a descriptive or qualitative study alone.",
+        ),
+        "area-task:d078-sociology-social-anthropology-core-task-family": (
+            "area-task:d078-social-anthro-computational-social-inquiry",
+            "network_methods_route_to_computational_social_inquiry",
+            "Use this optional link when the question represents relationships among people, groups or organisations as a network. Network software does not establish why a pattern exists.",
+        ),
+    }
+    specific_retargets = {
+        ("domain-item:d078-nvivo-tool", "area-task:d078-human-geography-population-core-task-family"): (
+            "area-task:d078-human-geography-population-population-change",
+            "Use NVivo as an optional choice when a place-based Human Geography question examines migration, settlement or population-change narratives in interviews or observation notes. It helps organize and code qualitative material; it does not estimate population totals or make an interpretation for the learner.",
+            [source_id],
+        ),
+    }
+    exact_duplicate_edges = {
+        ("domain-item:d078-nvivo-tool", "area-task:soc-02"),
+        ("area-task:soc-02", "area_enrichment_item:soc-c2"),
+    }
+    expected_original_pairs = {
+        ("domain-item:reliability-validity-and-uncertainty", "area-task:d078-economics-applied-analysis-policy-evaluation"),
+        ("domain-item:sampling-recruitment-and-representativeness", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:measurement-and-operationalisation", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:reliability-validity-and-uncertainty", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:open-science-preregistration-and-reproducibility", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:r-statistical-computing", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:stata-quantitative-social-science-workflow", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:d078-spss-tool", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:d078-statsmodels", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:d078-jamovi-tool", "area-task:d078-economics-applied-analysis-social-economic-data-analysis"),
+        ("domain-item:d078-networkx-tool", "area-task:d078-sociology-social-anthropology-core-task-family"),
+        *specific_retargets.keys(),
+        *exact_duplicate_edges,
+    }
+    decision_refs_by_name = {
+        str(row.get("decision")): row.get("source_references", [])
+        for row in METHOD_AREA_TASK_FAMILY_RECONCILIATIONS
+    }
+    rows: list[dict[str, Any]] = []
+    observed: set[tuple[str, str]] = set()
+    previous_rows = graph.get("legacy_area_route_edge_reconciliation", {}).get("edges", [])
+    already_reconciled = {
+        (str(row.get("from_source")), str(row.get("from_target")))
+        for row in previous_rows if isinstance(row, dict)
+    }
+    rewritten: list[dict[str, Any]] = []
+
+    for edge in edges:
+        relation = edge.get("relationship")
+        marker = edge.get("legacy_area_route_reconciliation")
+        pair = (
+            (str(marker.get("from_source")), str(marker.get("from_target")))
+            if isinstance(marker, dict)
+            else (str(edge.get("source")), str(edge.get("target")))
+        )
+        if relation not in {"domain_item_supports_area_task", "task_has_area_learning_item"} or pair not in expected_original_pairs:
+            rewritten.append(edge)
+            continue
+        observed.add(pair)
+        if isinstance(marker, dict):
+            if marker.get("disposition") == "retargeted_to_canonical_context":
+                edge.setdefault("route_fit", "reviewed_legacy_family_alias_to_exact_canonical_area_task")
+            rows.append(dict(marker))
+            rewritten.append(edge)
+            continue
+
+        if pair in exact_duplicate_edges:
+            superseded_by = (
+                "domain-item:d078-nvivo-tool->area-task:d078-social-anthro-qualitative-and-mixed-analysis"
+                if pair[0] == "domain-item:d078-nvivo-tool"
+                else "area-task:d078-sociology-social-anthropology-interpret-social-evidence->area_enrichment_item:soc-c2"
+            )
+            marker_data = {
+                "from_source": pair[0], "from_target": pair[1],
+                "disposition": "excluded_duplicate_of_canonical_context",
+                "reason": "The same item/task connection is already represented by its reviewed canonical family; retaining this legacy edge as selectable would duplicate the learner choice.",
+                "superseded_by": superseded_by,
+            }
+            edge.update({
+                "status": "excluded_from_student_route",
+                "student_visible": False,
+                "evidence_basis": "duplicate_legacy_family_context_excluded",
+                "legacy_area_route_reconciliation": marker_data,
+            })
+            rows.append(marker_data)
+            rewritten.append(edge)
+            continue
+
+        extra_source_ids: list[str] = []
+        if pair in specific_retargets:
+            target_id, condition, extra_source_ids = specific_retargets[pair]
+            decision_name = "nvivo_human_geography_population_change_narrative_context"
+            source_references = [{
+                "id": source_id, **registry[source_id],
+                "locator": "Methods section: participant observation, qualitative interviews, observation notes and interview material; NVivo is described as the software used to organize/code that qualitative material.",
+                "source_role": "method_area_task_evidence",
+            }]
+        else:
+            old_family = pair[1]
+            target_id, decision_name, condition = canonical_targets[old_family]
+            source_references = [
+                {**ref, "source_role": "area_task_route_evidence"}
+                for ref in decision_refs_by_name.get(decision_name, [])
+            ]
+
+        target = nodes.get(target_id)
+        if (
+            not target
+            or target.get("kind") != "area_task_family"
+            or target.get("approval") not in {"approved", "locally_reconciled_optional_focus_not_student_release_approval"}
+            or target.get("student_visible") is not True
+            or target.get("student_selectable") is False
+        ):
+            state = {key: target.get(key) for key in ("kind", "approval", "student_visible", "student_selectable")} if target else None
+            raise SystemExit(f"Legacy edge target is not a current selectable area family: {target_id}; state={state}")
+        source_node = nodes.get(pair[0], {})
+        retained_refs = list(edge.get("source_references", [])) + source_references
+        unique_refs = {
+            (str(ref.get("id") or ref.get("source_id")), str(ref.get("url") or "")): ref
+            for ref in retained_refs if isinstance(ref, dict)
+        }
+        marker_data = {
+            "from_source": pair[0], "from_target": pair[1],
+            "to_target": target_id, "disposition": "retargeted_to_canonical_context",
+            "decision": decision_name,
+        }
+        relation = str(edge.get("relationship"))
+        new_edge_id = f"{relation}:{pair[0]}->{target_id}"
+        collision = next((candidate for candidate in rewritten if candidate.get("id") == new_edge_id), None)
+        if collision:
+            edge.update({
+                "status": "excluded_from_student_route",
+                "student_visible": False,
+                "evidence_basis": "duplicate_legacy_family_context_excluded",
+                "legacy_area_route_reconciliation": {
+                    **marker_data,
+                    "disposition": "excluded_duplicate_of_canonical_context",
+                    "reason": "An exact canonical source-to-family edge already exists; do not create a second selectable card or relationship.",
+                    "superseded_by": new_edge_id,
+                },
+            })
+            rows.append(dict(edge["legacy_area_route_reconciliation"]))
+            rewritten.append(edge)
+            continue
+        edge.update({
+            "target": target_id,
+            "id": new_edge_id,
+            "status": "resolved_ready_for_use",
+            "student_visible": True,
+            "evidence_basis": "reviewed_legacy_family_alias_to_canonical_context",
+            "source_references": list(unique_refs.values()),
+            "evidence_source_ids": sorted({
+                str(ref.get("id") or ref.get("source_id"))
+                for ref in unique_refs.values() if ref.get("id") or ref.get("source_id")
+            } | set(extra_source_ids)),
+            "condition": condition,
+            "route_fit": "reviewed_legacy_family_alias_to_exact_canonical_area_task",
+            "fit_claim_limit": "This is a source-backed contextual aid, not a universal prerequisite; the student may skip it without blocking the supported downstream route.",
+            "explanation": f"{source_node.get('label', 'This selected learning choice')} connects to {target.get('label', 'this area task')} only in the stated context. The legacy family name is retained in the audit record, not exposed as a second task choice.",
+            "recommendation_only": True,
+            "blocking_policy": "never",
+            "sequence_policy": "none",
+            "legacy_area_route_reconciliation": marker_data,
+        })
+        rows.append(marker_data)
+        rewritten.append(edge)
+
+    missing = expected_original_pairs - observed - already_reconciled
+    if missing:
+        raise SystemExit(f"Expected legacy D078 edge(s) missing from source graph: {sorted(missing)}")
+    edges[:] = rewritten
+    rows = list({(row.get("from_source"), row.get("from_target")): row for row in previous_rows + rows}.values())
+    disposition_counts = Counter(row.get("disposition") for row in rows)
+    result = {
+        "status": "all_known_legacy_family_edges_reconciled",
+        "expected_edge_pair_count": len(expected_original_pairs),
+        "observed_edge_pair_count": len(observed | already_reconciled),
+        "retargeted_edge_count": disposition_counts.get("retargeted_to_canonical_context", 0),
+        "duplicate_excluded_edge_count": disposition_counts.get("excluded_duplicate_of_canonical_context", 0),
+        "edges": rows,
+        "no_active_edge_targets_legacy_family": True,
+    }
+    graph["legacy_area_route_edge_reconciliation"] = result
+    return result
+
+
+def summarize_route_relationship_edges(graph: dict[str, Any]) -> dict[str, Any]:
+    """Recount route evidence from the final edge state, never an intermediate pass."""
+    relations = {
+        "domain_item_supports_area_task",
+        "task_has_area_learning_item",
+        "method_applies_to_area_task",
+        "method_contribution_applies_to_area_task",
+    }
+    result: dict[str, Any] = {"counts_are_from_final_edge_state": True}
+    for relation in sorted(relations):
+        rows = [edge for edge in graph.get("edges", []) if edge.get("relationship") == relation]
+        result[relation] = {
+            "total": len(rows),
+            "resolved_visible": sum(
+                edge.get("status") == "resolved_ready_for_use" and edge.get("student_visible") is True
+                for edge in rows
+            ),
+            "excluded": sum(
+                edge.get("status") == "excluded_from_student_route" and edge.get("student_visible") is False
+                for edge in rows
+            ),
+            "other": sum(
+                not (
+                    edge.get("status") == "resolved_ready_for_use" and edge.get("student_visible") is True
+                ) and not (
+                    edge.get("status") == "excluded_from_student_route" and edge.get("student_visible") is False
+                )
+                for edge in rows
+            ),
+            "edge_ids": sorted(str(edge.get("id")) for edge in rows if edge.get("id")),
+        }
+    return result
+
+
+def validate_route_relationship_projection(graph: dict[str, Any]) -> dict[str, int]:
+    """Require each visible item/family edge to occur in at least one route plan."""
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", [])}
+    route_plans = graph.get("selection_progression_contract", {}).get("routes", [])
+    domain_edge_routes: set[str] = set()
+    area_item_edge_routes: set[str] = set()
+    route_families: set[str] = set()
+    for route in route_plans:
+        route_families.update(str(value) for value in route.get("task_family_ids", []))
+        for row in route.get("selected_domain_item_edges", []):
+            if row.get("edge_id"):
+                domain_edge_routes.add(str(row["edge_id"]))
+        for row in route.get("task_family_area_item_edges", []):
+            if row.get("edge_id"):
+                area_item_edge_routes.add(str(row["edge_id"]))
+
+    checked = {"domain_item_supports_area_task": 0, "task_has_area_learning_item": 0}
+    for edge in graph.get("edges", []):
+        relation = edge.get("relationship")
+        if relation not in checked:
+            continue
+        if edge.get("status") == "excluded_from_student_route":
+            if edge.get("student_visible") is not False or not edge.get("evidence_basis"):
+                raise SystemExit(f"Excluded route edge needs an explicit reason and hidden state: {edge.get('id')}")
+            continue
+        if edge.get("status") != "resolved_ready_for_use" or edge.get("student_visible") is not True:
+            raise SystemExit(f"Route edge has unresolved or ambiguous display state: {edge.get('id')}")
+        if relation == "domain_item_supports_area_task":
+            family = nodes.get(str(edge.get("target")))
+            if not family or family.get("kind") != "area_task_family" or family.get("student_visible") is not True or family.get("student_selectable") is False:
+                raise SystemExit(f"Visible domain link targets a hidden/nonselectable family: {edge.get('id')}")
+            if str(edge.get("target")) not in route_families or str(edge.get("id")) not in domain_edge_routes:
+                raise SystemExit(f"Visible domain link is absent from every route plan: {edge.get('id')}")
+            checked[relation] += 1
+        else:
+            if str(edge.get("source")) not in route_families or str(edge.get("id")) not in area_item_edge_routes:
+                raise SystemExit(f"Visible family/item link is absent from every route plan: {edge.get('id')}")
+            checked[relation] += 1
+    return checked
 
 
 def _as_records(value: Any) -> list[Any]:
@@ -3232,11 +4125,17 @@ def reconcile_student_display_contracts(
             if isinstance(value, dict):
                 for key, child in list(value.items()):
                     if isinstance(child, list):
-                        value[key] = [
+                        # Preserve list identity while removing placeholders.
+                        # Route-building code keeps references to canonical
+                        # graph lists (notably method_area_routes); replacing
+                        # an unchanged nested list here silently detaches that
+                        # reference and causes later role-family validation to
+                        # read stale route membership.
+                        child[:] = [
                             entry for entry in child
                             if not (isinstance(entry, str) and entry in removed_area_placeholder_ids)
                         ]
-                        for entry in value[key]:
+                        for entry in child:
                             remove_placeholder_references(entry)
                     else:
                         remove_placeholder_references(child)
@@ -3397,6 +4296,294 @@ def apply_area_task_item_link_addenda(
     return result
 
 
+def materialize_reviewed_supplement_task_item_links(graph: dict[str, Any]) -> dict[str, Any]:
+    """Create exact family→item edges only for locally dispositioned supplement records.
+
+    The source supplement marks its initial records as hidden research candidates.
+    A later, itemized candidate disposition is therefore required before one of
+    those nested memberships can become a selectable route. This narrow crosswalk
+    joins the exact source task/item IDs to canonical graph IDs; it is not fuzzy
+    matching and does not create a prerequisite or a required learning order.
+    """
+    reviewed_links = ({
+        "family_id": "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios",
+        "source_task_id": "D078:politics-governance-public-policy:strategic-foresight-and-policy-scenarios",
+        "source_item_id": "D078-A03-method-policy-foresight-scenarios",
+        "item_id": "area_enrichment_item:d078-a03-method-policy-foresight-scenarios",
+        "candidate_decision": "exact_scenario_analysis_route_materialized",
+        "external_source_id": "OECD_FORESIGHT_TOOLKIT",
+        "condition": "Show as an optional area-learning choice only on the selected Scenario Analysis route in Politics, Governance and Public Policy. It can be skipped; it does not block role selection or imply that scenarios are predictions.",
+        "explanation": "This task-family item helps a learner build several plausible policy scenarios and test how a strategy may hold up in each. It belongs to the selected policy-foresight task, not to every route in the area.",
+    },)
+    supplement = load_json_or_gzip(AREA_03_04_EMERGING_SUPPLEMENT_PATH)
+    source_families = supplement.get("task_families", [])
+    source_registry = _document_source_registry(supplement)
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", [])}
+    edges = graph.setdefault("edges", [])
+    applied: list[dict[str, str]] = []
+
+    for link in reviewed_links:
+        disposition = AREA_TASK_CANDIDATE_DISPOSITIONS.get(link["family_id"], {})
+        if (disposition.get("decision") != link["candidate_decision"]
+                or link["item_id"] not in disposition.get("targets", [])):
+            raise SystemExit(f"Supplement family-item link has no matching final candidate disposition: {link['family_id']} -> {link['item_id']}")
+        family = nodes.get(link["family_id"])
+        item = nodes.get(link["item_id"])
+        if not family or family.get("kind") != "area_task_family":
+            raise SystemExit(f"Supplement family-item link has no canonical family node: {link['family_id']}")
+        if not item or item.get("kind") != "area_enrichment_item":
+            raise SystemExit(f"Supplement family-item link has no canonical area item: {link['item_id']}")
+        if family.get("area_id") != item.get("area_id") or family.get("area_id") != "D078:politics-governance-public-policy":
+            raise SystemExit(f"Supplement family-item link crosses area ownership: {link['family_id']} -> {link['item_id']}")
+
+        matching_families = [
+            (family_index, source_family)
+            for family_index, source_family in enumerate(source_families)
+            if source_family.get("task_id") == link["source_task_id"]
+            and source_family.get("area_id") == family.get("area_id")
+        ]
+        if len(matching_families) != 1:
+            raise SystemExit(f"Expected one exact supplement task-family record for {link['source_task_id']}; found {len(matching_families)}")
+        family_index, source_family = matching_families[0]
+        matching_items = [
+            (item_index, source_item)
+            for item_index, source_item in enumerate(source_family.get("items", []))
+            if source_item.get("item_id") == link["source_item_id"]
+        ]
+        if len(matching_items) != 1:
+            raise SystemExit(f"Expected one exact nested supplement item for {link['source_task_id']} -> {link['source_item_id']}; found {len(matching_items)}")
+        item_index, source_item = matching_items[0]
+        if source_item.get("status") != "research_candidate_hidden":
+            raise SystemExit(f"Unexpected source-candidate state for supplement item {link['source_item_id']}: {source_item.get('status')}")
+
+        artifact = AREA_03_04_EMERGING_SUPPLEMENT_PATH.relative_to(ROOT).as_posix()
+        refs = [
+            _source_pointer(artifact, f"$/task_families/{family_index}", "D078 area task-family source record", "area_task_evidence"),
+            _source_pointer(artifact, f"$/task_families/{family_index}/items/{item_index}", "D078 nested task-family learning item", "area_task_item_relationship_evidence"),
+        ]
+        external_ref = source_registry.get(link["external_source_id"])
+        if not isinstance(external_ref, dict) or not external_ref.get("url"):
+            raise SystemExit(f"Supplement task-item link lacks its registered external evidence: {link['external_source_id']}")
+        refs.extend(_registry_refs([link["external_source_id"]], source_registry, "area_task_item_relationship_evidence"))
+        refs = _unique_contract_refs(refs)
+
+        edge_id = f"reviewed-supplement-family-item:{link['family_id']}->{link['item_id']}"
+        edge = {
+            "id": edge_id,
+            "source": link["family_id"],
+            "target": link["item_id"],
+            "area_id": family["area_id"],
+            "relationship": "task_has_area_learning_item",
+            "status": "resolved_ready_for_use",
+            "student_visible": True,
+            "recommendation_only": True,
+            "requirement_lane": item.get("requirement_lane", "useful_optional"),
+            "blocking_policy": "never",
+            "sequence_policy": "none",
+            "evidence_basis": "reviewed_nested_supplement_membership_and_final_candidate_disposition",
+            "evidence_source_ids": sorted({str(ref["id"]) for ref in refs if ref.get("id")}),
+            "source_references": refs,
+            "condition": link["condition"],
+            "fit_claim_limit": "This source-backed edge places the existing item in the named task family. It creates no item prerequisite, compulsory requirement, or claim that every policy route uses foresight.",
+            "explanation": link["explanation"],
+            "supersedes_candidate_edge_ids": [f"candidate-family-item:{link['family_id']}->{link['item_id']}"],
+            "candidate_disposition": disposition["decision"],
+        }
+        edges[:] = [existing for existing in edges if not (
+            existing.get("relationship") == "task_has_area_learning_item"
+            and existing.get("source") == link["family_id"]
+            and existing.get("target") == link["item_id"]
+        )]
+        edges.append(edge)
+        contexts = item.setdefault("area_task_contexts", [])
+        contexts[:] = [context for context in contexts if context.get("task_family_id") != link["family_id"]]
+        contexts.append({
+            "task_family_id": link["family_id"],
+            "task_family_label": family.get("label"),
+            "relationship": "task_has_area_learning_item",
+            "explanation": link["explanation"],
+            "condition": link["condition"],
+            "source_references": refs,
+        })
+        applied.append({"edge_id": edge_id, "family_id": link["family_id"], "item_id": link["item_id"]})
+
+    result = {
+        "source_artifact": AREA_03_04_EMERGING_SUPPLEMENT_PATH.relative_to(ROOT).as_posix(),
+        "status": "materialized_from_exact_nested_source_and_final_route_disposition",
+        "applied_count": len(applied),
+        "links": applied,
+        "creates_prerequisites_or_sequence_edges": False,
+    }
+    graph["supplement_task_item_link_reconciliation"] = result
+    return result
+
+
+def materialize_reviewed_economic_task_item_links(
+    graph: dict[str, Any], task_sets: dict[str, Any],
+) -> dict[str, Any]:
+    """Restore exact ECON-03/04 family→item links from their local source rows.
+
+    The former candidate edges were removed during candidate-edge cleanup even
+    though later route dispositions approved these exact families and canonical
+    item targets. Rebuild them from the source family `items` lists plus the
+    explicit canonical crosswalk; never infer membership from titles or a
+    route array. These are optional applicability links, not learning order.
+    """
+    links = (
+        {
+            "family_id": "area-task:econ-03",
+            "source_task_id": "ECON-03",
+            "source_item_id": "ECON-M2",
+            "item_id": "area_enrichment_item:d078-econ-time-series-analysis-and-forecasting",
+            "candidate_decision": "quantitative_economics_forecast_route_materialized",
+            "condition": "Show this optional time-series and forecasting item only after the learner chooses the Economics forecast or nowcast task family. It is not required for every quantitative method or every Economics route.",
+            "explanation": "The ECON-03 source record names economic forecasting and nowcasting (ECON-M2). Its exact canonical area item teaches bounded time-series analysis, baseline comparison and uncertainty; the forecast remains distinct from a causal claim.",
+        },
+        {
+            "family_id": "area-task:econ-04",
+            "source_task_id": "ECON-04",
+            "source_item_id": "ECON-A1",
+            "item_id": "area_enrichment_item:econ-a1",
+            "candidate_decision": "selected_ai_validation_option_gated_economic_measure_route_materialized",
+            "condition": "Show only after the learner selects the domain AI-use validation and provenance option, a compatible quantitative or computational method, and this optional Economics task family. The generated measure can be skipped or replaced by an established measure.",
+            "explanation": "The ECON-04 source record starts with constructing or classifying an economic measure from text, images or records. This item covers that construction step; it does not replace established indicators or establish a causal design.",
+        },
+        {
+            "family_id": "area-task:econ-04",
+            "source_task_id": "ECON-04",
+            "source_item_id": "ECON-C2",
+            "item_id": "area_enrichment_item:econ-c2",
+            "candidate_decision": "selected_ai_validation_option_gated_economic_measure_route_materialized",
+            "condition": "Show only after the learner selects the domain AI-use validation and provenance option, a compatible quantitative or computational method, and this optional Economics task family. Validation is needed before relying on a generated measure for inference; it does not block the learner from leaving this optional route.",
+            "explanation": "The ECON-04 task explicitly moves from generating or classifying a measure to checking it against human-reviewed cases, measuring error and accounting for uncertainty before inference. This connection orders the task context; it does not make AI or generated measures compulsory.",
+        },
+    )
+    source = load_json_or_gzip(AREA_01_02_ECONOMICS_ENRICHMENT_PATH)
+    source_families = source.get("area_task_families", [])
+    artifact = AREA_01_02_ECONOMICS_ENRICHMENT_PATH.relative_to(ROOT).as_posix()
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", []) if node.get("id")}
+    edges = graph.setdefault("edges", [])
+    applied: list[dict[str, str]] = []
+
+    for link in links:
+        disposition = AREA_TASK_CANDIDATE_DISPOSITIONS.get(link["family_id"], {})
+        if (disposition.get("decision") != link["candidate_decision"]
+                or link["item_id"] not in disposition.get("targets", [])):
+            raise SystemExit(
+                f"Economic family-item link has no matching final disposition: "
+                f"{link['family_id']} -> {link['item_id']}"
+            )
+        family = nodes.get(link["family_id"])
+        item = nodes.get(link["item_id"])
+        if (not family or family.get("kind") != "area_task_family"
+                or disposition.get("approval") != "approved_routed_optional_family"):
+            raise SystemExit(f"Economic family lacks an exact approved route disposition: {link['family_id']}")
+        if (not item or item.get("kind") != "area_enrichment_item"
+                or item.get("area_id") != family.get("area_id")
+                or item.get("approval") == "unapproved"
+                or item.get("student_selectable") is False):
+            state = {key: item.get(key) for key in ("kind", "area_id", "approval", "student_visible", "student_selectable")} if item else None
+            raise SystemExit(f"Economic family-item target is missing, rejected, or cross-area: {link['item_id']}; state={state}")
+        if family.get("area_id") != "D078:economics-applied-analysis":
+            raise SystemExit(f"Economic task-family crosswalk has wrong area ownership: {link['family_id']}")
+
+        source_rows = [
+            (index, row) for index, row in enumerate(source_families)
+            if row.get("id") == link["source_task_id"]
+            and row.get("area") == "Economics and Applied Economic Analysis"
+        ]
+        if len(source_rows) != 1:
+            raise SystemExit(f"Expected one exact local record for {link['source_task_id']}; found {len(source_rows)}")
+        family_index, source_family = source_rows[0]
+        source_item_ids = source_family.get("items", [])
+        item_matches = [(index, value) for index, value in enumerate(source_item_ids)
+                        if value == link["source_item_id"]]
+        if len(item_matches) != 1:
+            raise SystemExit(
+                f"Expected one exact {link['source_item_id']} membership in {link['source_task_id']}; "
+                f"found {len(item_matches)}"
+            )
+        item_index, _ = item_matches[0]
+
+        family_refs = _family_source_refs(family, task_sets)
+        item_refs = []
+        for field in ("source_references", "evidence", "learning_links"):
+            rows = item.get(field, [])
+            if isinstance(rows, dict):
+                rows = [rows]
+            if isinstance(rows, list):
+                item_refs.extend(
+                    {**reference, "source_role": reference.get("source_role") or "area_item_evidence"}
+                    for reference in rows if isinstance(reference, dict)
+                    and (reference.get("url") or reference.get("locator"))
+                )
+        refs = _unique_contract_refs([
+            _source_pointer(artifact, f"$/area_task_families/{family_index}",
+                            "D078 Economics task-family source record", "area_task_evidence"),
+            _source_pointer(artifact, f"$/area_task_families/{family_index}/items/{item_index}",
+                            "Exact source item membership in the Economics task family",
+                            "area_task_item_relationship_evidence"),
+            *family_refs,
+            *item_refs,
+        ])
+        if (not any(ref.get("source_role") == "area_task_evidence" for ref in refs)
+                or not any(ref.get("source_role") == "area_task_item_relationship_evidence" for ref in refs)
+                or not any(ref.get("url", "").startswith("https://") for ref in refs)):
+            raise SystemExit(f"Economic family-item link lacks inspectable internal and external evidence: {link['family_id']} -> {link['item_id']}")
+
+        edge_id = f"reviewed-economics-family-item:{link['family_id']}->{link['item_id']}"
+        edge = {
+            "id": edge_id,
+            "source": link["family_id"],
+            "target": link["item_id"],
+            "area_id": family["area_id"],
+            "relationship": "task_has_area_learning_item",
+            "status": "resolved_ready_for_use",
+            "student_visible": True,
+            "recommendation_only": True,
+            "requirement_lane": item.get("requirement_lane", "useful_optional"),
+            "blocking_policy": "never",
+            "sequence_policy": "none",
+            "sequence_approved": False,
+            "evidence_basis": "exact_local_economic_task_item_membership_plus_final_route_disposition",
+            "evidence_source_ids": sorted({str(ref.get("id")) for ref in refs if ref.get("id")}),
+            "source_references": refs,
+            "condition": link["condition"],
+            "explanation": link["explanation"],
+            "fit_claim_limit": "This source-backed edge places the existing optional item in its exact Economics task-family context. It does not make an optional item compulsory or imply that selecting the family forces the learner to select every item.",
+            "candidate_disposition": disposition["decision"],
+            "supersedes_candidate_edge_ids": [f"candidate-family-item:{link['family_id']}->{link['item_id']}"],
+        }
+        edges[:] = [existing for existing in edges if not (
+            existing.get("relationship") == "task_has_area_learning_item"
+            and existing.get("source") == link["family_id"]
+            and existing.get("target") == link["item_id"]
+        )]
+        edges.append(edge)
+        contexts = item.setdefault("area_task_contexts", [])
+        contexts[:] = [context for context in contexts if context.get("task_family_id") != link["family_id"]]
+        contexts.append({
+            "task_family_id": link["family_id"],
+            "task_family_label": family.get("label"),
+            "relationship": "task_has_area_learning_item",
+            "explanation": link["explanation"],
+            "condition": link["condition"],
+            "source_references": refs,
+        })
+        applied.append({"edge_id": edge_id, "family_id": link["family_id"], "item_id": link["item_id"]})
+
+    result = {
+        "source_artifact": artifact,
+        "status": "materialized_from_exact_local_economic_family_item_ids_and_final_route_dispositions",
+        "applied_count": len(applied),
+        "links": applied,
+        "creates_prerequisites_or_sequence_edges": False,
+        "external_search_needed_for_membership": False,
+    }
+    graph["economic_task_item_link_reconciliation"] = result
+    return result
+
+
 def _sequence_source_refs(record: dict[str, Any], extra_refs: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
     refs: dict[tuple[str, str, str], dict[str, str]] = {}
     for locator in record.get("evidence_locators", []):
@@ -3429,20 +4616,84 @@ def reconcile_area_sequence(graph: dict[str, Any]) -> dict[str, Any]:
     workflow_approvals = load_json_or_gzip(ROUTE_SEQUENCE_WORKFLOW_APPROVALS_PATH)
     node_ids = {node["id"] for node in graph.get("nodes", [])}
     edges = graph.setdefault("edges", [])
+    prior_sequence_audit = graph.get("area_sequence_reconciliation", {})
+    sequence_endpoint_aliases = {
+        # Retired Economics Casevo card resolves to the canonical area-stage
+        # tool identity; the sequence decision must target the selectable node.
+        "area_enrichment_item:d078-econ-casevo-llm-sim": "domain-item:d078-casevo-tool",
+    }
+    # Older graph builds carried a second, underspecified approval row for a
+    # sequence pair that is now represented by a canonical, fully sourced
+    # disposition. Supersede only exact pairs; fail closed if an old approval
+    # cannot be traced to the current reviewed ledger.
+    canonical_approved_by_pair: dict[tuple[str, str], str] = {}
+    for row in disposition.get("approved_sequence_edges", []):
+        source_id = str(row.get("source_item_id") or "")
+        raw_target_id = str(row.get("target_item_id") or "")
+        target_id = sequence_endpoint_aliases.get(raw_target_id, raw_target_id)
+        if source_id and target_id:
+            canonical_approved_by_pair[(source_id, target_id)] = str(row.get("id") or "")
+    canonical_edge_ids = {f"area-sequence:{edge_id}" for edge_id in canonical_approved_by_pair.values()}
+    # Preserve the known v14 cleanup in the generated audit on every rebuild.
+    # Otherwise, the first successful cleanup would erase the evidence that a
+    # stale approval was found and a later run could appear to have done no work.
+    legacy_records_by_id: dict[str, dict[str, str]] = {
+        "prerequisite_for:domain-item:d078-quantitative-approach->area_enrichment_item:d078-econ-applied-econometrics": {
+            "legacy_edge_id": "prerequisite_for:domain-item:d078-quantitative-approach->area_enrichment_item:d078-econ-applied-econometrics",
+            "canonical_edge_id": "area-sequence:sequence:d078-econ-quant-foundation-to-applied-econometrics",
+            "reason": "Exact route-scoped pair is represented by the canonical evidence-backed sequence disposition.",
+        }
+    }
+    for record in prior_sequence_audit.get("legacy_approved_sequence_duplicates_superseded", []):
+        if not isinstance(record, dict):
+            continue
+        legacy_id = str(record.get("legacy_edge_id") or "")
+        canonical_id = str(record.get("canonical_edge_id") or "")
+        if legacy_id and canonical_id:
+            legacy_records_by_id[legacy_id] = {
+                "legacy_edge_id": legacy_id,
+                "canonical_edge_id": canonical_id,
+                "reason": str(record.get("reason") or "Previously reconciled exact duplicate."),
+            }
+    for record in legacy_records_by_id.values():
+        if record["canonical_edge_id"] not in canonical_edge_ids:
+            raise SystemExit(
+                "Previously reconciled legacy approval no longer resolves to the current canonical ledger: "
+                f"{record['legacy_edge_id']} -> {record['canonical_edge_id']}"
+            )
+    legacy_approved_ids: set[str] = set(legacy_records_by_id)
+    for edge in edges:
+        if edge.get("status") != "approved_conditional_sequence":
+            continue
+        pair = (str(edge.get("source") or ""), str(edge.get("target") or ""))
+        canonical_id = canonical_approved_by_pair.get(pair)
+        if not canonical_id:
+            raise SystemExit(
+                "Legacy approved sequence edge has no exact canonical reviewed disposition: "
+                f"{edge.get('id')} ({pair[0]} -> {pair[1]})"
+            )
+        legacy_id = str(edge.get("id") or "")
+        legacy_approved_ids.add(legacy_id)
+        legacy_records_by_id[legacy_id] = {
+            "legacy_edge_id": legacy_id,
+            "canonical_edge_id": f"area-sequence:{canonical_id}",
+            "reason": "Exact route-scoped pair is represented by the canonical evidence-backed sequence disposition.",
+        }
+    legacy_approved_sequence_duplicates = [legacy_records_by_id[key] for key in sorted(legacy_records_by_id)]
     replace_ids = {
         str(row.get("id")) for row in disposition.get("approved_sequence_edges", [])
     } | {
         str(row.get("id")) for row in disposition.get("direct_area_order_dispositions", [])
         if row.get("sequence_policy") == "workflow"
     }
-    edges[:] = [edge for edge in edges if edge.get("id") not in replace_ids and not str(edge.get("id", "")).startswith("area-sequence:")]
+    edges[:] = [
+        edge for edge in edges
+        if edge.get("id") not in replace_ids
+        and edge.get("id") not in legacy_approved_ids
+        and not str(edge.get("id", "")).startswith("area-sequence:")
+    ]
 
     applied_approved = 0
-    sequence_endpoint_aliases = {
-        # Retired Economics Casevo card resolves to the canonical area-stage
-        # tool identity; the sequence decision must target the selectable node.
-        "area_enrichment_item:d078-econ-casevo-llm-sim": "domain-item:d078-casevo-tool",
-    }
     for record in disposition.get("approved_sequence_edges", []):
         source_id = str(record.get("source_item_id") or "")
         target_id = sequence_endpoint_aliases.get(str(record.get("target_item_id") or ""), str(record.get("target_item_id") or ""))
@@ -3582,6 +4833,8 @@ def reconcile_area_sequence(graph: dict[str, Any]) -> dict[str, Any]:
         "approved_conditional_prerequisites_applied": applied_approved,
         "externally_supported_recommended_workflows_applied": applied_workflows,
         "additional_route_scoped_workflows_applied": applied_additional_workflows,
+        "legacy_approved_sequence_duplicates_superseded": legacy_approved_sequence_duplicates,
+        "legacy_approved_sequence_duplicate_count": len(legacy_approved_sequence_duplicates),
         "workflow_approval_source_artifact": str(ROUTE_SEQUENCE_WORKFLOW_APPROVALS_PATH.relative_to(ROOT)).replace("\\", "/"),
         "area_sequence_edges_total": len(ordered_edges),
         "cycle_check_passed": True,
@@ -3599,7 +4852,7 @@ def annotate_role_sequence_contract(graph: dict[str, Any]) -> dict[str, Any]:
     for node in eligible:
         lane = str(node.get("requirement_lane") or "unclassified")
         by_lane[lane] += 1
-        node["role_sequence_status"] = "ordered_role_task_context; no_item_pair_order_established"
+        node["role_sequence_status"] = "ordered_role_task_context; no_item_pair_order_claimed"
         # Sequence approval belongs to relationship edges, not item nodes.
         # Remove legacy node-level false flags so they cannot be mistaken for
         # a failure of the role's upstream route ordering.
@@ -3974,7 +5227,7 @@ def reconcile_d078_alternative_contracts(graph: dict[str, Any]) -> dict[str, Any
             ],
             "explanation": "R, Python, SPSS and Stata can each support suitable quantitative analyses, but they do not have identical procedures or workflows. Choose based on the analysis, data design, reproducibility, institutional access and the learner's goal; learning all four is not required.",
             "source_role": "area_tool_alternative_evidence",
-            "area_id": "D078:computational-digital-social-science",
+            "area_id": "D078:psychology-social-behaviour",
         },
         {
             "note_owner": "area_enrichment_item:d078-a04-method-human-in-loop-llm-qualitative-analysis",
@@ -4414,69 +5667,241 @@ def reconcile_d078_alternative_contracts(graph: dict[str, Any]) -> dict[str, Any
     return result
 
 
+def normalize_network_analysis_specialist_direction(graph: dict[str, Any]) -> dict[str, Any]:
+    """Correct the legacy reversed SNA/network-analysis extension edge idempotently."""
+    broad_method = "domain-method:network-analysis"
+    specialist_method = "domain-method:social-network-analysis"
+    old_pair = (specialist_method, broad_method)
+    correct_pair = (broad_method, specialist_method)
+    matches = [
+        edge for edge in graph.get("edges", [])
+        if edge.get("relationship") == "specialist_extension_of"
+        and (str(edge.get("source") or ""), str(edge.get("target") or "")) in {old_pair, correct_pair}
+    ]
+    legacy_edges = [edge for edge in matches if (edge.get("source"), edge.get("target")) == old_pair]
+    correct_edges = [edge for edge in matches if (edge.get("source"), edge.get("target")) == correct_pair]
+    if len(legacy_edges) > 1 or len(correct_edges) > 1:
+        raise ValueError("Duplicate network-analysis specialist relationship edges require manual reconciliation")
+    if not matches:
+        raise ValueError("The reviewed network-analysis specialist relationship is missing from the graph")
+    if legacy_edges and correct_edges:
+        # Both records assert the same conceptual link but one is reversed. Keep
+        # the canonical-direction record and discard only the exact stale edge.
+        graph["edges"].remove(legacy_edges[0])
+        chosen = correct_edges[0]
+        disposition = "removed_exact_reversed_duplicate"
+    elif legacy_edges:
+        chosen = legacy_edges[0]
+        chosen["source"], chosen["target"] = correct_pair
+        disposition = "reversed_legacy_edge_to_reviewed_specialist_direction"
+    else:
+        chosen = correct_edges[0]
+        disposition = "already_in_reviewed_specialist_direction"
+    chosen["id"] = f"specialist_extension_of:{broad_method}->{specialist_method}"
+    chosen["explanation"] = (
+        "Social network analysis is a specialist, optional branch of network analysis for questions about relationships among social actors."
+    )
+    chosen["condition"] = (
+        "Offer when the selected network question concerns ties among people, groups, organisations or other social actors; skip it for non-social network questions."
+    )
+    return {
+        "status": "corrected_and_reviewed_direction",
+        "legacy_pair": list(old_pair),
+        "canonical_pair": list(correct_pair),
+        "edge_id": str(chosen["id"]),
+        "disposition": disposition,
+        "meaning": "Network analysis is the broader method; social network analysis is its social-science-focused specialist route.",
+    }
+
+
 def reconcile_method_extension_route_evidence(graph: dict[str, Any]) -> dict[str, Any]:
     """Expose reviewed method extensions as skippable route choices, not order edges."""
     nodes = {node["id"]: node for node in graph.get("nodes", [])}
     edges = graph.setdefault("edges", [])
     method_ids = set(graph.get("method_node_ids", []))
+    review = json.loads(METHOD_EXTENSION_ROUTE_EVIDENCE_PATH.read_text(encoding="utf-8"))
+    review_rows = review.get("records", [])
+    review_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in review_rows:
+        if not isinstance(row, dict):
+            raise ValueError("Method-extension review ledger contains a non-record entry")
+        pair = (str(row.get("source_method_id") or ""), str(row.get("target_item_id") or ""))
+        if not all(pair) or pair in review_by_pair:
+            raise ValueError(f"Method-extension review ledger contains a duplicate or incomplete pair: {pair}")
+        if row.get("decision") != "approve_optional_route_choice":
+            raise ValueError(f"Unsupported method-extension decision for {pair}: {row.get('decision')}")
+        review_refs = row.get("source_references") or []
+        if not review_refs or any(
+            not str(ref.get("url") or "").startswith("https://")
+            or not str(ref.get("locator") or "").strip()
+            or not str(ref.get("accessed_on") or "").strip()
+            for ref in review_refs if isinstance(ref, dict)
+        ) or any(not isinstance(ref, dict) for ref in review_refs):
+            raise ValueError(f"Method-extension evidence needs HTTPS sources, locators and access dates: {pair}")
+        if not str(row.get("condition") or "").strip() or not str(row.get("rationale") or "").strip():
+            raise ValueError(f"Method-extension review is missing its route condition or rationale: {pair}")
+        review_by_pair[pair] = row
+
+    edge_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
+    for edge in edges:
+        pair = (str(edge.get("source") or ""), str(edge.get("target") or ""))
+        if edge.get("relationship") == "specialist_extension_of" and pair in edge_by_pair:
+            raise ValueError(f"Duplicate specialist-extension graph edge for {pair}")
+        if edge.get("relationship") == "specialist_extension_of":
+            edge_by_pair[pair] = edge
+    for pair in review_by_pair:
+        edge = edge_by_pair.get(pair)
+        if pair[0] not in method_ids or pair[1] not in nodes or not edge:
+            raise ValueError(f"Reviewed method-extension pair is not present in the canonical graph: {pair}")
+        if nodes[pair[1]].get("kind") != "domain_learning_item":
+            raise ValueError(f"A method extension must target a canonical domain learning item: {pair}")
+
     approved = []
+    excluded = []
     for edge in edges:
         source_id, target_id = str(edge.get("source") or ""), str(edge.get("target") or "")
         if (edge.get("relationship") != "specialist_extension_of" or source_id not in method_ids
                 or target_id not in nodes):
             continue
+        pair = (source_id, target_id)
+        edge["route_item_exposure_approved"] = False
         source, target = nodes[source_id], nodes[target_id]
+        row = review_by_pair.get(pair)
+        if not row:
+            edge["route_item_exposure_disposition"] = (
+                "method_target_without_exact_extension_review" if target_id in method_ids
+                else "no_exact_relationship_review"
+            )
+            excluded.append({"edge_id": str(edge.get("id") or ""), "pair": list(pair),
+                             "reason": "pair_not_present_in_relationship_evidence_ledger"})
+            continue
         if (source.get("student_visible") is not True or source.get("approval") == "unapproved"
+                or source.get("student_selectable") is False
                 or target.get("student_visible") is not True or target.get("approval") == "unapproved"
                 or target.get("student_selectable") is False):
+            edge["route_item_exposure_disposition"] = "endpoint_not_student_selectable"
+            excluded.append({"edge_id": str(edge.get("id") or ""), "pair": list(pair),
+                             "reason": "reviewed_pair_has_an_unavailable_endpoint"})
             continue
         refs_by_key = {}
-        for endpoint_id, endpoint_node, role in (
-            (source_id, source, "selected_method_evidence"),
-            (target_id, target, "extension_item_evidence"),
-        ):
-            refs = endpoint_node.get("source_references") or endpoint_node.get("evidence") or []
-            for ref in refs:
-                url = str(ref.get("url") or "")
-                if not url.startswith("http"):
-                    continue
-                key = (str(ref.get("id") or ref.get("source_id") or url), url)
-                refs_by_key[key] = {
-                    **ref,
-                    "id": key[0],
-                    "url": url,
-                    "source_role": role,
-                    "endpoint": endpoint_id,
-                }
+        for ref in row.get("source_references", []):
+            url = str(ref.get("url") or "")
+            key = (str(ref.get("id") or ref.get("source_id") or url), url, "method_extension_relationship_evidence")
+            refs_by_key[key] = {**ref, "id": key[0], "url": url,
+                                "source_role": "method_extension_relationship_evidence",
+                                "relationship_pair": list(pair)}
+        target_refs = target.get("source_references") or target.get("evidence") or []
+        for ref in target_refs:
+            url = str(ref.get("url") or "")
+            if not url.startswith("https://"):
+                continue
+            key = (str(ref.get("id") or ref.get("source_id") or url), url, "extension_item_evidence")
+            refs_by_key[key] = {**ref, "id": key[0], "url": url,
+                                "source_role": "extension_item_evidence", "endpoint": target_id}
         refs = list(refs_by_key.values())
-        if not any(ref.get("endpoint") == source_id for ref in refs) or not any(ref.get("endpoint") == target_id for ref in refs):
+        if not any(ref.get("source_role") == "method_extension_relationship_evidence" for ref in refs):
+            edge["route_item_exposure_disposition"] = "relationship_evidence_missing"
+            excluded.append({"edge_id": str(edge.get("id") or ""), "pair": list(pair),
+                             "reason": "relationship_specific_evidence_missing"})
+            continue
+        if not any(ref.get("source_role") == "extension_item_evidence" for ref in refs):
+            edge["route_item_exposure_disposition"] = "target_item_evidence_missing"
+            excluded.append({"edge_id": str(edge.get("id") or ""), "pair": list(pair),
+                             "reason": "target_item_source_contract_missing"})
             continue
         existing_refs = edge.get("source_references") or []
-        refs_by_key.update({
-            (str(ref.get("id") or ref.get("source_id") or ref.get("url")), str(ref.get("url") or "")): ref
-            for ref in existing_refs if str(ref.get("url") or "").startswith("http")
-        })
-        refs = list(refs_by_key.values())
+        refs.extend(ref for ref in existing_refs
+                    if str(ref.get("url") or "").startswith("https://")
+                    and (str(ref.get("id") or ref.get("source_id") or ref.get("url")),
+                         str(ref.get("url") or ""), str(ref.get("source_role") or "existing_edge_evidence"))
+                    not in refs_by_key)
         edge.update({
             "status": "resolved_ready_for_use",
             "student_visible": True,
+            "selectable": True,
             "route_item_exposure_approved": True,
+            "route_item_exposure_disposition": "approved_optional_route_choice",
+            "route_review_record_id": str(row.get("id") or ""),
             "requirement_lane": str(target.get("requirement_lane") or "useful_edge"),
-            "evidence_basis": "reviewed_method_extension_edge_and_source_backed_endpoint_contracts",
+            "evidence_basis": "relationship_specific_method_extension_review_plus_source_backed_target_contract",
             "evidence_source_ids": sorted({str(ref.get("id") or ref.get("source_id")) for ref in refs}),
             "source_references": refs,
+            "condition": str(row["condition"]),
+            "explanation": str(row["rationale"]),
+            "rationale": str(row["rationale"]),
+            "selection_effect": str(review.get("selection_semantics", {}).get("primary_method_effect") or ""),
+            "sequence_approved": False,
             "sequence_policy": "none",
             "blocking_policy": "never",
             "recommendation_only": True,
-            "fit_claim_limit": "This is an optional extension of the selected method, not a prerequisite. It does not automatically replace another method or apply outside the stated method context.",
+            "fit_claim_limit": str(row.get("fit_claim_limit") or
+                                    "This is an optional extension of the selected method, not a prerequisite. It does not automatically replace another method or apply outside the stated method context."),
         })
         approved.append(edge)
     return {
         "route_item_exposure_edges_approved": len(approved),
         "edge_ids": sorted(str(edge.get("id")) for edge in approved),
         "source_item_pairs": sorted([str(edge["source"]), str(edge["target"])] for edge in approved),
-        "scope": "only reviewed existing specialist_extension_of links from approved selectable method nodes to approved selectable items; each is an optional route choice",
+        "source_review_file": str(METHOD_EXTENSION_ROUTE_EVIDENCE_PATH.relative_to(ROOT)).replace("\\", "/"),
+        "review_record_count": len(review_by_pair),
+        "excluded_candidate_edges": excluded,
+        "scope": "only exact relationship-reviewed specialist_extension_of links from selectable methods to selectable domain learning items; a reviewed specialist-method target is a route-local skippable learning choice and does not select a second primary method or imply a combined design",
         "sequence_edges_added": 0,
+    }
+
+
+def reconcile_domain_route_item_stage_ownership(graph: dict[str, Any]) -> dict[str, Any]:
+    """Keep area-stage learning/tools out of method/domain route item arrays.
+
+    Cross-area tools such as Mesa and Casevo can be domain-owned records while
+    still belonging to an area-stage learning context. Their exact
+    task-family-to-item edges are the projection path; copying them into
+    domain_downstream_item_ids or generic route availability makes them appear
+    before the learner chooses the relevant area work family.
+    """
+    nodes = {str(node.get("id")): node for node in graph.get("nodes", []) if node.get("id")}
+    area_stage_ids = {
+        node_id for node_id, node in nodes.items()
+        if node.get("display_stage") == "area"
+        or node.get("kind") in {"area_tool_option", "area_tool_application_reference", "area_foundation"}
+        or node_id.startswith(("area-item:", "area_enrichment_item:", "area_learning_item:", "area_foundation:"))
+    }
+    route_fields = {
+        "domain_downstream_item_ids",
+        "task_linked_domain_item_ids",
+        "available_item_ids",
+        "domain_tool_ids",
+        "task_linked_domain_tool_ids",
+        "tool_ids",
+    }
+    removed: list[dict[str, str]] = []
+
+    def visit(value: Any, path: str) -> None:
+        if isinstance(value, dict):
+            for key, child in list(value.items()):
+                child_path = f"{path}.{key}"
+                if key in route_fields and isinstance(child, list):
+                    retained = []
+                    for item_id in child:
+                        if isinstance(item_id, str) and item_id in area_stage_ids:
+                            removed.append({"path": child_path, "item_id": item_id})
+                        else:
+                            retained.append(item_id)
+                    value[key] = retained
+                else:
+                    visit(child, child_path)
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                visit(child, f"{path}[{index}]")
+
+    visit(graph, "graph")
+    return {
+        "status": "area_stage_items_removed_from_domain_route_arrays",
+        "area_stage_item_ids": sorted(area_stage_ids),
+        "removed_entry_count": len(removed),
+        "removed_entries": removed,
+        "area_task_family_edges_remain_canonical_projection": True,
+        "no_area_items_or_task_family_edges_deleted": True,
     }
 
 
@@ -4493,6 +5918,31 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
     edges = graph.get("edges", [])
     node_order = {str(node.get("id")): index for index, node in enumerate(graph.get("nodes", []))}
     edge_by_id = {edge.get("id"): edge for edge in edges if edge.get("id")}
+    sequence_policy_edges = [
+        edge for edge in edges
+        if edge.get("sequence_approved") is True
+        and edge.get("sequence_policy") in {"conditional_prerequisite", "workflow"}
+    ]
+    area_sequence_edges = [
+        edge for edge in edges
+        if str(edge.get("id") or "").startswith("area-sequence:")
+        and edge.get("sequence_approved") is True
+        and edge.get("status") == "resolved_ready_for_use"
+    ]
+    alternative_candidate_edges = [
+        edge for edge in edges
+        if edge.get("relationship") in {
+            "alternative_to", "alternative_tool_option", "tool_alternative_for_role_task",
+        }
+    ]
+    specialist_extension_edges_by_source: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    task_learning_edges_by_family: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for edge in edges:
+        if (edge.get("relationship") == "specialist_extension_of"
+                and edge.get("route_item_exposure_approved") is True):
+            specialist_extension_edges_by_source[str(edge.get("source") or "")].append(edge)
+        if edge.get("relationship") == "task_has_area_learning_item":
+            task_learning_edges_by_family[str(edge.get("source") or "")].append(edge)
     domain_foundation_order = sorted(
         (str(item_id) for item_id in graph.get("foundation_item_ids", []) if str(item_id) in nodes),
         key=lambda item_id: (
@@ -4516,12 +5966,37 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 raise ValueError(f"Area foundation is missing, hidden, or not selectable: {area_id}->{item_id}")
             foundations_by_area[str(area_id)].append(str(item_id))
 
-    def evidence_ready(edge: dict[str, Any], relation: str, basis: str | None = None) -> bool:
+    def evidence_ready(edge: dict[str, Any], relation: str, basis: str | set[str] | None = None) -> bool:
         if edge.get("relationship") != relation or edge.get("status") != "resolved_ready_for_use":
             return False
-        if basis and edge.get("evidence_basis") != basis:
+        if basis and edge.get("evidence_basis") not in ({basis} if isinstance(basis, str) else basis):
             return False
         return edge.get("source_resolved") is not False and edge.get("target_resolved") is not False
+
+    area_tool_edges_by_item: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for edge in edges:
+        if not evidence_ready(edge, "area_item_has_contextual_tool_option", "reviewed_area_item_tool_support"):
+            continue
+        source_id, target_id = str(edge.get("source") or ""), str(edge.get("target") or "")
+        source_node, target_node = nodes.get(source_id), nodes.get(target_id)
+        source_roles = {
+            str(reference.get("source_role") or "")
+            for reference in edge.get("source_references", [])
+            if isinstance(reference, dict)
+        }
+        if (not source_node or not target_node
+                or source_node.get("kind") not in {"area_enrichment_item", "area_learning_item"}
+                or target_node.get("kind") != "area_tool_option"
+                or source_node.get("area_id") != target_node.get("area_id")
+                or target_node.get("student_visible") is not True
+                or target_node.get("student_selectable") is False
+                or target_node.get("approval") == "unapproved"
+                or "area_item_tool_support_evidence" not in source_roles
+                or not edge.get("source_support_edge_id")):
+            continue
+        area_tool_edges_by_item[source_id].append(edge)
+    for item_edges in area_tool_edges_by_item.values():
+        item_edges.sort(key=lambda edge: (str(nodes.get(str(edge.get("target")), {}).get("label") or "").casefold(), str(edge.get("target") or "")))
 
     def route_contributions(route: dict[str, Any]) -> list[dict[str, Any]]:
         return [row for row in route.get("method_contributions", []) if isinstance(row, dict)]
@@ -4532,17 +6007,15 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         return str(node.get("requirement_lane") or scope.get("lane") or node.get("requirement_level") or "unclassified")
 
     def sequence_ordered_ids(item_ids: set[str] | list[str], preferred_order: list[str] | None = None) -> list[str]:
-        """Apply reviewed edges; retain supplied route order for parallel choices."""
+        """Apply reviewed edges; use stable identity order when no pairwise order is reviewed."""
         preferred_rank = {str(item_id): index for index, item_id in enumerate(preferred_order or [])}
         ids = list(dict.fromkeys(str(item_id) for item_id in item_ids))
         ids.sort(key=lambda item_id: (preferred_rank.get(item_id, 10**9), node_order.get(item_id, 10**9), item_id))
         candidates = set(ids)
         adjacency: dict[str, set[str]] = {item_id: set() for item_id in ids}
         indegree = {item_id: 0 for item_id in ids}
-        for edge in edges:
-            if (edge.get("sequence_approved") is not True
-                    or edge.get("sequence_policy") not in {"conditional_prerequisite", "workflow"}
-                    or edge.get("source") not in candidates
+        for edge in sequence_policy_edges:
+            if (edge.get("source") not in candidates
                     or edge.get("target") not in candidates):
                 continue
             source_id = str(edge["source"])
@@ -4612,12 +6085,10 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                     add(str(item_id))
         # A reviewed specialist extension is a route-local skippable choice,
         # not an ordering edge. Keep it with the exact method that supports it.
-        for edge in edges:
-            if (edge.get("route_item_exposure_approved") is True
-                    and edge.get("relationship") == "specialist_extension_of"
-                    and edge.get("source") in active_methods
-                    and edge.get("target") in nodes):
-                add(str(edge["target"]))
+        for method_id in active_methods:
+            for edge in specialist_extension_edges_by_source.get(method_id, []):
+                if edge.get("target") in nodes:
+                    add(str(edge["target"]))
         return result
 
     def route_layer_items_by_method(route_kind: str, route: dict[str, Any], method_ids: list[str]) -> dict[str, list[str]]:
@@ -4647,12 +6118,10 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                         if method_id in active_methods:
                             add(str(method_id), str(item_id))
 
-        for edge in edges:
-            if (edge.get("route_item_exposure_approved") is True
-                    and edge.get("relationship") == "specialist_extension_of"
-                    and edge.get("source") in active_methods
-                    and edge.get("target") in nodes):
-                add(str(edge["source"]), str(edge["target"]))
+        for method_id in active_methods:
+            for edge in specialist_extension_edges_by_source.get(method_id, []):
+                if edge.get("target") in nodes:
+                    add(method_id, str(edge["target"]))
         return grouped
 
     def build_route_sequence_plan(
@@ -4661,6 +6130,19 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         role_task_rows: list[dict[str, Any]], role_tool_rows: list[dict[str, Any]],
     ) -> dict[str, Any]:
         """Order route stages/groups and scope item-to-item order to reviewed edges."""
+        for family_id in family_ids:
+            if not any(edge.get("source") == family_id
+                       and edge.get("status") == "resolved_ready_for_use"
+                       and edge.get("target") in nodes
+                       for edge in task_learning_edges_by_family.get(family_id, [])):
+                raise ValueError(
+                    f"Exact D078 route family has no reviewed area-learning link: "
+                    f"kind={route_kind}, route={route.get('id') or route.get('route_node_id')}, "
+                    f"area={area_id}, family={family_id}, family_area={nodes.get(family_id, {}).get('area_id')}, "
+                    f"route_families={family_id_order}"
+                )
+            if not any(str(row.get("task_family_id")) == family_id for row in role_task_rows):
+                raise ValueError(f"Exact D078 route family has no reviewed role-task path: {route.get('id')} / {family_id}")
         contributions = route_contributions(route)
         combo_id = route.get("combination_id") if route_kind != "single_method" else None
         domain_items: set[str] = set()
@@ -4668,6 +6150,62 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         domain_tools: set[str] = set()
         area_tools: set[str] = set()
         route_item_order: list[str] = []
+        graph_edges_by_id = {
+            str(edge.get("id")): edge for edge in edges if edge.get("id")
+        }
+
+        # A domain-owned tool connected to an area task is not automatically a
+        # method-stage tool. Preserve that exact evidence for the selected
+        # task-family stage; only explicit method tool routes stay before the
+        # area choice.
+        domain_tool_contexts_by_family: list[dict[str, Any]] = []
+        domain_tool_context_ids: set[str] = set()
+        for family_path in family_paths:
+            family_id = str(family_path.get("task_family_id") or "")
+            if not family_id:
+                continue
+            for context in family_path.get("domain_item_context_edges", []):
+                if not isinstance(context, dict):
+                    continue
+                tool_id = str(context.get("domain_item_id") or "")
+                edge_id = str(context.get("edge_id") or "")
+                tool_node = nodes.get(tool_id, {})
+                edge = graph_edges_by_id.get(edge_id, {})
+                source_roles = {
+                    str(reference.get("source_role") or "")
+                    for reference in edge.get("source_references", [])
+                    if isinstance(reference, dict)
+                }
+                if (not tool_id or not is_tool_node(tool_id)
+                        or tool_node.get("student_visible") is not True
+                        or tool_node.get("approval") == "unapproved"
+                        or tool_node.get("student_selectable") is False
+                        or edge.get("relationship") != "domain_item_supports_area_task"
+                        or edge.get("source") != tool_id or edge.get("target") != family_id
+                        or edge.get("status") != "resolved_ready_for_use"
+                        or not {"domain_item_evidence", "area_task_evidence"}.issubset(source_roles)):
+                    continue
+                domain_tool_context_ids.add(tool_id)
+                domain_tool_contexts_by_family.append({
+                    "task_family_id": family_id,
+                    "tool_id": tool_id,
+                    "relationship_edge_id": edge_id,
+                    "requirement_lane": node_lane(tool_id),
+                    "condition": str(edge.get("condition") or context.get("condition") or ""),
+                    "explanation": str(edge.get("explanation") or ""),
+                    "fit_claim_limit": str(edge.get("fit_claim_limit") or ""),
+                    "source_references": edge.get("source_references", []),
+                    "selection_policy": "selectable_after_linked_task_family_is_selected",
+                    "blocks_progression": False,
+                })
+
+        method_explicit_tool_ids = {
+            str(item_id)
+            for source in [route, *contributions]
+            for field in ("tool_ids", "domain_tool_ids", "domain_downstream_item_ids")
+            for item_id in source.get(field, [])
+            if is_tool_node(str(item_id))
+        }
 
         def add_routed_item(item_id: str, default_level: str) -> None:
             # The three shared domain foundations are already displayed and
@@ -4685,17 +6223,30 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                     or node.get("approval") == "unapproved"
                     or node.get("student_selectable") is False):
                 return
-            if item_id not in route_item_order:
-                route_item_order.append(item_id)
-            # `display_stage` is the canonical owner boundary. Some reviewed
-            # area tools retain a historical `domain-item:` identifier and do
-            # not carry `area_id`; requiring the prefix or area_id here leaks
-            # them into the pre-area method menu (for example Mesa and Casevo).
             is_area_item = (
                 item_id.startswith(("area-item:", "area_enrichment_item:", "area_learning_item:"))
                 or node.get("display_stage") == "area"
             )
-            is_area_tool = is_area_item and is_tool_node(item_id) or "area_tool_option" in str(node.get("kind", ""))
+            is_area_tool = (
+                (is_area_item and is_tool_node(item_id))
+                or "area_tool_option" in str(node.get("kind", ""))
+                or "area_tool_application_reference" in str(node.get("kind", ""))
+            )
+            is_area_owned_item = (
+                is_area_item
+                or is_area_tool
+                or item_id.startswith("area_foundation:")
+                or node.get("kind") == "area_foundation"
+            )
+            owner_area_id = node.get("area_id")
+            if is_area_owned_item and owner_area_id and owner_area_id != area_id:
+                return
+            if item_id not in route_item_order:
+                route_item_order.append(item_id)
+            # `display_stage` and canonical area-item/tool kinds identify the
+            # owner stage. Where a node also names an area owner, it can only
+            # enter that area's branch; historical IDs without an area_id keep
+            # their reviewed stage but are not guessed into another area.
             if is_tool_node(item_id):
                 (area_tools if is_area_tool or default_level == "area" else domain_tools).add(item_id)
             elif is_area_item or default_level == "area":
@@ -4721,7 +6272,10 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 route_fields = (*route_fields, "domain_downstream_item_ids")
             for field in route_fields:
                 for value in source.get(field, []):
-                    add_routed_item(str(value), "domain")
+                    item_id = str(value)
+                    if is_tool_node(item_id) and item_id not in method_explicit_tool_ids:
+                        continue
+                    add_routed_item(item_id, "domain")
             for value in source.get("area_item_ids", []):
                 add_routed_item(str(value), "area")
             for field in ("tool_ids", "domain_tool_ids"):
@@ -4731,6 +6285,9 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             for edge in family_path.get("area_learning_item_edges", []):
                 item_id = str(edge.get("area_item_id") or "")
                 add_routed_item(item_id, "area")
+            for tool_context in family_path.get("area_tool_option_edges", []):
+                tool_id = str(tool_context.get("tool_id") or "")
+                add_routed_item(tool_id, "area")
 
         # Shared area-foundation choices are already displayed in the area
         # start stage. Keep them available for selection inheritance, but do
@@ -4741,14 +6298,19 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         # exact route when the target is route-supported, even when the two
         # items belong to different sibling task families. This exposes the
         # prerequisite context without manufacturing a family-membership edge.
-        route_learning_ids = domain_items | domain_tools | area_items | area_tools | set(layer_items)
+        # Foundations are already present in the earlier route stages. Mark
+        # them as reached here too, so a prerequisite edge from a shared
+        # foundation cannot be repeatedly "added" by add_routed_item (which
+        # correctly avoids duplicating its card in a later stage).
+        route_learning_ids = (
+            domain_items | domain_tools | area_items | area_tools | set(layer_items)
+            | set(domain_foundation_order) | set(foundation_ids)
+        )
         changed = True
         while changed:
             changed = False
-            for edge in edges:
-                if (edge.get("sequence_approved") is not True
-                        or edge.get("sequence_policy") not in {"conditional_prerequisite", "workflow"}
-                        or edge.get("target") not in route_learning_ids
+            for edge in sequence_policy_edges:
+                if (edge.get("target") not in route_learning_ids
                         or edge.get("source") in route_learning_ids):
                     continue
                 source_id = str(edge.get("source") or "")
@@ -4758,13 +6320,20 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                         or source_node.get("student_selectable") is False):
                     continue
                 source_level = "area" if source_node.get("display_stage") == "area" or source_id.startswith(("area-item:", "area_enrichment_item:", "area_learning_item:")) else "domain"
+                prior_route_item_count = len(route_learning_ids)
                 add_routed_item(source_id, source_level)
                 route_learning_ids.update(domain_items | domain_tools | area_items | area_tools)
-                changed = True
+                # A candidate can be intentionally rejected by add_routed_item
+                # (for example, an area item owned by a different area). Only
+                # continue the fixed-point walk when this pass truly expanded
+                # the route; otherwise the same edge can spin forever.
+                changed = len(route_learning_ids) > prior_route_item_count
 
         # Roles are sibling choices, not a learning sequence. Preserve the
         # route-declared order instead of ordering role names alphabetically.
-        role_ids = list(dict.fromkeys(str(role_id) for role_id in route.get("role_ids", []) if role_id in nodes))
+        declared_role_candidate_ids = list(dict.fromkeys(
+            str(role_id) for role_id in route.get("role_ids", []) if role_id in nodes
+        ))
         role_items_by_role: dict[str, set[str]] = defaultdict(set)
         for row in graph.get("method_area_role_routes", []):
             if row.get("area_id") == area_id and row.get("method_id") in set(method_ids):
@@ -4777,8 +6346,22 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 role_id = str(nodes.get(str(item_id), {}).get("role_id") or "")
                 if role_id and item_id in nodes:
                     role_items_by_role[role_id].add(str(item_id))
+        # Do not project every role merely because it appears on the broad
+        # method/area route. A role becomes reachable only through a reviewed
+        # family -> role-task edge in this exact route. Unmatched route-level
+        # candidates remain auditable but are not student choices here.
+        role_ids = [
+            role_id for role_id in declared_role_candidate_ids
+            if any(str(row.get("role_id")) == role_id for row in role_task_rows)
+        ]
+        excluded_role_candidate_ids = [
+            role_id for role_id in declared_role_candidate_ids if role_id not in set(role_ids)
+        ]
         if not role_ids:
-            role_ids = list(role_items_by_role)
+            raise ValueError(
+                f"Supported D078 area route has no role reachable through its selected task families: "
+                f"{route.get('id')} / {area_id} / {sorted(family_ids)}"
+            )
 
         role_paths: list[dict[str, Any]] = []
         role_stage_item_ids: set[str] = set()
@@ -4806,7 +6389,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                     "task_family_id": row.get("task_family_id"), "role_task_id": task_id,
                     "role_item_ids_by_requirement_lane": lane_groups(task_items), "role_tool_ids": tools,
                     "condition": row.get("condition"), "source_references": row.get("source_references", []),
-                    "within_group_items_are_parallel_choices_inside_ordered_route": True,
+                    "within_group_items_are_skippable_choices_without_pairwise_order_claim": True,
                 })
             role_paths.append({
                 "role_id": role_id, "role_task_paths": task_paths,
@@ -4824,9 +6407,8 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 path_ids.update(lane_values)
             for task_path in role_path["role_task_paths"]:
                 path_ids.update(task_path["role_tool_ids"])
-        sequence_edges = [edge for edge in edges if edge.get("sequence_approved") is True
-                          and edge.get("sequence_policy") in {"conditional_prerequisite", "workflow"}
-                          and edge.get("source") in path_ids and edge.get("target") in path_ids]
+        sequence_edges = [edge for edge in sequence_policy_edges
+                          if edge.get("source") in path_ids and edge.get("target") in path_ids]
         def is_selectable_alternative(edge: dict[str, Any]) -> bool:
             relationship = edge.get("relationship")
             expected_basis = "source_backed_role_task_tool_alternative" if relationship == "tool_alternative_for_role_task" else "source_backed_alternative_relationship"
@@ -4846,7 +6428,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 for ref in edge.get("source_references", [])
             )
 
-        alternative_edges = [edge for edge in edges if is_selectable_alternative(edge)
+        alternative_edges = [edge for edge in alternative_candidate_edges if is_selectable_alternative(edge)
                              and edge.get("source") in path_ids and edge.get("target") in path_ids]
         prereq_ids = [str(edge["id"]) for edge in sequence_edges if edge.get("sequence_policy") == "conditional_prerequisite" and edge.get("id")]
         workflow_ids = [str(edge["id"]) for edge in sequence_edges if edge.get("sequence_policy") == "workflow" and edge.get("id")]
@@ -4861,12 +6443,14 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 str(item_id)
                 for field in ("task_linked_domain_item_ids", "domain_downstream_item_ids", "available_item_ids")
                 for item_id in source.get(field, [])
+                if not is_tool_node(str(item_id))
             }
             source_item_ids.update(layer_items_by_method.get(str(method_id), []))
             source_tool_ids = {
                 str(item_id)
-                for field in ("domain_tool_ids",)
+                for field in ("tool_ids", "domain_tool_ids", "domain_downstream_item_ids")
                 for item_id in source.get(field, [])
+                if is_tool_node(str(item_id))
             }
             source_tool_ids.update(
                 item_id for item_id in layer_items_by_method.get(str(method_id), [])
@@ -4938,35 +6522,46 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
              "unattributed_route_item_ids": method_stage_unattributed_item_ids,
              "unattributed_route_tool_ids": method_stage_unattributed_tool_ids,
              "contribution_display_policy": "For a combined route, preserve each selected method's reviewed item/tool contribution. Deduplicate shared cards in the UI while naming every selected method they support. Keep any unresolved route-level item explicitly identified; never silently assign it to a method.",
-             "group_ordering_scope": "Domain knowledge layers follow their reviewed source sequence; method-contribution groups are parallel siblings unless a reviewed item edge connects specific members.",
+             "group_ordering_scope": "Domain knowledge layers follow their reviewed source sequence; method contributions stay separately attributed, with no cross-contribution item order unless a reviewed edge establishes one.",
              "recommended_workflow_edge_ids": workflow_ids,
              "sequence_edges": [{"id": edge["id"], "source": edge["source"], "target": edge["target"],
                                  "policy": edge["sequence_policy"], "condition": edge.get("condition"),
                                  "recommendation_only": edge.get("recommendation_only") is True}
                                 for edge in sequence_edges if edge.get("source") in domain_items | domain_tools
                                 and edge.get("target") in domain_items | domain_tools],
-             "within_group_items_are_parallel_choices_inside_ordered_route": True, "skippable_when_not_selected": True,
-             "skipping_preserves_baseline_area_and_role_routes": True},
+             "within_group_items_are_skippable_choices_without_pairwise_order_claim": True, "skippable_when_not_selected": True,
+             "skipping_preserves_method_supported_areas_but_roles_still_require_a_reviewed_family_context": True},
             {"position": 5, "stage_id": "area_start", "semantics": "optional_area_foundation_choices_then_task_choices",
              "area_id": area_id, "area_foundation_ids": foundation_order, "foundation_skippable": True,
              "group_ordering_scope": "Area-foundation choices stay inside the selected area route; only reviewed item edges order specific foundation pairs.",
              "no_additional_foundation_established": not bool(foundation_order),
              "blocks_progression": False},
-            {"position": 6, "stage_id": "area_task_family_choices", "semantics": "choose_none_or_one_or_more",
+            {"position": 6, "stage_id": "area_task_family_choices", "semantics": "choose_one_or_more_route_contexts_or_inherit_reviewed_domain_context",
              "task_family_ids": task_family_order,
-             "group_ordering_scope": "Task families are selectable parallel work-context branches, not steps in a required family sequence.",
+             "group_ordering_scope": "Task families are selectable work-context branches, not steps in a required family sequence.",
              "preparation_contexts": [
                  {"task_family_id": family_id, **nodes[family_id]["task_preparation_context"]}
                  for family_id in task_family_order
                  if isinstance(nodes.get(family_id, {}).get("task_preparation_context"), dict)
              ],
              "preparation_display_rule": "Show a selected family’s reviewed preparation after selection and before its linked area items; it is contextual guidance, not a prerequisite gate.",
-             "zero_selection_preserves_general_route": True,
-             "multiple_selection_allowed": True, "blocks_progression": False},
-            {"position": 7, "stage_id": "area_learning_and_tools", "semantics": "group_by_selected_task_family_and_requirement_lane",
+             "minimum_explicit_selections": 1,
+             "reviewed_inherited_domain_context_satisfies_minimum": True,
+             "selection_is_route_context_not_learning_requirement": True,
+             "all_family_learning_items_remain_skippable": True,
+             "zero_selection_behavior": "Keep the area overview and optional area foundations visible; show only area-wide items not owned by a task family; hold family-owned learning and roles until one or more family contexts are selected or inherited from a selected domain item.",
+             "multiple_selection_allowed": True,
+             "context_required_to_reveal_family_learning_or_roles": True,
+             "context_gate_is_not_a_learning_completion_blocker": True,
+             "blocks_progression": False,
+             "blocks_area_overview_or_partial_route_save": False},
+            {"position": 7, "stage_id": "area_learning_and_tools", "semantics": "selected_family_union_plus_route_wide_items_by_requirement_lane",
              "item_ids_by_requirement_lane": lane_groups(area_items, route_item_order), "tool_ids": sequence_ordered_ids(area_tools, route_item_order),
+             "domain_tool_contexts_by_task_family": domain_tool_contexts_by_family,
+             "domain_tool_context_display_policy": "Show a domain-owned tool only under the selected task family whose reviewed domain-item-to-task edge supports it; do not present it as a prerequisite or as belonging to the selected method unless a separate method-tool edge establishes that link.",
              "follows_selected_task_preparation_context": True,
-             "group_ordering_scope": "Learning groups follow the selected family context; item order inside a group comes only from reviewed item edges.",
+             "group_ordering_scope": "Show only the union of selected families’ reviewed area items/tools plus explicitly route-wide unowned items; requirement lanes and reviewed prerequisite/workflow edges determine presentation order.",
+             "shown_before_family_context": "Only explicitly route-wide items/tools with no task-family owner; if none exist, show the family-context prompt instead of family-owned cards.",
              "sequence_edge_ids": [str(edge["id"]) for edge in sequence_edges
                                    if edge.get("source") in area_items | area_tools and edge.get("target") in area_items | area_tools and edge.get("id")],
              "sequence_edges": [{"id": edge["id"], "source": edge["source"], "target": edge["target"],
@@ -4974,11 +6569,15 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                                  "recommendation_only": edge.get("recommendation_only") is True}
                                 for edge in sequence_edges if edge.get("source") in area_items | area_tools
                                 and edge.get("target") in area_items | area_tools],
-             "within_group_items_are_parallel_choices_inside_ordered_route": True,
+             "within_group_items_are_skippable_choices_without_pairwise_order_claim": True,
              "non_required_items_skippable": True, "blocks_progression": False},
-            {"position": 8, "stage_id": "role_choices", "semantics": "choose_zero_or_more_roles_in_selected_area",
-             "role_ids": role_ids, "roles_are_parallel_choices_not_a_learning_sequence": True,
-             "group_ordering_scope": "Roles are choices downstream of the selected area route; choosing a role reveals its own reviewed task contexts.",
+            {"position": 8, "stage_id": "role_choices", "semantics": "choose_zero_or_more_roles_after_selected_or_inherited_family_context",
+             "role_ids": role_ids,
+             "role_candidate_ids_before_family_filter": declared_role_candidate_ids,
+             "route_role_candidates_excluded_without_reviewed_family_path": excluded_role_candidate_ids,
+             "roles_are_contextual_choices_not_a_learning_sequence": True,
+             "role_visibility_requires_selected_or_inherited_family_context": True,
+             "group_ordering_scope": "Roles are choices downstream of the selected task-family route; show only roles reached through a reviewed family-to-role-task path.",
              "blocks_progression": False},
             {"position": 9, "stage_id": "role_task_learning_and_tools", "semantics": "group_by_reviewed_role_task_and_requirement_lane",
              "role_paths": role_paths, "all_role_items_skippable": True,
@@ -4989,7 +6588,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                                  "recommendation_only": edge.get("recommendation_only") is True}
                                 for edge in sequence_edges if edge.get("source") in role_stage_item_ids
                                 and edge.get("target") in role_stage_item_ids],
-             "within_group_items_are_parallel_choices_inside_ordered_route": True, "blocks_progression": False},
+             "within_group_items_are_skippable_choices_without_pairwise_order_claim": True, "blocks_progression": False},
         ]
         for index, stage in enumerate(stages):
             stage["route_ordering"] = {
@@ -5083,7 +6682,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 "method_ids_by_item": {item_id: owners_by_item[item_id] for item_id in sorted(layer_ids)},
                 "sequence_edges": [edge for edge in route_sequence_edges
                                    if edge["source"] in layer_ids and edge["target"] in layer_ids],
-                "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_parallel_choices",
+                "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim",
                 "group_order_is_not_a_prerequisite": True,
                 "skippable": True,
                 "blocks_progression": False,
@@ -5121,7 +6720,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 "group_id": "method_contribution:" + ("+".join(owners) if owners else "unattributed"),
                 "display_group_position": len(domain_layer_groups) + 1,
                 "group_ordering": {
-                    "scope": "parallel_method_contribution_group",
+                "scope": "separately_attributed_method_contribution_group",
                     "position": None,
                     "basis": "exact_selected_method_contribution",
                     "meaning": "This is a route-relevant method contribution, not a later learning rank. Specific item pairs are ordered only by their reviewed edges.",
@@ -5131,7 +6730,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 "tool_ids": sequence_ordered_ids(grouped_tool_ids, route_item_order),
                 "sequence_edges": [edge for edge in route_sequence_edges
                                    if edge["source"] in group_node_ids and edge["target"] in group_node_ids],
-                "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_parallel_choices",
+                "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim",
                 "group_order_is_not_a_prerequisite": True,
                 "skippable": True,
                 "blocks_progression": False,
@@ -5141,7 +6740,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         method_stage["learning_order_group_policy"] = {
             "group_order_source": "domain_learning_layers.sequence_order_then_exact_method_contribution_context",
             "layer_group_order_is_progressive_presentation_not_a_prerequisite": True,
-            "method_contribution_groups_are_parallel_when_no_reviewed_edge_orders_them": True,
+            "method_contribution_groups_have_no_cross_group_order_claim_without_reviewed_edge": True,
             "item_choice_scope": "Every item remains connected to its selected method route and contribution group even when no item-pair prerequisite is established.",
             "within_group_order_source": "only_attached_reviewed_sequence_edges",
             "alternative_edges_are_compare_choices_not_sequence_steps": True,
@@ -5157,9 +6756,21 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 str(edge.get("area_item_id")) for edge in family_path.get("area_learning_item_edges", [])
                 if edge.get("area_item_id") and str(edge.get("area_item_id")) in area_items | area_tools
             }
-            family_linked_item_ids.update(family_ids_in_path)
+            family_tool_contexts = [
+                context for context in family_path.get("area_tool_option_edges", [])
+                if isinstance(context, dict)
+                and context.get("tool_id") in area_tools
+                and context.get("area_item_id") in family_ids_in_path
+                and context.get("selection_policy") == "optional_tool_choice_within_selected_family_and_supporting_area_item_context"
+                and context.get("blocking_policy") == "never"
+                and context.get("tool_support_edge_id")
+                and context.get("task_family_item_edge_id")
+                and context.get("source_references")
+            ]
             family_tool_ids = {item_id for item_id in family_ids_in_path if is_tool_node(item_id)}
-            family_learning_ids = family_ids_in_path - family_tool_ids
+            family_tool_ids.update(str(context["tool_id"]) for context in family_tool_contexts)
+            family_linked_item_ids.update(family_ids_in_path | family_tool_ids)
+            family_learning_ids = family_ids_in_path - {item_id for item_id in family_ids_in_path if is_tool_node(item_id)}
             family_learning_groups.append({
                 "group_id": f"area_task_family:{family_id}",
                 "task_family_id": family_id,
@@ -5183,9 +6794,10 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 "preparation_context": nodes.get(family_id, {}).get("task_preparation_context", {}),
                 "item_ids_by_requirement_lane": lane_groups(family_learning_ids, route_item_order),
                 "tool_ids": sequence_ordered_ids(family_tool_ids, route_item_order),
+                "tool_context_edges": family_tool_contexts,
                 "sequence_edges": [edge for edge in route_sequence_edges
                                    if edge["source"] in family_ids_in_path and edge["target"] in family_ids_in_path],
-                "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_parallel_choices",
+                "within_group_order_policy": "reviewed_sequence_edges_only; tools_are_optional_choices_attached_to_their_supported_learning_item",
                 "shared_item_deduplication": "show_shared_card_once_and_retain_each_selected_task_family_context",
                 "skippable": True,
                 "blocks_progression": False,
@@ -5195,10 +6807,9 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         general_area_item_ids = {item_id for item_id in general_area_ids if not is_tool_node(item_id)}
         general_area_tool_ids = {item_id for item_id in general_area_ids if is_tool_node(item_id)}
         area_represented_ids = family_linked_item_ids | general_area_item_ids | general_area_tool_ids
-        # Tools may be separate graph nodes linked to a family through their
-        # own reviewed tool-support edge rather than a task_has_area_learning_item
-        # edge. Keep those visible only in the no-focus baseline unless an
-        # exact family context edge identifies them.
+        # Every family-scoped area tool must be accounted for in that family's
+        # learning group. It must not leak into the no-focus baseline merely
+        # because it is a separate node rather than a task_has_area_learning_item.
         if area_represented_ids != (area_items | area_tools):
             missing_area_ids = (area_items | area_tools) - area_represented_ids
             general_area_tool_ids.update(item_id for item_id in missing_area_ids if is_tool_node(item_id))
@@ -5215,7 +6826,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             "item_ids_by_requirement_lane": lane_groups(general_area_item_ids, route_item_order),
             "tool_ids": sequence_ordered_ids(general_area_tool_ids, route_item_order),
             "shown_when_no_task_family_is_selected": True,
-            "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_parallel_choices",
+            "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim",
             "skippable": True,
             "blocks_progression": False,
         }
@@ -5252,7 +6863,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                     "tool_ids": task_path.get("role_tool_ids", []),
                     "sequence_edges": [edge for edge in route_sequence_edges
                                        if edge["source"] in task_item_ids_with_tools and edge["target"] in task_item_ids_with_tools],
-                    "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_parallel_choices",
+                    "within_group_order_policy": "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim",
                     "role_task_context_is_required_for_display": True,
                     "all_items_and_tools_skippable": True,
                     "blocks_progression": False,
@@ -5295,7 +6906,12 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         )) | set().union(*(set(group.get("tool_ids", [])) for group in family_learning_groups))
         no_focus_group_ids = set().union(*area_stage["general_area_learning_group"].get("item_ids_by_requirement_lane", {}).values()) | set(area_stage["general_area_learning_group"].get("tool_ids", []))
         if (family_group_ids | no_focus_group_ids) != (area_items | area_tools):
-            raise ValueError(f"Area learning-order groups do not cover the exact route-stage content for {route.get('id')}")
+            raise ValueError(
+                f"Area learning-order groups do not cover the exact route-stage content for "
+                f"{route.get('id') or route.get('route_node_id') or route_kind} / {area_id}: "
+                f"missing={sorted((area_items | area_tools) - (family_group_ids | no_focus_group_ids))}, "
+                f"extra={sorted((family_group_ids | no_focus_group_ids) - (area_items | area_tools))}"
+            )
 
         # Give every learning item an explicit route stage and group context.
         # Item-pair order is a narrower claim than route progression: an item
@@ -5335,7 +6951,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                         "basis": "selected_route_context",
                         "meaning": "This group belongs to this selected route stage; it does not create item prerequisites.",
                     }),
-                    "within_group_order_policy": str(group.get("within_group_order_policy") or "reviewed_sequence_edges_only; otherwise_parallel_choices"),
+                    "within_group_order_policy": str(group.get("within_group_order_policy") or "reviewed_sequence_edges_only; otherwise_skippable_choices_without_pairwise_order_claim"),
                 }
                 for key in ("method_ids", "task_family_id", "role_id", "role_task_id", "selected_domain_item_context"):
                     if key in group:
@@ -5417,7 +7033,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             if is_foundation:
                 roles = ["compulsory_foundation_spine_position"]
             elif not touching_sequence:
-                roles.append("parallel_choice_in_selected_route_context")
+                roles.append("skippable_choice_without_pairwise_precedence_in_selected_route_context")
             group_contexts = group_contexts_by_item.get((item_id, stage_position), [])
             if not group_contexts:
                 raise ValueError(
@@ -5426,7 +7042,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             within_group_order = (
                 "ordered_by_reviewed_foundation_teaching_sequence" if is_foundation
                 else "specific_item_pairs_ordered_only_by_attached_reviewed_edges" if touching_sequence
-                else "parallel_choices_within_the_selected_ordered_route_group"
+                else "skippable_choices_with_no_pairwise_precedence_claim_within_selected_route_group"
             )
             item_occurrences.append({
                 "item_id": item_id,
@@ -5446,7 +7062,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                     "within_group": within_group_order,
                     "sequence_edge_ids": sorted({str(edge["id"]) for edge in touching_sequence if edge.get("id")}),
                     "array_position_is_learning_rank": False,
-                    "meaning": "Route-stage order and item-pair prerequisite order are separate. A parallel choice remains attached to the selected route/group and does not indicate a missing route sequence.",
+                    "meaning": "Route-stage order and item-pair order are separate. A skippable choice remains attached to its selected route/group; no before/after relationship is claimed for it unless a reviewed sequence edge names that pair.",
                 },
                 "ordering_roles": list(dict.fromkeys(roles)),
                 "sequence_edge_ids": sorted({str(edge["id"]) for edge in touching_sequence if edge.get("id")}),
@@ -5456,7 +7072,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                                                if is_foundation else None),
                 "relative_order": ("ordered_foundation_position_in_progressive_route" if is_foundation
                                    else "specific_pair_order_from_attached_reviewed_edges" if touching_sequence
-                                   else "parallel_choice_within_ordered_route_group"),
+                                   else "no_pairwise_precedence_claim_within_ordered_route_group"),
                 "render_position_is_learning_rank": False,
                 "student_visible": node.get("student_visible") is True,
                 "student_selectable": node.get("student_selectable") is not False and not is_foundation,
@@ -5495,12 +7111,12 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                         record_item_occurrence(str(item_id), stage_id, stage_position, "tool_choice", context_id)
 
         return {
-            "version": "d078-route-sequence-plan-2026-11-14-v6", "route_kind": route_kind,
+            "version": "d078-route-sequence-plan-2026-12-01-v8", "route_kind": route_kind,
             "route_id": route.get("route_node_id") or route.get("id"), "area_id": area_id,
             "method_ids": method_ids, "combination_id": route.get("combination_id"),
             "component_variant_id": route.get("component_variant_id"), "stages": stages,
             "item_sequence_dispositions": item_occurrences,
-            "item_sequence_disposition_policy": "Every projected learning item has an explicit progressive route stage, requirement lane, and selected method/area/role group context. Route-stage order remains explicit even when item pairs inside a group are parallel choices. Only attached, reviewed prerequisite/workflow edges order specific item pairs; a missing pairwise edge does not mean the item or route is unsequenced.",
+            "item_sequence_disposition_policy": "Every projected learning item has an explicit progressive route stage, requirement lane, and selected method/area/role group context. Route-stage and group order are explicit. Only attached, reviewed prerequisite/workflow edges claim a before/after order for specific item pairs; other skippable items remain selectable within their upstream context and are not described as parallel or ranked.",
             "conditional_prerequisite_edge_ids": prereq_ids, "recommended_workflow_edge_ids": workflow_ids,
             "sequence_edges": route_sequence_edges,
             "alternative_edge_ids": sorted(str(edge["id"]) for edge in alternative_edges if edge.get("id")),
@@ -5524,7 +7140,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 "optional_skips": "A skipped optional, conditional, alternative, or tool choice never blocks the baseline route.",
             },
             "every_route_item_has_explicit_ordering_disposition": True,
-            "parallel_choices_remain_attached_to_their_selected_route_and_group": True,
+            "skippable_choices_remain_attached_to_their_selected_route_and_group": True,
             "stage_order_is_not_item_pair_prerequisite_order": True,
             "optional_skips_preserve_route": True, "cycle_check_passed": True,
         }
@@ -5536,7 +7152,10 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         edge, "task_has_area_learning_item",
     )]
     domain_task_edges = [edge for edge in edges if evidence_ready(
-        edge, "domain_item_supports_area_task", "reviewed_domain_item_area_task_synthesis",
+        edge, "domain_item_supports_area_task", {
+            "reviewed_domain_item_area_task_synthesis",
+            "reviewed_legacy_family_alias_to_canonical_context",
+        },
     )]
     task_role_item_edges = [edge for edge in edges if evidence_ready(
         edge, "role_task_supports_role_item", "locally_verified_bounded_role_task_output_plus_item_and_role_sources",
@@ -5562,16 +7181,27 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                 }))
     role_tools = graph.get("role_tool_routes", [])
 
-    for route_kind, route in route_rows:
+    route_plan_started = time.perf_counter()
+    for route_index, (route_kind, route) in enumerate(route_rows, start=1):
         area_id = str(route.get("area_id") or "")
         route_id = str(route.get("route_node_id") or route.get("id") or "")
+        current_route_started = time.perf_counter()
+        if D078_PROFILE_ROUTE_PLANS:
+            print(f"[D078 routes] START {route_index}/{len(route_rows)} {route_kind} {route_id}", flush=True)
         contributions = route_contributions(route)
         family_id_order = list(dict.fromkeys([
             *(str(value) for value in route.get("task_family_ids", [])),
             *(str(family_id) for row in contributions for family_id in row.get("task_family_ids", [])),
         ]))
         family_ids = set(family_id_order)
-        role_ids = set(route.get("role_ids", []))
+        # Keep the route's reviewed role-candidate order for deterministic
+        # serialization; use a set only for membership checks. Roles are
+        # sibling choices here, not a learning sequence.
+        declared_role_ids = list(dict.fromkeys(
+            str(role_id) for role_id in route.get("role_ids", [])
+            if str(role_id) in nodes
+        ))
+        role_ids = set(declared_role_ids)
         foundation_ids = sorted(foundations_by_area.get(area_id, []))
         area_item_ids = {
             edge["target"] for edge in task_item_edges
@@ -5620,6 +7250,22 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             family_domain_edges = [edge for edge in selected_domain_edges if edge.get("target") == family_id]
             family_area_edges = [edge for edge in task_item_edges if edge.get("source") == family_id and edge.get("target") in area_item_ids
                                  and (nodes.get(str(edge.get("target")), {}).get("area_id") == area_id or edge.get("area_id") == area_id)]
+            family_tool_contexts = [
+                {
+                    "task_family_id": family_id,
+                    "area_item_id": str(item_edge.get("target") or ""),
+                    "tool_id": str(tool_edge.get("target") or ""),
+                    "task_family_item_edge_id": str(item_edge.get("id") or ""),
+                    "tool_support_edge_id": str(tool_edge.get("id") or ""),
+                    "requirement_lane": str(tool_edge.get("requirement_lane") or "useful_or_conditional"),
+                    "explanation": str(tool_edge.get("explanation") or ""),
+                    "source_references": tool_edge.get("source_references", []),
+                    "selection_policy": "optional_tool_choice_within_selected_family_and_supporting_area_item_context",
+                    "blocking_policy": "never",
+                }
+                for item_edge in family_area_edges
+                for tool_edge in area_tool_edges_by_item.get(str(item_edge.get("target") or ""), [])
+            ]
             family_role_paths = [row for row in task_role_rows if row["task_family_id"] == family_id]
             family_paths.append({
                 "task_family_id": family_id,
@@ -5637,6 +7283,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
                      "fit_claim_limit": edge.get("fit_claim_limit")}
                     for edge in family_area_edges
                 ],
+                "area_tool_option_edges": family_tool_contexts,
                 "role_task_paths": [
                     {"role_id": row["role_id"], "role_task_id": row["role_task_id"],
                      "role_item_ids": row["role_item_ids"], "tool_route_ids": sorted(
@@ -5648,6 +7295,12 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             })
 
         route_candidate_ids = family_ids | area_item_ids | role_ids
+        route_candidate_ids.update(
+            str(tool_context.get("tool_id"))
+            for family_path in family_paths
+            for tool_context in family_path.get("area_tool_option_edges", [])
+            if tool_context.get("tool_id")
+        )
         route_candidate_ids.update(str(edge.get("source")) for edge in selected_domain_edges)
         route_candidate_ids.update(str(row["role_task_id"]) for row in task_role_rows)
         route_candidate_ids.update(item_id for row in task_role_rows for item_id in row["role_item_ids"])
@@ -5669,11 +7322,8 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
         if route_kind == "named_design_component_variant" and not route_method_ids:
             route_method_ids = [str(method_id) for method_id in route.get("active_method_ids", [])]
         route_sequence_edges = [
-            edge for edge in edges
-            if edge.get("id", "").startswith("area-sequence:")
-            and edge.get("status") == "resolved_ready_for_use"
-            and edge.get("sequence_approved") is True
-            and (edge.get("target") in area_item_ids or edge.get("source") in area_item_ids)
+            edge for edge in area_sequence_edges
+            if (edge.get("target") in area_item_ids or edge.get("source") in area_item_ids)
             and (edge.get("source") in route_candidate_ids or edge.get("source") in route_method_ids)
         ]
         route_record = {
@@ -5683,7 +7333,7 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             "combination_id": route.get("combination_id") if route_kind == "named_design" else None,
             "component_variant_id": route.get("component_variant_id") if route_kind == "named_design_component_variant" else None,
             "area_id": area_id,
-            "role_ids": list(role_ids),
+            "role_ids": declared_role_ids,
             "area_start": "area_foundation_then_task_family_choices" if foundation_ids else "task_family_choices_directly",
             "area_foundation_ids": foundation_ids,
             "task_family_ids": family_id_order,
@@ -5695,6 +7345,11 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             "task_family_area_item_edges": [
                 {"task_family_id": edge.get("source"), "area_item_id": edge.get("target"), "edge_id": edge.get("id")}
                 for edge in task_item_edges if edge.get("source") in family_ids and edge.get("target") in area_item_ids
+            ],
+            "task_family_area_tool_edges": [
+                context
+                for family_path in family_paths
+                for context in family_path.get("area_tool_option_edges", [])
             ],
             "role_task_paths": sorted(task_role_rows, key=lambda row: (row["role_id"], row["task_family_id"], row["role_task_id"])),
             "role_tool_routes": role_tool_rows,
@@ -5708,36 +7363,43 @@ def build_selection_progression_contract(graph: dict[str, Any]) -> dict[str, Any
             family_paths, task_role_rows, role_tool_rows,
         )
         routes.append(route_record)
+        if D078_PROFILE_ROUTE_PLANS:
+            print(
+                f"[D078 routes] END {route_index}/{len(route_rows)} "
+                f"{time.perf_counter() - current_route_started:.2f}s "
+                f"total={time.perf_counter() - route_plan_started:.1f}s",
+                flush=True,
+            )
 
     return {
-        "version": "d078-selection-progression-contract-2026-11-14-v9",
-        "meaning": "An explicitly ordered, route-scoped learning journey from domain foundations through optional Society orientation, selected methods/design, method learning, area foundations/task families/items, and selected roles/role-task items. A route or stage can be correctly ordered even when item pairs inside a group are parallel choices rather than prerequisites.",
+        "version": "d078-selection-progression-contract-2026-12-01-v11",
+        "meaning": "An explicitly ordered, route-scoped learning journey from domain foundations through optional Society orientation, selected methods/design, method learning, area foundations/task families/items, and selected roles/role-task items. The ordered stages and groups remain distinct from item-pair prerequisites; items without a reviewed pairwise edge are skippable choices within their stated context, not a missing route.",
         "ordering_model": {
             "route_progression": "The nine route stages are ordered and selection-dependent. A later stage is reached through the selected upstream route; no item is detached from that route.",
             "domain_learning_groups": "Layer 2 and Layer 3 groups follow the reviewed domain_learning_layers.sequence_order. Exact method contributions follow those layers as route-specific groups; item pairs inside a group are ordered only by reviewed edges.",
-            "area_learning_groups": "An optional area foundation, when present, precedes task-family choice. Task families are selectable parallel contexts; selecting one reveals its own reviewed preparation and linked area items/tools. With no family selected, the route retains its baseline area group.",
-            "role_learning_groups": "Roles appear only through the selected method/design and area route. A selected role reveals only role-task contexts reviewed from the selected area/task path; role items and tools remain inside those contexts.",
-            "item_pair_order": "Only a reviewed, approved conditional_prerequisite or workflow edge orders the named item pair. Without such an edge, items are parallel skippable choices within their explicit route stage and group; this is not an unordered route, a missing route, or permission to detach the item.",
+            "area_learning_groups": "An optional area foundation, when present, precedes task-family choice. A selected or inherited task-family context reveals only its reviewed preparation and linked area items/tools. Without any context, only explicitly area-wide unowned items remain visible; the area overview and partial route remain available.",
+            "role_learning_groups": "Roles appear only after a selected or inherited task-family context reaches them through a reviewed family-to-role-task path. A selected role reveals only those role-task contexts and their linked items/tools.",
+            "item_pair_order": "Only a reviewed, approved conditional_prerequisite or workflow edge claims that one named item should precede another. Without such an edge, items remain skippable choices within their explicit route stage/group; no pairwise order is claimed, and this does not detach the item or make the route missing.",
             "role_item_prerequisites": "The source audit found no approved item-to-item prerequisite inside role-task groups. Preserve the ordered route and role-task context; do not invent a role-item sequence. Add a pairwise edge only when evidence establishes the exact role, task, learning targets, and order.",
             "rendering": "Array position and alphabetical order are stable-rendering details, never learning rank. Display stage/group context and reviewed pairwise edges distinctly."
         },
-        "baseline_without_optional_domain_items": "Keep every method/design-supported area and role path available; begin at any approved area foundation for that area, otherwise at that route's task-family choices. Optional selections never block the baseline.",
+        "baseline_without_optional_domain_items": "Keep every method/design-supported area available; begin at any approved area foundation for that area, otherwise at that route's task-family choices. If no family context is selected or inherited, retain the area overview and any explicitly area-wide unowned learning, but do not expose family-owned cards or roles. This is a route-context decision, not a compulsory learning-item gate; the learner may save a partial route.",
         "selected_domain_item_policy": "Use only resolved reviewed domain_item_supports_area_task edges for that selected item; follow them to the family, its reviewed area items, same-route roles, reviewed role-task context, task-linked role items and task-linked tools. Multiple selected items contribute the union of their individually reviewed paths; they do not create new unsupported edges.",
-        "area_choice_order": "Area overview, then only the area's visible skippable foundation records when present, otherwise task-family choices immediately; selected domain context is identified; selected task families reveal linked area learning and their alternatives/tools; retain the no-focus baseline.",
-        "role_choice_order": "Only roles on the selected method/design and area route. Carry selected domain and area context into the role. Show role-owned learning items and tools only inside a reviewed role-task context reached from the selected area/task route; do not expose unlinked role items as standalone choices or invent a direct domain-to-role path.",
-        "item_order_policy": "Route stages and group contexts provide the ordered learning path. Within each stage/group, only reviewed sequence_approved=true conditional_prerequisite or workflow edges order specific item pairs. Other selectable items remain parallel choices in that ordered route/group; they are not detached, missing, or independently sourced routes. Relationship relevance, insertion order and item type never create a pairwise prerequisite.",
-        "role_item_sequence_policy": "The role route is ordered as selected method/design -> selected area -> selected role -> reviewed role-task context -> that context's role items/tools. The source review found no approved item-to-item prerequisite inside role-task groups. Therefore items within a role-task group are parallel, skippable choices unless a reviewed edge orders a specific pair; this does not make the role path unordered. Unmapped role items remain non-selectable until a reviewed upstream area/task/role-task path exists.",
-        "sequence_completion_policy": "Every declared single-method, named-design and exact component-variant area route has an explicit nine-stage plan. The three shared domain foundations are followed by the optional Society/social-world orientation, then the method/design choice. Method-linked choices are grouped by their applicable field-knowledge layer and exact selected-method contribution; area learning is grouped under its selected task-family paths; role learning and tools are grouped under reviewed role-task contexts. Only approved conditional_prerequisite edges are conditional prerequisites and approved workflow edges are recommended next steps. Group display order never creates a prerequisite. Alternatives remain exact compare choices, and all other choices are parallel and skippable. Build-time validation rejects backward cross-stage edges, sequence cycles, missing/group-duplicated route items, and Society appearing outside its pre-method slot.",
+        "area_choice_order": "Area overview, then only the area's visible skippable foundation records when present, then task-family choices. A selected domain option may preselect a reviewed family context. The learner selects one or more families unless an upstream selection already supplies context; selected contexts reveal their deduplicated area-item/tool union and reviewed alternatives. With no context, show only explicitly area-wide unowned learning.",
+        "role_choice_order": "Only roles reached by a selected or inherited task family through a reviewed family-to-role-task edge for this exact method/design and area route. Carry the selected domain and area context into that role. Show role-owned learning items and tools only inside the reached, reviewed role-task contexts; exclude unlinked role records and do not invent a direct domain-to-role path.",
+        "item_order_policy": "Route stages and group contexts provide the ordered learning path. Within each stage/group, only reviewed sequence_approved=true conditional_prerequisite or workflow edges claim a specific before/after item relationship. Other selectable items remain skippable choices attached to that route/group; they are not detached or missing. Relationship relevance, insertion order and item type never create a pairwise prerequisite.",
+        "role_item_sequence_policy": "The role route is ordered as selected method/design -> selected area -> selected role -> reviewed role-task context -> that context's role items/tools. The source review found no approved item-to-item prerequisite inside role-task groups. Role items are optional choices within their selected task context, not a ranked list or a claim that they should be learned together. Unmapped role items remain non-selectable until a reviewed upstream area/task/role-task path exists.",
+        "sequence_completion_policy": "Every declared single-method, named-design and exact component-variant area route has an explicit nine-stage plan. The three shared domain foundations are followed by the optional Society/social-world orientation, then the method/design choice. Method-linked choices are grouped by their applicable field-knowledge layer and exact selected-method contribution; area learning is grouped under selected or inherited task-family contexts; roles and their items/tools appear only through reviewed family-to-role-task paths. The family choice is a context gate, not a learning requirement, and does not prevent area overview or partial saving. Only approved conditional_prerequisite edges are conditional prerequisites and approved workflow edges are recommended next steps. Group display order never creates a prerequisite. Alternatives remain exact compare choices, and learning choices remain skippable. Build-time validation rejects backward cross-stage edges, sequence cycles, missing/group-duplicated route items, unreachable role paths, and Society appearing outside its pre-method slot.",
         "sequence_invariants": {
             "stage_order": ["domain_foundations", "society_and_social_world_orientation", "method_or_named_design", "method_linked_domain_learning", "area_start", "area_task_family_choices", "area_learning_and_tools", "role_choices", "role_task_learning_and_tools"],
             "society_orientation": "one optional selectable choice immediately after the three compulsory domain foundations and before any method; selecting or skipping it never blocks methods",
             "method_learning": "show exact route-applicable Layer 2 field knowledge and Layer 3 research practices after the selected method/design and before areas; preserve requirement lanes, exact method attribution and reviewed item edges",
-            "area_learning": "after an optional area foundation, offer zero/one/multiple task-family choices; each selected family reveals only its own reviewed preparation and linked area items/tools; shared cards deduplicate while retaining each selected context",
-            "role_learning": "roles appear only downstream of the selected method/design and area; role items/tools are selectable only inside a reviewed role-task context; no generic direct domain-to-role path is inferred",
-            "optional_choices": "domain, area and role useful choices can be selected or skipped; skipping never blocks the baseline route",
+            "area_learning": "after an optional area foundation, offer one-or-more task-family contexts unless a selected domain/area item already supplies a reviewed context; each selected context reveals only its own reviewed preparation and linked area items/tools; shared cards deduplicate while retaining each selected context; with no context, retain only area-wide unowned items and the overview",
+            "role_learning": "roles remain hidden until one or more selected/inherited family contexts reach them through reviewed family-to-role-task links for the exact route; role items/tools are selectable only inside those reviewed contexts; no generic direct domain-to-role path is inferred",
+            "optional_choices": "Learning items and tools at domain, area, and role levels can be skipped. Choosing a task family is required only to reveal its contextual learning and reachable role path; it is not a compulsory item, does not block area overview, and does not prevent saving a partial route.",
             "edge_validation": "approved sequence edges must be acyclic and may not point backward across the declared stage order",
-            "fallback_order": "An item without an item-pair edge remains a parallel choice inside its recorded route stage and group; route progression is still ordered. Source array position, item type and alphabetical order never imply learning rank",
-            "stale_wording_guard": "The generator and regression test reject deprecated item-order dispositions. Every item records its route stage, all group memberships, and whether reviewed pairwise edges or parallel-choice semantics govern within-group order."
+            "fallback_order": "An item without a reviewed item-pair edge remains a skippable choice inside its recorded route stage and group; route progression remains ordered. Source array position, queue position, item type and alphabetical order never imply learning rank.",
+            "stale_wording_guard": "Every item records its route stage and group memberships. No item or group is labelled parallel solely because a reviewed pairwise order edge is absent; only exact reviewed edges claim pairwise order."
         },
         "routes": sorted(routes, key=lambda row: (row["route_kind"], row["route_id"], row["area_id"])),
         "counts": {
@@ -5768,8 +7430,8 @@ def enrich_area_and_role_overviews(graph: dict[str, Any]) -> dict[str, int]:
     display. This copies only the already-reviewed catalog descriptions and
     records their provenance; it does not infer requirements or ordering.
     """
-    catalog = json.loads(AREA_CATALOG_PATH.read_text(encoding="utf-8"))
-    role_library = json.loads(ROLE_LIBRARY_PATH.read_text(encoding="utf-8"))
+    catalog = load_json_or_gzip(AREA_CATALOG_PATH)
+    role_library = load_json_or_gzip(ROLE_LIBRARY_PATH)
     domain_record = next((row for row in catalog.get("domains", []) if row.get("domain_id") == "D078"), None)
     if not domain_record:
         raise SystemExit("D078 area catalog record is missing")
@@ -5861,6 +7523,12 @@ def deduplicate_area_tool_aliases(graph: dict[str, Any]) -> dict[str, Any]:
     aliases = {
         "area_enrichment_item:d078-computational-digital-social-science-mesa-or-casevo": (
             "domain-item:d078-mesa-tool", "domain-item:d078-casevo-tool",
+        ),
+        "area_tool_application_reference:d078-a04-tool-reference-casevo-area-application": (
+            "domain-item:d078-casevo-tool",
+        ),
+        "area_tool_application_reference:d078-a04-domain-reference-networkx-application": (
+            "domain-item:d078-networkx-tool",
         ),
         "area_enrichment_item:soc-t2": ("domain-item:d078-mesa-tool",),
         "area_enrichment_item:soc-a2": ("domain-item:d078-casevo-tool",),
@@ -6070,19 +7738,55 @@ def reconcile_role_task_item_links(
     nodes = {node["id"]: node for node in graph.get("nodes", [])}
     role_nodes = {node_id: node for node_id, node in nodes.items() if node.get("kind") == "role"}
     role_id_by_label = {str(node.get("label", "")).casefold(): node_id for node_id, node in role_nodes.items()}
-    item_by_queue = {
-        int(node["queue_position"]): node for node in nodes.values()
-        if node.get("kind") == "role_item_candidate" and node.get("queue_position") is not None
-    }
+    candidate_nodes = [
+        node for node in nodes.values()
+        if node.get("kind") == "role_item_candidate"
+    ]
+    item_by_queue: dict[int, dict[str, Any]] = {}
+    for node in candidate_nodes:
+        # The canonical graph IDs already encode the reviewed queue position
+        # (role-item:<position>:<slug>), but older route-graph exports omitted
+        # the redundant field. Recover it from that stable ID and persist it so
+        # the contract join is explicit in the rebuilt graph.
+        match = re.fullmatch(r"role-item:(\d+):.+", str(node.get("id") or ""))
+        if not match:
+            raise SystemExit(f"Role-item graph node has no stable queue-position identity: {node.get('id')}")
+        id_queue_position = int(match.group(1))
+        raw_queue_position = node.get("queue_position")
+        if raw_queue_position is not None and int(raw_queue_position) != id_queue_position:
+            raise SystemExit(
+                f"Role-item queue-position field disagrees with its canonical ID: {node.get('id')}"
+            )
+        node["queue_position"] = id_queue_position
+        if id_queue_position in item_by_queue:
+            raise SystemExit(f"Duplicate graph role-item queue position: {id_queue_position}")
+        item_by_queue[id_queue_position] = node
     records = role_item_reconciliation.get("records", [])
     record_by_queue = {int(row["queue_position"]): (index, row) for index, row in enumerate(records)}
-    if len(record_by_queue) != len(records) or set(record_by_queue) != set(item_by_queue):
-        raise SystemExit("Role-item graph nodes and the local reconciliation ledger do not have an exact one-to-one queue-position join")
+    if len(record_by_queue) != len(records):
+        raise SystemExit("Role-item reconciliation ledger contains duplicate queue positions")
+    graph_without_ledger = sorted(set(item_by_queue) - set(record_by_queue))
+    if graph_without_ledger:
+        raise SystemExit(f"Role-item graph nodes have no local reconciliation record: {graph_without_ledger}")
+    ledger_without_graph = sorted(set(record_by_queue) - set(item_by_queue))
+    invalid_omissions = [
+        queue_position for queue_position in ledger_without_graph
+        if record_by_queue[queue_position][1].get("final_disposition_status") != "hidden"
+        or record_by_queue[queue_position][1].get("role_task_relationship_verified") is True
+        or not record_by_queue[queue_position][1].get("unresolved_reasons")
+    ]
+    if invalid_omissions:
+        raise SystemExit(
+            "Role-item ledger rows omitted from the graph are not explicitly hidden, "
+            f"unverified, and reasoned: {invalid_omissions}"
+        )
 
     edges = graph.setdefault("edges", [])
     edges[:] = [edge for edge in edges if not str(edge.get("id", "")).startswith("role_task_supports_role_item:")]
     counts = {
         "ledger_records": len(records),
+        "graph_role_item_nodes": len(item_by_queue),
+        "ledger_only_explicitly_hidden_records": len(ledger_without_graph),
         "verified_role_task_item_records_exposed": 0,
         "typed_role_task_item_context_edges": 0,
         "hidden_by_final_no_area_route_disposition": 0,
@@ -6275,7 +7979,9 @@ def reconcile_role_task_item_links(
     return counts
 
 
-def install_candidate_route_nodes(graph: dict[str, Any]) -> dict[str, Any]:
+def install_candidate_route_nodes(
+    graph: dict[str, Any], task_sets: dict[str, Any], crosswalk: dict[str, Any],
+) -> dict[str, Any]:
     """Materialize the itemized candidate decisions without broadening routes."""
     nodes = {node["id"]: node for node in graph["nodes"]}
     routes = graph.setdefault("method_area_routes", [])
@@ -6324,11 +8030,45 @@ def install_candidate_route_nodes(graph: dict[str, Any]) -> dict[str, Any]:
             "source_references": [{"id": "internal:OECD_FORESIGHT_TOOLKIT", "title": "D078 policy foresight task-family source record", "url": "", "locator": "D078_AREAS_03_04_EMERGING_TASKS_SUPPLEMENT_2026_10_10.json.gz; strategic foresight family and its item record.", "source_role": "area_item_evidence"}, {"id": "external:oecd-foresight-toolkit-2025", "title": "OECD, Strategic Foresight Toolkit for Resilient Public Policy", "url": "https://www.oecd.org/en/publications/foresight-toolkit-for-resilient-public-policy_bcdd9304-en.html", "locator": "Five-step toolkit: challenge assumptions, create plausible scenarios, stress-test policy strategies and develop actions; scenarios are not predictions.", "source_role": "area_item_evidence"}],
             "approval": "locally_reconciled_optional_method_item", "student_visible": True,
         },
+        {
+            "id": "area_enrichment_item:d078-human-geography-geographical-random-forest",
+            "kind": "area_enrichment_item", "item_type": "method",
+            "label": "Geographical random forest for spatially varying prediction",
+            "area_id": "D078:human-geography-population", "owner_layer": "area",
+            "meaning": AREA_ITEM_STUDENT_MEANING_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"],
+            "plain_language_meaning": AREA_ITEM_STUDENT_MEANING_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"],
+            "task_context": AREA_ITEM_CONTRACT_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"]["task_context"],
+            "why_it_matters": AREA_ITEM_CONTRACT_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"]["task_context"],
+            "learner_output": AREA_ITEM_CONTRACT_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"]["learner_output"],
+            "limitations": AREA_ITEM_CONTRACT_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"]["limitations"],
+            "requirement_lane": "useful_optional", "requirement_level": "useful",
+            "requirement_scope": {
+                "lane": "useful_optional",
+                "condition": AREA_ITEM_CONTRACT_OVERRIDES["area_enrichment_item:d078-human-geography-geographical-random-forest"]["task_context"],
+                "rationale": "A specialist predictive method for a spatial-pattern question; it is not needed for ordinary mapping, description or causal inference.",
+                "skippable": True, "blocks_progression": False, "auto_add": False, "auto_order": False,
+            },
+            "skippable": True, "blocking_policy": "never", "sequence_policy": "none",
+            "auto_add": False, "auto_order": False,
+            "evidence": VERIFIED_AREA_ITEM_SOURCE_ADDENDA["area_enrichment_item:d078-human-geography-geographical-random-forest"]["evidence"],
+            "learning_links": VERIFIED_AREA_ITEM_SOURCE_ADDENDA["area_enrichment_item:d078-human-geography-geographical-random-forest"]["learning"],
+            "source_references": (
+                VERIFIED_AREA_ITEM_SOURCE_ADDENDA["area_enrichment_item:d078-human-geography-geographical-random-forest"]["evidence"]
+                + VERIFIED_AREA_ITEM_SOURCE_ADDENDA["area_enrichment_item:d078-human-geography-geographical-random-forest"]["learning"]
+            ),
+            "approval": "locally_reconciled_optional_specialist_item",
+            "student_visible": True, "student_selectable": True,
+        },
     ]
     for node in item_nodes:
         if node["id"] not in nodes:
             nodes[node["id"]] = node
             added_nodes += 1
+    # The candidate items must be present in the graph before their reviewed
+    # family membership is reconciled. Otherwise the later display audit sees
+    # no resolved family edge, hides the item, and the post-audit materializer
+    # rejects that same hidden item: an ordering-dependent circular gate.
+    graph["nodes"] = list(nodes.values())
 
     foundation_contracts = [
         {
@@ -6408,6 +8148,24 @@ def install_candidate_route_nodes(graph: dict[str, Any]) -> dict[str, Any]:
         "D078:politics-governance-public-policy": [{"id": "external:apsa-majoring-political-science", "title": "American Political Science Association, Majoring in Political Science", "url": "https://apsanet.org/careers/careers-for-political-scientists/student-resources/majoring-in-political-science/", "locator": "Political concepts, political behavior, policy issues and structures of government.", "source_role": "area_foundation_evidence"}],
         "D078:psychology-social-behaviour": [{"id": "external:apa-undergraduate-psychology-guidelines-3", "title": "American Psychological Association, Undergraduate Psychology Major Guidelines 3.0", "url": "https://www.apa.org/ed/precollege/undergraduate-major", "locator": "Scientific inquiry, measurement, ethics, communication and professional development; guidelines are curriculum-agnostic and do not prescribe course order.", "source_role": "area_foundation_evidence"}],
     }
+    # Resolve source-backed task->item membership before reusing existing
+    # area-owned cards as area foundations. The route builder emits these
+    # relationships as unresolved membership records; checking visibility
+    # first mistakes that stale candidate state for a permanent rejection.
+    area_foundation_route_evidence = reconcile_route_relationship_evidence(
+        graph, task_sets, crosswalk,
+    )
+    economic_task_item_link_reconciliation = materialize_reviewed_economic_task_item_links(
+        graph, task_sets,
+    )
+    area_foundation_display_contracts = reconcile_student_display_contracts(
+        graph, task_sets,
+    )
+    # Add the three exact, locally reviewed canonical task/item links before
+    # method/area family reconciliation validates that those destination
+    # families already have a selectable learning item. Reapplying these links
+    # later is unnecessary and used to make the generator order-dependent.
+    area_task_item_link_addenda = apply_area_task_item_link_addenda(graph, task_sets)
     for area_id, item_ids in reused_foundation_ids_by_area.items():
         for item_id in item_ids:
             item = nodes.get(item_id)
@@ -6873,9 +8631,13 @@ def install_candidate_route_nodes(graph: dict[str, Any]) -> dict[str, Any]:
     }
     return {"added_area_foundation_and_learning_nodes": added_nodes,
             "new_forecast_measure_and_foresight_route_family_ids": [forecast, generated_measure, foresight],
+            "economic_task_item_link_reconciliation": economic_task_item_link_reconciliation,
             "conditional_family_gate": {generated_measure: [required_context]},
             "scenario_method_added": scenario_method in method_ids,
-            "area_foundation_ids_by_area": foundation_ids_by_area}
+            "area_foundation_ids_by_area": foundation_ids_by_area,
+            "area_foundation_route_evidence": area_foundation_route_evidence,
+            "area_foundation_display_contracts": area_foundation_display_contracts,
+            "area_task_item_link_addenda": area_task_item_link_addenda}
 
 
 def apply_area_task_candidate_dispositions(
@@ -7405,7 +9167,7 @@ def reconcile_other_reviewed_tool_scopes(graph: dict[str, Any]) -> dict[str, Any
 
 def main() -> None:
     graph = load_json_or_gzip(GRAPH_PATH)
-    graph["schema_version"] = "2026-11-14.d078-method-area-role-route-graph.v12"
+    graph["schema_version"] = "2026-12-01.d078-method-area-role-route-graph.v15"
     # Resolve legacy tool-key drift against the runtime contract identity. A
     # runtime-only item is already a real graph node; it must not point at a
     # made-up legacy node or emit a meaningless self-resolution edge.
@@ -7455,11 +9217,17 @@ def main() -> None:
                     node[field] = []
     task_sets = json.loads(gzip.open(ROLE_TASK_SET_PATH, "rt", encoding="utf-8").read())
     crosswalk = load_json_or_gzip(CROSSWALK_PATH)
-    candidate_route_materialization = install_candidate_route_nodes(graph)
+    candidate_route_materialization = install_candidate_route_nodes(graph, task_sets, crosswalk)
     stata_tool_reconciliation = reconcile_stata_tool_scope(graph)
     r_tool_reconciliation = reconcile_r_tool_scope(graph)
     core_tool_scope_reconciliation = reconcile_other_reviewed_tool_scopes(graph)
     method_area_task_family_reconciliation = apply_method_area_task_family_reconciliations(graph)
+    # Preparation reconciliation runs immediately after routed families are
+    # promoted and needs the exact canonical targets for source families that
+    # were merged out of a route. Publish the decision contract before that
+    # consumer runs; attaching it only in the final report makes a valid merge
+    # look like a hidden family with no approved destination.
+    graph["method_area_task_family_reconciliation"] = method_area_task_family_reconciliation
     nodes: dict[str, dict[str, Any]] = {node["id"]: node for node in graph["nodes"]}
     edges: list[dict[str, Any]] = graph["edges"]
     role_ids = {node["id"] for node in graph["nodes"] if node.get("kind") == "role"}
@@ -7568,20 +9336,23 @@ def main() -> None:
     # exact method/design and area are known. It never duplicates or promotes
     # an upstream item, and family unions are deduplicated by canonical item ID.
     graph["area_task_family_selection_contract"] = {
-        "schema_version": "d078_area_task_family_focus_v1",
+        "schema_version": "d078_area_task_family_focus_v2",
         "selection_point": "after_exact_method_or_named_design_and_area_selection",
-        "purpose": "Let the learner focus on one or more kinds of work in the selected area and see only the evidence-linked learning and role-task context for those focuses.",
-        "selectable_family_source": "task_family_ids in the exact selected method_area_route or combination_area_route, intersected with family nodes marked approved_for_optional_area_task_focus",
-        "minimum_selections": 0,
+        "purpose": "Use a task family as the evidence-backed bridge from the selected domain method and area into relevant area learning and roles.",
+        "selectable_family_source": "task_family_ids in the exact selected method_area_route or combination_area_route, intersected with approved, visible family nodes that have reviewed area-item and role-task links",
+        "minimum_selections": 1,
+        "minimum_explicit_selections_when_no_inherited_context": 1,
+        "inherited_context_sources": ["selected_domain_item_supporting_this_family", "selected_area_item_supporting_this_family"],
+        "reviewed_inherited_context_satisfies_minimum": True,
         "maximum_selections": "all eligible families in the exact route",
         "multiple_selection_allowed": True,
-        "no_family_selected_behavior": "Keep the general route for the selected area available; do not block or hide the area.",
+        "no_family_selected_behavior": "Keep the area overview, optional area foundations, and explicitly area-wide unowned learning available. Hide family-owned area learning and roles until a family context is explicitly selected or inherited from a selected domain/area item. Do not block the overview, the user's other route choices, or partial-route saving.",
         "family_to_area_item_behavior": "Use resolved task_has_area_learning_item edges for the selected family IDs; retain area-item ownership, condition and requirement lane; deduplicate the same canonical item reached from multiple selected families and explain each supporting family.",
         "domain_item_carry_forward_behavior": "Use domain_item_supports_area_task edges to show which already-selected domain items support the selected focus. Keep those items domain-owned and selected only once. An unselected upstream item may be offered as an optional add, but is not silently added or made a blocker.",
-        "role_behavior": "Show a role-task context only through a resolved area_task_family_supports_role_task edge and the existing role route for the selected area/design. A role may connect to multiple selected families; deduplicate the role card and retain each task-context explanation.",
-        "role_item_behavior": "Role-owned items remain available after opening the role. Do not claim a role item is specific to a selected family unless a separate reviewed role-task-to-role-item edge exists.",
+        "role_behavior": "Show a role only when at least one selected or inherited family reaches one of its role-task contexts through a reviewed area_task_family_supports_role_task edge and the role belongs to the selected area/design route. A role may connect to multiple selected families; deduplicate the role card and retain each task-context explanation. Do not show route-declared role candidates with no such path.",
+        "role_item_behavior": "Show role-owned items only when a reviewed role_task_supports_role_item edge attaches them to a currently visible role-task context. Exclude unlinked role items rather than displaying them as standalone requirements.",
         "combined_design_behavior": "Use task_family_ids and method_contributions from the exact named design route; do not union standalone-method routes by default.",
-        "item_blocking_policy": "Task-family selection and all family-context edges are non-blocking. Item-level requirement lanes and approved dependency edges remain authoritative.",
+        "item_blocking_policy": "Task-family context is required only to reveal family-owned learning and linked roles when no upstream selected item already supplies that context. This is not a compulsory-learning or route-completion blocker. All learning items/tools remain governed by their requirement lane and reviewed item dependencies.",
         "route_order_policy": "Task families are parallel work-context choices, not a sequence. Sequence items only by an explicit reviewed sequence edge.",
     }
     graph["student_visible"] = True
@@ -7601,7 +9372,7 @@ def main() -> None:
         family["approval"] = "locally_reconciled_optional_focus_not_student_release_approval"
         family["review_status"] = "local_graph_reconciliation_complete"
         family["student_visible"] = True
-        family["task_family_selection_role"] = "optional work-context focus; not a compulsory learning stage"
+        family["task_family_selection_role"] = "work-context route choice; not a compulsory learning item"
     orphan_ids = sorted(set(area_task_nodes) - routed_task_ids)
     candidate_disposition_report = apply_area_task_candidate_dispositions(
         graph, area_task_nodes, routed_task_ids,
@@ -7618,6 +9389,8 @@ def main() -> None:
     edges[:] = [edge for edge in edges if not str(edge.get("id", "")).startswith((
         "candidate-route:", "candidate-family-item:", "area-foundation:",
     ))]
+    supplement_task_item_link_reconciliation = materialize_reviewed_supplement_task_item_links(graph)
+    candidate_route_materialization["supplement_task_item_link_reconciliation"] = supplement_task_item_link_reconciliation
     candidate_families = {
         "area-task:econ-03", "area-task:econ-04",
         "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios",
@@ -7653,17 +9426,6 @@ def main() -> None:
                 "fit_claim_limit": "This is a source-supported optional work focus for the selected method and area; it is not a universal requirement or a job-readiness claim.",
                 "route_availability": ({"state": "requires_selected_domain_option", "domain_item_ids": family.get("required_selected_domain_item_ids", [])} if family.get("required_selected_domain_item_ids") else {"state": "selected_method_and_area"}),
                 "explanation": f"{method.get('label', 'This selected method')} can support {family.get('label', 'this optional area task')} in this area. The learner may skip the focus and continue.",
-            })
-    for family_id, item_ids in {
-        "area-task:econ-03": ["area_enrichment_item:d078-econ-time-series-analysis-and-forecasting"],
-        "area-task:econ-04": ["area_enrichment_item:econ-a1", "area_enrichment_item:econ-c2"],
-        "area-task:d078-politics-governance-public-policy-strategic-foresight-and-policy-scenarios": ["area_enrichment_item:d078-a03-method-policy-foresight-scenarios"],
-    }.items():
-        for item_id in item_ids:
-            edges.append({
-                "id": f"candidate-family-item:{family_id}->{item_id}", "source": family_id, "target": item_id,
-                "relationship": "task_has_area_learning_item", "status": "candidate_pending_source_resolution",
-                "student_visible": False, "blocking_policy": "never", "sequence_policy": "none",
             })
     area_foundation_contract = graph.get("area_foundation_contract", {})
     foundation_ids_by_area = area_foundation_contract.get("foundation_ids_by_area", {})
@@ -7723,6 +9485,7 @@ def main() -> None:
     route_relationship_evidence = reconcile_route_relationship_evidence(
         {**graph, "edges": edges}, task_sets, crosswalk,
     )
+    legacy_area_route_edge_reconciliation = reconcile_legacy_area_route_edges(graph)
     # The original area ledger grouped the Mesa/Casevo framework card under
     # reproducible data preparation. That is too broad for an agent-simulation
     # tool. Keep it on the already-routed Computational and Digital Social
@@ -7782,10 +9545,12 @@ def main() -> None:
         "id": f"verified-source-family-item:{spatial_family_id}->{spatial_item_id}",
         "source": spatial_family_id,
         "target": spatial_item_id,
+        "area_id": "D078:human-geography-population",
         "relationship": "task_has_area_learning_item",
         "status": "resolved_ready_for_use",
         "student_visible": True,
         "recommendation_only": True,
+        "requirement_lane": str(graph_nodes.get(spatial_item_id, {}).get("requirement_lane") or "useful_optional"),
         "blocking_policy": "never",
         "sequence_policy": "none",
         "evidence_basis": "reviewed_peer_method_paper_and_project_learning_material",
@@ -7798,7 +9563,7 @@ def main() -> None:
     student_display_reconciliation = reconcile_student_display_contracts(
         {**graph, "edges": edges}, task_sets,
     )
-    area_task_item_link_addenda = apply_area_task_item_link_addenda(graph, task_sets)
+    area_task_item_link_addenda = candidate_route_materialization["area_task_item_link_addenda"]
     # The reconciler mutates the shared node and route dictionaries. Rebind the
     # local maps so the following role/route work reads the final item states.
     nodes = {node["id"]: node for node in graph["nodes"]}
@@ -7982,6 +9747,14 @@ def main() -> None:
     }
     graph["area_task_item_link_addenda"] = area_task_item_link_addenda
     graph["method_area_task_family_reconciliation"] = method_area_task_family_reconciliation
+    # The historical ECON-02 link is deliberately absent from the current
+    # source task catalog, so the generic resolver cannot promote its
+    # replacement by fuzzy matching. Restore only the exact reviewed
+    # ECON-02 -> canonical-family disposition after the broad item readiness
+    # pass, preserving the original item evidence and separately reviewed
+    # family disposition.
+    economic_inference_item_reconciliation = reconcile_economic_inference_item_family(graph)
+    graph["economic_inference_item_reconciliation"] = economic_inference_item_reconciliation
     graph["area_role_overview_reconciliation"] = {
         "date": "2026-11-02",
         **enrich_area_and_role_overviews(graph),
@@ -7998,9 +9771,11 @@ def main() -> None:
         "policy": "Mesa and Casevo remain distinct canonical selectable tool identities. Neither is selectable at the domain stage. Each appears only in reviewed area/task contexts; a selected item carries through the tray once without alias duplicates. Casevo is a specialist extension built on Mesa, not a synonym or interchangeable replacement.",
     }
     alternative_relationship_reconciliation = reconcile_d078_alternative_contracts(graph)
+    network_analysis_direction = normalize_network_analysis_specialist_direction(graph)
     graph["method_extension_route_reconciliation"] = {
-        "date": "2026-11-06",
+        "date": "2026-11-23",
         **reconcile_method_extension_route_evidence(graph),
+        "network_analysis_specialist_direction": network_analysis_direction,
     }
     graph["named_combination_route_synchronization"] = {
         "date": "2026-11-07",
@@ -8008,7 +9783,141 @@ def main() -> None:
         "source_of_method_contributions": "exact_current_single_method_area_route_after_reviewed_reconciliation",
         "combined_route_does_not_union_unselected_or_stale_task_families": True,
     }
+    graph["route_item_stage_ownership_reconciliation"] = reconcile_domain_route_item_stage_ownership(graph)
+    overview_copy_module = runpy.run_path(
+        str(ROOT / "data/career-mapping/_audit/apply_d078_core_overview_copy_2026_11_07.py"),
+        run_name="d078_overview_copy_contract",
+    )
+    apply_copy_contract = overview_copy_module.get("apply_copy_contract")
+    if not callable(apply_copy_contract):
+        raise SystemExit("The canonical D078 overview-copy transform is unavailable")
+    graph["overview_copy_reconciliation"] = {
+        "date": "2026-11-24",
+        **apply_copy_contract(graph),
+        "applied_during_canonical_graph_generation": True,
+    }
+    route_relationship_evidence = summarize_route_relationship_edges(graph)
+    graph["route_relationship_evidence_reconciliation"] = {
+        "date": "2026-11-24",
+        "crosswalk_source": str(CROSSWALK_PATH.relative_to(ROOT)).replace("\\", "/"),
+        "area_learning_source_directory": str(AREA_ENRICHMENT_DIR.relative_to(ROOT)).replace("\\", "/"),
+        **route_relationship_evidence,
+    }
+    graph["legacy_area_route_edge_reconciliation"] = legacy_area_route_edge_reconciliation
+
+    # A route may retain historical candidate family IDs even after review has
+    # kept those families hidden. Remove those IDs from the selectable route
+    # contract before creating the exhaustive progression plan. Preserve the
+    # candidate nodes and mark their route edges excluded for audit.
+    final_nodes = {node["id"]: node for node in graph.get("nodes", [])}
+    final_edges = graph.get("edges", [])
+    exclusion_rows: list[dict[str, str]] = []
+
+    def family_has_complete_student_route(family_id: str, area_id: str) -> tuple[bool, str]:
+        family = final_nodes.get(family_id)
+        if not family or family.get("kind") != "area_task_family" or family.get("area_id") != area_id:
+            return False, "family_is_missing_or_owned_by_another_area"
+        if family.get("student_visible") is not True or family.get("student_selectable") is False or family.get("approval") == "unapproved":
+            return False, "family_is_not_student_selectable"
+        learning_links = [edge for edge in final_edges
+                          if edge.get("source") == family_id
+                          and edge.get("relationship") == "task_has_area_learning_item"
+                          and edge.get("status") == "resolved_ready_for_use"
+                          and edge.get("student_visible") is True
+                          and edge.get("evidence_basis")
+                          and edge.get("source_references")
+                          and (final_nodes.get(str(edge.get("target") or ""), {}).get("area_id") == area_id
+                               or (edge.get("area_id") == area_id
+                                   and (final_nodes.get(str(edge.get("target") or ""), {}).get("display_stage") == "area"
+                                        or area_id in final_nodes.get(str(edge.get("target") or ""), {}).get("supported_area_ids", []))))
+                          and final_nodes.get(str(edge.get("target") or ""), {}).get("student_visible") is True
+                          and final_nodes.get(str(edge.get("target") or ""), {}).get("student_selectable") is not False
+                          and final_nodes.get(str(edge.get("target") or ""), {}).get("approval") != "unapproved"]
+        if not learning_links:
+            return False, "no_reviewed_selectable_family_to_area_item_link"
+        role_links = [edge for edge in final_edges
+                      if edge.get("source") == family_id
+                      and edge.get("relationship") == "area_task_family_supports_role_task"
+                      and edge.get("status") == "resolved_ready_for_use"
+                      and edge.get("student_visible") is True
+                      and edge.get("source_references")
+                      and area_id in final_nodes.get(str(edge.get("target") or ""), {}).get("area_ids", [])]
+        if not role_links:
+            return False, "no_reviewed_role_task_path_in_the_same_area"
+        return True, ""
+
+    def reconcile_route_families(route: dict[str, Any], collection: str) -> None:
+        area_id = str(route.get("area_id") or "")
+        route_id = str(route.get("route_node_id") or route.get("id") or "")
+
+        def filter_ids(values: Any, owner: str) -> list[str]:
+            retained: list[str] = []
+            for value in values if isinstance(values, list) else []:
+                family_id = str(value)
+                ready, reason = family_has_complete_student_route(family_id, area_id)
+                if ready:
+                    retained.append(family_id)
+                else:
+                    exclusion_rows.append({
+                        "collection": collection,
+                        "route_id": route_id,
+                        "area_id": area_id,
+                        "owner": owner,
+                        "family_id": family_id,
+                        "reason": reason,
+                    })
+            return list(dict.fromkeys(retained))
+
+        route["task_family_ids"] = filter_ids(route.get("task_family_ids"), "route")
+        for index, contribution in enumerate(route.get("method_contributions", [])):
+            if isinstance(contribution, dict):
+                contribution["task_family_ids"] = filter_ids(contribution.get("task_family_ids"), f"contribution:{index}")
+        all_families = set(route["task_family_ids"])
+        all_families.update(str(value) for contribution in route.get("method_contributions", [])
+                            if isinstance(contribution, dict)
+                            for value in contribution.get("task_family_ids", []))
+        if not all_families:
+            route_exclusions = [row for row in exclusion_rows if row.get("route_id") == route_id and row.get("collection") == collection]
+            raise ValueError(
+                f"Removing unsupported task-family candidates leaves an empty method/area route: "
+                f"{collection} / {route_id} / {area_id}; exclusions={route_exclusions}"
+            )
+        route["task_family_ids"] = sorted(all_families)
+        if route_id in final_nodes:
+            final_nodes[route_id]["task_family_ids"] = list(route["task_family_ids"])
+        for edge in final_edges:
+            if edge.get("relationship") == "recommends_area" and edge.get("source") == route_id:
+                edge["task_family_ids"] = list(route["task_family_ids"])
+            elif (edge.get("relationship") == "method_applies_to_area_task"
+                  and edge.get("source") == route_id
+                  and edge.get("target") not in all_families):
+                edge["status"] = "excluded_from_student_route"
+                edge["student_visible"] = False
+                edge["exclusion_reason"] = "The candidate family lacks a reviewed, selectable area-item and role-task path in this area."
+
+    for route in graph.get("method_area_routes", []):
+        reconcile_route_families(route, "method_area_routes")
+    for route in graph.get("combination_area_routes", []):
+        reconcile_route_families(route, "combination_area_routes")
+    for route_node in graph.get("nodes", []):
+        if route_node.get("kind") == "combination_area_route":
+            reconcile_route_families(route_node, "combination_area_route_nodes")
+    for design in graph.get("combination_designs", []):
+        for route in design.get("area_routes", []):
+            reconcile_route_families(route, f"combination_design:{design.get('id')}")
+        for variant in design.get("component_route_variants", []):
+            for route in variant.get("area_routes", []):
+                reconcile_route_families(route, f"component_variant:{variant.get('id')}")
+    graph["route_family_membership_reconciliation"] = {
+        "date": "2026-11-24",
+        "policy": "Only an approved visible same-area family with a reviewed selectable area-item link and reviewed role-task path remains selectable on a route.",
+        "excluded_candidate_reference_count": len(exclusion_rows),
+        "excluded_candidate_references": exclusion_rows,
+        "candidate_nodes_retained_for_audit": True,
+        "empty_routes_rejected": True,
+    }
     graph["selection_progression_contract"] = build_selection_progression_contract(graph)
+    graph["route_relationship_projection_validation"] = validate_route_relationship_projection(graph)
 
     # Data integrity gates.
     if graph.get("student_visible") is not True or graph.get("student_ui_gate", {}).get("enabled") is not False or graph.get("student_ui_gate", {}).get("student_facing_approved") is not False:
@@ -8018,8 +9927,12 @@ def main() -> None:
             raise SystemExit(f"Task-context edge must remain non-blocking: {edge['id']}")
     for family_id in promoted_family_ids:
         family = nodes[family_id]
-        if not any(edge.get("source") == family_id and edge.get("relationship") == "task_has_area_learning_item" for edge in edges) and not any(edge.get("target") == family_id and edge.get("relationship") == "domain_item_supports_area_task" for edge in edges):
-            raise SystemExit(f"Routed family has no linked learning context: {family_id}")
+        if not any(edge.get("source") == family_id and edge.get("relationship") == "task_has_area_learning_item"
+                   and edge.get("status") == "resolved_ready_for_use" for edge in edges):
+            raise SystemExit(f"Routed family has no reviewed area-learning context: {family_id}")
+        if not any(edge.get("source") == family_id and edge.get("relationship") == "area_task_family_supports_role_task"
+                   and edge.get("status") == "resolved_ready_for_use" for edge in active_edges):
+            raise SystemExit(f"Routed family has no reviewed role-task context: {family_id}")
 
     # Keep the editable JSON and compressed transport synchronized.
     rendered = json.dumps(graph, ensure_ascii=False, separators=(",", ":")) + "\n"
@@ -8034,6 +9947,7 @@ def main() -> None:
         "area_task_candidate_dispositions": candidate_disposition_report,
         "area_task_preparation_reconciliation": graph["area_task_preparation_reconciliation"],
         "candidate_route_materialization": candidate_route_materialization,
+        "supplement_task_item_link_reconciliation": graph.get("supplement_task_item_link_reconciliation", {}),
         "stata_tool_reconciliation": stata_tool_reconciliation,
         "r_tool_reconciliation": r_tool_reconciliation,
         "core_tool_scope_reconciliation": core_tool_scope_reconciliation,
@@ -8044,6 +9958,7 @@ def main() -> None:
         "student_display_contract_reconciliation": student_display_reconciliation,
         "area_task_item_link_addenda": area_task_item_link_addenda,
         "method_area_task_family_reconciliation": method_area_task_family_reconciliation,
+        "economic_inference_item_reconciliation": economic_inference_item_reconciliation,
         "area_sequence_reconciliation": graph["area_sequence_reconciliation"],
         "role_sequence_reconciliation": graph["role_sequence_reconciliation"],
         "role_task_item_reconciliation": graph["role_task_item_reconciliation"],
@@ -8055,6 +9970,7 @@ def main() -> None:
             "approved_role_learning_dependency_edges": role_prerequisite_reconciliation["approved_role_learning_dependency_edges"],
         },
         "alternative_relationship_reconciliation": alternative_relationship_reconciliation,
+        "route_item_stage_ownership_reconciliation": graph["route_item_stage_ownership_reconciliation"],
         "selection_progression_contract_summary": {
             "version": graph["selection_progression_contract"]["version"],
             **graph["selection_progression_contract"]["counts"],
@@ -8065,15 +9981,39 @@ def main() -> None:
             for relation in ("method_applies_to_area_task", "method_contribution_applies_to_area_task", "domain_item_supports_area_task", "task_has_area_learning_item")
         },
         "multiple_family_selection": True,
-        "zero_family_selection_keeps_area_route": True,
-        "selection_and_family_edges_block_progression": False,
+        "zero_family_selection_keeps_area_overview_and_foundations": True,
+        "zero_family_selection_exposes_family_learning_or_roles": False,
+        "family_context_is_a_learning_completion_blocker": False,
         "student_visible_graph_projection_ready": graph.get("student_visible") is True,
         "student_ui_gate_closed": graph.get("student_ui_gate", {}).get("enabled") is False,
         "sql_changed": False,
         "non_selectable_dispositioned_candidate_ids": orphan_ids,
     }
     REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(json.dumps({
+        "graph_schema_version": report["graph_schema_version"],
+        "passed": report["passed"],
+        "progression_routes": graph["selection_progression_contract"]["counts"],
+        "legacy_edge_reconciliation": {
+            key: graph["legacy_area_route_edge_reconciliation"][key]
+            for key in ("expected_edge_pair_count", "observed_edge_pair_count", "retargeted_edge_count", "duplicate_excluded_edge_count")
+        },
+        "route_relationship_evidence_counts": {
+            relation: {
+                key: value[key]
+                for key in ("total", "resolved_visible", "excluded", "other")
+            }
+            for relation, value in route_relationship_evidence.items()
+            if relation != "counts_are_from_final_edge_state"
+        },
+        "overview_copy_reconciliation": {
+            "source_records_added_count": graph["overview_copy_reconciliation"]["source_records_added_count"],
+            "domain_orientation_fields_with_sources": graph["overview_copy_reconciliation"]["domain_orientation_fields_with_sources"],
+            "structure_unchanged": graph["overview_copy_reconciliation"]["structure_unchanged"],
+            "applied_during_canonical_graph_generation": graph["overview_copy_reconciliation"]["applied_during_canonical_graph_generation"],
+        },
+        "report_path": str(REPORT_PATH.relative_to(ROOT)).replace("\\", "/"),
+    }, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

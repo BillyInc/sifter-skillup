@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { FontSize, Spacing, useTheme } from "../../theme";
 import type { LearningResourceDescriptor } from "./learningResourcePresentation";
-import { learningResourceIcon, learningResourceLevelLabel, learningResourceMediaLabel } from "./learningResourcePresentation";
+import { learningResourceIcon, learningResourceLevel, learningResourceLevelLabel, learningResourceMediaLabel } from "./learningResourcePresentation";
 
 export function LearningResourceBadge({ resource }: { resource: LearningResourceDescriptor }) {
   const { colors } = useTheme();
@@ -13,7 +13,7 @@ export function LearningResourceBadge({ resource }: { resource: LearningResource
         <Feather name={learningResourceIcon(resource) as React.ComponentProps<typeof Feather>["name"]} size={14} color={colors.accentRole.action} />
         <Text style={[styles.label, { color: colors.textRole.secondary }]}>{learningResourceMediaLabel(resource)}</Text>
       </View>
-      <Text style={[styles.level, { color: colors.textRole.muted }]}>{learningResourceLevelLabel(resource.learningLevel)}</Text>
+      <Text style={[styles.level, { color: colors.textRole.muted }]}>{learningResourceLevelLabel(learningResourceLevel(resource))}</Text>
     </View>
   );
 }

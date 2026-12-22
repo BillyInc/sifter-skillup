@@ -3906,6 +3906,8 @@ async def get_student_intelligence(
 
     ``days`` only sets the trailing window for ``activeInWindow``."""
     org_id = _assert_own_institution(institution_id, current_user)
+    from routes import provisioning_routes as _prov
+
     try:
         svc = _svc()
         aff = (
@@ -3938,11 +3940,20 @@ async def get_student_intelligence(
         domain_counts: dict = {}
         directions_seen = 0
         joined_by: dict = {}
+        # The JS stage the school itself recorded for an account it provisioned
+        # (users.provisioned stage / class label). Used only for a student with
+        # no starting point yet, so an unclaimed JS account is not counted as
+        # "stage not recorded". Nothing else about the account leaves here.
+        school_js_stage: dict = {}
+        deleted_ids: set = set()
         for i in range(0, len(student_ids), 500):
             chunk = student_ids[i:i + 500]
             rows = (
                 svc.table("users")
-                .select("id, provenance, chosen_direction, claim_state, last_login, is_deleted")
+                .select(
+                    "id, provenance, chosen_direction, claim_state, last_login, is_deleted, "
+                    "student_class, settings, provisioning_school_id"
+                )
                 .in_("id", chunk)
                 .execute()
                 .data
@@ -3951,11 +3962,22 @@ async def get_student_intelligence(
                 if (u.get("provenance") or "self") == "provisioned":
                     provisioned_count += 1
                     joined_by[u.get("id")] = "provisioned"
+                    # Only this school's own provisioned accounts: an account
+                    # provisioned by another school but also affiliated here
+                    # carries that school's stage, not ours.
+                    if str(u.get("provisioning_school_id") or "") == str(org_id):
+                        _school_stage = _prov._stored_provisioned_type(u)
+                        if _school_stage not in _prov._JS_STAGES:
+                            _school_stage = _prov._js_stage_from_class(u.get("student_class"))
+                        if _school_stage in _prov._JS_STAGES:
+                            school_js_stage[u.get("id")] = _school_stage
                     if u.get("claim_state") == "claimed":
                         claimed_count += 1
                 else:
                     self_count += 1
                     joined_by[u.get("id")] = "self"
+                if u.get("is_deleted") is True:
+                    deleted_ids.add(u.get("id"))
                 # Soft-deleted accounts are never "signed in"; totalAffiliated is
                 # the affiliation count and is unchanged, so the ratio stays a subset.
                 if u.get("is_deleted") is not True and u.get("claim_state") != "unclaimed" and _signed_in_since(
@@ -3972,6 +3994,7 @@ async def get_student_intelligence(
         # (student_starting_points.user_type). Aggregated here; ids never leave.
         stage_buckets: dict = {}
         stage_of: dict = {}
+        stage_read_ok = True
         try:
             for i in range(0, len(student_ids), 500):
                 chunk = student_ids[i:i + 500]
@@ -3988,7 +4011,42 @@ async def get_student_intelligence(
         except Exception as exc:  # noqa: BLE001
             log.warning("institutions: stage read skipped", error=str(exc))
             stage_of = {}
-        if stage_of:
+            stage_read_ok = False
+        # If the starting-point read failed, no stage is known: keep the
+        # earlier behaviour (no stage buckets) instead of a partial rollup.
+        if stage_read_ok and (stage_of or school_js_stage):
+            # JS1-JS3 are visible only to a write-role seat (owner, institution
+            # admin, admin, educator, provisioning manager) in an explicit
+            # secondary school. Never show a JS bucket (or count a JS learner)
+            # for any other organisation type or a read-only seat, and fail
+            # closed when the type or the role cannot be read. Filter only:
+            # the response shape is unchanged.
+            _org_type = _prov._school_org_type(org_id)
+            _js_visible = _prov._org_allows_js_stages(
+                _org_type, _org_type is not None
+            ) and (
+                _prov._member_role(current_user, org_id) in _prov.PROVISIONING_WRITE_ROLES
+            )
+            if _js_visible:
+                # A provisioned account that has not saved a starting point yet
+                # is counted at the JS stage its school recorded for it.
+                for sid, js in school_js_stage.items():
+                    if sid in joined_by and not stage_of.get(sid):
+                        stage_of[sid] = js
+                # A deleted account is not a student to count at a JS stage.
+                joined_by = {
+                    sid: how for sid, how in joined_by.items()
+                    if not (
+                        sid in deleted_ids
+                        and _prov._normalise_org_type(stage_of.get(sid)) in _prov._JS_STAGES
+                    )
+                }
+            else:
+                joined_by = {
+                    sid: how for sid, how in joined_by.items()
+                    if _prov._normalise_org_type(stage_of.get(sid)) not in _prov._JS_STAGES
+                    and sid not in school_js_stage
+                }
             for sid, how in joined_by.items():
                 bucket = stage_buckets.setdefault(
                     stage_of.get(sid) or "not_recorded",

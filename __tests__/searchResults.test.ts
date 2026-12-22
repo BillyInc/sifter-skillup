@@ -117,6 +117,29 @@ describe("toSearchGroups", () => {
     expect(undergraduate[0].items[0].href).toContain("journey=undergraduate_programmes");
     expect(undergraduate[0].items[0].href).not.toContain("requirements");
   });
+
+  it("does not turn a graduate's search into an admission step", () => {
+    const programmes = toSearchGroups({ ...PAYLOAD, userType: "graduate", schoolId: "U1" }, "all", "programme_guidance");
+    const programme = programmes[0].items[0];
+    expect(programme.actionLabel).toBe("Open programme-to-career guidance");
+    expect(programme.contextHint).toContain("not guaranteed outcomes");
+    expect(programme.href).toContain("user_type=graduate");
+    expect(programme.href).not.toContain("undergraduate_career");
+    // The university link would imply that university offers the programme.
+    expect(programme.href).not.toContain("school_id");
+
+    const universities = toSearchGroups({
+      ...PAYLOAD,
+      universities: [{ id: "U1", name: "University of Lagos", institutionType: "university" }],
+      userType: "graduate",
+    }, "all", "university_requirements");
+    const uni = universities[0].items[0];
+    expect(uni.actionLabel).toBe("View university programmes");
+    expect(uni.actionLabel).not.toMatch(/requirements/i);
+    expect(uni.contextHint).toContain("not an admission step");
+    expect(uni.href).toContain("user_type=graduate");
+    expect(uni.href).not.toContain("journey=undergraduate_programmes");
+  });
 });
 
 describe("resolveSearchHref", () => {
