@@ -44,6 +44,11 @@
     "why": "#405: the web shell must still import and call route focus management"
   },
   {
+    "file": "web/src/adminRouteGate.ts",
+    "contains": "if (isRetiredPath(path)) return",
+    "why": "Web closes the retired learning and referral pages (demo news, salary ranges, reward promises), as native does"
+  },
+  {
     "file": "backend/routes/provisioning_routes.py",
     "contains": "Could not load the roster.",
     "why": "#169: roster raises 500 instead of returning a zeroed 200"
