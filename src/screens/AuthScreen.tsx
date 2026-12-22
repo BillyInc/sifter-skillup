@@ -32,7 +32,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useSignInNotice } from "@/lib/signInNotice";
 import { studentAccountApi } from "@/lib/provisioningData";
-import { friendlyLoginError, isValidEmail } from "@/lib/authMessages";
+import { friendlyLoginError, GUEST_SIGN_IN_NOTE, isValidEmail } from "@/lib/authMessages";
 import { GUEST_READY_TEXT, GUEST_THROTTLED_TEXT, RateLimitedError } from "@/lib/rateLimit";
 import { useResponsive } from "@/hooks/useResponsive";
 import { SifterButton, TOUCH_TARGET_MIN } from "@/components/ui";
@@ -64,7 +64,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const router = useRouter();
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors, isDark } = useTheme();
-  const { signInEmail, signInGuest } = useAuth();
+  const { user, signInEmail, signInGuest } = useAuth();
   const sessionNotice = useSignInNotice();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
@@ -245,9 +245,10 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
         } catch {
           router.replace(`/(tabs)/settings/my-school?claim=${encodeURIComponent(claimCode.trim())}` as any);
         }
-      } else {
-        router.replace("/(tabs)/home");
       }
+      // No navigation here: `/` and the auth layout send each account type to
+      // its own home. Going to the student Home from here overrode that and
+      // left admins on it.
     } catch (e) {
       setError(friendlyLoginError(e));
     } finally {
@@ -546,6 +547,11 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 </Text>
               ) : null}
 
+              {user?.auth_provider === "guest" ? (
+                <Text style={[styles.formSub, { color: colors.textRole.secondary }, CompassFonts.body]}>
+                  {GUEST_SIGN_IN_NOTE}
+                </Text>
+              ) : null}
               <ErrorNote message={error} />
 
               <AuthField

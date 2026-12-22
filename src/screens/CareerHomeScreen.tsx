@@ -70,6 +70,7 @@ import { ProfessionalHome } from "../components/home/ProfessionalHome";
 import { isProfessional, PROFESSIONAL_EMPTY_ACCOUNT_NOTE, professionalHomeStatus } from "../lib/professionalHome";
 import { accountStoresProfessional, chooseAccountVersion, readProfessional, stackStorage, type StoredProfessional } from "../lib/professionalStack";
 import { exploreQueryHref } from "../lib/exploreQuery";
+import { WORLD_NAV } from "../lib/worldNav";
 
 const QUICK = [
   {
@@ -87,7 +88,7 @@ const QUICK = [
     locked: false,
   },
   {
-    icon: "Lock",
+    icon: "Saved",
     title: "My World",
     body: "Your saved items, notes and collections",
     href: "/(tabs)/myworld" as const,
@@ -105,7 +106,7 @@ const QUICK = [
 const QUICK_ICONS: Record<string, keyof typeof Feather.glyphMap> = {
   Search: "search",
   Brief: "briefcase",
-  Lock: "lock",
+  Saved: WORLD_NAV.icon,
   User: "user",
 };
 
@@ -845,7 +846,7 @@ export default function CareerHomeScreen() {
             >
               <View style={styles.tileHeader}>
                 <View style={[styles.tileIconBox, { backgroundColor: colors.accentRole.action + "12" }]}>
-                  <Feather name={isGuest && q.title === "Opportunities" ? "lock" : QUICK_ICONS[q.icon] ?? "circle"} size={20} color={colors.accentRole.action} />
+                  <Feather name={isGuest && (q.title === "Opportunities" || q.locked) ? "lock" : QUICK_ICONS[q.icon] ?? "circle"} size={20} color={colors.accentRole.action} />
                 </View>
                 <Feather name="arrow-up-right" size={17} color={colors.textRole.muted} />
               </View>

@@ -248,7 +248,7 @@ function GuestMyWorldGate() {
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Create an account to access saved paths, notes, progress, portfolio, guild and Feed.
+        Create an account to save programmes, universities, fields and roles, and to write private notes. They are kept here.
       </Text>
       <TouchableOpacity onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>

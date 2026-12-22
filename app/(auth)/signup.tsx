@@ -41,6 +41,8 @@ import {
 } from "../../src/lib/legal";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
+import { useAuth } from "@/hooks/useAuth";
+import { GUEST_SIGN_UP_NOTE } from "@/lib/authMessages";
 
 // Storage keys — analytics stays opt-IN and is read by the analytics layer.
 // Acceptance is stored as versioned JSON and on the authenticated account.
@@ -87,6 +89,7 @@ function CheckRow({
 export default function SignUpPage() {
   const router = useRouter();
   const { colors } = useTheme();
+  const isGuest = useAuth().user?.auth_provider === "guest";
   const [loading, setLoading] = useState(true);
   const [accepted, setAccepted] = useState(false);
   const [terms, setTerms] = useState(false);
@@ -158,7 +161,7 @@ export default function SignUpPage() {
       showsVerticalScrollIndicator={false}
     >
       <TouchableOpacity onPress={() => router.replace("/")} style={styles.back} hitSlop={8}>
-        <Text style={[styles.backText, { color: Brand.primaryDeep }]}>← Back to sign in or create account</Text>
+        <Text style={[styles.backText, { color: Brand.primaryDeep }]}>{isGuest ? "← Back to Explore" : "← Back to sign in or create account"}</Text>
       </TouchableOpacity>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         Before you begin
@@ -167,6 +170,7 @@ export default function SignUpPage() {
         Review the current terms and privacy policy before creating an account.
         You can change optional analytics consent later.
       </Text>
+      {isGuest ? <Text style={[styles.lede, { color: colors.textMuted }]}>{GUEST_SIGN_UP_NOTE}</Text> : null}
 
       <View
         style={[
