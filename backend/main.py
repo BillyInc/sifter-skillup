@@ -888,6 +888,19 @@ async def complete_onboarding(body: dict, current_user: dict = Depends(Auth.get_
         user = _update_user_returning(svc, current_user["id"], fallback_updates)
     if updates.get("account_type_selected_at"):
         user["account_type_selected_at"] = updates["account_type_selected_at"]
+    if updates.get("account_type") in ("educator", "institution_admin"):
+        # /api/institutions/verify, which changes the type, already did this; it
+        # is a second attempt in case the row could not be read then.
+        from routes.student_pipeline_routes import clear_professional_stack
+        from services.professional_stack import NotRemovedError
+        try:
+            clear_professional_stack(current_user["id"])
+        except NotRemovedError as exc:
+            log.error("Professional stack not cleared for an educator account", error=str(exc))
+            raise HTTPException(
+                status_code=503,
+                detail="Your workspace is ready, but we could not remove your saved work stack. Please try again.",
+            ) from None
     return ResponseModel(data=sanitize_user_row(user))
 
 
@@ -1218,7 +1231,11 @@ async def delete_me(
     # My World collections are purged immediately (best effort, never fails deletion).
     from routes.collections_routes import purge_user_collections
     purge_user_collections(current_user["id"])
-    # So are saved career plans, which can hold work details; ordinary notes keep their rule.
+    # So is a professional's self-described stack (free text; best effort). The hard
+    # delete later removes the whole starting-point row.
+    from routes.student_pipeline_routes import purge_professional_stack
+    purge_professional_stack(current_user["id"])
+    # And saved career plans, which can hold work details; ordinary notes keep their rule.
     from career_plans import purge_user_plans
     purge_user_plans(current_user["id"])
     # A deleted sole admin must not keep an active institution seat.

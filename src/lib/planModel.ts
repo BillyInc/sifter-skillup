@@ -21,7 +21,7 @@ import type {
 } from "../types/careerPlan";
 import type { StartingPointProfile } from "../types/onboarding";
 import { graduateProgramme } from "./graduateHome";
-import { looksLikeContactDetail } from "./juniorSecondary";
+import { looksLikeProfessionalContactDetail } from "./professionalStack";
 import type { ProfessionalStack } from "./professionalStack";
 
 export const PLAN_SCHEMA_VERSION = 1;
@@ -82,10 +82,10 @@ const hasControl = (text: string) => /\p{C}/u.test(text);
 
 /**
  * The one contact rule for plans. It must equal the rule `_text` uses in
- * backend/career_plans.py: when that moves to the professional rule, which
- * allows tool names such as "ASP.NET", change it here too.
+ * backend/career_plans.py, the professional rule: it allows tool names such as
+ * "ASP.NET". Plans belong to graduates and professionals only.
  */
-const looksLikePlanContactDetail = looksLikeContactDetail;
+const looksLikePlanContactDetail = looksLikeProfessionalContactDetail;
 
 export type PlanProblem =
   | "empty"

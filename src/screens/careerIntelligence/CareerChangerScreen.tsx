@@ -1,22 +1,11 @@
 /**
  * CareerChangerScreen — the PIVOT experience ("fields you can move into").
  *
- * Scenario A: someone studied or worked in field X and wants to change
- * direction but has no target yet. They tell us their background field (via a
- * debounced `searchCareer` box that surfaces matching DOMAINS as tappable
- * chips, or a pre-seeded `from` route param), and we call `getPivot` to rank
- * the fields their existing skills transfer into — each with an honest overlap
- * strength and the specific shared skills that carry over.
- *
- * Scenario B1: someone studied or worked in field X and wants to move to a
- * specific target field Y. They tell us their background field and target field,
- * and we show the gap analysis: what skills they already have (have), what
- * they need to learn (bridge), and their readiness level.
- *
- * Scenario B2: someone studied or worked in field X and wants to move to a
- * specific role Y. They tell us their background field and target role, and we
- * show the gap analysis: what skills they already have (covered), what they
- * need to learn (missing), their readiness level, tenure tier, and career ladder.
+ * Someone studied or worked in field X and wants to change direction. They
+ * tell us their background field (via a debounced `searchCareer` box that
+ * surfaces matching DOMAINS as tappable chips, or a pre-seeded `from` route
+ * param), and we call `getPivot` to rank the fields their existing skills
+ * transfer into, with an honest overlap strength and the shared skills.
  *
  * The tone is encouraging but honest: a big jump is named as a big jump. No
  * faked rows — every data-driven block is wrapped in <DataStateView>.
@@ -32,19 +21,18 @@ import {
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { DataStateView } from "@/components/careerIntelligence";
-import { SifterCard, PressableCard, SectionHeader, ProgressBar } from "@/components/ui";
+import { SifterCard, PressableCard, ProgressBar } from "@/components/ui";
 import { careerData } from "@/lib/careerData";
 import { useExploreNav, type ExploreNav } from "@/lib/exploreNav";
 import {
   comingSoon,
+  pending,
   type DataState,
   type PivotResult,
   type CareerSearchResult,
-  type Readiness,
 } from "@/types/career";
 import {
   useTheme,
-  Colors,
   Spacing,
   Radius,
   FontSize,
@@ -61,33 +49,18 @@ const STRETCH_THRESHOLD = 0.15;
 const MAX_SHARED_SKILLS = 4;
 
 type BackgroundDomain = { id: string; name: string };
-type TargetDomain = { id: string; name: string };
-type TargetRole = { id: string; name: string };
-
-type PivotGapWire = {
-  coverage?: number | null;
-  haveSkills?: string[];
-  bridgeSkills?: string[];
-  target?: { label?: string; kind?: "domain" | "role" };
-};
-
-function readinessFromCoverage(coverage?: number | null): Readiness {
-  if (coverage != null && coverage >= 0.75) return "ready";
-  if (coverage != null && coverage >= 0.35) return "bridge";
-  return "stretch";
-}
-
-function goBackOrExplore(router: ReturnType<typeof useRouter>) {
+function goBackOrExplore(router: ReturnType<typeof useRouter>, base: string) {
   if (router.canGoBack()) {
     router.back();
     return;
   }
-  router.replace("/(tabs)/explore" as any);
+  router.replace(base as never);
 }
 
 export function CareerChangerScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+  const exploreNav = useExploreNav();
   const params = useLocalSearchParams<{ from?: string }>();
 
   // The chosen background domain drives the pivot lookup. Seeded from `from`.
@@ -96,57 +69,16 @@ export function CareerChangerScreen() {
     seededFrom ? { id: seededFrom, name: seededFrom } : null,
   );
 
-  // Scenario selection: A (no target), B1 (target domain), B2 (target role)
-  const [scenario, setScenario] = useState<'A' | 'B1' | 'B2'>('A');
-
-  // For B1: target domain selection
-  const [targetDomain, setTargetDomain] = useState<TargetDomain | null>(null);
-  const [targetDomainQuery, setTargetDomainQuery] = useState("");
-  const [targetDomainSearchState, setTargetDomainSearchState] = useState<
-    DataState<CareerSearchResult>
-  >(() => ({ status: "real", data: { domains: [], roles: [], programmes: [] } }));
-  const targetDomainDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // For B2: target role selection
-  const [targetRole, setTargetRole] = useState<TargetRole | null>(null);
-  const [targetRoleQuery, setTargetRoleQuery] = useState("");
-  const [targetRoleSearchState, setTargetRoleSearchState] = useState<
-    DataState<CareerSearchResult>
-  >(() => ({ status: "real", data: { domains: [], roles: [], programmes: [] } }));
-  const targetRoleDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   // Search box state (for background selection) → domain chips.
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<DataState<CareerSearchResult>>(
     () => ({ status: "real", data: { domains: [], roles: [], programmes: [] } }),
   );
 
-  // Pivot result for Scenario A (background → fields you can move into).
+  // Pivot result (background → fields you can move into).
   const [pivotState, setPivotState] = useState<DataState<PivotResult>>(() =>
     comingSoon<PivotResult>(),
   );
-
-  // For B1: gap analysis result (background → target domain).
-  const [gapAnalysisState, setGapAnalysisState] = useState<
-    DataState<{ have: string[]; bridge: string[]; readiness: Readiness }>
-  >(() => comingSoon<{ have: string[]; bridge: string[]; readiness: Readiness }>());
-
-  // For B2: role gap analysis result (background → target role).
-  const [roleGapAnalysisState, setRoleGapAnalysisState] = useState<
-    DataState<{
-      covered: string[];
-      missing: string[];
-      readiness: Readiness;
-      tier: "entry" | "mid" | "senior";
-      careerLadder: string[];
-    }>
-  >(() => comingSoon<{
-    covered: string[];
-    missing: string[];
-    readiness: Readiness;
-    tier: "entry" | "mid" | "senior";
-    careerLadder: string[];
-  }>());
 
   // ── Debounced search ────────────────────────────────────────
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -169,54 +101,14 @@ export function CareerChangerScreen() {
     };
   }, [query]);
 
-  // ── Debounced search for target domain (B1) ────────────────────────
-  useEffect(() => {
-    const q = targetDomainQuery.trim();
-    if (targetDomainDebounceRef.current) clearTimeout(targetDomainDebounceRef.current);
-    if (q.length < 2) {
-      setTargetDomainSearchState({
-        status: "real",
-        data: { domains: [], roles: [], programmes: [] },
-      });
-      return;
-    }
-    targetDomainDebounceRef.current = setTimeout(async () => {
-      const result = await careerData.searchCareer(q);
-      setTargetDomainSearchState(result);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => {
-      if (targetDomainDebounceRef.current) clearTimeout(targetDomainDebounceRef.current);
-    };
-  }, [targetDomainQuery]);
-
-  // ── Debounced search for target role (B2) ────────────────────────
-  useEffect(() => {
-    const q = targetRoleQuery.trim();
-    if (targetRoleDebounceRef.current) clearTimeout(targetRoleDebounceRef.current);
-    if (q.length < 2) {
-      setTargetRoleSearchState({
-        status: "real",
-        data: { domains: [], roles: [], programmes: [] },
-      });
-      return;
-    }
-    targetRoleDebounceRef.current = setTimeout(async () => {
-      const result = await careerData.searchCareer(q);
-      setTargetRoleSearchState(result);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => {
-      if (targetRoleDebounceRef.current) clearTimeout(targetRoleDebounceRef.current);
-    };
-  }, [targetRoleQuery]);
-
-  // ── Pivot lookup (Scenario A) whenever the background domain changes ──────
+  // ── Pivot lookup whenever the background domain changes ──────
   useEffect(() => {
     if (!background) {
       setPivotState(comingSoon<PivotResult>());
       return;
     }
     let active = true;
-    setPivotState(comingSoon<PivotResult>());
+    setPivotState(pending<PivotResult>());
     (async () => {
       const result = await careerData.getPivot(background.id);
       if (active) setPivotState(result);
@@ -224,83 +116,7 @@ export function CareerChangerScreen() {
     return () => {
       active = false;
     };
-  }, [background, scenario]); // Also reset when scenario changes
-
-  // ── Gap analysis (Scenario B1) whenever background or target domain changes ──────
-  useEffect(() => {
-    if (!background || !targetDomain || scenario !== 'B1') {
-      setGapAnalysisState(comingSoon<{ have: string[]; bridge: string[]; readiness: Readiness }>());
-      return;
-    }
-    let active = true;
-    setGapAnalysisState({ status: "pending", data: null });
-    (async () => {
-      const result = await careerData.getPivotGap(background.id, targetDomain.id);
-      if (!active) return;
-      if (result.status === "real" && result.data) {
-        const gap = result.data as PivotGapWire;
-        setGapAnalysisState({
-          status: "real",
-          data: {
-            have: gap.haveSkills ?? [],
-            bridge: gap.bridgeSkills ?? [],
-            readiness: readinessFromCoverage(gap.coverage),
-          },
-          meta: result.meta,
-        });
-        return;
-      }
-      setGapAnalysisState(result as DataState<{ have: string[]; bridge: string[]; readiness: Readiness }>);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [background, targetDomain, scenario]);
-
-  // ── Role gap analysis (Scenario B2) whenever background or target role changes ──────
-  useEffect(() => {
-    if (!background || !targetRole || scenario !== 'B2') {
-      setRoleGapAnalysisState(comingSoon<{
-        covered: string[];
-        missing: string[];
-        readiness: Readiness;
-        tier: "entry" | "mid" | "senior";
-        careerLadder: string[];
-      }>());
-      return;
-    }
-    let active = true;
-    setRoleGapAnalysisState({ status: "pending", data: null });
-    (async () => {
-      const result = await careerData.getPivotGap(background.id, undefined, targetRole.id);
-      if (!active) return;
-      if (result.status === "real" && result.data) {
-        const gap = result.data as PivotGapWire;
-        setRoleGapAnalysisState({
-          status: "real",
-          data: {
-            covered: gap.haveSkills ?? [],
-            missing: gap.bridgeSkills ?? [],
-            readiness: readinessFromCoverage(gap.coverage),
-            tier: "entry",
-            careerLadder: [],
-          },
-          meta: result.meta,
-        });
-        return;
-      }
-      setRoleGapAnalysisState(result as DataState<{
-        covered: string[];
-        missing: string[];
-        readiness: Readiness;
-        tier: "entry" | "mid" | "senior";
-        careerLadder: string[];
-      }>);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [background, targetRole, scenario]);
+  }, [background]);
 
   const domainMatches = useMemo(
     () => searchState.data?.domains ?? [],
@@ -314,33 +130,6 @@ export function CareerChangerScreen() {
       status: "real",
       data: { domains: [], roles: [], programmes: [] },
     });
-    // Reset target selections when background changes
-    setTargetDomain(null);
-    setTargetDomainQuery("");
-    setTargetDomainSearchState({ status: "real", data: { domains: [], roles: [], programmes: [] } });
-    setTargetRole(null);
-    setTargetRoleQuery("");
-    setTargetRoleSearchState({ status: "real", data: { domains: [], roles: [], programmes: [] } });
-  }
-
-  // Target domain selection handlers (for B1)
-  function chooseTargetDomain(d: { id: string; name: string }) {
-    setTargetDomain({ id: d.id, name: d.name });
-    setTargetDomainQuery("");
-    setTargetDomainSearchState({
-      status: "real",
-      data: { domains: [], roles: [], programmes: [] },
-    });
-  }
-
-  // Target role selection handlers (for B2)
-  function chooseTargetRole(r: { id: string; name: string }) {
-    setTargetRole({ id: r.id, name: r.name });
-    setTargetRoleQuery("");
-    setTargetRoleSearchState({
-      status: "real",
-      data: { domains: [], roles: [], programmes: [] },
-    });
   }
 
   return (
@@ -351,7 +140,7 @@ export function CareerChangerScreen() {
       showsVerticalScrollIndicator={false}
     >
       <TouchableOpacity
-        onPress={() => goBackOrExplore(router)}
+        onPress={() => goBackOrExplore(router, exploreNav.base)}
         hitSlop={10}
         style={styles.back}
       >
@@ -364,51 +153,6 @@ export function CareerChangerScreen() {
       <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Domains you can move into
       </Text>
-
-      {/* ── Scenario selector ───────────────────────────────────── */}
-      <View style={styles.scenarioSelector}>
-        <Text style={[styles.scenarioLabel, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
-          Choose your scenario:
-        </Text>
-        <View style={styles.scenarioTabs}>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setScenario('A')}
-            style={[
-              styles.scenarioTab,
-              scenario === 'A' ? styles.scenarioTabActive : styles.scenarioTabInactive,
-            ]}
-          >
-            <Text style={[styles.scenarioTabText, { color: scenario === 'A' ? colors.accentRole.action : colors.textRole.primary }, CompassFonts.bodyMedium]}>
-              Explore Options
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setScenario('B1')}
-            style={[
-              styles.scenarioTab,
-              scenario === 'B1' ? styles.scenarioTabActive : styles.scenarioTabInactive,
-            ]}
-          >
-            <Text style={[styles.scenarioTabText, { color: scenario === 'B1' ? colors.accentRole.action : colors.textRole.primary }, CompassFonts.bodyMedium]}>
-              Target Domain Gap
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => setScenario('B2')}
-            style={[
-              styles.scenarioTab,
-              scenario === 'B2' ? styles.scenarioTabActive : styles.scenarioTabInactive,
-            ]}
-          >
-            <Text style={[styles.scenarioTabText, { color: scenario === 'B2' ? colors.accentRole.action : colors.textRole.primary }, CompassFonts.bodyMedium]}>
-              Target Role Gap
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {/* ── Background picker ─────────────────────────────────── */}
       <View style={styles.pickerBlock}>
@@ -494,7 +238,7 @@ export function CareerChangerScreen() {
               ]}
             >
               <Text style={[styles.selectedText, { color: colors.accentRole.success }, CompassFonts.bodyBold]}>
-                Background: {background.name}
+                Background: {pivotState.data?.fromDomain.id === background.id ? pivotState.data.fromDomain.name : background.name}
               </Text>
             </View>
             <TouchableOpacity
@@ -510,49 +254,20 @@ export function CareerChangerScreen() {
         ) : null}
       </View>
 
-      {/* ── Body: show different content based on scenario ────── */}
       {!background ? (
         <IntroCard colors={colors} />
       ) : (
-        <>
-          {scenario === 'A' ? (
-            <View style={styles.results}>
-              <DataStateView
-                state={pivotState}
-                spinnerOnPending
-                empty={(d) => d.moves.length === 0}
-                emptyTitle="No clear pivots yet"
-                emptyBody="We couldn’t find strong skill overlaps from this domain yet. It’s being expanded — check back soon."
-              >
-                {(data) => <PivotResults data={data} colors={colors} router={router} />}
-              </DataStateView>
-            </View>
-          ) : scenario === 'B1' ? (
-            <View style={styles.results}>
-              <DataStateView
-                state={gapAnalysisState}
-                spinnerOnPending
-                empty={() => gapAnalysisState.data?.have.length === 0 && gapAnalysisState.data?.bridge.length === 0}
-                emptyTitle="No gap analysis data"
-                emptyBody="Select a target domain to see the gap analysis."
-              >
-                {(data) => data && <GapAnalysisResult data={data} colors={colors} />}
-              </DataStateView>
-            </View>
-          ) : scenario === 'B2' ? (
-            <View style={styles.results}>
-              <DataStateView
-                state={roleGapAnalysisState}
-                spinnerOnPending
-                empty={() => roleGapAnalysisState.data?.covered.length === 0 && roleGapAnalysisState.data?.missing.length === 0}
-                emptyTitle="No role gap analysis data"
-                emptyBody="Select a target role to see the gap analysis."
-              >
-                {(data) => data && <RoleGapAnalysisResult data={data} colors={colors} router={router} />}
-              </DataStateView>
-            </View>
-          ) : null}
-        </>
+        <View style={styles.results}>
+          <DataStateView
+            state={pivotState}
+            spinnerOnPending
+            empty={(d) => d.moves.length === 0}
+            emptyTitle="No domains to suggest yet"
+            emptyBody="We do not have skill overlaps recorded for this domain yet."
+          >
+            {(data) => <PivotResults data={data} colors={colors} router={router} />}
+          </DataStateView>
+        </View>
       )}
       <CareerDisclaimer variant="footer" />
     </ScrollView>
@@ -568,17 +283,14 @@ function IntroCard({ colors }: { colors: ColorPalette }) {
         Changing direction isn&apos;t starting from zero
       </Text>
       <Text style={[styles.introBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Pick the domain you studied or worked in above. We&apos;ll rank the domains you
-        can realistically move into — ordered by how much of your existing skill
-        set transfers — and show you exactly which skills carry over. Some moves
-        are short sideways steps; others are bigger, honest stretches. We&apos;ll tell
-        you which is which.
+        Pick the domain you studied or worked in above. We will list the domains
+        that share skills with it, ordered by overlap, and show which skills
+        carry over. Some are close; others would mean learning much more.
       </Text>
     </SifterCard>
   );
 }
 
-/** Result display for Scenario A: Fields you can move into */
 type PivotRouter = Parameters<ExploreNav["domain"]>[0];
 
 function PivotResults({
@@ -596,9 +308,9 @@ function PivotResults({
 
   return (
     <View style={styles.results}>
-      <SectionHeader
-        title={`From ${data.fromDomain.name} → domains you can move into`}
-      />
+      <Text accessibilityRole="header" style={[styles.introTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+        From {data.fromDomain.name}
+      </Text>
 
       {/* Honest distance banner. */}
       <View
@@ -619,7 +331,7 @@ function PivotResults({
         >
           {isStretch
             ? "These are meaningful stretches — expect real re-skilling. The overlap below shows how much of a head start you already have."
-            : "Good news — several domains share a lot with your background. The strongest matches are at the top."}
+            : "These domains share skills with your background. The strongest overlap is at the top."}
         </Text>
       </View>
 
@@ -656,18 +368,6 @@ function PivotResults({
                     </Text>
                   ) : null}
                 </View>
-                {move.eliteFlag ? (
-                  <View
-                    style={[
-                      styles.eliteBadge,
-                      { backgroundColor: `${colors.accentRole.status}14` },
-                    ]}
-                  >
-                    <Text style={[styles.eliteText, { color: colors.accentRole.status }, CompassFonts.bodySemibold]}>
-                      ⭐ Elite
-                    </Text>
-                  </View>
-                ) : null}
               </View>
 
               {/* Overlap strength. */}
@@ -720,211 +420,6 @@ function PivotResults({
   );
 }
 
-/** Result display for Scenario B1: Target domain gap analysis */
-function GapAnalysisResult({
-  data,
-  colors,
-}: {
-  data: { have: string[]; bridge: string[]; readiness: Readiness };
-  colors: ColorPalette;
-}) {
-  return (
-    <View style={styles.results}>
-      <SectionHeader title="Gap Analysis: What You Have vs What You Need" />
-      
-      {/* Readiness banner. */}
-      <View
-        style={[
-          styles.banner,
-          {
-            backgroundColor:
-              data.readiness === 'ready'
-                ? `${colors.accentRole.success}14`
-                : data.readiness === 'bridge'
-                  ? `${colors.accentRole.status}14`
-                  : `${colors.accentRole.warning}14`,
-            borderColor:
-              data.readiness === 'ready'
-                ? colors.accentRole.success
-                : data.readiness === 'bridge'
-                  ? colors.accentRole.status
-                  : colors.accentRole.warning,
-          },
-        ]}
-      >
-        <Text style={styles.bannerIcon}>
-          {data.readiness === 'ready' ? '✅' : data.readiness === 'bridge' ? '⚠️' : '💪'}
-        </Text>
-        <Text
-          style={[
-            styles.bannerText,
-            {
-              color:
-                data.readiness === 'ready'
-                  ? colors.accentRole.success
-                  : data.readiness === 'bridge'
-                    ? colors.accentRole.status
-                    : colors.accentRole.warning,
-            }, CompassFonts.bodyMedium,
-          ]}
-        >
-          {data.readiness === 'ready'
-            ? 'You have most of the skills needed for this domain!'
-            : data.readiness === 'bridge'
-              ? 'You have a good foundation but need to bridge some gaps.'
-              : 'This is a significant stretch requiring substantial skill development.'}
-        </Text>
-      </View>
-
-      {/* Skills you already have. */}
-      {data.have.length > 0 ? (
-        <View style={styles.skillsSection}>
-          <SectionHeader title="Skills You Already Have" />
-          <View style={styles.skillsList}>
-            {data.have.map((skill) => (
-              <View key={skill} style={styles.skillItem}>
-                <Text style={[styles.skillText, CompassFonts.body]}>• {skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Skills you need to learn (the bridge). */}
-      {data.bridge.length > 0 ? (
-        <View style={styles.skillsSection}>
-          <SectionHeader title="Skills You Need to Learn (Bridge)" />
-          <View style={styles.skillsList}>
-            {data.bridge.map((skill) => (
-              <View key={skill} style={styles.skillItem}>
-                <Text style={[styles.skillText, CompassFonts.body]}>• {skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** Result display for Scenario B2: Target role gap analysis */
-function RoleGapAnalysisResult({
-  data,
-  colors,
-  router,
-}: {
-  data: {
-    covered: string[];
-    missing: string[];
-    readiness: Readiness;
-    tier: "entry" | "mid" | "senior";
-    careerLadder: string[];
-  };
-  colors: ColorPalette;
-  router: PivotRouter;
-}) {
-  return (
-    <View style={styles.results}>
-      <SectionHeader title="Role Gap Analysis" />
-      
-      {/* Readiness banner. */}
-      <View
-        style={[
-          styles.banner,
-          {
-            backgroundColor:
-              data.readiness === 'ready'
-                ? `${colors.accentRole.success}14`
-                : data.readiness === 'bridge'
-                  ? `${colors.accentRole.status}14`
-                  : `${colors.accentRole.warning}14`,
-            borderColor:
-              data.readiness === 'ready'
-                ? colors.accentRole.success
-                : data.readiness === 'bridge'
-                  ? colors.accentRole.status
-                  : colors.accentRole.warning,
-          },
-        ]}
-      >
-        <Text style={styles.bannerIcon}>
-          {data.readiness === 'ready' ? '✅' : data.readiness === 'bridge' ? '⚠️' : '💪'}
-        </Text>
-        <Text
-          style={[
-            styles.bannerText,
-            {
-              color:
-                data.readiness === 'ready'
-                  ? colors.accentRole.success
-                  : data.readiness === 'bridge'
-                    ? colors.accentRole.status
-                    : colors.accentRole.warning,
-            }, CompassFonts.bodyMedium,
-          ]}
-        >
-          {data.readiness === 'ready'
-            ? 'You have most of the skills needed for this role!'
-            : data.readiness === 'bridge'
-              ? 'You have a good foundation but need to bridge some gaps.'
-              : 'This is a significant stretch requiring substantial skill development.'}
-        </Text>
-      </View>
-
-      {/* Skills you already have (covered). */}
-      {data.covered.length > 0 ? (
-        <View style={styles.skillsSection}>
-          <SectionHeader title="Skills You Already Have (Covered)" />
-          <View style={styles.skillsList}>
-            {data.covered.map((skill) => (
-              <View key={skill} style={styles.skillItem}>
-                <Text style={[styles.skillText, CompassFonts.body]}>• {skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Skills you need to learn (missing). */}
-      {data.missing.length > 0 ? (
-        <View style={styles.skillsSection}>
-          <SectionHeader title="Skills You Need to Learn (Missing)" />
-          <View style={styles.skillsList}>
-            {data.missing.map((skill) => (
-              <View key={skill} style={styles.skillItem}>
-                <Text style={[styles.skillText, CompassFonts.body]}>• {skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Tier/level information. */}
-      <View style={styles.tierSection}>
-        <SectionHeader title="Role Level & Career Path" />
-        <View style={styles.tierInfo}>
-          <Text style={styles.tierLabel}>Role Level:</Text>
-          <Text style={styles.tierValue}>{data.tier}</Text>
-        </View>
-        {data.careerLadder.length > 0 ? (
-          <View style={styles.careerLadderSection}>
-            <SectionHeader title="Typical Career Progression" />
-            <View style={styles.careerLadderList}>
-              {data.careerLadder.map((step, index) => (
-                <View key={index} style={styles.careerLadderStep}>
-                  <Text style={styles.careerLadderText}>
-                    {index + 1}. {step}
-                  </Text>
-                </View>
-              ))}
-          </View>
-        </View>
-      ) : null}
-      </View>
-    </View>
-  );
-}
-
 export default CareerChangerScreen;
 
 const styles = StyleSheet.create({
@@ -946,37 +441,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.display,
     fontWeight: FontWeight.black,
     lineHeight: FontSize.display * 1.15,
-  },
-
-  // Scenario selector
-  scenarioSelector: { marginBottom: Spacing.lg },
-  scenarioLabel: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-    marginBottom: Spacing.sm,
-  },
-  scenarioTabs: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: Spacing.sm,
-  },
-  scenarioTab: {
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-  },
-  scenarioTabActive: {
-    backgroundColor: `${Colors.accentRole.action}14`,
-    borderColor: Colors.accentRole.action,
-  },
-  scenarioTabInactive: {
-    backgroundColor: Colors.surface.subtle,
-    borderColor: Colors.borderRole.subtle,
-  },
-  scenarioTabText: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
   },
 
   // Picker
@@ -1068,13 +532,6 @@ const styles = StyleSheet.create({
   moveTitleWrap: { flex: 1, gap: 2 },
   moveName: { fontSize: FontSize.lg, fontWeight: FontWeight.heavy },
   moveCluster: { fontSize: FontSize.xs, fontWeight: FontWeight.medium },
-  eliteBadge: {
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 3,
-  },
-  eliteText: { fontSize: FontSize.xs, fontWeight: FontWeight.heavy },
-
   overlapRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   overlapBar: { flex: 1 },
   overlapPct: { fontSize: FontSize.xs, fontWeight: FontWeight.heavy },
@@ -1098,57 +555,4 @@ const styles = StyleSheet.create({
   },
   sharedChipText: { fontSize: FontSize.xs, fontWeight: FontWeight.medium },
   sharedMore: { fontSize: FontSize.xs, fontWeight: FontWeight.medium },
-
-  // Skills sections for gap analysis results
-  skillsSection: { marginTop: Spacing.md },
-  skillsSectionTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-  },
-  skillsList: { marginTop: Spacing.xs },
-  skillItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.xs,
-    backgroundColor: Colors.surface.subtle,
-    borderRadius: Radius.sm,
-  },
-  skillText: {
-    fontSize: FontSize.sm,
-    color: Colors.textRole.primary,
-  },
-
-  // Tier section for role gap analysis
-  tierSection: { marginTop: Spacing.md },
-  tierSectionTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-  },
-  tierInfo: { flexDirection: "row", gap: Spacing.sm },
-  tierLabel: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.medium,
-    color: Colors.textRole.muted,
-  },
-  tierValue: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-  },
-  careerLadderSection: { marginTop: Spacing.sm },
-  careerLadderSectionTitle: {
-    fontSize: FontSize.md,
-    fontWeight: FontWeight.bold,
-  },
-  careerLadderList: { marginTop: Spacing.xs },
-  careerLadderStep: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.xs,
-    backgroundColor: Colors.surface.subtle,
-    borderRadius: Radius.sm,
-  },
-  careerLadderText: {
-    fontSize: FontSize.sm,
-    color: Colors.textRole.primary,
-  },
 });

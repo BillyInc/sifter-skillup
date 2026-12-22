@@ -67,8 +67,8 @@ import { GraduateHome } from "../components/home/GraduateHome";
 import { GraduateProfileEditor } from "../components/home/GraduateProfileEditor";
 import { graduateConnectionsStatus, graduateProgramme, isGraduate } from "../lib/graduateHome";
 import { ProfessionalHome } from "../components/home/ProfessionalHome";
-import { isProfessional, professionalHomeStatus } from "../lib/professionalHome";
-import { readProfessional, type StoredProfessional } from "../lib/professionalStack";
+import { isProfessional, PROFESSIONAL_EMPTY_ACCOUNT_NOTE, professionalHomeStatus } from "../lib/professionalHome";
+import { accountStoresProfessional, chooseAccountVersion, readProfessional, stackStorage, type StoredProfessional } from "../lib/professionalStack";
 import { exploreQueryHref } from "../lib/exploreQuery";
 
 const QUICK = [
@@ -457,7 +457,7 @@ export default function CareerHomeScreen() {
   // the links are unavailable the block simply stays hidden.
   const graduate = !isGuest && startingLoaded && isGraduate(starting);
   const professional = !isGuest && startingLoaded && isProfessional(starting);
-  // The professional's stack and goal are device-only: read from this device.
+  // Read from this device; getStartingPoint has already applied the account's copy.
   const [proStored, setProStored] = useState<{ loaded: boolean; value: StoredProfessional | null }>({ loaded: false, value: null });
   useEffect(() => {
     if (!professional) {
@@ -472,6 +472,7 @@ export default function CareerHomeScreen() {
       live = false;
     };
   }, [professional, user?.id]);
+  const proStorage = stackStorage(user?.id, proStored.value);
   const graduateHref =
     graduate && nextAction?.href.startsWith("/(tabs)/explore/programme/")
       ? nextAction.href
@@ -661,6 +662,13 @@ export default function CareerHomeScreen() {
             })}
             stack={proStored.value?.stack ?? null}
             goal={proStored.value?.goal}
+            storageNote={proStorage.note}
+            emptyNote={accountStoresProfessional(user?.id) ? PROFESSIONAL_EMPTY_ACCOUNT_NOTE : undefined}
+            onUseAccountVersion={
+              proStorage.differs
+                ? () => void chooseAccountVersion(user?.id).then((value) => setProStored({ loaded: true, value }))
+                : undefined
+            }
             onEditStack={() => router.push("/(auth)/onboarding?restart=1" as never)}
             onSearchRoles={(query) => router.push(exploreQueryHref("/(tabs)/explore", { text: query ?? "", scope: "roles" }) as never)}
             onBrowseFields={() => exploreNav.domains(router)}

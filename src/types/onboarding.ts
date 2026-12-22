@@ -104,13 +104,15 @@ export interface StartingPointProfile {
   completedAt?: string;
 
   /**
-   * Professional: the self-described stack and goal. DEVICE-ONLY: the
-   * starting-point contract does not declare them, so they are stripped from
-   * every request body and the cached profile (see withoutDeviceOnlyFields)
-   * and kept in professionalStack.ts under a key family sign-out wipes.
+   * Professional: the self-described stack and goal. Kept on this device by
+   * professionalStack.ts (a key family sign-out wipes) and stripped from drafts
+   * and the cached profile. Sent to the account only by an explicit save made
+   * while the "saved to your account" notice was visible.
    */
   professionalStack?: { role?: string; items: string[] };
   professionalGoal?: ProfessionalGoal;
+  /** Set by the form on Continue: that notice was on screen. Never sent. */
+  professionalSaveToAccount?: boolean;
 
   /** Prior field domain key from career search (for professionals/changers/graduates). */
   priorFieldDomainKey?: string;

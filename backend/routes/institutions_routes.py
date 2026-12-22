@@ -2271,6 +2271,19 @@ async def submit_verification(
                 current_user, org.id, account_type, "educator", seat_status=_PENDING_SEAT
             )
             pending_claim = True
+        # The chooser says another starting point removes a professional's stack.
+        # This is where the type changes, so it goes first: if a stack is known
+        # to be there and cannot be removed, the type is not changed.
+        from routes.student_pipeline_routes import clear_professional_stack
+        from services.professional_stack import NotRemovedError
+        try:
+            clear_professional_stack(current_user["id"])
+        except NotRemovedError as exc:
+            log.error("institutions: professional stack not cleared", error=str(exc))
+            raise HTTPException(
+                status_code=503,
+                detail="We could not remove your saved work stack, so your account type was not changed. Please try again.",
+            ) from None
         try:
             _svc().table("users").update(
                 {
@@ -2292,7 +2305,8 @@ async def submit_verification(
             account_type=account_type,
         )
         return ResponseModel(
-            data=org.model_dump(by_alias=True),
+            # The type decided above, which may differ from the one asked for.
+            data={**org.model_dump(by_alias=True), "accountType": account_type},
             message=(
                 "Claim received. Submit verification proof; access to this "
                 "organisation's workspace starts after it is reviewed."

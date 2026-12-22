@@ -304,7 +304,7 @@ export default function ExploreScreen({
         EXPLORE
       </Text>
       <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }]}>
           {heading ?? (adminAudience ? "Explore learning and career routes" : `Find your domain, role\nor programme`)}
         </Text>
       </View>

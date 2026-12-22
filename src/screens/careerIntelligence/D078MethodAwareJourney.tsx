@@ -38,6 +38,7 @@ import {
   updateD078RouteStackSelection,
   type D078RouteStackState,
 } from "@/lib/d078RouteStacks";
+export { parseD078Selection } from "@/lib/d078RouteStacks";
 import { useDetailScroll, useDetailViewportOverlay } from "@/components/careerIntelligence/DetailScrollContext";
 import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import {
@@ -1422,32 +1423,6 @@ export function guidancePathPayload(response: ProvisionedGuidancePath | SelfServ
     return response.status === "real" ? response.data?.path ?? {} : {};
   }
   return response.path ?? {};
-}
-
-export function parseD078Selection(value?: string | string[]): D078Selection {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (!raw) return INITIAL_D078_SELECTION;
-  try {
-    const parsed = JSON.parse(raw) as Partial<D078Selection>;
-    return {
-      methodIds: Array.isArray(parsed.methodIds) ? parsed.methodIds.filter((id): id is string => typeof id === "string") : [],
-      combinationIds: Array.isArray(parsed.combinationIds) ? parsed.combinationIds.filter((id): id is string => typeof id === "string") : [],
-      componentMethodIds: parsed.componentMethodIds && typeof parsed.componentMethodIds === "object" ? parsed.componentMethodIds as Record<string, string[]> : {},
-      areaId: typeof parsed.areaId === "string" ? parsed.areaId : undefined,
-      roleId: typeof parsed.roleId === "string" ? parsed.roleId : undefined,
-      addedItemIds: Array.isArray(parsed.addedItemIds) ? parsed.addedItemIds.filter((id): id is string => typeof id === "string") : [],
-      ...(parsed.domainInPlan === true ? { domainInPlan: true } : {}),
-      ...(typeof parsed.planAreaId === "string" ? { planAreaId: parsed.planAreaId } : {}),
-      ...(typeof parsed.planRoleId === "string" ? { planRoleId: parsed.planRoleId } : {}),
-      ...(parsed.taskFamilyIdsByArea && typeof parsed.taskFamilyIdsByArea === "object"
-        ? { taskFamilyIdsByArea: Object.fromEntries(Object.entries(parsed.taskFamilyIdsByArea).flatMap(([areaId, ids]) => [
-          [areaId, Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []],
-        ])) }
-        : {}),
-    };
-  } catch {
-    return INITIAL_D078_SELECTION;
-  }
 }
 
 export function D078MethodAwareJourney({ domainKey, programmeName, programmeConnection, guidanceContext, initialSelection, initialUndoSelection, initialRouteStacks, domainRoles = [], domainResources = [] }: {

@@ -86,7 +86,6 @@ export { ToolGroupsBlock } from "./ToolGroupsBlock";
 export type { ToolGroupsBlockProps } from "./ToolGroupsBlock";
 export { LearningResourcesBlock } from "./LearningResourcesBlock";
 export type { LearningResourcesBlockProps } from "./LearningResourcesBlock";
-export { MethodChoicePanel } from "./MethodChoicePanel";
 export { RouteButton } from "./RouteButton";
 export { CompactResourceRow } from "./CompactResourceRow";
 export { MethodEvidenceBlock } from "./MethodEvidenceBlock";

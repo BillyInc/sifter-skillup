@@ -135,14 +135,17 @@ const interestsKey = (userId: string) => `${JS_INTERESTS_KEY}:${userId}`;
 /** The profile without the fields that never leave the device. */
 export function withoutDeviceOnlyFields<T extends Partial<StartingPointProfile>>(profile: T): T {
   const stripInterests = isJsUserType(profile.userType) && "interestAreas" in profile;
-  // A professional's stack and goal are device-only (and never ride along on
-  // another type's profile either).
-  const stripStack = "professionalStack" in profile || "professionalGoal" in profile;
+  // A professional's stack and goal never ride along in a draft, a cached
+  // profile or another type's profile. The one exception is the explicit save
+  // (see startingPointBody in professionalStack.ts).
+  const stripStack =
+    "professionalStack" in profile || "professionalGoal" in profile || "professionalSaveToAccount" in profile;
   if (!stripInterests && !stripStack) return profile;
   const next: Partial<StartingPointProfile> = { ...profile };
   if (stripInterests) delete next.interestAreas;
   delete next.professionalStack;
   delete next.professionalGoal;
+  delete next.professionalSaveToAccount;
   return next as T;
 }
 

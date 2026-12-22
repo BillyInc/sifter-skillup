@@ -51,9 +51,8 @@ import { isStudentResource, studentItemLinkUrl, studentSafeUrl } from "@/compone
 import { formatCareerLabel } from "@/lib/careerLabels";
 import { studentOptionalRoleLearningItems, studentRoleLearningItems } from "@/lib/roleLearningItems";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
-import { D078RoleRoute, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { resolveD078AreaId } from "@/lib/d078RouteProjection";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 
 const SECTIONS = [
   { key: "overview", label: "Overview" },
@@ -149,7 +148,7 @@ const guidanceContext: GuidanceRouteContext = {
   }, [exploreNav.base, guidanceContext.areaId, roleKey, router, state.data]);
 
   if (isD078RoleKey && !guidanceContext.areaId) {
-    return <D078RoleRoute
+    return <D078RuntimeBoundary>{({ D078RoleRoute }) => <D078RoleRoute
       roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
       roleName={roleKey.split("|").slice(1).join("|")}
       roleKey={roleKey}
@@ -158,7 +157,7 @@ const guidanceContext: GuidanceRouteContext = {
       domainOverviewAlreadyPresented={false}
       roles={[]}
       guidanceContext={guidanceContext}
-    />;
+    />}</D078RuntimeBoundary>;
   }
 
   return (
@@ -186,7 +185,7 @@ const guidanceContext: GuidanceRouteContext = {
       requiresAccountForDetails
       guestDescription={state.data?.description}
     >
-      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RoleRoute
+      {(role) => role.appearsIn.some((entry) => entry.domainId === "D078") ? <D078RuntimeBoundary>{({ D078RoleRoute, resolveD078AreaId }) => <D078RoleRoute
         areaId={guidanceContext.areaId ? resolveD078AreaId(guidanceContext.areaId) ?? guidanceContext.areaId : undefined}
         roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
         roleName={role.name}
@@ -198,7 +197,7 @@ const guidanceContext: GuidanceRouteContext = {
         roles={[]}
         guidanceContext={guidanceContext}
         roleResources={role.resources}
-      /> : <RoleBody role={role} roleKey={roleKey} guidanceContext={guidanceContext} />}
+      />}</D078RuntimeBoundary> : <RoleBody role={role} roleKey={roleKey} guidanceContext={guidanceContext} />}
     </DetailScaffold>
   );
 }

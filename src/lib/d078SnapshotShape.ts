@@ -1,0 +1,43 @@
+/**
+ * Snapshot checks that need no D078 route data, so a screen can tell whether a
+ * saved plan is a D078 plan before the web app downloads that data.
+ */
+export type D078Snapshot = Record<string, unknown>;
+
+export function isD078Snapshot(snapshot: unknown): snapshot is D078Snapshot {
+  if (!snapshot || typeof snapshot !== "object") return false;
+  const value = snapshot as D078Snapshot;
+  const selections = value.d078SelectionsByRoute;
+  return value.dataVersion === "guided-experience-d078-v1"
+    && Boolean(selections && typeof selections === "object"
+      && Object.entries(selections as Record<string, unknown>).some(([key, selection]) => isD078RouteKey(key) && selection && typeof selection === "object"));
+}
+
+export function isD078RouteKey(key: string): boolean {
+  return /::D078(?:$|::[^:]+$)/.test(key);
+}
+
+/** Resolve the programme key saved with this archive version before consulting the current path. */
+export function d078ProgrammeIdFromSnapshot(snapshot: unknown): string | undefined {
+  if (!snapshot || typeof snapshot !== "object") return undefined;
+  const context = (snapshot as Record<string, unknown>).reportPathContext;
+  if (!context || typeof context !== "object") return undefined;
+  const programme = (context as Record<string, unknown>).programme;
+  if (!programme || typeof programme !== "object") return undefined;
+  const value = programme as Record<string, unknown>;
+  for (const key of ["jambProgrammeId", "jamb_programme_id", "id"]) {
+    if (typeof value[key] === "string" && value[key]) return value[key] as string;
+  }
+  return undefined;
+}
+
+export function selectSavedSnapshot(path: Record<string, unknown>, snapshotId?: string | null): Record<string, unknown> | null {
+  const history = Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots : [];
+  const selected = snapshotId ? history.find((entry) => entry && typeof entry === "object" && (entry as Record<string, unknown>).snapshotId === snapshotId) : undefined;
+  if (selected && typeof selected === "object") return selected as Record<string, unknown>;
+  // An explicit archive choice must never silently preview/export the current
+  // version if that archived id has been removed or is no longer available.
+  if (snapshotId) return null;
+  const current = path.learningPlanSnapshot;
+  return current && typeof current === "object" ? current as Record<string, unknown> : null;
+}

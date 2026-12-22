@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { releaseRouteFocus, focusContentHeading, focusContentWhenReady, watchContentFocus, isModalOpen } from "./routeFocus";
+import { releaseRouteFocus, focusAfterNavigation, findMain, isTyping, focusContentHeading, focusContentWhenReady, watchContentFocus, isModalOpen } from "./routeFocus";
 
 // jsdom has no layout: treat an element as rendered unless it or an ancestor is display:none / hidden.
 beforeAll(() => {
@@ -223,5 +223,113 @@ describe("releaseRouteFocus", () => {
     document.getElementById("b")!.focus();
     releaseRouteFocus();
     expect(active().id).toBe("b");
+  });
+});
+
+describe("pages left mounted behind the current one", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+
+  it.each(["inert", 'aria-hidden="true"'])("skips the heading of a tab marked %s", (attr) => {
+    page(`<div ${attr}><h1>Old tab</h1></div><div><h1>New tab</h1></div>`);
+    expect(focusContentHeading()).toBe("heading");
+    expect(text()).toBe("New tab");
+  });
+
+  it("uses the region that is showing when several are mounted", () => {
+    document.body.innerHTML = '<div style="display:none"><div id="main-content" tabindex="-1"><h1>Old</h1></div></div><div id="main-content" tabindex="-1"><h1>New</h1></div>';
+    expect(findMain()?.textContent).toBe("New");
+    expect(focusContentHeading()).toBe("heading");
+    expect(text()).toBe("New");
+  });
+
+  it("focuses a tab that becomes current just after the navigation", async () => {
+    page('<div id="old"><p>Old</p></div><div id="new" inert><h1>New tab</h1></div>');
+    const cancel = focusContentWhenReady();
+    document.getElementById("old")!.setAttribute("inert", "");
+    document.getElementById("new")!.removeAttribute("inert");
+    await frames();
+    expect(text()).toBe("New tab");
+    cancel();
+  });
+
+  it("waits for a main region that a redirect mounts later", async () => {
+    document.body.innerHTML = "<p>Checking your account</p>";
+    const cancel = focusContentWhenReady();
+    document.body.innerHTML = '<div id="main-content" tabindex="-1"><h1>Home</h1></div>';
+    await frames();
+    expect(active().tagName).toBe("H1");
+    cancel();
+  });
+});
+
+describe("focusAfterNavigation", () => {
+  afterEach(() => { document.body.innerHTML = ""; });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const openMenu = () => {
+    page("<h1>New page</h1>");
+    document.body.insertAdjacentHTML("afterbegin", '<button id="menu">Menu</button>');
+    document.body.insertAdjacentHTML("beforeend", '<div role="dialog"><button id="item">Build</button></div>');
+    document.getElementById("item")!.focus();
+  };
+
+  it("moves to the new heading", () => {
+    page("<h1>New page</h1>");
+    focusAfterNavigation();
+    expect(text()).toBe("New page");
+  });
+
+  it.each(["<input id='f'>", "<textarea id='f'></textarea>"])("leaves a user who is typing in %s alone", (field) => {
+    page(`<h1>New page</h1>${field}`);
+    document.getElementById("f")!.focus();
+    expect(isTyping()).toBe(true);
+    focusAfterNavigation();
+    expect(active().id).toBe("f");
+  });
+
+  it("does not count a checkbox, or a field on the page just left, as typing", () => {
+    page("<h1>New page</h1><input id='c' type='checkbox'><div id='old'><input id='f'></div>");
+    document.getElementById("c")!.focus();
+    expect(isTyping()).toBe(false);
+    document.getElementById("f")!.focus();
+    document.getElementById("old")!.setAttribute("inert", "");
+    expect(isTyping()).toBe(false);
+  });
+
+  it("waits for the menu it was chosen from to close and hand focus back", async () => {
+    openMenu();
+    focusAfterNavigation();
+    await frames();
+    expect(active().id).toBe("item");
+    // Something changes inside the menu while it is still open (its close animation).
+    document.querySelector("[role='dialog']")!.append("closing");
+    await wait(120);
+    expect(active().id).toBe("item");
+    document.querySelector("[role='dialog']")!.remove();
+    await wait(30);
+    document.getElementById("menu")!.focus(); // the closing dialog returns focus to its opener
+    await wait(150);
+    expect(text()).toBe("New page");
+  });
+
+  it("never takes focus from a dialog that stays open, even after it closes much later", async () => {
+    openMenu();
+    focusAfterNavigation(document, 20);
+    await wait(60);
+    expect(active().id).toBe("item");
+    document.getElementById("menu")!.focus();
+    document.querySelector("[role='dialog']")!.remove();
+    await wait(150);
+    expect(active().id).toBe("menu");
+  });
+
+  it("cancel stops the wait", async () => {
+    openMenu();
+    const cancel = focusAfterNavigation();
+    document.querySelector("[role='dialog']")!.remove();
+    await tick();
+    cancel();
+    document.getElementById("menu")!.focus();
+    await wait(150);
+    expect(active().id).toBe("menu");
   });
 });

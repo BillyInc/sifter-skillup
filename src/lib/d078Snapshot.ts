@@ -7,8 +7,9 @@ import {
   type D078Selection,
 } from "@/lib/d078RouteProjection";
 import { DEFAULT_D078_STACK_ID, normalizeD078RouteStacks, serializeD078RouteStacks, type D078RouteStackState } from "@/lib/d078RouteStacks";
+import { isD078RouteKey, isD078Snapshot } from "@/lib/d078SnapshotShape";
 
-export type D078Snapshot = Record<string, unknown>;
+export { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot, type D078Snapshot } from "@/lib/d078SnapshotShape";
 
 /** Keep saved selections usable only while their route still supports them. */
 export function supportedD078Selection(value: unknown): D078Selection {
@@ -85,15 +86,6 @@ export function supportedD078Selection(value: unknown): D078Selection {
     // a save/reopen round trip (no spurious "changed" detection).
     ...(Object.keys(taskFamilyIdsByArea).length ? { taskFamilyIdsByArea } : {}),
   };
-}
-
-export function isD078Snapshot(snapshot: unknown): snapshot is D078Snapshot {
-  if (!snapshot || typeof snapshot !== "object") return false;
-  const value = snapshot as D078Snapshot;
-  const selections = value.d078SelectionsByRoute;
-  return value.dataVersion === "guided-experience-d078-v1"
-    && Boolean(selections && typeof selections === "object"
-      && Object.entries(selections as Record<string, unknown>).some(([key, selection]) => isD078RouteKey(key) && selection && typeof selection === "object"));
 }
 
 export function d078SelectionFromSnapshot(snapshot: unknown, programmeId?: string, stackId?: string): Record<string, unknown> | null {
@@ -183,24 +175,6 @@ export function d078SavedRouteHref(snapshot: unknown, options: {
   return `${destination}?${encoded}`;
 }
 
-function isD078RouteKey(key: string): boolean {
-  return /::D078(?:$|::[^:]+$)/.test(key);
-}
-
-/** Resolve the programme key saved with this archive version before consulting the current path. */
-export function d078ProgrammeIdFromSnapshot(snapshot: unknown): string | undefined {
-  if (!snapshot || typeof snapshot !== "object") return undefined;
-  const context = (snapshot as Record<string, unknown>).reportPathContext;
-  if (!context || typeof context !== "object") return undefined;
-  const programme = (context as Record<string, unknown>).programme;
-  if (!programme || typeof programme !== "object") return undefined;
-  const value = programme as Record<string, unknown>;
-  for (const key of ["jambProgrammeId", "jamb_programme_id", "id"]) {
-    if (typeof value[key] === "string" && value[key]) return value[key] as string;
-  }
-  return undefined;
-}
-
 export function d078ShareInputFromSnapshot(snapshot: unknown, programmeId?: string) {
   const selection = d078SelectionFromSnapshot(snapshot, programmeId) as D078Selection | null;
   if (!selection) return null;
@@ -257,15 +231,4 @@ export function d078ShareInputForAllRoutesFromSnapshot(snapshot: unknown, progra
       ? routes[0].details
       : routes.flatMap((route) => route.details.map((detail, index) => index === 0 ? `Route ${route.number} — ${detail}` : `Route ${route.number}: ${detail}`)),
   };
-}
-
-export function selectSavedSnapshot(path: Record<string, unknown>, snapshotId?: string | null): Record<string, unknown> | null {
-  const history = Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots : [];
-  const selected = snapshotId ? history.find((entry) => entry && typeof entry === "object" && (entry as Record<string, unknown>).snapshotId === snapshotId) : undefined;
-  if (selected && typeof selected === "object") return selected as Record<string, unknown>;
-  // An explicit archive choice must never silently preview/export the current
-  // version if that archived id has been removed or is no longer available.
-  if (snapshotId) return null;
-  const current = path.learningPlanSnapshot;
-  return current && typeof current === "object" ? current as Record<string, unknown> : null;
 }

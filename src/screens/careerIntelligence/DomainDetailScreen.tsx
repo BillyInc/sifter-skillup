@@ -27,8 +27,8 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
-import { D078MethodAwareJourney, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import {
   pending,
@@ -235,7 +235,7 @@ function DomainBody({
         : "Connected field";
 
   if (domain.id === "D078") {
-    return <D078MethodAwareJourney
+    return <D078RuntimeBoundary>{({ D078MethodAwareJourney }) => <D078MethodAwareJourney
       domainKey={domainKey}
       programmeName={connection?.programmeName}
       programmeConnection={connection}
@@ -245,7 +245,7 @@ function DomainBody({
       initialUndoSelection={initialD078UndoSelection}
       domainRoles={domain.roles}
       domainResources={domain.resources}
-    />;
+    />}</D078RuntimeBoundary>;
   }
 
   // These mirror the filters inside each block, so a heading or card is only
@@ -269,7 +269,7 @@ function DomainBody({
         </View>
         <View style={refinedStyles.copyBlock}>
           {domain.cluster ? <Text style={[refinedStyles.eyebrow, { color: colors.textRole.muted }]}>{domain.cluster}</Text> : null}
-          <Text style={[refinedStyles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{formatCareerLabel(domain.name)}</Text>
+          <Text accessibilityRole="header" style={[refinedStyles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{formatCareerLabel(domain.name)}</Text>
           <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: orientation?.shortIntro, whatPeopleDo: orientation?.whatPeopleDo, whatItStudies: orientation?.whatItStudies, description: domain.description, fallback: "A reviewed plain-language explanation of this field is not available yet." })}</Text>
           {domain.descriptionSources?.map((source) => <ExternalLinkGuard key={`${source.title}:${source.locator}`} url={source.url} label={source.shortLabel || source.title} description={`This opens the source used to explain ${domain.name}.`} textStyle={[refinedStyles.meta, { color: colors.accentRole.action }]} />)}
         </View>
