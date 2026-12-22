@@ -74,7 +74,7 @@ export const PROFESSIONAL_GOAL_LABEL = (goal: ProfessionalGoal | undefined) =>
   goal ? GOAL_COPY[goal].label : null;
 
 export const PROFESSIONAL_EMPTY_NOTE =
-  "No stack is saved on this device. Your stack stays on the device where you entered it, so it may be missing after a sign-out or on a new device. Use Update my stack to describe your work again.";
+  "No stack is saved on this device, and we could not check your account for one. Use Update my stack to describe your work.";
 
 /** When the server can store the stack and has none for this person. */
 export const PROFESSIONAL_EMPTY_ACCOUNT_NOTE =

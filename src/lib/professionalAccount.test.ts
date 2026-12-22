@@ -308,6 +308,10 @@ describe("Continue later (sign-out that keeps unfinished work)", () => {
   });
 });
 
+it("with nothing stored, no note claims anything about a stack", () => {
+  expect(stackStorage("u1", null)).toEqual({ note: null, differs: false });
+});
+
 describe("account check", () => {
   it("true only for this user's session on a server that lists the fields", async () => {
     expect(await checkProfessionalAccount("u1")).toBe(true); // no row yet

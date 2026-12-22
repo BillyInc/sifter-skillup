@@ -384,7 +384,7 @@ export const accountStoresProfessional = (userId?: string | null) => Boolean(use
 /** Plain words for where the shown stack is (null: nothing to say), and whether the account differs. */
 export function stackStorage(userId: string | null | undefined, stored: StoredProfessional | null): { note: string | null; differs: boolean } {
   const account = userId ? accounts.get(userId) : undefined;
-  if (!stored && account?.supported) return { note: null, differs: false };
+  if (!stored) return { note: null, differs: false };
   if (stored?.sync === "account") return { note: STACK_ACCOUNT_NOTE, differs: false };
   const differs = Boolean(stored && account?.value);
   const note = stored?.sync === "failed" ? STACK_SAVE_FAILED_NOTE : account?.supported ? STACK_NOT_IN_ACCOUNT_NOTE : STACK_DEVICE_NOTE;
