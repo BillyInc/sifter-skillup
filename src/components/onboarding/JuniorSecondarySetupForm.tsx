@@ -223,6 +223,7 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: TOUCH_TARGET_MIN,
     borderWidth: 1,
     borderRadius: 8,

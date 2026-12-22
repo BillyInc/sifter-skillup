@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   notice: { borderWidth: 1, borderRadius: 10, padding: Spacing.md, gap: Spacing.xs },
   noticeText: { fontSize: FontSize.md, lineHeight: 18 },
   inputRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
-  input: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
+  input: { minWidth: 0, minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
   addButton: { minHeight: TOUCH_TARGET_MIN, minWidth: 72, borderWidth: 1, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   addText: { fontSize: FontSize.md, fontWeight: "800" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },

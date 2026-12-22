@@ -1425,6 +1425,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   guestCta: {
+    minHeight: 44,
+    justifyContent: "center",
     alignSelf: "flex-start",
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.lg,
