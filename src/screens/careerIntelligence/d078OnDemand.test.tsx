@@ -34,6 +34,7 @@ jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_p
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ base: "/explore" }) }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null, MaterialCommunityIcons: () => null, Ionicons: () => null }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
+jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
 jest.mock("@/lib/careerData", () => {
   const actual = jest.requireActual("@/lib/careerData");
   const domain = {
@@ -85,8 +86,6 @@ const flush = async () => { for (let i = 0; i < 6; i += 1) await act(async () =>
 const settle = async (run: () => void) => { await act(async () => { run(); }); await flush(); };
 
 beforeEach(() => {
-  // The rest of the page makes its own requests; leave them waiting.
-  global.fetch = jest.fn(() => new Promise(() => undefined)) as unknown as typeof fetch;
   mockLoaded = null;
   mockPathname = "/explore/guided";
   mockPath = { learningPlanSnapshot: mockSnapshot };
