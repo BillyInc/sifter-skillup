@@ -42,6 +42,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { dropRefusedWrite, flushQueue, heldGuidancePath, setCareerCacheIdentity } from "@/lib/careerCache";
+import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { careerData, PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
 import { harness, jwt } from "@/lib/testing/staleTabHarness";
 import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
@@ -86,17 +87,19 @@ async function handle(url: string, init: RequestInit = {}): Promise<Response> {
 const settle = async () => { for (let i = 0; i < 12; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
 /** Choose the first field not chosen yet. */
 const choose = () => fireEvent.press(screen.getAllByText("Add secondary")[0]);
-const page = () => <ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>;
+const page = () => (
+  <ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen /></PersistentLearningPlanDockProvider></ThemeProvider>
+);
 const open = async () => { const view = render(page()); await settle(); return view; };
 const goTo = async (view: { rerender: (node: React.ReactElement) => void }, pathname: string) => {
   mockPathname = pathname;
   view.rerender(page());
   await settle();
 };
-const elsewhere = () => store({ domains: [{ id: "D003" }], notes: "from a school admin" });
+const elsewhere = (id = "D003") => store({ domains: [{ id }], notes: "from a school admin" });
 const asked = () => screen.queryAllByText(PATH_SET_ASIDE_NOTICE).length > 0;
 /** The page is open, its choice waits offline, and the account's path then changes elsewhere. */
-const setAsideWhileOpen = async () => {
+const setAsideWhileOpen = async (accountField?: string) => {
   store({ domains: [{ id: "D001" }] });
   const view = await open();
   server.down = true;
@@ -104,7 +107,7 @@ const setAsideWhileOpen = async () => {
   await settle();
   expect(screen.getAllByText("Held on this device. It will save when you are online.").length).toBeGreaterThan(0);
   server.down = false;
-  elsewhere();
+  elsewhere(accountField);
   await act(async () => { await flushQueue(); });
   await settle();
   return view;
@@ -133,6 +136,15 @@ describe("field selection, when the waiting path is set aside", () => {
     await settle();
     expect(server.puts).toEqual(["D003,D001"]);
     expect(server.path?.path.notes).toBe("from a school admin");
+  });
+
+  it("shows the account's plan in the learning tray, or no tray when it has none", async () => {
+    const tray = () => screen.queryAllByTestId("guided-learning-tray").length;
+    const view = await setAsideWhileOpen();
+    expect(tray()).toBe(1);
+    view.unmount();
+    await setAsideWhileOpen("D009"); // a field this page does not offer
+    expect(tray()).toBe(0);
   });
 
   it("does not send a choice made on the old path just before it was set aside", async () => {

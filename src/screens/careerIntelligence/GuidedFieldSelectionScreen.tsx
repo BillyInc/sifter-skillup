@@ -159,6 +159,7 @@ export default function GuidedFieldSelectionScreen() {
     pathRef.current = accountPath;
     setPath(accountPath);
     setSaving(false);
+    persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
     setNotice(waitingForChoice ? PATH_SET_ASIDE_NOTICE : null);
   });
 
