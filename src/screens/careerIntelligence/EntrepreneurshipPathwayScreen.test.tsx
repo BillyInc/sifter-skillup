@@ -1,6 +1,6 @@
 /** Build page: real rows, an honest empty state or a retry. Never samples. */
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { EntrepreneurshipRole } from "@/types/entrepreneurship";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
@@ -40,8 +40,7 @@ const real = (roles: EntrepreneurshipRole[]) => ({
   },
 });
 const comingSoon = { status: "coming_soon", data: null, meta: { notice: "Entrepreneurship evidence-backed content has not been imported yet." } };
-const show = (props: React.ComponentProps<typeof EntrepreneurshipPathwayScreen> = {}) =>
-  render(<ThemeProvider><EntrepreneurshipPathwayScreen {...props} /></ThemeProvider>);
+const show = () => render(<ThemeProvider><EntrepreneurshipPathwayScreen /></ThemeProvider>);
 const button = (name: string | RegExp) => screen.queryByRole("button", { name });
 
 beforeEach(() => {
@@ -89,7 +88,7 @@ describe("nothing published", () => {
     show();
     await screen.findByText(/No build ideas to show/);
     expect(button("Open the Skills Matcher")).toBeNull();
-    fireEvent.press(button("Go back")!);
+    fireEvent.press(button("Back to domains")!);
     expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/workspace-explore/domains");
   });
 });
@@ -154,21 +153,22 @@ describe("real rows", () => {
 });
 
 describe("Back", () => {
-  it("returns to the previous page, or to Build on a direct visit", async () => {
+  it("is Back to Build when a domain was chosen, whatever the history holds", async () => {
     show();
     await screen.findByText(/No build ideas to show/);
-    fireEvent.press(button("Go back")!);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    mockRouter.canGoBack.mockReturnValue(false);
-    fireEvent.press(button("Go back")!);
+    fireEvent.press(button("Back to Build")!);
     expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/build");
+    expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
-  it("gives the embedded version one link to Build and no second Back", async () => {
-    show({ embedded: true, initialDomainId: "D001" });
-    await waitFor(() => expect(screen.getByText("Build in Stub Software")).toBeTruthy());
-    expect(button("Go back")).toBeNull();
-    fireEvent.press(button("Choose another domain")!);
-    expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/build");
+  it("without a domain returns to the previous page, or to Build on a direct visit", async () => {
+    mockParams = {};
+    show();
+    await screen.findByText(/No build ideas to show/);
+    fireEvent.press(button("Back")!);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    mockRouter.canGoBack.mockReturnValue(false);
+    fireEvent.press(button("Back")!);
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/build");
   });
 });

@@ -1,9 +1,9 @@
 import React from "react";
 import PathwaysHubScreen from "./PathwaysHubScreen";
 
-/** Compatibility wrapper: qualification data belongs to Target path requirements. */
+/** /pathways/upgrades: the role finder with an honest note on upgrades. */
 export function QualificationUpgradesScreen() {
-  return <PathwaysHubScreen initialSection="target" requirementFocus="qualification" />;
+  return <PathwaysHubScreen requirementFocus="qualification" />;
 }
 
 export default QualificationUpgradesScreen;

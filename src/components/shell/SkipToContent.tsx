@@ -1,16 +1,20 @@
 import React, { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text } from "react-native";
+import { findMain } from "@/lib/routeFocus";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
 export const MAIN_CONTENT_ID = "main-content";
 
-/** Moves focus to the element carrying `nativeID="main-content"`. */
+/** Moves focus to the current page's region carrying `nativeID="main-content"`. */
 export function focusMainContent(): void {
   if (typeof document === "undefined") return;
-  const target = document.getElementById(MAIN_CONTENT_ID);
+  const target = findMain();
   target?.focus?.();
   target?.scrollIntoView?.();
 }
+
+/** A real link on web: only an <a href> is pressed by Enter there. The type has no `href`. */
+const webHref = { href: `#${MAIN_CONTENT_ID}` } as object;
 
 /**
  * Web only. Hidden until it receives keyboard focus, so keyboard users can
@@ -24,7 +28,12 @@ export function SkipToContent() {
     <Pressable
       accessibilityRole="link"
       accessibilityLabel="Skip to content"
-      onPress={focusMainContent}
+      {...webHref}
+      onPress={(event) => {
+        // Move focus, but keep #main-content out of the address the router reads.
+        event?.preventDefault?.();
+        focusMainContent();
+      }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={[

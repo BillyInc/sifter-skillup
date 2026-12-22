@@ -79,7 +79,7 @@ export default function ForgotPasswordScreen() {
 
       {!sent ? (
         <>
-          <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Reset your password</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Reset your password</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter your email and we will send you a reset code.</Text>
           <ErrorNote message={error} />
           <AuthField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@example.com" autoFocus />
@@ -88,7 +88,7 @@ export default function ForgotPasswordScreen() {
       ) : (
         <>
           <Text style={styles.check}>OK</Text>
-          <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Choose a new password</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Choose a new password</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter the code sent to {email}.</Text>
           <ErrorNote message={error} />
           <AuthField label="Reset code" value={code} onChangeText={setCode} keyboardType="number-pad" placeholder="123456" hint={devCode ? `Development code: ${devCode}` : "Enter the code from your email"} />

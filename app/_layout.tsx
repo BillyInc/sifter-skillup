@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/hooks/useAuth';
-import { ErrorBoundary } from '../src/components/ErrorBoundary';
+import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { DatabaseProvider } from '../src/components/DatabaseProvider';
 import { ThemeProvider } from '../src/theme';
@@ -20,6 +20,7 @@ import { PRIVY_ENABLED } from '../src/lib/config';
 import { AppPrivyProvider } from '../src/lib/privy';
 import { ToastProvider } from '../src/components/careerIntelligence/Toast';
 import { RefusalToasts } from '../src/components/RefusalToasts';
+import { WebRouteFocus } from '../src/components/shell/WebRouteFocus';
 import { RouteIntegrityGuard } from '../src/components/RouteIntegrityGuard';
 import LegalAcceptanceGate from '../src/components/LegalAcceptanceGate';
 
@@ -31,7 +32,7 @@ export default function RootLayout() {
   const tree = (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ErrorBoundary>
+        <AppErrorBoundary>
           <DatabaseProvider>
             <ThemeProvider>
               <ThemeCrossfade>
@@ -42,6 +43,7 @@ export default function RootLayout() {
                       <RefusalToasts />
                       <LegalAcceptanceGate />
                       <RouteIntegrityGuard />
+                      <WebRouteFocus />
                       <OfflineBanner />
                       <Stack screenOptions={{ headerShown: false }}>
                         <Stack.Screen name="index" />
@@ -57,7 +59,7 @@ export default function RootLayout() {
               </ThemeCrossfade>
             </ThemeProvider>
           </DatabaseProvider>
-        </ErrorBoundary>
+        </AppErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

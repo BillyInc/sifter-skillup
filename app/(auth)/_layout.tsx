@@ -4,6 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from "react-native";
 
 import { useAuth } from "@/hooks/useAuth";
 import { Colors } from "../../src/theme";
+import { WebMainRegion } from "../../src/components/shell/WebPageRegions";
 import { consumePendingPostAuthRedirect } from "../../src/lib/postAuthRedirect";
 import { useEffectiveAccountType, isAdminAccount, needsLegacyTypeSelection } from "../../src/lib/accountType";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
@@ -161,12 +162,14 @@ export default function AuthLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }} initialRouteName="sign-in">
-      <Stack.Screen name="sign-in" />
-      <Stack.Screen name="signup" />
-      <Stack.Screen name="forgot-password" />
-      <Stack.Screen name="onboarding" />
-    </Stack>
+    <WebMainRegion>
+      <Stack screenOptions={{ headerShown: false }} initialRouteName="sign-in">
+        <Stack.Screen name="sign-in" />
+        <Stack.Screen name="signup" />
+        <Stack.Screen name="forgot-password" />
+        <Stack.Screen name="onboarding" />
+      </Stack>
+    </WebMainRegion>
   );
 }
 

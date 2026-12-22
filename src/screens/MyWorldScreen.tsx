@@ -65,12 +65,13 @@ import { WORLD_NAV } from "@/lib/worldNav";
 import { xpEngine, type XPSnapshot } from "@/lib/XPEngine";
 import { streakEngine, type StreakStatus } from "@/lib/StreakEngine";
 import { PdfExportButton } from "@/components/careerIntelligence";
-import { d078AreaLabel as getD078AreaLabel, d078CombinationLabel, d078Node } from "@/lib/d078RouteProjection";
+import { useD078Runtime } from "@/hooks/useD078Runtime";
+import { D078RuntimeStatus } from "@/components/careerIntelligence/D078RuntimeBoundary";
 import { ENTITY_META } from "@/screens/myworld/entityMeta";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { PlansSection } from "@/screens/myworld/PlansSection";
-import { d078ProgrammeIdFromSnapshot, d078RouteStacksFromSnapshot, d078SavedRouteHref, d078SelectionFromSnapshot, d078ShareInputForAllRoutesFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078Snapshot";
+import { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
@@ -245,7 +246,7 @@ function GuestMyWorldGate() {
   return (
     <View style={[styles.guestGate, { backgroundColor: colors.surface.base }]}>
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
         Create an account to access saved paths, notes, progress, portfolio, guild and Feed.
       </Text>
@@ -272,7 +273,7 @@ function PersonalPage() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Your saved careers,{"\n"}bookmarks & notes
       </Text>
 
@@ -461,7 +462,7 @@ function LiveWorldHub() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Welcome back —{"\n"}{"let\u2019s level up"}
       </Text>
 
@@ -588,6 +589,9 @@ function GuidanceReportCard() {
   );
 
   const path = state?.status === "real" ? state.data?.path : null;
+  const hasAnyD078Snapshot = isD078Snapshot(path?.learningPlanSnapshot)
+    || (Array.isArray(path?.learningPlanSnapshots) && path.learningPlanSnapshots.some(isD078Snapshot));
+  const d078 = useD078Runtime(hasAnyD078Snapshot);
   if (!path) return null;
 
   const programme = path.programme;
@@ -642,17 +646,28 @@ function GuidanceReportCard() {
   const learningPlanSnapshot = selectedSavedSnapshot;
   const d078ProgrammeId = d078ProgrammeIdFromSnapshot(learningPlanSnapshot)
     ?? (typeof programme?.id === "string" ? programme.id : undefined);
-  const d078Selection = d078SelectionFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
-  const d078RouteStacks = d078RouteStacksFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
-  const d078Label = (id: unknown) => typeof id === "string" ? d078Node(id)?.label ?? id : "";
+  // Web only: the D078 data is still downloading, so its labels and the checks
+  // on the saved route are not available yet. Say so instead of guessing.
+  if (!d078.runtime && isD078Snapshot(learningPlanSnapshot)) {
+    return (
+      <View style={[styles.reportCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
+        <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
+        <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
+        <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} />
+      </View>
+    );
+  }
+  const d078Selection = d078.runtime?.d078SelectionFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? null;
+  const d078RouteStacks = d078.runtime?.d078RouteStacksFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
+  const d078Label = (id: unknown) => typeof id === "string" ? d078.runtime?.d078Node(id)?.label ?? id : "";
   const d078RouteSummaries = (d078RouteStacks?.stacks ?? []).map((stack, index) => {
     const selection = stack.selection;
     const methodLabels = [
       ...selection.methodIds.map(d078Label),
-      ...selection.combinationIds.map((id) => d078CombinationLabel(id) ?? id),
+      ...selection.combinationIds.map((id) => d078.runtime?.d078CombinationLabel(id) ?? id),
       ...Object.values(selection.componentMethodIds).flat().map(d078Label),
     ].filter(Boolean);
-    const area = selection.areaId ? getD078AreaLabel(selection.areaId) ?? selection.areaId : "";
+    const area = selection.areaId ? d078.runtime?.d078AreaLabel(selection.areaId) ?? selection.areaId : "";
     const role = selection.roleId ? d078Label(selection.roleId).replace(/\b\w/g, (letter) => letter.toLocaleUpperCase()) : "";
     const items = selection.addedItemIds.map(d078Label).filter(Boolean);
     return { key: stack.id, number: index + 1, methods: methodLabels, area, role, items };
@@ -730,7 +745,7 @@ function GuidanceReportCard() {
   const editLearningPlan = () => {
     if (selectedSnapshotUnavailable) return;
     if (hasD078Snapshot && learningPlanSnapshot) {
-      const href = d078SavedRouteHref(learningPlanSnapshot, {
+      const href = d078.runtime?.d078SavedRouteHref(learningPlanSnapshot, {
         snapshotProgrammeId: d078ProgrammeId,
         programmeId: savedProgrammeId || undefined,
         jambProgrammeId: savedJambProgrammeId || undefined,
@@ -773,7 +788,7 @@ function GuidanceReportCard() {
       ...(path.domains ?? []).map((domain) => typeof domain.name === "string" ? domain.name : ""),
     ].filter(Boolean).join(" / ");
     setShareInput(hasD078Snapshot
-      ? d078ShareInputForAllRoutesFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? {}
+      ? d078.runtime?.d078ShareInputForAllRoutesFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? {}
       : buildLearningPlanShareInputFromStacks(shareStacks, fallbackRoute));
     setShareNotice(null);
     setShareSheetVisible(true);

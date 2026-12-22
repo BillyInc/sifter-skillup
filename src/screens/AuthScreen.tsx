@@ -291,6 +291,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               <View style={styles.brandPanelContent}>
                 <LevelUpLogo size={80} />
                 <Text
+                  accessibilityRole="header"
                   style={[
                     styles.brandHeadline,
                     { color: colors.textRole.primary },
@@ -516,6 +517,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               </TouchableOpacity>
 
               <Text
+                accessibilityRole="header"
                 style={[
                   styles.formTitle,
                   { color: colors.textRole.primary },
