@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { adminRouteDecision, isAdminAccount, needsLegacyTypeSelection, useEffectiveAccountType } from "../../src/lib/accountType";
 import { adminHomeForProfile } from "../../src/lib/adminAudience";
+import { isRetiredPath, RETIRED_PAGE_HREF } from "../../src/lib/learningGate";
 import { getEducatorProfile } from "../../src/lib/educatorProfile";
 import type { EducatorProfile } from "../../src/types/institution";
 import type { WebUser } from "./webAuth";
 
 /**
- * Web admin gate. It applies the same rules as the native admin layout
- * (adminRouteDecision) and sends admin accounts from the student landing
- * (/home) to their admin home. It is a UI gate only, NOT a security boundary:
+ * Web route gate. It closes the retired learning pages, applies the same rules
+ * as the native admin layout (adminRouteDecision) and sends admin accounts from
+ * the student landing (/home) to their admin home. It is a UI gate only, NOT a security boundary:
  * the server enforces access on every admin endpoint. Nothing is rendered or
  * fetched for the guarded route until the decision resolves.
  */
@@ -66,6 +67,10 @@ export function useWebRouteGate(user: WebUser, path: string): WebRouteGate {
     return () => { active = false; };
   }, [landsOnAdminHome, user.id]);
 
+  // Same rule as the native RouteIntegrityGuard: the learning game and learner
+  // referral pages are closed while the learning flag is off, for every account.
+  // Signed-out visitors never get here; WebRouterApp sends them to sign-in.
+  if (isRetiredPath(path)) return { status: "redirect", href: webHrefFor(RETIRED_PAGE_HREF) };
   if (!adminPath && !landing) return { status: "allow" };
   if (!hydrated) return { status: "loading" };
   if (adminPath) {
