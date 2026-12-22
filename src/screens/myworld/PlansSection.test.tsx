@@ -3,6 +3,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { readPlanEntry } from "@/lib/planModel";
+import { plansData } from "@/lib/plansData";
 import { PlansSection } from "./PlansSection";
 
 const mockList = jest.fn();
@@ -47,8 +48,18 @@ it("the saved copy says when it was loaded and cannot be changed", async () => {
   expect(screen.queryByText(/^Last updated/)).toBeNull();
 });
 
-it("every control is at least 44 high and no text is under 12", async () => {
+it("ignores other presses while a change is being saved", async () => {
   mockList.mockResolvedValue({ ok: true, readOnly: false, loadedAt: "2026-12-22T08:00:00Z", plans: [plan("a", "active")] });
+  (plansData.update as jest.Mock).mockReturnValue(new Promise(() => undefined));
+  render(<ThemeProvider><PlansSection /></ThemeProvider>);
+  fireEvent.press(await screen.findByLabelText(/^Plan a\. Active/));
+  fireEvent.press(screen.getByRole("button", { name: "Pause: Plan a" }));
+  fireEvent.press(screen.getByRole("button", { name: "Edit Plan a" }));
+  expect(screen.queryByText("Edit plan")).toBeNull();
+});
+
+it("every control is at least 44 high and no text is under 12", async () => {
+  mockList.mockResolvedValue({ ok: true, readOnly: false, loadedAt: "2026-12-22T08:00:00Z", plans: [plan("a", "active"), plan("c", "closed")] });
   const view = render(<ThemeProvider><PlansSection /></ThemeProvider>);
   fireEvent.press(await screen.findByLabelText(/^Plan a\. Active/));
   fireEvent.press(screen.getByRole("button", { name: "Edit Plan a" }));

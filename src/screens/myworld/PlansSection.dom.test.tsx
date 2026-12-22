@@ -257,6 +257,22 @@ describe("state", () => {
     expect(server.rows[0].plan.state).toBe("active");
     expect(has("Edit Plan 1")).toBe(true);
   });
+  it("ignores presses while a change is being saved", async () => {
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    let answer: (v: unknown) => void = () => undefined;
+    server.fail.PATCH = () => new Promise((resolve) => { answer = resolve; });
+    await press("Pause: Plan 1");
+    await press("Pause: Plan 1");
+    await press("Edit Plan 1");
+    expect(server.calls.filter((c) => c.startsWith("PATCH"))).toHaveLength(1);
+    expect(q(body(), "[role='dialog']")).toBeNull();
+    answer(real(row(1, { state: "paused" }, { revision: 2 })));
+    await flush(50);
+    await press("Edit Plan 1");
+    expect(q(body(), "[role='dialog']")).not.toBeNull();
+  });
   it("retries an unconfirmed change with the same request", async () => {
     server.rows = [row(1)];
     await start();
