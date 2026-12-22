@@ -5,15 +5,16 @@ signed-in user's own starting-point endpoint. It is free text in the person's
 own words: never return it to school or admin endpoints, rosters, reports,
 analytics or exports, and never log it.
 
-The limits and the contact-detail rule mirror ``src/lib/professionalStack.ts``
-and ``looksLikeContactDetail`` in ``src/lib/juniorSecondary.ts``. Keep them equal:
-the client only says "saved to your account" when the server returns exactly
+The limits mirror ``src/lib/professionalStack.ts`` and the contact-detail rule is
+in ``services/contact_details.py``. Keep them equal to the client's: the client only says "saved to your account" when the server returns exactly
 what was sent.
 """
 from __future__ import annotations
 
 import re
 from typing import Any
+
+from services.contact_details import looks_like_professional_contact_detail
 
 USER_TYPE = "professional"
 FIELDS = ("professionalStack", "professionalGoal")
@@ -30,20 +31,6 @@ GOAL_MESSAGE = "Choose one of the listed goals."
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 # Exactly JavaScript's \s, so both sides clean text to the same result.
 _SPACE = re.compile("[\t\n\x0b\x0c\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
-_LINK = re.compile(r"(https?:|www\.|\w\.(com|net|org|edu|ng|io|co|me|ly)\b|\w//)", re.I | re.A)
-_LONG_DIGITS = re.compile(r"[0-9]{6,}")
-_DIGIT_RUN = re.compile(r"\+?[0-9][0-9 ().+-]*[0-9]")
-_YEAR = re.compile(r"(19|20)[0-9]{2}")
-
-
-def looks_like_contact_detail(text: str) -> bool:
-    if "@" in text or _LINK.search(text) or _LONG_DIGITS.search(text):
-        return True
-    for run in _DIGIT_RUN.findall(text):
-        groups = [g for g in re.findall(r"[0-9]+", run) if not _YEAR.fullmatch(g)]
-        if len("".join(groups)) >= 7:
-            return True
-    return False
 
 
 def _clean(value: Any, limit: int) -> str:
@@ -59,7 +46,7 @@ def _clean_stack(role: Any, items: Any, *, refuse_contact: bool) -> dict | None:
     def allowed(text: str) -> bool:
         if not text:
             return False
-        if looks_like_contact_detail(text):
+        if looks_like_professional_contact_detail(text):
             if refuse_contact:
                 raise ValueError(CONTACT_MESSAGE)
             return False

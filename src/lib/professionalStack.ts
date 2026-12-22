@@ -101,6 +101,42 @@ export const STACK_CONTEXT_NOTE =
 export const STACK_OUTCOME_NOTE =
   "These are possible directions to look at, not a promise of a job, promotion or pay.";
 
+/**
+ * Tools and frameworks whose own name looks like a web address. Only these
+ * exact names are let through; any other "name.net" or "name.io" is still a
+ * link. The same list is in backend/services/contact_details.py.
+ */
+export const DOTTED_TOOL_NAMES: readonly string[] = [
+  "ado.net",
+  "asp.net",
+  "customer.io",
+  "diagrams.net",
+  "draw.io",
+  "engine.io",
+  "fly.io",
+  "json.net",
+  "make.com",
+  "ml.net",
+  "monday.com",
+  "paint.net",
+  "socket.io",
+  "vb.net",
+];
+
+/**
+ * The contact-detail rule for a professional's role and stack: the strict rule
+ * used for JS students, except that a listed tool name standing as a word on
+ * its own is not a link. Addresses built on one ("www.asp.net", "draw.io/ada",
+ * "ada@socket.io") are still refused. JS students keep the strict rule.
+ */
+export function looksLikeProfessionalContactDetail(text: string): boolean {
+  const withoutTools = text
+    .split(/([ ,;()]+)/)
+    .map((word) => (DOTTED_TOOL_NAMES.includes(word.toLowerCase().replace(/\.+$/, "")) ? "x" : word))
+    .join("");
+  return looksLikeContactDetail(withoutTools);
+}
+
 /** Cut to `max`, without half of a split emoji or a trailing space, so cleaning twice changes nothing. */
 const clean = (input: string, max: number) =>
   input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max).replace(/[\ud800-\udbff]$/, "").trim();
@@ -116,7 +152,7 @@ export type RoleResult =
 export function validateRole(input: string): RoleResult {
   const role = cleanRole(input);
   if (!role) return { ok: true, role: undefined };
-  if (looksLikeContactDetail(role)) return { ok: false, reason: "contact" };
+  if (looksLikeProfessionalContactDetail(role)) return { ok: false, reason: "contact" };
   return { ok: true, role };
 }
 
@@ -128,7 +164,7 @@ export function addStackItem(current: readonly string[] | undefined, text: strin
   const list = [...(current ?? [])];
   const item = cleanStackItem(text);
   if (!item) return { ok: false, reason: "empty", items: list };
-  if (looksLikeContactDetail(item)) return { ok: false, reason: "contact", items: list };
+  if (looksLikeProfessionalContactDetail(item)) return { ok: false, reason: "contact", items: list };
   if (list.some((i) => i.toLowerCase() === item.toLowerCase())) return { ok: false, reason: "duplicate", items: list };
   if (list.length >= MAX_STACK_ITEMS) return { ok: false, reason: "full", items: list };
   return { ok: true, items: [...list, item] };
@@ -145,13 +181,13 @@ export const STACK_MESSAGE = {
 /** The stack as it may be stored: cleaned, de-duplicated, contact-free, bounded. */
 export function sanitiseStack(input: { role?: unknown; items?: unknown } | null | undefined): ProfessionalStack {
   const roleText = typeof input?.role === "string" ? cleanRole(input.role) : "";
-  const role = roleText && !looksLikeContactDetail(roleText) ? roleText : undefined;
+  const role = roleText && !looksLikeProfessionalContactDetail(roleText) ? roleText : undefined;
   const seen = new Set<string>();
   const items = (Array.isArray(input?.items) ? input!.items : [])
     .map((i) => (typeof i === "string" ? cleanStackItem(i) : ""))
     .filter((i) => {
       const k = i.toLowerCase();
-      if (!i || looksLikeContactDetail(i) || seen.has(k)) return false;
+      if (!i || looksLikeProfessionalContactDetail(i) || seen.has(k)) return false;
       seen.add(k);
       return true;
     })

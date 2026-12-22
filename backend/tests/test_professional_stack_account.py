@@ -1,6 +1,7 @@
 """A professional's self-described stack and goal, saved to their own account."""
 
 import asyncio
+import json
 import re
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from auth import Auth
 from routes import student_pipeline_routes as spr
-from services import guidance_report, professional_stack as ps
+from services import contact_details, guidance_report, professional_stack as ps
 
 BACKEND = Path(__file__).resolve().parents[1]
 STACK = {"role": "Data analyst", "items": ["SQL", "Excel"]}
@@ -182,13 +183,24 @@ def test_emoji_are_cut_whole_and_by_the_clients_length():
     assert ps._clean("ok\ud83d", 40) == "ok"
 
 
-@pytest.mark.parametrize("text,flagged", [
-    ("Top 100 2024 songs", False), ("Class of 2024 2025", False), ("Maths 101", False),
-    ("C++ 17", False), ("ISO 9001", False), ("@handle", True), ("123456", True),
-    ("+234 803 123", True), ("080 1234", True), ("www.x", True),
-])
-def test_contact_rule_matches_the_client_examples(text, flagged):
-    assert ps.looks_like_contact_detail(text) is flagged
+CASES = json.loads((BACKEND.parent / "src/lib/__fixtures__/contactDetailCases.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["text"])
+def test_contact_rules_match_the_shared_table(case):
+    assert contact_details.looks_like_contact_detail(case["text"]) is case["strict"]
+    assert contact_details.looks_like_professional_contact_detail(case["text"]) is case["professional"]
+
+
+def test_tool_name_list_is_the_clients():
+    source = (BACKEND.parent / "src/lib/professionalStack.ts").read_text(encoding="utf-8")
+    block = re.search(r"DOTTED_TOOL_NAMES: readonly string\[\] = \[(.*?)\];", source, re.S).group(1)
+    assert set(re.findall(r'"([^"]+)"', block)) == contact_details.DOTTED_TOOL_NAMES
+
+
+def test_dotted_tool_names_are_saved(client):
+    stack = {"role": "ASP.NET developer", "items": ["Socket.io", "Node.js", "C#", "ISO 9001"]}
+    assert _post(client, professionalStack=stack, professionalGoal=GOAL).json()["data"]["data"]["professionalStack"] == stack
 
 
 def test_a_failed_save_never_logs_the_words(db, monkeypatch):
@@ -218,7 +230,7 @@ def test_no_other_backend_module_reads_the_fields():
         str(path.relative_to(BACKEND))
         for folder in (BACKEND, BACKEND / "routes", BACKEND / "services")
         for path in folder.glob("*.py")
-        if re.search(r"professional(Stack|Goal)\b", path.read_text(encoding="utf-8"))
+        if re.search(r"professional(Stack|Goal)\b(?!\.ts)", path.read_text(encoding="utf-8"))
     }
     assert found == allowed
     source = (BACKEND / "routes/student_pipeline_routes.py").read_text(encoding="utf-8")
