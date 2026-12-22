@@ -1,4 +1,4 @@
-/** My World: saved rows show a name and open their page; the current D078 route is shown apart from kept versions. */
+/** My World: saved rows show a name and open their page; a Social Sciences route saved without its programme is listed. */
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
@@ -7,7 +7,6 @@ const PROGRAMME = "4b1c0c6a-0000-4000-8000-000000000001";
 const mockPush = jest.fn();
 let mockSaved: Record<string, unknown>[] = [];
 let mockPath: Record<string, unknown> | null = null;
-const mockDocument = jest.fn(async (..._args: unknown[]) => true);
 
 jest.mock("expo-router", () => {
   const router = { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn() };
@@ -15,10 +14,6 @@ jest.mock("expo-router", () => {
 });
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
-jest.mock("@/lib/provisioningData", () => ({
-  ...jest.requireActual("@/lib/provisioningData"),
-  openStudentDocument: (...a: unknown[]) => mockDocument(...a),
-}));
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, {
     get: (_target, name) => ({
@@ -29,7 +24,6 @@ jest.mock("@/lib/careerData", () => ({
   }),
 }));
 
-import { continueRoute, isContinuedRoute } from "@/lib/savedVersions";
 import MyWorldScreen from "./MyWorldScreen";
 
 const show = async () => {
@@ -38,7 +32,7 @@ const show = async () => {
 };
 const item = (entityType: string, entityId: string, label?: string) => ({ id: `s-${entityType}`, entityType, entityId, label, createdAt: "2026-12-01T00:00:00Z" });
 
-beforeEach(() => { mockPush.mockClear(); mockDocument.mockClear(); mockSaved = []; mockPath = null; });
+beforeEach(() => { mockPush.mockClear(); mockSaved = []; mockPath = null; });
 
 it("names a programme saved without a name and never prints its id", async () => {
   mockSaved = [item("programme", PROGRAMME)];
@@ -80,45 +74,5 @@ describe("Social Sciences route", () => {
     expect(screen.getByText(/^1 separate Sociology/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/(tabs)/explore/domain/D078?programme_id=prog-soc&"));
-  });
-
-  it("shows the current route by default without calling it a version, and lets a kept version be chosen", async () => {
-    const kept = snapshot("v1", "prog-soc");
-    const current = snapshot("draft-2", "prog-soc", { d078SelectionsByRoute: { "prog-soc::D078": route([INTERVIEWS, "domain-item:d078-survey-method"]) } });
-    mockPath = {
-      programme: { id: "prog-soc", name: "Sociology" }, university: { id: "u", name: "University of Lagos" },
-      learningPlanSnapshot: current, learningPlanSnapshots: [kept],
-    };
-    await show();
-    const currentRow = screen.getByRole("button", { name: /Current route/ });
-    expect(currentRow.props.accessibilityState).toEqual({ selected: true });
-    expect(screen.getAllByLabelText(/^Delete saved version/)).toHaveLength(1);
-    await act(async () => { fireEvent.press(screen.getByText("Download editable copy")); });
-    // The server only knows kept versions by id.
-    expect(mockDocument).toHaveBeenLastCalledWith("/api/student/report.docx", expect.anything());
-    fireEvent.press(screen.getByText("Tap to preview and export"));
-    await act(async () => { fireEvent.press(screen.getByText("Download editable copy")); });
-    expect(mockDocument).toHaveBeenLastCalledWith("/api/student/report.docx?snapshot_id=v1", expect.anything());
-    expect(screen.getByRole("button", { name: /Current route/ }).props.accessibilityState).toEqual({ selected: false });
-  });
-
-  it("says which versions were kept automatically, and editing an older version starts another route", async () => {
-    const current = snapshot("draft-2", "prog-soc");
-    mockPath = { programme: { id: "prog-soc", name: "Sociology" }, learningPlanSnapshot: current, learningPlanSnapshots: [snapshot("v1", "prog-soc"), snapshot("v2", "prog-soc", { keptAutomatically: true })] };
-    continueRoute("draft-2");
-    await show();
-    expect(screen.getAllByText(/^Kept automatically · Tap to preview/)).toHaveLength(1);
-    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
-    expect(isContinuedRoute("draft-2")).toBe(true);
-    fireEvent.press(screen.getByText("Tap to preview and export"));
-    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
-    expect(isContinuedRoute("draft-2")).toBe(false);
-  });
-
-  it("has no separate current route when it is the last kept version", async () => {
-    const kept = snapshot("v1", "prog-soc");
-    mockPath = { learningPlanSnapshot: kept, learningPlanSnapshots: [kept] };
-    await show();
-    expect(screen.queryByText("Current route")).toBeNull();
   });
 });

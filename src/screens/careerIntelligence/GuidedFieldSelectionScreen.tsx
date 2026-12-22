@@ -19,7 +19,6 @@ import { rolesForArea, type AreaRoleOption } from "@/lib/areaRoleOptions";
 import { currentAreaRoleSelections, studentDomainAreas } from "@/lib/studentDomainAreas";
 import { studentSummary } from "@/lib/careerLabels";
 import { isD078Snapshot } from "@/lib/d078SnapshotShape";
-import { EARLIER_ROUTE_KEPT, NO_ROOM_FOR_EARLIER_ROUTE, SAVED_ROUTE_UNKNOWN, startFromAnotherRoute, versionsWhenReplacing } from "@/lib/savedVersions";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
@@ -104,11 +103,6 @@ function EvidenceSummary({ colors, evidence }: { colors: ColorPalette; evidence?
   </View>;
 }
 
-function planProgrammeId(plan?: Snapshot): string | undefined {
-  const programme = (plan?.reportPathContext as Snapshot | undefined)?.programme as Snapshot | undefined;
-  return typeof programme?.id === "string" ? programme.id : undefined;
-}
-
 export default function GuidedFieldSelectionScreen() {
   const params = useLocalSearchParams<{
     programme_id?: string;
@@ -161,19 +155,9 @@ export default function GuidedFieldSelectionScreen() {
   const saveSequence = useRef(0);
   const pathRef = useRef<GuidanceReportPath["path"]>({});
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
-  // The saved plan this page carries on from, and the plans it wrote itself.
-  const loadedPlanId = useRef<unknown>(undefined);
-  const writtenPlanIds = useRef(new Set<unknown>());
-  const noteLoadedPlan = (loaded: GuidanceReportPath["path"]) => {
-    const plan = loaded.learningPlanSnapshot;
-    const planId = plan?.snapshotId;
-    // This page's plan is stored without a Social Sciences route, so it never carries one on.
-    loadedPlanId.current = planProgrammeId(plan) !== programmeId || isD078Snapshot(plan) ? undefined : planId;
-  };
   const pathname = usePathname();
   const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
     saveSequence.current += 1; // a save still under way has nothing more to say
-    noteLoadedPlan(accountPath);
     pathRef.current = accountPath;
     setPath(accountPath);
     setSaving(false);
@@ -193,12 +177,10 @@ export default function GuidedFieldSelectionScreen() {
          const saved = await careerData.getGuidancePath();
          savedPath = saved.status === "real" && saved.data ? saved.data.path : {};
        }
-      if (active) noteLoadedPlan(savedPath);
       const requestedSnapshotId = params.snapshot_id ? String(params.snapshot_id) : "";
       if (requestedSnapshotId && Array.isArray(savedPath.learningPlanSnapshots)) {
         const selectedSnapshot = savedPath.learningPlanSnapshots.find((entry) => entry.snapshotId === requestedSnapshotId);
         const savedContext = selectedSnapshot?.reportPathContext;
-        if (active && selectedSnapshot?.snapshotId !== savedPath.learningPlanSnapshot?.snapshotId) loadedPlanId.current = undefined;
         if (savedContext && typeof savedContext === "object") {
           savedPath = {
             ...savedPath,
@@ -319,8 +301,6 @@ export default function GuidedFieldSelectionScreen() {
     router.push(`${exploreNav.base}/domain/${domain.id}${query ? `?${query}` : ""}` as never);
   };
   const viewDomain = (domain: DomainV2) => {
-    // This page may hold an older route than the one saved since.
-    if (domain.id === "D078") startFromAnotherRoute();
     const runtime = peekD078Runtime();
     if (runtime || domain.id !== "D078" || !hasSavedD078Route) {
       stopWaiting();
@@ -680,40 +660,6 @@ export default function GuidedFieldSelectionScreen() {
     setNotice("Updated the order for this route. Prerequisites remain first.");
   };
 
-  /**
-   * The path to send, made on what is stored now: another page may have saved
-   * since this one loaded. A stored route that this page's plan would replace
-   * is kept as a version. A string is the reason not to save.
-   */
-  const onStoredPath = async (nextPath: GuidanceReportPath["path"], keepNext = false): Promise<{ path: GuidanceReportPath["path"]; keptEarlier: boolean } | string> => {
-    let stored: GuidanceReportPath["path"] = {};
-    if (targetStudentId) {
-      stored = ((await provisioningData.getGuidancePath(targetStudentId))?.path ?? {}) as GuidanceReportPath["path"];
-    } else {
-      const saved = await careerData.getGuidancePath();
-      if (saved.status === "real") stored = saved.data?.path ?? {};
-      else if (!keepNext) return SAVED_ROUTE_UNKNOWN;
-    }
-    const ownPlan = nextPath.learningPlanSnapshot;
-    const changesPlan = writtenPlanIds.current.has(ownPlan?.snapshotId) || (Boolean(params.snapshot_id) && ownPlan?.snapshotId === params.snapshot_id);
-    const plan = changesPlan ? ownPlan : stored.learningPlanSnapshot;
-    const versions = versionsWhenReplacing(stored, plan, {
-      isOwn: (id) => id === loadedPlanId.current || writtenPlanIds.current.has(id),
-      keepNext,
-    });
-    if (!versions) return NO_ROOM_FOR_EARLIER_ROUTE;
-    return {
-      keptEarlier: versions.keptEarlier,
-      path: {
-        ...nextPath,
-        learningPlanSnapshot: plan,
-        learningPlanSnapshots: stored.learningPlanSnapshots,
-        deletedLearningPlanSnapshotIds: stored.deletedLearningPlanSnapshotIds,
-        ...versions.fields,
-      },
-    };
-  };
-
   const persist = async (nextPath: GuidanceReportPath["path"], options: { completeSnapshot?: boolean } = {}) => {
     const sequence = ++saveSequence.current;
     const stillCurrent = beginChoice();
@@ -781,7 +727,6 @@ export default function GuidedFieldSelectionScreen() {
         } : {}),
       }
       : nextPath;
-    if (reportWithContext) writtenPlanIds.current.add(snapshotId);
     pathRef.current = pathWithPlan;
     setPath(pathWithPlan);
     // Serialize draft writes so an older network response cannot overwrite a
@@ -791,32 +736,22 @@ export default function GuidedFieldSelectionScreen() {
       if (targetStudentId) {
         // Checked against THIS screen's user when the write runs; the exact
         // checked token is sent. Another account's token sends nothing.
-        const send = await onStoredPath(pathWithPlan, options.completeSnapshot);
         const headers = await checkedWriteHeaders(user?.id);
-        if (typeof send === "string") {
-          if (sequence === saveSequence.current) setNotice(send);
-          return;
-        }
         await (headers
-          ? provisioningData.saveGuidancePath(targetStudentId, send.path as Record<string, unknown>, headers)
-          : provisioningData.saveGuidancePath(targetStudentId, send.path as Record<string, unknown>));
-        if (sequence === saveSequence.current) setNotice(send.keptEarlier ? EARLIER_ROUTE_KEPT : "Saved to this student’s guidance path.");
+          ? provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>, headers)
+          : provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>));
+        if (sequence === saveSequence.current) setNotice("Saved to this student’s guidance path.");
       } else if (sessionOnlyGuidance) {
         if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
       } else {
-        const send = await onStoredPath(pathWithPlan, options.completeSnapshot);
         if (!(await stillCurrent())) return;
         const headers = await checkedWriteHeaders(user?.id);
-        if (typeof send === "string") {
-          if (sequence === saveSequence.current) setNotice(send);
-          return;
-        }
-        const saveInput = { source: "explore" as const, path: send.path };
+        const saveInput = { source: "explore" as const, path: pathWithPlan };
         const saved = await (headers
           ? careerData.saveGuidancePath(saveInput, headers)
           : careerData.saveGuidancePath(saveInput));
         if (sequence !== saveSequence.current) return;
-        setNotice(saved.status === "real" ? send.keptEarlier ? EARLIER_ROUTE_KEPT : "Saved to My World." : saved.meta?.notice ?? "Your choices are held here until you sign in.");
+        setNotice(saved.status === "real" ? "Saved to My World." : saved.meta?.notice ?? "Your choices are held here until you sign in.");
       }
     } catch (error) {
       if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError
@@ -838,29 +773,17 @@ export default function GuidedFieldSelectionScreen() {
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
       try {
         if (targetStudentId) {
-          const send = await onStoredPath(nextPath);
           const headers = await checkedWriteHeaders(user?.id);
-          if (typeof send === "string") {
-            if (sequence === saveSequence.current) setNotice(send);
-            return;
-          }
           await (headers
-            ? provisioningData.saveGuidancePath(targetStudentId, send.path as Record<string, unknown>, headers)
-            : provisioningData.saveGuidancePath(targetStudentId, send.path as Record<string, unknown>));
-          if (send.keptEarlier) setNotice(EARLIER_ROUTE_KEPT);
+            ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
+            : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
         } else if (!sessionOnlyGuidance) {
-          const send = await onStoredPath(nextPath);
           if (!(await stillCurrent())) return;
           const headers = await checkedWriteHeaders(user?.id);
-          if (typeof send === "string") {
-            if (sequence === saveSequence.current) setNotice(send);
-            return;
-          }
-          const saveInput = { source: "explore" as const, path: send.path };
+          const saveInput = { source: "explore" as const, path: nextPath };
           const saved = await (headers
             ? careerData.saveGuidancePath(saveInput, headers)
             : careerData.saveGuidancePath(saveInput));
-          if (saved.status === "real" && send.keptEarlier) setNotice(EARLIER_ROUTE_KEPT);
           if (sequence === saveSequence.current && saved.status !== "real") {
             // Only a pending path is sent again by itself.
             setNotice(saved.status === "pending"

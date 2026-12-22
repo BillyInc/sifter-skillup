@@ -28,7 +28,6 @@ import { isStudentResource, resourcesForItem } from "@/components/careerIntellig
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
-import { EARLIER_ROUTE_KEPT, NO_ROOM_FOR_EARLIER_ROUTE, SAVED_ROUTE_UNKNOWN, continueRoute, isContinuedRoute, versionsWhenReplacing } from "@/lib/savedVersions";
 import {
   createD078SeparateRoute,
   nextD078RouteId,
@@ -1125,6 +1124,8 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   const setClosedByLearner = (closed: boolean) => { if (persistentDock) persistentDock.closedByLearner.current = closed; };
   const [mode, setMode] = useState<GuidedLearningTrayMode>(() => keepClosed() ? "icon" : "compact");
   const [notice, setNotice] = useState<string | null>(null);
+  // Shown on the closed plan, where the notice itself is not visible.
+  const [unsaved, setUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const draftSaveSequence = useRef(0);
   const draftSaveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -1181,16 +1182,21 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     if (!hasSelection) return;
     const sequence = ++draftSaveSequence.current;
     setNotice(null);
+    setUnsaved(false);
     // Saving is deliberately detached from the selection render. The tray and
     // check state are already visible before this queued write can begin.
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
-        let keptEarlier = false;
-        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { keepVersion: false, onEarlierRouteKept: () => { keptEarlier = true; } });
-        if (result === "saved" && keptEarlier) setNotice(EARLIER_ROUTE_KEPT);
-        else if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
+        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+        if (sequence === draftSaveSequence.current && result !== "saved") {
+          setNotice(d078UnsavedNotice(result));
+          setUnsaved(true);
+        }
       } catch (error) {
-        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+        if (sequence === draftSaveSequence.current) {
+          setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+          setUnsaved(true);
+        }
       }
     });
   }, [routeRevision, routeStackState, selection, context, programmeName, userId]);
@@ -1221,9 +1227,9 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice("Saving this route to My World…");
     try {
-      await draftSaveQueue.current;
       const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
       setNotice(saved === "saved" ? "Saved this route to My World." : d078UnsavedNotice(saved));
+      setUnsaved(saved !== "saved");
     } catch (error) {
       setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
     } finally {
@@ -1235,8 +1241,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice(null);
     try {
-      await draftSaveQueue.current;
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { keepVersion: false });
+      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
       if (saved !== "saved") {
         setNotice(saved === "pending"
           ? "Your route is saved on this device and will sync later. Download its report after it has synced."
@@ -1284,6 +1289,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       initialMode={displayMode}
       dropKey={dropKey}
       pendingDropLabel="Added to your route"
+      closedLabel={unsaved ? "Not saved yet" : undefined}
       onModeChange={(next) => { setClosedByLearner(next === "icon"); setMode(next); }}
       onDismiss={persistentDock ? () => { setClosedByLearner(true); setMode("icon"); persistentDock.dismiss(); } : undefined}
       style={trayStyle}
@@ -1311,25 +1317,15 @@ export type D078SaveResult = "saved" | "pending" | { notice: string };
  * Throws SessionChangedError (sending nothing) when the stored token is not
  * `userId`'s. The check runs after the read and just before the write, and the
  * exact checked token is the one sent.
- *
- * Every save keeps the current route (`learningPlanSnapshot`). Only a Save the
- * learner asked for adds a version: the list holds 20, so one per choice would
- * push out the versions they meant to keep. A stored route that this one does
- * not continue is kept as a version first (see savedVersions).
  */
-export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null, { keepVersion = true, onEarlierRouteKept }: { keepVersion?: boolean; onEarlierRouteKept?: () => void } = {}): Promise<D078SaveResult> {
+export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null): Promise<D078SaveResult> {
   const existing = context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
     : await careerData.getGuidancePath();
-  // Replacing a route that could not be read would lose it.
-  if (!keepVersion && existing && "status" in existing && existing.status !== "real") {
-    await checkedWriteHeaders(userId);
-    return { notice: SAVED_ROUTE_UNKNOWN };
-  }
   const currentPath = guidancePathPayload(existing);
   const now = new Date().toISOString();
   const snapshotId = `guided-d078-${Date.now()}`;
-  const builtSnapshot = buildD078SnapshotForSave(
+  const nextSnapshot = buildD078SnapshotForSave(
     currentPath,
     selection,
     context.programmeId,
@@ -1338,48 +1334,28 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
     snapshotId,
     now,
   );
-  // An automatic save that changes nothing is still the same version.
-  const nextSnapshot = !keepVersion && sameD078Route(currentPath.learningPlanSnapshot, builtSnapshot) ? currentPath.learningPlanSnapshot as typeof builtSnapshot : builtSnapshot;
-  const versions = versionsWhenReplacing(currentPath, nextSnapshot, { isOwn: isContinuedRoute, keepNext: keepVersion });
-  if (!versions) return { notice: NO_ROOM_FOR_EARLIER_ROUTE };
   const routeEntries = routeStackState?.stacks ?? [{ id: "d078-route-1", selection }];
   const activeStackId = routeStackState?.activeStackId ?? "d078-route-1";
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
   const nextPath = {
     ...currentPath,
     learningPlanSnapshot: nextSnapshot,
-    ...versions.fields,
+    learningPlanSnapshots: [...(Array.isArray(currentPath.learningPlanSnapshots) ? currentPath.learningPlanSnapshots : []).filter((entry: any) => entry?.snapshotId !== snapshotId), nextSnapshot].slice(-20),
     resume: { ...(currentPath.resume && typeof currentPath.resume === "object" ? currentPath.resume as Record<string, unknown> : {}), status: "in_progress", stage: activeSelection.roleId ? "roles" : activeSelection.areaId ? "subgroups" : "domains" },
   };
   const headers = await checkedWriteHeaders(userId);
-  const stored = () => {
-    continueRoute(nextSnapshot.snapshotId);
-    if (versions.keptEarlier) onEarlierRouteKept?.();
-  };
   if (context.guidanceStudentId) {
     await (headers
       ? provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath, headers)
       : provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath));
-    stored();
     return "saved";
   }
   const saveInput = { source: "explore" as const, path: nextPath };
   const result = await (headers
     ? careerData.saveGuidancePath(saveInput, headers)
     : careerData.saveGuidancePath(saveInput));
-  if (result.status === "real" || result.status === "pending") stored();
   if (result.status === "real") return "saved";
   return result.status === "pending" ? "pending" : { notice: result.meta?.notice ?? "Could not save this route. Try again." };
-}
-
-/** Same routes and programme; ids and times are ignored, and so is key order (the server may reorder keys). */
-function sameD078Route(previous: unknown, next: Record<string, unknown>): boolean {
-  const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
-    : value && typeof value === "object"
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, entry]) => [key, sorted(entry)]))
-      : value;
-  const content = (snapshot: Record<string, unknown>) => JSON.stringify(sorted({ ...snapshot, snapshotId: undefined, createdAt: undefined, updatedAt: undefined }));
-  return Boolean(previous && typeof previous === "object" && content(previous as Record<string, unknown>) === content(next));
 }
 
 function isProgramme(value: unknown, programmeId: string): boolean {
@@ -1416,7 +1392,6 @@ export function buildD078SnapshotForSave(
   ]));
   const nextSnapshot = {
     ...oldSnapshot,
-    keptAutomatically: undefined,
     snapshotId,
     stacks: Array.isArray(oldSnapshot.stacks) ? oldSnapshot.stacks : [],
     routeWarnings: Array.isArray(oldSnapshot.routeWarnings) ? oldSnapshot.routeWarnings : [],
