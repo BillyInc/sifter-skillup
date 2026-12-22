@@ -1,6 +1,10 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PersistentLearningPlanDockPortal } from "@/components/careerIntelligence/PersistentLearningPlanDockPortal";
+import { PhoneDockContext } from "@/components/careerIntelligence/floatingClearance";
+
+/** `bottom` of the fixed wrapper in PersistentLearningPlanDockPortal.web.tsx. */
+const WEB_ANCHOR_BOTTOM = 16;
 
 type DockRenderer = () => ReactNode;
 type PersistentLearningPlanDockValue = {
@@ -15,7 +19,11 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  * Screens can replace its current route content without tying the dock's
  * lifetime or viewport position to a particular detail page.
  */
-export function PersistentLearningPlanDockProvider({ children }: { children: ReactNode }) {
+export function PersistentLearningPlanDockProvider({ children, viewportBottom }: {
+  children: ReactNode;
+  /** Distance from the bottom of the viewport, for a phone shell that knows what else sits there. */
+  viewportBottom?: number;
+}) {
   const { width } = useWindowDimensions();
   const [renderer, setRenderer] = useState<DockRenderer | null>(null);
   const [visible, setVisible] = useState(false);
@@ -38,13 +46,19 @@ export function PersistentLearningPlanDockProvider({ children }: { children: Rea
   }, []);
 
   const value = useMemo(() => ({ register, dismiss }), [register, dismiss]);
+  const defaultBottom = width < 768 ? 82 : 16;
+  // The web portal already sits WEB_ANCHOR_BOTTOM above the viewport's edge.
+  const bottom = viewportBottom === undefined ? defaultBottom
+    : Platform.OS === "web" ? viewportBottom - WEB_ANCHOR_BOTTOM : viewportBottom;
   const dock = visible && renderer ? <View pointerEvents="box-none" style={[
         styles.dockLayer,
         Platform.OS === "web" ? styles.dockLayerWeb : styles.dockLayerNative,
-        { bottom: width < 768 ? 82 : 16 },
+        { bottom },
       ]}>{renderer()}</View> : null;
   return <PersistentLearningPlanDockContext.Provider value={value}>
-    <PersistentLearningPlanDockPortal dock={dock}>{children}</PersistentLearningPlanDockPortal>
+    <PhoneDockContext.Provider value={!!dock && viewportBottom !== undefined}>
+      <PersistentLearningPlanDockPortal dock={dock}>{children}</PersistentLearningPlanDockPortal>
+    </PhoneDockContext.Provider>
   </PersistentLearningPlanDockContext.Provider>;
 }
 

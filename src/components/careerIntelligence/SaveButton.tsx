@@ -156,7 +156,7 @@ export function SaveButton({
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel={
-            label ? `${label}, ${saved ? "saved" : "save"}` : saved ? "Remove from saved" : "Save item"
+            label ? `${label}, ${saved ? "saved" : "save"}` : saved ? "Remove from My World" : "Save item"
           }
           accessibilityHint={saved ? "Removes it from My World" : "Saves it to My World"}
           accessibilityState={{ busy, selected: saved }}

@@ -24,6 +24,8 @@ import {
   useTheme,
   hScroll,
 } from "../../theme";
+import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
+import { useResponsive } from "../../hooks/useResponsive";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
 import { savedEntityTypeForResult } from "../../lib/searchResultSave";
@@ -44,14 +46,19 @@ export function ScopeChip({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const target = controlMinHeight(30, useResponsive());
   return (
     <TouchableOpacity
       activeOpacity={0.75}
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
       style={[
         styles.scopeChip,
         {
+          minHeight: target,
+          minWidth: target,
           backgroundColor: active ? colors.accentRole.action : "transparent",
           borderColor: active ? colors.accentRole.action : colors.borderRole.subtle,
         },
@@ -270,6 +277,7 @@ export function SearchResultsGroup({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const moreHeight = controlMinHeight(40, useResponsive());
   const visible = maxRows ? results.slice(0, maxRows) : results;
   const remaining = maxRows ? results.length - maxRows : 0;
 
@@ -300,7 +308,7 @@ export function SearchResultsGroup({
             activeOpacity={0.78}
             onPress={onMorePress}
             accessibilityRole="button"
-            style={styles.groupMoreButton}
+            style={[styles.groupMoreButton, { minHeight: moreHeight }]}
           >
             <Text style={[styles.groupMore, { color: colors.accentRole.action }]}>See all {results.length} {label.toLowerCase()}</Text>
           </TouchableOpacity>
@@ -366,6 +374,7 @@ export function SearchEmptyState({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const responsive = useResponsive();
   const icon = query ? "search" : "compass";
   const title = query
     ? `No results for "${query}"`
@@ -385,7 +394,7 @@ export function SearchEmptyState({
         <TouchableOpacity
           activeOpacity={0.78}
           onPress={onSignIn}
-          style={[styles.emptyCta, { backgroundColor: colors.accentRole.action }]}
+          style={[styles.emptyCta, { minHeight: controlMinHeight(30, responsive), backgroundColor: colors.accentRole.action }]}
         >
           <Text style={[styles.emptyCtaText, { color: colors.textRole.inverse }]}>
             Create an account for the full catalogue
@@ -448,6 +457,16 @@ const INTENT_OPTIONS: { value: SearchIntent; label: string; description: string 
   { value: "opportunities", label: "Find opportunities", description: "See relevant opportunities and eligibility." },
 ];
 
+/** Swiped sideways on phones; wrapped with a mouse, where a cut-off chip cannot be reached. */
+function ChipRow({ wrap, children }: { wrap: boolean; children: React.ReactNode }) {
+  if (wrap) return <View style={[styles.overlayScopes, styles.overlayScopesWrap]}>{children}</View>;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
+      {children}
+    </ScrollView>
+  );
+}
+
 export function SearchOverlay({
   visible,
   onClose,
@@ -472,6 +491,12 @@ export function SearchOverlay({
   onSignIn,
 }: SearchOverlayProps) {
   const { colors } = useTheme();
+  const responsive = useResponsive();
+  // Desktop web keeps its dense controls; phones, tablets and native get 44px.
+  const target = (dense: number) => controlMinHeight(dense, responsive);
+  const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
+  // "Esc" names a key a phone does not have.
+  const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
   const inputRef = React.useRef<TextInput>(null);
 
   const hasQuery = value.length >= 2;
@@ -523,10 +548,12 @@ export function SearchOverlay({
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={handleClose}
-            style={[styles.overlayClose, { backgroundColor: colors.surface.subtle }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${closeLabel}, close search`}
+            style={[styles.overlayClose, { minHeight: target(30), minWidth: target(30), backgroundColor: colors.surface.subtle }]}
           >
             <Text style={[styles.overlayCloseText, { color: colors.textRole.secondary }]}>
-              {Platform.OS === "web" ? "Esc" : "Cancel"}
+              {closeLabel}
             </Text>
           </TouchableOpacity>
         </View>
@@ -534,7 +561,7 @@ export function SearchOverlay({
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => onOpenExplore(value, scope)}
-            style={styles.openExploreAction}
+            style={[styles.openExploreAction, { minHeight: target(36) }]}
           >
             <Feather name="arrow-up-right" size={15} color={colors.accentRole.action} />
             <Text style={[styles.openExploreText, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>See all results in Explore</Text>
@@ -555,24 +582,24 @@ export function SearchOverlay({
                 active
                 onPress={() => onIntentChange?.(null)}
               />
-              <TouchableOpacity onPress={() => onIntentChange?.(null)} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Change search task" onPress={() => onIntentChange?.(null)} hitSlop={8} style={[styles.changeIntentButton, { minHeight: target(24), minWidth: target(24) }]}>
                 <Text style={[styles.changeIntent, { color: colors.accentRole.action }]}>Change</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
+            <ChipRow wrap={isDesktopWeb}>
               {INTENT_OPTIONS.map((opt) => (
                 <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
               ))}
-            </ScrollView>
+            </ChipRow>
           )}
         </View>
         {!intent ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={hScroll} contentContainerStyle={styles.overlayScopes}>
+          <ChipRow wrap={isDesktopWeb}>
             {SCOPE_OPTIONS.map((opt) => (
               <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
             ))}
-          </ScrollView>
+          </ChipRow>
         ) : null}
       </View>
 
@@ -603,7 +630,7 @@ export function SearchOverlay({
                     key={i}
                     activeOpacity={0.75}
                     onPress={() => onRecentPress?.(term)}
-                    style={styles.idleRow}
+                    style={[styles.idleRow, { minHeight: target(28) }]}
                   >
                     <Feather name="clock" size={14} color={colors.textRole.placeholder} />
                     <Text style={[styles.idleTerm, { color: colors.textRole.secondary }]}>
@@ -623,7 +650,7 @@ export function SearchOverlay({
                     key={i}
                     activeOpacity={0.75}
                     onPress={() => onSuggestionPress?.(term)}
-                    style={styles.idleRow}
+                    style={[styles.idleRow, { minHeight: target(28) }]}
                   >
                     <Feather name="arrow-up-left" size={14} color={colors.textRole.placeholder} />
                     <Text style={[styles.idleTerm, { color: colors.textRole.secondary }]}>
@@ -674,7 +701,7 @@ export function SearchOverlay({
                   <TouchableOpacity
                     activeOpacity={0.78}
                     onPress={onSignIn}
-                    style={[styles.guestCtaButton, { backgroundColor: colors.accentRole.action }]}
+                    style={[styles.guestCtaButton, { minHeight: target(26), backgroundColor: colors.accentRole.action }]}
                   >
                     <Text style={[styles.guestCtaButtonText, { color: colors.textRole.inverse }]}>
                       Sign in
@@ -692,11 +719,12 @@ export function SearchOverlay({
   // On web, wrap in a centered modal-like container
   if (Platform.OS === "web") {
     return (
-      <View style={[styles.webOverlay, { backgroundColor: colors.overlay }]}>
+      <View style={[styles.webOverlay, !isDesktopWeb && styles.webOverlayPhone, { backgroundColor: colors.overlay }]}>
         <Pressable style={styles.webBackdrop} onPress={handleClose} />
         <View
           style={[
             styles.webPanel,
+            !isDesktopWeb && styles.webPanelPhone,
             {
               backgroundColor: colors.surface.base,
               borderColor: colors.borderRole.subtle,
@@ -717,7 +745,6 @@ export function SearchOverlay({
 const styles = StyleSheet.create({
   // ScopeChip
   scopeChip: {
-    minHeight: 30,
     borderRadius: Radius.full,
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
@@ -725,7 +752,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scopeChipText: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   // SearchResultRow
@@ -754,16 +781,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   resultTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
   },
   resultSubtitle: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.4,
+    fontSize: TEXT_MIN,
+    lineHeight: TEXT_MIN * 1.4,
   },
   resultContext: {
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: TEXT_MIN,
+    lineHeight: 16,
   },
   resultMetaRow: {
     flexDirection: "row",
@@ -772,15 +799,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   resultMeta: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     letterSpacing: 0,
   },
   resultSource: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     letterSpacing: 0,
   },
   resultAction: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     marginLeft: "auto",
   },
@@ -797,22 +824,21 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   groupLabel: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
   groupCount: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
   },
   groupMore: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.medium,
     textAlign: "center",
     marginTop: Spacing.sm,
   },
   groupMoreButton: {
-    minHeight: 40,
     alignItems: "center",
     justifyContent: "center",
     marginTop: Spacing.xs,
@@ -879,9 +905,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   emptyMessage: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     textAlign: "center",
-    lineHeight: FontSize.sm * 1.5,
+    lineHeight: FontSize.md * 1.5,
     maxWidth: 280,
   },
   emptyCta: {
@@ -889,9 +915,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.full,
+    justifyContent: "center",
   },
   emptyCtaText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.bold,
   },
   // SearchOverlay
@@ -910,15 +937,17 @@ const styles = StyleSheet.create({
   overlaySearchBar: {
     flex: 1,
   },
-  openExploreAction: { alignSelf: "flex-start", minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
-  openExploreText: { fontSize: FontSize.sm },
+  openExploreAction: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
+  openExploreText: { fontSize: FontSize.md },
   overlayClose: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
   },
   overlayCloseText: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.medium,
   },
   overlayScopes: {
@@ -927,13 +956,14 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.sm,
     gap: Spacing.sm,
   },
+  overlayScopesWrap: { flexDirection: "row", flexWrap: "wrap" },
   intentHeader: {
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     gap: Spacing.xs,
   },
   intentPrompt: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   selectedIntentRow: {
@@ -941,8 +971,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  changeIntentButton: {
+    justifyContent: "center",
+    paddingHorizontal: Spacing.sm,
+  },
   changeIntent: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
   },
   intentExplanation: {
@@ -950,8 +984,8 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   intentExplanationText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
   overlayBody: {
     flex: 1,
@@ -964,7 +998,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   idleLabel: {
-    fontSize: 10,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.semibold,
     letterSpacing: 0.9,
     textTransform: "uppercase",
@@ -977,7 +1011,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   idleTerm: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   // Guest CTA
   guestCta: {
@@ -994,19 +1028,20 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   guestCtaTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     fontWeight: FontWeight.semibold,
   },
   guestCtaMessage: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
   },
   guestCtaButton: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.full,
+    justifyContent: "center",
   },
   guestCtaButtonText: {
-    fontSize: FontSize.xs,
+    fontSize: TEXT_MIN,
     fontWeight: FontWeight.bold,
   },
   // Web overlay
@@ -1017,6 +1052,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     paddingTop: 80,
   },
+  // On a phone the taller controls need the height the desktop offset leaves empty.
+  webOverlayPhone: { paddingTop: Spacing.md },
+  webPanelPhone: { maxHeight: "calc(100% - 20px)" as DimensionValue },
   webBackdrop: {
     ...StyleSheet.absoluteFillObject,
   },
