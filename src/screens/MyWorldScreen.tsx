@@ -70,6 +70,7 @@ import { D078RuntimeStatus } from "@/components/careerIntelligence/D078RuntimeBo
 import { ENTITY_META } from "@/screens/myworld/entityMeta";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
+import { PlansSection } from "@/screens/myworld/PlansSection";
 import { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
 
 /** Plural section titles for the saved-items groups (order = display order). */
@@ -151,6 +152,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
   return (
     <>
+      {featureFlags.savedPlans ? <PlansSection /> : null}
       {/* ── Collections: named groups of saved items ──────────────── */}
       <CollectionsSection saved={saved} />
 

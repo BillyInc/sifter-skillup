@@ -39,6 +39,7 @@ import {
 } from "@/lib/onboardingDraft";
 import { readProfessional, stackReplaceNotice } from "@/lib/professionalStack";
 import { checkProfessionalAccount } from "@/lib/professionalAccount";
+import { savedPlansNotice } from "@/lib/plansNotice";
 import { featureFlags } from "@/lib/featureFlags";
 import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
 import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
@@ -185,6 +186,18 @@ export default function AccountTypeGate() {
     void show()
       .then(() => checkProfessionalAccount(user?.id))
       .then(show);
+    return () => {
+      live = false;
+    };
+  }, [user?.id]);
+  // Saved plans are kept when the type changes: say so (only with the plans flag on).
+  const [plansNotice, setPlansNotice] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setPlansNotice(null);
+    void savedPlansNotice(user?.id).then((notice) => {
+      if (live) setPlansNotice(notice);
+    });
     return () => {
       live = false;
     };
@@ -386,6 +399,16 @@ export default function AccountTypeGate() {
             testID="stack-replace-notice"
           >
             {replaceNotice}
+          </Text>
+        ) : null}
+        {plansNotice && choice && choice !== "professional" && choice !== "graduate" ? (
+          <Text
+            role="status"
+            accessibilityLiveRegion="polite"
+            style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
+            testID="plans-stay-notice"
+          >
+            {plansNotice}
           </Text>
         ) : null}
 
