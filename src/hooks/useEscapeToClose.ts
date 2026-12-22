@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 type FocusableLike = { focus?: () => void } | null;
-type ContainerLike = { querySelectorAll: (selector: string) => ArrayLike<FocusableLike> } | null;
+type ContainerLike = { querySelectorAll: (selector: string) => ArrayLike<FocusableLike>; focus?: () => void } | null;
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -29,7 +29,12 @@ export function useEscapeToClose(open: boolean, onClose: () => void, getContaine
       const container = containerRef.current?.();
       if (!container) return;
       const stops = Array.from(container.querySelectorAll(FOCUSABLE));
-      if (!stops.length) return;
+      if (!stops.length) {
+        // Every control is disabled (an action is running): hold focus here.
+        event.preventDefault();
+        container.focus?.();
+        return;
+      }
       const first = stops[0];
       const last = stops[stops.length - 1];
       const active = document.activeElement as unknown;

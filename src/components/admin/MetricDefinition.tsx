@@ -13,7 +13,7 @@
  *     screen reader reads the definition after the number even if the panel
  *     was never opened. Native renders it only when open.
  *   - Forced colors: the trigger and panel are drawn with borders, and the
- *     expanded state is a thicker border (see web/src/styles.css), so neither
+ *     expanded state is a thicker border (see src/styles/shared-web.css), so neither
  *     depends on a background fill.
  *
  * Use as: const def = useMetricDefinition(); put <MetricDefinitionButton/> next

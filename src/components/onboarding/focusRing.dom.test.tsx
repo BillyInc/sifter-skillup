@@ -23,6 +23,7 @@ import { LightColors } from "../../theme";
 import { contrastRatio } from "../../theme/contrast";
 
 const css = fs.readFileSync(path.join(__dirname, "../../../web/src/styles.css"), "utf8");
+const tokens = fs.readFileSync(path.join(__dirname, "../../styles/shared-web.css"), "utf8");
 const block = css.slice(css.indexOf("/* === onboarding focus ring ==="), css.indexOf("/* === end onboarding focus ring ==="));
 const rules = block.replace(/\/\*[\s\S]*?\*\//g, "").trim();
 
@@ -32,7 +33,7 @@ describe("onboarding focus ring stylesheet", () => {
   });
 
   it("uses the borderRole.focus token as the ring colour, at 3:1 or more on the surfaces", () => {
-    const color = /--focus-ring:\s*(#[0-9a-fA-F]{6})\s*;/.exec(rules)?.[1];
+    const color = /--focus-ring:\s*(#[0-9a-fA-F]{6})\s*;/.exec(tokens)?.[1];
     expect(color?.toLowerCase()).toBe(LightColors.borderRole.focus.toLowerCase());
     for (const surface of [LightColors.surface.base, LightColors.surface.raised, LightColors.surface.subtle]) {
       expect(contrastRatio(color!, surface)).toBeGreaterThanOrEqual(3);
