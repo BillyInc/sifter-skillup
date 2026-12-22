@@ -133,6 +133,20 @@ describe("SubscribeButton", () => {
     expect(on()).toHaveLength(1);
   });
 
+  it("does not give a new account the previous account's pending list", async () => {
+    const first = deferred<unknown>();
+    mockGetSubscriptions.mockReturnValueOnce(first.promise);
+    mockUseAuth.mockReturnValue({ user: { id: "u1" } });
+    const view = await setup(["o1"]);
+    view.unmount();
+    mockUseAuth.mockReturnValue({ user: { id: "u2" } });
+    await setup(["o1"]);
+    expect(mockGetSubscriptions).toHaveBeenCalledTimes(2);
+    await act(async () => { first.resolve({ status: "real", data: [row("sub-u1", "o1")] }); });
+    expect(off()).toHaveLength(1);
+    expect(on()).toHaveLength(0);
+  });
+
   it("updates another button for the same item that is still on screen", async () => {
     await setup(["o1", "o1", "o2"]);
     await press(off()[0]);

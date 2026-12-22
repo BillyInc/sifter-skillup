@@ -4,9 +4,10 @@
  * Loads the learner's latest note for this entity and saves on request. Nothing
  * is kept until the learner presses Save, so the line under the box always says
  * where the text actually is: not saved yet, saved, waiting to be sent, or
- * failed (with the text left in place and a retry).
+ * failed (with the text left in place and a retry). A note saved offline is
+ * read back from the queue, and the line changes once it has really been sent.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -18,6 +19,7 @@ import {
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
+import { onQueueFlushed, queuedNote } from "../../lib/careerCache";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -31,16 +33,24 @@ type NoteStatus =
   | { kind: "idle" | "saved" | "queued" | "load_failed" }
   | { kind: "failed"; signIn?: boolean };
 
-function hintFor(status: NoteStatus, unsaved: boolean): string {
+function hintFor(
+  status: NoteStatus,
+  { unsaved, cleared }: { unsaved: boolean; cleared: boolean },
+): string {
   if (status.kind === "failed") {
     return status.signIn
       ? "Your note was not saved. Copy your text, then sign in again to save it."
       : "Your note was not saved. Your text is still in the box, so you can try again.";
   }
+  if (cleared) {
+    return status.kind === "queued"
+      ? "Clearing the box doesn't cancel your note. It is still waiting to be sent."
+      : "Clearing the box doesn't delete your saved note. You can delete it in My World.";
+  }
   if (unsaved) return "Not saved yet. Press Save note to keep it.";
   if (status.kind === "saved") return "Note saved to your account.";
   if (status.kind === "queued") {
-    return "Not sent yet. We'll send your note when you're back online.";
+    return "Not sent yet. We'll send your note when you're back online. Stay signed in until then, or it could be lost.";
   }
   if (status.kind === "load_failed") {
     return "We couldn't load your saved note. You can still write a new one.";
@@ -63,10 +73,50 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const noteKey = `${userId ?? ""}|${entityType}|${entityId}`;
   const currentKey = useRef(noteKey);
   const edited = useRef(false);
+  // The queued note this box is waiting on, if any.
+  const waiting = useRef<{ id: string; body: string } | null>(null);
+
+  // Show whether the note just queued, or the one we waited on, has been sent.
+  // If it left the queue unseen (another tab can send it), ask the server.
+  const checkQueued = useCallback(
+    async (body: string) => {
+      const isCurrent = () => currentKey.current === noteKey;
+      const queued = await queuedNote(entityType, entityId).catch(() => null);
+      if (!isCurrent()) return;
+      if (queued) {
+        waiting.current = queued;
+        setStatus({ kind: "queued" });
+        return;
+      }
+      const result = await careerData.getNotes(entityType, entityId);
+      if (!isCurrent() || result.status !== "real") return;
+      waiting.current = null;
+      const arrived = result.data?.some((note) => note.body === body);
+      if (!arrived) setStoredBody("");
+      setStatus({ kind: arrived ? "saved" : "failed" });
+    },
+    [entityType, entityId, noteKey],
+  );
+
+  useEffect(
+    () =>
+      onQueueFlushed((sentIds) => {
+        const note = waiting.current;
+        if (!note) return;
+        if (sentIds.has(note.id)) {
+          waiting.current = null;
+          setStatus({ kind: "saved" });
+        } else {
+          void checkQueued(note.body);
+        }
+      }),
+    [checkQueued],
+  );
 
   useEffect(() => {
     currentKey.current = noteKey;
     edited.current = false;
+    waiting.current = null;
     setBody("");
     setStoredBody("");
     setBusy(false);
@@ -74,6 +124,17 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     if (isGuest) return;
     let active = true;
     void (async () => {
+      // A note still waiting to be sent is newer than anything on the server.
+      // Read the queue first: if the note is sent meanwhile, the server has it.
+      const queued = await queuedNote(entityType, entityId).catch(() => null);
+      if (!active) return;
+      if (queued) {
+        waiting.current = queued;
+        setStoredBody(queued.body);
+        if (!edited.current) setBody(queued.body);
+        setStatus({ kind: "queued" });
+        return;
+      }
       const result = await careerData.getNotes(entityType, entityId);
       if (!active) return;
       if (result.status !== "real") {
@@ -84,6 +145,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       if (result.data?.length && !edited.current) {
         setBody(result.data[0].body);
         setStoredBody(result.data[0].body);
+        setStatus({ kind: "saved" });
       }
     })();
     return () => {
@@ -94,7 +156,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const onChangeText = (text: string) => {
     edited.current = true;
     setBody(text);
-    if (status.kind !== "failed") setStatus({ kind: "idle" });
+    // The failure line says the text is still in the box; it no longer is.
+    if (status.kind === "failed" && !text.trim()) setStatus({ kind: "idle" });
   };
 
   const onSave = async () => {
@@ -112,17 +175,23 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       // Keep the failed state: the text stays in the box for another try.
     }
     if (currentKey.current !== key) return;
-    if (next.kind !== "failed") setStoredBody(sent);
+    if (next.kind !== "failed") {
+      setStoredBody(sent);
+      waiting.current = null;
+    }
     setStatus(next);
-    setBusy(false);
+    if (next.kind === "queued") await checkQueued(sent);
+    if (currentKey.current === key) setBusy(false);
   };
 
   const hasText = body.trim().length > 0;
   const unsaved = hasText && body !== storedBody;
+  const cleared = !hasText && storedBody.length > 0;
   const failed = status.kind === "failed";
+  const queued = status.kind === "queued" && hasText && !unsaved;
   const hint = isGuest
     ? "Create an account to keep private notes."
-    : hintFor(status, unsaved);
+    : hintFor(status, { unsaved, cleared });
 
   return (
     <View style={[styles.wrap, style]}>
@@ -158,13 +227,13 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       </Text>
 
       <SifterButton
-        label={failed ? "Try again" : "Save note"}
+        label={failed ? "Try again" : queued ? "Send now" : "Save note"}
         icon="💾"
         onPress={onSave}
         variant="ghost"
         size="sm"
         loading={busy}
-        disabled={isGuest || !unsaved}
+        disabled={isGuest || !(unsaved || queued)}
         fullWidth={false}
         style={{ alignSelf: "flex-start" }}
       />

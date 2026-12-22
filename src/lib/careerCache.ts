@@ -33,8 +33,20 @@ let activeDeviceId: string | null = null;
 let encryptionKeyPromise: Promise<AESEncryptionKey | null> | null = null;
 let queueMutationTail: Promise<void> = Promise.resolve();
 
+/**
+ * On web several tabs share one stored queue, so the in-memory locks below are
+ * not enough: without this, two tabs that come back online together would both
+ * send the same note. Falls back to the in-memory lock where Web Locks is missing.
+ */
+function withBrowserLock<T>(name: string, operation: () => Promise<T>): Promise<T> {
+  const locks = IS_WEB && typeof navigator !== "undefined" ? navigator.locks : undefined;
+  if (!locks?.request) return operation();
+  return locks.request(name, operation) as Promise<T>;
+}
+
 function withQueueMutationLock<T>(operation: () => Promise<T>): Promise<T> {
-  const result = queueMutationTail.then(operation, operation);
+  const locked = () => withBrowserLock("sifter-career-queue-store", operation);
+  const result = queueMutationTail.then(locked, locked);
   queueMutationTail = result.then(() => undefined, () => undefined);
   return result;
 }
@@ -95,8 +107,12 @@ async function getEncryptionKey(): Promise<AESEncryptionKey | null> {
   return encryptionKeyPromise;
 }
 
-async function encryptJson(value: unknown, associatedData: string): Promise<string | null> {
-  const key = await getEncryptionKey();
+async function encryptJson(
+  value: unknown,
+  associatedData: string,
+  knownKey?: AESEncryptionKey,
+): Promise<string | null> {
+  const key = knownKey ?? (await getEncryptionKey());
   if (!key) return null;
   try {
     const sealed = await aesEncryptAsync(
@@ -110,8 +126,12 @@ async function encryptJson(value: unknown, associatedData: string): Promise<stri
   }
 }
 
-async function decryptJson<T>(raw: string, associatedData: string): Promise<T | null> {
-  const key = await getEncryptionKey();
+async function decryptJson<T>(
+  raw: string,
+  associatedData: string,
+  knownKey?: AESEncryptionKey,
+): Promise<T | null> {
+  const key = knownKey ?? (await getEncryptionKey());
   if (!key) return null;
   try {
     const envelope = JSON.parse(raw) as { version?: number; combined?: string };
@@ -127,14 +147,40 @@ async function decryptJson<T>(raw: string, associatedData: string): Promise<T | 
   }
 }
 
-/** Select the account and installation namespace used by career offline data. */
-export async function setCareerCacheIdentity(userId: string | null): Promise<void> {
+/**
+ * Select the account and installation namespace used by career offline data.
+ *
+ *  - keepStored: the "continue later" sign-out. The account is deselected but
+ *    its unsent writes stay on the device for when it returns.
+ *  - dropOthers: a non-guest account signed in. Whatever other accounts left
+ *    behind is removed, the same policy as OfflineQueue.dropForeign.
+ */
+export async function setCareerCacheIdentity(
+  userId: string | null,
+  options: { keepStored?: boolean; dropOthers?: boolean } = {},
+): Promise<void> {
   const nextUserId = userId?.trim() || null;
-  if (nextUserId && activeUserId === nextUserId && activeDeviceId) return;
-  if (activeUserId) await clearCareerCacheUserState();
-  activeUserId = nextUserId;
-  activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
-  encryptionKeyPromise = null;
+  if (!(nextUserId && activeUserId === nextUserId && activeDeviceId)) {
+    if (activeUserId && !options.keepStored) await clearCareerCacheUserState();
+    activeUserId = nextUserId;
+    activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
+    encryptionKeyPromise = null;
+  }
+  if (options.dropOthers) await dropOtherAccounts();
+}
+
+async function dropOtherAccounts(): Promise<void> {
+  const namespace = activeNamespace();
+  if (!namespace) return;
+  try {
+    const foreign = (await AsyncStorage.getAllKeys()).filter(
+      (key) =>
+        (key.startsWith(QUEUE_PREFIX) && key !== `${QUEUE_PREFIX}${namespace}`) ||
+        (key.startsWith(CACHE_PREFIX) && !key.startsWith(`${CACHE_PREFIX}${namespace}_`)) ||
+        (key.startsWith(KEY_PREFIX) && key !== `${KEY_PREFIX}${namespace}`),
+    );
+    if (foreign.length) await AsyncStorage.multiRemove(foreign);
+  } catch {}
 }
 
 /** Remove encrypted career cache, queued mutations and the account key. */
@@ -234,24 +280,34 @@ function isLegacyKeepEndpoint(endpoint: string): boolean {
 
 export type QueuableOp = Omit<WriteOp, "id" | "createdAt">;
 
-async function loadQueue(): Promise<WriteOp[]> {
-  const storageKey = queueStorageKey();
+/**
+ * One account's stored queue. A flush holds on to the one it started with, so
+ * that signing out or switching account mid-request cannot make it update
+ * another account's queue, or leave a sent note behind to be sent again.
+ */
+interface QueueStore {
+  storageKey: string;
+  key: AESEncryptionKey;
+}
+
+async function loadQueue(store?: QueueStore): Promise<WriteOp[]> {
+  const storageKey = store?.storageKey ?? queueStorageKey();
   if (!storageKey) return [];
   try {
     const raw = await AsyncStorage.getItem(storageKey);
     if (!raw) return [];
-    const parsed = await decryptJson<WriteOp[]>(raw, storageKey);
+    const parsed = await decryptJson<WriteOp[]>(raw, storageKey, store?.key);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
-async function saveQueue(queue: WriteOp[]): Promise<boolean> {
-  const storageKey = queueStorageKey();
+async function saveQueue(queue: WriteOp[], store?: QueueStore): Promise<boolean> {
+  const storageKey = store?.storageKey ?? queueStorageKey();
   if (!storageKey) return false;
   try {
-    const encrypted = await encryptJson(queue, storageKey);
+    const encrypted = await encryptJson(queue, storageKey, store?.key);
     if (!encrypted) return false;
     await AsyncStorage.setItem(storageKey, encrypted);
     return true;
@@ -269,21 +325,25 @@ async function saveQueue(queue: WriteOp[]): Promise<boolean> {
 export async function queueWrite(op: QueuableOp): Promise<WriteOp & { queued: boolean }> {
   return withQueueMutationLock(async () => {
     if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
-    const entry: WriteOp = {
-      ...op,
-      ownerUserId: op.ownerUserId || activeUserId,
-      id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
-      createdAt: Date.now(),
-    };
-    const queue = await loadQueue();
-    queue.push(entry);
-    // A full queue evicts analytics and unrecognised writes before user data.
-    const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (op) => isUserDataEndpoint(op.endpoint));
-    if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
-    // `queued` is false when a full queue evicted this very write (analytics or
-    // an unrecognised endpoint arriving behind a queue of user data).
-    return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
+    return appendToQueue(await loadQueue(), op);
   });
+}
+
+/** Call inside the mutation lock, with an identity selected. */
+async function appendToQueue(existing: WriteOp[], op: QueuableOp): Promise<WriteOp & { queued: boolean }> {
+  const entry: WriteOp = {
+    ...op,
+    ownerUserId: op.ownerUserId || activeUserId || undefined,
+    id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    createdAt: Date.now(),
+  };
+  const queue = [...existing, entry];
+  // A full queue evicts analytics and unrecognised writes before user data.
+  const trimmed = evictOldestNonValuableFirst(queue, queue.length - MAX_QUEUE_SIZE, (item) => isUserDataEndpoint(item.endpoint));
+  if (!(await saveQueue(trimmed))) throw new Error("CAREER_QUEUE_STORAGE_UNAVAILABLE");
+  // `queued` is false when a full queue evicted this very write (analytics or
+  // an unrecognised endpoint arriving behind a queue of user data).
+  return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
 }
 
 /** Cancel an optimistic save before it has reached the server. */
@@ -299,14 +359,113 @@ export async function cancelQueuedSave(entityType: string, entityId: string): Pr
   });
 }
 
+const NOTES_ENDPOINT = "/api/career/notes";
+
+export interface NotePayload {
+  entityType: string;
+  entityId?: string;
+  body: string;
+}
+
+function isNoteFor(op: WriteOp, entityType: string, entityId: string): boolean {
+  if (op.endpoint !== NOTES_ENDPOINT || op.method !== "POST") return false;
+  if (op.ownerUserId && op.ownerUserId !== activeUserId) return false;
+  const body = op.body as (NotePayload & { id?: string }) | undefined;
+  return !body?.id && body?.entityType === entityType && body?.entityId === entityId;
+}
+
+/** This account's note for one item that has not reached the server yet. */
+export async function queuedNote(
+  entityType: string,
+  entityId: string,
+): Promise<{ id: string; body: string } | null> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  const match = queue.filter((op) => isNoteFor(op, entityType, entityId)).pop();
+  return match ? { id: match.id, body: (match.body as NotePayload).body } : null;
+}
+
+/**
+ * Queue a note. The server adds a note per request, so a second save of the
+ * same item replaces the one still waiting instead of adding another. Saving
+ * the same text again keeps the waiting one as it is.
+ */
+export async function queueNote(payload: NotePayload): Promise<{ id: string }> {
+  const { entityType, entityId, body } = payload;
+  return withQueueMutationLock(async () => {
+    if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
+    const queue = await loadQueue();
+    const waiting = entityId ? queue.filter((op) => isNoteFor(op, entityType, entityId)) : [];
+    if (waiting.length === 1 && (waiting[0].body as NotePayload).body === body) return waiting[0];
+    return appendToQueue(
+      queue.filter((op) => !waiting.includes(op)),
+      { endpoint: NOTES_ENDPOINT, method: "POST", body: payload },
+    );
+  });
+}
+
+type FlushListener = (sentIds: ReadonlySet<string>) => void;
+const flushListeners = new Set<FlushListener>();
+
+/**
+ * Hear about every finished flush, with the ids the server accepted. Also
+ * called when nothing was sent, since another tab may have done the sending.
+ */
+export function onQueueFlushed(listener: FlushListener): () => void {
+  flushListeners.add(listener);
+  return () => {
+    flushListeners.delete(listener);
+  };
+}
+
 export async function pendingWrites(): Promise<number> {
   return withQueueMutationLock(async () => (await loadQueue()).length);
 }
 
-/** Replay account-scoped writes when online; preserve auth failures for re-login. */
-export async function flushQueue(): Promise<number> {
+const FLUSH_REQUEST_TIMEOUT_MS = 30_000;
+let flushTail: Promise<unknown> = Promise.resolve();
+let waitingFlush: Promise<number> | null = null;
+
+/**
+ * Replay account-scoped writes when online; preserve auth failures for re-login.
+ *
+ * Passes run one at a time, across tabs too: overlapping passes would each send
+ * the same item. A call made while a pass is running waits for a fresh one, so
+ * it also covers items queued since; calls already waiting share that pass.
+ */
+export function flushQueue(): Promise<number> {
+  if (waitingFlush) return waitingFlush;
+  const pass = async () => {
+    waitingFlush = null;
+    const sentIds = new Set<string>();
+    try {
+      return await withBrowserLock("sifter-career-queue-flush", () => runFlush(sentIds));
+    } finally {
+      [...flushListeners].forEach((listener) => listener(sentIds));
+    }
+  };
+  const next = flushTail.then(pass, pass);
+  waitingFlush = next;
+  flushTail = next.catch(() => undefined);
+  return next;
+}
+
+/** False when a 2xx reply says the note was not stored (this API can do that). */
+async function noteWasStored(res: Response): Promise<boolean> {
+  try {
+    const reply = (await res.json()) as { success?: boolean; data?: { status?: string } | null };
+    return reply?.success !== false && (reply?.data?.status ?? "real") === "real";
+  } catch {
+    return true; // accepted, with no readable body
+  }
+}
+
+async function runFlush(sentIds: Set<string>): Promise<number> {
   if (!activeNamespace() || !activeDeviceId) return 0;
-  const queue = await withQueueMutationLock(loadQueue);
+  const storageKey = queueStorageKey();
+  const key = await getEncryptionKey();
+  if (!storageKey || !key) return 0;
+  const store: QueueStore = { storageKey, key };
+  const queue = await withQueueMutationLock(() => loadQueue(store));
   if (!queue.length) return 0;
 
   const token = await API.getToken().catch(() => null);
@@ -322,6 +481,15 @@ export async function flushQueue(): Promise<number> {
   // the earlier add it follows.
   const held = new Set<string>();
   let flushed = 0;
+  // Queue writes may arrive while HTTP replay is in flight. Remove only the
+  // operations this pass actually consumed; never overwrite newly queued
+  // work with the stale snapshot loaded before the requests.
+  const removeConsumed = () =>
+    withQueueMutationLock(async () => {
+      const current = await loadQueue(store);
+      const remaining = current.filter((op) => !consumedIds.has(op.id));
+      if (remaining.length !== current.length) await saveQueue(remaining, store);
+    });
 
   try {
     for (let index = 0; index < queue.length; index += 1) {
@@ -355,15 +523,31 @@ export async function flushQueue(): Promise<number> {
         else held.add(holdKey);
         continue;
       }
+      const isNote = op.endpoint === NOTES_ENDPOINT;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), FLUSH_REQUEST_TIMEOUT_MS);
       try {
         const res = await fetch(`${API_BASE}${op.endpoint}`, {
           method: op.method,
           headers: { ...opHeaders, "Idempotency-Key": op.id },
           body: op.body != null ? JSON.stringify(op.body) : undefined,
+          signal: controller.signal,
         });
+        if (res.status === 408 || res.status === 429) break; // try again later
+        if (isNote && res.ok && !(await noteWasStored(res))) {
+          held.add(holdKey);
+          continue;
+        }
+        // A refused note is the learner's own text: keep it rather than drop it
+        // unseen. It does not hold back other notes.
+        if (isNote && !res.ok && res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403) continue;
         if (res.ok || res.status === 409 || (res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403)) {
           flushed += 1;
           consumedIds.add(op.id);
+          if (res.ok) sentIds.add(op.id);
+          // A note sent twice becomes two notes, so forget it at once in case
+          // the page closes during the next request.
+          if (isNote) await removeConsumed();
         } else if (res.status === 401 || res.status === 403) {
           break;
         } else {
@@ -371,19 +555,12 @@ export async function flushQueue(): Promise<number> {
         }
       } catch {
         break;
+      } finally {
+        clearTimeout(timeout);
       }
     }
   } finally {
-    if (consumedIds.size) {
-      // Queue writes may arrive while HTTP replay is in flight. Remove only the
-      // operations this pass actually consumed; never overwrite newly queued
-      // work with the stale snapshot loaded before the requests.
-      await withQueueMutationLock(async () => {
-        const current = await loadQueue();
-        const remaining = current.filter((op) => !consumedIds.has(op.id));
-        if (remaining.length !== current.length) await saveQueue(remaining);
-      });
-    }
+    if (consumedIds.size) await removeConsumed();
   }
   return flushed;
 }

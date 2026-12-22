@@ -14,6 +14,16 @@ jest.mock("../../lib/careerData", () => ({
   },
 }));
 
+const mockQueuedNote = jest.fn();
+let mockFlushed: ((sentIds: ReadonlySet<string>) => void) | null = null;
+jest.mock("../../lib/careerCache", () => ({
+  queuedNote: (...a: unknown[]) => mockQueuedNote(...a),
+  onQueueFlushed: (listener: (sentIds: ReadonlySet<string>) => void) => {
+    mockFlushed = listener;
+    return () => { mockFlushed = null; };
+  },
+}));
+
 import { NotesWidget } from "./NotesWidget";
 
 function tree(entityId = "o1") {
@@ -54,7 +64,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockUseAuth.mockReturnValue({ user: { id: "u1", auth_provider: "email" } });
   mockGetNotes.mockResolvedValue({ status: "real", data: [] });
+  mockQueuedNote.mockResolvedValue(null);
 });
+
+const finishFlush = (...ids: string[]) => act(async () => { mockFlushed?.(new Set(ids)); });
 
 describe("NotesWidget", () => {
   it("says unsaved text is not saved, then confirms the save", async () => {
@@ -81,6 +94,7 @@ describe("NotesWidget", () => {
     mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Saved earlier" }] });
     await setup();
     expect(input().props.value).toBe("Saved earlier");
+    expect(screen.getByText("Note saved to your account.")).toBeTruthy();
   });
 
   it.each([
@@ -110,15 +124,101 @@ describe("NotesWidget", () => {
     expect(input().props.value).toBe("Keep");
   });
 
-  it("does not call a note saved while it is only waiting to be sent", async () => {
-    mockUpsertNote.mockResolvedValue({ status: "pending", data: null });
+  describe("a note saved offline", () => {
+    async function saveOffline(text = "Offline") {
+      await setup();
+      mockUpsertNote.mockResolvedValue({ status: "pending", data: null });
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: text });
+      fireEvent.changeText(input(), text);
+      await save();
+    }
+
+    it("is not called saved until it has been sent", async () => {
+      await saveOffline();
+      expect(screen.getByText(/^Not sent yet.*Stay signed in until then, or it could be lost\.$/)).toBeTruthy();
+      await finishFlush(); // a pass that could not send it
+      expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
+      mockQueuedNote.mockResolvedValue(null);
+      await finishFlush("w1");
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+      expect(screen.queryByText(/^Not sent yet/)).toBeNull();
+      expect(isDisabled(saveButton())).toBe(true);
+    });
+
+    it("can be sent again by hand", async () => {
+      await saveOffline();
+      mockUpsertNote.mockResolvedValue({ status: "real", data: null });
+      await save(/Send now/);
+      expect(mockUpsertNote).toHaveBeenLastCalledWith("opportunity", "o1", "Offline");
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("is shown again on return, ahead of an older note on the server", async () => {
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: "Waiting" });
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Older" }] });
+      await setup();
+      expect(mockQueuedNote).toHaveBeenCalledWith("opportunity", "o1");
+      expect(input().props.value).toBe("Waiting");
+      expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
+      await finishFlush("w1");
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("asks the server when another tab may have sent it", async () => {
+      await saveOffline();
+      mockQueuedNote.mockResolvedValue(null);
+      mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Offline" }] });
+      await finishFlush();
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("says it was not saved when it left the queue without reaching the server", async () => {
+      await saveOffline();
+      mockQueuedNote.mockResolvedValue(null);
+      await finishFlush();
+      expect(screen.getByText(/Your note was not saved\./)).toBeTruthy();
+      expect(input().props.value).toBe("Offline");
+      expect(isDisabled(saveButton(/Try again/))).toBe(false);
+    });
+
+    it("keeps newer text marked unsaved after the older text is sent", async () => {
+      await saveOffline();
+      fireEvent.changeText(input(), "Offline and more");
+      await finishFlush("w1");
+      expect(input().props.value).toBe("Offline and more");
+      expect(screen.getByText("Not saved yet. Press Save note to keep it.")).toBeTruthy();
+      expect(isDisabled(saveButton())).toBe(false);
+    });
+
+    it("ignores another item's note being sent", async () => {
+      await saveOffline();
+      await finishFlush("w-other");
+      expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
+    });
+
+    it("says that clearing the box does not cancel it", async () => {
+      await saveOffline();
+      fireEvent.changeText(input(), "");
+      expect(screen.getByText(/doesn't cancel your note\. It is still waiting/)).toBeTruthy();
+      expect(isDisabled(saveButton())).toBe(true);
+    });
+  });
+
+  it("says that clearing the box does not delete the saved note", async () => {
+    mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Saved earlier" }] });
     await setup();
-    fireEvent.changeText(input(), "Offline");
-    await save();
-    expect(screen.getByText(/^Not sent yet/)).toBeTruthy();
-    expect(screen.queryByText(/saved to your account\.$/)).toBeNull();
-    // A second press must not queue the same note twice.
+    fireEvent.changeText(input(), "");
+    expect(screen.getByText("Clearing the box doesn't delete your saved note. You can delete it in My World.")).toBeTruthy();
     expect(isDisabled(saveButton())).toBe(true);
+  });
+
+  it("drops the failure line once the unsaved text is cleared", async () => {
+    mockUpsertNote.mockResolvedValue({ status: "error", data: null });
+    await setup();
+    fireEvent.changeText(input(), "Gone");
+    await save();
+    fireEvent.changeText(input(), " ");
+    expect(screen.queryByText(/still in the box/)).toBeNull();
   });
 
   it("does not replace text typed while the saved note is loading", async () => {

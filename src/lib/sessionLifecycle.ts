@@ -47,7 +47,7 @@ export async function completeSignIn(profile: SessionProfileLike): Promise<void>
   //    included (switchLocalUser). The previous learner's unsent progress is
   //    lost in that case; the server copy from their last sync remains.
   await switchLocalUser(profile.id);
-  await setCareerCacheIdentity(profile.id);
+  await setCareerCacheIdentity(profile.id, { dropOthers: profile.auth_provider !== 'guest' });
 }
 
 /**
@@ -99,7 +99,8 @@ export async function completeSignOut(options: {
     await clearAllDeviceUserData(options.userId);
   }
   if (!(await ok())) return;
-  await setCareerCacheIdentity(null);
+  // Keeps unsent notes and saves for a "continue later" sign-out.
+  await setCareerCacheIdentity(null, { keepStored: options.preserveLocalUserState });
   if (!options.preserveLocalUserState) {
     if (!(await ok())) return;
     await switchLocalUser('__signed_out__');

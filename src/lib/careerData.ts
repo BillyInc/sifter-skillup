@@ -62,7 +62,7 @@ import {
 } from "../types/career";
 import { API_READ_TIMEOUT_MS, request } from "./api";
 import { ApiError } from "./errors";
-import { getCached, getCachedStale, setCached, queueWrite, cancelQueuedSave, flushQueue } from "./careerCache";
+import { getCached, getCachedStale, setCached, queueWrite, queueNote, queuedNote, onQueueFlushed, cancelQueuedSave, flushQueue } from "./careerCache";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
   sanitizeStudentDataState,
@@ -1467,6 +1467,10 @@ export const careerData = {
    * Offline-first: a failed request is queued through careerCache and flushed
    * when connectivity returns, and the caller gets an honest `pending` envelope
    * rather than a false "saved".
+   *
+   * While a note for the same item is still queued, a new save goes through the
+   * queue too (and is sent straight away). A direct request would be followed by
+   * the older queued text, which would then show as the latest note.
    */
   async upsertNote(
     entityType: NoteEntityType,
@@ -1474,27 +1478,33 @@ export const careerData = {
     body: string,
   ): Promise<DataState<Note>> {
     const payload = { entityType, entityId, body };
-    try {
-      return await request<DataState<Note>>(`/api/career/notes`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    } catch (cause) {
-      const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
-      if (rejected) return rejected;
+    const waiting = entityId
+      ? await queuedNote(entityType, entityId).catch(() => null)
+      : null;
+    if (!waiting) {
       try {
-        await queueWrite({
-          endpoint: "/api/career/notes",
+        return await request<DataState<Note>>(`/api/career/notes`, {
           method: "POST",
-          body: payload,
+          body: JSON.stringify(payload),
         });
-        await flushQueue().catch(() => 0);
-        return pending<Note>(
-          "Kept on this device — it'll sync when you're back online.",
-        );
-      } catch {
-        return comingSoon<Note>("Couldn't save that note right now.");
+      } catch (cause) {
+        const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
+        if (rejected) return rejected;
       }
+    }
+    const sent = new Set<string>();
+    const stop = onQueueFlushed((ids) => ids.forEach((id) => sent.add(id)));
+    try {
+      const { id } = await queueNote(payload);
+      await flushQueue().catch(() => 0);
+      if (sent.has(id)) return { status: "real", data: null };
+      return pending<Note>(
+        "Kept on this device — it'll sync when you're back online.",
+      );
+    } catch {
+      return comingSoon<Note>("Couldn't save that note right now.");
+    } finally {
+      stop();
     }
   },
 
