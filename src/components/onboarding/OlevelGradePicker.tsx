@@ -78,7 +78,7 @@ export function OlevelGradePicker({ subjects, grades, examBody, onChange }: Olev
 const styles = StyleSheet.create({
   panel: { borderWidth: 1, borderRadius: 12, padding: Spacing.md, gap: Spacing.md },
   title: { fontSize: FontSize.md, fontWeight: "800" },
-  caption: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default OlevelGradePicker;

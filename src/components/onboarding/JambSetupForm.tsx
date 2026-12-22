@@ -386,9 +386,9 @@ const styles = StyleSheet.create({
     lineHeight: FontSize.xxl * 1.2,
   },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  note: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
-  caption: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
-  sectionLabel: { fontSize: FontSize.sm, fontWeight: "800" },
+  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
+  sectionLabel: { fontSize: FontSize.md, fontWeight: "800" },
   subjectCheckButton: {
     alignSelf: "flex-start",
     minHeight: TOUCH_TARGET_MIN,
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
   },
-  subjectCheckText: { fontSize: FontSize.sm, fontWeight: "800" },
+  subjectCheckText: { fontSize: FontSize.md, fontWeight: "800" },
 });
 
 export default JambSetupForm;

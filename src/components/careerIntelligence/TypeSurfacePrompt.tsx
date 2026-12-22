@@ -76,9 +76,9 @@ export function TypeSurfacePrompt({ surface }: { surface: PromptSurface }) {
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.md, gap: Spacing.xs },
-  eyebrow: { fontSize: FontSize.sm, letterSpacing: 0.8 },
+  eyebrow: { fontSize: FontSize.md, letterSpacing: 0.8 },
   title: { fontSize: FontSize.md },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   action: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
-  actionText: { fontSize: FontSize.sm },
+  actionText: { fontSize: FontSize.md },
 });

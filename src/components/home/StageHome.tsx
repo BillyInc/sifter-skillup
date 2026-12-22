@@ -155,6 +155,7 @@ export function StageHome(props: StageHomeProps) {
                   onPress={() => props.onOpenRoute(route)}
                   style={[
                     homeStyles.route,
+                    stage.key === "early_secondary" && homeStyles.routeHalf,
                     {
                       borderColor: colors.borderRole.subtle,
                       backgroundColor: colors.surface.base,
@@ -499,7 +500,7 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
   },
   eyebrow: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     textTransform: "uppercase",
   },
@@ -509,9 +510,11 @@ export const homeStyles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
     paddingHorizontal: Spacing.sm,
   },
-  editText: { fontSize: FontSize.sm },
+  editText: { fontSize: FontSize.md },
   primary: {
     borderWidth: 1,
     borderRadius: Radius.lg,
@@ -519,7 +522,7 @@ export const homeStyles = StyleSheet.create({
     gap: Spacing.sm,
   },
   title: { fontSize: FontSize.xl },
-  body: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
+  body: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   routes: { gap: Spacing.sm },
   route: {
     flexDirection: "row",
@@ -534,7 +537,7 @@ export const homeStyles = StyleSheet.create({
   routeHalf: { flex: 1, flexBasis: 260, minWidth: 0 },
   routeNum: { fontSize: FontSize.xl, width: 24, textAlign: "center" },
   routeTitle: { fontSize: FontSize.md },
-  reason: { fontSize: FontSize.sm, fontStyle: "italic" },
+  reason: { fontSize: FontSize.md, fontStyle: "italic" },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -547,7 +550,7 @@ export const homeStyles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     justifyContent: "center",
   },
-  ctaText: { color: "#fff", fontSize: FontSize.sm },
+  ctaText: { color: "#fff", fontSize: FontSize.md },
   cardLink: { minHeight: 44, justifyContent: "center" },
   tier: { gap: 4, marginTop: Spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
@@ -560,5 +563,5 @@ export const homeStyles = StyleSheet.create({
     // A long domain name wraps inside its chip instead of running off the card.
     maxWidth: "100%",
   },
-  chipText: { fontSize: FontSize.sm, flexShrink: 1, ...WRAP_LONG_WORDS },
+  chipText: { fontSize: FontSize.md, flexShrink: 1, ...WRAP_LONG_WORDS },
 });

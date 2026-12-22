@@ -1425,12 +1425,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   guestCta: {
+    minHeight: 44,
+    justifyContent: "center",
     alignSelf: "flex-start",
     borderRadius: Radius.full,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
-  guestCtaText: { color: "#fff", fontSize: FontSize.sm },
+  guestCtaText: { color: "#fff", fontSize: FontSize.md },
   scroll: {
     paddingVertical: Spacing.xl,
     paddingHorizontal: Spacing.lg,
@@ -1438,7 +1440,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 1.5,
     marginTop: Spacing.sm,
   },
@@ -1448,8 +1450,8 @@ const styles = StyleSheet.create({
   },
   banner: { borderRadius: Radius.md, padding: Spacing.md, borderWidth: 1 },
   bannerText: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   reportCard: {
     borderRadius: Radius.lg,
@@ -1458,15 +1460,15 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   reportEyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 1.1,
   },
   reportTitle: {
     fontSize: FontSize.lg,
   },
   reportBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.45,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.45,
   },
   reportPlanSummary: {
     borderWidth: 1,
@@ -1475,11 +1477,11 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   reportPlanTitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   reportPlanBody: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
   reportRouteList: {
     gap: Spacing.xs,
@@ -1494,13 +1496,13 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   reportRouteLabel: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.35,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.35,
     flexShrink: 1,
   },
   reportRouteMeta: {
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.3,
     flexShrink: 1,
   },
   reportPlanEdit: {
@@ -1525,14 +1527,14 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   reportLinkText: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
   },
   reportNotice: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
   },
   section: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     marginTop: Spacing.md,
     textTransform: "uppercase",
@@ -1543,7 +1545,7 @@ const styles = StyleSheet.create({
   savedGroups: { gap: Spacing.lg },
   savedGroup: { gap: Spacing.sm },
   groupLabel: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 1,
     textTransform: "uppercase",
   },
@@ -1574,22 +1576,22 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   typeChipText: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 0.3,
   },
-  savedVersionSelect: { flex: 1, minHeight: 40, justifyContent: "center", gap: 2 },
-  deleteVersionButton: { minWidth: 40, minHeight: 40, alignItems: "center", justifyContent: "center" },
+  savedVersionSelect: { flex: 1, minHeight: 44, justifyContent: "center", gap: 2 },
+  deleteVersionButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   selectedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3 },
-  selectedText: { fontSize: FontSize.xs, fontWeight: "700" },
+  selectedText: { fontSize: FontSize.md, fontWeight: "700" },
   removeBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: Spacing.xs,
   },
   removeIcon: { fontSize: FontSize.lg },
-  removeNotice: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.4, flexBasis: "100%" as const, marginTop: Spacing.xs },
+  removeNotice: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.4, flexBasis: "100%" as const, marginTop: Spacing.xs },
 
   // ── Notes: folders + cards ──────────────────────────────────
   noteGroups: { gap: Spacing.md },
@@ -1607,7 +1609,7 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
   },
   folderCount: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
   },
   folderNotes: { gap: Spacing.sm, paddingLeft: Spacing.lg },
   noteCard: {
@@ -1623,11 +1625,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: Spacing.sm,
   },
-  noteEntity: { flex: 1, fontSize: FontSize.xs },
-  noteTime: { fontSize: FontSize.xs },
+  noteEntity: { flex: 1, fontSize: FontSize.md },
+  noteTime: { fontSize: FontSize.md },
   noteBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
 
   // ── Note editor bottom-sheet ────────────────────────────────
@@ -1667,11 +1669,11 @@ const styles = StyleSheet.create({
   },
   sheetTitle: { fontSize: FontSize.xl },
   sheetSubtitle: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     marginBottom: Spacing.xs,
   },
   fieldLabel: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 0.5,
     textTransform: "uppercase",
     marginTop: Spacing.xs,
@@ -1684,7 +1686,7 @@ const styles = StyleSheet.create({
   bodyInput: { minHeight: 96, paddingVertical: 11, fontSize: FontSize.md },
   categoryInput: { minHeight: 44, paddingVertical: 11, fontSize: FontSize.md },
   sheetNotice: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   sheetActions: {
     flexDirection: "row",
@@ -1734,8 +1736,8 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
     marginTop: 3,
   },
-  snapshotStat: { fontSize: FontSize.sm },
-  snapshotDot: { fontSize: FontSize.sm },
+  snapshotStat: { fontSize: FontSize.md },
+  snapshotDot: { fontSize: FontSize.md },
   snapshotArrow: { fontSize: FontSize.xxl },
 
   // ── Live hub: primary cards ─────────────────────────────────
@@ -1760,8 +1762,8 @@ const styles = StyleSheet.create({
   primaryIcon: { fontSize: 24 },
   primaryTitle: { fontSize: FontSize.lg },
   primaryBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginTop: 3,
   },
   primaryLinks: {
@@ -1777,7 +1779,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  chipText: { fontSize: FontSize.sm },
+  chipText: { fontSize: FontSize.md },
 
   // ── Live hub: more grid ─────────────────────────────────────
   moreGrid: {
@@ -1798,7 +1800,7 @@ const styles = StyleSheet.create({
   },
   moreIcon: { fontSize: 24 },
   moreLabel: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     textAlign: "center",
   },
 
@@ -1824,8 +1826,8 @@ const styles = StyleSheet.create({
   },
   lockedTitle: { fontSize: FontSize.lg },
   lockedBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginTop: 4,
   },
   lockedBullets: { gap: Spacing.sm },
@@ -1833,13 +1835,13 @@ const styles = StyleSheet.create({
   lockedBulletIcon: { fontSize: 16 },
   lockedBulletText: {
     flex: 1,
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
   },
   lockedLinks: { gap: Spacing.xs },
   linkBtn: {
     minHeight: 44,
     justifyContent: "center",
   },
-  linkText: { fontSize: FontSize.sm },
+  linkText: { fontSize: FontSize.md },
 });

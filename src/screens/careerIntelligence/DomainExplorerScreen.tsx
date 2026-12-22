@@ -408,12 +408,12 @@ const styles = StyleSheet.create({
     ...CompassFonts.displaySemi,
   },
   guestBody: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.5,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.5,
     marginBottom: Spacing.sm,
   },
-  guestAction: { alignSelf: "flex-start", paddingVertical: Spacing.xs },
-  guestActionText: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
+  guestAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingVertical: Spacing.xs },
+  guestActionText: { fontSize: FontSize.md, ...CompassFonts.bodySemibold },
   scroll: {
     paddingVertical: Spacing.lg,
     paddingHorizontal: Spacing.md,
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   eyebrow: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     letterSpacing: 0.9,
     marginTop: Spacing.sm,
   },
@@ -469,15 +469,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clusterName: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
   },
   clusterCount: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     marginTop: 1,
   },
   clusterDescription: {
-    fontSize: FontSize.xs,
-    lineHeight: FontSize.xs * 1.4,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.4,
     marginTop: Spacing.xs,
   },
 
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
       alignItems: "center",
     },
     domainCardSummary: {
-      fontSize: FontSize.sm,
+      fontSize: FontSize.md,
       lineHeight: 20,
       textAlign: "center",
     },
@@ -524,12 +524,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   domainCardAction: {
-    fontSize: FontSize.xs,
+    fontSize: FontSize.md,
     ...CompassFonts.bodySemibold,
   },
   domainCardName: {
-    fontSize: FontSize.sm,
-    lineHeight: FontSize.sm * 1.3,
+    fontSize: FontSize.md,
+    lineHeight: FontSize.md * 1.3,
     textAlign: "center",
   },
   eliteBadge: {
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   eliteText: {
-    fontSize: 9,
+    fontSize: FontSize.md,
     letterSpacing: 0.3,
   },
 });

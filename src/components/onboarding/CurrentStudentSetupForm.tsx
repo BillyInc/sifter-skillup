@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   heading: { gap: Spacing.xs },
   title: { fontSize: FontSize.xxl, fontWeight: "900", lineHeight: FontSize.xxl * 1.2 },
   sub: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
-  note: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  note: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default CurrentStudentSetupForm;

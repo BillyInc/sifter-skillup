@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
   label: { fontSize: FontSize.md, fontWeight: "700" },
-  caption: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.5 },
+  caption: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
 });
 
 export default SubjectsLaterToggle;
