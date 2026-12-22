@@ -27,6 +27,8 @@ import { D078RelationshipPanel } from "@/components/careerIntelligence/D078Relat
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
+import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
+import { EARLIER_ROUTE_KEPT, NO_ROOM_FOR_EARLIER_ROUTE, SAVED_ROUTE_UNKNOWN, continueRoute, isContinuedRoute, versionsWhenReplacing } from "@/lib/savedVersions";
 import {
   createD078SeparateRoute,
   nextD078RouteId,
@@ -1183,8 +1185,10 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     // check state are already visible before this queued write can begin.
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
-        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { keepVersion: false });
-        if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
+        let keptEarlier = false;
+        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { keepVersion: false, onEarlierRouteKept: () => { keptEarlier = true; } });
+        if (result === "saved" && keptEarlier) setNotice(EARLIER_ROUTE_KEPT);
+        else if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
       } catch (error) {
         if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
       }
@@ -1310,16 +1314,21 @@ export type D078SaveResult = "saved" | "pending" | { notice: string };
  *
  * Every save keeps the current route (`learningPlanSnapshot`). Only a Save the
  * learner asked for adds a version: the list holds 20, so one per choice would
- * push out the versions they meant to keep.
+ * push out the versions they meant to keep. A stored route that this one does
+ * not continue is kept as a version first (see savedVersions).
  */
-export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null, { keepVersion = true }: { keepVersion?: boolean } = {}): Promise<D078SaveResult> {
+export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null, { keepVersion = true, onEarlierRouteKept }: { keepVersion?: boolean; onEarlierRouteKept?: () => void } = {}): Promise<D078SaveResult> {
   const existing = context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
     : await careerData.getGuidancePath();
+  // Replacing a route that could not be read would lose it.
+  if (!keepVersion && existing && "status" in existing && existing.status !== "real") {
+    await checkedWriteHeaders(userId);
+    return { notice: SAVED_ROUTE_UNKNOWN };
+  }
   const currentPath = guidancePathPayload(existing);
   const now = new Date().toISOString();
   const snapshotId = `guided-d078-${Date.now()}`;
-  const history = Array.isArray(currentPath.learningPlanSnapshots) ? currentPath.learningPlanSnapshots : [];
   const builtSnapshot = buildD078SnapshotForSave(
     currentPath,
     selection,
@@ -1331,26 +1340,34 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   );
   // An automatic save that changes nothing is still the same version.
   const nextSnapshot = !keepVersion && sameD078Route(currentPath.learningPlanSnapshot, builtSnapshot) ? currentPath.learningPlanSnapshot as typeof builtSnapshot : builtSnapshot;
+  const versions = versionsWhenReplacing(currentPath, nextSnapshot, { isOwn: isContinuedRoute, keepNext: keepVersion });
+  if (!versions) return { notice: NO_ROOM_FOR_EARLIER_ROUTE };
   const routeEntries = routeStackState?.stacks ?? [{ id: "d078-route-1", selection }];
   const activeStackId = routeStackState?.activeStackId ?? "d078-route-1";
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
   const nextPath = {
     ...currentPath,
     learningPlanSnapshot: nextSnapshot,
-    ...(keepVersion ? { learningPlanSnapshots: [...history.filter((entry: any) => entry?.snapshotId !== snapshotId), nextSnapshot].slice(-20) } : {}),
+    ...versions.fields,
     resume: { ...(currentPath.resume && typeof currentPath.resume === "object" ? currentPath.resume as Record<string, unknown> : {}), status: "in_progress", stage: activeSelection.roleId ? "roles" : activeSelection.areaId ? "subgroups" : "domains" },
   };
   const headers = await checkedWriteHeaders(userId);
+  const stored = () => {
+    continueRoute(nextSnapshot.snapshotId);
+    if (versions.keptEarlier) onEarlierRouteKept?.();
+  };
   if (context.guidanceStudentId) {
     await (headers
       ? provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath, headers)
       : provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath));
+    stored();
     return "saved";
   }
   const saveInput = { source: "explore" as const, path: nextPath };
   const result = await (headers
     ? careerData.saveGuidancePath(saveInput, headers)
     : careerData.saveGuidancePath(saveInput));
+  if (result.status === "real" || result.status === "pending") stored();
   if (result.status === "real") return "saved";
   return result.status === "pending" ? "pending" : { notice: result.meta?.notice ?? "Could not save this route. Try again." };
 }
@@ -1363,6 +1380,11 @@ function sameD078Route(previous: unknown, next: Record<string, unknown>): boolea
       : value;
   const content = (snapshot: Record<string, unknown>) => JSON.stringify(sorted({ ...snapshot, snapshotId: undefined, createdAt: undefined, updatedAt: undefined }));
   return Boolean(previous && typeof previous === "object" && content(previous as Record<string, unknown>) === content(next));
+}
+
+function isProgramme(value: unknown, programmeId: string): boolean {
+  const programme = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return [programme.id, programme.jambProgrammeId, programme.jamb_programme_id].includes(programmeId);
 }
 
 export function buildD078SnapshotForSave(
@@ -1394,6 +1416,7 @@ export function buildD078SnapshotForSave(
   ]));
   const nextSnapshot = {
     ...oldSnapshot,
+    keptAutomatically: undefined,
     snapshotId,
     stacks: Array.isArray(oldSnapshot.stacks) ? oldSnapshot.stacks : [],
     routeWarnings: Array.isArray(oldSnapshot.routeWarnings) ? oldSnapshot.routeWarnings : [],
@@ -1410,22 +1433,47 @@ export function buildD078SnapshotForSave(
     share: oldSnapshot.share && typeof oldSnapshot.share === "object" ? oldSnapshot.share : { visibility: "private" },
     reportPathContext: {
       ...oldContext,
-      // A page that does not know the programme's name must not erase it.
-      programme: currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId } : oldContext.programme),
+      // A page that does not know the programme's name must not erase it, nor
+      // give this route the name of another programme.
+      programme: currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId }
+        : !programmeId || isProgramme(oldContext.programme, programmeId) ? oldContext.programme : { id: programmeId }),
       domains: currentPath.domains ?? [{ id: "D078", name: "Social Sciences" }],
     },
   };
   return nextSnapshot;
 }
 
-async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<D078RouteStackState | null> {
+async function loadSavedD078Route(context: GuidanceRouteContext): Promise<Record<string, unknown> | null> {
   const existing = context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
     : await careerData.getGuidancePath();
-  const path = guidancePathPayload(existing);
-  const snapshot = path.learningPlanSnapshot;
-  if (!snapshot || typeof snapshot !== "object") return null;
-  return d078RouteStacksFromSnapshot(snapshot, context.programmeId);
+  const snapshot = guidancePathPayload(existing).learningPlanSnapshot;
+  return snapshot && typeof snapshot === "object" ? snapshot : null;
+}
+
+async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<D078RouteStackState | null> {
+  return d078RouteStacksFromSnapshot(await loadSavedD078Route(context), context.programmeId);
+}
+
+type SavedD078AreaRoute = { programmeId?: string; selection: D078Selection; stacks: D078RouteStackState };
+
+/** The saved route whose methods lead to this area, set to open at the area. */
+async function loadSavedD078AreaRoute(context: GuidanceRouteContext, areaId: string): Promise<SavedD078AreaRoute | null> {
+  const snapshot = await loadSavedD078Route(context);
+  const savedProgramme = d078ProgrammeIdFromSnapshot(snapshot);
+  const programmeId = context.programmeId ?? (savedProgramme === "programme-not-selected" ? undefined : savedProgramme);
+  const saved = d078RouteStacksFromSnapshot(snapshot, programmeId);
+  if (!saved) return null;
+  const leadsHere = (selection: D078Selection) => projectD078Route({ ...selection, areaId: undefined, roleId: undefined }).visibleAreas.some((area) => area.areaId === areaId);
+  const stack = [...saved.stacks].sort((a, b) => Number(b.id === saved.activeStackId) - Number(a.id === saved.activeStackId)).find((entry) => leadsHere(entry.selection));
+  return stack ? { programmeId, selection: { ...stack.selection, areaId, roleId: undefined }, stacks: selectD078RouteStack(saved, stack.id) } : null;
+}
+
+/** Names of the single methods that lead to an area. */
+function d078MethodsForArea(areaId: string): string[] {
+  return projectD078Route(INITIAL_D078_SELECTION).methods
+    .filter((method) => projectD078Route(toggleD078Method(INITIAL_D078_SELECTION, method.id)).visibleAreas.some((area) => area.areaId === areaId))
+    .map((method) => method.label);
 }
 
 export function savedD078Selection(path: Record<string, any>, programmeId?: string): D078Selection | null {
@@ -1848,6 +1896,15 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
   const area = projection.visibleAreas.find((entry) => entry.areaId === areaId || entry.nodeId === areaId);
+  // An area opened from My World brings no method, so look for one in the saved route.
+  const hasMethod = selection.methodIds.length + selection.combinationIds.length > 0;
+  const [savedAreaRoute, setSavedAreaRoute] = useState<SavedD078AreaRoute | null>(null);
+  useEffect(() => {
+    if (hasMethod) return undefined;
+    let active = true;
+    void loadSavedD078AreaRoute(guidanceContext, areaId).then((saved) => { if (active) setSavedAreaRoute(saved); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [areaId, guidanceContext.guidanceStudentId, guidanceContext.programmeId, hasMethod]);
   const normalizedAreaId = area?.areaId ?? areaId;
   const selectedTaskFamilyIds = selection.taskFamilyIdsByArea?.[normalizedAreaId] ?? [];
   const domainContextFamilyIds = new Set(area?.selectedDomainContextFamilyIds ?? []);
@@ -1897,11 +1954,23 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     onBack={returnToField}
     onContinue={() => setDomainOverviewPresented(true)}
   />;
-  if (!area) return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>This area is not in your selected route</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>Choose a method or named combined research design on the field page to see the areas it supports.</Text>
-    <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="primary" style={primaryActionStyle} />
-  </Animated.View></D078RelationshipNavigationProvider>;
+  if (!area) {
+    const openInSavedRoute = savedAreaRoute ? () => {
+      const context = { ...guidanceContext, programmeId: savedAreaRoute.programmeId, domainId: domainKey, areaId: savedAreaRoute.selection.areaId };
+      router.replace(`${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}?${routeSelectionQuery(savedAreaRoute.selection, context, savedAreaRoute.stacks)}&d078_domain_overview_seen=1` as never);
+    } : undefined;
+    const methods = hasMethod ? [] : d078MethodsForArea(areaId);
+    return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+      <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasMethod ? "This area is not in your selected route" : "Choose a method to open this area"}</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{openInSavedRoute
+        ? "The route you saved includes a method that leads to this area."
+        : methods.length
+          ? `These methods lead to it: ${methods.join(", ")}. Choose one or more on the field page, then select this area.`
+          : "Choose a method or named combined research design on the field page to see the areas it supports."}</Text>
+      {openInSavedRoute ? <RouteButton label="Open this area in my saved route" onPress={openInSavedRoute} variant="primary" style={primaryActionStyle} /> : null}
+      <RouteButton label={openInSavedRoute || hasMethod ? "Back to Social Sciences domain" : "Choose a method"} onPress={returnToField} variant={openInSavedRoute ? "secondary" : "primary"} style={openInSavedRoute ? styles.hugSecondaryAction : primaryActionStyle} />
+    </Animated.View></D078RelationshipNavigationProvider>;
+  }
   const visibleAreaMethodContributions = area.methodContributions.filter((contribution) =>
     contribution.taskFamilyIds.length === 0
     || contribution.taskFamilyIds.some((id) => selectedContextFamilyIds.has(id)),

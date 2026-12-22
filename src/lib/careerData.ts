@@ -263,6 +263,8 @@ export interface GuidanceReportPath {
     learningPlanSnapshot?: Record<string, unknown>;
     /** Immutable completed reports retained separately from the editable draft. */
     learningPlanSnapshots?: Record<string, unknown>[];
+    /** Versions the server must not bring back when it merges the saved list. */
+    deletedLearningPlanSnapshotIds?: string[];
     /** Personal removals are retained so reopening never silently re-adds an item. */
     learningPlanRemovedIds?: string[];
     /** Route-local removals for independent multi-route stacks. */

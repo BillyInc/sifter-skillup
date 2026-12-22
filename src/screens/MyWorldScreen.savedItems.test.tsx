@@ -29,6 +29,7 @@ jest.mock("@/lib/careerData", () => ({
   }),
 }));
 
+import { continueRoute, isContinuedRoute } from "@/lib/savedVersions";
 import MyWorldScreen from "./MyWorldScreen";
 
 const show = async () => {
@@ -99,6 +100,19 @@ describe("Social Sciences route", () => {
     await act(async () => { fireEvent.press(screen.getByText("Download editable copy")); });
     expect(mockDocument).toHaveBeenLastCalledWith("/api/student/report.docx?snapshot_id=v1", expect.anything());
     expect(screen.getByRole("button", { name: /Current route/ }).props.accessibilityState).toEqual({ selected: false });
+  });
+
+  it("says which versions were kept automatically, and editing an older version starts another route", async () => {
+    const current = snapshot("draft-2", "prog-soc");
+    mockPath = { programme: { id: "prog-soc", name: "Sociology" }, learningPlanSnapshot: current, learningPlanSnapshots: [snapshot("v1", "prog-soc"), snapshot("v2", "prog-soc", { keptAutomatically: true })] };
+    continueRoute("draft-2");
+    await show();
+    expect(screen.getAllByText(/^Kept automatically · Tap to preview/)).toHaveLength(1);
+    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
+    expect(isContinuedRoute("draft-2")).toBe(true);
+    fireEvent.press(screen.getByText("Tap to preview and export"));
+    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
+    expect(isContinuedRoute("draft-2")).toBe(false);
   });
 
   it("has no separate current route when it is the last kept version", async () => {

@@ -46,6 +46,7 @@ import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { useSavedItemNames } from "@/lib/savedItemNames";
+import { startFromAnotherRoute } from "@/lib/savedVersions";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
@@ -753,6 +754,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const savedUniversityId = typeof savedReportUniversity?.id === "string" ? savedReportUniversity.id : "";
   const editLearningPlan = () => {
     if (selectedSnapshotUnavailable) return;
+    // Editing an older version starts another route: the current one must be kept.
+    if (activeSnapshotId && activeSnapshotId !== fallbackSnapshot?.snapshotId) startFromAnotherRoute();
     if (hasD078Snapshot && learningPlanSnapshot) {
       const href = d078.runtime?.d078SavedRouteHref(learningPlanSnapshot, {
         snapshotProgrammeId: d078ProgrammeId,
@@ -896,7 +899,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
               <TouchableOpacity onPress={() => setSelectedSnapshotId(String(snapshot.snapshotId))}
                 accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
                 <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
-                <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+                <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{snapshot.keptAutomatically === true ? "Kept automatically · " : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
                 accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>

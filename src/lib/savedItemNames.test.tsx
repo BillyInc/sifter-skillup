@@ -28,6 +28,7 @@ it("never treats an id or field code as a name", () => {
   expect(storedSavedName({ ...item, label: id(1) })).toBeNull();
   expect(storedSavedName({ ...item, label: id(9) })).toBeNull();
   expect(storedSavedName({ entityType: "subgroup", entityId: id(3), label: "D001" })).toBeNull();
+  expect(storedSavedName({ entityType: "subgroup", entityId: "D078:economics", label: "D078:economics" })).toBeNull();
   expect(storedSavedName({ ...item, label: "Law" })).toBe("Law");
 });
 

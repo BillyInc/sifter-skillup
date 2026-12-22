@@ -179,8 +179,8 @@
   },
   {
     "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
-    "contains": "...(keepVersion ? {",
-    "why": "only a deliberate Save adds a saved version; one per choice pushed out the versions a student meant to keep"
+    "contains": "isOwn: isContinuedRoute, keepNext: keepVersion",
+    "why": "only a deliberate Save adds a saved version, and a route an automatic save would replace is kept first"
   },
   {
     "file": "src/components/careerIntelligence/DetailScaffold.tsx",

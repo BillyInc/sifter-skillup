@@ -43,6 +43,8 @@ describe.each([
     invalidateGuidancePathCache();
     cancelPendingOnboardingDraft();
     resetHarness(jwt("u1"));
+    // What the server answers for a learner with nothing saved yet.
+    harness.responses = [["/api/student/guidance-path", { status: "real", data: null }]];
   });
   const open = async () => {
     render(<ThemeProvider><D078MethodAwareJourney
