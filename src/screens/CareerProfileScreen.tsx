@@ -12,7 +12,7 @@
  * All data-driven blocks read careerData (currently `coming_soon`) through
  * DataStateView, so they degrade gracefully - never mock rows.
  */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import {
   View,
@@ -78,6 +78,8 @@ const ENTITY_META: Record<SavedEntityType, { icon: string; label: string }> = {
   resource: { icon: "RES", label: "Resource" },
 };
 const UNCATEGORISED = "Uncategorised";
+/** After this long the starting point card stops only saying "Loading": a read may wait 3 minutes. */
+export const STARTING_POINT_SLOW_MS = 8_000;
 
 export default function CareerProfileScreen() {
   const router = useRouter();
@@ -93,6 +95,9 @@ export default function CareerProfileScreen() {
   // it is loading instead of asking a finished user to start onboarding.
   const [profileFor, setProfileFor] = useState<string | null>(null);
   const profileLoaded = Boolean(user?.id) && profileFor === user?.id;
+  // Whose starting point is taking too long. A late answer still replaces the card.
+  const [slowFor, setSlowFor] = useState<string | null>(null);
+  const profileSlow = !profileLoaded && Boolean(user?.id) && slowFor === user?.id;
   const [saved, setSaved] = useState<DataState<SavedItem[]> | null>(null);
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
   // Notifications and opportunity subscriptions stay out of this screen
@@ -132,6 +137,13 @@ export default function CareerProfileScreen() {
       };
     }, [loadProfileData]),
   );
+
+  useEffect(() => {
+    if (isGuest || !user?.id || profileLoaded) return;
+    const id = user.id;
+    const timer = setTimeout(() => setSlowFor(id), STARTING_POINT_SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [isGuest, profileLoaded, user?.id]);
 
   const displayName = getDisplayName(user);
 
@@ -196,7 +208,11 @@ export default function CareerProfileScreen() {
           >
             {!profileLoaded ? (
               <Text accessibilityLiveRegion="polite" style={[styles.cardBody, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
-                Loading your starting point…
+                {!profileSlow
+                  ? "Loading your starting point\u2026"
+                  : user?.onboarding_completed
+                    ? "Your starting point is taking a long time to load. You can keep waiting, or set it again."
+                    : "This is taking a long time to load. You can keep waiting, or start onboarding."}
               </Text>
             ) : profile ? (
               <>
@@ -214,7 +230,8 @@ export default function CareerProfileScreen() {
                   : "Tell us where you\u2019re starting from so we can tailor the domains, roles and Opportunities we show you."}
               </Text>
             )}
-            {profileLoaded ? <TouchableOpacity
+            {profileLoaded || profileSlow ? <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.7}
               onPress={() => router.push("/(auth)/onboarding?restart=1")}
               style={styles.linkBtn}
@@ -571,6 +588,7 @@ function AccountRow({
   const { colors } = useTheme();
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={0.7}
       onPress={onPress}
       style={styles.accountRow}

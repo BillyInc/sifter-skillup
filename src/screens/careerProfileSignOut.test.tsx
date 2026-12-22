@@ -36,7 +36,7 @@ jest.mock("@/components/account/NameToShowField", () => () => null);
 jest.mock("@/screens/TermsScreen", () => () => null);
 jest.mock("@/screens/PrivacyScreen", () => () => null);
 
-import CareerProfileScreen from "./CareerProfileScreen";
+import CareerProfileScreen, { STARTING_POINT_SLOW_MS } from "./CareerProfileScreen";
 import { getStartingPoint } from "@/lib/startingPoint";
 
 beforeEach(() => { mockUser = account; mockReplace.mockClear(); mockSignOut.mockReset().mockResolvedValue(undefined); });
@@ -68,6 +68,36 @@ it("says it is loading, not \"Start onboarding\", until the starting point is re
   expect(screen.queryByText("Loading your starting point\u2026")).toBeNull();
 });
 
+describe("a starting point request that hangs", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    [true, "Your starting point is taking a long time to load. You can keep waiting, or set it again.", "Set your starting point"],
+    [false, "This is taking a long time to load. You can keep waiting, or start onboarding.", "Start onboarding"],
+  ])("offers the link after a while (onboarding finished: %s), and a late answer still replaces it", async (finished, text, link) => {
+    mockUser = { ...account, onboarding_completed: finished };
+    let finish: (value: unknown) => void = () => undefined;
+    (getStartingPoint as jest.Mock).mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    show();
+    await act(async () => { jest.advanceTimersByTime(STARTING_POINT_SLOW_MS - 1); });
+    expect(screen.queryByText(link)).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByRole("button", { name: link })).toBeTruthy();
+    await act(async () => { finish({ userType: "graduate" }); });
+    expect(screen.queryByText(text)).toBeNull();
+    expect(screen.getByRole("button", { name: "Update your starting point" })).toBeTruthy();
+  });
+});
+
+it("tells screen readers that the account rows are buttons", async () => {
+  show();
+  await flush();
+  expect(screen.getByRole("button", { name: /Settings/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Sign out/ })).toBeTruthy();
+});
+
 it("does not ask a finished user to start again when nothing could be read", async () => {
   (getStartingPoint as jest.Mock).mockRejectedValueOnce(new Error("offline"));
   show();
@@ -86,7 +116,7 @@ it("still offers onboarding to someone who has not finished it", async () => {
 it("lets a guest end the guest session", async () => {
   mockUser = { id: "g1", auth_provider: "guest", onboarding_completed: true };
   show();
-  await act(async () => { fireEvent.press(screen.getByText("End guest session")); });
+  await act(async () => { fireEvent.press(screen.getByRole("button", { name: /End guest session/ })); });
   expect(mockSignOut).toHaveBeenCalledTimes(1);
   expect(mockReplace).toHaveBeenCalledWith("/(auth)/sign-in");
 });
