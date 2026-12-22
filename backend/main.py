@@ -1218,6 +1218,9 @@ async def delete_me(
     # My World collections are purged immediately (best effort, never fails deletion).
     from routes.collections_routes import purge_user_collections
     purge_user_collections(current_user["id"])
+    # So are saved career plans, which can hold work details; ordinary notes keep their rule.
+    from career_plans import purge_user_plans
+    purge_user_plans(current_user["id"])
     # A deleted sole admin must not keep an active institution seat.
     try:
         from routes.institutions_routes import revoke_user_seats
@@ -1409,6 +1412,9 @@ app.include_router(career_router)
 
 from routes.collections_routes import router as collections_router
 app.include_router(collections_router)
+
+from routes.plans_routes import router as plans_router
+app.include_router(plans_router)
 
 from routes.institutions_routes import router as institutions_router
 app.include_router(institutions_router)
