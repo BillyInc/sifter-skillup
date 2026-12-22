@@ -458,7 +458,9 @@ describe("showing the path that is waiting", () => {
     // Online again, but the server is not taking saves yet.
     server.intercept = (call) => (call.method === "PUT" ? respond(null, 503) : undefined);
     await flushQueue();
+    server.calls = [];
     expect(await shown()).toBe("MINE");
+    expect(server.calls).toEqual([]); // no waiting for the server to answer first
     server.intercept = null;
     expect((await addNote()).status).toBe("real");
     await flushQueue();
@@ -511,9 +513,23 @@ describe("showing the path that is waiting", () => {
     expect(await held()).toBeUndefined();
   });
 
-  it("a slow read is not stored for the next account", async () => {
+  it("a slow read does not make a waiting path look newer than what it was made on", async () => {
     await save("BASE");
     dayLater();
+    elsewhere("OTHER DEVICE");
+    const { gate, read } = slowRead();
+    await tick();
+    await offline("MINE");
+    gate.resolve();
+    await read;
+    await offline("MINE, CHANGED");
+    await flushQueue();
+    expect(onServer()).toBe("OTHER DEVICE");
+    expect(await held()).toBe("MINE, CHANGED");
+  });
+
+  it("a slow read is not stored for the next account", async () => {
+    elsewhere("BASE");
     const { gate, read } = slowRead();
     await tick();
     await setCareerCacheIdentity(null, { keepStored: true });

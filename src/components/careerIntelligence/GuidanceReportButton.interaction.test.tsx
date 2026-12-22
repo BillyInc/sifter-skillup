@@ -24,6 +24,7 @@ describe("GuidanceReportButton learning-focus interaction", () => {
   beforeEach(() => {
     savedPaths.student = {};
     mockGuidedOpen.mockClear();
+    jest.requireMock("../../lib/careerData").careerData.saveGuidancePath.mockClear();
     invalidateGuidancePathCache();
   });
 
