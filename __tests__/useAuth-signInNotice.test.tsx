@@ -9,7 +9,7 @@ import { render, waitFor, act, cleanup } from '@testing-library/react-native';
 
 import { AuthProvider, useAuth } from '../src/hooks/useAuth';
 import { API } from '../src/lib/api';
-import { SIGN_IN_NOTICE_TEXT, SIGN_IN_NOTICE_TTL_MS, peekSignInNotice, setSignInNotice, clearSignInNotice, useSignInNotice } from '../src/lib/signInNotice';
+import { SIGN_IN_NOTICE_SHOWN_MS, SIGN_IN_NOTICE_TEXT, SIGN_IN_NOTICE_TTL_MS, peekSignInNotice, setSignInNotice, clearSignInNotice, useSignInNotice } from '../src/lib/signInNotice';
 
 const mockCalls: string[] = [];
 const mockAuthLogin = jest.fn();
@@ -127,6 +127,10 @@ describe('native sign-in notice', () => {
     expect(peekSignInNotice()).toBe('session-ended');
     const first = render(<NoticeProbe />);
     expect(first.getByTestId('notice').props.children).toBe(SIGN_IN_NOTICE_TEXT['session-ended']);
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+    first.rerender(<NoticeProbe key="shown" />);
+    act(() => { jest.advanceTimersByTime(SIGN_IN_NOTICE_SHOWN_MS); });
+    jest.useRealTimers();
     expect(peekSignInNotice()).toBeNull();
     first.unmount();
     expect(render(<NoticeProbe />).getByTestId('notice').props.children).toBe('none');

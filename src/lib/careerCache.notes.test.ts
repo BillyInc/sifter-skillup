@@ -270,6 +270,17 @@ describe("changing account", () => {
     expect([...mockStorage.keys()].filter((k) => k.includes("u1"))).toEqual([]);
   });
 
+  it("a full sign-out also removes the notes other accounts left on this device", async () => {
+    await queueNote(note("mine"));
+    await setCached("saved_items", { a: 1 }, 1000);
+    await setCareerCacheIdentity(null, { keepStored: true });
+    await setCareerCacheIdentity("u2");
+    await queueNote(note("theirs"));
+    expect([...mockStorage.keys()].some((k) => k.includes("u1"))).toBe(true);
+    await setCareerCacheIdentity(null);
+    expect([...mockStorage.keys()].filter((k) => /u1|u2/.test(k))).toEqual([]);
+  });
+
   it("a note sent while its owner signs out is not kept and sent a second time", async () => {
     await queueNote(note("mine"));
     const gate = deferred<Response>();

@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { GUEST_SIGN_IN_NOTE } from "../src/lib/authMessages";
+import { SIGN_IN_NOTICE_TEXT, clearSignInNotice, setSignInNotice } from "../src/lib/signInNotice";
 import { ThemeProvider } from "../src/theme";
 
 const mockReplace = jest.fn();
@@ -21,7 +22,7 @@ jest.mock("expo-linear-gradient", () => ({ LinearGradient: () => null }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const AuthScreen = require("../src/screens/AuthScreen").default;
-const show = () => render(<ThemeProvider><AuthScreen /></ThemeProvider>);
+const show = (props = {}) => render(<ThemeProvider><AuthScreen {...props} /></ThemeProvider>);
 const logIn = async () => {
   fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "a@example.test");
   fireEvent.changeText(screen.getByPlaceholderText("Password"), "not-a-real-one");
@@ -57,4 +58,23 @@ it("tells a guest, and only a guest, that nothing from guest browsing is added",
   mockUser = { id: "g1", auth_provider: "guest" };
   show();
   expect(screen.getByText(GUEST_SIGN_IN_NOTE)).toBeTruthy();
+});
+
+it("keeps the notice for the login form when the welcome page opens first", () => {
+  jest.useFakeTimers();
+  setSignInNotice("session-ended-removed");
+  const view = show({ initialMode: "welcome" });
+  expect(screen.queryByText(SIGN_IN_NOTICE_TEXT["session-ended-removed"])).toBeNull();
+  act(() => { jest.advanceTimersByTime(5000); });
+  view.unmount();
+  show();
+  expect(screen.getByText(SIGN_IN_NOTICE_TEXT["session-ended-removed"])).toBeTruthy();
+  clearSignInNotice();
+  jest.useRealTimers();
+});
+
+it("promises only what an account keeps", () => {
+  show();
+  expect(screen.getByText("Log in to see what is saved to your account.")).toBeTruthy();
+  expect(screen.queryByText(/\bmaps?\b|learning progress/i)).toBeNull();
 });

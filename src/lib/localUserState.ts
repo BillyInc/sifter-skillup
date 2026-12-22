@@ -110,12 +110,17 @@ function holdsTypedText(raw: string | null): boolean {
  * Everything else, unsent notes and writes included, stays for its author.
  * Returns true when interests, questions or roster details someone typed were
  * there to remove: the person would have to enter those again.
+ *
+ * With `guestId` the session was a guest's: only that guest's text is removed
+ * and reported, because someone who chose "Continue later" may still come back.
+ * Recent searches are the guest's own by then (see reconcileDeviceOwner).
  */
-export async function clearTextOnSessionExpiry(): Promise<boolean> {
+export async function clearTextOnSessionExpiry(guestId?: string): Promise<boolean> {
   clearAllBrowseState();
+  const spared = (key: string) => guestId !== undefined && !key.endsWith(`:${guestId}`);
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const doomed = keys.filter((key) => [LOCAL_DRAFTS_KEY, QUESTIONS_KEY, JS_INTERESTS_KEY].some((name) => isKeyOf(name, key)));
+    const doomed = keys.filter((key) => !spared(key) && [LOCAL_DRAFTS_KEY, QUESTIONS_KEY, JS_INTERESTS_KEY].some((name) => isKeyOf(name, key)));
     let removed = false;
     for (const key of doomed) if (holdsTypedText(await AsyncStorage.getItem(key))) removed = true;
     if (doomed.length) await AsyncStorage.multiRemove(doomed);
@@ -129,7 +134,7 @@ export async function clearTextOnSessionExpiry(): Promise<boolean> {
         const profile = draft ? value?.studentProfile : value;
         if (!resolveJsStage(profile) && !(draft && isJsUserType(value?.choice))) continue;
         jsStudent = true;
-        if (!draft || !profile?.interestAreas) continue;
+        if (!draft || !profile?.interestAreas || spared(key)) continue;
         // The server's copy of the draft never has them (withoutDeviceOnlyFields).
         const { interestAreas, ...rest } = profile;
         await AsyncStorage.setItem(key, JSON.stringify({ ...value, studentProfile: rest }));
@@ -155,12 +160,14 @@ export const isCachedPlansKey = (key: string): boolean =>
 
 /**
  * The learner keys that are not scoped by account. The families that are keyed
- * by account go with them, except when `guestId` is given: a guest arriving or
- * leaving removes only the guest's own.
+ * by account go with them, except when `guestId` is given (a guest arriving or
+ * leaving removes only the guest's own) or `returningId` (an account signing in
+ * keeps its own: it may be back after a guest used the device).
  */
-async function clearUnscopedUserKeys(guestId?: string): Promise<void> {
+async function clearUnscopedUserKeys({ guestId, returningId }: { guestId?: string; returningId?: string } = {}): Promise<void> {
   const spared = (key: string) =>
-    guestId !== undefined && ACCOUNT_DATA_PREFIXES.some((p) => key.startsWith(p)) && !key.endsWith(`:${guestId}`);
+    ACCOUNT_DATA_PREFIXES.some((p) => key.startsWith(p)) &&
+    (guestId !== undefined ? !key.endsWith(`:${guestId}`) : returningId !== undefined && key.endsWith(`:${returningId}`));
   try {
     const all = await AsyncStorage.getAllKeys();
     const doomed = new Set<string>(DEVICE_USER_DATA_KEYS);
@@ -224,7 +231,7 @@ export async function reconcileDeviceOwner(
     if (previous) {
       // A different account signed in after a "continue later" sign-out: the
       // previous learner's unscoped data must not carry over.
-      await clearUnscopedUserKeys(options.guest ? userId : undefined);
+      await clearUnscopedUserKeys(options.guest ? { guestId: userId } : { returningId: userId });
     }
   }
   // Keep only this account's own queued writes (a guest keeps everyone's).
@@ -280,7 +287,7 @@ export async function clearGuestUserData(guestId: string): Promise<void> {
     clearAdminResume(),
     OfflineQueue.dropOwner(guestId),
     clearReadCache(),
-    clearUnscopedUserKeys(guestId),
+    clearUnscopedUserKeys({ guestId }),
     clearDeviceOwner(guestId),
   ]);
 }

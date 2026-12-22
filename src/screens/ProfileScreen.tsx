@@ -37,7 +37,7 @@ const USER_TYPE_LABEL: Record<UserType, string> = {
 function AccountRow({ label, sub, onPress, danger = false }: { label: string; sub?: string; onPress: () => void; danger?: boolean }) {
   const { colors } = useTheme();
   return (
-    <TouchableOpacity style={styles.accountRow} onPress={onPress} activeOpacity={0.75}>
+    <TouchableOpacity accessibilityRole="button" style={styles.accountRow} onPress={onPress} activeOpacity={0.75}>
       <View style={{ flex: 1 }}>
         <Text style={[styles.accountLabel, { color: danger ? colors.accentRole.danger : colors.textRole.primary }, CompassFonts.bodySemibold]}>{label}</Text>
         {sub ? <Text style={[styles.accountSub, { color: colors.textRole.muted }]}>{sub}</Text> : null}

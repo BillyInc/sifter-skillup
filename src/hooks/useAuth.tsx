@@ -19,7 +19,8 @@ import { OfflineQueue } from '../lib/offlineQueue';
 import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
 import { recordDeviceOwner } from '../lib/deviceOwner';
-import { beginSignOut, completeSignIn, completeSignOut, endExpiredSession, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
+import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
+import { endExpiredSessionOf } from '../lib/expiredSession';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import { useCareerQueueFlush } from './useCareerQueueFlush';
 import type { StarkzapWallet } from '../lib/starkzap';
@@ -255,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // data is not left readable, and tell the person on the sign-in page. A
         // token another tab has replaced since is not this restore's to clear.
         const stale = await getSavedSessionProfile<UserProfile>();
-        if ((await API.getToken()) === token && epoch === sessionEpoch.current) await endExpiredSession(stale?.id, () => API.clearToken());
+        if ((await API.getToken()) === token && epoch === sessionEpoch.current) await endExpiredSessionOf(stale, () => API.clearToken());
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -508,7 +509,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // say so. A 401 is the session itself being dead. After an earlier failed
       // attempt it most likely means the lost-response deletion went through, so
       // clean up like a success; otherwise it is an expired session and unsent
-      // work is kept (endExpiredSession).
+      // work is kept (endExpiredSessionOf).
       if (isSessionExpiredError(error)) {
         const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
         sessionEpoch.current++;
@@ -517,7 +518,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await API.clearToken();
           await completeSignOut({ userId: user?.id, guest });
           setSignInNotice("maybe-deleted");
-        } else await endExpiredSession(user?.id, () => API.clearToken());
+        } else await endExpiredSessionOf(user, () => API.clearToken());
         deleteAttemptFailed.current = false;
         setUser(null);
       } else {
