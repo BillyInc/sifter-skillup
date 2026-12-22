@@ -11,6 +11,7 @@ jest.mock("react-native", () => jest.requireActual("react-native-web"));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 const mockPush = jest.fn();
 let mockFocus: (() => void) | undefined;
+let mockBlur: (() => void) | undefined;
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   const router = { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn() };
@@ -18,8 +19,16 @@ jest.mock("expo-router", () => {
     useRouter: () => router,
     useFocusEffect: (effect: () => void | (() => void)) => {
       React.useEffect(() => {
-        mockFocus = () => void effect();
-        return effect();
+        let stop = effect();
+        mockBlur = () => {
+          stop?.();
+          stop = undefined;
+        };
+        mockFocus = () => {
+          mockBlur?.();
+          stop = effect();
+        };
+        return () => mockBlur?.();
       }, [effect]);
     },
   };
@@ -37,7 +46,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApiError } from "@/lib/errors";
 import { writeProfessional } from "@/lib/professionalStack";
 import { click, flush, mount, q, qa, type, type Mounted } from "../../components/onboarding/domTestHarness";
-import { PROFILE_FAILED, PlansSection } from "./PlansSection";
+import { FORMER_NOTE, PROFILE_FAILED, PlansSection } from "./PlansSection";
 
 const token = (id: string) => `h.${Buffer.from(JSON.stringify({ user_id: id, sub: id })).toString("base64url")}.s`;
 const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -124,7 +133,7 @@ beforeEach(async () => {
 afterEach(() => view?.unmount());
 
 describe("who sees it", () => {
-  it.each(["js1", "js2", "js3", "ss", "jamb", "undergraduate"])("shows nothing to %s and asks for no plans", async (userType) => {
+  it.each(["js1", "js2", "js3", "something_new"])("shows nothing to %s and asks for no plans", async (userType) => {
     server.profile = { userType };
     server.rows = [row(1)];
     await start();
@@ -148,13 +157,84 @@ describe("who sees it", () => {
     await start();
     expect(view.container.innerHTML).toBe("");
   });
-  it("says so when the profile cannot be read, and recovers", async () => {
+  it("shows nothing when the type was never known, even if the read failed", async () => {
     server.fail.profile = () => { throw new ApiError("x", 503); };
     await start();
+    expect(view.container.innerHTML).toBe("");
+    expect(planCalls()).toEqual([]);
+  });
+  it("shows nothing when the session is someone else's from the start", async () => {
+    mockToken = token("u2");
+    await start();
+    expect(view.container.innerHTML).toBe("");
+    expect(server.calls).toEqual([]);
+  });
+  it("uses the type kept on this device when the profile cannot be read", async () => {
+    await start();
+    view.unmount();
+    server.fail = { profile: () => { throw new ApiError("x", 503); }, GET: () => { throw new ApiError("x", 503); } };
+    await start();
+    expect(q(body(), "[role='alert']")!.textContent).toBe("Plans are temporarily unavailable. Try again.");
+  });
+  it("keeps the plans with a message when the type can no longer be read", async () => {
+    server.rows = [row(1)];
+    await start();
+    server.fail.profile = () => { throw new ApiError("x", 503); };
+    await AsyncStorage.clear();
+    await refocus();
+    expect(text()).toContain("Plan 1");
     expect(text()).toContain(PROFILE_FAILED);
+  });
+});
+
+describe("someone who was a graduate or professional", () => {
+  const FORMER = ["senior_secondary", "ss3_secondary", "jamb", "student", "skilled_worker"];
+  it.each(FORMER)("%s with no plans: one request and nothing on screen", async (userType) => {
+    server.profile = { userType };
+    await start();
+    expect(view.container.innerHTML).toBe("");
+    expect(planCalls()).toEqual(["GET /api/career/plans"]);
+  });
+  it("can read and delete, and nothing else", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Auditor", items: [] } });
+    server.profile = { userType: "student" };
+    server.rows = [row(1), row(2, { state: "closed" })];
+    await start();
+    expect(text()).toContain(FORMER_NOTE);
+    await openCard("Plan 1");
+    await press("Show closed plans (1)");
+    await openCard("Plan 2");
+    const names = qa(body(), "[role='button']").map((b) => b.getAttribute("aria-label") ?? "").filter((n) => !/^Plan \d\.|closed plans/.test(n));
+    expect(names).toEqual(["Delete Plan 1", "Delete Plan 2"]);
+    expect(text()).not.toContain("Your current details are different");
+    for (const n of [1, 2]) {
+      await press(`Delete Plan ${n}`);
+      await press("Delete plan");
+    }
+    expect(server.rows).toEqual([]);
+    expect(text()).toContain("Plan deleted.");
+    expect(text()).not.toMatch(/No plans yet|You saved these/);
+    await refocus();
+    expect(view.container.innerHTML).toBe("");
+  });
+  it("a failed read says so and recovers", async () => {
+    server.profile = { userType: "student" };
+    server.fail.GET = () => { throw new TypeError("network"); };
+    await start();
+    expect(q(body(), "[role='alert']")!.textContent).toContain("We could not reach Sifter.");
     server.fail = {};
     await press("Try again: My plans");
-    expect(text()).toContain("No plans yet");
+    expect(view.container.innerHTML).toBe("");
+  });
+  it("loses editing as soon as the changed type is known", async () => {
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    expect(has("Edit Plan 1")).toBe(true);
+    server.profile = { userType: "student" };
+    await refocus();
+    expect(has("Edit Plan 1")).toBe(false);
+    expect(has("Delete Plan 1")).toBe(true);
   });
 });
 
@@ -164,7 +244,8 @@ describe("list", () => {
     await start();
     expect(qa(body(), "[aria-expanded]").map((b) => b.getAttribute("aria-label")!.split(" · ")[0])).toEqual(["Plan 2. Active", "Plan 1. Paused"]);
     expect(text()).toContain("This plan cannot be read. You can delete it.");
-    expect(text()).toContain("Update the app to open this plan.");
+    expect(text()).toContain("Reload the page to open this plan.");
+    expect(text()).not.toContain("Update the app");
     expect(text()).not.toContain("Plan 3");
     await press("Show closed plans (1)");
     expect(text()).toContain("Plan 3");
@@ -191,6 +272,20 @@ describe("list", () => {
     await refocus();
     expect(text()).not.toContain("Plan 1");
     expect(q(body(), "[role='alert']")).not.toBeNull();
+  });
+  it("a list read that began before a change does not undo it", async () => {
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    const old = real(structuredClone(server.rows));
+    let answer: (v: unknown) => void = () => undefined;
+    server.fail.GET = () => new Promise((resolve) => { answer = resolve; });
+    await refocus();
+    await press("Pause: Plan 1");
+    answer(old);
+    await flush(50);
+    expect(text()).toContain("Paused · ");
+    expect(text()).not.toContain("Active · ");
   });
   it("shows another account none of the first one's plans", async () => {
     server.rows = [row(1)];
@@ -299,6 +394,40 @@ describe("state", () => {
     await press("Keep my version");
     expect(server.rows[0].plan).toMatchObject({ state: "paused", title: "Renamed elsewhere" });
   });
+  it("closed elsewhere, then paused here: says Paused, not reopened, and saves it", async () => {
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    server.rows[0] = { ...server.rows[0], revision: 5, plan: { ...server.rows[0].plan, state: "closed" } };
+    await press("Pause: Plan 1");
+    expect(text()).toContain("Your version: Paused");
+    expect(text()).not.toContain("makes the plan active again");
+    await press("Keep my version");
+    expect(server.rows[0].plan.state).toBe("paused");
+  });
+  it("closed elsewhere, then details changed here: says it reopens, and does", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Auditor", items: [] } });
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    server.rows[0] = { ...server.rows[0], revision: 5, plan: { ...server.rows[0].plan, state: "closed" } };
+    await press("Use my current details: Plan 1");
+    expect(text()).toContain("Your version: Active");
+    expect(text()).toContain("Keeping yours makes the plan active again.");
+    await press("Keep my version");
+    expect(server.rows[0].plan).toMatchObject({ state: "active", startingContext: { currentRole: "Auditor" } });
+    expect(q(body(), "[role='alert']")).toBeNull();
+  });
+  it("takes the plans off the screen when the session ends during a change", async () => {
+    server.rows = [row(1)];
+    await start();
+    await openCard("Plan 1");
+    server.fail.PATCH = () => { mockToken = token("u2"); };
+    await press("Pause: Plan 1");
+    expect(text()).toContain("Your session changed in another tab");
+    expect(text()).not.toContain("Plan 1");
+    expect(document.activeElement?.textContent).toBe("My plans");
+  });
   it("drops a plan that was deleted elsewhere", async () => {
     server.rows = [row(1)];
     await start();
@@ -395,8 +524,64 @@ describe("edit", () => {
     await flush();
     expect(text()).toContain("Leave without saving?");
     await press("Keep editing");
+    expect(document.activeElement?.textContent).toBe("Edit plan");
     expect(input("Title").value).toBe("Unsaved");
     expect(server.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+  });
+  it("Cancel after an unclear answer does not say the changes were not saved", async () => {
+    await edit();
+    type(input("Title"), "Maybe");
+    server.fail.PATCH = () => { throw new TypeError("network"); };
+    await press("Save changes");
+    await press("Cancel");
+    expect(text()).toContain("We could not confirm whether your changes were saved.");
+    expect(text()).not.toMatch(/has not been saved|Leave without saving/);
+    const reads = planCalls().length;
+    await press("Leave");
+    expect(planCalls().length).toBe(reads + 1);
+  });
+  it("keep mine, unclear answer: Try again repeats the same request", async () => {
+    await edit();
+    type(input("Title"), "Mine");
+    server.rows[0] = { ...server.rows[0], revision: 7, plan: { ...server.rows[0].plan, title: "Theirs" } };
+    await press("Save changes");
+    server.fail.PATCH = () => { throw new TypeError("network"); };
+    await press("Keep my version");
+    server.fail = {};
+    await press("Try again");
+    const sent = mockRequest.mock.calls.filter(([, i]) => i?.method === "PATCH").map(([, i]) => i.body);
+    expect(sent).toHaveLength(3);
+    expect(JSON.parse(sent[1]).revision).toBe(7);
+    expect(sent[2]).toBe(sent[1]);
+    expect(server.rows[0]).toMatchObject({ revision: 8, plan: { title: "Mine" } });
+  });
+  it("going to another page hides the dialog, and coming back shows it with the text", async () => {
+    await edit();
+    type(input("Title"), "Half done");
+    act(() => mockBlur?.());
+    await flush();
+    expect(q(body(), "[role='dialog'], [aria-modal='true']")).toBeNull();
+    await refocus();
+    expect(q(body(), "[role='dialog']")).not.toBeNull();
+    expect(input("Title").value).toBe("Half done");
+  });
+  it("the browser asks before a reload only while there are unsaved changes", async () => {
+    const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    await edit();
+    expect(asks()).toBe(false);
+    type(input("Title"), "Changed");
+    expect(asks()).toBe(true);
+    await press("Save changes");
+    expect(asks()).toBe(false);
+  });
+  it("a session that ended closes the dialog and takes the plans away", async () => {
+    await edit();
+    type(input("Title"), "Private");
+    server.fail.PATCH = () => { mockToken = token("u2"); };
+    await press("Save changes");
+    expect(text()).toContain("Your session changed in another tab");
+    expect(q(body(), "[role='dialog']")).toBeNull();
+    expect(text()).not.toMatch(/Plan 1|Private/);
   });
   it("says when the plan was deleted elsewhere and offers no further save", async () => {
     await edit();
@@ -439,6 +624,18 @@ describe("delete", () => {
   });
 });
 
+it("a session that ended during a delete takes the plans away", async () => {
+  server.rows = [row(1)];
+  await start();
+  await openCard("Plan 1");
+  await press("Delete Plan 1");
+  server.fail.DELETE = () => { mockToken = token("u2"); };
+  await press("Delete plan");
+  expect(q(body(), "[role='dialog']")).toBeNull();
+  expect(text()).not.toContain("Plan 1");
+  expect(text()).toContain("Your session changed in another tab");
+});
+
 describe("current details", () => {
   it("lists everything that will be copied, then copies exactly that", async () => {
     await writeProfessional("u1", { professionalStack: { role: "Auditor", items: ["Excel", "Power BI"] } });
@@ -459,6 +656,12 @@ describe("current details", () => {
     await press("Keep saved details: Plan 1");
     expect(text()).not.toContain("Your current details are different");
     expect(server.calls.some((c) => c.startsWith("PATCH"))).toBe(false);
+    await refocus();
+    expect(text()).not.toContain("Your current details are different");
+    // Details that change again are a new question.
+    await writeProfessional("u1", { professionalStack: { role: "Controller", items: [] } });
+    await refocus();
+    expect(text()).toContain("Your current details are different");
   });
   it("explains when current details cannot be used, with no button", async () => {
     await writeProfessional("u1", { professionalStack: { role: "Auditor", items: ["SQL"] } });

@@ -1,15 +1,18 @@
 /** Dialogs for My plans: edit, delete, and choosing between two versions. */
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { WRAP_LONG_WORDS } from "@/theme/wrapText";
-import { PLAN_CONFLICT_MESSAGE, plansData } from "@/lib/plansData";
+import { PLAN_CONFLICT_MESSAGE, plansData, type PlanFailure } from "@/lib/plansData";
 import { MAX_PLAN_ITEMS, MAX_PLAN_TITLE, applyPlanChanges, planProblemMessage } from "@/lib/planModel";
 import { LIST_LABEL, versionRows } from "@/lib/planView";
 import type { PlanChanges, PlanEntry, SavedPlan } from "@/types/careerPlan";
 import { PlanAlert, PlanButton, PlanDialog, PlanText, focusOn, headingLevel, planStyles } from "./planUi";
+
+/** After these, plans already on screen may belong to someone else or to nobody signed in. */
+export const ENDS_ACCESS: readonly string[] = ["signed_out", "session_changed", "guest", "not_eligible"] satisfies PlanFailure[];
 
 type ListField = keyof typeof LIST_LABEL;
 type Lists = Record<ListField, string[]>;
@@ -40,7 +43,7 @@ export function ConflictChoice({
   const box = useRef<View>(null);
   // The control that was pressed is gone, so focus moves to the choice.
   useEffect(() => focusOn(box.current), []);
-  const reopens = current.plan.state === "closed" && yours.state !== "closed";
+  const reopens = current.plan.state === "closed" && yours.state === undefined;
   const mine = { ...current.plan, ...yours, ...(reopens ? { state: "active" as const } : {}) };
   return (
     <View ref={box} accessibilityLabel="Choose which version to keep" role="group" style={planStyles.stack}>
@@ -69,42 +72,24 @@ export interface EditSession {
   entry: SavedPlan;
 }
 
+/** Give it the session's key, so each edit starts clean. */
 export function EditPlanDialog({
-  session,
+  entry: start,
   visible,
   userId,
   onClose,
   onSaved,
+  onAccessEnded,
 }: {
-  session: EditSession | null;
+  entry: SavedPlan;
+  /** Hiding it keeps what was typed, so it can be shown again. */
   visible: boolean;
   userId: string;
   /** `check`: a save may have got through, or the plan is gone: read the list again. */
   onClose: (check: boolean) => void;
   onSaved: (entry: SavedPlan, message: string) => void;
-}) {
-  const requestClose = useRef<() => void>(() => undefined);
-  return (
-    <PlanDialog visible={visible} title="Edit plan" onClose={() => requestClose.current()}>
-      {session ? (
-        <EditForm key={session.key} start={session.entry} userId={userId} requestClose={requestClose} onClose={onClose} onSaved={onSaved} />
-      ) : null}
-    </PlanDialog>
-  );
-}
-
-function EditForm({
-  start,
-  userId,
-  requestClose,
-  onClose,
-  onSaved,
-}: {
-  start: SavedPlan;
-  userId: string;
-  requestClose: React.RefObject<() => void>;
-  onClose: (check: boolean) => void;
-  onSaved: (entry: SavedPlan, message: string) => void;
+  /** Nobody, or somebody else, is signed in now. */
+  onAccessEnded: (message: string) => void;
 }) {
   const { colors } = useTheme();
   // The version being edited. It moves only when the person chooses to keep
@@ -122,11 +107,17 @@ function EditForm({
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  /** The last save had no clear answer. */
+  const [unsure, setUnsure] = useState(false);
+  // PlanDialog must first render hidden.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const sending = useRef(false);
   const mustCheck = useRef(false);
   const mounted = useRef(true);
   const stay = useRef<View>(null);
   const actions = useRef<View>(null);
+  const titleRef = useRef<Text>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -208,10 +199,13 @@ function EditForm({
     if (result.ok) return onSaved(result.entry, "Plan saved.");
     if (result.reason === "conflict") {
       mustCheck.current = true;
+      setUnsure(false); // the saved version is known again
       setConflict(result.current);
       return;
     }
+    if (ENDS_ACCESS.includes(result.reason)) return onAccessEnded(result.message);
     setConflict(null);
+    if (result.unconfirmed) setUnsure(true);
     if (result.unconfirmed || result.reason === "not_found") mustCheck.current = true;
     if (result.reason === "not_found") setGone(true);
     setProblem(result.message);
@@ -232,12 +226,19 @@ function EditForm({
     if (dirty) return setLeaving(true);
     onClose(mustCheck.current);
   };
+  // Leaving the site or reloading: the browser asks, as Cancel does here.
   useEffect(() => {
-    requestClose.current = close;
-  });
+    if (Platform.OS !== "web" || !dirty) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [dirty]);
   // Keep focus in view when the buttons under it are swapped.
+  const asked = useRef(false);
   useEffect(() => {
     if (leaving) focusOn(stay.current);
+    else if (asked.current) focusOn(titleRef.current);
+    asked.current = leaving;
   }, [leaving]);
   useEffect(() => {
     if (problem && !leaving) focusOn(actions.current);
@@ -245,21 +246,27 @@ function EditForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [problem]);
 
+  const shell = (children: React.ReactNode) => (
+    <PlanDialog visible={visible && ready} title="Edit plan" titleRef={titleRef} onClose={close}>
+      {children}
+    </PlanDialog>
+  );
+
   if (leaving) {
-    return (
+    return shell(
       <View style={planStyles.stack}>
-        <PlanText strong>Leave without saving?</PlanText>
-        <PlanText>What you changed has not been saved.</PlanText>
+        <PlanText strong>{unsure ? "Leave now?" : "Leave without saving?"}</PlanText>
+        <PlanText>{unsure ? "We could not confirm whether your changes were saved." : "What you changed has not been saved."}</PlanText>
         <View style={planStyles.actions}>
           <PlanButton label="Keep editing" tone="primary" buttonRef={stay} onPress={() => setLeaving(false)} />
-          <PlanButton label="Leave without saving" tone="danger" onPress={() => onClose(mustCheck.current)} />
+          <PlanButton label={unsure ? "Leave" : "Leave without saving"} tone="danger" onPress={() => onClose(mustCheck.current)} />
         </View>
-      </View>
+      </View>,
     );
   }
 
   if (conflict) {
-    return (
+    return shell(
       <>
         <ConflictChoice
           message={PLAN_CONFLICT_MESSAGE}
@@ -270,12 +277,12 @@ function EditForm({
           onUseSaved={() => onSaved(conflict, "Showing the saved version.")}
         />
         <PlanButton label="Cancel" tone="link" busy={busy} onPress={close} />
-      </>
+      </>,
     );
   }
 
   const shownTitle = title ?? base.plan.title;
-  return (
+  return shell(
     <View style={styles.form}>
       <View style={planStyles.tight}>
         <PlanText strong>Title</PlanText>
@@ -312,7 +319,7 @@ function EditForm({
         )}
         <PlanButton label={gone ? "Close" : "Cancel"} busy={busy} buttonRef={gone ? actions : undefined} onPress={close} />
       </View>
-    </View>
+    </View>,
   );
 }
 
@@ -396,12 +403,14 @@ export function DeletePlanDialog({
   userId,
   onClose,
   onDeleted,
+  onAccessEnded,
 }: {
   entry: PlanEntry | null;
   visible: boolean;
   userId: string;
   onClose: (check: boolean) => void;
   onDeleted: (id: string) => void;
+  onAccessEnded: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -427,6 +436,7 @@ export function DeletePlanDialog({
     sending.current = false;
     setBusy(false);
     if (result.ok) return onDeleted(entry.id);
+    if (ENDS_ACCESS.includes(result.reason)) return onAccessEnded(result.message);
     if (result.unconfirmed) mustCheck.current = true;
     setProblem(result.message);
   };

@@ -1,6 +1,6 @@
 /** One saved plan in My plans: a row that opens in place. All plan text is plain text. */
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
@@ -9,6 +9,7 @@ import { WRAP_LONG_WORDS } from "@/theme/wrapText";
 import {
   PLAN_CONTEXT_CHANGED_NOTE,
   PLAN_KIND_LABEL,
+  PLAN_NEWER_WEB_NOTE,
   PLAN_NOTE,
   PLAN_STATE_LABEL,
   PLAN_TARGET_NOTE,
@@ -27,11 +28,16 @@ export type CardProblem =
   | { kind: "failed"; message: string; retry: () => void }
   | { kind: "conflict"; message: string; current: SavedPlan; yours: PlanChanges; keepMine: () => void; useSaved: () => void };
 
+/**
+ * What can be done with a plan. "delete": saved before the person changed to
+ * another type. "read": the native app's saved copy.
+ */
+export type PlanAccess = "full" | "delete" | "read";
+
 export interface PlanCardProps {
   entry: SavedPlan;
   open: boolean;
-  /** Shown from the native app's saved copy: nothing can be changed. */
-  readOnly: boolean;
+  access: PlanAccess;
   busy: boolean;
   checking: boolean;
   problem?: CardProblem;
@@ -55,7 +61,7 @@ const STATE_ACTIONS: Record<PlanState, { label: string; to: PlanState }[]> = {
 };
 
 export function PlanCard(props: PlanCardProps) {
-  const { entry, open, readOnly, busy, problem, headerRef, onToggle, onEdit, onDelete, onState } = props;
+  const { entry, open, access, busy, problem, headerRef, onToggle, onEdit, onDelete, onState } = props;
   const { colors } = useTheme();
   const { plan } = entry;
   const name = plan.title;
@@ -105,12 +111,12 @@ export function PlanCard(props: PlanCardProps) {
             />
           ) : null}
 
-          {readOnly || problem?.kind === "conflict" ? null : (
+          {access === "read" || problem?.kind === "conflict" ? null : (
             <View style={planStyles.actions}>
-              {plan.state === "closed" ? null : (
+              {access !== "full" || plan.state === "closed" ? null : (
                 <PlanButton label="Edit" icon="edit-2" accessibilityLabel={`Edit ${name}`} busy={busy} onPress={onEdit} />
               )}
-              {STATE_ACTIONS[plan.state].map((action) => (
+              {(access === "full" ? STATE_ACTIONS[plan.state] : []).map((action) => (
                 <PlanButton key={action.to} label={action.label} accessibilityLabel={`${action.label}: ${name}`} busy={busy} onPress={() => onState(action.to)} />
               ))}
               <PlanButton label="Delete" icon="trash-2" tone="danger" accessibilityLabel={`Delete ${name}`} busy={busy} onPress={onDelete} />
@@ -170,12 +176,12 @@ function Lines({ context }: { context: PlanStartingContext }) {
   );
 }
 
-function Start({ entry, today, readOnly, busy, problem, onUseCurrentDetails, onKeepDetails }: PlanCardProps) {
+function Start({ entry, today, access, busy, problem, onUseCurrentDetails, onKeepDetails }: PlanCardProps) {
   const { colors } = useTheme();
   const { plan } = entry;
   const saved = plan.startingContext;
   const on = planDate(saved.capturedAt);
-  const differs = !readOnly && !problem && plan.state !== "closed" && contextDifferences(saved, today).length > 0;
+  const differs = access === "full" && !problem && plan.state !== "closed" && contextDifferences(saved, today).length > 0;
   const wanted = differs && today ? applyPlanChanges(plan, { startingContext: today }) : null;
   return (
     <Part title={on ? `Where I started, saved ${on}` : "Where I started"}>
@@ -209,12 +215,14 @@ function Start({ entry, today, readOnly, busy, problem, onUseCurrentDetails, onK
   );
 }
 
-export function UnreadableCard({ entry, readOnly, onDelete }: { entry: UnreadablePlan; readOnly: boolean; onDelete: () => void }) {
+export function UnreadableCard({ entry, access, onDelete }: { entry: UnreadablePlan; access: PlanAccess; onDelete: () => void }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.card, styles.unreadable, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-      <PlanText>{PLAN_UNREADABLE_NOTE[entry.reason]}</PlanText>
-      {readOnly ? null : (
+      <PlanText>
+        {Platform.OS === "web" && entry.reason === "newer_version" ? PLAN_NEWER_WEB_NOTE : PLAN_UNREADABLE_NOTE[entry.reason]}
+      </PlanText>
+      {access === "read" ? null : (
         <View style={planStyles.actions}>
           <PlanButton label="Delete" icon="trash-2" tone="danger" accessibilityLabel="Delete this unreadable plan" onPress={onDelete} />
         </View>

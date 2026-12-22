@@ -144,6 +144,7 @@ export function PlanDialog({
   title,
   onClose,
   initialFocus,
+  titleRef,
   children,
 }: {
   visible: boolean;
@@ -151,16 +152,19 @@ export function PlanDialog({
   onClose: () => void;
   /** Where focus starts. The title when absent. */
   initialFocus?: React.RefObject<View | null>;
+  /** For moving focus back to the title later. */
+  titleRef?: React.RefObject<Text | null>;
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
-  const heading = useRef<Text>(null);
+  const ownTitle = useRef<Text>(null);
+  const heading = titleRef ?? ownTitle;
 
   // Runs after the Modal's own focus effect, which picks the first control.
   useEffect(() => {
     if (!visible) return;
     focusOn(initialFocus?.current ?? heading.current);
-  }, [visible, initialFocus]);
+  }, [visible, initialFocus, heading]);
 
   return (
     <Modal
