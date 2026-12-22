@@ -68,8 +68,9 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
   const [domainState, setDomainState] = useState<DataState<DomainV2>>(() => pending());
   const [areaId, setAreaId] = useState<string | null>(null);
-  /** Only the latest domain request may fill the page. */
+  /** Only the latest request may fill the page. */
   const domainRequest = useRef(0);
+  const publishedRequest = useRef(0);
 
   const loadDomains = useCallback(() => {
     setDomains(pending());
@@ -77,8 +78,11 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   }, []);
 
   const loadPublished = useCallback(() => {
+    const request = ++publishedRequest.current;
     setPublished(pending());
-    void careerData.getElitePathways().then(setPublished);
+    void careerData.getElitePathways().then((next) => {
+      if (request === publishedRequest.current) setPublished(next);
+    });
   }, []);
 
   useEffect(() => {
