@@ -21,7 +21,7 @@ import { getStartingPoint } from "@/lib/startingPoint";
 import type { PlanChanges, PlanEntry, PlanStartingContext, PlanState, SavedPlan } from "@/types/careerPlan";
 import { PlanCard, UnreadableCard, type CardProblem } from "./PlanCard";
 import { DeletePlanDialog, EditPlanDialog, type EditSession } from "./PlanDialogs";
-import { PlanAlert, PlanButton, PlanText, focusOn, headingLevel, planStyles } from "./planUi";
+import { PlanAlert, PlanButton, PlanText, focusAfterDialogs, headingLevel, planStyles } from "./planUi";
 
 export const PROFILE_FAILED = "We could not load your profile, so we cannot show your plans. Try again.";
 
@@ -113,10 +113,7 @@ function OwnPlans({ userId }: { userId: string }) {
     const to = focusNext.current;
     if (!to) return;
     focusNext.current = null;
-    // After this render's effects: a dialog that is closing still holds focus.
-    setTimeout(() => {
-      if (mounted.current) focusOn(cards.current.get(to) ?? heading.current);
-    }, 0);
+    focusAfterDialogs(() => (mounted.current ? cards.current.get(to) ?? heading.current : null));
   });
 
   const load = useCallback(async () => {

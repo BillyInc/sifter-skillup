@@ -16,6 +16,7 @@ import { Feather } from "@expo/vector-icons";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { WRAP_LONG_WORDS } from "@/theme/wrapText";
+import { isModalOpen } from "@/lib/routeFocus";
 
 /** Native: wait for new content to be on screen before moving screen-reader focus. */
 const NATIVE_FOCUS_DELAY_MS = 150;
@@ -37,6 +38,24 @@ export function focusOn(node: unknown): void {
       // A renderer without native view handles cannot move focus.
     }
   }, NATIVE_FOCUS_DELAY_MS);
+}
+
+/**
+ * Move focus to whatever `find` returns once no dialog is open. On web a closing
+ * dialog leaves the page a few renders later: until then it pulls focus back
+ * in, and as it goes it returns focus to the control that opened it.
+ */
+export function focusAfterDialogs(find: () => unknown): void {
+  if (Platform.OS !== "web") return focusOn(find());
+  let clear = 0;
+  let checks = 0;
+  const check = () => {
+    clear = isModalOpen() ? 0 : clear + 1;
+    checks += 1;
+    if (clear >= 2) focusOn(find());
+    else if (checks < 50) setTimeout(check, 20);
+  };
+  setTimeout(check, 0);
 }
 
 /** Heading level for browsers; native has no levels. */
