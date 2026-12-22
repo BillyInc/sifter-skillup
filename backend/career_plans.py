@@ -317,11 +317,15 @@ def _rows_by(svc, table: str, column: str, values: set) -> dict[str, list[dict]]
 
 
 def resolve_targets(svc, targets: list[Optional[dict]]) -> list[dict]:
-    """``{status, name, domainId}`` per target, using the detail pages' rules.
+    """``{status, name, domainId, areaId}`` per target, using the detail pages' rules.
 
     One query per table however many plans there are. A failed lookup is
     ``unknown``, never ``unavailable``: the person must not be told that a
     target was removed because the catalogue could not be read.
+
+    ``areaId`` is a role's area only once it is confirmed to be in the role's
+    own field. Outside D078 the role page works without it, so an area that has
+    since gone leaves the role available; a new target is refused on it.
     """
     def ids(kind: str) -> set:
         return {t["id"] for t in targets if t and t["kind"] == kind}
@@ -345,15 +349,17 @@ def resolve_targets(svc, targets: list[Optional[dict]]) -> list[dict]:
             failed.add("d078")
 
     roles = read("role", "domain_roles", "role_key", ids("role"))
-    areas = read("area", "domain_subgroups", "id", {as_uuid(v) for v in ids("subgroup")} - {None})
+    role_areas = {t["areaId"] for t in targets if t and t["kind"] == "role" and not t["id"].startswith("D078|")}
+    areas = read("area", "domain_subgroups", "id",
+                 {as_uuid(v) for v in ids("subgroup") | role_areas} - {None})
     parents = {str(r["domain_id"]) for rows in (*roles.values(), *areas.values())
                for r in rows if r.get("domain_id")}
     by_uuid = read("parent", "domains", "id", parents)
     keys = ids("domain") | ({"D078"} if any(t["id"].startswith("D078:") for t in targets if t) else set())
     by_key = read("domain", "domains", "domain_key", keys)
 
-    def result(status: str, name: Any = None, domain_key: Any = None) -> dict:
-        return {"status": status, "name": name, "domainId": domain_key}
+    def result(status: str, name: Any = None, domain_key: Any = None, area_id: Any = None) -> dict:
+        return {"status": status, "name": name, "domainId": domain_key, "areaId": area_id}
 
     def with_parent(name: Any, parent: Optional[dict], lookup: str) -> dict:
         if lookup in failed:
@@ -397,8 +403,18 @@ def resolve_targets(svc, targets: list[Optional[dict]]) -> list[dict]:
                     or any(_identity(r.get("roleName")) != _identity(rows[0].get("role_name")) for r in routes)
                     or not any(r["areaId"] == target["areaId"] for r in routes)):
                 return result("unavailable")
-        return with_parent(rows[0].get("role_name"),
-                           (by_uuid.get(str(rows[0].get("domain_id"))) or [None])[0], "parent")
+        found = with_parent(rows[0].get("role_name"),
+                            (by_uuid.get(str(rows[0].get("domain_id"))) or [None])[0], "parent")
+        area_id = target["areaId"]
+        if found["status"] != "available" or not area_id:
+            return found
+        if not key.startswith("D078|"):
+            if "area" in failed:
+                return result("unknown")
+            area = (areas.get(as_uuid(area_id) or "") or [None])[0]
+            if not _visible(area) or str(area.get("domain_id")) != str(rows[0].get("domain_id")):
+                return found
+        return {**found, "areaId": area_id}
 
     return [one(t) for t in targets]
 
