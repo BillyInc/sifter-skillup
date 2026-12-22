@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Clipboard from "expo-clipboard";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
@@ -1140,9 +1140,7 @@ export default function GuidedFieldSelectionScreen() {
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  // The dock takes its width from the tray, so a percentage would let it grow past a phone's edge.
-  const trayWidth = Math.min(420, useWindowDimensions().width - 32);
-  const renderLearningTray = useCallback(() => <View style={[styles.learningPlanDock, { width: trayWidth }]}>{learningTrayRef.current}</View>, [trayWidth]);
+  const renderLearningTray = useCallback(() => <View style={styles.learningPlanDock}>{learningTrayRef.current}</View>, []);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
@@ -1304,7 +1302,7 @@ function ActionRow({ colors, onBack, onNext, nextLabel, disabled }: { colors: Co
 
 const styles = StyleSheet.create({
   body: { gap: Spacing.lg, paddingBottom: Spacing.xxl },
-  learningPlanDock: { alignItems: "flex-end" },
+  learningPlanDock: { width: "100%", maxWidth: 420, alignItems: "flex-end" },
   lead: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   route: { marginVertical: Spacing.xs },
   steps: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },

@@ -870,7 +870,8 @@ const styles = StyleSheet.create({
   iconTrayLabel: { fontSize: 15, lineHeight: 20, fontWeight: FontWeight.semibold, flex: 1 },
   countBadge: { position: "absolute", right: -3, top: -3, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
   countBadgeText: { fontSize: FontSize.md, lineHeight: 16, fontWeight: FontWeight.heavy },
-  tray: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
+  // Docks align the tray to the right, so without a limit its text can push it off a phone's left edge.
+  tray: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
   trayOpen: { flexDirection: "column", overflow: "hidden", maxHeight: "70vh" as any },
   trayFull: { alignSelf: "flex-end", width: "100%" as any, maxWidth: 560, height: "78vh" as any, maxHeight: "78vh" as any, minHeight: 320, flexGrow: 0 },
   trayHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },
