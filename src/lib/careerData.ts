@@ -62,7 +62,25 @@ import {
 } from "../types/career";
 import { API_READ_TIMEOUT_MS, request } from "./api";
 import { ApiError } from "./errors";
-import { getCached, getCachedStale, setCached, queueWrite, queueNote, queuedNote, onQueueFlushed, cancelQueuedSave, flushQueue } from "./careerCache";
+import {
+  beginWrite,
+  cancelQueuedSave,
+  careerAccount,
+  flushQueue,
+  getCached,
+  getCachedStale,
+  isCurrentAccount,
+  onQueueFlushed,
+  queueGuidancePath,
+  queueNote,
+  queueWrite,
+  queuedNote,
+  dropRefusedNote,
+  sendInOrder,
+  setCached,
+  settleGuidancePath,
+  settleSavedItem,
+} from "./careerCache";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
   sanitizeStudentDataState,
@@ -910,39 +928,38 @@ export const careerData = {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
   }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
+    // An older path may still be queued from a failed save. It must not reach
+    // the server after this one, whichever way this save goes.
+    const ticket = await beginWrite("/api/student/guidance-path");
     try {
-      const result = await request<DataState<GuidanceReportPath>>(
-        `/api/student/guidance-path`,
-        { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
-      );
-      if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
+      const result = await sendInOrder(ticket, () =>
+        request<DataState<GuidanceReportPath>>(
+          `/api/student/guidance-path`,
+          { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
+        ));
+      if (result.status === "real") await settleGuidancePath(ticket, result).catch(() => undefined);
       return result;
     } catch (cause) {
       const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
       if (rejected) return rejected;
       try {
-        const optimistic: GuidanceReportPath = {
-          source: input.source,
-          path: input.path,
-          updatedAt: new Date().toISOString(),
+        const optimistic: DataState<GuidanceReportPath> = {
+          status: "real",
+          data: {
+            source: input.source,
+            path: input.path,
+            updatedAt: new Date().toISOString(),
+          },
+          meta: {
+            verification: "pending",
+            notice: "Saved on this device; reconnect to confirm it on your account.",
+          },
         };
-        await setCached(
-          "guidance_path",
-          {
-            status: "real",
-            data: optimistic,
-            meta: {
-              verification: "pending",
-              notice: "Saved on this device; reconnect to confirm it on your account.",
-            },
-          } satisfies DataState<GuidanceReportPath>,
-          DETAIL_TTL_MS,
-        );
-        await queueWrite({
-          endpoint: "/api/student/guidance-path",
-          method: "PUT",
-          body: input,
-        });
+        const outcome = await queueGuidancePath(ticket, input, optimistic);
+        if (outcome === "newer_saved") {
+          const current = await getCachedStale<DataState<GuidanceReportPath>>("guidance_path");
+          return { status: "real", data: current?.data ?? null };
+        }
         await flushQueue().catch(() => 0);
         return pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
       } catch {
@@ -1172,12 +1189,17 @@ export const careerData = {
     entityId: string,
     label?: string,
   ): Promise<DataState<SavedItem>> {
+    const ticket = await beginWrite("/api/career/saved");
     try {
-      const result = await request<DataState<SavedItem>>(`/api/career/saved`, {
-        method: "POST",
-        body: JSON.stringify({ entityType, entityId, label }),
-      });
+      const result = await sendInOrder(ticket, () =>
+        request<DataState<SavedItem>>(`/api/career/saved`, {
+          method: "POST",
+          body: JSON.stringify({ entityType, entityId, label }),
+        }));
       if (result.status === "real" && result.data) {
+        await settleSavedItem(ticket, { id: result.data.id, entityType, entityId }).catch(() => undefined);
+      }
+      if (result.status === "real" && result.data && isCurrentAccount(ticket.account)) {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         const previous = cached?.data ?? [];
         await updateSavedItemsCache([
@@ -1189,6 +1211,7 @@ export const careerData = {
     } catch (cause) {
       const rejected = rejectedWrite<SavedItem>(cause, "Couldn't save that. Try again.");
       if (rejected) return rejected;
+      if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
       try {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         const previous = cached?.data ?? [];
@@ -1207,7 +1230,7 @@ export const careerData = {
           endpoint: "/api/career/saved",
           method: "POST",
           body: { entityType, entityId, label },
-        });
+        }, ticket.account);
         await flushQueue().catch(() => 0);
         return pending<SavedItem>("Saved on this device — it will sync when you reconnect.");
       } catch {
@@ -1217,6 +1240,7 @@ export const careerData = {
   },
 
   async removeSavedItem(savedItemId: string): Promise<DataState<null>> {
+    const account = careerAccount();
     const cachedItems = await getCachedStale<DataState<SavedItem[]>>("saved_items");
     const cachedData = cachedItems?.data ?? [];
     const localItem = cachedData.find((item) => item.id === savedItemId);
@@ -1248,6 +1272,7 @@ export const careerData = {
       }
       const rejected = rejectedWrite<null>(cause, "Couldn't remove that. Try again.");
       if (rejected) return rejected;
+      if (!isCurrentAccount(account)) return comingSoon<null>();
       try {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         if (cached?.data) {
@@ -1256,7 +1281,7 @@ export const careerData = {
         await queueWrite({
           endpoint: `/api/career/saved/${encodeURIComponent(savedItemId)}`,
           method: "DELETE",
-        });
+        }, account);
         await flushQueue().catch(() => 0);
         return pending<null>("Removed on this device — it will sync when you reconnect.");
       } catch {
@@ -1471,6 +1496,9 @@ export const careerData = {
    * While a note for the same item is still queued, a new save goes through the
    * queue too (and is sent straight away). A direct request would be followed by
    * the older queued text, which would then show as the latest note.
+   *
+   * A queued note the server refuses is an `error`, not `pending`: it is not
+   * waiting for a connection and is not sent again until the next save.
    */
   async upsertNote(
     entityType: NoteEntityType,
@@ -1478,6 +1506,7 @@ export const careerData = {
     body: string,
   ): Promise<DataState<Note>> {
     const payload = { entityType, entityId, body };
+    const account = careerAccount();
     const waiting = entityId
       ? await queuedNote(entityType, entityId).catch(() => null)
       : null;
@@ -1493,11 +1522,20 @@ export const careerData = {
       }
     }
     const sent = new Set<string>();
-    const stop = onQueueFlushed((ids) => ids.forEach((id) => sent.add(id)));
+    const refused = new Set<string>();
+    const stop = onQueueFlushed((sentIds, refusedIds) => {
+      sentIds.forEach((id) => sent.add(id));
+      refusedIds.forEach((id) => refused.add(id));
+    });
     try {
-      const { id } = await queueNote(payload);
+      const { id } = await queueNote(payload, account);
       await flushQueue().catch(() => 0);
       if (sent.has(id)) return { status: "real", data: null };
+      if (refused.has(id)) {
+        // General notes have no page of their own: the caller still has the text.
+        if (!entityId) await dropRefusedNote(id);
+        return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
+      }
       return pending<Note>(
         "Kept on this device — it'll sync when you're back online.",
       );

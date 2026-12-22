@@ -7,7 +7,9 @@ const mockQueueWrite = jest.fn();
 const mockFlushQueue = jest.fn();
 const mockQueueNote = jest.fn();
 const mockQueuedNote = jest.fn();
+const mockQueueGuidancePath = jest.fn();
 let mockSentIds: string[] = [];
+let mockRefusedIds: string[] = [];
 
 jest.mock("./api", () => ({ API_READ_TIMEOUT_MS: 1000, request: (...a: unknown[]) => mockRequest(...a) }));
 jest.mock("./careerCache", () => ({
@@ -17,8 +19,14 @@ jest.mock("./careerCache", () => ({
   queueWrite: (...a: unknown[]) => mockQueueWrite(...a),
   queueNote: (...a: unknown[]) => mockQueueNote(...a),
   queuedNote: (...a: unknown[]) => mockQueuedNote(...a),
-  onQueueFlushed: (listener: (ids: Set<string>) => void) => {
-    mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds)); return 0; });
+  careerAccount: () => null,
+  isCurrentAccount: () => true,
+  beginWrite: async () => ({ account: null }),
+  sendInOrder: (_ticket: unknown, send: () => unknown) => send(),
+  settleSavedItem: async () => undefined,
+  queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),
+  onQueueFlushed: (listener: (ids: Set<string>, refused: Set<string>) => void) => {
+    mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds), new Set(mockRefusedIds)); return 0; });
     return () => undefined;
   },
   cancelQueuedSave: jest.fn(),
@@ -35,6 +43,7 @@ beforeEach(() => {
   mockQueueNote.mockReset().mockResolvedValue({ id: "w1" });
   mockQueuedNote.mockReset().mockResolvedValue(null);
   mockSentIds = [];
+  mockRefusedIds = [];
 });
 
 describe("careerData.saveItem failure handling", () => {
@@ -113,7 +122,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "hello");
     expect(result.status).toBe("pending");
     expect(mockQueueNote).toHaveBeenCalledTimes(1);
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" });
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" }, null);
   });
 
   it("a queued note that is sent at once is reported as saved, another one is not", async () => {
@@ -124,13 +133,21 @@ describe("the same rule for notes and guidance paths", () => {
     expect((await careerData.upsertNote("programme", "p-1", "hello")).status).toBe("pending");
   });
 
+  it("a queued note the server refuses is an error, not waiting for a connection", async () => {
+    mockRequest.mockRejectedValue(new TypeError("Network request failed"));
+    mockRefusedIds = ["w1"];
+    const result = await careerData.upsertNote("programme", "p-1", "hello");
+    expect(result.status).toBe("error");
+    expect(result.meta?.notice).toMatch(/wasn't accepted/);
+  });
+
   it("while an older note for the item is queued, a new save goes through the queue, not around it", async () => {
     mockQueuedNote.mockResolvedValue({ id: "w0", body: "old" });
     mockSentIds = ["w1"];
     const result = await careerData.upsertNote("programme", "p-1", "new");
     expect(result.status).toBe("real");
     expect(mockRequest).not.toHaveBeenCalled();
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" });
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null);
   });
 
   it("says the note was not saved when this device cannot store it", async () => {
@@ -143,6 +160,6 @@ describe("the same rule for notes and guidance paths", () => {
     mockRequest.mockRejectedValue(new ApiError("Internal Server Error", 500));
     const result = await careerData.saveGuidancePath({ path: {} as never });
     expect(result.status).toBe("error");
-    expect(mockQueueWrite).not.toHaveBeenCalled();
+    expect(mockQueueGuidancePath).not.toHaveBeenCalled();
   });
 });

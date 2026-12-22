@@ -41,7 +41,7 @@ jest.mock("./api", () => ({
 jest.mock("./deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 
 import {
-  flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueNote, queueWrite, queuedNote,
+  dropRefusedNote, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueNote, queueWrite, queuedNote, refusedNote,
   setCached, setCareerCacheIdentity,
 } from "./careerCache";
 import { API } from "./api";
@@ -127,9 +127,6 @@ describe("sending", () => {
   });
 
   it.each([
-    ["the server says it was not stored", reply(200, { success: false, message: "Could not save that note." })],
-    ["notes are unavailable", reply(200, { success: true, data: { status: "coming_soon" } })],
-    ["the note is refused", reply(400)],
     ["the server is busy", reply(429)],
     ["the session has ended", reply(401)],
     ["the server fails", reply(503)],
@@ -144,6 +141,43 @@ describe("sending", () => {
     await flushQueue();
     stop();
     expect(seen).toEqual([id]);
+  });
+
+  it.each([
+    ["the server says it was not stored", reply(200, { success: false, message: "Could not save that note." })],
+    ["notes are unavailable", reply(200, { success: true, data: { status: "coming_soon" } })],
+    ["the note is refused", reply(400)],
+  ])("keeps the text but stops sending it when %s, until it is saved again", async (_name, response) => {
+    const { id } = await queueNote(note("a"));
+    fetchMock().mockResolvedValueOnce(response);
+    const seen: string[][] = [];
+    const stop = onQueueFlushed((sent, refused) => { seen.push([...sent], [...refused]); });
+    await flushQueue();
+    stop();
+    expect(seen).toEqual([[], [id]]);
+    expect(await queuedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
+    expect(await refusedNote("opportunity", "o1")).toEqual({ id, body: "a", refused: true });
+    expect(await pendingWrites()).toBe(0);
+    await flushQueue();
+    await flushQueue();
+    expect(fetchMock()).toHaveBeenCalledTimes(1);
+
+    await queueNote(note("a")); // "Try again"
+    expect(await refusedNote("opportunity", "o1")).toBeNull();
+    await flushQueue();
+    expect(sentBodies()).toEqual(["a", "a"]);
+    expect(await queuedNote("opportunity", "o1")).toBeNull();
+  });
+
+  it("forgets a refused note only when asked, and never one still waiting", async () => {
+    const waiting = await queueNote({ entityType: "global", body: "w" });
+    await dropRefusedNote(waiting.id);
+    expect(await pendingWrites()).toBe(1);
+    fetchMock().mockResolvedValueOnce(reply(400));
+    await flushQueue();
+    expect(await refusedNote("global")).toEqual({ id: waiting.id, body: "w", refused: true });
+    await dropRefusedNote(waiting.id);
+    expect(await refusedNote("global")).toBeNull();
   });
 
   it("a saved item is not dropped because the server is busy", async () => {

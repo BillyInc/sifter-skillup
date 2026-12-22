@@ -5,7 +5,8 @@
  * is kept until the learner presses Save, so the line under the box always says
  * where the text actually is: not saved yet, saved, waiting to be sent, or
  * failed (with the text left in place and a retry). A note saved offline is
- * read back from the queue, and the line changes once it has really been sent.
+ * read back from the queue, and the line changes once it has really been sent,
+ * or once the server has refused it.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -19,7 +20,7 @@ import {
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
-import { onQueueFlushed, queuedNote } from "../../lib/careerCache";
+import { onQueueFlushed, queuedNote, type QueuedNote } from "../../lib/careerCache";
 import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -30,7 +31,7 @@ export interface NotesWidgetProps {
 }
 
 type NoteStatus =
-  | { kind: "idle" | "saved" | "queued" | "load_failed" }
+  | { kind: "idle" | "saved" | "queued" | "refused" | "load_failed" }
   | { kind: "failed"; signIn?: boolean };
 
 function hintFor(
@@ -42,6 +43,9 @@ function hintFor(
       ? "Your note was not saved. Copy your text, then sign in again to save it."
       : "Your note was not saved. Your text is still in the box, so you can try again.";
   }
+  if (cleared && status.kind === "refused") {
+    return "Clearing the box doesn't remove the note kept on this device. It wasn't accepted, so it isn't in your account.";
+  }
   if (cleared) {
     return status.kind === "queued"
       ? "Clearing the box doesn't cancel your note. It is still waiting to be sent."
@@ -51,6 +55,9 @@ function hintFor(
   if (status.kind === "saved") return "Note saved to your account.";
   if (status.kind === "queued") {
     return "Not sent yet. We'll send your note when you're back online. Stay signed in until then, or it could be lost.";
+  }
+  if (status.kind === "refused") {
+    return "Your note wasn't accepted, so it isn't saved to your account. Your text is still in the box. Change it or try again.";
   }
   if (status.kind === "load_failed") {
     return "We couldn't load your saved note. You can still write a new one.";
@@ -74,7 +81,13 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const currentKey = useRef(noteKey);
   const edited = useRef(false);
   // The queued note this box is waiting on, if any.
-  const waiting = useRef<{ id: string; body: string } | null>(null);
+  const waiting = useRef<QueuedNote | null>(null);
+
+  // A refused note is not waiting for anything but the learner.
+  const showQueued = useCallback((note: QueuedNote) => {
+    waiting.current = note.refused ? null : note;
+    setStatus({ kind: note.refused ? "refused" : "queued" });
+  }, []);
 
   // Show whether the note just queued, or the one we waited on, has been sent.
   // If it left the queue unseen (another tab can send it), ask the server.
@@ -84,8 +97,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!isCurrent()) return;
       if (queued) {
-        waiting.current = queued;
-        setStatus({ kind: "queued" });
+        showQueued(queued);
         return;
       }
       const result = await careerData.getNotes(entityType, entityId);
@@ -95,7 +107,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       if (!arrived) setStoredBody("");
       setStatus({ kind: arrived ? "saved" : "failed" });
     },
-    [entityType, entityId, noteKey],
+    [entityType, entityId, noteKey, showQueued],
   );
 
   useEffect(
@@ -129,10 +141,9 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!active) return;
       if (queued) {
-        waiting.current = queued;
         setStoredBody(queued.body);
         if (!edited.current) setBody(queued.body);
-        setStatus({ kind: "queued" });
+        showQueued(queued);
         return;
       }
       const result = await careerData.getNotes(entityType, entityId);
@@ -151,7 +162,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     return () => {
       active = false;
     };
-  }, [entityType, entityId, isGuest, noteKey]);
+  }, [entityType, entityId, isGuest, noteKey, showQueued]);
 
   const onChangeText = (text: string) => {
     edited.current = true;
@@ -175,6 +186,12 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       // Keep the failed state: the text stays in the box for another try.
     }
     if (currentKey.current !== key) return;
+    if (next.kind === "failed" && !next.signIn) {
+      // Sent from the queue and refused: it stays on this device.
+      const kept = await queuedNote(entityType, entityId).catch(() => null);
+      if (currentKey.current !== key) return;
+      if (kept?.refused && kept.body === sent) next = { kind: "refused" };
+    }
     if (next.kind !== "failed") {
       setStoredBody(sent);
       waiting.current = null;
@@ -187,7 +204,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   const hasText = body.trim().length > 0;
   const unsaved = hasText && body !== storedBody;
   const cleared = !hasText && storedBody.length > 0;
-  const failed = status.kind === "failed";
+  const refused = status.kind === "refused" && hasText && !unsaved;
+  const failed = status.kind === "failed" || refused;
   const queued = status.kind === "queued" && hasText && !unsaved;
   const hint = isGuest
     ? "Create an account to keep private notes."
@@ -233,7 +251,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
         variant="ghost"
         size="sm"
         loading={busy}
-        disabled={isGuest || !(unsaved || queued)}
+        disabled={isGuest || !(unsaved || queued || refused)}
         fullWidth={false}
         style={{ alignSelf: "flex-start" }}
       />

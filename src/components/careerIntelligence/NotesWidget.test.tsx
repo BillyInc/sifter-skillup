@@ -204,6 +204,42 @@ describe("NotesWidget", () => {
     });
   });
 
+  describe("a note the server did not accept", () => {
+    const REFUSED = { id: "w1", body: "Offline", refused: true };
+    const LINE = /^Your note wasn't accepted, so it isn't saved to your account\. Your text is still in the box/;
+
+    it("stops saying it is waiting for a connection, and keeps the text for another try", async () => {
+      await setup();
+      mockUpsertNote.mockResolvedValue({ status: "pending", data: null });
+      mockQueuedNote.mockResolvedValue({ id: "w1", body: "Offline" });
+      fireEvent.changeText(input(), "Offline");
+      await save();
+      mockQueuedNote.mockResolvedValue(REFUSED);
+      await finishFlush();
+      expect(screen.getByText(LINE)).toBeTruthy();
+      expect(screen.queryByText(/Not sent yet|back online/)).toBeNull();
+      expect(input().props.value).toBe("Offline");
+      mockQueuedNote.mockResolvedValue(null);
+      mockUpsertNote.mockResolvedValue({ status: "real", data: null });
+      await save(/Try again/);
+      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
+    });
+
+    it("says so on return, and after a refused retry", async () => {
+      mockQueuedNote.mockResolvedValue(REFUSED);
+      mockUpsertNote.mockResolvedValue({ status: "error", data: null });
+      await setup();
+      expect(input().props.value).toBe("Offline");
+      expect(screen.getByText(LINE)).toBeTruthy();
+      await save(/Try again/);
+      expect(screen.getByText(LINE)).toBeTruthy();
+      fireEvent.changeText(input(), "Offline, changed");
+      expect(screen.getByText("Not saved yet. Press Save note to keep it.")).toBeTruthy();
+      fireEvent.changeText(input(), "");
+      expect(screen.getByText(/isn't in your account\.$/)).toBeTruthy();
+    });
+  });
+
   it("says that clearing the box does not delete the saved note", async () => {
     mockGetNotes.mockResolvedValue({ status: "real", data: [{ id: "n1", body: "Saved earlier" }] });
     await setup();
