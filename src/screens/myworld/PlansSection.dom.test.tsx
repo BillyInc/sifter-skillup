@@ -44,6 +44,7 @@ jest.mock("@/lib/api", () => ({
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ApiError } from "@/lib/errors";
+import { clearPlanEdit } from "@/lib/planEditDraft";
 import { writeProfessional } from "@/lib/professionalStack";
 import { click, flush, mount, q, qa, type, type Mounted } from "../../components/onboarding/domTestHarness";
 import { FORMER_NOTE, PROFILE_FAILED, PlansSection } from "./PlansSection";
@@ -124,6 +125,7 @@ const refocus = async () => {
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  clearPlanEdit();
   mockPush.mockReset();
   mockRequest.mockReset().mockImplementation(serve);
   mockUser = { id: "u1", auth_provider: "email" };
@@ -194,6 +196,13 @@ describe("someone who was a graduate or professional", () => {
     await start();
     expect(view.container.innerHTML).toBe("");
     expect(planCalls()).toEqual(["GET /api/career/plans"]);
+  });
+  it("announces nothing while the list is still loading", async () => {
+    server.profile = { userType: "student" };
+    server.fail.GET = () => new Promise(() => undefined);
+    await start();
+    expect(planCalls()).toHaveLength(1);
+    expect(view.container.innerHTML).toBe("");
   });
   it("can read and delete, and nothing else", async () => {
     await writeProfessional("u1", { professionalStack: { role: "Auditor", items: [] } });
@@ -564,6 +573,53 @@ describe("edit", () => {
     await refocus();
     expect(q(body(), "[role='dialog']")).not.toBeNull();
     expect(input("Title").value).toBe("Half done");
+  });
+  it("browser Back removes the screen; returning opens the edit again with everything typed", async () => {
+    await edit();
+    type(input("Title"), "Half done");
+    await press("Remove SQL");
+    type(input("What I want to explore: new item"), "Fig");
+    view.unmount();
+    expect(q(document, "[aria-modal='true']")).toBeNull();
+    await start();
+    expect(q(body(), "[role='dialog']")).not.toBeNull();
+    expect(input("Title").value).toBe("Half done");
+    expect(input("What I want to explore: new item").value).toBe("Fig");
+    expect(has("Remove SQL")).toBe(false);
+    await press("Save changes");
+    expect(server.rows[0].plan).toMatchObject({ title: "Half done", toExplore: ["Fig"] });
+    view.unmount();
+    await start();
+    expect(q(body(), "[role='dialog']")).toBeNull();
+    expect(JSON.stringify(await AsyncStorage.multiGet(await AsyncStorage.getAllKeys()))).not.toContain("Half done");
+  });
+  it("leaving while a save is on its way does not claim it was not saved", async () => {
+    await edit();
+    type(input("Title"), "On its way");
+    server.fail.PATCH = () => new Promise(() => undefined);
+    await press("Save changes");
+    view.unmount();
+    await start();
+    await press("Cancel");
+    expect(text()).toContain("We could not confirm whether your changes were saved.");
+    await press("Leave");
+    view.unmount();
+    await start();
+    expect(q(body(), "[role='dialog']")).toBeNull();
+  });
+  it("never opens one account's edit for another", async () => {
+    await edit();
+    type(input("Title"), "Private");
+    view.unmount();
+    mockUser = { id: "u2", auth_provider: "email" };
+    mockToken = token("u2");
+    await start();
+    expect(q(body(), "[role='dialog']")).toBeNull();
+    view.unmount();
+    mockUser = { id: "u1", auth_provider: "email" };
+    mockToken = token("u1");
+    await start();
+    expect(q(body(), "[role='dialog']")).toBeNull();
   });
   it("the browser asks before a reload only while there are unsaved changes", async () => {
     const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));

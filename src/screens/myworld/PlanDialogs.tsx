@@ -8,6 +8,7 @@ import { WRAP_LONG_WORDS } from "@/theme/wrapText";
 import { PLAN_CONFLICT_MESSAGE, plansData, type PlanFailure } from "@/lib/plansData";
 import { MAX_PLAN_ITEMS, MAX_PLAN_TITLE, applyPlanChanges, planProblemMessage } from "@/lib/planModel";
 import { LIST_LABEL, versionRows } from "@/lib/planView";
+import { clearPlanEdit, keepPlanEdit, type PlanEditDraft } from "@/lib/planEditDraft";
 import type { PlanChanges, PlanEntry, SavedPlan } from "@/types/careerPlan";
 import { PlanAlert, PlanButton, PlanDialog, PlanText, focusOn, headingLevel, planStyles } from "./planUi";
 
@@ -70,11 +71,14 @@ export interface EditSession {
   /** Changes every time the dialog is opened, so each edit starts clean. */
   key: number;
   entry: SavedPlan;
+  /** An edit the person was in when they left the screen. */
+  draft?: PlanEditDraft;
 }
 
 /** Give it the session's key, so each edit starts clean. */
 export function EditPlanDialog({
   entry: start,
+  draft,
   visible,
   userId,
   onClose,
@@ -82,6 +86,7 @@ export function EditPlanDialog({
   onAccessEnded,
 }: {
   entry: SavedPlan;
+  draft?: PlanEditDraft;
   /** Hiding it keeps what was typed, so it can be shown again. */
   visible: boolean;
   userId: string;
@@ -95,25 +100,25 @@ export function EditPlanDialog({
   // The version being edited. It moves only when the person chooses to keep
   // their edit on top of a newer one, so a repeat after an unclear answer is
   // the same request again.
-  const [base, setBase] = useState(start);
+  const [base, setBase] = useState(draft?.base ?? start);
   // Only what the person changed; everything else follows `base`.
-  const [title, setTitle] = useState<string>();
-  const [edited, setEdited] = useState<Partial<Lists>>({});
-  const [typed, setTyped] = useState<Record<ListField, string>>({ capabilities: "", toExplore: "" });
+  const [title, setTitle] = useState(draft?.title);
+  const [edited, setEdited] = useState<Partial<Lists>>(draft?.lists ?? {});
+  const [typed, setTyped] = useState<Record<ListField, string>>(draft?.typed ?? { capabilities: "", toExplore: "" });
   const [listProblem, setListProblem] = useState<Partial<Record<ListField, string>>>({});
-  const [reopen, setReopen] = useState(false);
+  const [reopen, setReopen] = useState(draft?.reopen ?? false);
   const [conflict, setConflict] = useState<SavedPlan | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   /** The last save had no clear answer. */
-  const [unsure, setUnsure] = useState(false);
+  const [unsure, setUnsure] = useState(draft?.unsure ?? false);
   // PlanDialog must first render hidden.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const sending = useRef(false);
-  const mustCheck = useRef(false);
+  const mustCheck = useRef(draft?.unsure ?? false);
   const mounted = useRef(true);
   const stay = useRef<View>(null);
   const actions = useRef<View>(null);
@@ -194,7 +199,10 @@ export function EditPlanDialog({
     setProblem(null);
     const result = await plansData.update(userId, on, changes);
     sending.current = false;
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      if (result.ok) clearPlanEdit();
+      return;
+    }
     setBusy(false);
     if (result.ok) return onSaved(result.entry, "Plan saved.");
     if (result.reason === "conflict") {
@@ -226,6 +234,12 @@ export function EditPlanDialog({
     if (dirty) return setLeaving(true);
     onClose(mustCheck.current);
   };
+  // Going to another page can remove this screen: keep the edit for when they
+  // return. While a save is on its way, its answer may never be seen here.
+  useEffect(() => {
+    if (dirty) keepPlanEdit({ userId, base, title, lists: edited, typed, reopen, unsure: unsure || busy });
+    else clearPlanEdit();
+  }, [dirty, userId, base, title, edited, typed, reopen, unsure, busy]);
   // Leaving the site or reloading: the browser asks, as Cancel does here.
   useEffect(() => {
     if (Platform.OS !== "web" || !dirty) return;

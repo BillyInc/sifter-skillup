@@ -16,6 +16,7 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
 import { FINISH_ERROR_SESSION_CHANGED, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { contextDifferences, graduateContext, groupPlans, mayHaveFormerPlans, planUserType, professionalContext } from "@/lib/planModel";
+import { clearPlanEdit, planEditFor } from "@/lib/planEditDraft";
 import { planDate } from "@/lib/planView";
 import { plansData } from "@/lib/plansData";
 import { readProfessional, stackIsEmpty } from "@/lib/professionalStack";
@@ -90,7 +91,10 @@ function OwnPlans({ userId }: { userId: string }) {
   const [kept, setKept] = useState<readonly string[]>([]);
   const [problems, setProblems] = useState<Record<string, CardProblem | undefined>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<EditSession | null>(null);
+  const [editing, setEditing] = useState<EditSession | null>(() => {
+    const draft = planEditFor(userId);
+    return draft && { key: 0, entry: draft.base, draft };
+  });
   const [deleting, setDeleting] = useState<PlanEntry | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -124,6 +128,10 @@ function OwnPlans({ userId }: { userId: string }) {
     focusAfterDialogs(() => (mounted.current ? cards.current.get(to) ?? heading.current : null));
   });
 
+  const stopEditing = useCallback(() => {
+    clearPlanEdit();
+    setEditing(null);
+  }, []);
   /** Nobody, or somebody else, is signed in: take every plan off the screen. */
   const endAccess = useCallback((message: string) => {
     read.current += 1;
@@ -131,10 +139,10 @@ function OwnPlans({ userId }: { userId: string }) {
     setShown({ phase: "failed", message });
     setProblems({});
     setNotice(null);
-    setEditing(null);
+    stopEditing();
     setDeleting(null);
     setDeleteOpen(false);
-  }, []);
+  }, [stopEditing]);
 
   const load = useCallback(async () => {
     // Plans already on screen stay there with a message.
@@ -360,18 +368,19 @@ function OwnPlans({ userId }: { userId: string }) {
         </>
       ) : null}
 
-      {editing ? (
+      {editing && access === "full" && shown.phase === "ready" ? (
         <EditPlanDialog
           key={editing.key}
           entry={editing.entry}
+          draft={editing.draft}
           visible={!away}
           userId={userId}
           onClose={(check) => {
-            setEditing(null);
+            stopEditing();
             if (check) void load();
           }}
           onSaved={(entry, message) => {
-            setEditing(null);
+            stopEditing();
             putPlan(entry, message);
             focusNext.current = entry.id;
           }}
