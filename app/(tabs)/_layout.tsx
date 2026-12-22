@@ -1,5 +1,6 @@
 import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
 import { ReferenceShell } from "../../src/components/shell/ReferenceShell";
 import { SkipToContent } from "../../src/components/shell/SkipToContent";
@@ -51,6 +52,9 @@ export default function TabsLayout() {
       <ReferenceShell>
         <Tabs
           initialRouteName="explore"
+          // Browser Back follows the pages the person visited. The default
+          // returns to the first tab, and replaces the history entry of the tab left.
+          backBehavior={Platform.OS === "web" ? "fullHistory" : undefined}
           screenLayout={({ children }) => <TabPage>{children}</TabPage>}
           screenOptions={{
             headerShown: false,

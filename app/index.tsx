@@ -23,6 +23,7 @@ import { LevelUpLogo } from "../src/components/brand/LevelUpLogo";
 import { IntroCarousel } from "../src/components/brand/IntroCarousel";
 import { hasExplicitLogout } from "../src/lib/logoutState";
 import AuthScreen from "../src/screens/AuthScreen";
+import { WebMainRegion } from "../src/components/shell/WebPageRegions";
 
 export default function LandingPage() {
   const { colors } = useTheme();
@@ -93,11 +94,11 @@ export default function LandingPage() {
   }
 
   if (!user && introState === "show") {
-    return <IntroCarousel onDone={() => setIntroState("done")} />;
+    return <WebMainRegion><IntroCarousel onDone={() => setIntroState("done")} /></WebMainRegion>;
   }
 
   if (!user && introState === "logged_out") {
-    return <AuthScreen initialMode="welcome" />;
+    return <WebMainRegion><AuthScreen initialMode="welcome" /></WebMainRegion>;
   }
 
   if (signedInHref) {
@@ -107,7 +108,7 @@ export default function LandingPage() {
   // There is one public auth entry point. The old centred landing page with
   // audience copy duplicated this flow and made browser back navigation land
   // in a different auth experience.
-  return <AuthScreen initialMode="welcome" />;
+  return <WebMainRegion><AuthScreen initialMode="welcome" /></WebMainRegion>;
 }
 
 const styles = StyleSheet.create({

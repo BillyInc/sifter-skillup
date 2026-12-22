@@ -6,7 +6,7 @@ import React from "react";
 // Before expo-router/testing-library, which swaps the Reanimated mock for an empty one.
 import { ThemeProvider } from "@/theme";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import { router, Stack } from "expo-router";
 
 jest.mock("expo-router", () => jest.requireActual("expo-router"));
@@ -48,12 +48,13 @@ const mockApi = {
 jest.mock("@/lib/careerData", () => ({
   careerData: new Proxy({}, { get: (_t, key: string) => (...args: unknown[]) => (mockApi as Record<string, jest.Mock>)[key](...args) }),
 }));
+const mockRequest = jest.fn();
 const mockGetMap = jest.fn();
 jest.mock("@/lib/entrepreneurshipData", () => {
   const actual = jest.requireActual("@/lib/entrepreneurshipData");
   return { entrepreneurshipData: { ...actual.entrepreneurshipData, getOpportunityMap: (p: unknown) => mockGetMap(p) } };
 });
-jest.mock("@/lib/api", () => ({ request: jest.fn() }));
+jest.mock("@/lib/api", () => ({ API_READ_TIMEOUT_MS: 1000, request: (path: string) => mockRequest(path) }));
 
 import TabsLayout, { unstable_settings } from "../../../app/(tabs)/_layout";
 import * as BuildIdeas from "../../../app/(tabs)/explore/pathways/entrepreneurship";
@@ -78,6 +79,7 @@ const page = (name: string) => function Page() { return <Text>{name}</Text>; };
 const routes = {
   "(tabs)/_layout": { default: TabsLayout, unstable_settings },
   "(tabs)/build": page("build list"),
+  "(tabs)/myworld": page("my world"),
   "(tabs)/explore/_layout": () => <Stack screenOptions={{ headerShown: false }} />,
   "(tabs)/explore/index": page("explore home"),
   "(tabs)/explore/domain/[id]": page("domain page"),
@@ -182,6 +184,36 @@ describe("choosing a domain in Build", () => {
   });
 });
 
+describe("Back across tabs", () => {
+  const visit = async (os: "web" | "ios") => {
+    const platform = jest.replaceProperty(Platform, "OS", os);
+    try {
+      await open("/build");
+      for (const href of ["/(tabs)/myworld", "/(tabs)/explore/domain/D001", "/(tabs)/build"]) {
+        act(() => router.push(href as never));
+        await settle();
+      }
+      const seen = [];
+      while (router.canGoBack() && seen.length < 5) {
+        act(() => router.back());
+        await settle();
+        seen.push(pathname());
+      }
+      return seen;
+    } finally {
+      platform.restore();
+    }
+  };
+
+  it("retraces the pages visited on the website", async () => {
+    expect(await visit("web")).toEqual(["/explore/domain/D001", "/myworld", "/build"]);
+  });
+
+  it("keeps the phone app's own order", async () => {
+    expect(await visit("ios")).not.toContain("/myworld");
+  });
+});
+
 describe.each(["/explore", "/admin"])("pathway pages under %s", (base) => {
   it.each([
     ["pathways", "Find a role"],
@@ -270,6 +302,77 @@ describe("published pathways", () => {
   it("says so when there are none", async () => {
     await open("/explore/elite");
     expect(screen.getByText(/There are no published pathways to show right now/)).toBeTruthy();
+  });
+});
+
+/** The real careerData, so what the API says is what decides the wording. */
+describe("published pathways that cannot be loaded", () => {
+  const answers: Record<string, unknown> = {};
+  const LIST = "/api/career/elite-pathways", ONE = `${LIST}/p1`, STEPS = "/api/career/bridge-plans/b1";
+  const down = { status: "coming_soon", data: null, meta: { notice: "Elite pathways are temporarily unavailable." } };
+  const absent = { status: "coming_soon", data: null, meta: { notice: "This elite pathway is not published yet." } };
+  const ABSENT = /may not be published|no published pathways|No more details/;
+  const retry = () => press("Retry loading this content");
+  beforeEach(() => {
+    for (const key of Object.keys(answers)) delete answers[key];
+    mockRequest.mockImplementation(async (path: string) => {
+      if (answers[path] === undefined) throw new Error("offline");
+      return answers[path];
+    });
+    const { careerData } = jest.requireActual("@/lib/careerData");
+    for (const name of ["getElitePathways", "getElitePathway", "getBridgePlan"] as const) {
+      mockApi[name].mockImplementation((...args: unknown[]) => careerData[name](...args));
+    }
+  });
+
+  it.each([["the request fails", undefined], ["the server cannot read them", down]])("list: says so when %s, and tries again", async (_name, answer) => {
+    answers[LIST] = answer;
+    await open("/explore/elite");
+    expect(screen.getByText(/could not load the published pathways/)).toBeTruthy();
+    expect(screen.queryByText(ABSENT)).toBeNull();
+    answers[LIST] = real([{ id: "p1", name: "Stub Pathway" }]);
+    await retry();
+    expect(screen.getByText("Stub Pathway")).toBeTruthy();
+    expect(screen.queryByText(/could not load/)).toBeNull();
+  });
+
+  it.each([["the request fails", undefined], ["the server cannot read it", down]])("one pathway: says so when %s, and tries again", async (_name, answer) => {
+    answers[ONE] = answer;
+    await open("/explore/elite/p1");
+    expect(screen.getByText(/could not load this pathway/)).toBeTruthy();
+    expect(screen.queryByText(ABSENT)).toBeNull();
+    answers[ONE] = real({ id: "p1", name: "Stub Pathway", description: "Stub description." });
+    await retry();
+    expect(screen.getByText("Stub description.")).toBeTruthy();
+  });
+
+  it("still says when a pathway is not published", async () => {
+    answers[ONE] = absent;
+    await open("/explore/elite/p1");
+    expect(screen.getByText(/It may not be published yet/)).toBeTruthy();
+    expect(screen.queryByText("Try again")).toBeNull();
+  });
+
+  it("does not say there are no more details when the steps fail, and tries only the steps again", async () => {
+    answers[ONE] = real({ id: "p1", name: "Stub Pathway", bridgePlanId: "b1" });
+    await open("/explore/elite/p1");
+    expect(screen.getByText(/could not load the steps for this pathway/)).toBeTruthy();
+    expect(screen.queryByText(ABSENT)).toBeNull();
+    answers[STEPS] = real({ id: "b1", layers: [{ key: "bridge_inventory", title: "Stub layer", items: ["Stub step"] }] });
+    await retry();
+    expect(screen.getByText(/Stub step/)).toBeTruthy();
+    expect(mockRequest.mock.calls.filter(([path]) => path === ONE)).toHaveLength(1);
+  });
+
+  it("says there are no more details only once the steps have been checked", async () => {
+    let arrive: (value: unknown) => void = () => undefined;
+    answers[ONE] = real({ id: "p1", name: "Stub Pathway", bridgePlanId: "b1" });
+    answers[STEPS] = new Promise((resolve) => { arrive = resolve; });
+    await open("/explore/elite/p1");
+    expect(screen.queryByText(ABSENT)).toBeNull();
+    arrive(absent);
+    await settle();
+    expect(screen.getByText(/No more details are recorded/)).toBeTruthy();
   });
 });
 

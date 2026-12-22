@@ -426,7 +426,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           </View>
         </View>
 
-        <View nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={[styles.content, !isWide && { paddingBottom: 18 }]}>{children}</View>
+        <View role="main" nativeID={MAIN_CONTENT_ID} tabIndex={-1} style={[styles.content, !isWide && { paddingBottom: 18 }]}>{children}</View>
 
         {!isWide && (() => {
           const DOT_W = 16;

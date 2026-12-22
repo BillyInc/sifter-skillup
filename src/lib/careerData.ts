@@ -96,6 +96,21 @@ function rejectedWrite<T>(cause: unknown, failure: string): DataState<T> | null 
   return error<T>(failure);
 }
 
+/**
+ * The pathway endpoints answer a failed read with 200, `coming_soon` and
+ * "... temporarily unavailable.". That is a failure to retry, not a pathway
+ * that is not published.
+ */
+async function pathwayRead<T>(path: string, failure: string): Promise<DataState<T>> {
+  try {
+    const result = await request<DataState<T>>(path);
+    const failed = result.status === "coming_soon" && /temporarily unavailable/i.test(result.meta?.notice ?? "");
+    return failed ? error<T>(failure) : result;
+  } catch {
+    return error<T>(failure);
+  }
+}
+
 const inFlight = new Map<string, Promise<DataState<unknown>>>();
 
 async function readThrough<T>(
@@ -1571,26 +1586,15 @@ export const careerData = {
   // ─── Phase 7: elite pathways · bridge · special flows ────────
   /** Evidence-gated elite routes for the Elite Pathways hub; no fixed count. */
   async getElitePathways(): Promise<DataState<ElitePathwaySummary[]>> {
-    try {
-      return await request<DataState<ElitePathwaySummary[]>>(
-        `/api/career/elite-pathways`,
-      );
-    } catch {
-      return comingSoon<ElitePathwaySummary[]>(
-        "Compare high-selectivity paths and the Nigerian bridge into each one.",
-      );
-    }
+    return pathwayRead(`/api/career/elite-pathways`, "We could not load the published pathways. Check your connection and try again.");
   },
 
   /** A single elite pathway (Formation / Pinnacle / bridge plan). */
   async getElitePathway(pathwayId: string): Promise<DataState<ElitePathway>> {
-    try {
-      return await request<DataState<ElitePathway>>(
-        `/api/career/elite-pathways/${encodeURIComponent(pathwayId)}`,
-      );
-    } catch {
-      return comingSoon<ElitePathway>("See the global standard, Nigerian gap, bridge steps, costs, entry points, and proof.");
-    }
+    return pathwayRead(
+      `/api/career/elite-pathways/${encodeURIComponent(pathwayId)}`,
+      "We could not load this pathway. Check your connection and try again.",
+    );
   },
 
   /** "Is Elite Right For Me" self-check questions (scored client-side). */
@@ -1603,13 +1607,10 @@ export const careerData = {
 
   /** A 6-layer bridge plan (Model 5) for a (start → destination) pair. */
   async getBridgePlan(bridgePlanId: string): Promise<DataState<BridgePlan>> {
-    try {
-      return await request<DataState<BridgePlan>>(
-        `/api/career/bridge-plans/${encodeURIComponent(bridgePlanId)}`,
-      );
-    } catch {
-      return comingSoon<BridgePlan>("Follow the six-step bridge from your Nigerian starting point to the target route.");
-    }
+    return pathwayRead(
+      `/api/career/bridge-plans/${encodeURIComponent(bridgePlanId)}`,
+      "We could not load the steps for this pathway. Check your connection and try again.",
+    );
   },
 
   /** PhD non-academic routes (+ the PhD-quant standalone). */

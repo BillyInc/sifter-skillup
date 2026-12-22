@@ -31,6 +31,8 @@ import { LearningPlanShareSheet } from "@/components/careerIntelligence/Learning
 import { comingSoon, pending, real, type DataState, type DomainMatchType, type DomainRoleSummary, type DomainRoleV2, type DomainV2, type GuidanceEvidence, type GuidanceEvidenceState } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
 
+const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
+
 type Step = "domains" | "subgroups" | "roles" | "review";
 type Snapshot = Record<string, unknown>;
 type RoleEntry = { domain: DomainV2; subgroup?: DomainV2["subgroups"][number]; directOnly?: boolean };
@@ -268,7 +270,11 @@ export default function GuidedFieldSelectionScreen() {
   const pathname = usePathname();
   // Set while a saved D078 route waits for its data; cleared on leaving.
   const waitingAtPath = useRef<string | null>(null);
-  useEffect(() => () => { waitingAtPath.current = null; }, [pathname]);
+  const stopWaiting = useCallback(() => {
+    waitingAtPath.current = null;
+    setNotice((current) => current === OPENING_SAVED_ROUTE ? null : current);
+  }, []);
+  useEffect(() => stopWaiting, [pathname, stopWaiting]);
   const openDomain = (domain: DomainV2, d078: D078Runtime | null) => {
     const snapshot = path.learningPlanSnapshot as Snapshot | undefined;
     const savedD078 = d078?.d078SelectionFromSnapshot(snapshot, programmeId);
@@ -288,14 +294,14 @@ export default function GuidedFieldSelectionScreen() {
   const viewDomain = (domain: DomainV2) => {
     const runtime = peekD078Runtime();
     if (runtime || domain.id !== "D078" || !hasSavedD078Route) {
-      waitingAtPath.current = null;
+      stopWaiting();
       openDomain(domain, runtime);
       return;
     }
     // Web only: the saved route cannot be checked until the D078 data arrives.
     if (waitingAtPath.current === pathname) return;
     waitingAtPath.current = pathname;
-    setNotice("Opening your saved Social Sciences route…");
+    setNotice(OPENING_SAVED_ROUTE);
     loadD078Runtime().then(
       (loaded) => {
         if (waitingAtPath.current !== pathname) return;
