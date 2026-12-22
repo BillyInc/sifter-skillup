@@ -224,7 +224,7 @@ export default function MySchoolScreen() {
           <Text style={[styles.backText, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>‹ Back</Text>
         </TouchableOpacity>
 
-        <Text style={[styles.h1, { color: colors.textRole.primary }, CompassFonts.displayBold]}>My school</Text>
+        <Text accessibilityRole="header" style={[styles.h1, { color: colors.textRole.primary }, CompassFonts.displayBold]}>My school</Text>
         {fromGuest ? (
           <View style={[styles.card, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>You are browsing as a guest. Link a school code now, or create/log in to keep your school connection.</Text>

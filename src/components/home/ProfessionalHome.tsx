@@ -7,7 +7,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useTheme, CompassFonts } from "../../theme";
+import { useTheme, CompassFonts, FontSize } from "../../theme";
 import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
   PROFESSIONAL_COMPARE_NOTE,
@@ -21,7 +21,12 @@ export interface ProfessionalHomeProps {
   status: ProfessionalHomeStatus;
   stack: ProfessionalStack | null;
   goal: ProfessionalGoal | undefined;
-  /** Reopens the setup form (pre-filled from this device). */
+  /** Where the shown stack is kept; the device-only note when omitted, none when null. */
+  storageNote?: string | null;
+  emptyNote?: string;
+  /** Given only when the account holds a different version. */
+  onUseAccountVersion?: () => void;
+  /** Reopens the setup form (pre-filled with the saved stack). */
   onEditStack: () => void;
   onSearchRoles: (query?: string) => void;
   onBrowseFields: () => void;
@@ -80,7 +85,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         ) : null}
         {status === "empty" ? (
           <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} accessibilityLiveRegion="polite" testID="professional-empty">
-            {PROFESSIONAL_EMPTY_NOTE}
+            {props.emptyNote ?? PROFESSIONAL_EMPTY_NOTE}
           </Text>
         ) : null}
         {status === "ready" ? (
@@ -101,9 +106,23 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
             <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]}>{STACK_CONTEXT_NOTE}</Text>
           </>
         ) : null}
-        <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-device-note">
-          {STACK_DEVICE_NOTE}
-        </Text>
+        {props.storageNote !== null ? (
+          <Text style={[styles.body, { color: colors.textRole.muted, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }, CompassFonts.body]} testID="professional-device-note">
+            {props.storageNote ?? STACK_DEVICE_NOTE}
+          </Text>
+        ) : null}
+        {props.onUseAccountVersion ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Use my account version. It replaces the stack and goal on this device."
+            activeOpacity={0.7}
+            onPress={props.onUseAccountVersion}
+            style={styles.edit}
+            testID="professional-use-account"
+          >
+            <Text style={[styles.editText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Use my account version</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <View style={[styles.primary, card]} testID="professional-next">

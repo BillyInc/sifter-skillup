@@ -23,9 +23,8 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import { isStudentResource } from "@/components/careerIntelligence/resourceLinks";
 import { ProgrammeOutcomeBridge } from "@/components/careerIntelligence/ProgrammeCurriculumCarryForward";
-import { D078AreaRoute, parseD078Selection } from "@/screens/careerIntelligence/D078MethodAwareJourney";
-import { resolveD078AreaId } from "@/lib/d078RouteProjection";
-import { parseD078RouteStacks } from "@/lib/d078RouteStacks";
+import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
+import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
 
 export default function SubgroupDetailScreen() {
   const params = useLocalSearchParams<{ id?: string; subgroupId?: string; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_from_field?: string | string[]; d078_domain_overview_seen?: string | string[] }>();
@@ -93,7 +92,7 @@ export default function SubgroupDetailScreen() {
       requiresAccountForDetails
       guestDescription={subgroup?.whatPeopleDo || subgroup?.description}
     >
-      {() => subgroup ? (state.data?.id === "D078" ? <D078AreaRoute
+      {() => subgroup ? (state.data?.id === "D078" ? <D078RuntimeBoundary>{({ D078AreaRoute, resolveD078AreaId }) => <D078AreaRoute
         domainKey={domainId || "D078"}
         areaId={resolveD078AreaId(subgroup.id) ?? subgroup.id}
         initialSelection={parseD078Selection(params.d078_selection)}
@@ -104,7 +103,7 @@ export default function SubgroupDetailScreen() {
         guidanceContext={guidanceContext}
         areaResources={subgroup.resources}
         domainResources={state.data?.resources}
-      /> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (
+      />}</D078RuntimeBoundary> : <SubgroupBody subgroup={subgroup} domain={state.data} roles={roles} programmeConnection={programmeConnection} guidanceContext={guidanceContext} router={router} exploreNav={exploreNav} targetStudentId={targetStudentId} />) : (
         <EntityUnavailableCard
           entityLabel="focused area"
           parentLabel={state.data?.name ?? "the domain"}

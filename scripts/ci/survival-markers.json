@@ -99,5 +99,11 @@
     "file": "public/index.html",
     "contains": "#root .web-admin-shell {",
     "why": "body scrolling is off in the Expo web export, so the admin shell must be its own scroll container"
+    },
+  {
+    "file": "src/lib/d078RuntimeAccess.web.ts",
+    "contains": "import(\"./d078Runtime\")",
+    "minCount": 1,
+    "why": "the 26 MB D078 data stays out of the website's first download; src/lib/d078FirstLoad.test.ts checks the import graph"
   }
 ]
