@@ -19,7 +19,7 @@ import { OfflineQueue } from '../lib/offlineQueue';
 import { reconcileDeviceOwner, clearLocalUserState } from '../lib/localUserState';
 import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from '../lib/sessionProfile';
 import { recordDeviceOwner } from '../lib/deviceOwner';
-import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
+import { beginSignOut, completeSignIn, completeSignOut, endExpiredSession, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
 import { useCareerQueueFlush } from './useCareerQueueFlush';
 import type { StarkzapWallet } from '../lib/starkzap';
@@ -238,14 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (epoch !== sessionEpoch.current) return;
       const message = (e as Error)?.message ?? "";
-      if (message === "device_mismatch" || message === "device_required") {
-        // The session was taken over by another device: this is a forced
-        // logout like any other, so the previous learner's data goes too.
-        const stale = await getSavedSessionProfile<UserProfile>();
-        await beginSignOut(); // flag first: other tabs react to the token's removal
-        await API.clearToken();
-        await completeSignOut({ userId: stale?.id });
-      } else if (isNetworkFailure(e)) {
+      if (isNetworkFailure(e)) {
         // Keep the current route and local onboarding draft available during a
         // temporary API outage. A real 401 still falls through to sign-in.
         const cached = await getSavedSessionProfile<UserProfile>();
@@ -256,9 +249,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(_normalise(cached));
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
-      } else if ((e as { status?: number })?.status === 401) {
-        // The server rejected the saved token: tell the person on the sign-in page.
-        setSignInNotice("session-ended");
+      } else if ((e as { status?: number })?.status === 401 || message === "device_mismatch" || message === "device_required") {
+        // Expired, or taken over by another device: nobody here chose to leave.
+        // The server rejected the saved token: end the session here too, so its
+        // data is not left readable, and tell the person on the sign-in page. A
+        // token another tab has replaced since is not this restore's to clear.
+        const stale = await getSavedSessionProfile<UserProfile>();
+        if ((await API.getToken()) === token && epoch === sessionEpoch.current) await endExpiredSession(stale?.id, () => API.clearToken());
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -378,8 +375,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionEpoch.current++;
       await clearLocalUserState();
       await reconcileDeviceOwner(guestProfile.id, { guest: true });
-      await API.clearToken();
+      // The profile goes first: another tab still showing that account reacts to
+      // the token's removal, and no profile tells it there is nothing to clean up.
       await clearSessionProfile();
+      await API.clearToken();
       await completeSignIn(guestProfile);
       setUser(guestProfile);
     })();
@@ -487,11 +486,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
     deleteAttemptFailed.current = false;
     sessionEpoch.current++;
-    await beginSignOut(options);
+    const guest = user?.auth_provider === 'guest';
+    await beginSignOut({ ...options, guest });
     await API.clearToken();
     await completeSignOut({
       userId: user?.id,
       preserveLocalUserState: options.preserveLocalUserState,
+      guest,
     });
     clearSignInNotice();
     setUser(null);
@@ -499,21 +500,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function deleteAccount() {
     const attemptedBefore = deleteAttemptFailed.current;
+    const guest = user?.auth_provider === 'guest';
     try {
       await API.deleteMe();
     } catch (error) {
       // The account may or may not be deleted: stay signed in and let the caller
       // say so. A 401 is the session itself being dead. After an earlier failed
       // attempt it most likely means the lost-response deletion went through, so
-      // clean up like a success; otherwise it is an expired session and local
-      // learner state is kept.
+      // clean up like a success; otherwise it is an expired session and unsent
+      // work is kept (endExpiredSession).
       if (isSessionExpiredError(error)) {
         const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
         sessionEpoch.current++;
-        await beginSignOut(likelyDeleted ? undefined : { preserveLocalUserState: true });
-        await API.clearToken();
-        await completeSignOut(likelyDeleted ? { userId: user?.id } : { userId: user?.id, preserveLocalUserState: true });
-        setSignInNotice(likelyDeleted ? "maybe-deleted" : "session-ended");
+        if (likelyDeleted) {
+          await beginSignOut({ guest });
+          await API.clearToken();
+          await completeSignOut({ userId: user?.id, guest });
+          setSignInNotice("maybe-deleted");
+        } else await endExpiredSession(user?.id, () => API.clearToken());
         deleteAttemptFailed.current = false;
         setUser(null);
       } else {
@@ -523,9 +527,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     deleteAttemptFailed.current = false;
     sessionEpoch.current++;
-    await beginSignOut();
+    await beginSignOut({ guest });
     await API.clearToken();
-    await completeSignOut({ userId: user?.id });
+    await completeSignOut({ userId: user?.id, guest });
     clearSignInNotice();
     setUser(null);
   }

@@ -14,6 +14,7 @@ import { WebAuthProvider, useAuth } from "../web/src/webAuth";
 import { addSignupLinkNotice, clearSignupLinkNotice, peekSignupLinkNotices } from "../web/src/signupLinkNotice";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
+import { markExplicitLogout } from "../src/lib/logoutState";
 import { getSavedSessionProfile } from "../src/lib/sessionProfile";
 
 const mockCalls: string[] = [];
@@ -296,7 +297,7 @@ describe("web sign-out and deletion", () => {
 });
 
 describe("web forced logout", () => {
-  it("clears device data when the token is removed in another tab", async () => {
+  it("clears device data when another tab signs out in full", async () => {
     const handlers: Record<string, () => void> = {};
     const w = window as any;
     const g = globalThis as any;
@@ -310,7 +311,8 @@ describe("web forced logout", () => {
       await mount();
       await login("u1");
       await offlineWrite("/api/flags", "POST", { n: 1 });
-      mockTokenValue = null; // another tab signed out
+      await markExplicitLogout(); // another tab signed out
+      mockTokenValue = null;
       await act(async () => { handlers.pageshow(); });
       await waitFor(() => expect(auth.user).toBeNull());
       await waitFor(() => expect(OfflineQueue.pendingCount).toBe(0));
@@ -439,14 +441,14 @@ describe("web restore failures (match native)", () => {
     }
   });
 
-  it.each(["device_mismatch", "device_required"])("%s is a forced logout that clears the previous learner's data", async (message) => {
+  it.each(["device_mismatch", "device_required"])("%s ends the session like an expired one: the learner's own work stays", async (message) => {
     await withCachedSession();
     mockGetMe.mockRejectedValue(apiError(message, 401));
     await mount();
     expect(auth.user).toBeNull();
     expect(mockCalls).toContain("clearToken");
-    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBeNull();
-    expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
+    expect(await AsyncStorage.getItem("@sifter_xp_v1")).toBe("u7-xp");
+    expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("u7");
     expect(await AsyncStorage.getItem(PROFILE_KEY)).toBeNull();
   });
 

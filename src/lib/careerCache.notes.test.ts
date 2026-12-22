@@ -244,7 +244,6 @@ describe("changing account", () => {
     expect(await queuedNote("opportunity", "o1")).toBeNull();
     await flushQueue();
     expect(fetchMock()).not.toHaveBeenCalled();
-    await setCareerCacheIdentity(null);
     const own = jwt("u1");
     getToken.mockResolvedValue(own);
     await setCareerCacheIdentity("u1", { dropOthers: true });

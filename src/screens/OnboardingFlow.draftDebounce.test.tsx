@@ -139,7 +139,7 @@ describe("OnboardingFlow school typeahead draft writes", () => {
     view.rerender(flowFor("u2"));
     await advance(SERVER_DRAFT_DEBOUNCE_MS * 2);
     expect(JSON.stringify(puts().map(([, o]) => o.body))).not.toContain("Ibadan Grammar");
-    expect(stored("u1").studentProfile.secondarySchoolName).toBe("Ibadan Grammar"); // local copy kept
+    expect(stored("u1")).toBeNull(); // another account signed in: the first one's copy is gone
   });
 
   it("even without the lifecycle, the first user's flushed write is never sent under another token", async () => {

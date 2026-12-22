@@ -7,7 +7,7 @@ import path from "path";
 
 import { resolveHomeStage, subjectReadiness } from "./homeStage";
 import { INTEREST_MESSAGE, JS_DATA_NOTICE } from "../components/onboarding/JuniorSecondarySetupForm";
-import { STAGE_CARD_COPY, STAGE_COPY, allBeforeYouChooseCopy } from "./beforeYouChoose";
+import { PANEL_COPY, STAGE_CARD_COPY, STAGE_COPY, allBeforeYouChooseCopy } from "./beforeYouChoose";
 import { JS_LABEL } from "./juniorSecondary";
 import type { StartingPointProfile } from "../types/onboarding";
 
@@ -95,11 +95,18 @@ describe("language guard for the new JS copy", () => {
     }
   });
   it("the JS notice says interests stay on the device and claims no admission or eligibility outcome", () => {
-    expect(JS_DATA_NOTICE).toMatch(/interests stay on this device/);
-    expect(JS_DATA_NOTICE).toMatch(/class \(JS1 to JS3\) and school name are saved to your account when the server accepts them, and are visible to your school; until then they stay on this device only/);
+    expect(JS_DATA_NOTICE).toMatch(/interests stay on this device only/);
+    expect(JS_DATA_NOTICE).toMatch(/class \(JS1 to JS3\) and school name are saved to your account, and your school can see them\. Until they are saved, they stay on this device only/);
     expect(JS_DATA_NOTICE).not.toMatch(/school code/i);
-    expect(JS_DATA_NOTICE).toMatch(/not in the list may be added as a new school record/);
-    expect(JS_DATA_NOTICE).toMatch(/not shared with your school or saved to your account/);
-    expect(JS_DATA_NOTICE).toMatch(/determines? admission or eligibility/);
+    expect(JS_DATA_NOTICE).toMatch(/not in the list, it may be added as a new school/);
+    expect(JS_DATA_NOTICE).toMatch(/do not send them to your school or save them to your account/);
+    expect(JS_DATA_NOTICE).toMatch(/Nothing you type here decides if you can get into a school or course/);
+  });
+  it("the JS notice says when interests are deleted, and that Continue later keeps them", () => {
+    expect(JS_DATA_NOTICE).toMatch(/If you sign out, your interests are deleted\./);
+    expect(JS_DATA_NOTICE).toMatch(/Continue later, they stay on this device until you come back or someone else signs in\./);
+    expect(JS_DATA_NOTICE).toMatch(/deleted the next time Sifter opens online on this device\./);
+    // Text is cleared when Sifter next opens, not at the moment a session ends.
+    for (const text of [JS_DATA_NOTICE, PANEL_COPY.questionsPrivacy]) expect(text).not.toMatch(/(when|or) your session ends/);
   });
 });
