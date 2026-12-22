@@ -15,8 +15,9 @@ import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { saveAdminProvisioningDrafts } from "../src/lib/adminResume";
 import { browseStateKey, readBrowseState, writeBrowseState } from "../src/lib/browseSessionState";
 import { clearAllDeviceUserData, clearTextOnSessionExpiry, reconcileDeviceOwner } from "../src/lib/localUserState";
-import { endExpiredSession } from "../src/lib/sessionLifecycle";
-import { hasExplicitLogout } from "../src/lib/logoutState";
+import { beginSignOut, endExpiredSession } from "../src/lib/sessionLifecycle";
+import { endExpiredSessionOf } from "../src/lib/expiredSession";
+import { hasExplicitLogout, hasPreserveLocalState } from "../src/lib/logoutState";
 import { RouteIntegrityGuard } from "../src/components/RouteIntegrityGuard";
 import { getOrCreateDeviceId } from "../src/lib/deviceId";
 import { jwt } from "../src/lib/testing/staleTabHarness";
@@ -284,6 +285,55 @@ describe.each([
     expect(await stored()).not.toMatch(/ada/);
   });
 
+  async function guestExpires() {
+    mockGetMe.mockRejectedValue(expired());
+    await load();
+    expect(auth.user).toBeNull();
+    expect(mockToken).toBeNull();
+  }
+
+  it("a guest's session expiring keeps what a student left with 'Continue later', and does not say text was removed", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await startGuest();
+    await guestExpires();
+    expect(peekSignInNotice()).toBe("session-ended");
+    const kept = ["ada-interest", "ada-draft-interest", "ada-question", "ada-note", "ada-write", "ada-school"];
+    for (const text of kept) expect(await stored()).toContain(text);
+    await signIn("ada");
+    for (const text of kept) expect(await stored()).toContain(text);
+  });
+
+  it("a guest's session expiring removes the guest's own text and says so", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await startGuest();
+    await put("@levelup_before_you_choose_questions_v1:guest_1", ["guest-question"]);
+    await put("@levelup_onboarding_draft_v1:guest_1", { choice: "js1", studentProfile: { userType: "js1", interestAreas: ["guest-interest"] } });
+    await put(RECENT, ["guest-search"]);
+    await guestExpires();
+    expect(peekSignInNotice()).toBe("session-ended-removed");
+    expect(await stored()).not.toMatch(/guest-(question|interest|search)/);
+    for (const text of ["ada-interest", "ada-question", "ada-draft-interest"]) expect(await stored()).toContain(text);
+  });
+
+  it("a guest session found expired while deleting is treated the same", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await startGuest();
+    mockDeleteMe.mockRejectedValue(expired());
+    await act(async () => { await auth.deleteAccount().catch(() => undefined); });
+    expect(auth.user).toBeNull();
+    expect(peekSignInNotice()).toBe("session-ended");
+    for (const text of ["ada-interest", "ada-question"]) expect(await stored()).toContain(text);
+  });
+
   it.each(["device_mismatch", "device_required"])("%s (another device took over) keeps unsent work like an expiry", async (message) => {
     await load();
     await signIn("ada");
@@ -421,6 +471,38 @@ describe.each([
     const left = await stored();
     for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
     for (const text of UNSENT) expect(left).toContain(text);
+  });
+});
+
+describe("steps other tabs depend on", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    clearSignInNotice();
+  });
+
+  it.each([
+    ["an account's", (guard: () => Promise<boolean>) => endExpiredSession("ada", async () => undefined, guard)],
+    ["a guest's", (guard: () => Promise<boolean>) => endExpiredSessionOf({ id: "ada", auth_provider: "guest" }, async () => undefined, guard)],
+  ])("a sign-in that lands at the end of %s expiry keeps its text and gets no notice", async (_name, end) => {
+    // Every check passes except the last one, which is the one before the text is removed.
+    let checks = 0;
+    await end(async () => { checks++; return true; });
+    const last = checks;
+    clearSignInNotice();
+    await put("@levelup_before_you_choose_interests_v1:ada", ["ada-interest"]);
+    checks = 0;
+    await end(async () => ++checks < last);
+    expect(checks).toBe(last);
+    expect(await stored()).toContain("ada-interest");
+    expect(peekSignInNotice()).toBeNull();
+  });
+
+  it("a guest leaving marks the device's data as someone's to keep before the token goes", async () => {
+    await beginSignOut({ guest: true });
+    expect(await hasExplicitLogout()).toBe(true);
+    expect(await hasPreserveLocalState()).toBe(true);
+    await beginSignOut();
+    expect(await hasPreserveLocalState()).toBe(false);
   });
 });
 
