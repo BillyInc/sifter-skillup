@@ -8,10 +8,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import NetInfo from '@react-native-community/netinfo';
 import { API, API_BASE } from '../lib/api';
 import { getOrCreateDeviceId, onLoginSync } from '../lib/offlineStorage';
-import { flushQueue, setCareerCacheIdentity } from '../lib/careerCache';
+import { setCareerCacheIdentity } from '../lib/careerCache';
 import { logger } from '../lib/logger';
 import { RateLimitedError, RETRY_AFTER_MAX_SECONDS, resolveRetryDelaySeconds } from '../lib/rateLimit';
 import { setPendingPostAuthRedirect } from '../lib/postAuthRedirect';
@@ -22,6 +21,7 @@ import { clearSessionProfile, getSavedSessionProfile, saveSessionProfile } from 
 import { recordDeviceOwner } from '../lib/deviceOwner';
 import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepareSignIn, startSessionGuard } from '../lib/sessionLifecycle';
 import { useBrowserSessionWatch } from './useBrowserSessionWatch';
+import { useCareerQueueFlush } from './useCareerQueueFlush';
 import type { StarkzapWallet } from '../lib/starkzap';
 import {
   StarknetWalletBridgeProvider,
@@ -196,23 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void _tryLoadSavedSession();
   }, []);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    let active = true;
-    const flushWhenOnline = (state: { isConnected?: boolean | null; isInternetReachable?: boolean | null }) => {
-      if (!active || state.isConnected === false || state.isInternetReachable === false) return;
-      void flushQueue().catch(() => {
-        // The queue deliberately remains encrypted and pending for the next
-        // reconnect or foreground opportunity.
-      });
-    };
-    const unsubscribe = NetInfo.addEventListener(flushWhenOnline);
-    void NetInfo.fetch().then(flushWhenOnline).catch(() => {});
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [user?.id]);
+  useCareerQueueFlush(user?.id);
 
   useEffect(() => {
     // Hydrate the offline write queue and start its connectivity watcher once a
