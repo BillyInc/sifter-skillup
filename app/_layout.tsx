@@ -9,7 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/hooks/useAuth';
-import { ErrorBoundary } from '../src/components/ErrorBoundary';
+import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { DatabaseProvider } from '../src/components/DatabaseProvider';
 import { ThemeProvider } from '../src/theme';
@@ -31,7 +31,7 @@ export default function RootLayout() {
   const tree = (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ErrorBoundary>
+        <AppErrorBoundary>
           <DatabaseProvider>
             <ThemeProvider>
               <ThemeCrossfade>
@@ -57,7 +57,7 @@ export default function RootLayout() {
               </ThemeCrossfade>
             </ThemeProvider>
           </DatabaseProvider>
-        </ErrorBoundary>
+        </AppErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
