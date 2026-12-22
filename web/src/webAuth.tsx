@@ -121,14 +121,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (epoch !== sessionEpoch.current) return;
       const message = (e as Error)?.message ?? "";
-      if (message === "device_mismatch" || message === "device_required") {
-        // The session was taken over by another device: a forced logout, so
-        // the previous learner's data goes too (same as native).
-        const stale = await getSavedSessionProfile<WebUser>();
-        await beginSignOut(); // flag first: other tabs react to the token's removal
-        await API.clearToken();
-        await completeSignOut({ userId: stale?.id });
-      } else if (isNetworkFailure(e)) {
+      if (isNetworkFailure(e)) {
         // Offline or a timeout: keep the token and show the cached session
         // rather than signing the learner out because the network is down.
         const cached = await getSavedSessionProfile<WebUser>();
@@ -137,7 +130,8 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           await setCareerCacheIdentity(cached.id);
           setUser(normalize(cached));
         }
-      } else if ((e as { status?: number })?.status === 401) {
+      } else if ((e as { status?: number })?.status === 401 || message === "device_mismatch" || message === "device_required") {
+        // Expired, or taken over by another device: nobody here chose to leave.
         // The server rejected the token itself: it is dead. Anything else
         // (5xx, unknown) is transient and must not discard a valid session.
         // The learner's unsent writes are theirs to keep (same as the 7-day
@@ -183,9 +177,10 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     signOut: async (options = {}) => {
       deleteAttemptFailed.current = false;
       sessionEpoch.current++;
-      await beginSignOut(options);
+      const guest = user?.auth_provider === "guest";
+      await beginSignOut({ ...options, guest });
       await API.clearToken();
-      await completeSignOut({ userId: user?.id, preserveLocalUserState: options.preserveLocalUserState });
+      await completeSignOut({ userId: user?.id, preserveLocalUserState: options.preserveLocalUserState, guest });
       clearSignupLinkNotice();
       clearSignInNotice();
       setUser(null);
@@ -193,6 +188,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
     clearDeleteAttempt,
     deleteAccount: async () => {
       const attemptedBefore = deleteAttemptFailed.current;
+      const guest = user?.auth_provider === "guest";
       try {
         await API.deleteMe();
       } catch (error) {
@@ -205,9 +201,9 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
           const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
           sessionEpoch.current++;
           if (likelyDeleted) {
-            await beginSignOut();
+            await beginSignOut({ guest });
             await API.clearToken();
-            await completeSignOut({ userId: user?.id });
+            await completeSignOut({ userId: user?.id, guest });
             setSignInNotice("maybe-deleted");
           } else await endExpiredSession(user?.id, () => API.clearToken());
           clearSignupLinkNotice();
@@ -220,9 +216,9 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
       }
       deleteAttemptFailed.current = false;
       sessionEpoch.current++;
-      await beginSignOut();
+      await beginSignOut({ guest });
       await API.clearToken();
-      await completeSignOut({ userId: user?.id });
+      await completeSignOut({ userId: user?.id, guest });
       clearSignupLinkNotice();
       clearSignInNotice();
       setUser(null);

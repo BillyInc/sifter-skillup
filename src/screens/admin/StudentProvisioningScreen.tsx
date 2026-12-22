@@ -1231,8 +1231,8 @@ function AddStudentsTab({ initialMode = "school", organizationType, organization
             accounts for, then create. Ticked rows with a name become accounts.
           </Text>
           {drafts.some((d) => isLocalDraftId(d.id)) ? (
-            <Text testID="local-rows-note" style={[styles.cardHint, { color: colors.textMuted }]}>
-              Rows you add by hand are only on this device until you create the accounts. They are removed if you sign out or your session ends.
+            <Text testID="local-rows-note" style={[styles.cardHint, styles.localRowsNote, { color: colors.textMuted }]}>
+              Rows you add by hand are only on this device until you create the accounts. They are removed if you sign out. If your session ends while you are away, they are removed the next time Sifter opens online on this device.
             </Text>
           ) : null}
            <Text style={[styles.cardHint, { color: colors.textMuted }]}>{showStream ? (stageOptions.some((o) => isJsStage(o.value)) ? "Choose the class (JS1-JS3 or SS1-SS3) separately for each student below. SS students also need a stream; JS students do not." : "Choose the class and stream separately for each student below.") : "Choose O-level or UTME separately for each student. These accounts do not have a secondary-school stream."}</Text>
@@ -1885,6 +1885,7 @@ const styles = StyleSheet.create({
   cardCodeLabel: { fontSize: FontSize.xs, letterSpacing: 1.2, marginTop: Spacing.sm },
   cardCode: { fontSize: FontSize.hero, letterSpacing: 4 },
   cardHint: { fontSize: FontSize.xs },
+  localRowsNote: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   guidancePending: { fontSize: FontSize.xs, textAlign: "center" },
   guidancePath: { fontSize: FontSize.xs, lineHeight: FontSize.xs * 1.45, textAlign: "center" },
   streamPicker: { gap: Spacing.xs },

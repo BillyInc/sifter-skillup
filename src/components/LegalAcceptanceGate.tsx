@@ -59,7 +59,9 @@ export default function LegalAcceptanceGate() {
     }
   };
 
-  const leave = async () => {
+  // Escape or the device's Back button closes the layer without asking to sign
+  // out, so that keeps unsent work; the button below says "Sign out".
+  const leave = async (options?: { preserveLocalUserState: boolean }) => {
     if (leaving) return;
     setLeaving(true);
     setError(null);
@@ -67,7 +69,7 @@ export default function LegalAcceptanceGate() {
       // This is the only safe dismissal: the account remains protected, but
       // the user can always return to sign-in instead of being trapped behind
       // a non-dismissible modal.
-      await signOut();
+      await signOut(options);
       setVisible(false);
     } finally {
       setLeaving(false);
@@ -91,7 +93,7 @@ export default function LegalAcceptanceGate() {
 
   return (
     <>
-      <Modal visible transparent animationType="fade" onRequestClose={leave}>
+      <Modal visible transparent animationType="fade" onRequestClose={() => void leave({ preserveLocalUserState: true })}>
         <View style={styles.backdrop}>
           <View style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
             <ScrollView contentContainerStyle={styles.body}>
@@ -131,7 +133,7 @@ export default function LegalAcceptanceGate() {
             {error ? <Text style={[styles.copy, { color: colors.accentRole.danger }, CompassFonts.body]}>{error}</Text> : null}
             <SifterButton label={busy ? "Saving..." : "Accept and continue"} onPress={accept} disabled={!checked || !documentsRead || busy || leaving} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
             <Pressable
-              onPress={leave}
+              onPress={() => void leave()}
               // Signing out must remain available even if the acceptance
               // request is stalled or the backend is unavailable.
               disabled={leaving}

@@ -1,8 +1,8 @@
 /**
  * Another tab's "continue later" sign-out removes the token too. The watcher in
  * the other tab must tell it from a forced logout: with the preserve marker it
- * clears React state only; without it (expiry, another device) it wipes as
- * before. It also replaces a stale tab's user when the stored token belongs to
+ * clears React state only; a full sign-out wipes. A token that vanished with no
+ * sign-out at all is a lost session: unsent work stays. It also replaces a stale tab's user when the stored token belongs to
  * a different account.
  */
 import React, { useState } from "react";
@@ -14,7 +14,7 @@ import { useBrowserSessionWatch } from "../src/hooks/useBrowserSessionWatch";
 import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { setCareerCacheIdentity } from "../src/lib/careerCache";
 import { DEVICE_OWNER_KEY } from "../src/lib/localUserState";
-import { saveSessionProfile, getSavedSessionProfile } from "../src/lib/sessionProfile";
+import { clearSessionProfile, saveSessionProfile, getSavedSessionProfile } from "../src/lib/sessionProfile";
 import {
   beginSignOut,
   completeSignIn,
@@ -120,14 +120,36 @@ describe("cross-tab preserve marker", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBe("dave");
   });
 
-  it("without the marker (token expired / removed elsewhere) the stored data is still wiped", async () => {
+  it("a full sign-out in another tab wipes the stored data here too", async () => {
     const { onSignedOut } = await mountWatcher();
-    mockToken = null; // no beginSignOut, no completeSignOut: just gone
+    await beginSignOut();
+    mockToken = null; // that tab may have been closed before it finished
     await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
     await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
     await waitFor(() => expect(OfflineQueue.pendingCount).toBe(0));
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
     expect(await AsyncStorage.getItem("sifter_offline_queue")).toBeNull();
+  });
+
+  it("a token that vanished without a sign-out ends the session but keeps the unsent queue", async () => {
+    const { onSignedOut } = await mountWatcher();
+    mockToken = null; // no beginSignOut, no completeSignOut: just gone
+    await act(async () => { handlers.storage({ key: "sifter_auth_token_v2" }); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+    await waitFor(async () => expect(await getSavedSessionProfile()).toBeNull());
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await hasPreserveLocalState()).toBe(true);
+  });
+
+  it("a guest who took over offline in another tab is not signed out, and the queue stays", async () => {
+    const { onSignedOut } = await mountWatcher();
+    mockToken = null;
+    await clearSessionProfile(); // as the offline guest start does; it records no sign-out
+    await act(async () => { handlers.pageshow(); });
+    await waitFor(() => expect(onSignedOut).toHaveBeenCalled());
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(OfflineQueue.pendingCount).toBe(1);
+    expect(await hasExplicitLogout()).toBe(false);
   });
 
   it("a full sign-out removes a stale marker, and the next sign-in clears it", async () => {

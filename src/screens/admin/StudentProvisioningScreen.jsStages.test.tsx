@@ -5,6 +5,7 @@
  * backend/tests/test_js_stage_school_owner_only.py.
  */
 import React from "react";
+import { StyleSheet } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { resetRememberedRosterFilters } from "@/lib/rosterFilters";
@@ -157,10 +158,12 @@ describe("creating JS students (secondary school)", () => {
     expect(headers).toEqual({ Authorization: "Bearer checked" });
   });
 
-  it("says that rows added by hand are only on this device and do not outlive the session", async () => {
+  it("says that rows added by hand are only on this device and when they are removed, in readable type", async () => {
     useOrg("secondary_school");
     await openReviewGrid();
-    expect(String(screen.getByTestId("local-rows-note").props.children)).toMatch(/only on this device.*removed if you sign out or your session ends/);
+    const line = screen.getByTestId("local-rows-note");
+    expect(String(line.props.children)).toMatch(/only on this device.*removed if you sign out\. If your session ends while you are away, they are removed the next time Sifter opens online on this device\./);
+    expect(StyleSheet.flatten(line.props.style).fontSize).toBeGreaterThanOrEqual(12);
   });
 
   it("still requires a stream for an SS stage", async () => {

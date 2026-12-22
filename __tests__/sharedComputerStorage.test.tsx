@@ -15,6 +15,10 @@ import { OfflineQueue, offlineWrite } from "../src/lib/offlineQueue";
 import { saveAdminProvisioningDrafts } from "../src/lib/adminResume";
 import { browseStateKey, readBrowseState, writeBrowseState } from "../src/lib/browseSessionState";
 import { clearAllDeviceUserData, clearTextOnSessionExpiry, reconcileDeviceOwner } from "../src/lib/localUserState";
+import { endExpiredSession } from "../src/lib/sessionLifecycle";
+import { hasExplicitLogout } from "../src/lib/logoutState";
+import { RouteIntegrityGuard } from "../src/components/RouteIntegrityGuard";
+import { getOrCreateDeviceId } from "../src/lib/deviceId";
 import { jwt } from "../src/lib/testing/staleTabHarness";
 
 let mockToken: string | null = null;
@@ -27,6 +31,10 @@ jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
   default: { fetch: jest.fn(async () => ({ isConnected: false, isInternetReachable: false })), addEventListener: jest.fn(() => () => undefined) },
 }));
+jest.mock("expo-router", () => {
+  const router = { replace: jest.fn() };
+  return { usePathname: () => "/explore", useRouter: () => router, useGlobalSearchParams: () => ({}) };
+});
 jest.mock("expo-crypto", () => {
   class Key {
     static generate = async () => new Key();
@@ -102,6 +110,7 @@ async function leaveTraces() {
   await put(LESSON_NOTES, [{ text: "ada-lesson" }]);
   await put(RECENT, ["ada-search"]);
 }
+const expired = () => Object.assign(new Error("Token expired"), { status: 401 });
 const UNSENT = ["ada-note", "ada-write", "ada-lesson"];
 const PRIVATE_AT_EXPIRY = ["ada-student", "ada-guardian", "ada-interest", "ada-question", "ada-draft-interest", "ada-search"];
 
@@ -112,7 +121,8 @@ describe.each([
   let auth: any;
   function Probe() {
     auth = useAuth();
-    return <Text>{auth.user?.id ?? "anon"}</Text>;
+    // Mounted beside the provider's own watcher in the Expo app, as in app/_layout.tsx.
+    return <>{Provider === (AuthProvider as unknown) ? <RouteIntegrityGuard /> : null}<Text>{auth.user?.id ?? "anon"}</Text></>;
   }
   const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 20)); });
   /** A page load: the tab's memory is gone, storage is not. */
@@ -229,12 +239,166 @@ describe.each([
   });
 
   it("a full sign-out removes what every account left, not only the one signing out", async () => {
-    await adaThenExpiry();
+    await load();
+    await signIn("ben");
+    await leaveTraces();
+    await put("sifter_offline_queue", [{ id: "q1", ownerId: "ada", endpoint: "/api/flags", method: "POST", body: { text: "ada-write" }, priority: "normal", createdAt: new Date().toISOString(), attempts: 0, maxAttempts: 5 }]);
+    await act(async () => { await auth.signOut(); });
+    expect(await stored()).not.toMatch(/ada/);
+  });
+
+  async function startGuest() {
     mockGuest.mockResolvedValue({ token: jwt("guest_1"), user: person("guest_1", "guest") });
     await act(async () => { await auth.authGuest(); });
     await settle();
+    expect(auth.user?.id).toBe("guest_1");
+  }
+
+  it("ending a guest session removes the guest's own data and keeps the other person's unsent work", async () => {
+    await adaThenExpiry();
+    await startGuest();
+    await queueNote({ ...note, body: "guest-note" });
+    expect((await offlineWrite("/api/flags", "POST", { text: "guest-write" })).queued).toBe(true);
+    await put("@levelup_starting_point_v1:guest_1", { schoolName: "guest-school" });
+    await put(LESSON_NOTES, [{ text: "guest-lesson" }]);
     await act(async () => { await auth.signOut(); });
+    const left = await stored();
+    expect(left).not.toMatch(/guest/);
+    for (const text of ["ada-note", "ada-write", "ada-school"]) expect(left).toContain(text);
+    await signIn("ada");
+    await flushQueue();
+    const bodies = (global.fetch as jest.Mock).mock.calls.filter(([url]) => String(url).endsWith("/api/career/notes"));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0][1].headers.Authorization).toBe(`Bearer ${jwt("ada")}`);
+  });
+
+  it("interests kept by 'Continue later' stay through a guest and until someone else signs in", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    await act(async () => { await auth.signOut({ preserveLocalUserState: true }); });
+    await startGuest();
+    await act(async () => { await auth.signOut(); });
+    for (const text of ["ada-interest", "ada-draft-interest"]) expect(await stored()).toContain(text);
+    await signIn("ben");
     expect(await stored()).not.toMatch(/ada/);
+  });
+
+  it.each(["device_mismatch", "device_required"])("%s (another device took over) keeps unsent work like an expiry", async (message) => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    mockGetMe.mockRejectedValue(Object.assign(new Error(message), { status: 401 }));
+    await load();
+    const left = await stored();
+    for (const text of UNSENT) expect(left).toContain(text);
+    for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
+    expect(peekSignInNotice()).toBe("session-ended-removed");
+  });
+
+  it("does not end the session or clear anything when another tab has replaced the token", async () => {
+    await load();
+    await signIn("ada");
+    await leaveTraces();
+    // The saved token is rejected, but by then another tab has signed in again.
+    mockGetMe.mockImplementation(async () => { mockToken = "newer-token"; throw expired(); });
+    await load();
+    expect(mockToken).toBe("newer-token");
+    expect(await hasExplicitLogout()).toBe(false);
+    expect(peekSignInNotice()).toBeNull();
+    const left = await stored();
+    for (const text of PRIVATE_AT_EXPIRY) expect(left).toContain(text);
+  });
+
+  it("says nothing was removed when only empty lists and blank rows were there", async () => {
+    await load();
+    await signIn("ada");
+    await saveAdminProvisioningDrafts([{ id: "local-draft-1", fullName: " ", guardianName: null, studentType: "ss1", studentClass: "SS1", status: "draft" }] as never, "ada");
+    await put("@levelup_before_you_choose_questions_v1:ada", []);
+    await put("@levelup_before_you_choose_interests_v1:ada", []);
+    await put(DRAFT, { userId: "ada", choice: "js2", studentProfile: { userType: "js2", interestAreas: [" "] }, updatedAt: "2026-01-01" });
+    mockGetMe.mockRejectedValue(expired());
+    await load();
+    expect(peekSignInNotice()).toBe("session-ended");
+    expect(await AsyncStorage.getItem("@levelup_admin_provisioning_drafts_v1:ada")).toBeNull();
+  });
+
+  describe("browser Back brings an old page back from the browser's cache", () => {
+    const handlers: Record<string, Set<() => void>> = {};
+    const w = window as any;
+    const g = globalThis as any;
+    const before = { add: w.addEventListener, remove: w.removeEventListener, doc: g.document };
+    beforeEach(() => {
+      for (const k of Object.keys(handlers)) delete handlers[k];
+      g.document = { addEventListener: jest.fn(), removeEventListener: jest.fn(), visibilityState: "visible" };
+      w.addEventListener = (n: string, h: () => void) => { (handlers[n] ??= new Set()).add(h); };
+      w.removeEventListener = (n: string, h: () => void) => { handlers[n]?.delete(h); };
+    });
+    afterEach(async () => {
+      await act(async () => { cleanup(); });
+      w.addEventListener = before.add; w.removeEventListener = before.remove;
+      if (before.doc) g.document = before.doc; else delete g.document;
+    });
+    /** Every listener on the page hears both events, whichever component added it. */
+    const pressBack = async () => {
+      await act(async () => { for (const n of ["pageshow", "popstate"]) for (const h of [...(handlers[n] ?? [])]) h(); });
+      await settle();
+      await settle();
+    };
+
+    it("after an expiry: the person is signed out and their unsent work stays", async () => {
+      await load();
+      await signIn("ada");
+      await leaveTraces();
+      await endExpiredSession("ada", async () => { mockToken = null; }); // the page opened next
+      expect(auth.user?.id).toBe("ada"); // this page was frozen meanwhile
+      await pressBack();
+      expect(auth.user).toBeNull();
+      const left = await stored();
+      for (const text of UNSENT) expect(left).toContain(text);
+      for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
+      await signIn("ada");
+      expect((await queuedNote("opportunity", "o1"))?.body).toBe("ada-note");
+    });
+
+    it("after a full sign-out: everything is still removed", async () => {
+      await load();
+      await signIn("ada");
+      await leaveTraces();
+      const { beginSignOut } = jest.requireActual("../src/lib/sessionLifecycle");
+      await beginSignOut();
+      mockToken = null;
+      await pressBack();
+      expect(auth.user).toBeNull();
+      expect(await stored()).not.toMatch(/ada/);
+    });
+
+    it("after a guest came and went: the first person's unsent work stays", async () => {
+      await load();
+      await signIn("ada");
+      await leaveTraces();
+      const { beginSignOut, completeSignIn, completeSignOut, prepareSignIn } = jest.requireActual("../src/lib/sessionLifecycle");
+      await endExpiredSession("ada", async () => { mockToken = null; });
+      await prepareSignIn(person("guest_1", "guest"));
+      await completeSignIn(person("guest_1", "guest"));
+      await beginSignOut({ guest: true });
+      await completeSignOut({ userId: "guest_1", guest: true });
+      await pressBack();
+      expect(auth.user).toBeNull();
+      for (const text of ["ada-note", "ada-write"]) expect(await stored()).toContain(text);
+    });
+
+    it("when the token vanished and nobody signed out: treated as an expiry", async () => {
+      await load();
+      await signIn("ada");
+      await leaveTraces();
+      mockToken = null;
+      await pressBack();
+      expect(auth.user).toBeNull();
+      const left = await stored();
+      for (const text of UNSENT) expect(left).toContain(text);
+      for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
+    });
   });
 
   it("signing in keeps the person's own drafts", async () => {
@@ -257,6 +421,43 @@ describe.each([
     const left = await stored();
     for (const text of PRIVATE_AT_EXPIRY) expect(left).not.toContain(text);
     for (const text of UNSENT) expect(left).toContain(text);
+  });
+});
+
+describe("what an expiry reports and recognises", () => {
+  beforeEach(() => AsyncStorage.clear());
+  it("reports removed text when the only text was an interest in the setup draft", async () => {
+    await put(DRAFT, { choice: "js1", studentProfile: { userType: "js1", interestAreas: ["ada-draft-interest"] } });
+    expect(await clearTextOnSessionExpiry()).toBe(true);
+    expect(await stored()).not.toContain("ada-draft-interest");
+  });
+  it("knows a JS student from the choice in the draft alone", async () => {
+    await put(DRAFT, { choice: "js3", studentProfile: { schoolName: "ada-school", interestAreas: ["ada-draft-interest"] } });
+    await put(RECENT, ["ada-search"]);
+    expect(await clearTextOnSessionExpiry()).toBe(true);
+    const left = await stored();
+    for (const text of ["ada-draft-interest", "ada-search"]) expect(left).not.toContain(text);
+    expect(left).toContain("ada-school");
+  });
+  it("reports a guardian's name as removed text even when the student name is blank", async () => {
+    await saveAdminProvisioningDrafts([{ id: "local-draft-1", fullName: "", guardianName: "ada-guardian" }] as never, "ada");
+    expect(await clearTextOnSessionExpiry()).toBe(true);
+  });
+});
+
+describe("signing in when this device's id cannot be read", () => {
+  it("still removes other people's notes, and keeps the person's own", async () => {
+    await setCareerCacheIdentity(null);
+    await AsyncStorage.clear();
+    for (const [id, body] of [["ada", "ada-note"], ["ben", "ben-note"]]) {
+      await setCareerCacheIdentity(id);
+      await queueNote({ ...note, body });
+      await setCareerCacheIdentity(null, { keepStored: true });
+    }
+    jest.mocked(getOrCreateDeviceId).mockRejectedValueOnce(new Error("storage blocked"));
+    await setCareerCacheIdentity("ada", { dropOthers: true });
+    expect(await stored()).toContain("ada-note");
+    expect(await stored()).not.toMatch(/ben/);
   });
 });
 

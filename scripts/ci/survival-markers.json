@@ -157,6 +157,16 @@
     "why": "shared computers: an expired session must remove student names and guardian details typed by an admin, and a JS student's own text"
   },
   {
+    "file": "src/hooks/useBrowserSessionWatch.ts",
+    "contains": "if (!signedOutOnPurpose || (await hasPreserveLocalState())) {",
+    "why": "shared computers: a page restored with browser Back after a session expired must not delete the author's unsent notes"
+  },
+  {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearGuestUserData(guestId)",
+    "why": "shared computers: ending a guest session must not delete another learner's unsent writes"
+  },
+  {
     "file": "src/lib/localUserState.ts",
     "regex": "clearAccountKeys\\((userId|null)\\)",
     "minCount": 2,

@@ -238,14 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (epoch !== sessionEpoch.current) return;
       const message = (e as Error)?.message ?? "";
-      if (message === "device_mismatch" || message === "device_required") {
-        // The session was taken over by another device: this is a forced
-        // logout like any other, so the previous learner's data goes too.
-        const stale = await getSavedSessionProfile<UserProfile>();
-        await beginSignOut(); // flag first: other tabs react to the token's removal
-        await API.clearToken();
-        await completeSignOut({ userId: stale?.id });
-      } else if (isNetworkFailure(e)) {
+      if (isNetworkFailure(e)) {
         // Keep the current route and local onboarding draft available during a
         // temporary API outage. A real 401 still falls through to sign-in.
         const cached = await getSavedSessionProfile<UserProfile>();
@@ -256,7 +249,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(_normalise(cached));
           onLoginSync(cached.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
         }
-      } else if ((e as { status?: number })?.status === 401) {
+      } else if ((e as { status?: number })?.status === 401 || message === "device_mismatch" || message === "device_required") {
+        // Expired, or taken over by another device: nobody here chose to leave.
         // The server rejected the saved token: end the session here too, so its
         // data is not left readable, and tell the person on the sign-in page. A
         // token another tab has replaced since is not this restore's to clear.
@@ -381,8 +375,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionEpoch.current++;
       await clearLocalUserState();
       await reconcileDeviceOwner(guestProfile.id, { guest: true });
-      await API.clearToken();
+      // The profile goes first: another tab still showing that account reacts to
+      // the token's removal, and no profile tells it there is nothing to clean up.
       await clearSessionProfile();
+      await API.clearToken();
       await completeSignIn(guestProfile);
       setUser(guestProfile);
     })();
@@ -490,11 +486,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function signOut(options: { preserveLocalUserState?: boolean } = {}) {
     deleteAttemptFailed.current = false;
     sessionEpoch.current++;
-    await beginSignOut(options);
+    const guest = user?.auth_provider === 'guest';
+    await beginSignOut({ ...options, guest });
     await API.clearToken();
     await completeSignOut({
       userId: user?.id,
       preserveLocalUserState: options.preserveLocalUserState,
+      guest,
     });
     clearSignInNotice();
     setUser(null);
@@ -502,6 +500,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function deleteAccount() {
     const attemptedBefore = deleteAttemptFailed.current;
+    const guest = user?.auth_provider === 'guest';
     try {
       await API.deleteMe();
     } catch (error) {
@@ -514,9 +513,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const likelyDeleted = attemptedBefore && isDeletedAccountError(error);
         sessionEpoch.current++;
         if (likelyDeleted) {
-          await beginSignOut();
+          await beginSignOut({ guest });
           await API.clearToken();
-          await completeSignOut({ userId: user?.id });
+          await completeSignOut({ userId: user?.id, guest });
           setSignInNotice("maybe-deleted");
         } else await endExpiredSession(user?.id, () => API.clearToken());
         deleteAttemptFailed.current = false;
@@ -528,9 +527,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     deleteAttemptFailed.current = false;
     sessionEpoch.current++;
-    await beginSignOut();
+    await beginSignOut({ guest });
     await API.clearToken();
-    await completeSignOut({ userId: user?.id });
+    await completeSignOut({ userId: user?.id, guest });
     clearSignInNotice();
     setUser(null);
   }

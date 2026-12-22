@@ -108,6 +108,7 @@ describe("OnboardingBackGuard on web", () => {
     expect(document.body.textContent?.includes("Your latest work stack is on this device only")).toBe(stays);
     // Always said: unsent work waits, but not past someone else using the device.
     expect(document.body.textContent).toContain(CONTINUE_LATER_NOTE);
+    expect(CONTINUE_LATER_NOTE).toMatch(/your interests and unsent notes, stays on this device until you come back or someone else signs in\./);
     expect(mockLeft).toHaveBeenLastCalledWith("u1");
   });
 

@@ -9,6 +9,7 @@ import { render, waitFor, act, cleanup } from '@testing-library/react-native';
 
 import { AuthProvider, useAuth } from '../src/hooks/useAuth';
 import { API } from '../src/lib/api';
+import { peekSignInNotice } from '../src/lib/signInNotice';
 
 const mockCalls: string[] = [];
 const mockAuthLogin = jest.fn();
@@ -275,14 +276,16 @@ describe('continue later', () => {
 });
 
 describe('forced logouts', () => {
-  it.each(['device_mismatch', 'device_required'])('%s on restore clears the previous learner data like any forced logout', async (message) => {
+  it.each(['device_mismatch', 'device_required'])("%s on restore ends the session like an expired one, without wiping the learner's work", async (message) => {
     const { API } = jest.requireMock('../src/lib/api');
-    API.getToken.mockResolvedValueOnce('stale-token');
+    API.getToken.mockResolvedValue('stale-token');
     mockGetMe.mockRejectedValue(new Error(message));
     mockSavedProfile.mockResolvedValue({ id: 'u-old' });
     render(<AuthProvider><Probe /></AuthProvider>);
-    await waitFor(() => expect(mockClearAll).toHaveBeenCalledWith('u-old'));
-    expect(API.clearToken).toHaveBeenCalled();
+    await waitFor(() => expect(API.clearToken).toHaveBeenCalled());
+    await waitFor(() => expect(peekSignInNotice()).toBe('session-ended'));
+    API.getToken.mockResolvedValue(null);
+    expect(mockClearAll).not.toHaveBeenCalled();
   });
 
   it('does not wipe data another tab wrote when a different account is signing in there', async () => {

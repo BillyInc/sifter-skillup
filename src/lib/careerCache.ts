@@ -153,6 +153,7 @@ async function decryptJson<T>(
  *  - null: a full sign-out. Every account's cache, queue and key is removed.
  *  - null with keepStored: a "continue later" sign-out or an expired session.
  *    The account is deselected but its unsent writes stay for when it returns.
+ *  - null with keepOthers: a guest signed out. Only the guest's own is removed.
  *  - an account with dropOthers: a non-guest account signed in. Whatever other
  *    accounts left behind is removed, the same policy as OfflineQueue.dropForeign.
  *  - an account without it (a guest, or a stored session opened again): the
@@ -160,7 +161,7 @@ async function decryptJson<T>(
  */
 export async function setCareerCacheIdentity(
   userId: string | null,
-  options: { keepStored?: boolean; dropOthers?: boolean } = {},
+  options: { keepStored?: boolean; dropOthers?: boolean; keepOthers?: boolean } = {},
 ): Promise<void> {
   const nextUserId = userId?.trim() || null;
   if (!(nextUserId && activeUserId === nextUserId && activeDeviceId)) {
@@ -171,7 +172,7 @@ export async function setCareerCacheIdentity(
     activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
     encryptionKeyPromise = null;
   }
-  if (options.dropOthers || (!nextUserId && !options.keepStored)) await dropOtherAccounts();
+  if (options.dropOthers || (!nextUserId && !options.keepStored && !options.keepOthers)) await dropOtherAccounts();
 }
 
 /** Removes what every account but the selected one left; with none selected, everything. */
