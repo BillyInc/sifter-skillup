@@ -7,11 +7,8 @@ import { Colors } from "../../src/theme";
 import { WebMainRegion } from "../../src/components/shell/WebPageRegions";
 import { consumePendingPostAuthRedirect } from "../../src/lib/postAuthRedirect";
 import { useEffectiveAccountType, isAdminAccount, needsLegacyTypeSelection } from "../../src/lib/accountType";
-import { getEducatorProfile } from "../../src/lib/educatorProfile";
-import { adminHomeForProfile } from "../../src/lib/adminAudience";
-import { getAdminResume } from "../../src/lib/adminResume";
+import { useAdminLanding } from "@/hooks/useAdminLanding";
 import { resolvePostAuthHref } from "../../src/lib/resumeNavigation";
-import type { EducatorProfile } from "../../src/types/institution";
 import { hasExplicitLogout } from "../../src/lib/logoutState";
 
 export const unstable_settings = {
@@ -27,48 +24,9 @@ export default function AuthLayout() {
     user?.account_type,
     user?.id,
   );
-  const [educatorProfile, setEducatorProfile] =
-    useState<EducatorProfile | null>(null);
-  const [profileHydrated, setProfileHydrated] = useState(false);
-  const [adminResumeHref, setAdminResumeHref] = useState<string | null>(null);
-  const [adminResumeHydrated, setAdminResumeHydrated] = useState(false);
+  const { ready: landingReady, adminHref } = useAdminLanding(user?.id);
   const [explicitLogoutHydrated, setExplicitLogoutHydrated] = useState(false);
   const [explicitLogout, setExplicitLogout] = useState(false);
-
-  useEffect(() => {
-    if (!user?.id) {
-      setEducatorProfile(null);
-      setProfileHydrated(true);
-      setAdminResumeHref(null);
-      setAdminResumeHydrated(true);
-      return;
-    }
-
-    let active = true;
-    setProfileHydrated(false);
-    getEducatorProfile(user.id).then(
-      (profile) => {
-        if (!active) return;
-        setEducatorProfile(profile);
-        setProfileHydrated(true);
-      },
-      () => {
-        if (!active) return;
-        setEducatorProfile(null);
-        setProfileHydrated(true);
-      },
-    );
-    setAdminResumeHydrated(false);
-    getAdminResume(user.id).then((resume) => {
-      if (active) {
-        setAdminResumeHref(resume?.href ?? null);
-        setAdminResumeHydrated(true);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -91,7 +49,7 @@ export default function AuthLayout() {
   const authReady = !(
     loading ||
     (!user && !explicitLogoutHydrated) ||
-    (user && (!hydrated || !profileHydrated || !adminResumeHydrated))
+    (user && (!hydrated || !landingReady))
   );
 
   const isSignInRoute =
@@ -106,10 +64,14 @@ export default function AuthLayout() {
   // Public auth screens must not wait for the saved-session/profile lookup.
   // A stale backend connection used to leave forgot-password spinning forever,
   // even though password reset does not need an existing app session.
-  const publicAuthRouteReady = !user && isExplicitAuthRoute;
+  // The same holds for a guest: swapping the pages for a spinner while a saved
+  // guest session loads would unmount them and lose the address, so a sign-up
+  // link opened by a guest ended on Explore.
+  const isGuest = user?.auth_provider === "guest";
+  const publicAuthRouteReady = (!user || isGuest) && isExplicitAuthRoute;
 
   const pendingRedirect =
-    authReady && user && user.onboarding_completed
+    authReady && user && !isGuest && user.onboarding_completed
       ? consumePendingPostAuthRedirect(user.id)
       : null;
 
@@ -125,8 +87,11 @@ export default function AuthLayout() {
     redirectHref = "/(auth)/sign-in";
   } else if (authReady && !user && isOnboardingRoute) {
     redirectHref = "/(auth)/sign-in";
-  } else if (authReady && user && user.auth_provider === "guest" && !isExplicitAuthRoute) {
-    redirectHref = "/(tabs)/explore";
+  } else if (authReady && isGuest) {
+    // Guests are created with onboarding completed, so no later rule may see
+    // them: the last one would send them away from the pages where a guest
+    // creates an account or signs in. Signing in replaces the guest session.
+    redirectHref = isExplicitAuthRoute ? null : "/(tabs)/explore";
   } else if (authReady && user && needsLegacyTypeSelection(user) && !isOnboardingRoute) {
     redirectHref = "/(auth)/onboarding?restart=1";
   } else if (
@@ -144,7 +109,7 @@ export default function AuthLayout() {
     !isOnboardingRoute &&
     isAdminAccount(accountType)
   ) {
-    redirectHref = adminResumeHref ?? adminHomeForProfile(educatorProfile);
+    redirectHref = adminHref;
   } else if (authReady && user && user.onboarding_completed && accountType !== "pending" && !isOnboardingRoute) {
     redirectHref = pendingRedirect ?? resolvePostAuthHref(user);
   }

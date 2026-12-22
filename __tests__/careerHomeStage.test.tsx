@@ -508,3 +508,21 @@ describe("CareerHomeScreen stage-aware Home", () => {
     });
   });
 });
+
+it("shows a padlock on My World to guests only: it opens for everyone else", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Feather } = require("@expo/vector-icons");
+  const icons = () => screen.UNSAFE_getAllByType(Feather).map((node: any) => node.props.name);
+  mockStarting = null;
+  const view = renderHome();
+  await screen.findByText("My World");
+  expect(icons()).toContain("bookmark");
+  expect(icons()).not.toContain("lock");
+  view.unmount();
+  mockUser = { id: "g1", username: "Guest", auth_provider: "guest" };
+  renderHome();
+  await screen.findByText("My World");
+  expect(icons().filter((name: string) => name === "lock")).toHaveLength(2);
+  fireEvent.press(screen.getByText("My World"));
+  expect(mockPush).toHaveBeenCalledWith("/(auth)/signup");
+});

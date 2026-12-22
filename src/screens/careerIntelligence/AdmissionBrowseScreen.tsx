@@ -968,7 +968,7 @@ export default function AdmissionBrowseScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
         <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>GUIDANCE CONTEXT</Text>
-        <Text style={[styles.title, { color: colors.text }]}>Organisation context unavailable</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Organisation context unavailable</Text>
         <Text style={[styles.hint, { color: colors.textMuted }]}>We need the administrator organisation type before showing student guidance. Return to Explore and start again.</Text>
        <CareerDisclaimer variant="footer" />
      </ScrollView>
@@ -988,7 +988,7 @@ export default function AdmissionBrowseScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
         <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>GUIDANCE CONTEXT</Text>
-        <Text style={[styles.title, { color: colors.text }]}>Who are you guiding?</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Who are you guiding?</Text>
         <Text style={[styles.hint, { color: colors.textMuted }]}>{learnerAudience.description} Choose this context before we show admission subjects or programme guidance.</Text>
         <Text style={[styles.label, { color: colors.textSoft }]}>Student type</Text>
         <View style={styles.modeRow}>
@@ -1147,7 +1147,7 @@ export default function AdmissionBrowseScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
       >
         <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>SUBJECT MATCHING</Text>
-        <Text style={[styles.title, { color: colors.text }]}>First, tell us where you are</Text>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>First, tell us where you are</Text>
         <Text style={[styles.hint, { color: colors.textMuted }]}>The subjects we use depend on your stage. SS1 and SS2 use O-level subjects for early programme guidance; SS3 and JAMB candidates use O-level and UTME subjects together.</Text>
         <View style={styles.contextChoiceGrid}>
           {([
@@ -1214,7 +1214,7 @@ export default function AdmissionBrowseScreen() {
                 ? "MY UNIVERSITY"
                 : "PROGRAMME DISCOVERY"}
       </Text>
-      <Text style={[styles.title, { color: colors.text }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {guidedSubjectDiscovery
           ? earlySecondary
             ? "Programmes to explore from your subjects"

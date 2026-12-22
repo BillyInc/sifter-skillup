@@ -7,10 +7,13 @@
  * per-entity NotesWidget uses — so both surfaces share one payload shape and
  * one offline-first behaviour (careerData queues + flushes internally).
  *
+ * Text that could not be saved stays in the box. A note sent later and refused
+ * by the server has no page of its own to say so, so it comes back here.
+ *
  * Self-contained: drop <NotesFab /> onto any screen. It carries its own modal
  * state and styling.
  */
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -22,7 +25,9 @@ import {
 } from "react-native";
 import { useTheme, Spacing, FontSize, Radius, Shadow, Brand } from "../../theme";
 import { careerData } from "../../lib/careerData";
+import { dropRefusedWrite, refusedNote } from "../../lib/careerCache";
 import type { NoteEntityType } from "../../types/career";
+import { useAuth } from "@/hooks/useAuth";
 
 export interface NotesFabProps {
   /** Optional entity context stamped onto the note. Defaults to a global note. */
@@ -37,7 +42,45 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // The refused note shown in the box, if any.
+  const refusedId = useRef<string | null>(null);
+  const userId = useAuth().user?.id;
+  const currentUser = useRef(userId);
+  const typed = useRef("");
+  typed.current = body;
+
+  // One account's text must not be offered to the next.
+  useEffect(() => {
+    if (currentUser.current === userId) return;
+    currentUser.current = userId;
+    refusedId.current = null;
+    setBody("");
+    setStatus(null);
+  }, [userId]);
+
+  const onOpen = () => {
+    setOpen(true);
+    void refusedNote(entityType, entityId)
+      .then((note) => {
+        // Never replace text already typed.
+        if (!note || typed.current || currentUser.current !== userId) return;
+        refusedId.current = note.id;
+        setBody(note.body);
+        setStatus(
+          "This note wasn't accepted, so it isn't saved to your account. Change it and save again, or clear the box and close to discard it.",
+        );
+      })
+      .catch(() => undefined);
+  };
+
+  const settleRefused = () => {
+    if (refusedId.current) void dropRefusedWrite(refusedId.current).catch(() => undefined);
+    refusedId.current = null;
+  };
+
   const close = () => {
+    // Clearing the box is how a refused note is discarded.
+    if (!body.trim() && !busy) settleRefused();
     setOpen(false);
     setStatus(null);
   };
@@ -45,20 +88,24 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   const onSave = async () => {
     const text = body.trim();
     if (!text || busy) return;
+    const author = userId;
     setBusy(true);
     try {
       // Same single mutation the NotesWidget uses; it handles the offline
       // queue + flush internally, so both surfaces behave identically.
       const result = await careerData.upsertNote(entityType, entityId, text);
-      setBody("");
+      if (currentUser.current !== author) return;
+      if (result.status === "real" || result.status === "pending") {
+        setBody("");
+        settleRefused();
+      }
       setStatus(
         result.status === "real"
           ? "Note saved."
-          : (result.meta?.notice ??
-            "Kept on this device — we'll sync it later."),
+          : (result.meta?.notice ?? "Couldn't save that note right now."),
       );
     } catch {
-      setStatus("Kept on this device — we'll sync it later.");
+      if (currentUser.current === author) setStatus("Couldn't save that note right now.");
     } finally {
       setBusy(false);
     }
@@ -67,7 +114,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   return (
     <>
       <Pressable
-        onPress={() => setOpen(true)}
+        onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel="Quick note"
         style={[styles.fab, { backgroundColor: Brand.primary }, Shadow.lg]}
@@ -110,6 +157,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
                     style={[styles.input, { color: colors.text }]}
                     value={body}
                     onChangeText={setBody}
+                    accessibilityLabel="Your quick note"
                     placeholder="Jot something down…"
                     placeholderTextColor={colors.textMuted}
                     multiline
@@ -118,11 +166,13 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
                   />
                 </View>
 
-                {status ? (
-                  <Text style={[styles.status, { color: colors.textMuted }]}>
-                    {status}
-                  </Text>
-                ) : null}
+                {/* Always there: a live region added with its text is not read out. */}
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[status ? styles.status : styles.noStatus, { color: colors.textMuted }]}
+                >
+                  {status ?? ""}
+                </Text>
 
                 <View style={styles.actions}>
                   <Pressable onPress={close} hitSlop={8} style={styles.btn}>
@@ -196,6 +246,8 @@ const styles = StyleSheet.create({
   },
   input: { minHeight: 100, paddingVertical: 11, fontSize: FontSize.md },
   status: { fontSize: FontSize.xs, fontWeight: "600" },
+  // Out of the layout while empty, so it adds no gap.
+  noStatus: { position: "absolute" },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",

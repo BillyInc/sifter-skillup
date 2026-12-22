@@ -6,6 +6,7 @@ import { beginSignOut, completeSignIn, completeSignOut, isNetworkFailure, prepar
 import { recordDeviceOwner } from "../../src/lib/deviceOwner";
 import { setCareerCacheIdentity } from "../../src/lib/careerCache";
 import { useBrowserSessionWatch } from "../../src/hooks/useBrowserSessionWatch";
+import { useCareerQueueFlush } from "../../src/hooks/useCareerQueueFlush";
 import { clearSignupLinkNotice } from "./signupLinkNotice";
 import { clearSignInNotice, setSignInNotice } from "../../src/lib/signInNotice";
 import { isDeletedAccountError, isSessionExpiredError } from "../../src/lib/accountDeletion";
@@ -167,6 +168,9 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user?.id) void OfflineQueue.init().catch(() => {});
   }, [user?.id]);
+
+  // Notes and saves made offline are sent on load and on reconnect.
+  useCareerQueueFlush(user?.id);
 
   useBrowserSessionWatch(user, {
     onSignedOut: () => {

@@ -705,8 +705,10 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (subgroup) return <SubgroupDetailScreen />;
     const role = route.match(/^\/explore\/role\/([^/]+)$/)?.[1];
     if (role) return <RoleDetailScreen roleId={decodeURIComponent(role)} />;
-    if (path.startsWith("/opportunities/opportunity/")) return <OpportunityDetailScreen />;
-    if (path.startsWith("/opportunities/organisation/")) return <OrganisationProfileScreen />;
+    const opportunity = path.match(/^\/opportunities\/opportunity\/([^/]+)/)?.[1];
+    if (opportunity) return <OpportunityDetailScreen opportunityId={decodeURIComponent(opportunity)} />;
+    const organisation = path.match(/^\/opportunities\/organisation\/([^/]+)/)?.[1];
+    if (organisation) return <OrganisationProfileScreen organisationId={decodeURIComponent(organisation)} />;
     if (path === "/opportunities/scholarships") return <ScholarshipsScreen />;
     if (path === "/opportunities/windows") return <ApplicationWindowsScreen />;
     if (path === "/opportunities") return <OpportunitiesScreen />;

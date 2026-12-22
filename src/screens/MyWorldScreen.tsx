@@ -70,6 +70,7 @@ import { D078RuntimeStatus } from "@/components/careerIntelligence/D078RuntimeBo
 import { ENTITY_META } from "@/screens/myworld/entityMeta";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
+import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { PlansSection } from "@/screens/myworld/PlansSection";
 import { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
 
@@ -248,7 +249,7 @@ function GuestMyWorldGate() {
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        Create an account to access saved paths, notes, progress, portfolio, guild and Feed.
+        Create an account to save programmes, universities, fields and roles, and to write private notes. They are kept here.
       </Text>
       <TouchableOpacity onPress={() => router.push("/(auth)/signup" as any)} style={[styles.guestCta, { backgroundColor: colors.accentRole.action }]}>
         <Text style={[styles.guestCtaText, CompassFonts.bodyBold]}>Create account</Text>
@@ -264,6 +265,7 @@ function PersonalPage() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === "guest";
+  const [pathVersion, setPathVersion] = useState(0);
   const personal = usePersonalData(!isGuest);
 
   return (
@@ -293,8 +295,9 @@ function PersonalPage() {
         </View>
       ) : null}
 
+      <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard />
+      <GuidanceReportCard pathVersion={pathVersion} />
 
       {/* ── LOCKED: Learning Tracks & Portfolio (single card) ─────── */}
     </ScrollView>
@@ -431,6 +434,7 @@ function LiveWorldHub() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const isGuest = user?.auth_provider === "guest";
+  const [pathVersion, setPathVersion] = useState(0);
   const personal = usePersonalData();
 
   const [xp, setXp] = useState<XPSnapshot | null>(null);
@@ -482,6 +486,8 @@ function LiveWorldHub() {
         </View>
       ) : null}
 
+      <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
+
       {/* ── Character / XP / streak snapshot → full profile ───────── */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -527,7 +533,7 @@ function LiveWorldHub() {
 
       {/* ── Personal career-mapping blocks (shared with OFF branch) ─ */}
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard />
+      <GuidanceReportCard pathVersion={pathVersion} />
 
       {/* ── More: the rest of the learning world ─────────────────── */}
       <Text style={[styles.section, { color: colors.textRole.secondary }]}>More</Text>
@@ -564,7 +570,7 @@ function LiveWorldHub() {
  * saved path contains a programme and a named, supported institution: an
  * unfinished path is resumable, but it is not presented as a finished report.
  */
-function GuidanceReportCard() {
+function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const { colors } = useTheme();
   const router = useRouter();
   const [state, setState] = useState<DataState<GuidanceReportPath | null> | null>(null);
@@ -587,6 +593,11 @@ function GuidanceReportCard() {
       };
     }, []),
   );
+
+  // Another path became the saved one while this page was open.
+  useEffect(() => {
+    if (pathVersion) void careerData.getGuidancePath().then(setState);
+  }, [pathVersion]);
 
   const path = state?.status === "real" ? state.data?.path : null;
   const hasAnyD078Snapshot = isD078Snapshot(path?.learningPlanSnapshot)
@@ -646,17 +657,11 @@ function GuidanceReportCard() {
   const learningPlanSnapshot = selectedSavedSnapshot;
   const d078ProgrammeId = d078ProgrammeIdFromSnapshot(learningPlanSnapshot)
     ?? (typeof programme?.id === "string" ? programme.id : undefined);
-  // Web only: the D078 data is still downloading, so its labels and the checks
-  // on the saved route are not available yet. Say so instead of guessing.
-  if (!d078.runtime && isD078Snapshot(learningPlanSnapshot)) {
-    return (
-      <View style={[styles.reportCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
-        <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
-        <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} />
-      </View>
-    );
-  }
+  // Web only: the D078 data is still downloading or could not be loaded, so the
+  // saved route's labels, editing and sharing are not available yet. Say so
+  // instead of guessing. The server makes the report files and keeps the saved
+  // versions, so those actions do not wait.
+  const d078Missing = !d078.runtime && isD078Snapshot(learningPlanSnapshot);
   const d078Selection = d078.runtime?.d078SelectionFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? null;
   const d078RouteStacks = d078.runtime?.d078RouteStacksFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
   const d078Label = (id: unknown) => typeof id === "string" ? d078.runtime?.d078Node(id)?.label ?? id : "";
@@ -827,7 +832,7 @@ function GuidanceReportCard() {
         if (selectedSnapshotId === snapshotId) setSelectedSnapshotId(null);
         setShareNotice("Saved version deleted from My World.");
       } else {
-        setDownloadNotice("This saved version could not be deleted. Try again when you are online.");
+        setDownloadNotice(result.meta?.notice ?? "This saved version could not be deleted. Try again when you are online.");
       }
     } catch {
       setDownloadNotice("This saved version could not be deleted. Try again when you are online.");
@@ -850,7 +855,7 @@ function GuidanceReportCard() {
     <View style={[styles.reportCard, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
       <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
-      <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+      {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
         {hasD078Snapshot
           ? ready
             ? `Your saved Sociology route is ready to print with ${reportInstitutionLabel}: ${institutionName}. University-specific admission requirements are included only when a university is selected.`
@@ -860,12 +865,12 @@ function GuidanceReportCard() {
           : resumeInProgress
             ? "Your choices are saved, but printing requires a programme and a named university, secondary school, or tutorial centre to be attached."
             : "Your saved guidance is not complete enough to create a report yet. Add a programme and a named university, secondary school, or tutorial centre to print it."}
-      </Text>
+      </Text>}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Focused learning plan saved</Text>
-        <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+        {d078Missing ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
-        </Text>
+        </Text>}
         {hasD078Snapshot ? d078RouteSummaries.map((route) => <View key={route.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Route {route.number}{route.area ? ` · ${route.area}` : " · Field only"}{route.role ? ` · ${route.role}` : ""}</Text>
           <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.secondary }]}>
@@ -899,16 +904,16 @@ function GuidanceReportCard() {
             </Text>
           </View>)}
         </View>
-        <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
+        {d078Missing ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Open this version as an editable copy</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
       </View> : null}
       {selectedSnapshotUnavailable ? null : ready ? (
         <View style={styles.reportActions}>
           <PdfExportButton title="Print / save report" documentPath={`/api/student/report.html${activeSnapshotId ? `?snapshot_id=${encodeURIComponent(activeSnapshotId)}` : ""}`} />
-          <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
+          {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Share summary</Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <TouchableOpacity onPress={() => { void downloadEditableCopy(); }} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>

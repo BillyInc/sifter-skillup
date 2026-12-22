@@ -64,28 +64,31 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const [domains, setDomains] = useState<DataState<DomainClusterGroup[]>>(() => pending());
-  const [published, setPublished] = useState<ElitePathwaySummary[] | null>(null);
+  const [published, setPublished] = useState<DataState<ElitePathwaySummary[]>>(() => pending());
   const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
   const [domainState, setDomainState] = useState<DataState<DomainV2>>(() => pending());
   const [areaId, setAreaId] = useState<string | null>(null);
-  /** Only the latest domain request may fill the page. */
+  /** Only the latest request may fill the page. */
   const domainRequest = useRef(0);
+  const publishedRequest = useRef(0);
 
   const loadDomains = useCallback(() => {
     setDomains(pending());
     void careerData.getDomainClusters().then(setDomains);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    loadDomains();
+  const loadPublished = useCallback(() => {
+    const request = ++publishedRequest.current;
+    setPublished(pending());
     void careerData.getElitePathways().then((next) => {
-      if (active) setPublished(next.status === "real" ? next.data ?? [] : []);
+      if (request === publishedRequest.current) setPublished(next);
     });
-    return () => {
-      active = false;
-    };
-  }, [loadDomains]);
+  }, []);
+
+  useEffect(() => {
+    loadDomains();
+    loadPublished();
+  }, [loadDomains, loadPublished]);
 
   const chooseDomain = (domain: { id: string; name: string }) => {
     const request = ++domainRequest.current;
@@ -104,7 +107,7 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
   };
 
   const copy = focus ? FOCUS_COPY[focus] : null;
-  const rows = published ?? [];
+  const rows = (published.status === "real" && published.data) || [];
 
   return (
     <DetailScaffold eyebrow="PATHWAYS" title={copy?.title ?? "Find a role"} state={{ status: "real", data: true }}>
@@ -126,9 +129,13 @@ function RoleFinder({ focus }: { focus?: PathwayRequirementFocus }) {
               ))}
             </View>
           ) : focus === "elite" ? (
-            published
-              ? <Copy colors={colors}>There are no published pathways to show right now. You can still choose a role and see what is recorded for it.</Copy>
-              : <ActivityIndicator accessibilityLabel="Loading published pathways" color={colors.accentRole.action} />
+            published.status === "pending" ? (
+              <ActivityIndicator accessibilityLabel="Loading published pathways" color={colors.accentRole.action} />
+            ) : published.status === "error" ? (
+              <LoadFailed state={published} onRetry={loadPublished} />
+            ) : (
+              <Copy colors={colors}>There are no published pathways to show right now. You can still choose a role and see what is recorded for it.</Copy>
+            )
           ) : null}
 
           <View style={styles.section}>
@@ -222,24 +229,37 @@ function PublishedPathway({ pathwayId }: { pathwayId: string }) {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const [state, setState] = useState<DataState<ElitePathway>>(() => pending());
-  const [bridge, setBridge] = useState<BridgePlan | null>(null);
+  /** Null when the pathway names no bridge plan. */
+  const [bridgeState, setBridgeState] = useState<DataState<BridgePlan> | null>(null);
+  /** Only the latest request may fill the page. */
+  const latest = useRef(0);
+
+  const loadBridge = useCallback(async (planId: string) => {
+    const id = ++latest.current;
+    setBridgeState(pending());
+    const plan = await careerData.getBridgePlan(planId);
+    if (id === latest.current) setBridgeState(plan);
+  }, []);
+
+  const load = useCallback(async () => {
+    const id = ++latest.current;
+    setState(pending());
+    setBridgeState(null);
+    const next = await careerData.getElitePathway(pathwayId);
+    if (id !== latest.current) return;
+    setState(next);
+    if (next.data?.bridgePlanId) void loadBridge(next.data.bridgePlanId);
+  }, [loadBridge, pathwayId]);
 
   useEffect(() => {
-    let active = true;
-    void (async () => {
-      const next = await careerData.getElitePathway(pathwayId);
-      if (!active) return;
-      setState(next);
-      if (!next.data?.bridgePlanId) return;
-      const plan = await careerData.getBridgePlan(next.data.bridgePlanId);
-      if (active) setBridge(plan.data ?? null);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [pathwayId]);
+    void load();
+    return () => { latest.current += 1; };
+  }, [load]);
 
   const pathway = state.data;
+  const bridge = bridgeState?.data;
+  // Until the steps have arrived, nobody knows whether more is recorded.
+  const bridgeSettled = !bridgeState || (bridgeState.status !== "pending" && bridgeState.status !== "error");
   const layers = BRIDGE_LAYER_ORDER
     .map(({ key }) => bridge?.layers.find((layer) => layer.key === key))
     .filter((layer): layer is BridgeLayer => Boolean(layer && (layer.body || layer.items?.length)));
@@ -248,12 +268,21 @@ function PublishedPathway({ pathwayId }: { pathwayId: string }) {
     <DetailScaffold eyebrow="PATHWAYS" title={pathway?.name ?? "Pathway"} state={{ status: "real", data: true }}>
       {() => state.status === "pending" ? (
         <ActivityIndicator accessibilityLabel="Loading pathway" color={colors.accentRole.action} />
+      ) : state.status === "error" ? (
+        <View style={styles.body}>
+          <LoadFailed state={state} onRetry={() => { void load(); }} />
+          <TextLink label="Find a role" onPress={() => exploreNav.pathways(router)} colors={colors} />
+        </View>
       ) : (
         <View style={styles.body}>
           {pathway?.cluster ? <Copy colors={colors}>{pathway.cluster}</Copy> : null}
           {pathway?.description ? <Copy colors={colors}>{pathway.description}</Copy> : null}
           {pathway ? null : <Copy colors={colors}>We could not find this pathway. It may not be published yet.</Copy>}
-          {pathway && !pathway.description && !layers.length ? <Copy colors={colors}>No more details are recorded for this pathway yet.</Copy> : null}
+          {pathway && !pathway.description && bridgeSettled && !layers.length ? <Copy colors={colors}>No more details are recorded for this pathway yet.</Copy> : null}
+          {bridgeState?.status === "pending" ? <ActivityIndicator accessibilityLabel="Loading pathway steps" color={colors.accentRole.action} /> : null}
+          {bridgeState?.status === "error" && pathway?.bridgePlanId ? (
+            <LoadFailed state={bridgeState} onRetry={() => { void loadBridge(pathway.bridgePlanId!); }} />
+          ) : null}
           {layers.map((layer) => (
             <View key={layer.key} style={[styles.card, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
               <Heading colors={colors}>{layer.title}</Heading>
@@ -265,6 +294,15 @@ function PublishedPathway({ pathwayId }: { pathwayId: string }) {
         </View>
       )}
     </DetailScaffold>
+  );
+}
+
+/** A read that failed: what could not be loaded, and Try again. */
+function LoadFailed({ state, onRetry }: { state: DataState<unknown>; onRetry: () => void }) {
+  return (
+    <View accessibilityLiveRegion="polite">
+      <DataStateView state={state} onRetry={onRetry}>{() => null}</DataStateView>
+    </View>
   );
 }
 

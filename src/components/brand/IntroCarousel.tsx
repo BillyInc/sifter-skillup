@@ -153,7 +153,7 @@ export function IntroCarousel({ onDone }: { onDone: () => void }) {
                 <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
                   {slide.eyebrow}
                 </Text>
-                <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+                <Text accessibilityRole={i === index ? "header" : undefined} style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
                   {slide.title}
                 </Text>
                 <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>

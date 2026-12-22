@@ -10,7 +10,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { TabPage, WebMainRegion } from "./WebPageRegions";
-import { WebRouteFocus } from "./WebRouteFocus";
+import { WebRouteFocus, resetWebRouteFocus } from "./WebRouteFocus";
 
 jest.mock("react-native", () => {
   const web = jest.requireActual("react-native-web");
@@ -46,6 +46,7 @@ let root: Root;
 let host: HTMLElement;
 beforeEach(() => {
   mockPath = "/home";
+  resetWebRouteFocus();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -105,6 +106,52 @@ it("does not move focus for the redirects of a first load", async () => {
   await show();
   await go("explore");
   expect(document.activeElement).toBe(document.body);
+});
+
+const frames = () => act(async () => { for (let i = 0; i < 3; i += 1) await new Promise((r) => requestAnimationFrame(() => r(null))); });
+
+// Expo Router mounts the root layout again on Back or Forward after a refresh.
+const remountAt = async (name: string) => {
+  act(() => root.unmount());
+  root = createRoot(host);
+  mockPath = `/${name}`;
+  await show();
+  await act(async () => { nav.navigate(name as never); });
+  await frames();
+};
+
+it("focuses the page when the whole layout is mounted again by Back or Forward", async () => {
+  await show();
+  press();
+  await remountAt("explore");
+  expect(document.activeElement?.tagName).toBe("H1");
+});
+
+it("does not move focus when the layout is mounted again on the same page or before any input", async () => {
+  await show();
+  await remountAt("explore");
+  expect(document.activeElement).toBe(document.body);
+  press();
+  await remountAt("explore");
+  expect(document.activeElement).toBe(document.body);
+});
+
+it("counts a pointer press as input", async () => {
+  await show();
+  document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  await go("explore");
+  expect(document.activeElement?.tagName).toBe("H1");
+});
+
+it("focuses the next step's heading when a step on the page removes the focused control", async () => {
+  await show();
+  await go("explore");
+  const step = () => { const b = document.querySelector("main")!.appendChild(document.createElement("button")); b.focus(); return b; };
+  const button = step();
+  expect(document.activeElement).toBe(button);
+  button.remove();
+  await frames();
+  expect(document.activeElement?.tagName).toBe("H1");
 });
 
 it("leaves focus in an open dialog", async () => {
