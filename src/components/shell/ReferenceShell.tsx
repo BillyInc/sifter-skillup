@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MAIN_CONTENT_ID, SkipToContent } from "./SkipToContent";
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
 import { useAuth } from '@/hooks/useAuth';
+import { a11yState } from '@/components/onboarding/a11y';
 import Avatar from '@/components/account/Avatar';
 import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
@@ -125,7 +127,7 @@ function NavList({
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             // Active state is otherwise conveyed by colour alone.
-            accessibilityState={{ selected: active }}
+            {...a11yState({ selected: active })}
             style={[
               styles.navItem,
               touch && styles.navItemTouch,
@@ -181,7 +183,7 @@ function TopbarButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      {...a11yState({ expanded })}
       style={touch ? styles.topbarTouch : null}
     >
       {children}
@@ -332,8 +334,10 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   // The learning-plan dock floats above the tab bar, and above the notes button
   // on the pages that have one (Explore's stack, outside focused guidance).
   const notesButtonShown = !focusedGuidance && activeMobileId === 'explore';
-  const dockBottom = isWide ? undefined
-    : Spacing.sm + TOUCH_TARGET_MIN + tabbarPad + (notesButtonShown ? NOTES_FAB_SPACE : DOCK_GAP);
+  // Open, the learning-plan tray needs the height more than the notes button does.
+  const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
+  const dockBottom = isWide ? undefined : tabbarHeight + (notesButtonShown ? NOTES_FAB_SPACE : DOCK_GAP);
+  const openTrayBottom = isWide ? undefined : tabbarHeight + DOCK_GAP;
   const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
   const narrowTitle = !isWide && width < 360;
 
@@ -344,7 +348,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (
@@ -423,7 +427,11 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                     setSearchQuery(value);
                     setOverlayVisible(true);
                   }}
-                  onFocus={() => setOverlayVisible(true)}
+                  // On web a click or typing opens the overlay, not focus: closing it
+                  // hands focus back to this field, which would open it again.
+                  {...(Platform.OS === 'web'
+                    ? { onClick: () => setOverlayVisible(true) }
+                    : { onFocus: () => setOverlayVisible(true) })}
                    placeholder="What do you want to find or do?"
                    style={styles.searchStub}
                 />
@@ -490,7 +498,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
                   }}
                   accessibilityRole="tab"
                   accessibilityLabel={item.label}
-                  accessibilityState={{ selected: active }}
+                  {...a11yState({ selected: active })}
                   style={[styles.mobileTab, narrowTabs && styles.mobileTabNarrow]}
                 >
                   <Feather

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -10,7 +10,9 @@ import {
   TouchableOpacity,
   View,
   type DimensionValue,
+  type NativeSyntheticEvent,
   type StyleProp,
+  type TextInputKeyPressEventData,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
@@ -25,7 +27,9 @@ import {
   hScroll,
 } from "../../theme";
 import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
+import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 import { useResponsive } from "../../hooks/useResponsive";
+import { a11yToggle } from "../onboarding/a11y";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
 import { savedEntityTypeForResult } from "../../lib/searchResultSave";
@@ -53,7 +57,7 @@ export function ScopeChip({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
+      {...a11yToggle(!!active)}
       style={[
         styles.scopeChip,
         {
@@ -467,6 +471,19 @@ function ChipRow({ wrap, children }: { wrap: boolean; children: React.ReactNode 
   );
 }
 
+/**
+ * react-native-web stops key events inside a text field from leaving it, so
+ * Escape and Tab in the search field would never reach useEscapeToClose, which
+ * listens on the document. Hand it a copy.
+ */
+function passKeyToDocument(event: NativeSyntheticEvent<TextInputKeyPressEventData>) {
+  const { key, shiftKey, isComposing } = event.nativeEvent as unknown as KeyboardEvent;
+  if (isComposing || (key !== "Escape" && key !== "Tab")) return;
+  const copy = new KeyboardEvent("keydown", { key, shiftKey, cancelable: true });
+  document.dispatchEvent(copy);
+  if (copy.defaultPrevented) event.preventDefault();
+}
+
 export function SearchOverlay({
   visible,
   onClose,
@@ -497,7 +514,9 @@ export function SearchOverlay({
   const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
   // "Esc" names a key a phone does not have.
   const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
-  const inputRef = React.useRef<TextInput>(null);
+  const inputRef = useRef<TextInput>(null);
+  const panelRef = useRef<View>(null);
+  const returnFocus = useRef(false);
 
   const hasQuery = value.length >= 2;
   const hasResults = results.some((g) => g.items.length > 0);
@@ -524,9 +543,25 @@ export function SearchOverlay({
   );
 
   const handleClose = useCallback(() => {
+    returnFocus.current = true;
     onChangeText("");
     onClose();
   }, [onClose, onChangeText]);
+
+  // Web: focus moves into the overlay, and back to what opened it when the
+  // learner closes it. Opening a result does not send it back: the new page
+  // takes focus then (WebRouteFocus). A phone focuses the panel, not the field,
+  // so that the keyboard does not cover the choices.
+  const openOnWeb = visible && Platform.OS === "web";
+  useEffect(() => {
+    if (!openOnWeb) return undefined;
+    const opener = document.activeElement as HTMLElement | null;
+    returnFocus.current = false;
+    (isDesktopWeb ? inputRef.current : (panelRef.current as unknown as HTMLElement | null))?.focus();
+    return () => { if (returnFocus.current) opener?.focus?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, not when the window is resized
+  }, [openOnWeb]);
+  useEscapeToClose(openOnWeb, handleClose, () => panelRef.current as unknown as HTMLElement | null);
 
   if (!visible) return null;
 
@@ -540,6 +575,7 @@ export function SearchOverlay({
             ref={inputRef}
             value={value}
             onChangeText={onChangeText}
+            onKeyPress={openOnWeb ? passKeyToDocument : undefined}
             placeholder="Search programmes, universities, domains, roles or skills…"
             loading={loading}
             error={error}
@@ -722,6 +758,11 @@ export function SearchOverlay({
       <View style={[styles.webOverlay, !isDesktopWeb && styles.webOverlayPhone, { backgroundColor: colors.overlay }]}>
         <Pressable style={styles.webBackdrop} onPress={handleClose} />
         <View
+          ref={panelRef}
+          role="dialog"
+          aria-modal
+          aria-label="Search"
+          tabIndex={-1}
           style={[
             styles.webPanel,
             !isDesktopWeb && styles.webPanelPhone,

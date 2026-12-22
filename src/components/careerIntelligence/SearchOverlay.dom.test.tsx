@@ -87,3 +87,74 @@ it("rings the search box in the app's focus colour and drops the browser outline
   act(() => input.blur());
   expect(box.style.outlineStyle).toBe("");
 });
+
+describe("for a keyboard or screen reader", () => {
+  beforeEach(() => { mockLayout = { isWeb: true, isDesktop: false }; onClose.mockClear(); });
+  const key = (name: string) => act(() => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true })); });
+  const pressed = (c: HTMLElement) => qa(c, '[aria-pressed="true"]').map((el) => el.textContent);
+
+  /** Opens from a button, as the shell does. `picked` closes it the way opening a result does. */
+  function Host({ onPicked }: { onPicked?: () => void }) {
+    const [shown, setShown] = React.useState(false);
+    return <>
+      <button onClick={() => setShown(true)}>opener</button>
+      <SearchOverlay visible={shown} onClose={() => { onClose(); setShown(false); }} value="stub" onChangeText={() => undefined} results={RESULTS}
+        onResultPress={() => { setShown(false); onPicked?.(); }} />
+    </>;
+  }
+  const openFromButton = () => {
+    m = mount(<Host />);
+    const opener = q(m.container, "button")!;
+    act(() => opener.focus());
+    click(opener);
+    return opener;
+  };
+
+  it("says which scope and which task are selected", () => {
+    expect(pressed(open({ scope: "roles" }))).toEqual(["Roles"]);
+    m.unmount();
+    expect(pressed(open({ intent: "opportunities" }))).toEqual(["Find opportunities"]);
+  });
+
+  it("closes on Escape and gives focus back to what opened it", () => {
+    const opener = openFromButton();
+    const dialog = q(m.container, '[role="dialog"][aria-label="Search"]')!;
+    expect(document.activeElement).toBe(dialog); // not the field: no keyboard over the choices
+    key("Escape");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(q(m.container, '[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("starts in the search field on desktop", () => {
+    mockLayout = { isWeb: true, isDesktop: true };
+    openFromButton();
+    expect(document.activeElement).toBe(q(m.container, "input"));
+  });
+
+  it("hears Escape, and keeps Shift+Tab inside, from the search field too", () => {
+    const opener = openFromButton();
+    const field = q(m.container, "input")!;
+    act(() => field.focus());
+    act(() => { field.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })); });
+    expect(document.activeElement).not.toBe(field);
+    expect(q(m.container, '[role="dialog"]')!.contains(document.activeElement)).toBe(true);
+    act(() => field.focus());
+    key("Escape");
+    expect(q(m.container, '[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("does not take focus back when a result was opened: the new page needs it", () => {
+    const opener = openFromButton();
+    click(buttons(m.container).find((el) => el.textContent!.includes("Stub 1"))!);
+    expect(q(m.container, '[role="dialog"]')).toBeNull();
+    expect(document.activeElement).not.toBe(opener);
+  });
+
+  it("listens for Escape only while it is open", () => {
+    m = mount(<SearchOverlay visible={false} onClose={onClose} value="" onChangeText={() => undefined} />);
+    key("Escape");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

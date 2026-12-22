@@ -16,6 +16,12 @@ const DOCK_SPACE = 64;
 
 /** True under a layout that floats the notes button over its pages. */
 export const NotesFabContext = createContext(false);
+/**
+ * What the dock's host tells the open learning-plan tray: how tall it may be so
+ * that its Minimize, Expand and Close buttons stay on screen. The tray reports
+ * back when it is open. Null when the tray is not in the dock.
+ */
+export const DockRoomContext = createContext<{ maxHeight: number; setOpen: (open: boolean) => void } | null>(null);
 /** True while the shell shows the learning-plan dock above its phone tab bar. */
 export const PhoneDockContext = createContext(false);
 
