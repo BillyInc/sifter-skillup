@@ -593,6 +593,14 @@ describe("edit", () => {
     expect(q(body(), "[role='dialog']")).toBeNull();
     expect(JSON.stringify(await AsyncStorage.multiGet(await AsyncStorage.getAllKeys()))).not.toContain("Half done");
   });
+  it("an edit that was undone does not come back", async () => {
+    await edit();
+    type(input("Title"), "Changed");
+    type(input("Title"), "Plan 1");
+    view.unmount();
+    await start();
+    expect(q(body(), "[role='dialog']")).toBeNull();
+  });
   it("leaving while a save is on its way does not claim it was not saved", async () => {
     await edit();
     type(input("Title"), "On its way");
