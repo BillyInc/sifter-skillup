@@ -76,7 +76,7 @@ export function ApplicationWindowsScreen() {
         <Text style={[styles.eyebrow, { color: colors.textRole.muted }, CompassFonts.bodySemibold]}>
           OPPORTUNITIES
         </Text>
-        <Text style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
+        <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>
           Application Windows
         </Text>
         <Text style={[styles.subtitle, { color: colors.textRole.secondary }]}>

@@ -243,7 +243,7 @@ function GuestMyWorldGate() {
   return (
     <View style={[styles.guestGate, { backgroundColor: colors.surface.base }]}>
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Your private space</Text>
       <Text style={[styles.bannerText, { color: colors.textRole.secondary }, CompassFonts.body]}>
         Create an account to access saved paths, notes, progress, portfolio, guild and Feed.
       </Text>
@@ -270,7 +270,7 @@ function PersonalPage() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Your saved careers,{"\n"}bookmarks & notes
       </Text>
 
@@ -459,7 +459,7 @@ function LiveWorldHub() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.eyebrow, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{WORLD_NAV.eyebrow}</Text>
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
         Welcome back —{"\n"}{"let\u2019s level up"}
       </Text>
 

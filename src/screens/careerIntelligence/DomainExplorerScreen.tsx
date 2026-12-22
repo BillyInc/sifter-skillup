@@ -155,7 +155,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
             <DomainIcon cluster="Technology" size={22} rounded />
           </View>
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
-          <Text style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
+          <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>{intent === "build" ? "Create an account to explore project, service and venture ideas connected to each field." : "Create an account to browse the full field map and save the domains, subgroups and roles that interest you."}</Text>
           <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
@@ -182,6 +182,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
         EXPLORE
       </Text>
       <Text
+        accessibilityRole="header"
         style={[
           styles.title,
           CompassFonts.bodySemibold,
