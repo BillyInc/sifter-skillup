@@ -53,6 +53,7 @@ import { areaTarget, contextLines, fieldTarget, roleTarget } from "@/lib/planVie
 import { writeProfessional } from "@/lib/professionalStack";
 import type { PlanTarget } from "@/types/careerPlan";
 import { click, flush, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
+import { PersistentLearningPlanDockPortal } from "./PersistentLearningPlanDockPortal.web";
 import { COPY_NOTICE, COPY_TARGET_NAME, SavePlanButton } from "./SavePlanSheet";
 
 const token = (id: string) => `h.${Buffer.from(JSON.stringify({ user_id: id, sub: id })).toString("base64url")}.s`;
@@ -474,6 +475,22 @@ describe("saving", () => {
     expect(input("Title")).toBeNull();
     expect(text()).not.toMatch(/Private|Example Programme/);
   });
+});
+
+it("opens above the Social Sciences learning tray, which is pinned over the page", async () => {
+  await start();
+  const tray = mount(<PersistentLearningPlanDockPortal dock={<span data-testid="tray" />}>{null}</PersistentLearningPlanDockPortal>);
+  await press("Save as a plan: example role");
+  const top = (el: HTMLElement) => {
+    while (el.parentElement !== document.body) el = el.parentElement!;
+    return el;
+  };
+  const trayLevel = Number(top(q(body(), "[data-testid='tray']")!).style.zIndex);
+  expect(trayLevel).toBeGreaterThan(9999);
+  const host = top(dialog()!);
+  expect(host.style.position).toBe("relative");
+  expect(Number(host.style.zIndex)).toBeGreaterThan(trayLevel);
+  tray.unmount();
 });
 
 describe("leaving", () => {
