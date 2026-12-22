@@ -119,7 +119,7 @@ describe("AdminWebNav DOM", () => {
 });
 
 describe("nav styling and shell wiring", () => {
-  const css = read("web/src/styles.css");
+  const css = read("src/styles/shared-web.css");
   const shell = read("src/screens/admin/AdminShell.tsx");
 
   it("sizes every nav row and the sign-out button to a 44px target at all widths", () => {

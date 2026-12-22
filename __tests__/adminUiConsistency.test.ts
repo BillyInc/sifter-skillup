@@ -20,7 +20,7 @@ describe("admin and settings UI consistency", () => {
   });
 
   it("wraps the admin header search onto its own row on narrow screens", () => {
-    const css = read("web/src/styles.css");
+    const css = read("src/styles/shared-web.css");
     expect(css).toMatch(/@media \(max-width: 900px\)[^}]*\.web-admin-header \{ flex-wrap: wrap/);
     expect(css).toMatch(/\.web-admin-global-search \{ order: 10; flex: 1 1 100%/);
   });

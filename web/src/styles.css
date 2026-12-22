@@ -1,4 +1,7 @@
-:root { --control-border: #7f8791; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111827; background: #f8fafc; font-synthesis: none; }
+/* Vite shell only. The Expo web export does not load this file, so a class used
+   by a component under src/ or app/ belongs in src/styles/shared-web.css, which
+   both builds load (it also defines --control-border, --focus-ring, --shell-font). */
+:root { font-family: var(--shell-font); color: #111827; background: #f8fafc; font-synthesis: none; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, input { font: inherit; }
@@ -40,50 +43,22 @@ button { cursor: pointer; }
 @media (max-width: 860px) { .auth-layout { grid-template-columns: 1fr; min-height: auto; max-width: 640px; gap: 30px; padding-top: 32px; }.intro-panel { max-width: none; }.intro-panel h1 { max-width: 620px; } }
 @media (max-width: 760px) { .topbar { padding: 18px 20px; }.auth-layout { display: block; padding: 28px 20px 46px; }.intro-panel { margin-bottom: 28px; }.intro-panel h1 { font-size: 46px; }.auth-card { padding: 24px; }.two-col, .legal-actions { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .intro-panel { padding: 20px; }.intro-brand-lockup { max-width: 100%; }.intro-brand-lockup img { width: 100% !important; height: auto !important; }.brand img { width: 100% !important; height: auto !important; } }
-@media (max-width: 520px) { .platform-guidance-brand-full, .web-admin-guidance-brand-full { display: none; }.platform-guidance-brand-compact, .web-admin-guidance-brand-compact { display: inline-flex !important; align-items: center; justify-content: center; } }
-.web-admin-guidance-brand-full { display: block; }.web-admin-guidance-brand-compact { display: none; }
-
-.web-admin-shell { min-height: 100vh; display: flex; color: #0f172a; background: #f8fafc; }
-.web-admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; width: 264px; padding: 0 16px; border-right: 1px solid #e2e8f0; background: #fff; }
-.web-admin-nav-inner { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-.web-admin-brand { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; min-height: 82px; padding: 12px 8px; border-bottom: 1px solid #eef2f7; background: #fdfdff; }
-.web-admin-brand-context { display: block; width: 100%; padding-left: 5px; }.web-admin-brand small { display: block; overflow: hidden; color: #64748b; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.web-admin-heading img { align-self: flex-start; background: #fdfdff; }
-.web-admin-nav { display: grid; gap: 22px; overflow: auto; overscroll-behavior: contain; padding: 22px 0; }
-/* The nav scrolls inside the sidebar/drawer on short screens (Sign out stays pinned below it).
-   Edge shadows show only while there is more to scroll, so clipped rows are visible as such. */
-.web-admin-nav { background: linear-gradient(#fff 30%, rgba(255,255,255,0)) center top, linear-gradient(rgba(255,255,255,0), #fff 70%) center bottom, radial-gradient(farthest-side at 50% 0, rgba(15,23,42,.24), rgba(15,23,42,0)) center top, radial-gradient(farthest-side at 50% 100%, rgba(15,23,42,.24), rgba(15,23,42,0)) center bottom; background-repeat: no-repeat; background-color: #fff; background-size: 100% 36px, 100% 36px, 100% 12px, 100% 12px; background-attachment: local, local, scroll, scroll; }
-@media (max-width: 900px) { .web-admin-nav { gap: 16px; padding: 14px 0; } }.web-admin-nav-group { display: grid; gap: 4px; }.web-admin-nav-group > ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }.web-admin-nav-group > ul > li { margin: 0; padding: 0; }.web-admin-nav-group > p { margin: 0 8px 5px; color: #475569; font-size: 11px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }.web-admin-nav-group button, .web-admin-account button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; color: #475569; background: transparent; text-align: left; font-size: 13px; font-weight: 750; }.web-admin-nav-group button:hover { color: #9a3412; background: #fff7ed; }.web-admin-nav-group button.active { color: #fff; background: #0f172a; }.web-admin-nav-group button > span:first-child { width: 18px; color: #c2410c; text-align: center; }.web-admin-nav-group button.active > span:first-child { color: #fbbf24; }.web-admin-nav-group button small { margin-left: auto; color: #475569; font-size: 11px; }
-.web-admin-privacy-note { margin: 0 8px; padding: 11px 0; border-top: 1px solid #eef2f7; color: #475569; font-size: 11px; line-height: 1.5; }.web-admin-account { display: grid; gap: 3px; margin-top: auto; padding: 14px 0 18px; border-top: 1px solid #e2e8f0; }.web-admin-account button { min-height: 34px; padding-left: 8px; }.web-admin-account .danger { color: #b91c1c; }
-.web-admin-main { min-width: 0; width: 100%; margin-left: 264px; }.web-admin-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px; min-height: 82px; padding: 14px clamp(20px, 4vw, 56px); border-bottom: 1px solid #e2e8f0; background: rgba(248,250,252,.94); backdrop-filter: blur(16px); }.web-admin-heading { display: grid; gap: 3px; min-width: 0; flex: 1; }.web-admin-heading span { color: #c2410c; font-size: 11px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }.web-admin-heading h1 { margin: 0; overflow: hidden; font-size: clamp(20px, 2.5vw, 30px); letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }.web-admin-back, .web-admin-menu, .web-admin-close { min-height: 44px; padding: 0 11px; border: 1px solid var(--control-border); border-radius: 9px; color: #334155; background: #fff; font-size: 12px; font-weight: 800; }.web-admin-menu { display: none; }.web-admin-actions { display: flex; align-items: center; gap: 8px; }.web-admin-content { max-width: 1440px; margin: 0 auto; padding: 28px clamp(18px, 4vw, 56px) 88px; }.web-admin-context { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px clamp(20px, 4vw, 56px); border-bottom: 1px solid #fed7aa; color: #7c2d12; background: #fff7ed; font-size: 12px; }.web-admin-context strong { font-size: 12px; }.web-admin-context span { color: #9a3412; }.web-admin-shell.is-focused .web-admin-main { margin-left: 0; }.web-admin-shell.is-focused .web-admin-content { max-width: 1180px; }
-.web-admin-global-search { display: flex; align-items: center; gap: 8px; width: min(420px, 36vw); }.web-admin-global-search input { width: 100%; min-height: 44px; padding: 0 11px; border: 1px solid var(--control-border); border-radius: 9px; color: #0f172a; background: #fff; font: inherit; font-size: 12px; }.web-admin-global-search button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 9px; color: #fff; background: #c2410c; font-size: 12px; font-weight: 800; cursor: pointer; }
-.web-admin-drawer-layer { position: fixed; inset: 0; z-index: 60; }.web-admin-drawer-backdrop { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(15,23,42,.48); }.web-admin-drawer { position: absolute; inset: 0 auto 0 0; width: min(300px, 88vw); padding: 0 16px; background: #fff; box-shadow: 18px 0 50px rgba(15,23,42,.18); }.web-admin-close { margin-left: auto; padding: 0 8px; border: 0; color: #64748b; background: transparent; font-size: 24px; }.web-admin-modal-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(15,23,42,.52); }.web-admin-modal { width: min(440px, 100%); padding: 24px; border-radius: 16px; background: #fff; box-shadow: 0 30px 90px rgba(15,23,42,.25); }.web-admin-modal h2 { margin: 0 0 10px; font-size: 22px; }.web-admin-modal p { color: #475569; line-height: 1.55; }.web-admin-modal > div { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }.web-admin-modal button { min-height: 44px; padding: 0 14px; border: 1px solid var(--control-border); border-radius: 9px; font-weight: 800; }.web-admin-modal .secondary { color: #334155; background: #fff; }.danger-button { color: #fff; border-color: #b91c1c !important; background: #b91c1c; }
-@media (max-width: 900px) { .web-admin-sidebar { display: none; }.web-admin-main { margin-left: 0; }.web-admin-menu { display: inline-flex; align-items: center; justify-content: center; }.web-admin-header { min-height: 70px; }.web-admin-context { align-items: flex-start; flex-direction: column; }.web-admin-content { padding-top: 20px; } }
+@media (max-width: 520px) { .platform-guidance-brand-full { display: none; }.platform-guidance-brand-compact { display: inline-flex !important; align-items: center; justify-content: center; } }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(194,65,12,.45); outline-offset: 2px; }
 /* Let the search box shrink beside the toolbar Back button so mobile pages don't scroll sideways. */
 .global-search-shell { flex: 0 1 820px; min-width: 0; }
 
 /* Active destination in the student sidebar (aria-current="page"). Same palette as the hover state. */
 .platform-nav a.is-active { color: #c2410c; background: #fff7ed; box-shadow: inset 3px 0 0 #c2410c; }
-.web-admin-nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; }
-
-/* Narrow admin header: keep the title readable and move the catalogue search onto its own row. */
-@media (max-width: 900px) { .web-admin-header { flex-wrap: wrap; row-gap: 8px; }.web-admin-heading { flex: 1 1 0; min-width: 0; }.web-admin-global-search { order: 10; flex: 1 1 100%; width: 100%; }.web-admin-global-search input { flex: 1 1 auto; min-width: 0; } }
-
 /* === Touch targets, skip link (fix/admin-targets-escape-skip-link). Layout only; colours live in the theme block above. === */
-.skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; transform: translateY(-200%); padding: 0 16px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 10px; color: #fff; background: #c2410c; font-size: 14px; font-weight: 800; text-decoration: none; }
-.skip-link:focus, .skip-link:focus-visible { transform: translateY(0); }
 #main-content:focus { outline: none; }
 /* Programmatic focus lands on the new page heading (routeFocus.ts); it is a landmark, not a control, so no ring. */
 [data-route-focus]:focus { outline: none; }
-/* Keep the focused skip link inside the top chrome strip and clear of page content on narrow screens. */
-@media (max-width: 760px) { .skip-link { top: 6px; left: 6px; max-width: calc(100vw - 12px); padding: 0 12px; font-size: 13px; box-shadow: 0 2px 8px rgba(15,23,42,.25); } }
 .global-search input { min-height: 44px; }
 .global-search-close { min-height: 36px; padding: 0 12px; }
 .platform-sidebar-account .text-button { min-height: 36px; padding: 0 8px; text-align: left; }
-.web-admin-account button { min-height: 44px; }
 @media (max-width: 900px) {
-  .global-search-close, .platform-sidebar-account .text-button, .web-admin-account button, .web-admin-nav-group button, .web-admin-back, .web-admin-menu, .web-admin-close { min-height: 44px; }
+  .global-search-close, .platform-sidebar-account .text-button { min-height: 44px; }
   .global-search-context button { min-height: 44px; padding: 0 12px; }
 }
 @media (max-width: 760px) { .platform-sidebar-account .text-button, .global-search button { min-height: 44px; } }
@@ -163,7 +138,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
    forced-colors (Windows High Contrast), which keeps outlines and drops shadows.
    A text input inside a bordered box (data-focus-field) rings the box instead of
    itself, so a focused field shows one ring, not a ring inside a border. */
-:root { --focus-ring: #c2410c; }
 [data-focus-scope="onboarding"] :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 [data-focus-scope="onboarding"] [data-focus-field] input:focus-visible { outline: none; }
 [data-focus-scope="onboarding"] [data-focus-field]:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -180,44 +154,3 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .onboarding-bar-account .text-button { flex: 0 0 auto; min-height: 44px; padding: 0 10px; white-space: nowrap; }
 @media (max-width: 520px) { .onboarding-bar-name { display: none; } }
 /* === end focused onboarding layout === */
-
-/* === admin selected state and focus (fix/admin-table-chips-a11y) ===
-   Selection is programmatic (aria-pressed on filter chips, aria-current="page" on
-   the active nav item) and must not depend on fill colour: forced-colors drops
-   backgrounds, so the selected chip keeps its thick border and check glyph (set in
-   the screen) and the active nav item gets a thicker system-colour border. The
-   chip sets its border colour inline, which beats a stylesheet rule, so the
-   Highlight colour needs !important to take effect.
-   One focus ring across the admin shell, the same ring as the onboarding screens. */
-.web-admin-shell :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-@media (forced-colors: active) {
-  .web-admin-nav-group button[aria-current="page"] { padding: 7px 8px; border: 3px solid Highlight; font-weight: 900; }
-  .web-admin-shell [role="button"][aria-pressed="true"] { border-color: Highlight !important; }
-}
-/* === end admin selected state and focus === */
-
-/* The drawer exists only while the sidebar is hidden (<= 900px); never expose both navs. */
-@media (min-width: 901px) { .web-admin-drawer-layer { display: none; } }
-
-/* === KPI definition disclosure (admin metrics) ===
-   The "i" trigger is a bordered circle, not a filled one, so it survives
-   forced-colors. Expanded is a thicker border (set in the component) and takes
-   the system Highlight colour here; inline colours need !important to lose. */
-@media (forced-colors: active) {
-  .web-admin-shell [data-metric-definition][aria-expanded="true"] > div { border-color: Highlight !important; }
-  .web-admin-shell [role="note"] { border: 1px solid CanvasText !important; }
-}
-/* === end KPI definition disclosure === */
-
-/* === student roster select checkbox (forced colors) ===
-   The box is a border plus a glyph, so checked and mixed already differ from
-   unchecked by shape. Forced-colors drops the fill, so the on states take a
-   system Highlight border (inline colours need !important) and keep the glyph
-   in CanvasText. */
-@media (forced-colors: active) {
-  .web-admin-shell [data-select-checkbox][aria-checked="true"] > div,
-  .web-admin-shell [data-select-checkbox][aria-checked="mixed"] > div { border-color: Highlight !important; border-width: 4px !important; background-color: Canvas !important; }
-  .web-admin-shell [data-select-checkbox][aria-checked="true"] > div > *,
-  .web-admin-shell [data-select-checkbox][aria-checked="mixed"] > div > * { color: CanvasText !important; }
-}
-/* === end student roster select checkbox === */

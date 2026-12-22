@@ -86,6 +86,42 @@
         height: 100%;
         flex: 1;
       }
+      /* The admin shell is one long page, not a <ScrollView>, so with body
+         scrolling off it has to be its own scroll container. The Vite shell
+         scrolls the page instead and does not use this template. flex-start
+         lets the column grow with its content, which the sticky header needs. */
+      #root .web-admin-shell {
+        align-items: flex-start;
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        /* Keep focused controls and the skip link's target clear of the sticky header. */
+        scroll-padding-top: 90px;
+      }
+      @media (max-width: 900px) {
+        #root .web-admin-shell {
+          scroll-padding-top: 144px;
+        }
+      }
+      /* Knowledge library: the shell holds a navigator whose screens are
+         absolutely positioned <ScrollView>s. Give the content region the height
+         left under the header and let those screens scroll. */
+      #root .web-admin-shell[data-nested-stack] {
+        align-items: stretch;
+      }
+      #root .web-admin-shell[data-nested-stack] .web-admin-main {
+        display: flex;
+        flex-direction: column;
+      }
+      #root .web-admin-shell[data-nested-stack] .web-admin-content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        padding-bottom: 0;
+      }
     </style>
   </head>
 

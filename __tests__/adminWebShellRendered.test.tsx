@@ -66,6 +66,7 @@ let host: HTMLElement;
 
 function Harness({ title = "Home", children }: { title?: string; children?: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [signOutOpen, setSignOutOpen] = React.useState(false);
   return (
     <WebAdminShell
       title={title}
@@ -81,10 +82,13 @@ function Harness({ title = "Home", children }: { title?: string; children?: Reac
       onDrawerClose={() => setDrawerOpen(false)}
       onNavigate={() => {}}
       onBack={() => {}}
-      onSignOut={() => {}}
-      signOutOpen={false}
+      onSignOut={() => {
+        setDrawerOpen(false);
+        setSignOutOpen(true);
+      }}
+      signOutOpen={signOutOpen}
       actionBusy={false}
-      onCancelAction={() => {}}
+      onCancelAction={() => setSignOutOpen(false)}
       onRunAction={() => {}}
       adminSearch=""
       onAdminSearchChange={() => {}}
@@ -306,5 +310,50 @@ describe("useNarrowViewport matchMedia subscription", () => {
     (window as { matchMedia?: unknown }).matchMedia = undefined;
     mount(<Probe />);
     expect(flag()).toBe("true");
+  });
+});
+
+describe("WebAdminShell sign-out dialog", () => {
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  const press = (key: string) =>
+    act(() => void document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+
+  it("takes focus, keeps Tab inside, closes on Escape and gives focus back", () => {
+    installMatchMedia(false);
+    mount(<Harness />);
+    const opener = document.querySelector<HTMLButtonElement>(".web-admin-account button")!;
+    opener.focus();
+    act(() => opener.click());
+    expect(document.activeElement).toBe(dialog());
+    const buttons = dialog()!.querySelectorAll("button");
+    buttons[buttons.length - 1].focus();
+    press("Tab");
+    expect(document.activeElement).toBe(buttons[0]);
+    press("Escape");
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("replaces the phone drawer and returns focus to the menu button", () => {
+    installMatchMedia(true);
+    mount(<Harness />);
+    const menu = document.querySelector<HTMLButtonElement>(".web-admin-menu")!;
+    menu.focus();
+    openDrawer();
+    act(() => document.querySelector<HTMLButtonElement>(".web-admin-drawer .web-admin-account button")!.click());
+    expect(document.querySelector(".web-admin-drawer")).toBeNull();
+    expect(document.activeElement).toBe(dialog());
+    press("Escape");
+    expect(document.activeElement).toBe(menu);
+  });
+});
+
+describe("WebAdminShell when an earlier screen's shell is still mounted (Expo web stack)", () => {
+  it("skips to its own content, not the first #main-content in the document", () => {
+    installMatchMedia(false);
+    mount(<><Harness title="Home" /><Harness title="Students" /></>);
+    const mains = document.querySelectorAll("#main-content");
+    act(() => document.querySelectorAll<HTMLAnchorElement>(".skip-link")[1].click());
+    expect(document.activeElement).toBe(mains[1]);
   });
 });

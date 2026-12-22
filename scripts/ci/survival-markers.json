@@ -84,5 +84,15 @@
     "regex": "is_plan_type\\(|_refuse_plan_row\\(current_user",
     "minCount": 6,
     "why": "saved career plans share user_notes: the notes endpoints must hide and refuse plan rows"
+  },
+  {
+    "file": "src/screens/admin/AdminShell.tsx",
+    "contains": "import \"@/styles/sharedWebStyles\";",
+    "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "#root .web-admin-shell {",
+    "why": "body scrolling is off in the Expo web export, so the admin shell must be its own scroll container"
   }
 ]

@@ -55,7 +55,7 @@ describe("admin shell wiring", () => {
   });
 
   it("sizes the web Back and the sign-out dialog buttons to 44px at every width", () => {
-    const css = read("web/src/styles.css");
+    const css = read("src/styles/shared-web.css");
     expect(css).toMatch(/\.web-admin-back, \.web-admin-menu, \.web-admin-close \{ min-height: 44px; padding: 0 11px;/);
     expect(css).toMatch(/\.web-admin-modal button \{ min-height: 44px;/);
   });
@@ -76,7 +76,7 @@ describe("admin shell wiring", () => {
   });
 
   it("sizes the header search and Back to a 44px target", () => {
-    const css = read("web/src/styles.css");
+    const css = read("src/styles/shared-web.css");
     expect(css).toMatch(/\.web-admin-global-search input \{ width: 100%; min-height: 44px;/);
     expect(css).toMatch(/\.web-admin-global-search button \{ min-height: 44px;/);
     expect(shell).toMatch(/adminSearchInput: \{[^}]*minHeight: 44/);

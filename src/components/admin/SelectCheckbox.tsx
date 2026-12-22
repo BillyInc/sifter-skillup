@@ -9,7 +9,7 @@
  *
  * Forced colors: the box is a 2px border plus a glyph (check, or dash for
  * mixed), so checked, mixed and unchecked differ by shape, not fill. The
- * data-select-checkbox hook lets web/src/styles.css thicken the border in the
+ * data-select-checkbox hook lets src/styles/shared-web.css thicken the border in the
  * system Highlight colour for the on states (inline colours need !important).
  */
 import React from "react";
