@@ -263,10 +263,10 @@ export interface WriteOp {
   refused?: boolean;
   /**
    * Guidance path only: the server's `updatedAt` this save was made on top of
-   * (null: nothing was saved there; absent: not known). Only ever compared for
-   * equality, so no clock has to be right.
+   * (absent: none that this device knew of). Only ever compared for equality,
+   * so no clock has to be right.
    */
-  baseUpdatedAt?: string | null;
+  baseUpdatedAt?: string;
   /**
    * Guidance path only: the unsent paths this one replaced (see comparablePath).
    * One may have reached the server although its reply was lost.
@@ -490,7 +490,6 @@ type PathRecord = Record<string, unknown>;
 interface GuidanceState {
   status: string;
   data?: { path?: PathRecord; updatedAt?: string } | null;
-  meta?: { verification?: string };
 }
 
 interface GuidancePayload {
@@ -505,9 +504,13 @@ interface GuidancePayload {
  * wrote before it, and it is sent only onto the version it was made on. If the
  * account's path was changed elsewhere, neither is thrown away: the queued one
  * is set aside and the learner chooses in My World.
+ *
+ * The cache only ever holds the account's path. One that is waiting is read from
+ * the queue, so it is shown for as long as it waits, however old the cache is.
  */
 const isGuidancePut = (op: WriteOp) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
 const isWaitingPath = (op: WriteOp) => isGuidancePut(op) && !op.refused;
+const isOwnWaitingPath = (op: WriteOp) => isWaitingPath(op) && (op.ownerUserId ?? activeUserId) === activeUserId;
 
 /** This device just wrote the account's path: older queued ones are settled. */
 export async function settleGuidancePath(account: CareerAccount | null, state: GuidanceState): Promise<void> {
@@ -517,41 +520,61 @@ export async function settleGuidancePath(account: CareerAccount | null, state: G
 }
 
 async function cacheGuidance(account: CareerAccount, state: GuidanceState): Promise<void> {
-  if (isCurrentAccount(account)) await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
+  await withQueueMutationLock(async () => {
+    if (isCurrentAccount(account)) await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
+  });
 }
 
-/** Is a path still waiting to be sent? */
-export async function guidancePathWaiting(): Promise<boolean> {
-  return withQueueMutationLock(async () => (await loadQueue()).some(isWaitingPath));
+/** The path still waiting to be sent, which is the one to show and to build on. */
+export async function waitingGuidancePath(): Promise<{ input: GuidancePayload; savedAt: number } | null> {
+  const op = (await withQueueMutationLock(() => loadQueue())).filter(isOwnWaitingPath).pop();
+  return op ? { input: op.body as GuidancePayload, savedAt: op.createdAt } : null;
 }
 
-/** Queue a path that could not be sent, in place of an older one, and show it meanwhile. */
+/** Call before reading the account's path, to pass to keepGuidanceRead with the answer. */
+export async function beginGuidanceRead(): Promise<{ account: CareerAccount | null; known?: string }> {
+  return { account: careerAccount(), known: await knownVersion() };
+}
+
+/** The version of the account's path this device last heard of. */
+async function knownVersion(): Promise<string | undefined> {
+  return (await getCachedStale<GuidanceState>(GUIDANCE_CACHE_KEY))?.data?.updatedAt;
+}
+
+/**
+ * Store what a read returned, unless this device has written the path since the
+ * read began: the answer is then the older of the two. False if it was not kept.
+ */
+export async function keepGuidanceRead(
+  read: { account: CareerAccount | null; known?: string },
+  state: GuidanceState,
+): Promise<boolean> {
+  return withQueueMutationLock(async () => {
+    if (!isCurrentAccount(read.account)) return true; // nothing newer to show, but not ours to store
+    if ((await knownVersion()) !== read.known) return false;
+    await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
+    return true;
+  });
+}
+
+/** Queue a path that could not be sent, in place of an older one still waiting. */
 export async function queueGuidancePath(
   account: CareerAccount | null,
   body: GuidancePayload,
-  optimistic: GuidanceState,
 ): Promise<{ id: string }> {
   return withQueueMutationLock(async () => {
     requireIdentity(account);
     const queue = await loadQueue();
-    const waiting = queue.filter((op) => isWaitingPath(op) && (op.ownerUserId ?? activeUserId) === activeUserId);
+    const waiting = queue.filter(isOwnWaitingPath);
     const previous = waiting[waiting.length - 1];
-    let baseUpdatedAt = previous?.baseUpdatedAt;
-    if (!previous) {
-      const known = await getCachedStale<GuidanceState>(GUIDANCE_CACHE_KEY);
-      if (known?.status === "real" && known.meta?.verification !== "pending") {
-        baseUpdatedAt = known.data ? known.data.updatedAt : null;
-      }
-    }
+    const baseUpdatedAt = previous ? previous.baseUpdatedAt : await knownVersion();
     const replaced = waiting
       .flatMap((op) => [...(op.replaced ?? []), comparablePath((op.body as GuidancePayload).path)])
       .slice(-5);
-    const entry = await appendToQueue(
+    return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
       { endpoint: GUIDANCE_ENDPOINT, method: "PUT", body, baseUpdatedAt, ...(replaced.length ? { replaced } : {}) },
     );
-    await setCached(GUIDANCE_CACHE_KEY, optimistic, GUIDANCE_CACHE_TTL_MS);
-    return entry;
   });
 }
 
@@ -839,8 +862,8 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
             continue;
           }
           if (!mayReplace(op, saved.data)) {
-            await markRefused(op.id);
             await cacheGuidance(account, saved);
+            await markRefused(op.id);
             continue;
           }
         }

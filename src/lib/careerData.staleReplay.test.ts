@@ -22,6 +22,7 @@ jest.mock("expo-crypto", () => {
 });
 jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").Buffer }));
 
+import { readFileSync } from "fs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { careerData } from "./careerData";
 import { dropRefusedWrite, flushQueue, getCachedStale, heldGuidancePath, pendingWrites, setCareerCacheIdentity } from "./careerCache";
@@ -93,6 +94,21 @@ const path = (name: string) => ({ source: "explore" as const, path: { programme:
 const save = (name: string) => careerData.saveGuidancePath(path(name));
 const onServer = () => (server.path?.path as { programme: { name: string } } | undefined)?.programme.name;
 const cachedPath = async () => (await getCachedStale<any>("guidance_path"))?.data?.path?.programme?.name;
+/** What every screen shows, and builds the next choice on. */
+const shown = async () => (await careerData.getGuidancePath()).data?.path.programme?.name;
+/** The next read's answer is made now but only arrives when released. */
+const slowRead = () => {
+  const gate = deferred<void>();
+  server.intercept = async (call) => {
+    if (call.method !== "GET") return undefined;
+    server.intercept = null;
+    const answer = real(server.path);
+    await gate.promise;
+    return answer;
+  };
+  const read = careerData.getGuidancePath();
+  return { gate, read };
+};
 const puts = () => server.calls.filter((c) => c.method === "PUT").map((c) => c.body?.path.programme.name);
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -253,6 +269,48 @@ describe("guidance path", () => {
     server.intercept = (call) => (call.method === "PUT" ? respond(null, 422) : undefined);
     await flushQueue();
     expect(await held()).toBe("MINE");
+    expect(await shown()).toBeUndefined();
+  });
+
+  it("asks when the account had no path at the time, but has one from elsewhere now", async () => {
+    expect(await shown()).toBeUndefined();
+    await offline("MINE");
+    elsewhere("OTHER DEVICE");
+    await flushQueue();
+    expect(onServer()).toBe("OTHER DEVICE");
+    expect(await held()).toBe("MINE");
+
+    // The next choice is made on the account's path, so it needs no asking.
+    expect(await shown()).toBe("OTHER DEVICE");
+    await offline("OTHER DEVICE, CHANGED");
+    await flushQueue();
+    expect(onServer()).toBe("OTHER DEVICE, CHANGED");
+    expect(await held()).toBe("MINE");
+  });
+
+  // Straight from the server's own list, so a key added there is not forgotten here.
+  const source = readFileSync("backend/routes/student_pipeline_routes.py", "utf8");
+  const snapshot = source.slice(source.indexOf("def _path_snapshot("), source.indexOf("def _merge_guidance_snapshot_history("));
+  const kept = [
+    ...[...snapshot.matchAll(/allowed_(?:single|lists) = \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)]),
+    ...snapshot.matchAll(/path\.get\("(\w+)"\)/g),
+  ].map((m) => m[1]).filter((key) => !["learningPlanSnapshots", "deletedLearningPlanSnapshotIds"].includes(key));
+
+  it("reads the server's list of what it keeps", () => {
+    expect(kept).toEqual(expect.arrayContaining(["programme", "notes", "roles", "resume", "learningPlanOrderByRoute"]));
+  });
+
+  it.each(kept)("is not mistaken for its own earlier save when only %s was changed elsewhere", async (key) => {
+    const mine = { source: "explore" as const, path: { programme: { name: "MINE" }, domains: [{ id: "D1" }] } };
+    await save("BASE");
+    server.intercept = () => { throw new TypeError("Network request failed"); };
+    await careerData.saveGuidancePath(mine);
+    server.intercept = null;
+    elsewhere("MINE");
+    server.path!.path = { ...mine.path, [key]: { name: "changed elsewhere" } };
+    await flushQueue();
+    expect(await held()).toBe("MINE");
+    expect(server.path!.path).toHaveProperty([key, "name"], "changed elsewhere");
   });
 
   it("entries queued by an older build: only the last counts, and it never replaces a path unasked", async () => {
@@ -352,7 +410,7 @@ describe("guidance path", () => {
     gate.resolve();
     await Promise.all([slow, newer]);
     expect(onServer()).toBe("SLOW");
-    expect(await cachedPath()).toBe("NEW");
+    expect(await shown()).toBe("NEW");
     server.intercept = null;
     await flushQueue();
     expect(onServer()).toBe("NEW");
@@ -382,6 +440,91 @@ describe("guidance path", () => {
   });
 });
 
+describe("showing the path that is waiting", () => {
+  afterEach(() => jest.restoreAllMocks());
+  const dayLater = () => {
+    const later = Date.now() + 25 * HOUR;
+    jest.spyOn(Date, "now").mockImplementation(() => later);
+  };
+  const addNote = async () => {
+    const path = (await careerData.getGuidancePath()).data!.path;
+    return careerData.saveGuidancePath({ source: "explore", path: { ...path, notes: "added next" } as typeof path });
+  };
+
+  it("after a day, the next choice still builds on it", async () => {
+    await save("BASE");
+    await offline("MINE");
+    dayLater();
+    // Online again, but the server is not taking saves yet.
+    server.intercept = (call) => (call.method === "PUT" ? respond(null, 503) : undefined);
+    await flushQueue();
+    expect(await shown()).toBe("MINE");
+    server.intercept = null;
+    expect((await addNote()).status).toBe("real");
+    await flushQueue();
+    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: "added next" });
+    expect(await held()).toBeUndefined();
+  });
+
+  it("after a day, a flush running at the same time changes nothing", async () => {
+    await save("BASE");
+    await offline("MINE");
+    dayLater();
+    const pass = flushQueue();
+    expect(await shown()).toBe("MINE");
+    await pass;
+    expect(await shown()).toBe("MINE");
+    await addNote();
+    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: "added next" });
+  });
+
+  it("a slow read of the account does not hide a path queued meanwhile", async () => {
+    await save("BASE");
+    dayLater();
+    const { gate, read } = slowRead();
+    await tick();
+    server.down = true;
+    await save("MINE");
+    server.down = false;
+    gate.resolve();
+    expect((await read).data?.path.programme?.name).toBe("MINE");
+    expect(await shown()).toBe("MINE");
+  });
+
+  it.each([
+    ["saved", () => save("MINE")],
+    ["queued and sent", async () => { await offline("MINE"); await flushQueue(); }],
+  ])("a slow read of the account does not bring back the path from before one was %s", async (_name, write) => {
+    await save("BASE");
+    dayLater();
+    const { gate, read } = slowRead();
+    await tick();
+    await write();
+    expect(onServer()).toBe("MINE");
+    gate.resolve();
+    expect((await read).data?.path.programme?.name).toBe("MINE");
+    expect(await cachedPath()).toBe("MINE");
+    // Nor does the next offline choice look out of date because of it.
+    await offline("NEXT");
+    await flushQueue();
+    expect(onServer()).toBe("NEXT");
+    expect(await held()).toBeUndefined();
+  });
+
+  it("a slow read is not stored for the next account", async () => {
+    await save("BASE");
+    dayLater();
+    const { gate, read } = slowRead();
+    await tick();
+    await setCareerCacheIdentity(null, { keepStored: true });
+    harness.token = jwt("u2");
+    await setCareerCacheIdentity("u2");
+    gate.resolve();
+    await read;
+    expect(await cachedPath()).toBeUndefined();
+  });
+});
+
 describe("deleting a saved version while a path is waiting", () => {
   const remove = () => careerData.deleteGuidanceSnapshot("v1");
 
@@ -403,7 +546,7 @@ describe("deleting a saved version while a path is waiting", () => {
     const result = await remove();
     expect(result.meta?.notice).toMatch(/still waiting to be sent/);
     expect(server.calls.some((c) => c.method === "DELETE")).toBe(false);
-    expect(await cachedPath()).toBe("MINE");
+    expect(await shown()).toBe("MINE");
     server.intercept = null;
     await flushQueue();
     expect(onServer()).toBe("MINE");

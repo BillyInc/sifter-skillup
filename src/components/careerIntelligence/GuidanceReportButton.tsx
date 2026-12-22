@@ -104,7 +104,8 @@ function selectionId(entry: GuidanceListItem, kind: BranchKind): string {
 
 const pathCache = new Map<string, GuidancePathRecord>();
 const pathReads = new Map<string, Promise<GuidancePathRecord>>();
-type SelectionWriteResult = { selected: boolean; notice?: string };
+/** `unsaved`: the learner has to do something about it, so the notice stays. */
+type SelectionWriteResult = { selected: boolean; notice?: string; unsaved?: boolean };
 const pathWrites = new Map<string, Promise<SelectionWriteResult>>();
 
 /** External path writes (onboarding/programme selection) must invalidate the
@@ -114,10 +115,9 @@ export function invalidateGuidancePathCache() {
   pathReads.clear();
 }
 
-// A path set aside after sending is no longer the one to build on.
-onQueueFlushed((_sentIds, refusedIds) => {
-  if (refusedIds.size) invalidateGuidancePathCache();
-});
+// Sending can change the path: it may have been set aside in favour of the
+// account's, here or in another tab. careerData knows which one to build on.
+onQueueFlushed(invalidateGuidancePathCache);
 
 function pathCacheKey(targetStudentId: string | undefined, ownerId: string): string {
   return targetStudentId ? `admin:${ownerId}:${targetStudentId}` : `student:${ownerId}`;
@@ -129,12 +129,15 @@ function readGuidancePath(targetStudentId: string | undefined, ownerId: string):
   if (cached) return Promise.resolve(cached);
   const pending = pathReads.get(key);
   if (pending) return pending;
-  const request = (targetStudentId
+  const request: Promise<GuidancePathRecord> = (targetStudentId
     ? provisioningData.getGuidancePath(targetStudentId).then((value) => value?.path ?? {})
     : careerData.getGuidancePath().then((value) => value.status === "real" && value.data ? value.data.path : {})
   ).catch(() => ({} as GuidancePathRecord)).then((value) => {
-    pathCache.set(key, value);
-    pathReads.delete(key);
+    // Not if the caches were cleared meanwhile: this answer may be out of date.
+    if (pathReads.get(key) === request) {
+      pathCache.set(key, value);
+      pathReads.delete(key);
+    }
     return value;
   });
   pathReads.set(key, request);
@@ -159,6 +162,12 @@ export interface GuidanceReportSelection {
   itemType?: string;
   itemKey?: string;
   programmeId?: string;
+}
+
+/** Is this choice in the path (and, for a focus item, in this route)? */
+function isSelected(path: GuidancePathRecord, selection: GuidanceReportSelection): boolean {
+  return guidanceItems(path, selection.kind).some((entry) => selectionId(entry, selection.kind) === selection.id
+    && (selection.kind !== "learningFocus" || !selection.routeKey || !Array.isArray(entry.routeKeys) || entry.routeKeys.includes(selection.routeKey)));
 }
 
 /**
@@ -283,21 +292,19 @@ export function GuidanceReportButton({
   React.useEffect(() => {
     let active = true;
     readGuidancePath(targetStudentId, ownerId).then((path) => {
-      if (!active) return;
-      const list = guidanceItems(path, selection.kind);
-      setSelected(list.some((entry) => selectionId(entry, selection.kind) === selection.id
-        && (selection.kind !== "learningFocus" || !selection.routeKey || !Array.isArray(entry.routeKeys) || entry.routeKeys.includes(selection.routeKey))));
+      if (active) setSelected(isSelected(path, selection));
     });
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selection` is a new object on every render
   }, [ownerId, selection.kind, selection.id, selection.routeKey, targetStudentId]);
 
   const add = async () => {
     if (busy) return;
     setBusy(true);
     setNotice(null);
-    let sessionChanged = false;
+    let keepNotice = false;
     try {
       const key = pathCacheKey(targetStudentId, ownerId);
       const previous = pathWrites.get(key);
@@ -306,8 +313,7 @@ export function GuidanceReportButton({
         .then(async (): Promise<SelectionWriteResult> => {
           const path = await readGuidancePath(targetStudentId, ownerId);
           const nextPath = toggleGuidanceSelectionPath(path, selection);
-          const nextSelected = guidanceItems(nextPath, selection.kind).some((entry) => selectionId(entry, selection.kind) === selection.id
-            && (selection.kind !== "learningFocus" || !selection.routeKey || !Array.isArray(entry.routeKeys) || entry.routeKeys.includes(selection.routeKey)));
+          const nextSelected = isSelected(nextPath, selection);
           // Checked against THIS button's user at write time; the exact checked
           // token is sent. A stale tab whose stored token is another account's
           // throws SessionChangedError and sends nothing.
@@ -323,41 +329,43 @@ export function GuidanceReportButton({
           const saved = await (headers
             ? careerData.saveGuidancePath(saveInput, headers)
             : careerData.saveGuidancePath(saveInput));
-          if (saved.status === "real") {
+          if (saved.status === "real" || saved.status === "pending") {
+            // A pending one is kept on this device: the next choice builds on it.
             pathCache.set(key, nextPath);
-            return { selected: nextSelected };
+            return { selected: nextSelected, notice: saved.status === "pending" ? saved.meta?.notice : undefined };
           }
-          if (saved.status === "pending") {
-            // Kept on this device: the next choice must build on this one.
-            pathCache.set(key, nextPath);
-            return { selected: nextSelected, notice: saved.meta?.notice };
-          }
-          return { selected: false, notice: saved.meta?.notice ?? "Create an account to save this report path." };
+          // The path on the account is still the one in use, so show what it has.
+          return {
+            selected: isSelected(await readGuidancePath(undefined, ownerId), selection),
+            notice: saved.meta?.notice ?? "Create an account to save this report path.",
+            unsaved: true,
+          };
       });
       pathWrites.set(key, operation);
       try {
         const result = await operation;
         setSelected(result.selected);
+        keepNotice = result.unsaved === true;
         setNotice(result.notice ?? (result.selected ? "Added to your guidance." : "Removed from your guidance."));
         if (targetStudentId && !result.notice) {
           setNotice(result.selected ? "Added to this student's guidance." : "Removed from this student's guidance.");
         }
         // Make the destination visible immediately after a learner saves an
         // item. Admins editing another student's plan stay on this screen.
-        if (result.selected && selection.kind === "learningFocus" && !targetStudentId) onOpenPlan?.();
+        if (result.selected && !keepNotice && selection.kind === "learningFocus" && !targetStudentId) onOpenPlan?.();
       } finally {
         if (pathWrites.get(key) === operation) pathWrites.delete(key);
       }
     } catch (error) {
-      sessionChanged = error instanceof SessionChangedError;
-      setNotice(sessionChanged
+      // The session-changed message needs a reload, so it stays until then.
+      keepNotice = error instanceof SessionChangedError;
+      setNotice(keepNotice
         ? FINISH_ERROR_SESSION_CHANGED
         : targetStudentId ? "Could not save this student's selection yet." : "Create an account to save this report path.");
     } finally {
       setBusy(false);
       if (timer.current) clearTimeout(timer.current);
-      // The session-changed message needs a reload, so it stays until then.
-      if (!sessionChanged) timer.current = setTimeout(() => setNotice(null), 3200);
+      if (!keepNotice) timer.current = setTimeout(() => setNotice(null), 3200);
     }
   };
 

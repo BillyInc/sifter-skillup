@@ -1,6 +1,7 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { flushQueue } from "../../lib/careerCache";
 import { GuidanceReportButton, invalidateGuidancePathCache, toggleGuidanceSelectionPath } from "./GuidanceReportButton";
 
 const savedPaths: Record<string, unknown> = {};
@@ -76,6 +77,55 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Selected" })).toHaveLength(2), { timeout: 5000 });
     const { path } = careerData.saveGuidancePath.mock.lastCall[0];
     expect(path.domains.map((d: { id: string }) => d.id)).toEqual(["D1", "D2"]);
+  });
+
+  const domain = (id: string) => ({ kind: "domains" as const, id, name: id });
+  const show = (...ids: string[]) =>
+    render(<ThemeProvider>{ids.map((id) => <GuidanceReportButton key={id} selection={domain(id)} />)}</ThemeProvider>);
+  const lastSaved = () =>
+    jest.requireMock("../../lib/careerData").careerData.saveGuidancePath.mock.lastCall[0].path.domains.map((d: { id: string }) => d.id);
+
+  it("after the queue was sent, builds on the path in use then and not on its own copy", async () => {
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    careerData.saveGuidancePath.mockResolvedValueOnce({ status: "pending", data: null });
+    show("D1", "D2");
+    fireEvent.press(screen.getAllByRole("button", { name: "Select" })[0]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    // D1 was set aside: the account has a path from another device.
+    savedPaths.student = { domains: [domain("ELSEWHERE")] };
+    await act(async () => { await flushQueue(); });
+    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(lastSaved()).toEqual(["ELSEWHERE", "D2"]));
+  });
+
+  it("does not keep the answer of a read that was still running when the queue was sent", async () => {
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    let answer: (value: unknown) => void = () => undefined;
+    careerData.getGuidancePath.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    show("D2");
+    savedPaths.student = { domains: [domain("ELSEWHERE")] };
+    await act(async () => { await flushQueue(); });
+    await act(async () => { answer({ status: "real", data: { path: { domains: [domain("OLD")] } } }); });
+    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(lastSaved()).toEqual(["ELSEWHERE", "D2"]));
+  });
+
+  it("when a path is set aside, says where to choose until the next press, and shows the account's choices", async () => {
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    const setAside = "Saved on this device only. Open My World to choose which one to keep.";
+    careerData.saveGuidancePath.mockResolvedValueOnce({ status: "coming_soon", data: null, meta: { notice: setAside } });
+    savedPaths.student = { domains: [domain("D1")] };
+    show("D1");
+    // Removing D1 was not saved, so D1 is still in the path.
+    fireEvent.press(await screen.findByRole("button", { name: "Selected" }));
+    jest.useFakeTimers();
+    try {
+      await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
+      expect(screen.getByText(setAside)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("keeps focus membership and the selected role route scoped to the full route", () => {

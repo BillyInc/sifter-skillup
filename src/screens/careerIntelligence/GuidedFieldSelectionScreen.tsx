@@ -766,7 +766,10 @@ export default function GuidedFieldSelectionScreen() {
             ? careerData.saveGuidancePath(saveInput, headers)
             : careerData.saveGuidancePath(saveInput));
           if (sequence === saveSequence.current && saved.status !== "real") {
-            setNotice("Held on this device. It will save when you are online.");
+            // Only a pending path is sent again by itself.
+            setNotice(saved.status === "pending"
+              ? "Held on this device. It will save when you are online."
+              : saved.meta?.notice ?? "Could not save your choices. Try again.");
           }
         } else if (sequence === saveSequence.current) {
           setNotice("Held on this device. It will save when you are online.");

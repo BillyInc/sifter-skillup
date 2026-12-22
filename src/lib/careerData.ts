@@ -63,14 +63,15 @@ import {
 import { API_READ_TIMEOUT_MS, request } from "./api";
 import { ApiError } from "./errors";
 import {
+  beginGuidanceRead,
   beginWrite,
   cancelQueuedSave,
   careerAccount,
   flushQueue,
   getCached,
   getCachedStale,
-  guidancePathWaiting,
   isCurrentAccount,
+  keepGuidanceRead,
   onQueueFlushed,
   queueGuidancePath,
   queueNote,
@@ -83,6 +84,7 @@ import {
   settleGuidancePath,
   settleSavedItem,
   takeTurn,
+  waitingGuidancePath,
 } from "./careerCache";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
@@ -124,6 +126,10 @@ async function readThrough<T>(
   fetcher: () => Promise<DataState<T>>,
   unavailableMessage: string,
   ttlMs: number = REFERENCE_TTL_MS,
+  keep: (result: DataState<T>) => Promise<DataState<T>> = async (result) => {
+    await setCached(key, result, ttlMs);
+    return result;
+  },
 ): Promise<DataState<T>> {
   // getCached returns null past the TTL (careerCache.ts), so honouring it here
   // is what makes REFERENCE_TTL_MS / SEARCH_TTL_MS mean anything. This used to
@@ -140,10 +146,7 @@ async function readThrough<T>(
   const pending: Promise<DataState<T>> = Promise.resolve().then(async () => {
     try {
       const result = await fetcher();
-      if (result.status === "real") {
-        await setCached(key, result, ttlMs);
-        return result;
-      }
+      if (result.status === "real") return await keep(result);
       // Keep a previously verified reference result usable during a transient
       // backend/Supabase outage; never replace it with a developer-facing stub.
       return (await getCachedStale<DataState<T>>(key)) ?? result;
@@ -156,6 +159,18 @@ async function readThrough<T>(
 
   inFlight.set(key, pending as Promise<DataState<unknown>>);
   return pending;
+}
+
+async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null> {
+  const waiting = await waitingGuidancePath();
+  return waiting && {
+    status: "real",
+    data: { ...waiting.input, updatedAt: new Date(waiting.savedAt).toISOString() },
+    meta: {
+      verification: "pending",
+      notice: "Saved on this device; reconnect to confirm it on your account.",
+    },
+  };
 }
 
 async function updateSavedItemsCache(next: SavedItem[]): Promise<void> {
@@ -920,12 +935,25 @@ export const careerData = {
   },
 
   async getGuidancePath(): Promise<DataState<GuidanceReportPath | null>> {
-    return readThrough(
+    // A path waiting on this device is newer than anything the account can answer.
+    const waiting = await waitingPathState();
+    if (waiting) return waiting;
+    let read: Awaited<ReturnType<typeof beginGuidanceRead>>;
+    const state = await readThrough<GuidanceReportPath | null>(
       "guidance_path",
-      () => request<DataState<GuidanceReportPath | null>>(`/api/student/guidance-path`),
+      async () => {
+        read = await beginGuidanceRead();
+        return request<DataState<GuidanceReportPath | null>>(`/api/student/guidance-path`);
+      },
       "Your saved guidance path is temporarily unavailable.",
       DETAIL_TTL_MS,
+      async (result) =>
+        (await keepGuidanceRead(read, result as Parameters<typeof keepGuidanceRead>[1]))
+          ? result
+          : (await getCachedStale<DataState<GuidanceReportPath | null>>("guidance_path")) ?? result,
     );
+    // One may have been queued while the account was being read.
+    return (await waitingPathState()) ?? state;
   },
 
   async saveGuidancePath(input: {
@@ -948,19 +976,7 @@ export const careerData = {
         } catch (cause) {
           const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
           if (rejected) return rejected;
-          const optimistic: DataState<GuidanceReportPath> = {
-            status: "real",
-            data: {
-              source: input.source,
-              path: input.path,
-              updatedAt: new Date().toISOString(),
-            },
-            meta: {
-              verification: "pending",
-              notice: "Saved on this device; reconnect to confirm it on your account.",
-            },
-          };
-          queuedId = (await queueGuidancePath(account, input, optimistic)).id;
+          queuedId = (await queueGuidancePath(account, input)).id;
           return null;
         }
       });
@@ -987,9 +1003,9 @@ export const careerData = {
     // here goes first: sent afterwards it would look out of date.
     const account = careerAccount();
     try {
-      if (await guidancePathWaiting()) await flushQueue().catch(() => 0);
+      if (await waitingGuidancePath()) await flushQueue().catch(() => 0);
       return await takeTurn(account, async () => {
-        if (await guidancePathWaiting()) {
+        if (await waitingGuidancePath()) {
           return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
         }
         const result = await sendAs(account, () =>
