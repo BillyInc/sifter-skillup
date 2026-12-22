@@ -301,7 +301,7 @@ describe("guidance path", () => {
   });
 
   it.each(kept)("is not mistaken for its own earlier save when only %s was changed elsewhere", async (key) => {
-    const mine = { source: "explore" as const, path: { programme: { name: "MINE" }, domains: [{ id: "D1" }] } };
+    const mine = { source: "explore" as const, path: { programme: { name: "MINE" }, domains: [{ id: "D1", name: "D1" }] } };
     await save("BASE");
     server.intercept = () => { throw new TypeError("Network request failed"); };
     await careerData.saveGuidancePath(mine);
@@ -448,7 +448,7 @@ describe("showing the path that is waiting", () => {
   };
   const addNote = async () => {
     const path = (await careerData.getGuidancePath()).data!.path;
-    return careerData.saveGuidancePath({ source: "explore", path: { ...path, notes: "added next" } as typeof path });
+    return careerData.saveGuidancePath({ source: "explore", path: { ...path, notes: ["added next"] } });
   };
 
   it("after a day, the next choice still builds on it", async () => {
@@ -464,7 +464,7 @@ describe("showing the path that is waiting", () => {
     server.intercept = null;
     expect((await addNote()).status).toBe("real");
     await flushQueue();
-    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: "added next" });
+    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: ["added next"] });
     expect(await held()).toBeUndefined();
   });
 
@@ -477,7 +477,7 @@ describe("showing the path that is waiting", () => {
     await pass;
     expect(await shown()).toBe("MINE");
     await addNote();
-    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: "added next" });
+    expect(server.path!.path).toEqual({ programme: { name: "MINE" }, notes: ["added next"] });
   });
 
   it("a slow read of the account does not hide a path queued meanwhile", async () => {
