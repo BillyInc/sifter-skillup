@@ -21,6 +21,7 @@ from typing import Any, Optional
 from d078_guided_areas import d078_guided_area_data, d078_role_routes_for_key
 from database import db
 from logger import log
+from services.contact_details import looks_like_professional_contact_detail
 
 PLAN_ENTITY_TYPE = "career_plan"
 SCHEMA_VERSION = 1
@@ -71,20 +72,6 @@ def now_iso() -> str:
 
 # ── Text ──────────────────────────────────────────────────────
 
-_LINK = re.compile(r"(https?:|www\.|\w\.(com|net|org|edu|ng|io|co|me|ly)\b|\w//)", re.I | re.A)
-
-
-def looks_like_contact_detail(text: str) -> bool:
-    """Same rule as ``looksLikeContactDetail`` in src/lib/juniorSecondary.ts."""
-    if "@" in text or _LINK.search(text) or re.search(r"[0-9]{6,}", text):
-        return True
-    for run in re.findall(r"\+?[0-9][0-9\s().+-]*[0-9]", text):
-        groups = [g for g in re.findall(r"[0-9]+", run) if not re.fullmatch(r"(19|20)[0-9]{2}", g)]
-        if len("".join(groups)) >= 7:
-            return True
-    return False
-
-
 def _text(raw: Any, field: str, limit: int, *, contact: bool = True) -> str:
     if not isinstance(raw, str):
         raise PlanError(f"{field} must be text.")
@@ -95,7 +82,8 @@ def _text(raw: Any, field: str, limit: int, *, contact: bool = True) -> str:
         raise PlanError(f"{field} can be up to {limit} characters.")
     if any(unicodedata.category(ch).startswith("C") for ch in text):
         raise PlanError(f"{field} has characters we cannot use.")
-    if contact and looks_like_contact_detail(text):
+    # Plans belong to graduates and professionals only, so real tool names are allowed.
+    if contact and looks_like_professional_contact_detail(text):
         raise PlanError(f"{field} cannot include phone numbers, email addresses or links.")
     return text
 

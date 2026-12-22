@@ -94,3 +94,14 @@ it("saves userType professional with the device-only stack, completes as a stude
   expect(mockComplete.mock.calls[0][0]).toEqual({ account_type: "student" });
   expect(mockPending.mock.calls[0][0]).toBe("/(tabs)/home");
 });
+
+it("a change of type that was not saved is reported and onboarding is not completed", async () => {
+  const { TypeChangeNotSavedError } = jest.requireActual("@/lib/startingPoint");
+  mockSave.mockRejectedValueOnce(new TypeChangeNotSavedError());
+  render(<OnboardingFlow initialPersona="professional" initialProfile={PRO} />);
+  fireEvent.press(screen.getByTestId("continue"));
+  await flush();
+  expect(screen.getByText(/couldn't confirm the change, so your work stack may still be saved. Try again, or choose another starting point/)).toBeTruthy();
+  expect(mockComplete).not.toHaveBeenCalled();
+  expect(mockReplace).not.toHaveBeenCalled();
+});

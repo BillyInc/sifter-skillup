@@ -34,7 +34,7 @@ jest.mock("../src/lib/careerData", () => ({
 }));
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { writeProfessional } from "../src/lib/professionalStack";
+import { reconcileProfessional, writeProfessional } from "../src/lib/professionalStack";
 import CareerHomeScreen from "../src/screens/CareerHomeScreen";
 import { getStartingPoint } from "../src/lib/startingPoint";
 
@@ -112,6 +112,22 @@ describe("professional Home (its own user type)", () => {
     await waitFor(() => expect(mockUser).toBeTruthy());
     expect(screen.queryByText("Your saved guidance")).toBeNull();
     expect(screen.queryByText(/Medicine/)).toBeNull();
+  });
+
+  it("a device stack that differs from the account is labelled and can be swapped", async () => {
+    await writeProfessional("u1", { professionalStack: { role: "Nurse", items: [] }, professionalGoal: "grow_current_role" });
+    await reconcileProfessional("u1", {
+      status: "real",
+      meta: { accountFields: ["professionalStack", "professionalGoal"] },
+      data: { userId: "u1", userType: "professional", professionalStack: { role: "Welder", items: [] }, professionalGoal: "explore_transition" },
+    });
+    renderHome();
+    await screen.findByText(/Your account has a different version\. This stack and goal are on this device only/);
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Nurse");
+    fireEvent.press(screen.getByTestId("professional-use-account"));
+    await screen.findByText(/are saved to your account/);
+    expect(screen.getByTestId("professional-role").props.children.join("")).toBe("Current role: Welder");
+    expect(screen.queryByTestId("professional-use-account")).toBeNull();
   });
 
   it("a guest never gets the professional Home", async () => {

@@ -57,6 +57,9 @@ export type VerificationMethod =
   | "registry_match"
   | "manual";
 
+/** The answer to a claim: the workspace plus the account type the server decided. */
+export type ClaimedOrganization = Organization & { accountType?: "educator" | "institution_admin" };
+
 export interface Organization {
   id: string;
   type: OrganizationType;

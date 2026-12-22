@@ -10,7 +10,7 @@
  * Strategy reminder: University + NCE come online first; everything else stays
  * `coming_soon`. No mock rows are returned here by design.
  */
-import { withoutDeviceOnlyFields } from "./juniorSecondary";
+import { startingPointBody } from "./professionalStack";
 import {
   type DataState,
   type Programme,
@@ -567,8 +567,9 @@ export const careerData = {
       // Grades live only in the versioned grade-set store, never in the
       // unversioned starting-point copy.
       const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
-      // A JS student's interests are device-only: never part of the request.
-      const body = withoutDeviceOnlyFields(rest);
+      // A JS student's interests are device-only: never part of the request. A
+      // professional's stack is included only for an explicit save to the account.
+      const body = startingPointBody(rest);
       return await request<DataState<StartingPointProfile>>(
         `/api/student/starting-point`,
         { method: "POST", body: JSON.stringify(body), ...(headers ? { headers } : {}) },

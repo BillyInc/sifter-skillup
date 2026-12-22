@@ -23,6 +23,8 @@ import { SifterButton } from "../ui";
 import { onboardingFocusScope } from "./a11y";
 import { releaseRouteFocus } from "@/lib/routeFocus";
 import { AccountActionError } from "../account/AccountActionError";
+import { STACK_LEAVE_NOTE } from "@/lib/professionalStack";
+import { professionalLeftOnDevice } from "@/lib/professionalLeave";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 
 /**
@@ -150,6 +152,18 @@ export function OnboardingBackGuard() {
   // Showing or hiding the dialog starts a fresh deletion attempt.
   useEffect(() => { clearDeleteAttempt?.(); }, [showModal, clearDeleteAttempt]);
 
+  // Continue later keeps unfinished work on this device; say so when that
+  // includes a work stack the account does not have.
+  const [stackStays, setStackStays] = useState(false);
+  useEffect(() => {
+    if (!showModal) return;
+    let live = true;
+    professionalLeftOnDevice(user?.id)
+      .then((stays) => { if (live) setStackStays(stays); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [showModal, user?.id]);
+
   const handleContinueLater = useCallback(async () => {
     setShowModal(false);
     try {
@@ -217,6 +231,11 @@ export function OnboardingBackGuard() {
             Going back will leave onboarding. You can continue later with this
             account, or delete the account and start again.
           </Text>
+          {stackStays ? (
+            <Text testID="leave-stack-note" style={[styles.body, { color: colors.text, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>
+              {STACK_LEAVE_NOTE}
+            </Text>
+          ) : null}
           {deleteError ? <AccountActionError message={deleteError} /> : null}
 
           <View style={styles.actions}>
