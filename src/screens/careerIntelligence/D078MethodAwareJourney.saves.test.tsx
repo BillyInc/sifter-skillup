@@ -1,9 +1,11 @@
 /** Saving a Social Sciences route, and the plan staying closed on a phone. A small stateful server stands in for the API. */
-const mockServer: { path: Record<string, any>; writes: number; reading?: Promise<void>; unsaved?: boolean } = { path: {}, writes: 0 };
+const mockServer: { path: Record<string, any>; writes: number; reading?: Promise<void>; unsaved?: boolean; throws?: boolean } = { path: {}, writes: 0 };
 const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => false, replace: (...a: unknown[]) => mockReplace(...a) }), usePathname: () => "/explore", useSegments: () => [] }));
 let mockWidth = 390;
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
+const mockOpenDocument = jest.fn();
+jest.mock("@/lib/provisioningData", () => ({ ...jest.requireActual("@/lib/provisioningData"), openStudentDocument: (...a: unknown[]) => mockOpenDocument(...a) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => undefined }));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
@@ -22,6 +24,7 @@ jest.mock("@/lib/careerData", () => {
         return { status: "real", data: { path: mockServer.path } };
       },
       saveGuidancePath: async ({ path }: { path: Record<string, any> }) => {
+        if (mockServer.throws) throw new Error("Network request failed");
         if (mockServer.unsaved) return { status: "error", data: null, meta: { notice: "Could not save this route." } };
         mockServer.writes += 1;
         mockServer.path = jest.requireActual("@/lib/testing/guidanceServer").mergeSavedPath(mockServer.path, path);
@@ -31,13 +34,13 @@ jest.mock("@/lib/careerData", () => {
   };
 });
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { INITIAL_D078_SELECTION, projectD078Route, toggleD078Method } from "@/lib/d078RouteProjection";
-import { d078RouteStacksFromSnapshot } from "@/lib/d078Snapshot";
+import { d078RouteStacksFromSnapshot, d078SavedRouteHref } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
-import { D078AreaRoute, D078MethodAwareJourney, buildD078SnapshotForSave, saveD078Selection } from "./D078MethodAwareJourney";
+import { D078AreaRoute, D078MethodAwareJourney, D078RoleRoute, buildD078SnapshotForSave, saveD078Selection } from "./D078MethodAwareJourney";
 
 const INTERVIEWS = "domain-item:d078-interviews";
 const withInterviews = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
@@ -50,7 +53,8 @@ const areaPage = (programmeName?: string) => <D078AreaRoute domainKey="D078" are
 const press = async (name: string | RegExp) => { fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
 
 beforeEach(() => {
-  Object.assign(mockServer, { path: {}, writes: 0, reading: undefined, unsaved: false });
+  Object.assign(mockServer, { path: {}, writes: 0, reading: undefined, unsaved: false, throws: false });
+  mockOpenDocument.mockReset().mockResolvedValue(true);
   mockWidth = 390;
   mockReplace.mockClear();
 });
@@ -68,6 +72,16 @@ describe("the saved route keeps its programme", () => {
   it("saves the name from the area page when nothing was stored before", async () => {
     render(inShell(areaPage("Sociology")));
     await flush();
+    expect(mockServer.path.learningPlanSnapshot.reportPathContext.programme).toEqual({ name: "Sociology", id: "prog-soc" });
+  });
+
+  it("saves the name from the role page when nothing was stored before", async () => {
+    const families = projectD078Route({ ...withInterviews, areaId: area.areaId }).taskFamilyIdsByArea[area.areaId];
+    const inArea = { ...withInterviews, areaId: area.areaId, taskFamilyIdsByArea: { [area.areaId]: families } };
+    const role = projectD078Route(inArea).visibleRoles.find((entry) => entry.areaId === area.areaId)!;
+    render(inShell(<D078RoleRoute areaId={area.areaId} roleId={role.roleId} roleName={role.label} roleKey={`D078|${role.label}`} programmeName="Sociology" initialSelection={inArea} roles={[]} guidanceContext={{ ...context, areaId: area.areaId, roleId: role.roleId }} />));
+    await flush();
+    expect(mockServer.path.learningPlanSnapshot.d078SelectionsByRoute["prog-soc::D078"].roleId).toBe(role.roleId);
     expect(mockServer.path.learningPlanSnapshot.reportPathContext.programme).toEqual({ name: "Sociology", id: "prog-soc" });
   });
 
@@ -139,13 +153,45 @@ describe("saved versions", () => {
 });
 
 describe("the programme on a saved route", () => {
-  const old = { learningPlanSnapshot: { d078SelectionsByRoute: {}, reportPathContext: { programme: { id: "prog-law", name: "Law" } } } };
+  const law = { id: "prog-law", name: "Law" };
+  const old = { learningPlanSnapshot: { d078SelectionsByRoute: {}, reportPathContext: { programme: law } } };
   const programme = (id: string | undefined, path: object = old) => buildD078SnapshotForSave(path, withInterviews, id, undefined, undefined, "s1", "2026-12-01T00:00:00Z").reportPathContext.programme;
-  it("keeps the old one only for the same programme or a page without one", () => {
-    expect(programme("prog-law")).toEqual({ id: "prog-law", name: "Law" });
-    expect(programme(undefined)).toEqual({ id: "prog-law", name: "Law" });
+  it("keeps the old one only for the same programme", () => {
+    expect(programme("prog-law")).toEqual(law);
     expect(programme("prog-soc")).toEqual({ id: "prog-soc" });
     expect(programme("jamb-1", { learningPlanSnapshot: { reportPathContext: { programme: { id: "x", jambProgrammeId: "jamb-1", name: "Law" } } } })).toMatchObject({ name: "Law" });
+  });
+
+  // The report finds the route by this id, so the old one would print the old programme's route.
+  it("keeps the old name but not its id on a page without a programme", () => {
+    expect(programme(undefined)).toEqual({ name: "Law" });
+    expect(programme(undefined, { programme: { ...law, jambProgrammeId: "jamb-law" } })).toEqual({ name: "Law" });
+  });
+
+  it("leaves no gap for the profile's programme when another programme's route is kept", () => {
+    const routes = { "prog-law::D078": withInterviews };
+    expect(programme(undefined, { learningPlanSnapshot: { d078SelectionsByRoute: routes, reportPathContext: { programme: { id: "prog-law" } } } })).toEqual({ name: null });
+    expect(programme(undefined, { learningPlanSnapshot: { d078SelectionsByRoute: routes } })).toEqual({ name: null });
+    expect(programme(undefined, {})).toBeUndefined();
+  });
+
+  it("reopens a route saved without a programme as itself, next to the old one", async () => {
+    const withSurvey = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-survey-method");
+    await saveD078Selection(withInterviews, context, "Sociology");
+    await saveD078Selection(withSurvey, { domainId: "D078" });
+    const saved = mockServer.path.learningPlanSnapshot;
+    expect(saved.reportPathContext.programme).toEqual({ name: "Sociology" });
+    expect(saved.d078SelectionsByRoute["prog-soc::D078"].methodIds).toEqual([INTERVIEWS]);
+    const href = decodeURIComponent(d078SavedRouteHref(saved, { snapshotProgrammeId: d078ProgrammeIdFromSnapshot(saved) })!);
+    expect(href).toContain("domain-item:d078-survey-method");
+    expect(href).not.toContain(INTERVIEWS);
+    expect(href).not.toContain("programme_id=");
+  });
+
+  it("is not guessed when two programmes fit an older route equally well", () => {
+    const older = (keys: string[], ids = ["d078-route-1"]) => ({ dataVersion: "guided-experience-d078-v1", d078RouteStackIds: ids, d078SelectionsByRoute: Object.fromEntries(keys.map((key) => [key, withInterviews])) });
+    expect(d078ProgrammeIdFromSnapshot(older(["prog-soc::D078", "prog-law::D078"]))).toBeUndefined();
+    expect(d078ProgrammeIdFromSnapshot(older(["prog-soc::D078", "prog-law::D078", "prog-law::D078::d078-route-2"], ["d078-route-1", "d078-route-2"]))).toBe("prog-law");
   });
 });
 
@@ -157,10 +203,13 @@ describe("an area opened from My World", () => {
     render(inShell(plain));
     await flush();
     await press("Open this area in my saved route");
-    const href = decodeURIComponent(mockReplace.mock.calls[0][0]);
-    expect(href).toContain(`/domain/D078/subgroup/${area.areaId}?`);
-    expect(href).toContain("programme_id=prog-soc");
-    expect(href).toContain(INTERVIEWS);
+    const [path, query] = (mockReplace.mock.calls[0][0] as string).split("?");
+    const params = new URLSearchParams(query);
+    expect(decodeURIComponent(path)).toMatch(new RegExp(`/domain/D078/subgroup/${area.areaId}$`));
+    expect(params.get("programme_id")).toBe("prog-soc");
+    expect(params.get("area_id")).toBe(area.areaId);
+    // The saved route had no area yet; the opened one must, or the area page refuses it.
+    expect(JSON.parse(params.get("d078_selection")!)).toMatchObject({ methodIds: [INTERVIEWS], areaId: area.areaId });
     expect(mockServer.path).toBe(before);
   });
   it("names the methods that lead to it when no saved route does", async () => {
@@ -202,6 +251,91 @@ describe("the plan on a phone", () => {
     await press(/^Add .* to your learning/);
     expect(screen.queryByText("Not saved yet")).toBeNull();
     expect(screen.getByText("Learning plan")).toBeTruthy();
+  });
+
+  describe("after an automatic save failed", () => {
+    const label = () => screen.queryByText("Not saved yet") !== null;
+    const failThen = async (failure: "unsaved" | "throws", button: string, before: () => void) => {
+      render(inShell(field));
+      await flush();
+      mockServer[failure] = true;
+      await press("Select Interviews");
+      before();
+      await press(button);
+      await press("Minimize learning plan tray");
+    };
+    const PRINT = "Print / download";
+
+    it.each(["unsaved", "throws"] as const)("says so on the closed plan (%s)", async (failure) => {
+      render(inShell(field));
+      await flush();
+      mockServer[failure] = true;
+      await press("Select Interviews");
+      await press("Minimize learning plan tray");
+      expect(label()).toBe(true);
+    });
+
+    it.each([["downloads", true], ["cannot be downloaded", false]])("stops saying it once Print / download stored the route and the report %s", async (_name, opened) => {
+      mockOpenDocument.mockResolvedValue(opened);
+      await failThen("throws", PRINT, () => { mockServer.throws = false; });
+      expect(mockServer.writes).toBe(1);
+      expect(mockOpenDocument).toHaveBeenCalledTimes(1);
+      expect(label()).toBe(false);
+    });
+
+    it("stops saying it when the download throws after the route was stored", async () => {
+      mockOpenDocument.mockRejectedValue(new Error("offline"));
+      await failThen("unsaved", PRINT, () => { mockServer.unsaved = false; });
+      expect(mockServer.writes).toBe(1);
+      expect(label()).toBe(false);
+    });
+
+    it.each(["unsaved", "throws"] as const)("keeps saying it when Print / download could not store the route either (%s)", async (failure) => {
+      await failThen(failure, PRINT, () => {});
+      expect(mockOpenDocument).not.toHaveBeenCalled();
+      expect(label()).toBe(true);
+    });
+  });
+
+  it.each([["Save", "unsaved"], ["Save", "throws"], ["Print / download", "unsaved"], ["Print / download", "throws"]] as const)("does not say a stored route is unsaved when %s fails later (%s)", async (button, failure) => {
+    render(inShell(field));
+    await flush();
+    await press("Select Interviews");
+    mockServer[failure] = true;
+    fireEvent.press(within(screen.getByTestId("guided-learning-tray")).getAllByRole("button", { name: button }).at(-1)!);
+    await flush();
+    await press("Minimize learning plan tray");
+    expect(mockServer.writes).toBe(1);
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("says so when Save cannot store a plan that no automatic save covers", async () => {
+    render(inShell(field));
+    await flush();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
+    await flush();
+    mockServer.throws = true;
+    fireEvent.press(within(screen.getByTestId("guided-learning-tray")).getAllByRole("button", { name: "Save" }).at(-1)!);
+    await flush();
+    await press("Minimize learning plan tray");
+    expect(screen.queryByText("Not saved yet")).not.toBeNull();
+  });
+
+  it("keeps a newer choice's failure when an earlier Print / download finishes after it", async () => {
+    render(inShell(field));
+    await flush();
+    await press("Select Interviews");
+    let loaded = () => {};
+    mockServer.reading = new Promise<void>((resolve) => { loaded = resolve; });
+    await press("Print / download");
+    mockServer.reading = undefined;
+    mockServer.unsaved = true;
+    await press("Add Jupyter to your learning");
+    mockServer.unsaved = false;
+    loaded();
+    await flush();
+    await press("Minimize learning plan tray");
+    expect(screen.queryByText("Not saved yet")).not.toBeNull();
   });
 
   it("stays closed on the next page of the same visit", async () => {

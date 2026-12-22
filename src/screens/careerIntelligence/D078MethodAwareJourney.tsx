@@ -1128,6 +1128,12 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   const [unsaved, setUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const draftSaveSequence = useRef(0);
+  const storedRevision = useRef("");
+  /** Call after every save, whatever its outcome. A route that an earlier save stored is still stored when a later one fails. */
+  const recordSave = (sequence: number, revision: string, saved: boolean) => {
+    if (saved) storedRevision.current = revision;
+    if (sequence === draftSaveSequence.current) setUnsaved(storedRevision.current !== revision);
+  };
   const draftSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const routeContexts = routeStackState.stacks.map((stack) => {
     const stackProjection = projectD078Route(stack.selection);
@@ -1188,15 +1194,11 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
         const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
-        if (sequence === draftSaveSequence.current && result !== "saved") {
-          setNotice(d078UnsavedNotice(result));
-          setUnsaved(true);
-        }
+        if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
+        recordSave(sequence, routeRevision, result === "saved");
       } catch (error) {
-        if (sequence === draftSaveSequence.current) {
-          setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
-          setUnsaved(true);
-        }
+        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+        recordSave(sequence, routeRevision, false);
       }
     });
   }, [routeRevision, routeStackState, selection, context, programmeName, userId]);
@@ -1222,14 +1224,23 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     if (planCount !== previousPlanCount.current && !keepClosed()) setMode("compact");
     previousPlanCount.current = planCount;
   }, [keepClosed, planCount]);
+  const saveNow = async (): Promise<D078SaveResult> => {
+    const sequence = draftSaveSequence.current;
+    let saved: D078SaveResult | undefined;
+    try {
+      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      return saved;
+    } finally {
+      recordSave(sequence, routeRevision, saved === "saved");
+    }
+  };
   const onSave = async () => {
     if (saving) return;
     setSaving(true);
     setNotice("Saving this route to My World…");
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      const saved = await saveNow();
       setNotice(saved === "saved" ? "Saved this route to My World." : d078UnsavedNotice(saved));
-      setUnsaved(saved !== "saved");
     } catch (error) {
       setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
     } finally {
@@ -1241,7 +1252,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice(null);
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      const saved = await saveNow();
       if (saved !== "saved") {
         setNotice(saved === "pending"
           ? "Your route is saved on this device and will sync later. Download its report after it has synced."
@@ -1363,6 +1374,18 @@ function isProgramme(value: unknown, programmeId: string): boolean {
   return [programme.id, programme.jambProgrammeId, programme.jamb_programme_id].includes(programmeId);
 }
 
+/**
+ * The programme beside a route saved with none. Reports find a route by the
+ * programme's id, so an id here would print that programme's route instead.
+ * A null name stops them from filling in the profile's programme, which could
+ * also belong to one of the other routes.
+ */
+function programmeWithoutId(programme: unknown, hasOtherRoutes: boolean): { name: string | null } | undefined {
+  const name = programme && typeof programme === "object" ? (programme as Record<string, unknown>).name : undefined;
+  if (typeof name === "string" && name) return { name };
+  return hasOtherRoutes ? { name: null } : undefined;
+}
+
 export function buildD078SnapshotForSave(
   currentPath: Record<string, any>,
   selection: D078Selection,
@@ -1410,8 +1433,10 @@ export function buildD078SnapshotForSave(
       ...oldContext,
       // A page that does not know the programme's name must not erase it, nor
       // give this route the name of another programme.
-      programme: currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId }
-        : !programmeId || isProgramme(oldContext.programme, programmeId) ? oldContext.programme : { id: programmeId }),
+      programme: programmeId
+        ? currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId }
+          : isProgramme(oldContext.programme, programmeId) ? oldContext.programme : { id: programmeId })
+        : programmeWithoutId(currentPath.programme ?? (programmeName ? { name: programmeName } : oldContext.programme), Object.keys(retainedSelections).length > 0),
       domains: currentPath.domains ?? [{ id: "D078", name: "Social Sciences" }],
     },
   };
