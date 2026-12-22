@@ -38,6 +38,56 @@
     "why": "#405: route-change focus management must never steal focus from an open dialog"
   },
   {
+    "file": "app.json",
+    "contains": "\"sitemap\": false",
+    "why": "#428: Expo Router's generated /_sitemap page stays off the public website"
+  },
+  {
+    "file": "app/+not-found.tsx",
+    "contains": "@/screens/NotFoundScreen",
+    "why": "#428: an unknown address shows our own not-found page"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<AppErrorBoundary>",
+    "why": "#428: a crash shows the plain error screen, never the raw error"
+  },
+  {
+    "file": "app/merchandise/index.tsx",
+    "contains": "featureFlags.learningGameEnabled",
+    "why": "#428: the demo shop stays closed while the learning game is off"
+  },
+  {
+    "file": "app/(tabs)/explore/pathways/entrepreneurship.tsx",
+    "contains": "EntrepreneurshipPathwayScreen",
+    "why": "#430: Build opens the honest build ideas page, not the removed pathway template"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<WebRouteFocus />",
+    "why": "#431: a route change on the website moves keyboard focus to the new page"
+  },
+  {
+    "file": "app/(tabs)/_layout.tsx",
+    "contains": "<TabPage>{children}</TabPage>",
+    "why": "#431: tabs the visitor has left stay out of the Tab order"
+  },
+  {
+    "file": "app/(auth)/_layout.tsx",
+    "contains": "<WebMainRegion>",
+    "why": "#431: sign-in and setup keep a main region for the skip link and focus"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "useD078Runtime(",
+    "why": "#432: My World asks for the 26 MB D078 data only when a saved plan needs it"
+  },
+  {
+    "file": "app/(tabs)/_layout.tsx",
+    "contains": "\"fullHistory\"",
+    "why": "browser Back from a page opened in My World returns to My World, not to the first tab"
+  },
+  {
     "file": "web/src/WebApp.tsx",
     "contains": "focusContentWhenReady",
     "minCount": 1,

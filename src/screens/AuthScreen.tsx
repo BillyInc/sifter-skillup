@@ -355,7 +355,9 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
               >
                 CAREER INTELLIGENCE
               </Text>
+              {/* The desktop brand panel has the page heading; phones do not show it. */}
               <Text
+                accessibilityRole={isDesktop ? undefined : "header"}
                 style={[
                   styles.tagline,
                   { color: colors.textRole.secondary },

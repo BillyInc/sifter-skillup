@@ -35,6 +35,11 @@ jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ base: "/explore" 
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null, MaterialCommunityIcons: () => null, Ionicons: () => null }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 jest.mock("@/screens/myworld/CollectionsSection", () => ({ CollectionsSection: () => null }));
+const mockOpenDocument = jest.fn(async (..._args: unknown[]) => true);
+jest.mock("@/lib/provisioningData", () => ({
+  ...jest.requireActual("@/lib/provisioningData"),
+  openStudentDocument: (...args: unknown[]) => mockOpenDocument(...args),
+}));
 jest.mock("@/lib/careerData", () => {
   const actual = jest.requireActual("@/lib/careerData");
   const domain = {
@@ -125,8 +130,18 @@ describe("View domain on the guided field screen", () => {
     const view = await open();
     mockPathname = "/home";
     view.rerender(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>);
+    expect(screen.queryByText("Opening your saved Social Sciences route…")).toBeNull();
     await settle(() => mockSettle.resolve(runtime));
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("keeps another message when the student leaves", async () => {
+    const view = await open();
+    await settle(() => mockSettle.reject(new Error("offline")));
+    mockPathname = "/home";
+    view.rerender(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>);
+    await flush();
+    expect(screen.getAllByText(/couldn’t load your saved Social Sciences route/).length).toBeGreaterThan(0);
   });
 
   it("opens at once when there is no saved D078 route", async () => {
@@ -158,6 +173,41 @@ describe("the saved plan card in My World", () => {
     fireEvent.press(screen.getByText("Try again"));
     await settle(() => mockSettle.resolve(runtime));
     expect(screen.getByText(/1 separate Sociology/)).toBeTruthy();
+  });
+
+  describe("actions that do not need the data", () => {
+    const version = (id: string, day: string) => ({ ...mockSnapshot, snapshotId: id, createdAt: `2026-12-${day}T09:00:00Z` });
+    beforeEach(() => {
+      mockPath = {
+        programme: { id: PROGRAMME_ID, name: "Stub programme" }, university: { id: "s1", name: "Stub University" },
+        learningPlanSnapshot: version("v2", "02"), learningPlanSnapshots: [version("v1", "01"), version("v2", "02")],
+      };
+    });
+    const shown = () => ({
+      print: screen.queryByLabelText("Print / save report") !== null,
+      copy: screen.queryByText("Download editable copy") !== null,
+      versions: screen.queryAllByLabelText(/^Delete saved version/).length,
+      share: screen.queryByText("Share summary") !== null,
+      edit: screen.queryByText("Open this version as an editable copy") !== null,
+    });
+
+    it("stay when it cannot be loaded, beside Try again", async () => {
+      await open();
+      await settle(() => mockSettle.reject(new Error("offline")));
+      expect(screen.getByText("Try again")).toBeTruthy();
+      expect(shown()).toEqual({ print: true, copy: true, versions: 2, share: false, edit: false });
+      expect(screen.queryByText(/0 routes|0 separate|not complete enough/)).toBeNull();
+      fireEvent.press(screen.getByText("Tap to preview and export"));
+      fireEvent.press(screen.getByText("Download editable copy"));
+      await flush();
+      expect(mockOpenDocument).toHaveBeenCalledWith("/api/student/report.docx?snapshot_id=v1", expect.anything());
+    });
+
+    it("are joined by editing and sharing once it is loaded", async () => {
+      await open();
+      await settle(() => mockSettle.resolve(runtime));
+      expect(shown()).toEqual({ print: true, copy: true, versions: 2, share: true, edit: true });
+    });
   });
 
   it("does not ask for the data when the plan is not a D078 plan", async () => {
