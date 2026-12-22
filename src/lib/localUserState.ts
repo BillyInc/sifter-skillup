@@ -48,12 +48,20 @@ export const DEVICE_USER_DATA_PREFIXES = [
   "@levelup_before_you_choose_", // beforeYouChoose.ts: resume marker and JS2 free-text questions (a minor's own words), keyed by user id
 ] as const;
 
+/**
+ * Saved career plans: the read-only copy in the career cache, for every account.
+ * setCareerCacheIdentity only wipes the account that was active in this tab, so
+ * a session that ended before the tab loaded would leave its copy behind.
+ */
+export const isCachedPlansKey = (key: string): boolean =>
+  key.startsWith("@sifter_career_cache_v2_") && key.endsWith("_career_plans_v1"); // careerCache.ts, plansData.ts
+
 async function clearUnscopedUserKeys(): Promise<void> {
   try {
     const all = await AsyncStorage.getAllKeys();
     const doomed = new Set<string>(DEVICE_USER_DATA_KEYS);
     for (const key of all) {
-      if (DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))) doomed.add(key);
+      if (isCachedPlansKey(key) || DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))) doomed.add(key);
     }
     await AsyncStorage.multiRemove([...doomed]);
   } catch {
@@ -130,7 +138,8 @@ export async function reconcileDeviceOwner(
  *  - the recorded device owner.
  * It does NOT clear the auth token/session profile (the caller does), theme,
  * legal acceptance, intro-seen flags, the device id, offline progress (see
- * switchLocalUser) or career-cache data (see setCareerCacheIdentity).
+ * switchLocalUser) or career-cache data (see setCareerCacheIdentity), except
+ * every account's copy of saved career plans.
  * Call on sign-out, account deletion and forced logout only; never while the
  * same user is still signed in, because queued writes are that user's unsent data.
  */
