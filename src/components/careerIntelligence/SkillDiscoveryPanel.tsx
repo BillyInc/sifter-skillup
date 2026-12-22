@@ -21,6 +21,7 @@ import { pending, type DataState, type SkillDiscoveryResult } from "@/types/care
 import { SectionLabel } from "./index";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { MappingFeedbackButton } from "./MappingFeedbackButton";
+import { SaveButton } from "./SaveButton";
 import { isStudentLearningResource, studentSafeUrl } from "@/lib/studentCareerBoundary";
 
 type Intent = "learned" | "intended";
@@ -46,7 +47,7 @@ const PRIORITY_LABEL: Record<string, string> = {
 };
 
 function labelForIntent(intent: Intent) {
-  return intent === "learned" ? "I already know" : "I want to build";
+  return intent === "learned" ? "I already know" : "I want to learn";
 }
 
 function MatchedSkillChips({ values, color, limit }: { values: string[]; color: string; limit?: number }) {
@@ -180,12 +181,13 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
     };
   }, [adminType, category, effectiveUserType, intent, isGuest, match, matcherAdminType, retryCount, selected]);
 
-  const audienceCopy = useMemo(() => {
-    if (adminType === "tutorial_centre" || adminType === "jamb_cafe") return "Use a student's interests or skills to explain realistic next study and career routes.";
-    if (adminType === "secondary_school") return "Use a student's skills to make the next subject, programme and career step easier to understand.";
-    if (userType === "student") return "See how your skills connect to domains, subgroups, entry roles and what to learn next.";
-    return "Add one or more skills to see the domains, subgroups and roles they can connect to.";
-  }, [adminType, userType]);
+  // Only the embedded admin panel needs this line: the student page already
+  // introduces the matcher above the panel.
+  const adminCopy = adminType === "tutorial_centre" || adminType === "jamb_cafe"
+    ? "Use a student's interests or skills to explain realistic next study and career routes."
+    : adminType === "secondary_school"
+      ? "Use a student's skills to make the next subject, programme and career step easier to understand."
+      : null;
 
   const addSkillValue = (rawValue: string) => {
     const value = rawValue.trim();
@@ -229,32 +231,11 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.hero, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
-        <View style={styles.heroHeading}>
-          <View style={[styles.iconBox, { backgroundColor: colors.surface.subtle }]}>
-            <Feather name="compass" size={20} color={colors.accentRole.action} />
-          </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>SKILL MATCHER</Text>
-            <Text style={[CompassFonts.displaySemi, styles.heroTitle, { color: colors.textRole.primary }]}>See where your skills can take you</Text>
-          </View>
-        </View>
-        <Text style={[styles.heroBody, { color: colors.textRole.secondary }]}>{audienceCopy}</Text>
-        <View style={[styles.steps, isMobile && styles.stepsMobile]}>
-          {[
-            ["1", "Choose a skill", "A capability you use or want to learn"],
-            ["2", "Read the connection", "Domain → subgroup → role"],
-            ["3", "Choose what to learn", "Start with the most useful next step"],
-          ].map(([number, title, body]) => (
-            <View key={number} style={styles.step}>
-              <View style={[styles.stepNumber, { backgroundColor: colors.accentRole.action }]}><Text style={{ color: colors.textRole.inverse, fontWeight: "900", fontSize: FontSize.xs }}>{number}</Text></View>
-              <View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.xs, fontWeight: "800" }}>{title}</Text><Text style={{ color: colors.textRole.muted, fontSize: FontSize.xs }}>{body}</Text></View>
-            </View>
-          ))}
-        </View>
-      </View>
-
       <View style={[styles.workspace, { backgroundColor: colors.surface.base, borderColor: colors.borderRole.subtle }]}>
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" style={[CompassFonts.displaySemi, styles.heroTitle, { color: colors.textRole.primary }]}>See where your skills can take you</Text>
+            {adminCopy ? <Text style={[styles.heroBody, { color: colors.textRole.secondary }]}>{adminCopy}</Text> : null}
+          </View>
           {isAdmin ? (
             <View style={styles.field}>
               <SectionLabel>WHO ARE YOU GUIDING?</SectionLabel>
@@ -269,7 +250,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             </View>
           ) : (
             <View style={styles.field}>
-              <SectionLabel>WHAT DO YOU WANT TO DO WITH THESE ITEMS?</SectionLabel>
+              <SectionLabel>WHAT ARE YOU ADDING?</SectionLabel>
               <View style={styles.optionRow}>
                 {(["learned", "intended"] as Intent[]).map((item) => (
                   <TouchableOpacity key={item} onPress={() => setIntent(item)} accessibilityRole="radio" accessibilityState={{ selected: intent === item }} style={[styles.option, { borderColor: intent === item ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: intent === item ? colors.accentRole.action : colors.surface.raised }]}>
@@ -277,28 +258,22 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
                   </TouchableOpacity>
                 ))}
               </View>
-              <Text style={[styles.help, { color: colors.textRole.muted }]}>{intent === "learned" ? "We will treat these as skills you can already use, then show the routes and gaps that come next." : "We will treat these as skills you want to build, then show the fields and supporting skills where they are useful."}</Text>
             </View>
           )}
 
           <View style={styles.field}>
-            <SectionLabel>THINGS I KNOW OR WANT TO LEARN</SectionLabel>
+            <SectionLabel>{isAdmin ? "ADD THE STUDENT'S SKILLS" : intent === "learned" ? "ADD SOMETHING YOU KNOW" : "ADD SOMETHING YOU WANT TO LEARN"}</SectionLabel>
             <View style={styles.inputRow}>
               <View style={[styles.inputWrap, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
                 <Feather name="search" size={17} color={colors.textRole.muted} />
-                <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => addSkillValue(draft)} returnKeyType="done" placeholder="Search Python, research design, Excel or a certification" placeholderTextColor={colors.textRole.muted} accessibilityLabel="Search for a skill, competency, tool, or certification" style={[styles.input, { color: colors.textRole.primary }]} />
+                <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={() => addSkillValue(draft)} returnKeyType="done" placeholder="For example Python or Excel" placeholderTextColor={colors.textRole.muted} accessibilityLabel="Add a skill, competency, tool, method, area of knowledge or certification" style={[styles.input, { color: colors.textRole.primary }]} />
               </View>
-              <TouchableOpacity onPress={() => addSkillValue(draft)} disabled={!draft.trim()} accessibilityRole="button" style={[styles.addButton, { backgroundColor: draft.trim() ? colors.accentRole.action : colors.borderRole.subtle }]}>
+              <TouchableOpacity onPress={() => addSkillValue(draft)} disabled={!draft.trim()} accessibilityRole="button" accessibilityLabel="Add" style={[styles.addButton, { backgroundColor: draft.trim() ? colors.accentRole.action : colors.borderRole.subtle }]}>
                 <Feather name="plus" size={17} color={draft.trim() ? colors.textRole.inverse : colors.textRole.muted} />
                 {!isMobile ? <Text style={{ color: draft.trim() ? colors.textRole.inverse : colors.textRole.muted, fontSize: FontSize.sm, fontWeight: "800" }}>Add</Text> : null}
               </TouchableOpacity>
             </View>
-            <View style={styles.typeLegend} accessibilityLabel="The matcher accepts four item types">
-              <Text style={[styles.help, { color: colors.textRole.muted }]}>One input, four item types:</Text>
-              {MATCHER_ITEM_TYPES.map(({ type, label }) => <ItemTypeBadge key={type} type={type} colors={colors} />)}
-            </View>
-            <Text style={[styles.help, { color: colors.textRole.muted }]}>Add one item at a time; add more to explore combinations. The map updates whenever you add or remove an item.</Text>
-            <Text style={[styles.help, { color: colors.textRole.secondary }]}>Skill = an ability you practise · Competency = applying knowledge and abilities in context · Tool = software or equipment · Certification = a formal credential.</Text>
+            <Text style={[styles.help, { color: colors.textRole.muted }]}>Add a skill, competency, tool, method, area of knowledge or certification, one at a time.</Text>
           </View>
 
           {!selected.length ? (
@@ -317,12 +292,14 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
             </View>
           )}
 
-          <View style={styles.field}>
-            <View style={styles.sectionHeading}><View style={{ flex: 1 }}><Text style={[styles.helpStrong, { color: colors.textRole.secondary }]}>How should the map combine your items?</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{match === "both" ? "All: show routes connected to every selected item." : "Any: show routes connected to at least one selected item."}</Text></View></View>
-            <View style={styles.optionRow}>
-              {(["both", "either"] as const).map((option) => <TouchableOpacity key={option} onPress={() => setMatch(option)} accessibilityRole="radio" accessibilityState={{ selected: match === option }} style={[styles.option, { borderColor: match === option ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: match === option ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{option === "both" ? "All selected items" : "Any selected item"}</Text></TouchableOpacity>)}
+          {selected.length > 1 ? (
+            <View style={styles.field}>
+              <View style={styles.sectionHeading}><View style={{ flex: 1 }}><Text style={[styles.helpStrong, { color: colors.textRole.secondary }]}>How should the map combine your items?</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{match === "both" ? "All: show routes connected to every selected item." : "Any: show routes connected to at least one selected item."}</Text></View></View>
+              <View style={styles.optionRow}>
+                {(["both", "either"] as const).map((option) => <TouchableOpacity key={option} onPress={() => setMatch(option)} accessibilityRole="radio" accessibilityState={{ selected: match === option }} style={[styles.option, { borderColor: match === option ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: match === option ? colors.surface.subtle : colors.surface.raised }]}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{option === "both" ? "All selected items" : "Any selected item"}</Text></TouchableOpacity>)}
+              </View>
             </View>
-          </View>
+          ) : null}
 
           {data?.categories?.length ? (
             <View style={styles.field}>
@@ -335,7 +312,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
           ) : null}
 
           {state?.status === "pending" ? <View accessibilityLiveRegion="polite" style={styles.loading}><ActivityIndicator color={colors.accentRole.action} /><Text style={[styles.help, { color: colors.textRole.muted }]}>{state.meta?.notice ?? "Following your items through the career map…"}</Text></View> : null}
-          {data ? <SkillResults data={data} colors={colors} intent={intent} adminMode={isAdmin} onAdd={addSkillValue} onOpenDomain={openDomain} onOpenSubgroup={openSubgroup} onOpenRole={openRole} onOpenPath={openPath} /> : null}
+          {data ? <SkillResults data={data} colors={colors} intent={intent} adminMode={isAdmin} canSave={!adminType} onAdd={addSkillValue} onOpenDomain={openDomain} onOpenSubgroup={openSubgroup} onOpenRole={openRole} onOpenPath={openPath} /> : null}
           {state && state.status !== "real" && state.status !== "pending" && state.meta?.notice ? (
             <View style={styles.unavailableState}>
               <Text style={[styles.notice, { color: colors.textRole.muted }]}>{state.meta.notice}</Text>
@@ -352,6 +329,7 @@ function SkillResults({
   colors,
   intent,
   adminMode,
+  canSave,
   onAdd,
   onOpenDomain,
   onOpenSubgroup,
@@ -362,12 +340,15 @@ function SkillResults({
   colors: ThemeColors;
   intent: Intent;
   adminMode: boolean;
+  /** Students keep results in My World; staff guiding a student do not. */
+  canSave: boolean;
   onAdd: (value: string) => void;
   onOpenDomain: (id: string) => void;
   onOpenSubgroup: (domainId: string, subgroupId: string) => void;
   onOpenRole: (id: string) => void;
   onOpenPath: (path: SkillPath) => void;
 }) {
+  const { isMobile } = useResponsive();
   const [showAllPaths, setShowAllPaths] = useState(false);
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [showAllEntities, setShowAllEntities] = useState(false);
@@ -393,7 +374,7 @@ function SkillResults({
         <View style={styles.resultIntroIcon}><Feather name="map" size={18} color={colors.accentRole.action} /></View>
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={[CompassFonts.bodyBold, { color: colors.textRole.primary, fontSize: FontSize.md }]}>{hasTerms ? "Your skills, translated into routes" : "Explore the skill map"}</Text>
-          <Text style={[styles.help, { color: colors.textRole.secondary }]}>{hasTerms ? intent === "learned" ? "These are not promises of employment. They are source-backed connections in the career catalogue, with the preparation still needed shown underneath." : "These routes show where the skill may be useful. Use the suggested additions to build a more complete foundation." : "Choose a cluster or add a skill to see the connected career graph."}</Text>
+          <Text style={[styles.help, { color: colors.textRole.secondary }]}>{hasTerms ? intent === "learned" ? "These are not promises of employment. They show where these skills are used in the career catalogue, with the preparation still needed underneath." : "These routes show where the skill may be useful. Use the suggested additions to build a more complete foundation." : "Choose a cluster or add a skill to see the connected career graph."}</Text>
         </View>
       </View>
 
@@ -446,7 +427,6 @@ function SkillResults({
                   <View style={styles.sectionHeading}><Text style={{ color: colors.textRole.primary, fontWeight: "800", flex: 1 }}>{item.name}</Text><ItemTypeBadge type={item.itemType} colors={colors} /><PriorityBadge priority={item.priority} colors={colors} /><Feather name={isOpen ? "chevron-up" : "chevron-down"} size={16} color={colors.textRole.muted} /></View>
                   <Text style={[styles.help, { color: colors.textRole.muted }]}>{item.contextLevel[0].toUpperCase() + item.contextLevel.slice(1)} level · {item.domainName}{item.roleName ? ` · ${item.roleName}` : ""}</Text>
                   <Text style={[styles.help, { color: colors.textRole.secondary }]}>{item.why}</Text>
-                  {item.sourceBacked ? <Text style={{ color: colors.accentRole.success, fontSize: FontSize.xs, fontWeight: "700" }}>In the source-backed catalogue</Text> : null}
                   {isOpen ? <View style={[styles.suggestionDetail, { borderTopColor: colors.borderRole.subtle }]}>
                     {item.plainMeaning ? <Text style={[styles.help, { color: colors.textRole.secondary }]}><Text style={{ fontWeight: "800" }}>What it means: </Text>{item.plainMeaning}</Text> : null}
                     {item.contextualUse ? <Text style={[styles.help, { color: colors.textRole.secondary }]}><Text style={{ fontWeight: "800" }}>Why it matters here: </Text>{item.contextualUse}</Text> : null}
@@ -464,16 +444,16 @@ function SkillResults({
       {data.domains.length ? (
         <View style={styles.resultSection}>
           <SectionLabel>DOMAINS</SectionLabel>
-          {visibleDomains.map((item) => <TouchableOpacity key={item.id} onPress={() => onOpenDomain(item.id)} accessibilityRole="button" style={[styles.entityCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><View style={styles.entityTop}><View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.md, fontWeight: "800" }}>{item.name}</Text>{item.cluster ? <Text style={[styles.help, { color: colors.textRole.muted }]}>{item.cluster}</Text> : null}</View><MatchMeta label={item.matchLabel} explanation={item.matchExplanation} color={colors.accentRole.action} /></View>{item.description ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>{item.description}</Text> : null}{item.matchedSkills.length ? <MatchedSkillChips values={item.matchedSkills} color={colors.accentRole.success} limit={4} /> : null}{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Foundation gaps: {item.gaps.slice(0, 3).join(", ")}{item.gaps.length > 3 ? ` +${item.gaps.length - 3} more` : ""}</Text> : null}<Text style={[styles.link, { color: colors.accentRole.action }]}>Open domain explanation →</Text></TouchableOpacity>)}
+          {visibleDomains.map((item) => <View key={item.id} style={[styles.entityCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><TouchableOpacity onPress={() => onOpenDomain(item.id)} accessibilityRole="button" style={styles.entityCardOpen}><View style={styles.entityTop}><View style={{ flex: 1, gap: 3 }}><Text style={{ color: colors.textRole.primary, fontSize: FontSize.md, fontWeight: "800" }}>{item.name}</Text>{item.cluster ? <Text style={[styles.help, { color: colors.textRole.muted }]}>{item.cluster}</Text> : null}</View><MatchMeta label={item.matchLabel} explanation={item.matchExplanation} color={colors.accentRole.action} /></View>{item.description ? <Text style={[styles.help, { color: colors.textRole.secondary }]}>{item.description}</Text> : null}{item.matchedSkills.length ? <MatchedSkillChips values={item.matchedSkills} color={colors.accentRole.success} limit={4} /> : null}{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Foundation gaps: {item.gaps.slice(0, 3).join(", ")}{item.gaps.length > 3 ? ` +${item.gaps.length - 3} more` : ""}</Text> : null}<Text style={[styles.link, { color: colors.accentRole.action }]}>Open domain explanation →</Text></TouchableOpacity>{canSave ? <SaveButton entityType="domain" entityId={item.id} label={item.name} /> : null}</View>)}
         </View>
       ) : null}
 
       {data.subgroups.length ? (
-         <View style={styles.resultSection}><SectionLabel>SUBGROUPS</SectionLabel>{visibleSubgroups.map((item) => <TouchableOpacity key={item.id} onPress={() => item.domainId && onOpenSubgroup(item.domainId, item.id)} accessibilityRole="button" style={[styles.entityRow, { borderBottomColor: colors.borderRole.subtle }]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed subgroup"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Next gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>)}</View>
+         <View style={styles.resultSection}><SectionLabel>SUBGROUPS</SectionLabel>{visibleSubgroups.map((item) => <View key={item.id} style={[styles.entityRow, isMobile && styles.entityRowStacked, { borderBottomColor: colors.borderRole.subtle }]}><TouchableOpacity onPress={() => item.domainId && onOpenSubgroup(item.domainId, item.id)} accessibilityRole="button" style={[styles.entityRowOpen, !isMobile && styles.entityRowOpenWide]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed subgroup"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Next gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>{canSave ? <SaveButton entityType="subgroup" entityId={item.id} label={item.name ?? undefined} /> : null}</View>)}</View>
       ) : null}
 
       {data.roles.length ? (
-        <View style={styles.resultSection}><SectionLabel>ROLES</SectionLabel><Text style={[styles.help, { color: colors.textRole.muted }]}>Roles are shown after the domain route. Entry-level roles are prioritized so the next step remains realistic.</Text>{visibleRoles.map((item) => <TouchableOpacity key={item.key ?? item.name} onPress={() => item.key && onOpenRole(item.key)} accessibilityRole="button" style={[styles.entityRow, { borderBottomColor: colors.borderRole.subtle }]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed role"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}{item.tier ? ` · ${item.tier}` : ""}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Essential gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>)}</View>
+        <View style={styles.resultSection}><SectionLabel>ROLES</SectionLabel><Text style={[styles.help, { color: colors.textRole.muted }]}>Roles are shown after the domain route. Entry-level roles are prioritized so the next step remains realistic.</Text>{visibleRoles.map((item) => <View key={item.key ?? item.name} style={[styles.entityRow, isMobile && styles.entityRowStacked, { borderBottomColor: colors.borderRole.subtle }]}><TouchableOpacity onPress={() => item.key && onOpenRole(item.key)} accessibilityRole="button" style={[styles.entityRowOpen, !isMobile && styles.entityRowOpenWide]}><View style={{ flex: 1, gap: 2 }}><Text style={{ color: colors.textRole.primary, fontWeight: "800" }}>{item.name ?? "Unnamed role"}</Text><Text style={[styles.help, { color: colors.textRole.muted }]}>{item.domainName ?? "Domain route"}{item.tier ? ` · ${item.tier}` : ""}</Text>{item.gaps.length ? <Text style={[styles.help, { color: colors.textRole.muted }]}>Essential gaps: {item.gaps.slice(0, 2).join(", ")}</Text> : null}</View><MatchMeta label={item.matchLabel} color={colors.accentRole.action} /></TouchableOpacity>{canSave && item.key ? <SaveButton entityType="role" entityId={item.key} label={item.name ?? undefined} /> : null}</View>)}</View>
       ) : null}
 
       {competencies.length ? (
@@ -532,7 +512,7 @@ function SkillResults({
       ) : null}
 
       {(data.domains.length > 3 || data.subgroups.length > 4 || data.roles.length > 5 || competencies.length > 5 || data.tools.length > 5 || data.certifications.length > 5 || resources.length > 5) ? <TouchableOpacity onPress={() => setShowAllEntities((current) => !current)} accessibilityRole="button"><Text style={[styles.link, { color: colors.accentRole.action }]}>{showAllEntities ? "Show fewer catalogue items" : "See all connected catalogue items"}</Text></TouchableOpacity> : null}
-      {!data.domains.length && hasTerms ? <View style={[styles.empty, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><Feather name="search" size={18} color={colors.textRole.muted} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>No source-backed route matched those terms yet. Try one of the suggested skills, remove a term, or choose “Use any selected skill.”</Text></View> : null}
+      {!data.domains.length && hasTerms ? <View style={[styles.empty, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}><Feather name="search" size={18} color={colors.textRole.muted} /><Text style={[styles.help, { color: colors.textRole.secondary }]}>No route in the catalogue matches {data.terms.length > 1 && data.matchMode === "both" ? "all of these yet. Remove one, or choose “Any selected item”." : "what you added yet. Check the spelling or try a more common name."}</Text></View> : null}
       <View style={styles.sourceNote}><Feather name="info" size={15} color={colors.textRole.muted} /><Text style={[styles.help, { color: colors.textRole.muted }]}>Matches are computed from the current career catalogue. They are guidance connections, not a promise that one skill alone qualifies someone for a role.</Text></View>
     </View>
   );
@@ -544,17 +524,12 @@ const styles = StyleSheet.create({
   guestCopy: { flex: 1, gap: Spacing.sm },
   guestTitle: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.2 },
   guestAction: { fontSize: FontSize.sm, fontWeight: "800", marginTop: Spacing.xs },
-  hero: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.md },
-  heroHeading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   iconBox: { width: 42, height: 42, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
   eyebrow: { fontSize: FontSize.xs, fontWeight: "900", letterSpacing: 1.1 },
   heroTitle: { fontSize: FontSize.lg, lineHeight: FontSize.lg * 1.2 },
   heroBody: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5, maxWidth: 760 },
-  steps: { flexDirection: "row", gap: Spacing.sm },
-  stepsMobile: { flexDirection: "column" },
-  step: { flex: 1, flexDirection: "row", alignItems: "flex-start", gap: Spacing.xs },
-  stepNumber: { width: 22, height: 22, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
   workspace: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.lg },
+  heading: { gap: Spacing.xs },
   field: { gap: Spacing.sm },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs },
   option: { minHeight: 42, borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, justifyContent: "center" },
@@ -564,7 +539,6 @@ const styles = StyleSheet.create({
   inputWrap: { minHeight: 48, flex: 1, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   input: { flex: 1, minHeight: 44, fontSize: FontSize.sm },
   addButton: { minHeight: 48, minWidth: 48, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs },
-  typeLegend: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   typeBadge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs, alignItems: "center" },
   chip: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 6 },
@@ -590,8 +564,13 @@ const styles = StyleSheet.create({
   addSuggestion: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 4 },
   priorityBadge: { borderWidth: 1, borderRadius: Radius.full, paddingHorizontal: Spacing.sm, paddingVertical: 4 },
   entityCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, gap: Spacing.sm },
+  entityCardOpen: { gap: Spacing.sm },
+  entityRowOpen: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  entityRowOpenWide: { flex: 1 },
   entityTop: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
   entityRow: { paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  // The Save button and its message need their own line on a phone.
+  entityRowStacked: { flexDirection: "column", alignItems: "stretch" },
   resourceRow: { paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: "row", alignItems: "center", gap: Spacing.md },
   link: { fontSize: FontSize.sm, fontWeight: "800" },
   empty: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.md, flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
