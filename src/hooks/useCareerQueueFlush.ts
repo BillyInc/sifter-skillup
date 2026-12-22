@@ -43,7 +43,7 @@ export function useCareerQueueFlush(userId: string | null | undefined): void {
     // does not. Not checked against NetInfo, which may still say offline.
     const online = () => flushWhenOnline({});
     const web = Platform.OS === "web" && typeof window !== "undefined";
-    
+    if (web) window.addEventListener("online", online);
     check();
     return () => {
       active = false;
