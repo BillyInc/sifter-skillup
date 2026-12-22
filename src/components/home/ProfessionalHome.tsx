@@ -7,7 +7,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useTheme, CompassFonts } from "../../theme";
+import { useTheme, CompassFonts, FontSize } from "../../theme";
 import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
   PROFESSIONAL_COMPARE_NOTE,
@@ -107,7 +107,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
           </>
         ) : null}
         {props.storageNote !== null ? (
-          <Text style={[styles.body, { color: colors.textRole.muted }, CompassFonts.body]} testID="professional-device-note">
+          <Text style={[styles.body, { color: colors.textRole.muted, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }, CompassFonts.body]} testID="professional-device-note">
             {props.storageNote ?? STACK_DEVICE_NOTE}
           </Text>
         ) : null}

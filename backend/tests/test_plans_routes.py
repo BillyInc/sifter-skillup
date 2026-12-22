@@ -417,7 +417,7 @@ def test_contact_details_are_refused_in_every_text_field(fake, client, text):
 @pytest.mark.parametrize("text", ["Grade 7 maths", "Minecraft 1.20", "Top 100 2024 songs", "Class of 2024 2025",
                                   "Node.js", "ISO 27001", "Maths 101 201"])
 def test_ordinary_text_is_not_mistaken_for_contact_details(text):
-    assert cp.looks_like_contact_detail(text) is False
+    assert cp.looks_like_professional_contact_detail(text) is False
 
 
 def test_stored_body_is_at_most_8_kb(fake, client, monkeypatch):

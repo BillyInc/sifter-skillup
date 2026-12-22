@@ -125,6 +125,20 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(mockReplace).toHaveBeenCalledWith("/admin");
   });
 
+  it("a former professional's device stack is removed only after completion succeeded", async () => {
+    const KEY = "@levelup_professional_stack_v1:u1";
+    mockStore.set(KEY, JSON.stringify({ stack: { role: "Nurse", items: [] }, sync: "account" }));
+    await openTabA();
+    mockOnRequest = (path) => { if (path.includes("onboarding-complete")) throw new Error("could not remove your saved work stack"); };
+    await finish();
+    expect(mockStore.has(KEY)).toBe(true);
+    expect(screen.getByText(/could not remove your saved work stack/)).toBeTruthy();
+    mockOnRequest = null;
+    await finish();
+    expect(mockStore.has(KEY)).toBe(false);
+    expect(mockReplace).toHaveBeenCalledWith("/admin");
+  });
+
   it("B's token stored: nothing is sent, the session-changed error shows, answers are kept", async () => {
     await openTabA();
     mockStoredToken = jwt("u2");

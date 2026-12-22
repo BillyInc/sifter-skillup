@@ -57,8 +57,10 @@ export interface ProfessionalStack {
   items: string[];
 }
 
+/** Home, when the account could not be checked or this server cannot store the stack. It
+ * must not claim the account is empty: an earlier version may still be there. */
 export const STACK_DEVICE_NOTE =
-  "Your stack and goal stay on this device only. They are not saved to your account or shared with anyone, and signing out removes them. Searching sends only the title you search for.";
+  "This shows the stack and goal on this device only. If a version is already saved to your account, it is not changed. Signing out removes this device's copy. Searching sends only the title you search for.";
 
 /** Setup form, when Continue will save to the account. */
 export const STACK_ACCOUNT_NOTICE =
@@ -66,7 +68,20 @@ export const STACK_ACCOUNT_NOTICE =
 
 /** Setup form, while it is not yet known whether the account can store them. */
 export const STACK_CHECKING_NOTICE =
-  "Checking whether your stack and goal can be saved to your account. If you continue before this finishes, they stay on this device only and signing out removes them. Searching sends only the title you search for.";
+  "Checking whether your stack and goal can be saved to your account. If you continue before this finishes, this change will stay on this device only. If a version is already saved to your account, it is not changed. Signing out removes this device's copy. Searching sends only the title you search for.";
+
+/** Setup form, when Continue will save on this device only. */
+export const STACK_DEVICE_NOTICE =
+  "This change will stay on this device only. If a version is already saved to your account, it is not changed. Signing out removes this device's copy. Searching sends only the title you search for.";
+
+/** Setup form, when the account holds something else than the form does. */
+export const STACK_CHOICE_TITLE = "Your account has a different version";
+export const STACK_CHOICE_NOTE = "Choose which one to keep. If you keep what you have here, Continue replaces the version in your account.";
+export const STACK_CHOICE_ERROR = "Choose which version to keep before you continue.";
+
+/** Leave dialog, when "Continue later" would leave words behind that the account does not have. */
+export const STACK_LEAVE_NOTE =
+  "Your latest work stack is on this device only, not in your account. Continue later signs you out but keeps it on this device so you can finish.";
 
 /** Home, when the shown stack is in the account. */
 export const STACK_ACCOUNT_NOTE =
@@ -87,7 +102,7 @@ export const SEARCH_DISCLOSURE = "Searching sends this title to our search servi
 
 /** Shown at the starting-point chooser when a saved stack exists. */
 export const STACK_REPLACE_NOTICE =
-  "A professional stack is saved on this device. Choosing a different starting point removes it.";
+  "A professional stack is saved on this device. Choosing a different starting point removes it, along with any version in your account.";
 
 export const STACK_REPLACE_ACCOUNT_NOTICE =
   "A professional stack is saved to your account. Choosing a different starting point removes it from your account and this device.";
@@ -298,7 +313,7 @@ const normalise = (stack: unknown, goal: unknown): StoredProfessional | null => 
   return stackIsEmpty(clean) && !g ? null : { stack: clean, ...(g ? { goal: g } : {}) };
 };
 
-const sameVersion = (a: StoredProfessional | null, b: StoredProfessional | null) =>
+export const sameVersion = (a: StoredProfessional | null, b: StoredProfessional | null) =>
   JSON.stringify(a && [a.stack.role ?? null, a.stack.items, a.goal ?? null]) ===
   JSON.stringify(b && [b.stack.role ?? null, b.stack.items, b.goal ?? null]);
 
@@ -360,6 +375,9 @@ export async function chooseAccountVersion(userId: string | null | undefined): P
   if (value) await writeProfessional(userId, asProfile(value), "account");
   return readProfessional(userId);
 }
+
+/** The account's version as last read from the server; null when none or unknown. */
+export const accountVersion = (userId?: string | null) => (userId ? (accounts.get(userId)?.value ?? null) : null);
 
 export const accountStoresProfessional = (userId?: string | null) => Boolean(userId && accounts.get(userId)?.supported);
 

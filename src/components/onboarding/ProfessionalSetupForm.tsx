@@ -25,12 +25,19 @@ import {
   STACK_ACCOUNT_NOTICE,
   STACK_CHECKING_NOTICE,
   STACK_CONTEXT_NOTE,
-  STACK_DEVICE_NOTE,
+  STACK_CHOICE_ERROR,
+  STACK_CHOICE_NOTE,
+  STACK_CHOICE_TITLE,
+  STACK_DEVICE_NOTICE,
   STACK_MESSAGE,
+  accountVersion,
   addStackItem,
+  chooseAccountVersion,
   professionalMissing,
   readProfessional,
+  sameVersion,
   validateRole,
+  type StoredProfessional,
 } from "../../lib/professionalStack";
 import { checkProfessionalAccount } from "../../lib/professionalAccount";
 import type { SetupFormProps } from "../../types/onboarding";
@@ -39,7 +46,7 @@ type SaveMode = "checking" | "account" | "device";
 const SAVE_NOTICE: Record<SaveMode, string> = {
   checking: STACK_CHECKING_NOTICE,
   account: STACK_ACCOUNT_NOTICE,
-  device: STACK_DEVICE_NOTE,
+  device: STACK_DEVICE_NOTICE,
 };
 export const professionalDataNotice = (mode: SaveMode) =>
   `${SAVE_NOTICE[mode]} ${STACK_CONTEXT_NOTE} Do not enter names, employers' contact details or other personal information.`;
@@ -89,8 +96,11 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   }, [userId]);
 
   // The account may hold a newer copy (or the only one, on a new device). It is
-  // filled in only while the form is empty or still holds this device's copy:
-  // never over typed text or a resumed draft.
+  // filled in only while the form is empty or still holds a copy that came from
+  // the account. If the form holds anything else, the person chooses: Continue
+  // never replaces a different account version without that choice.
+  const [conflict, setConflict] = useState<StoredProfessional | null>(null);
+  const continued = useRef(false);
   useEffect(() => {
     if (!userId) {
       setSaveMode("device");
@@ -101,12 +111,20 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     void checkProfessionalAccount(userId).then(async (ok) => {
       const saved = ok ? await readProfessional(userId) : null;
       if (!live) return;
+      // Continue pressed while checking: this save stays on the device, as shown.
+      if (continued.current) return setSaveMode("device");
       setSaveMode(ok ? "account" : "device");
-      if (!saved || saved.sync !== "account" || touched.current) return;
+      const account = ok ? accountVersion(userId) : null;
+      if (!account) return;
       const now = valueRef.current;
-      if (now.professionalStack !== filled.current.stack || now.professionalGoal !== filled.current.goal) return;
-      onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
-      setRoleText(saved.stack.role ?? "");
+      const untouched =
+        !touched.current && now.professionalStack === filled.current.stack && now.professionalGoal === filled.current.goal;
+      if (untouched && saved?.sync === "account") {
+        onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
+        setRoleText(saved.stack.role ?? "");
+      } else if (touched.current || !sameVersion({ stack: now.professionalStack ?? { items: [] }, goal: now.professionalGoal }, account)) {
+        setConflict(account);
+      }
     });
     return () => {
       live = false;
@@ -120,6 +138,22 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     onContinue();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [continueAfterAdd]);
+
+  const pickAccountVersion = () => {
+    void chooseAccountVersion(userId).then((saved) => {
+      if (!saved) return;
+      onChange({ professionalStack: saved.stack, professionalGoal: saved.goal });
+      setRoleText(saved.stack.role ?? "");
+      setRoleError("");
+      setItemText("");
+      setContinueError("");
+      setConflict(null);
+    });
+  };
+  const keepThisVersion = () => {
+    setContinueError("");
+    setConflict(null);
+  };
 
   /** Commits the role box; false when it holds contact-like text. */
   const commitRole = (): boolean => {
@@ -156,6 +190,10 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
   const handleContinue = () => {
     touched.current = true;
     setContinueError("");
+    if (conflict) {
+      setContinueError(STACK_CHOICE_ERROR);
+      return;
+    }
     if (!commitRole()) return;
     let items = stack.items;
     if (itemText.trim()) {
@@ -175,6 +213,7 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
     onChange({ professionalStack: next, professionalSaveToAccount: saveMode === "account" });
     // Continue runs from the render that holds the committed values.
     if (!goal || (!next.role && next.items.length === 0)) return;
+    continued.current = true;
     setContinueAfterAdd(true);
   };
 
@@ -327,8 +366,29 @@ export function ProfessionalSetupForm({ value, onChange, onContinue, userId }: S
         </View>
       </View>
 
+      {conflict ? (
+        <View
+          role="alert"
+          accessibilityRole="alert"
+          testID="professional-version-choice"
+          style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.accentRole.action }]}
+        >
+          <Text style={[styles.goalTitle, { color: colors.text }]}>{STACK_CHOICE_TITLE}</Text>
+          <Text style={[styles.noticeText, { color: colors.textSoft }]}>
+            {[
+              conflict.stack.role ? `Current role: ${conflict.stack.role}.` : "",
+              conflict.stack.items.length ? `Skills, tools and methods: ${conflict.stack.items.join(", ")}.` : "",
+              conflict.goal ? `Goal: ${GOAL_COPY[conflict.goal].label}.` : "",
+            ].filter(Boolean).join(" ")}
+          </Text>
+          <Text style={[styles.noticeText, { color: colors.textSoft }]}>{STACK_CHOICE_NOTE}</Text>
+          <SifterButton label="Use my account version" onPress={pickAccountVersion} variant="ghost" size="md" fullWidth />
+          <SifterButton label="Keep what I have here" onPress={keepThisVersion} variant="ghost" size="md" fullWidth />
+        </View>
+      ) : null}
+
       <View style={{ gap: Spacing.sm }}>
-        <ContinueHelper missing={effectiveMissing} readyText="You can continue. You can edit your stack later." />
+        <ContinueHelper missing={effectiveMissing} readyText={conflict ? STACK_CHOICE_ERROR : "You can continue. You can edit your stack later."} />
         {continueError ? (
           <Text
             role="alert"
@@ -364,7 +424,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: FontSize.sm, fontWeight: "800" },
   field: { gap: Spacing.sm },
   notice: { borderWidth: 1, borderRadius: 10, padding: Spacing.md, gap: Spacing.xs },
-  noticeText: { fontSize: FontSize.xs, lineHeight: 18 },
+  noticeText: { fontSize: FontSize.md, lineHeight: 18 },
   inputRow: { flexDirection: "row", gap: Spacing.sm, alignItems: "center" },
   input: { minHeight: TOUCH_TARGET_MIN, borderWidth: 1, borderRadius: 8, paddingHorizontal: Spacing.md, fontSize: FontSize.md },
   addButton: { minHeight: TOUCH_TARGET_MIN, minWidth: 72, borderWidth: 1, borderRadius: 8, alignItems: "center", justifyContent: "center" },

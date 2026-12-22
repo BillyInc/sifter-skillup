@@ -23,6 +23,7 @@ import { adminData } from "@/lib/adminData";
 import { shouldRestoreEducatorDraft } from "@/lib/educatorOnboardingFlow";
 import { adminHomeForProfile } from "@/lib/adminAudience";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, clearOnboardingDraft, discardPendingOnboardingDraft, flushOnboardingDraft, getOnboardingDraft, patchOnboardingDraft } from "@/lib/onboardingDraft";
+import { clearProfessional } from "@/lib/professionalStack";
 import type {
   AccountType,
   OrganizationType,
@@ -411,6 +412,9 @@ export default function EducatorOnboarding({
       const completeHeaders = await checkedWriteHeaders(user?.id);
       if (completeHeaders) await API.completeOnboarding({ account_type: accountType }, completeHeaders);
       else await API.completeOnboarding({ account_type: accountType });
+      // The server has removed a professional's stack from the account (it
+      // reports completion only after that); remove this device's copy too.
+      await clearProfessional(user?.id);
       await refreshUser();
       await saveEducatorProfile(profile, user?.id);
       await setLocalAccountType(accountType, user?.id);

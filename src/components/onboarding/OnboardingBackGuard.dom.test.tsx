@@ -53,6 +53,9 @@ jest.mock("../ui", () => ({
   ),
 }));
 
+const mockLeft = jest.fn(async (_u?: string | null) => false);
+jest.mock("@/lib/professionalLeave", () => ({ professionalLeftOnDevice: (u?: string | null) => mockLeft(u) }));
+
 import { BackHandler } from "react-native";
 import { OnboardingBackGuard } from "./OnboardingBackGuard";
 import { focusContentHeading } from "@/lib/routeFocus";
@@ -95,6 +98,15 @@ describe("OnboardingBackGuard on web", () => {
     expect(add).not.toHaveBeenCalled();
     m.unmount();
     add.mockRestore();
+  });
+
+  it.each([true, false])("the leave dialog says when an unsaved work stack stays on the device (%s)", async (stays) => {
+    mockLeft.mockResolvedValue(stays);
+    mount(<OnboardingBackGuard />);
+    await pressBack();
+    expect(dialogOpen()).toBe(true);
+    expect(document.body.textContent?.includes("Continue later signs you out but keeps it on this device")).toBe(stays);
+    expect(mockLeft).toHaveBeenLastCalledWith("u1");
   });
 
   it("pushes one guard entry and does not stack another when a later step mounts a guard", () => {

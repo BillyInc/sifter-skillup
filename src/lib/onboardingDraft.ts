@@ -292,7 +292,16 @@ function queueServerWrite(userId: string, draft: OnboardingDraft, pinned?: Pinne
   return next;
 }
 
-async function getLocalOnboardingDraft(userId?: string | null): Promise<OnboardingDraft | null> {
+/** Rewrite this device's copy of a draft only; nothing is sent. */
+export async function editLocalOnboardingDraft(
+  userId: string,
+  edit: (draft: OnboardingDraft) => OnboardingDraft,
+): Promise<void> {
+  const draft = await getLocalOnboardingDraft(userId);
+  if (draft) await AsyncStorage.setItem(keyFor(userId), JSON.stringify(edit(draft)));
+}
+
+export async function getLocalOnboardingDraft(userId?: string | null): Promise<OnboardingDraft | null> {
   try {
     const raw = await AsyncStorage.getItem(keyFor(userId));
     return raw ? (JSON.parse(raw) as OnboardingDraft) : null;

@@ -774,10 +774,15 @@ async def save_starting_point(
         return ResponseModel(success=False, message="Could not save starting point.", data=None)
 
 
+def clear_professional_stack(user_id: str) -> None:
+    """Remove the stack and goal; raises when that could not be done."""
+    professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+
+
 def purge_professional_stack(user_id: str) -> None:
     """Best-effort removal at account deletion; never fails the deletion."""
     try:
-        professional_stack.erase(lambda: _svc().table("student_starting_points"), user_id)
+        clear_professional_stack(user_id)
     except Exception as exc:  # noqa: BLE001
         log.warning("Professional stack purge skipped during deletion", error=type(exc).__name__)
 

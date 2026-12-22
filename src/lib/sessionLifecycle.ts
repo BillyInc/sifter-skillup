@@ -19,6 +19,7 @@ import { clearExplicitLogout, hasExplicitLogout, markExplicitLogout, markPreserv
 import { switchLocalUser } from './offlineStorage';
 import { setCareerCacheIdentity } from './careerCache';
 import { cancelPendingOnboardingDraft } from './onboardingDraft';
+import { removeSavedProfessionalCopies } from './professionalLeave';
 
 export { isNetworkFailure } from './networkFailure';
 
@@ -97,6 +98,10 @@ export async function completeSignOut(options: {
   if (!options.preserveLocalUserState) {
     if (!(await ok())) return;
     await clearAllDeviceUserData(options.userId);
+  } else {
+    // Unfinished work stays, but not a copy of what the account already has.
+    if (!(await ok())) return;
+    await removeSavedProfessionalCopies(options.userId).catch(() => undefined);
   }
   if (!(await ok())) return;
   await setCareerCacheIdentity(null);

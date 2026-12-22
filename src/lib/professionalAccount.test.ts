@@ -42,7 +42,9 @@ import {
   startingPointBody,
   writeProfessional,
 } from "./professionalStack";
-import { getStartingPoint, saveStartingPoint } from "./startingPoint";
+import { getStartingPoint, saveStartingPoint, TypeChangeNotSavedError } from "./startingPoint";
+import { professionalLeftOnDevice, removeSavedProfessionalCopies } from "./professionalLeave";
+import { completeSignOut } from "./sessionLifecycle";
 import { cancelPendingOnboardingDraft, checkedWriteHeaders, patchOnboardingDraft, flushOnboardingDraft } from "./onboardingDraft";
 import type { StartingPointProfile } from "../types/onboarding";
 
@@ -223,6 +225,16 @@ describe("conflict rule", () => {
     await stale;
     expect(await readProfessional("u1")).toEqual({ stack: A, goal: "grow_current_role", sync: "account" });
   });
+  it("a read under way at sign-out does not put the stack back", async () => {
+    serverHas(B);
+    let release!: (v: unknown) => void;
+    mockRequest.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const late = getStartingPoint("u1");
+    await clearProfessional("u1");
+    release(serve({ ...row }));
+    await late;
+    expect(await readProfessional("u1")).toBeNull();
+  });
   it("offline keeps a saved copy and still says it is in the account", async () => {
     await save(profile());
     offline = true;
@@ -239,6 +251,21 @@ describe("switching user type", () => {
     expect(row).not.toHaveProperty("professionalStack");
     expect(await readProfessional("u1")).toBeNull();
   });
+  it.each(["graduate", "js1", "senior_secondary"] as const)("a change to %s the server did not store changes nothing and is reported", async (userType) => {
+    await save(profile());
+    offline = true;
+    await expect(save({ userType } as StartingPointProfile)).rejects.toBeInstanceOf(TypeChangeNotSavedError);
+    expect(await readProfessional("u1")).toMatchObject({ stack: A, sync: "account" });
+    expect(JSON.parse(mockStore.get("@levelup_starting_point_v1:u1")!).userType).toBe("professional");
+    offline = false;
+    await save({ userType } as StartingPointProfile);
+    expect(await readProfessional("u1")).toBeNull();
+  });
+  it("someone who was never a professional keeps the offline fallback", async () => {
+    offline = true;
+    await save({ userType: "graduate" } as StartingPointProfile);
+    expect(JSON.parse(mockStore.get("@levelup_starting_point_v1:u1")!).userType).toBe("graduate");
+  });
   it("the chooser says what will be removed", async () => {
     expect(stackReplaceNotice("u1", null)).toBeNull();
     expect(stackReplaceNotice("u1", { stack: A })).toBe(STACK_REPLACE_NOTICE);
@@ -248,6 +275,36 @@ describe("switching user type", () => {
   it("a JS student's interests stay on the device whatever the profile carries", () => {
     const body = startingPointBody({ ...profile(), userType: "js1", interestAreas: ["Drawing"] } as StartingPointProfile);
     expect(body).toEqual({ userType: "js1" });
+  });
+});
+
+describe("Continue later (sign-out that keeps unfinished work)", () => {
+  const DRAFT = "@levelup_onboarding_draft_v1:u1";
+  const draft = (stack: unknown) =>
+    mockStore.set(DRAFT, JSON.stringify({ choice: "professional", updatedAt: "x", studentProfile: { userType: "professional", professionalStack: stack, professionalGoal: "grow_current_role" } }));
+  it("removes the device copies of what the account has, and keeps the rest of the draft", async () => {
+    await save(profile());
+    draft(A);
+    expect(await professionalLeftOnDevice("u1")).toBe(false);
+    await completeSignOut({ userId: "u1", preserveLocalUserState: true });
+    expect(await readProfessional("u1")).toBeNull();
+    expect(JSON.parse(mockStore.get(DRAFT)!)).toMatchObject({ choice: "professional", studentProfile: { userType: "professional" } });
+    expect([...mockStore.values()].join()).not.toMatch(/Data analyst|SQL/);
+  });
+  it("keeps edits the account does not have, and the dialog can say so", async () => {
+    await save(profile());
+    draft(B);
+    expect(await professionalLeftOnDevice("u1")).toBe(true);
+    await removeSavedProfessionalCopies("u1");
+    expect(await readProfessional("u1")).toBeNull();
+    expect(mockStore.get(DRAFT)).toMatch(/Nurse/);
+  });
+  it("keeps a device-only stack", async () => {
+    await writeProfessional("u1", { professionalStack: A, professionalGoal: "grow_current_role" });
+    expect(await professionalLeftOnDevice("u1")).toBe(true);
+    await completeSignOut({ userId: "u1", preserveLocalUserState: true });
+    expect((await readProfessional("u1"))?.stack).toEqual(A);
+    expect(await professionalLeftOnDevice("nobody")).toBe(false);
   });
 });
 

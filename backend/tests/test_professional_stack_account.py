@@ -4,9 +4,10 @@ import asyncio
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from auth import Auth
@@ -247,10 +248,85 @@ def test_account_deletion_removes_the_words_and_keeps_the_rest(db):
     spr.purge_professional_stack("user-1")  # never raises
 
 
-def test_delete_me_calls_the_purge_and_the_row_cascades():
-    main = (BACKEND / "main.py").read_text(encoding="utf-8")
-    body = main[main.index("async def delete_me("):main.index('@app.post("/api/users/streak"')]
-    assert 'purge_professional_stack(current_user["id"])' in body
+@pytest.mark.parametrize("broken", [None, "user_notes", "student_starting_points"])
+def test_deletion_runs_both_purges_and_one_failing_does_not_stop_the_other(monkeypatch, broken):
+    import career_plans
+    import main
+    import routes.collections_routes as collections
+
+    tried = []
+
+    class Svc(_Db):
+        def table(self, name):
+            if name in ("user_notes", "student_starting_points"):
+                tried.append(name)
+                if name == broken:
+                    raise RuntimeError("down")
+            return _Query(self, name)
+
+    svc = Svc()
+    svc.rows = [{"id": "sp", "user_id": "user-1", "raw_profile": {"professionalStack": STACK}}]
+    monkeypatch.setattr(main.db, "get_service_client", lambda: svc)
+    monkeypatch.setattr(career_plans.db, "get_service_client", lambda: svc)
+    monkeypatch.setattr(spr, "_svc", lambda: svc)
+    monkeypatch.setattr(main, "_purge_avatar_objects", lambda _keys: None)
+    monkeypatch.setattr(main.avatar_storage, "get_storage", lambda: SimpleNamespace(list_keys=lambda _uid: []))
+    monkeypatch.setattr(collections, "purge_user_collections", lambda _uid: None)
+    out = asyncio.run(main.delete_me(None, {"id": "user-1"}, None))
+    assert out.data["deleted"] is True
+    assert {"user_notes", "student_starting_points"} <= set(tried)
+    assert ("professionalStack" in svc.rows[0]["raw_profile"]) is (broken == "student_starting_points")
+
+
+def test_the_starting_point_row_cascades_with_the_user():
     sql = (BACKEND / "migration_student_pipeline_live.sql").read_text(encoding="utf-8")
     table = sql[sql.index("CREATE TABLE IF NOT EXISTS skillup_dev.student_starting_points"):]
     assert "REFERENCES skillup_dev.users(id) ON DELETE CASCADE" in table[:400]
+
+
+@pytest.fixture
+def complete(db, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main.db, "get_service_client", lambda: db)
+    monkeypatch.setattr(main, "_update_user_returning", lambda _svc, uid, updates: {"id": uid, **updates})
+
+    def run(account_type):
+        db.rows = [{"id": "sp", "user_id": "user-1", "user_type": "professional",
+                    "raw_profile": {"regions": ["Nigeria"], "professionalStack": STACK, "professionalGoal": GOAL}}]
+        user = {"id": "user-1", "account_type": account_type}
+        return asyncio.run(main.complete_onboarding({"account_type": account_type}, user))
+
+    return run
+
+
+@pytest.mark.parametrize("account_type", ["educator", "institution_admin"])
+def test_becoming_an_educator_clears_the_stack(complete, db, account_type):
+    assert complete(account_type).data["account_type"] == account_type
+    assert db.rows[0]["raw_profile"] == {"regions": ["Nigeria"]}
+
+
+def test_completing_as_a_student_keeps_it(complete, db):
+    complete("student")
+    assert db.rows[0]["raw_profile"]["professionalStack"] == STACK
+
+
+def test_an_educator_is_not_told_it_is_done_when_the_stack_could_not_be_removed(complete, db):
+    db.fail = RuntimeError(PRIVATE_WORDS)
+    with pytest.raises(HTTPException) as caught:
+        complete("educator")
+    assert caught.value.status_code == 503
+    assert "could not remove your saved work stack" in caught.value.detail
+    assert PRIVATE_WORDS not in caught.value.detail
+
+
+def test_saved_plans_accept_tool_names_and_still_refuse_contact_details():
+    import career_plans
+
+    for case in CASES:
+        text = case["text"]
+        if case["professional"]:
+            with pytest.raises(career_plans.PlanError):
+                career_plans._text(text, "Item", 80)
+        else:
+            assert career_plans._text(text, "Item", 80) == text

@@ -20,7 +20,7 @@ import {
   type JsUserType,
   writeInterests,
 } from "./juniorSecondary";
-import { clearProfessional, noteProfessionalSave, professionalSaveCount, reconcileProfessional, recordProfessionalSave, type StartingPointAnswer } from "./professionalStack";
+import { accountVersion, clearProfessional, noteProfessionalSave, professionalSaveCount, readProfessional, reconcileProfessional, recordProfessionalSave, type StartingPointAnswer } from "./professionalStack";
 
 const KEY = "@levelup_starting_point_v1";
 
@@ -186,6 +186,28 @@ async function reconcilePendingJs(
   }
 }
 
+/**
+ * A professional chose another starting point but the server did not store it.
+ * Thrown before anything on the device changes, so the person can be told that
+ * neither their type nor their saved stack has changed.
+ */
+export class TypeChangeNotSavedError extends Error {
+  constructor() {
+    super("type_change_not_saved");
+    this.name = "TypeChangeNotSavedError";
+  }
+}
+
+async function wasProfessional(userId: string): Promise<boolean> {
+  if (accountVersion(userId) || (await readProfessional(userId))) return true;
+  try {
+    const raw = await AsyncStorage.getItem(keyFor(userId));
+    return raw ? (JSON.parse(raw) as StartingPointProfile).userType === "professional" : false;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveStartingPoint(
   profile: StartingPointProfile,
   userId?: string | null,
@@ -213,6 +235,7 @@ export async function saveStartingPoint(
   } catch {
     // Local persistence below is the offline fallback.
   }
+  if (!professional && !serverSaved && userId && (await wasProfessional(userId))) throw new TypeChangeNotSavedError();
   try {
     await AsyncStorage.setItem(keyFor(userId), JSON.stringify(outgoing));
   } catch {
