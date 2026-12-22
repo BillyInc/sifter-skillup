@@ -69,6 +69,7 @@ import { d078AreaLabel as getD078AreaLabel, d078CombinationLabel, d078Node } fro
 import { ENTITY_META } from "@/screens/myworld/entityMeta";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
+import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { d078ProgrammeIdFromSnapshot, d078RouteStacksFromSnapshot, d078SavedRouteHref, d078SelectionFromSnapshot, d078ShareInputForAllRoutesFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078Snapshot";
 
 /** Plural section titles for the saved-items groups (order = display order). */
@@ -261,6 +262,7 @@ function PersonalPage() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === "guest";
+  const [pathVersion, setPathVersion] = useState(0);
   const personal = usePersonalData(!isGuest);
 
   return (
@@ -290,8 +292,9 @@ function PersonalPage() {
         </View>
       ) : null}
 
+      <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard />
+      <GuidanceReportCard pathVersion={pathVersion} />
 
       {/* ── LOCKED: Learning Tracks & Portfolio (single card) ─────── */}
     </ScrollView>
@@ -428,6 +431,7 @@ function LiveWorldHub() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const isGuest = user?.auth_provider === "guest";
+  const [pathVersion, setPathVersion] = useState(0);
   const personal = usePersonalData();
 
   const [xp, setXp] = useState<XPSnapshot | null>(null);
@@ -479,6 +483,8 @@ function LiveWorldHub() {
         </View>
       ) : null}
 
+      <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
+
       {/* ── Character / XP / streak snapshot → full profile ───────── */}
       <TouchableOpacity
         activeOpacity={0.8}
@@ -524,7 +530,7 @@ function LiveWorldHub() {
 
       {/* ── Personal career-mapping blocks (shared with OFF branch) ─ */}
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard />
+      <GuidanceReportCard pathVersion={pathVersion} />
 
       {/* ── More: the rest of the learning world ─────────────────── */}
       <Text style={[styles.section, { color: colors.textRole.secondary }]}>More</Text>
@@ -561,7 +567,7 @@ function LiveWorldHub() {
  * saved path contains a programme and a named, supported institution: an
  * unfinished path is resumable, but it is not presented as a finished report.
  */
-function GuidanceReportCard() {
+function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const { colors } = useTheme();
   const router = useRouter();
   const [state, setState] = useState<DataState<GuidanceReportPath | null> | null>(null);
@@ -584,6 +590,11 @@ function GuidanceReportCard() {
       };
     }, []),
   );
+
+  // Another path became the saved one while this page was open.
+  useEffect(() => {
+    if (pathVersion) void careerData.getGuidancePath().then(setState);
+  }, [pathVersion]);
 
   const path = state?.status === "real" ? state.data?.path : null;
   if (!path) return null;
@@ -810,7 +821,7 @@ function GuidanceReportCard() {
         if (selectedSnapshotId === snapshotId) setSelectedSnapshotId(null);
         setShareNotice("Saved version deleted from My World.");
       } else {
-        setDownloadNotice("This saved version could not be deleted. Try again when you are online.");
+        setDownloadNotice(result.meta?.notice ?? "This saved version could not be deleted. Try again when you are online.");
       }
     } catch {
       setDownloadNotice("This saved version could not be deleted. Try again when you are online.");

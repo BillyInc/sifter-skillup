@@ -25,7 +25,7 @@ import {
 } from "react-native";
 import { useTheme, Spacing, FontSize, Radius, Shadow, Brand } from "../../theme";
 import { careerData } from "../../lib/careerData";
-import { dropRefusedNote, refusedNote } from "../../lib/careerCache";
+import { dropRefusedWrite, refusedNote } from "../../lib/careerCache";
 import type { NoteEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -74,7 +74,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
   };
 
   const settleRefused = () => {
-    if (refusedId.current) void dropRefusedNote(refusedId.current).catch(() => undefined);
+    if (refusedId.current) void dropRefusedWrite(refusedId.current).catch(() => undefined);
     refusedId.current = null;
   };
 
@@ -157,6 +157,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
                     style={[styles.input, { color: colors.text }]}
                     value={body}
                     onChangeText={setBody}
+                    accessibilityLabel="Your quick note"
                     placeholder="Jot something down…"
                     placeholderTextColor={colors.textMuted}
                     multiline
@@ -165,11 +166,13 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
                   />
                 </View>
 
-                {status ? (
-                  <Text style={[styles.status, { color: colors.textMuted }]}>
-                    {status}
-                  </Text>
-                ) : null}
+                {/* Always there: a live region added with its text is not read out. */}
+                <Text
+                  accessibilityLiveRegion="polite"
+                  style={[status ? styles.status : styles.noStatus, { color: colors.textMuted }]}
+                >
+                  {status ?? ""}
+                </Text>
 
                 <View style={styles.actions}>
                   <Pressable onPress={close} hitSlop={8} style={styles.btn}>
@@ -243,6 +246,8 @@ const styles = StyleSheet.create({
   },
   input: { minHeight: 100, paddingVertical: 11, fontSize: FontSize.md },
   status: { fontSize: FontSize.xs, fontWeight: "600" },
+  // Out of the layout while empty, so it adds no gap.
+  noStatus: { position: "absolute" },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",

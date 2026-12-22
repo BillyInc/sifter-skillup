@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme, FontSize, Spacing } from "../../theme";
 import { SifterButton } from "../ui";
 import { careerData } from "../../lib/careerData";
+import { onQueueFlushed } from "../../lib/careerCache";
 import { provisioningData } from "../../lib/provisioningData";
 import { useAuth } from "@/hooks/useAuth";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
@@ -112,6 +113,11 @@ export function invalidateGuidancePathCache() {
   pathCache.clear();
   pathReads.clear();
 }
+
+// A path set aside after sending is no longer the one to build on.
+onQueueFlushed((_sentIds, refusedIds) => {
+  if (refusedIds.size) invalidateGuidancePathCache();
+});
 
 function pathCacheKey(targetStudentId: string | undefined, ownerId: string): string {
   return targetStudentId ? `admin:${ownerId}:${targetStudentId}` : `student:${ownerId}`;
@@ -320,6 +326,11 @@ export function GuidanceReportButton({
           if (saved.status === "real") {
             pathCache.set(key, nextPath);
             return { selected: nextSelected };
+          }
+          if (saved.status === "pending") {
+            // Kept on this device: the next choice must build on this one.
+            pathCache.set(key, nextPath);
+            return { selected: nextSelected, notice: saved.meta?.notice };
           }
           return { selected: false, notice: saved.meta?.notice ?? "Create an account to save this report path." };
       });

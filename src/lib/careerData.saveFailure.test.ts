@@ -22,6 +22,8 @@ jest.mock("./careerCache", () => ({
   careerAccount: () => null,
   isCurrentAccount: () => true,
   beginWrite: async () => ({ account: null }),
+  sendAs: (_account: unknown, send: () => unknown) => send(),
+  takeTurn: async (_account: unknown, send: () => unknown) => send(),
   sendInOrder: (_ticket: unknown, send: () => unknown) => send(),
   settleSavedItem: async () => undefined,
   queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),

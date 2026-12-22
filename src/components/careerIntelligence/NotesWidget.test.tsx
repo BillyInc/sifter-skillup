@@ -266,6 +266,34 @@ describe("NotesWidget", () => {
     expect(input().props.value).toBe("Typed early");
   });
 
+  it.each([
+    ["a waiting note is read", { id: "w1", body: "Waiting" }, /^Not saved yet/],
+    ["a refused note is read", { id: "w1", body: "Refused", refused: true }, /^Not saved yet/],
+  ])("does not replace text typed while %s", async (_name, queued, line) => {
+    const gate = deferred<unknown>();
+    mockQueuedNote.mockReturnValue(gate.promise);
+    render(tree());
+    fireEvent.changeText(input(), "Typed early");
+    await act(async () => { gate.resolve(queued); });
+    expect(input().props.value).toBe("Typed early");
+    expect(screen.getByText(line)).toBeTruthy();
+    // Clearing the box must still say what happens to the note underneath.
+    fireEvent.changeText(input(), "");
+    expect(screen.getByText(/^Clearing the box doesn't/)).toBeTruthy();
+  });
+
+  it("does not call text typed meanwhile a loading problem", async () => {
+    const gate = deferred<unknown>();
+    mockGetNotes.mockReturnValue(gate.promise);
+    render(tree());
+    await act(async () => {});
+    fireEvent.changeText(input(), "Typed early");
+    await act(async () => { gate.resolve({ status: "coming_soon", data: null }); });
+    expect(screen.getByText(/^Not saved yet/)).toBeTruthy();
+    fireEvent.changeText(input(), "");
+    expect(screen.queryByText(/couldn't load/)).toBeNull();
+  });
+
   it("keeps text typed while a save is running, and marks it unsaved", async () => {
     const gate = deferred<unknown>();
     mockUpsertNote.mockReturnValue(gate.promise);

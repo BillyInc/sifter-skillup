@@ -41,7 +41,7 @@ jest.mock("./api", () => ({
 jest.mock("./deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 
 import {
-  dropRefusedNote, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueNote, queueWrite, queuedNote, refusedNote,
+  dropRefusedWrite, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueNote, queueWrite, queuedNote, refusedNote,
   setCached, setCareerCacheIdentity,
 } from "./careerCache";
 import { API } from "./api";
@@ -96,6 +96,19 @@ describe("sending", () => {
     gate.resolve(reply(200));
     await Promise.all([first, second]);
     expect(sentBodies()).toEqual(["a", "b"]);
+  });
+
+  it("forgets a sent note before starting on the next, in case the page closes", async () => {
+    await queueNote(note("a"));
+    await queueNote(note("b", "o2"));
+    const gate = deferred<Response>();
+    fetchMock().mockResolvedValueOnce(reply(200)).mockReturnValueOnce(gate.promise);
+    const pass = flushQueue();
+    while (fetchMock().mock.calls.length < 2) await settle();
+    const left = [await queuedNote("opportunity", "o1"), await queuedNote("opportunity", "o2")];
+    gate.resolve(reply(200));
+    await pass;
+    expect(left.map((item) => item?.body)).toEqual([undefined, "b"]);
   });
 
   it("tells listeners which notes were sent, only after they left the queue", async () => {
@@ -171,12 +184,12 @@ describe("sending", () => {
 
   it("forgets a refused note only when asked, and never one still waiting", async () => {
     const waiting = await queueNote({ entityType: "global", body: "w" });
-    await dropRefusedNote(waiting.id);
+    await dropRefusedWrite(waiting.id);
     expect(await pendingWrites()).toBe(1);
     fetchMock().mockResolvedValueOnce(reply(400));
     await flushQueue();
     expect(await refusedNote("global")).toEqual({ id: waiting.id, body: "w", refused: true });
-    await dropRefusedNote(waiting.id);
+    await dropRefusedWrite(waiting.id);
     expect(await refusedNote("global")).toBeNull();
   });
 

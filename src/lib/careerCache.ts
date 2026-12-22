@@ -256,14 +256,22 @@ export interface WriteOp {
    * this field existed have none (see USER_DATA_ENDPOINT_PREFIXES).
    */
   ownerUserId?: string;
-  /** Notes only: the server did not accept it. Kept for the learner, never resent by itself. */
+  /**
+   * Set aside for the learner, never resent by itself: a note the server did
+   * not accept, or a guidance path that could not safely replace the account's.
+   */
   refused?: boolean;
   /**
    * Guidance path only: the server's `updatedAt` this save was made on top of
-   * (null: nothing was saved there). Unlike createdAt it does not depend on the
-   * device clock.
+   * (null: nothing was saved there; absent: not known). Only ever compared for
+   * equality, so no clock has to be right.
    */
   baseUpdatedAt?: string | null;
+  /**
+   * Guidance path only: the unsent paths this one replaced (see comparablePath).
+   * One may have reached the server although its reply was lost.
+   */
+  replaced?: string[];
 }
 
 /** The account a write belongs to, taken when it starts so a switch cannot move it. */
@@ -414,25 +422,36 @@ async function dropQueued(account: CareerAccount | null, drop: (op: WriteOp) => 
 /** One direct save, and what was already queued for the same data when it began. */
 export interface WriteTicket {
   account: CareerAccount | null;
-  /** Orders saves within this tab without relying on the clock. */
-  order: number;
-  startedAt: number;
   queuedIds: ReadonlySet<string>;
 }
-
-let lastOrder = 0;
 
 /** Call first in a direct save whose data may also have older writes queued. */
 export async function beginWrite(endpoint: string): Promise<WriteTicket> {
   const account = careerAccount();
-  const ticket = { account, order: (lastOrder += 1), startedAt: Date.now() };
   const store = await accountQueue(account);
   const queue = store ? await withQueueMutationLock(() => loadQueue(store)) : [];
   const family = endpointFamily(endpoint);
   return {
-    ...ticket,
+    account,
     queuedIds: new Set(queue.filter((op) => endpointFamily(op.endpoint) === family).map((op) => op.id)),
   };
+}
+
+/** Send now, unless another account was selected since the write began. */
+export async function sendAs<T>(account: CareerAccount | null, send: () => Promise<T>): Promise<T> {
+  if (account && !isCurrentAccount(account)) throw new Error("CAREER_ACCOUNT_CHANGED");
+  return send();
+}
+
+/**
+ * Run after any write or flush already under way, and before any later one, in
+ * every tab. Do not call flushQueue inside: it waits for its own turn.
+ */
+export function takeTurn<T>(account: CareerAccount | null, operation: () => Promise<T>): Promise<T> {
+  const turn = () => withBrowserLock(FLUSH_LOCK, () => sendAs(account, operation));
+  const result = flushTail.then(turn, turn);
+  flushTail = result.catch(() => undefined);
+  return result;
 }
 
 /**
@@ -440,16 +459,7 @@ export async function beginWrite(endpoint: string): Promise<WriteTicket> {
  * on its way right now and could land after this one, so take turns with the flush.
  */
 export function sendInOrder<T>(ticket: WriteTicket, send: () => Promise<T>): Promise<T> {
-  if (!ticket.queuedIds.size) return send();
-  const turn = () =>
-    withBrowserLock(FLUSH_LOCK, async () => {
-      // The account may have changed while waiting.
-      if (!isCurrentAccount(ticket.account)) throw new Error("CAREER_ACCOUNT_CHANGED");
-      return send();
-    });
-  const result = flushTail.then(turn, turn);
-  flushTail = result.catch(() => undefined);
-  return result;
+  return ticket.queuedIds.size ? takeTurn(ticket.account, send) : sendAs(ticket.account, send);
 }
 
 /**
@@ -473,108 +483,117 @@ export async function settleSavedItem(
 const GUIDANCE_ENDPOINT = "/api/student/guidance-path";
 const GUIDANCE_CACHE_KEY = "guidance_path";
 const GUIDANCE_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // careerData's DETAIL_TTL_MS
-const CLOCK_TOLERANCE_MS = 60_000;
+
+type PathRecord = Record<string, unknown>;
 
 /** The guidance path as the API returns it (a DataState envelope). */
 interface GuidanceState {
   status: string;
-  data?: { updatedAt?: string } | null;
+  data?: { path?: PathRecord; updatedAt?: string } | null;
   meta?: { verification?: string };
 }
 
+interface GuidancePayload {
+  source?: "self" | "onboarding" | "explore";
+  path: PathRecord;
+}
+
+/*
+ * The guidance path is saved whole, so the last save must win. Every write to it
+ * from this device (a save, a deleted version, the flush) therefore runs inside
+ * takeTurn, one at a time. A queued path is always newer than what this device
+ * wrote before it, and it is sent only onto the version it was made on. If the
+ * account's path was changed elsewhere, neither is thrown away: the queued one
+ * is set aside and the learner chooses in My World.
+ */
 const isGuidancePut = (op: WriteOp) => op.endpoint === GUIDANCE_ENDPOINT && op.method === "PUT";
+const isWaitingPath = (op: WriteOp) => isGuidancePut(op) && !op.refused;
 
-// The path is saved whole, so only the newest save matters. These say which one
-// that is among this tab's saves, whatever order their replies arrive in.
-const confirmedOrder = new Map<string, number>(); // account namespace -> newest save the server took
-const queuedOrder = new Map<string, number>(); // queued op id -> its save
-
-/** The server took this path: forget the older queued ones and remember it. */
-export async function settleGuidancePath(ticket: WriteTicket, state: GuidanceState): Promise<void> {
-  const { account, order, startedAt, queuedIds } = ticket;
+/** This device just wrote the account's path: older queued ones are settled. */
+export async function settleGuidancePath(account: CareerAccount | null, state: GuidanceState): Promise<void> {
   if (!account) return;
-  const newest = order > (confirmedOrder.get(account.namespace) ?? 0);
-  if (newest) confirmedOrder.set(account.namespace, order);
-  await dropQueued(account, (op) => {
-    if (!isGuidancePut(op)) return false;
-    if (queuedIds.has(op.id)) return true;
-    const queuedAs = queuedOrder.get(op.id);
-    return queuedAs === undefined ? op.createdAt <= startedAt : queuedAs < order;
-  });
-  if (newest) await cacheGuidance(account, state, { ours: true });
+  await dropQueued(account, isWaitingPath);
+  await cacheGuidance(account, state);
 }
 
-/**
- * Cache the server's path, unless a newer one is waiting to be sent. If the
- * server's path is one this device just sent (`ours`), the waiting one was made
- * after it, however late it arrived, so it must not count as newer.
- */
-async function cacheGuidance(
-  account: CareerAccount,
-  state: GuidanceState,
-  { ours, sentId }: { ours: boolean; sentId?: string },
-): Promise<void> {
-  const store = await accountQueue(account);
-  if (!store) return;
-  await withQueueMutationLock(async () => {
-    const queue = await loadQueue(store);
-    const isWaiting = (op: WriteOp) => isGuidancePut(op) && op.id !== sentId;
-    if (!queue.some(isWaiting)) {
-      if (isCurrentAccount(account)) await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
-    } else if (ours) {
-      const baseUpdatedAt = state.data?.updatedAt;
-      await saveQueue(queue.map((op) => (isWaiting(op) ? { ...op, baseUpdatedAt } : op)), store);
-    }
-  });
+async function cacheGuidance(account: CareerAccount, state: GuidanceState): Promise<void> {
+  if (isCurrentAccount(account)) await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
 }
 
-/**
- * Queue a path that could not be sent, in place of any older one, and show it
- * from the cache meanwhile. A slow failure can arrive after a newer save: then
- * nothing is queued and the answer says where that newer path is.
- */
+/** Is a path still waiting to be sent? */
+export async function guidancePathWaiting(): Promise<boolean> {
+  return withQueueMutationLock(async () => (await loadQueue()).some(isWaitingPath));
+}
+
+/** Queue a path that could not be sent, in place of an older one, and show it meanwhile. */
 export async function queueGuidancePath(
-  ticket: WriteTicket,
-  body: unknown,
+  account: CareerAccount | null,
+  body: GuidancePayload,
   optimistic: GuidanceState,
-): Promise<"queued" | "newer_saved" | "newer_queued"> {
+): Promise<{ id: string }> {
   return withQueueMutationLock(async () => {
-    const { account, order } = ticket;
     requireIdentity(account);
-    if (!account) throw new Error("CAREER_ACCOUNT_CHANGED");
-    if ((confirmedOrder.get(account.namespace) ?? 0) > order) return "newer_saved";
     const queue = await loadQueue();
-    const waiting = queue.filter((op) => isGuidancePut(op) && (op.ownerUserId ?? account.userId) === account.userId);
-    if (waiting.some((op) => (queuedOrder.get(op.id) ?? 0) > order)) return "newer_queued";
-    let baseUpdatedAt: string | null | undefined;
-    if (waiting.length) baseUpdatedAt = waiting[waiting.length - 1].baseUpdatedAt;
-    else {
+    const waiting = queue.filter((op) => isWaitingPath(op) && (op.ownerUserId ?? activeUserId) === activeUserId);
+    const previous = waiting[waiting.length - 1];
+    let baseUpdatedAt = previous?.baseUpdatedAt;
+    if (!previous) {
       const known = await getCachedStale<GuidanceState>(GUIDANCE_CACHE_KEY);
       if (known?.status === "real" && known.meta?.verification !== "pending") {
         baseUpdatedAt = known.data ? known.data.updatedAt : null;
       }
     }
-    const { id } = await appendToQueue(
+    const replaced = waiting
+      .flatMap((op) => [...(op.replaced ?? []), comparablePath((op.body as GuidancePayload).path)])
+      .slice(-5);
+    const entry = await appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
-      { endpoint: GUIDANCE_ENDPOINT, method: "PUT", body, createdAt: ticket.startedAt, baseUpdatedAt },
+      { endpoint: GUIDANCE_ENDPOINT, method: "PUT", body, baseUpdatedAt, ...(replaced.length ? { replaced } : {}) },
     );
-    queuedOrder.set(id, order);
     await setCached(GUIDANCE_CACHE_KEY, optimistic, GUIDANCE_CACHE_TTL_MS);
-    return "queued";
+    return entry;
   });
 }
 
+// What the server keeps of a path, without the history of versions, which it merges.
+const PATH_KEYS = [
+  "academicContext", "subjects", "programme", "university", "requirements", "universityRequirements",
+  "discoveryDoor", "notes", "learningPlanSnapshot", "domains", "subgroups", "roles", "learningFocus",
+  "learningPlanRemovedIds", "learningPlanRemovedIdsByRoute", "learningPlanOrderByRoute", "resume",
+];
+
+/** Two paths with the same choices give the same text, whatever their key order. */
+function comparablePath(path: PathRecord | undefined): string {
+  return JSON.stringify(PATH_KEYS.map((key) => path?.[key] ?? null), (_key, value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value,
+  );
+}
+
 /**
- * Was the server's path saved after this queued one was made? The version the
- * queued one was based on settles it when known. Otherwise compare times,
- * allowing for a wrong device clock where the reply's Date header is readable
- * (native; browsers hide it across origins).
+ * May this queued path replace the one the account has now? Only if that is the
+ * version it was made on, or one this device sent itself without seeing the reply.
  */
-function serverPathIsNewer(op: WriteOp, serverUpdatedAt: number, res: Response): boolean {
-  if (op.baseUpdatedAt && Date.parse(op.baseUpdatedAt) === serverUpdatedAt) return false;
-  const serverNow = Date.parse(res.headers?.get?.("Date") ?? "");
-  const offset = Number.isFinite(serverNow) ? serverNow - Date.now() : 0;
-  return serverUpdatedAt > op.createdAt + (Math.abs(offset) > CLOCK_TOLERANCE_MS ? offset : 0);
+function mayReplace(op: WriteOp, onServer: GuidanceState["data"]): boolean {
+  if (!onServer) return true;
+  // The same time can be written in more than one way, so compare its value.
+  if (op.baseUpdatedAt && Date.parse(op.baseUpdatedAt) === Date.parse(onServer.updatedAt ?? "")) return true;
+  const own = [...(op.replaced ?? []), comparablePath((op.body as GuidancePayload).path)];
+  return own.includes(comparablePath(onServer.path));
+}
+
+export interface HeldGuidancePath {
+  id: string;
+  savedAt: number;
+  input: GuidancePayload;
+}
+
+/** The path set aside on this device until the learner says which one to keep. */
+export async function heldGuidancePath(): Promise<HeldGuidancePath | null> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  const op = queue.filter((item) => isGuidancePut(item) && item.refused).pop();
+  return op ? { id: op.id, savedAt: op.createdAt, input: op.body as GuidancePayload } : null;
 }
 
 const NOTES_ENDPOINT = "/api/career/notes";
@@ -616,8 +635,8 @@ function toQueuedNote(op: WriteOp | undefined): QueuedNote | null {
   return { id: op.id, body: (op.body as NotePayload).body, ...(op.refused ? { refused: true } : {}) };
 }
 
-/** Forget a note the server refused, once its text was saved again or discarded. */
-export async function dropRefusedNote(id: string): Promise<void> {
+/** Forget a write that was set aside, once the learner saved it again or discarded it. */
+export async function dropRefusedWrite(id: string): Promise<void> {
   await dropQueued(careerAccount(), (op) => op.id === id && op.refused === true);
 }
 
@@ -644,9 +663,9 @@ type FlushListener = (sentIds: ReadonlySet<string>, refusedIds: ReadonlySet<stri
 const flushListeners = new Set<FlushListener>();
 
 /**
- * Hear about every finished flush, with the ids the server accepted and the
- * notes it did not. Also
- * called when nothing was sent, since another tab may have done the sending.
+ * Hear about every finished flush, with the ids the server accepted and those
+ * set aside for the learner. Also called when nothing was sent, since another
+ * tab may have done the sending.
  */
 export function onQueueFlushed(listener: FlushListener): () => void {
   flushListeners.add(listener);
@@ -655,7 +674,7 @@ export function onQueueFlushed(listener: FlushListener): () => void {
   };
 }
 
-/** Writes still waiting to be sent (a refused note is not). */
+/** Writes still waiting to be sent (one that was set aside is not). */
 export async function pendingWrites(): Promise<number> {
   return withQueueMutationLock(async () => (await loadQueue()).filter((op) => !op.refused).length);
 }
@@ -750,11 +769,19 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
     withQueueMutationLock(async () => {
       refusedIds.add(id);
       const current = await loadQueue(store);
-      await saveQueue(current.map((op) => (op.id === id ? { ...op, refused: true } : op)), store);
+      const setAside = current.find((op) => op.id === id);
+      const isPath = Boolean(setAside && isGuidancePut(setAside));
+      await saveQueue(
+        current
+          // One path is set aside at a time: the newest.
+          .filter((op) => !(isPath && isGuidancePut(op) && op.refused))
+          .map((op) => (op.id === id ? { ...op, refused: true } : op)),
+        store,
+      );
     });
   // Older builds queued every path save. Only an owner's last one counts.
   const lastPath = new Map<string | undefined, string>();
-  queue.filter(isGuidancePut).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
+  queue.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
 
   try {
     for (let index = 0; index < queue.length; index += 1) {
@@ -799,8 +826,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
       const timeout = setTimeout(() => controller.abort(), FLUSH_REQUEST_TIMEOUT_MS);
       try {
         if (isPath) {
-          // Another device, an administrator or an older build may have saved a
-          // newer path since. Send this one only if the server's is not newer.
+          // Another device or an administrator may have changed the path since.
           const check = await fetch(`${API_BASE}${op.endpoint}`, {
             method: "GET",
             headers: opHeaders,
@@ -808,14 +834,13 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
             signal: controller.signal,
           });
           const saved = check.ok ? ((await readReply(check))?.data as GuidanceState | null | undefined) : null;
-          const updatedAt = saved?.data ? Date.parse(saved.data.updatedAt ?? "") : 0;
-          if (saved?.status !== "real" || !Number.isFinite(updatedAt)) {
+          if (saved?.status !== "real") {
             held.add(holdKey); // cannot tell: keep it for the next pass
             continue;
           }
-          if (serverPathIsNewer(op, updatedAt, check)) {
-            consumedIds.add(op.id);
-            await cacheGuidance(account, saved, { ours: false, sentId: op.id });
+          if (!mayReplace(op, saved.data)) {
+            await markRefused(op.id);
+            await cacheGuidance(account, saved);
             continue;
           }
         }
@@ -828,9 +853,9 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
         if (res.status === 408 || res.status === 429) break; // try again later
         const reply = res.ok && (isNote || isPath) ? await readReply(res) : null;
         const stored = res.ok && wasStored(reply);
-        // A refused note is the learner's own text: keep it, but stop sending
-        // it until they save it again. It does not hold back other notes.
-        if (isNote && (isRefusal(res.status) || (res.ok && !stored))) {
+        // A refused note or path is the learner's own work: keep it, but stop
+        // sending it until they save it again. It does not hold back others.
+        if ((isNote && res.ok && !stored) || ((isNote || isPath) && isRefusal(res.status))) {
           await markRefused(op.id);
           continue;
         }
@@ -845,7 +870,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
           // A note sent twice becomes two notes, so forget it at once in case
           // the page closes during the next request.
           if (isNote) await removeConsumed();
-          if (isPath && res.ok && reply?.data) await cacheGuidance(account, reply.data as GuidanceState, { ours: true, sentId: op.id });
+          if (isPath && res.ok && reply?.data) await cacheGuidance(account, reply.data as GuidanceState);
         } else if (res.status === 401 || res.status === 403) {
           break;
         } else {

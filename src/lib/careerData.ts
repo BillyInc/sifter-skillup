@@ -69,17 +69,20 @@ import {
   flushQueue,
   getCached,
   getCachedStale,
+  guidancePathWaiting,
   isCurrentAccount,
   onQueueFlushed,
   queueGuidancePath,
   queueNote,
   queueWrite,
   queuedNote,
-  dropRefusedNote,
+  dropRefusedWrite,
+  sendAs,
   sendInOrder,
   setCached,
   settleGuidancePath,
   settleSavedItem,
+  takeTurn,
 } from "./careerCache";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
@@ -928,54 +931,74 @@ export const careerData = {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
   }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
-    // An older path may still be queued from a failed save. It must not reach
-    // the server after this one, whichever way this save goes.
-    const ticket = await beginWrite("/api/student/guidance-path");
+    // Path writes take turns, so they reach the server in the order they were
+    // made and an older one still queued cannot follow this one.
+    const account = careerAccount();
+    let queuedId = "";
     try {
-      const result = await sendInOrder(ticket, () =>
-        request<DataState<GuidanceReportPath>>(
-          `/api/student/guidance-path`,
-          { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
-        ));
-      if (result.status === "real") await settleGuidancePath(ticket, result).catch(() => undefined);
-      return result;
-    } catch (cause) {
-      const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
-      if (rejected) return rejected;
-      try {
-        const optimistic: DataState<GuidanceReportPath> = {
-          status: "real",
-          data: {
-            source: input.source,
-            path: input.path,
-            updatedAt: new Date().toISOString(),
-          },
-          meta: {
-            verification: "pending",
-            notice: "Saved on this device; reconnect to confirm it on your account.",
-          },
-        };
-        const outcome = await queueGuidancePath(ticket, input, optimistic);
-        if (outcome === "newer_saved") {
-          const current = await getCachedStale<DataState<GuidanceReportPath>>("guidance_path");
-          return { status: "real", data: current?.data ?? null };
+      const answer = await takeTurn(account, async () => {
+        try {
+          const result = await request<DataState<GuidanceReportPath>>(
+            `/api/student/guidance-path`,
+            { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
+          );
+          if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
+          return result;
+        } catch (cause) {
+          const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
+          if (rejected) return rejected;
+          const optimistic: DataState<GuidanceReportPath> = {
+            status: "real",
+            data: {
+              source: input.source,
+              path: input.path,
+              updatedAt: new Date().toISOString(),
+            },
+            meta: {
+              verification: "pending",
+              notice: "Saved on this device; reconnect to confirm it on your account.",
+            },
+          };
+          queuedId = (await queueGuidancePath(account, input, optimistic)).id;
+          return null;
         }
-        await flushQueue().catch(() => 0);
-        return pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
-      } catch {
-        return comingSoon<GuidanceReportPath>("Could not save this guidance path yet.");
-      }
+      });
+      if (answer) return answer;
+    } catch {
+      return comingSoon<GuidanceReportPath>("Could not save this guidance path yet.");
     }
+    let sent = false;
+    let setAside = false;
+    const stop = onQueueFlushed((sentIds, refusedIds) => {
+      if (sentIds.has(queuedId)) sent = true;
+      if (refusedIds.has(queuedId)) setAside = true;
+    });
+    await flushQueue().catch(() => 0);
+    stop();
+    if (sent) return { status: "real", data: { source: input.source, path: input.path } };
+    return setAside
+      ? comingSoon<GuidanceReportPath>("Saved on this device only, because it could not replace the path on your account. Open My World to choose which one to keep.")
+      : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
   },
 
   async deleteGuidanceSnapshot(snapshotId: string): Promise<DataState<GuidanceReportPath>> {
+    // Deleting a version saves the account's path again. A path still waiting
+    // here goes first: sent afterwards it would look out of date.
+    const account = careerAccount();
     try {
-      const result = await request<DataState<GuidanceReportPath>>(
-        `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
-        { method: "DELETE" },
-      );
-      if (result.status === "real") await setCached("guidance_path", result, DETAIL_TTL_MS);
-      return result;
+      if (await guidancePathWaiting()) await flushQueue().catch(() => 0);
+      return await takeTurn(account, async () => {
+        if (await guidancePathWaiting()) {
+          return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
+        }
+        const result = await sendAs(account, () =>
+          request<DataState<GuidanceReportPath>>(
+            `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
+            { method: "DELETE" },
+          ));
+        if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
+        return result;
+      });
     } catch {
       return comingSoon<GuidanceReportPath>("Could not delete this saved version. Check your connection and try again.");
     }
@@ -1250,10 +1273,11 @@ export const careerData = {
       return pending<null>("Removed on this device — it will sync when you reconnect.");
     }
     try {
-      const result = await request<DataState<null>>(
-        `/api/career/saved/${encodeURIComponent(savedItemId)}`,
-        { method: "DELETE" },
-      );
+      const result = await sendAs(account, () =>
+        request<DataState<null>>(
+          `/api/career/saved/${encodeURIComponent(savedItemId)}`,
+          { method: "DELETE" },
+        ));
       if (result.status === "real") {
         const cached = await getCachedStale<DataState<SavedItem[]>>("saved_items");
         if (cached?.data) {
@@ -1512,10 +1536,11 @@ export const careerData = {
       : null;
     if (!waiting) {
       try {
-        return await request<DataState<Note>>(`/api/career/notes`, {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
+        return await sendAs(account, () =>
+          request<DataState<Note>>(`/api/career/notes`, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          }));
       } catch (cause) {
         const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
         if (rejected) return rejected;
@@ -1533,7 +1558,7 @@ export const careerData = {
       if (sent.has(id)) return { status: "real", data: null };
       if (refused.has(id)) {
         // General notes have no page of their own: the caller still has the text.
-        if (!entityId) await dropRefusedNote(id);
+        if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
       }
       return pending<Note>(

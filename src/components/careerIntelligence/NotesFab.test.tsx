@@ -12,7 +12,7 @@ const mockRefusedNote = jest.fn();
 const mockDropRefusedNote = jest.fn();
 jest.mock("../../lib/careerCache", () => ({
   refusedNote: (...a: unknown[]) => mockRefusedNote(...a),
-  dropRefusedNote: (...a: unknown[]) => mockDropRefusedNote(...a),
+  dropRefusedWrite: (...a: unknown[]) => mockDropRefusedNote(...a),
 }));
 
 import { NotesFab } from "./NotesFab";
@@ -70,6 +70,34 @@ describe("NotesFab", () => {
     fireEvent.changeText(box(), "");
     await press(screen.getByText("Close"));
     expect(mockDropRefusedNote).toHaveBeenCalledWith("w1");
+  });
+
+  it("does not replace text typed while the refused note is being read", async () => {
+    let found!: (note: unknown) => void;
+    mockRefusedNote.mockReturnValue(new Promise((resolve) => { found = resolve; }));
+    await open();
+    fireEvent.changeText(box(), "Typed early");
+    await act(async () => { found({ id: "w1", body: "Refused", refused: true }); });
+    expect(box().props.value).toBe("Typed early");
+    expect(screen.queryByText(/wasn't accepted/)).toBeNull();
+    // Nor does saving or clearing that text throw the refused note away.
+    mockUpsertNote.mockResolvedValueOnce({ status: "real", data: null });
+    await press(screen.getByText("Save note"));
+    await press(screen.getByText("Close"));
+    expect(mockDropRefusedNote).not.toHaveBeenCalled();
+  });
+
+  it("names the box and reads the result out in a region that is already there", async () => {
+    await open();
+    expect(screen.getByLabelText("Your quick note")).toBe(box());
+    const regions = () => screen.UNSAFE_root.findAll((n: any) => typeof n.type === "string" && n.props.accessibilityLiveRegion === "polite");
+    expect(regions()).toHaveLength(1);
+    const region = regions()[0];
+    expect(region.props.children).toBe("");
+    fireEvent.changeText(box(), "Idea");
+    mockUpsertNote.mockResolvedValueOnce({ status: "real", data: null });
+    await press(screen.getByText("Save note"));
+    expect(region.props.children).toBe("Note saved.");
   });
 
   it("does not show one account's text to the next", async () => {
