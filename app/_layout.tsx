@@ -20,6 +20,7 @@ import { PRIVY_ENABLED } from '../src/lib/config';
 import { AppPrivyProvider } from '../src/lib/privy';
 import { ToastProvider } from '../src/components/careerIntelligence/Toast';
 import { RefusalToasts } from '../src/components/RefusalToasts';
+import { WebRouteFocus } from '../src/components/shell/WebRouteFocus';
 import { RouteIntegrityGuard } from '../src/components/RouteIntegrityGuard';
 import LegalAcceptanceGate from '../src/components/LegalAcceptanceGate';
 
@@ -42,6 +43,7 @@ export default function RootLayout() {
                       <RefusalToasts />
                       <LegalAcceptanceGate />
                       <RouteIntegrityGuard />
+                      <WebRouteFocus />
                       <OfflineBanner />
                       <Stack screenOptions={{ headerShown: false }}>
                         <Stack.Screen name="index" />

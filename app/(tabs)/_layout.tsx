@@ -2,7 +2,10 @@ import { Tabs, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
 import { ReferenceShell } from "../../src/components/shell/ReferenceShell";
+import { SkipToContent } from "../../src/components/shell/SkipToContent";
+import { TabPage } from "../../src/components/shell/WebPageRegions";
 import { useAuth } from "@/hooks/useAuth";
+import { useSidebarNav } from "@/hooks/useResponsive";
 import { useEffectiveAccountType, needsLegacyTypeSelection } from "../../src/lib/accountType";
 
 export const unstable_settings = {
@@ -17,6 +20,7 @@ export const unstable_settings = {
 export default function TabsLayout() {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const hasSidebar = useSidebarNav();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
   const redirectHref = loading || (user && !hydrated)
     ? null
@@ -42,9 +46,12 @@ export default function TabsLayout() {
       screenName="Tabs"
       onGoHome={() => router.replace("/(tabs)/home")}
     >
+      {/* With the sidebar, the shell renders its own skip link. */}
+      {hasSidebar ? null : <SkipToContent />}
       <ReferenceShell>
         <Tabs
           initialRouteName="explore"
+          screenLayout={({ children }) => <TabPage>{children}</TabPage>}
           screenOptions={{
             headerShown: false,
             tabBarStyle: { display: "none" },

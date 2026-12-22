@@ -248,7 +248,7 @@ export function DetailScaffold<T>({
               </Text>
             ) : null}
             <View style={styles.titleContentRow}>
-              <Text style={[styles.title, styles.titleText, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
+              <Text accessibilityRole="header" style={[styles.title, styles.titleText, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>
                 {title}
               </Text>
               {titleAccessory}
