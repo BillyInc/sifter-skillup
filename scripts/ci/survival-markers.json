@@ -86,6 +86,11 @@
     "why": "saved career plans share user_notes: the notes endpoints must hide and refuse plan rows"
   },
   {
+    "file": "backend/routes/plans_routes.py",
+    "contains": "target[\"areaId\"] != found[\"areaId\"]",
+    "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
+  },
+  {
     "file": "src/screens/admin/AdminShell.tsx",
     "contains": "import \"@/styles/sharedWebStyles\";",
     "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"
