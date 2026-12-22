@@ -145,6 +145,7 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getByText("Tools used in this field")).toBeTruthy();
     expect(screen.queryByText("Your shared starting point")).toBeNull();
     expect(pageText()).not.toContain("The foundations above");
+    expect(pageText()).not.toMatch(/compulsory/i);
     expect(screen.queryByText(EMPTY_LINE)).toBeNull();
   });
 
@@ -155,6 +156,21 @@ describe("domain page for fields other than Social Sciences", () => {
     }));
     expect(screen.getByText("Credentials and professional routes")).toBeTruthy();
     expect(screen.getByText("Test Licence")).toBeTruthy();
+    // A credential alone still counts as learning beyond the foundations.
+    expect(screen.getByText("Build further across the field")).toBeTruthy();
+    expect(screen.queryByText(EMPTY_LINE)).toBeNull();
+  });
+
+  it("does not open a credentials section for one with no approved record", async () => {
+    await open(domain({ gatewayCertifications: [{ name: "Unreviewed Licence", guidanceOwner: "domain" }] }));
+    expect(screen.queryByText("Credentials and professional routes")).toBeNull();
+    expect(screen.getByText(EMPTY_LINE)).toBeTruthy();
+  });
+
+  it("does not open a tools section for one without approved evidence", async () => {
+    await open(domain({ contextItems: [item("Unproven Tool", { itemType: "tool", requirementLevel: "optional", claimEvidence: {} })] }));
+    expect(screen.queryByText("Tools used in this field")).toBeNull();
+    expect(screen.getByText(EMPTY_LINE)).toBeTruthy();
   });
 
   it("does not count items that are not approved for students", async () => {
@@ -171,6 +187,20 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(screen.getByText("Why your Nursing Science programme connects to this field")).toBeTruthy();
     expect(screen.getByText(/^Your Nursing Science studies are the starting point/)).toBeTruthy();
     expect(pageText()).not.toMatch(/sociology/i);
+  });
+
+  it.each([
+    ["compulsory items only", [item("Foundation Skill")], true, false],
+    ["optional items only", [item("Optional Skill", { requirementLevel: "useful" })], false, true],
+    ["both", [item("Foundation Skill"), item("Optional Skill", { requirementLevel: "useful" })], true, true],
+  ])("describes only the path that is below: %s", async (_name, contextItems, compulsory, optional) => {
+    await open(domain({ programmeConnection: connection(), contextItems }));
+    const note = screen.getByText(/^Your programme provides a starting point\./).props.children as string;
+    expect(note.includes("compulsory domain path below")).toBe(compulsory);
+    expect(note.includes("optional choices below")).toBe(optional);
+    expect(/compulsory/i.test(pageText())).toBe(compulsory);
+    // The connected course title is shown once, whichever block carries it.
+    expect(pageText().split("Test Course")).toHaveLength(2);
   });
 
   it("keeps the connected course titles, without promising a path below, when learning is empty", async () => {
@@ -191,35 +221,51 @@ describe("domain page for fields other than Social Sciences", () => {
     expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/explore/domains");
   });
 
-  it("goes back in history with a label that matches the origin", async () => {
+  it("goes back in history, naming the programme page only when it opened this one", async () => {
     mockHasHistory = true;
-    mockParams = { programme_id: "p1" };
+    mockParams = { programme_id: "p1", opened_from: "programme" };
     await open(domain());
     fireEvent.press(screen.getByText("Back to programme"));
     expect(mockRouter.back).toHaveBeenCalled();
   });
+
+  it.each([
+    ["a programme id", { programme_id: "p1" }],
+    ["a student id", { programme_id: "p1", guidance_student_id: "s1" }],
+  ])("just says Back when the route carries %s but no origin", async (_name, params) => {
+    mockHasHistory = true;
+    mockParams = params;
+    await open(domain());
+    fireEvent.press(screen.getByText("Back"));
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(pageText()).not.toMatch(/Back to /);
+  });
 });
 
 describe("D078", () => {
-  it("still opens its own journey with the same Back label", async () => {
+  it.each([
+    [{ opened_from: "programme" }, "Back to programme"],
+    [{ programme_id: "p1" }, "Back"],
+  ])("still opens its own journey, with the same Back rule", async (params, label) => {
+    mockHasHistory = true;
+    mockParams = params as Record<string, string>;
     (careerData.getDomainV2ForStudent as jest.Mock).mockResolvedValue({ status: "real", data: domain({ id: "D078" }) });
     render(<ThemeProvider><DomainDetailScreen domainId="D078" /></ThemeProvider>);
     expect(await screen.findByText("D078 journey")).toBeTruthy();
-    expect(screen.getByText("Back to programme")).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
     expect(screen.queryByText(EMPTY_LINE)).toBeNull();
   });
 });
 
 describe("domainBackLabel", () => {
-  const base = { domainKey: "D001", hasHistory: true, openedFromDeeperPage: false };
   it.each([
-    ["no programme", base, "Back"],
-    ["programme page", { ...base, programmeId: "p1" }, "Back to programme"],
-    ["role page that carries the programme", { ...base, programmeId: "p1", openedFromDeeperPage: true }, "Back"],
-    ["guided student", { ...base, targetStudentId: "s1" }, "Back to student guidance"],
-    ["shared link", { ...base, hasHistory: false, targetStudentId: "s1", programmeId: "p1" }, "Back to all domains"],
-    ["D078 shared link", { ...base, domainKey: "D078", hasHistory: false }, "Back to programme"],
-    ["D078 guided student", { ...base, domainKey: "D078", targetStudentId: "s1" }, "Back to student guidance"],
+    ["unknown origin", { hasHistory: true }, "Back"],
+    ["programme page", { hasHistory: true, openedFrom: "programme" }, "Back to programme"],
+    ["programme page while guiding a student", { hasHistory: true, openedFrom: "programme", targetStudentId: "s1" }, "Back to programme"],
+    ["a student's own guidance", { hasHistory: true, openedFrom: "guidance" }, "Back"],
+    ["guidance for a student", { hasHistory: true, openedFrom: "guidance", targetStudentId: "s1" }, "Back to student guidance"],
+    ["unrecognised origin in the URL", { hasHistory: true, openedFrom: "anything" }, "Back"],
+    ["shared link", { hasHistory: false, openedFrom: "programme", targetStudentId: "s1" }, "Back to all domains"],
   ])("%s", (_name, input, expected) => {
     expect(domainBackLabel(input)).toBe(expected);
   });

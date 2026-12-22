@@ -58,24 +58,24 @@ export interface DomainDetailScreenProps {
   domainId?: string;
 }
 
-/** Where Back goes, in words. Only name a page when we know it is the origin. */
-export function domainBackLabel({ domainKey, targetStudentId, hasHistory, programmeId, openedFromDeeperPage }: {
-  domainKey: string;
-  targetStudentId?: string;
-  /** False on a shared link or refreshed tab, where Back opens the domain list. */
+/**
+ * Where Back goes, in words. A page is named only when that page said it opened
+ * this one: a programme or student id in the URL is context, not the origin.
+ */
+export function domainBackLabel({ hasHistory, openedFrom, targetStudentId }: {
+  /** False on a shared link, where Back opens the domain list. */
   hasHistory: boolean;
-  programmeId?: string;
-  /** Role pages pass their domain/area along with the programme. */
-  openedFromDeeperPage: boolean;
+  openedFrom?: string;
+  targetStudentId?: string;
 }): string {
-  if (domainKey === "D078") return targetStudentId ? "Back to student guidance" : "Back to programme";
   if (!hasHistory) return "Back to all domains";
-  if (targetStudentId) return "Back to student guidance";
-  return programmeId && !openedFromDeeperPage ? "Back to programme" : "Back";
+  if (openedFrom === "programme") return "Back to programme";
+  if (openedFrom === "guidance" && targetStudentId) return "Back to student guidance";
+  return "Back";
 }
 
 export function DomainDetailScreen(props: DomainDetailScreenProps) {
-  const params = useLocalSearchParams<{ id: string; domain_id?: string | string[]; area_id?: string | string[]; role_id?: string | string[]; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_undo_selection?: string | string[] }>();
+  const params = useLocalSearchParams<{ id: string; opened_from?: string | string[]; programme_id?: string | string[]; jamb_programme_id?: string | string[]; school_id?: string | string[]; user_type?: string | string[]; journey_mode?: string | string[]; guidance_student_id?: string | string[]; guidance_target?: string | string[]; guidance_entry?: string | string[]; focus?: string | string[]; d078_selection?: string | string[]; d078_route_stacks?: string | string[]; d078_undo_selection?: string | string[] }>();
   const domainKey = props.domainId ?? String(params.id ?? "");
   const router = useRouter();
   const exploreNav = useExploreNav();
@@ -127,11 +127,9 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
       eyebrow="DOMAIN"
       title={state.data?.name ?? "Domain"}
       backLabel={domainBackLabel({
-        domainKey,
-        targetStudentId,
         hasHistory: hasHistory(),
-        programmeId: guidanceContext.programmeId,
-        openedFromDeeperPage: Boolean(params.domain_id || params.area_id || params.role_id),
+        openedFrom: Array.isArray(params.opened_from) ? params.opened_from[0] : params.opened_from,
+        targetStudentId,
       })}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "domain", entityId: domainKey }}
@@ -305,10 +303,15 @@ function DomainBody({
           <Text style={[refinedStyles.badge, { color: colors.accentRole.action }]}>{relationshipLabel}</Text>
           <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{studentConnection.explanation}</Text>
           {studentConnection.transferableLearningNarrative ? <View style={refinedStyles.subsection}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>How your learning carries into the field</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{studentConnection.transferableLearningNarrative}</Text></View> : null}
-          <Text style={[refinedStyles.meta, { color: colors.textRole.muted }]}>{hasLearning
-            ? "Your programme provides a starting point. The compulsory domain path below adds field-wide learning; optional useful edges support particular work. This connection does not claim that your course teaches every later item or that you are job-ready."
-            : "Your programme provides a starting point. This connection does not claim that your course teaches everything used in this field or that you are job-ready."}</Text>
-          {!hasLearning && programmeTopics.length ? <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>Programme topics connected to this field: {programmeTopics.join(", ")}.</Text> : null}
+          <Text style={[refinedStyles.meta, { color: colors.textRole.muted }]}>{[
+            "Your programme provides a starting point.",
+            hasFoundations ? "The compulsory domain path below adds field-wide learning." : "",
+            hasFurtherLearning ? "The optional choices below support particular work." : "",
+            hasLearning
+              ? "This connection does not claim that your course teaches every later item or that you are job-ready."
+              : "This connection does not claim that your course teaches everything used in this field or that you are job-ready.",
+          ].filter(Boolean).join(" ")}</Text>
+          {!hasFoundations && programmeTopics.length ? <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>Programme topics connected to this field: {programmeTopics.join(", ")}.</Text> : null}
           </View>
           <ProgrammeCurriculumCarryForward connection={studentConnection} fieldName={domain.name} />
         </View>
@@ -330,7 +333,8 @@ function DomainBody({
           <ContextualItemList {...itemScopeProps} itemTypes={FOUNDATION_ITEM_TYPES} itemScope="shared-foundation" title="Foundations for this field" learningRoute={learningRoute} domainName={domain.name} learningFocus targetStudentId={targetStudentId} showCaption={false} />
         </View>
       </> : null}
-      {hasLearning ? <GuidanceContinuation programmeName={studentConnection?.programmeName} connection={studentConnection} domainId={domain.id} domainName={domain.name} domainHasAreas={visibleAreas.length > 0} domainFoundation={domain.foundationSkills} domainItems={domainItems} /> : null}
+      {/* This block sets out the compulsory path, so it needs a compulsory item. */}
+      {hasFoundations ? <GuidanceContinuation programmeName={studentConnection?.programmeName} connection={studentConnection} domainId={domain.id} domainName={domain.name} domainHasAreas={visibleAreas.length > 0} domainFoundation={domain.foundationSkills} domainItems={domainItems} /> : null}
       {hasFurtherLearning ? <View style={refinedStyles.sectionHeading}>
         <View style={refinedStyles.cardHeading}><Feather name="compass" size={17} color={colors.accentRole.action} /><Text style={[refinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Build further across the field</Text></View>
         <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{hasFoundations ? "The foundations above give you a shared base. " : ""}These choices can deepen your learning for particular interests or tasks. Choose the ones that fit the direction you want to explore.</Text>
