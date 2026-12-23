@@ -244,6 +244,35 @@ class TestPrivyLoginRefusesDeletedAccounts:
 
 
 # ─────────────────────────────────────────────────────────────
+class TestOnlyTheAddressPrivyConfirmedCounts:
+    REQUESTED = StarknetAuthRequest(email="alice@example.com", privy_token=VALID_PRIVY_TOKEN)
+
+    def _sign_in(self, existing=None):
+        return asyncio.run(starknet_routes.starknet_auth_email(self.REQUESTED, BackgroundTasks(), existing))
+
+    @pytest.mark.parametrize("confirmed", [None, ""])
+    def test_an_address_in_the_request_opens_and_creates_nothing(self, monkeypatch, confirmed):
+        users = [{"id": "live", "email": "alice@example.com", "auth_provider": "email"}]
+        before = [dict(row) for row in users]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:other", confirmed)
+        with pytest.raises(starknet_routes.HTTPException) as exc_info:
+            self._sign_in()
+        assert exc_info.value.status_code == 400
+        assert users == before
+
+    def test_the_confirmed_address_wins_over_the_requested_one(self, monkeypatch):
+        users = [{"id": "alice", "email": "alice@example.com"}, {"id": "bola", "email": "bola@example.com"}]
+        _privy_patches(monkeypatch, _FakeService(users), "did:privy:b", " Bola@Example.com ")
+        assert self._sign_in().data["token"] == "jwt-bola"
+
+    @pytest.mark.parametrize("signed_in", [True, False])
+    def test_an_account_already_linked_or_signed_in_needs_no_address(self, monkeypatch, signed_in):
+        row = {"id": "mine", "email": None, "privy_did": None if signed_in else "did:privy:mine"}
+        _privy_patches(monkeypatch, _FakeService([row]), "did:privy:mine", None)
+        assert self._sign_in(dict(row) if signed_in else None).data["token"] == "jwt-mine"
+        assert row["email"] is None
+
+
 # /auth/email
 # ─────────────────────────────────────────────────────────────
 

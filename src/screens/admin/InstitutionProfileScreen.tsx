@@ -129,7 +129,12 @@ export function InstitutionProfileScreen() {
     setSubmitting(false);
     if (res.status === "real") {
       setEmail("");
-      setFeedback("Invitation created. The official can accept it with their own account.");
+      setFeedback(
+        `Invitation saved for ${cleanEmail}. We do not email it, so tell them what to do. ` +
+          `New to LevelUp: sign up with this address and choose "Educator / Institution". ` +
+          `Already using LevelUp with this address: sign in, open Profile, press "Update your starting point" and choose "Educator / Institution". ` +
+          `Then join from the first page. No access code is needed.`,
+      );
       const refreshed = await adminData.getOrganizationTeam();
       setTeam(refreshed);
     } else {

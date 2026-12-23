@@ -171,14 +171,14 @@ class TestInviteRoleValidatedAtCreation:
             'relation "skillup_dev.institution_member_invites" does not exist (42P01)',
         ],
     )
-    def test_a_missing_table_still_reports_the_schema_message(self, svc, message):
+    def test_a_missing_table_is_a_refusal_that_says_nothing_was_saved(self, svc, message):
         user = self._owner(svc)
         svc.fail = lambda table, mode, filters: (
             Exception(message) if table == "institution_member_invites" else None
         )
-        result = _create_invite(user, role="counsellor")
-        assert result.data is None
-        assert "schema" in (result.message or "").lower()
+        with pytest.raises(HTTPException) as exc:
+            _create_invite(user, role="counsellor")
+        assert exc.value.status_code == 503 and "nothing was saved" in exc.value.detail
 
     def test_an_unexpected_failure_is_a_service_error_not_a_silent_success(self, svc):
         user = self._owner(svc)
