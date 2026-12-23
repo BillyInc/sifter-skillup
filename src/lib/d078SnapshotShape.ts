@@ -17,9 +17,30 @@ export function isD078RouteKey(key: string): boolean {
   return /::D078(?:$|::[^:]+$)/.test(key);
 }
 
+/** The programme part of the routes this version was saved with ("programme-not-selected" when none). */
+function d078RouteProgrammeId(snapshot: Record<string, unknown>, contextId: string | undefined): string | undefined {
+  const selections = snapshot.d078SelectionsByRoute && typeof snapshot.d078SelectionsByRoute === "object"
+    ? snapshot.d078SelectionsByRoute as Record<string, unknown> : {};
+  const keys = Object.keys(selections).filter(isD078RouteKey);
+  const programmes = [...new Set(keys.map((key) => key.slice(0, key.lastIndexOf("::D078"))))];
+  const savedKey = typeof snapshot.d078RouteKey === "string" ? snapshot.d078RouteKey.replace(/::D078$/, "") : undefined;
+  if (savedKey && programmes.includes(savedKey)) return savedKey;
+  if (!keys.length || (contextId && programmes.includes(contextId))) return undefined;
+  // Older versions could lose their programme. Their own route ids still say
+  // which programme they belong to, unless two programmes fit equally well.
+  const ids = Array.isArray(snapshot.d078RouteStackIds) && snapshot.d078RouteStackIds.length ? snapshot.d078RouteStackIds : [];
+  const complete = programmes.filter((id) => ids.every((stack) => keys.includes(stack === "d078-route-1" ? `${id}::D078` : `${id}::D078::${stack}`)));
+  return complete.length === 1 ? complete[0] : undefined;
+}
+
 /** Resolve the programme key saved with this archive version before consulting the current path. */
 export function d078ProgrammeIdFromSnapshot(snapshot: unknown): string | undefined {
   if (!snapshot || typeof snapshot !== "object") return undefined;
+  const contextId = programmeIdFromContext(snapshot);
+  return d078RouteProgrammeId(snapshot as Record<string, unknown>, contextId) ?? contextId;
+}
+
+function programmeIdFromContext(snapshot: object): string | undefined {
   const context = (snapshot as Record<string, unknown>).reportPathContext;
   if (!context || typeof context !== "object") return undefined;
   const programme = (context as Record<string, unknown>).programme;

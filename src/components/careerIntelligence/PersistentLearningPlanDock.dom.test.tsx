@@ -67,6 +67,11 @@ describe.each(SHORT)("on a %ix%i screen", (w, h) => {
   });
 });
 
+it.each(["compact", "mid"] as const)("the %s tray is never wider than its dock", (mode) => {
+  show([390, 844], mode);
+  expect(getComputedStyle(tray()).maxWidth).toBe("100%");
+});
+
 it("raises only the collapsed dock above the notes button", () => {
   show([844, 390], "icon");
   expect(bottomOf()).toBe(COLLAPSED);

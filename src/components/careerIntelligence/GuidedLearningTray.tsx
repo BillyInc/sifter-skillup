@@ -104,6 +104,8 @@ export interface GuidedLearningTrayProps {
   forceIcon?: boolean;
   /** A stable item id or selection count. Change it whenever an item is added. */
   dropKey?: string | number;
+  /** Replaces "Learning plan" on the closed plan, for a state the learner must see without opening it. */
+  closedLabel?: string;
   pendingDropLabel?: string | null;
   routeLabels?: Record<string, GuidedLearningTrayRouteLabels>;
   /** Area names may be shown as advisory options before an area is selected. */
@@ -540,6 +542,7 @@ export function GuidedLearningTray({
   forceIcon = false,
   dropKey,
   pendingDropLabel,
+  closedLabel,
   routeLabels,
   advisoryAreaLabels,
   onModeChange,
@@ -677,13 +680,13 @@ export function GuidedLearningTray({
       <View style={[styles.iconWrap, style]}>
         <View style={[styles.iconTray, { width: Math.max(160, Math.min(292, viewportWidth * 0.58)), backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
-            accessibilityLabel={`Open learning plan tray for ${dockLabel}${totalSelected > 0 ? `, with ${totalSelected} selected route detail${totalSelected === 1 ? "" : "s"} or learning choice${totalSelected === 1 ? "" : "s"}` : ""}`}
+            accessibilityLabel={`${closedLabel ? `${closedLabel}. ` : ""}Open learning plan tray for ${dockLabel}${totalSelected > 0 ? `, with ${totalSelected} selected route detail${totalSelected === 1 ? "" : "s"} or learning choice${totalSelected === 1 ? "" : "s"}` : ""}`}
             onPress={() => changeMode("mid")}
             variant="quiet"
             style={styles.iconTrayOpenButton}
           >
             <Feather name="folder" size={21} color={colors.accentRole.action} />
-            <Text style={[styles.iconTrayLabel, { color: colors.textRole.primary }]} numberOfLines={1}>Learning plan</Text>
+            <Text style={[styles.iconTrayLabel, { color: colors.textRole.primary }]} numberOfLines={1} accessibilityLiveRegion="polite">{closedLabel ?? "Learning plan"}</Text>
             {totalSelected > 0 ? <View style={[styles.countBadge, { backgroundColor: colors.accentRole.fill }]}><Text style={[styles.countBadgeText, { color: colors.accentRole.onFill }]}>{totalSelected}</Text></View> : null}
           </RouteButton>
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={17} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
@@ -870,7 +873,8 @@ const styles = StyleSheet.create({
   iconTrayLabel: { fontSize: 15, lineHeight: 20, fontWeight: FontWeight.semibold, flex: 1 },
   countBadge: { position: "absolute", right: -3, top: -3, minWidth: 20, height: 20, paddingHorizontal: 4, borderRadius: Radius.full, alignItems: "center", justifyContent: "center" },
   countBadgeText: { fontSize: FontSize.md, lineHeight: 16, fontWeight: FontWeight.heavy },
-  tray: { borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
+  // Docks align the tray to the right, so without a limit its text can push it off a phone's left edge.
+  tray: { maxWidth: "100%", borderWidth: 1, borderRadius: Radius.xl, padding: Spacing.lg, ...Shadow.md, overflow: "visible" },
   trayOpen: { flexDirection: "column", overflow: "hidden", maxHeight: "70vh" as any },
   trayFull: { alignSelf: "flex-end", width: "100%" as any, maxWidth: 560, height: "78vh" as any, maxHeight: "78vh" as any, minHeight: 320, flexGrow: 0 },
   trayHeader: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.md },

@@ -1,0 +1,64 @@
+/** Role page: Save carries the real role name, and a role with no work record shows no empty box. */
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import { render, screen, waitFor } from "@testing-library/react-native";
+import { ThemeProvider } from "@/theme";
+
+const mockSaveProps = jest.fn();
+let mockRole: Record<string, unknown> = {};
+let mockParams: Record<string, string> = {};
+const mockRoleRoute = jest.fn();
+jest.mock("expo-router", () => {
+  const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false };
+  return { useRouter: () => router, useLocalSearchParams: () => mockParams, usePathname: () => "/explore/role", useFocusEffect: jest.fn() };
+});
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+jest.mock("@/lib/careerData", () => ({
+  careerData: new Proxy({}, { get: (_t, name) => async () => (name === "getRoleV2ForStudent" ? { status: "real", data: mockRole } : { status: "empty", data: null }) }),
+}));
+jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: (props: unknown) => { mockSaveProps(props); return null; } }));
+
+jest.mock("@/screens/careerIntelligence/D078MethodAwareJourney", () => ({
+  D078RoleRoute: (props: unknown) => { mockRoleRoute(props); return null; },
+  parseD078Selection: () => ({}), parseD078RouteStacks: () => undefined, resolveD078AreaId: (id: string) => id,
+}));
+
+import RoleDetailScreen from "./RoleDetailScreen";
+
+beforeEach(() => { mockParams = { id: "D001|securities trader" }; });
+
+const role = (workProfile: unknown) => ({
+  key: "D001|securities trader", name: "securities trader", tier: "entry", description: "Buys and sells securities.",
+  appearsIn: [{ domainId: "D001", domainName: "Finance", roleKey: "D001|securities trader" }],
+  essentialSkills: [], optionalSkills: [], tools: [], certifications: [], resources: [], contextItems: [], workProfile,
+});
+const emptyCards = () => screen.UNSAFE_getAllByType(View).filter((view) => {
+  const style = StyleSheet.flatten(view.props.style) ?? {};
+  const children = React.Children.toArray(view.props.children) as React.ReactElement[];
+  return style.borderWidth && style.padding && children.length === 1 && (children[0].type as { name?: string })?.name === "RoleWorkEvidenceBlock";
+});
+const show = async () => {
+  render(<ThemeProvider><RoleDetailScreen /></ThemeProvider>);
+  await waitFor(() => expect(screen.getAllByText("Securities Trader").length).toBeGreaterThan(0));
+};
+
+it("saves under the real name and draws no box when there is no work record", async () => {
+  mockRole = role(null);
+  await show();
+  expect(mockSaveProps).toHaveBeenLastCalledWith(expect.objectContaining({ entityType: "role", label: "Securities Trader" }));
+  expect(emptyCards()).toHaveLength(0);
+});
+
+it("keeps the box when there is a work record", async () => {
+  mockRole = role({ sourceRecordStatus: "not_available", wefSignals: [] });
+  await show();
+  expect(screen.getByText("Work evidence")).toBeTruthy();
+  expect(emptyCards()).toHaveLength(1);
+});
+
+it("gives the Social Sciences role page the programme's name, so its saves carry it", async () => {
+  mockParams = { id: "D078|sociologist", area_id: "D078:sociology-social-anthropology", programme_id: "prog-soc" };
+  mockRole = { ...role(null), key: "D078|sociologist", name: "sociologist", appearsIn: [{ domainId: "D078", domainName: "Social Sciences", roleKey: "D078|sociologist" }], programmeConnection: { programmeId: "prog-soc", programmeName: "Sociology" } };
+  render(<ThemeProvider><RoleDetailScreen /></ThemeProvider>);
+  await waitFor(() => expect(mockRoleRoute).toHaveBeenLastCalledWith(expect.objectContaining({ programmeName: "Sociology" })));
+});

@@ -197,5 +197,10 @@
     "contains": "import(\"./d078Runtime\")",
     "minCount": 1,
     "why": "the 26 MB D078 data stays out of the website's first download; src/lib/d078FirstLoad.test.ts checks the import graph"
+  },
+  {
+    "file": "src/components/careerIntelligence/DetailScaffold.tsx",
+    "contains": "label: string | undefined };",
+    "why": "every detail page must pass the real name when saving, or My World shows an internal code"
   }
 ]

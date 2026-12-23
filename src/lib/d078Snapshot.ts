@@ -154,7 +154,7 @@ export function d078SavedRouteHref(snapshot: unknown, options: {
       ? `${base}/domain/D078/subgroup/${encodeURIComponent(selection.areaId)}`
       : `${base}/domain/D078`;
   const query: Array<[string, string | undefined]> = [
-    ["programme_id", options.programmeId],
+    ["programme_id", options.programmeId ?? (options.jambProgrammeId || options.snapshotProgrammeId === "programme-not-selected" ? undefined : options.snapshotProgrammeId)],
     ["jamb_programme_id", options.jambProgrammeId],
     ["school_id", options.schoolId],
     ["user_type", "student"],

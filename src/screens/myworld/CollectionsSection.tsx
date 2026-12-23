@@ -39,6 +39,7 @@ import {
   type SavedItem,
 } from "@/types/career";
 import { ENTITY_META } from "./entityMeta";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
 
 export const REMOVE_FROM_COLLECTION_COPY =
@@ -313,13 +314,14 @@ function CollectionDetail({
   }, [collection.id]);
 
   const members = items?.status === "real" && items.data ? items.data : [];
+  const nameOf = useSavedItemNames(members);
   const savedItems = saved?.status === "real" && saved.data ? saved.data : [];
   const memberIds = new Set(members.map((m) => m.savedItemId));
   const addable = savedItems.filter((s) => !memberIds.has(s.id));
 
   const exportItems = (): ExportItem[] =>
     members.map((m) => ({
-      name: m.label ?? m.entityId,
+      name: nameOf(m),
       typeLabel: (ENTITY_META[m.entityType] ?? { label: "Item" }).label,
       note: m.note ?? null,
     }));
@@ -421,7 +423,7 @@ function CollectionDetail({
           ) : null}
           {members.map((item, index) => {
             const meta = ENTITY_META[item.entityType] ?? { icon: "•", label: "Item" };
-            const name = item.label ?? item.entityId;
+            const name = nameOf(item);
             return (
               <View
                 key={item.savedItemId}
@@ -823,6 +825,7 @@ function AddItemsSheet({
   onDone: (count: number) => void;
 }) {
   const { colors } = useTheme();
+  const nameOf = useSavedItemNames(visible ? addable : []);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -865,7 +868,7 @@ function AddItemsSheet({
                 disabled={pending}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked, disabled: pending }}
-                accessibilityLabel={`${s.label ?? s.entityId}, ${meta.label}${pending ? ", waiting to sync" : ""}`}
+                accessibilityLabel={`${nameOf(s)}, ${meta.label}${pending ? ", waiting to sync" : ""}`}
                 onPress={() => toggle(s.id)}
                 style={[
                   styles.pickRow,
@@ -874,7 +877,7 @@ function AddItemsSheet({
               >
                 <Feather name={checked ? "check-square" : "square"} size={18} color={checked ? colors.accentRole.action : colors.textRole.muted} />
                 <View style={styles.cardText}>
-                  <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{s.label ?? s.entityId}</Text>
+                  <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{nameOf(s)}</Text>
                   <Text style={[styles.muted, { color: colors.textRole.muted }]}>
                     {meta.label}{pending ? " · waiting to sync" : ""}
                   </Text>

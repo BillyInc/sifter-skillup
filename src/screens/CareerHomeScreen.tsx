@@ -33,6 +33,7 @@ import { LevelUpLogo } from "../components/brand/LevelUpLogo";
 import { DataStateView } from "../components/careerIntelligence";
 import { StaggerReveal } from "../components/animations/StaggerReveal";
 import { careerData } from "../lib/careerData";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
 import { guidanceContextQuery } from "../lib/guidanceRouteContext";
@@ -411,6 +412,7 @@ export default function CareerHomeScreen() {
 
   useEffect(() => loadCareerHome(), [loadCareerHome]);
 
+  const savedNameOf = useSavedItemNames(saved.data?.filter((it) => it.entityType === "domain" || it.entityType === "role") ?? []);
   // Only saved domains & roles belong in "Your domains".
   const filterDomainsRoles = (items: SavedItem[]): DataState<SavedItem[]> => ({
     ...saved,
@@ -896,7 +898,7 @@ export default function CareerHomeScreen() {
                       style={[styles.rowTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}
                       numberOfLines={1}
                     >
-                      {it.label ?? it.entityId}
+                      {savedNameOf(it)}
                     </Text>
                     <Text
                       style={[styles.rowMeta, { color: colors.textRole.muted }, CompassFonts.body]}
