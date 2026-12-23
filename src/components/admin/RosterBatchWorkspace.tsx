@@ -34,6 +34,10 @@ export interface RosterRowActions {
   onGuide: (student: RosterStudent) => void;
   /** False hides the guidance actions for a row (JS stages have no guidance contract yet). */
   canGuide?: (student: RosterStudent) => boolean;
+  /** False for a seat the server lets view students but not save guidance. */
+  canSaveGuidance?: boolean;
+  /** False for a view-only seat: no selection, removal or claim cards. */
+  canManage?: boolean;
   onReport: (student: RosterStudent) => void;
   onOpenClaimCard: (student: RosterStudent) => void;
 }
@@ -68,6 +72,8 @@ export function RosterBatchWorkspace({
   removeButtonRef,
   onGuide,
   canGuide,
+  canSaveGuidance = true,
+  canManage = true,
   onReport,
   onOpenClaimCard,
 }: Props) {
@@ -96,12 +102,12 @@ export function RosterBatchWorkspace({
       <>
         {s.guidanceComplete
           ? canOpen
-            ? [btn("Report", () => onReport(s)), btn("Review guidance", () => onGuide(s))]
+            ? [btn("Report", () => onReport(s)), canSaveGuidance ? btn("Review guidance", () => onGuide(s)) : null]
             : null
-          : canOpen
+          : canOpen && canSaveGuidance
             ? btn("Guide student", () => onGuide(s))
             : null}
-        {s.provenance === "provisioned" && s.claimState === "unclaimed" ? btn("Claim card", () => onOpenClaimCard(s)) : null}
+        {canManage && s.provenance === "provisioned" && s.claimState === "unclaimed" ? btn("Claim card", () => onOpenClaimCard(s)) : null}
       </>
     );
   };
@@ -117,13 +123,14 @@ export function RosterBatchWorkspace({
           styles.row,
           { backgroundColor: colors.card, borderColor: checked ? colors.text : colors.border },
           checked && styles.rowSelected,
+          !canManage && styles.rowPlain,
         ]}
       >
-        <SelectCheckbox
+        {canManage ? <SelectCheckbox
           checked={checked}
           label={`Select ${s.fullName || "Unnamed student"}`}
           onToggle={() => onSelectedChange(toggleStudent(selected, s.userId))}
-        />
+        /> : null}
         <View style={styles.rowMain}>
           <Text style={[styles.rowName, CompassFonts.bodyBold, { color: colors.text }]}>{s.fullName || "Unnamed student"}</Text>
           {meta ? <Text style={[styles.rowMeta, { color: colors.textMuted }]}>{meta}</Text> : null}
@@ -177,7 +184,7 @@ export function RosterBatchWorkspace({
       </View>
 
       {/* Selection toolbar */}
-      <View style={[styles.toolbar, { borderColor: colors.border, backgroundColor: colors.card }]} accessibilityRole="toolbar" accessibilityLabel="Selection">
+      {canManage ? <View style={[styles.toolbar, { borderColor: colors.border, backgroundColor: colors.card }]} accessibilityRole="toolbar" accessibilityLabel="Selection">
         <View style={styles.toolbarLead}>
           <SelectCheckbox
             testID="roster-select-all"
@@ -206,7 +213,7 @@ export function RosterBatchWorkspace({
             <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Clear selection</Text>
           </TouchableOpacity>
         ) : null}
-      </View>
+      </View> : null}
 
       {/* Bulk actions: only what the backend already supports. */}
       {!none ? (
@@ -256,11 +263,11 @@ export function RosterBatchWorkspace({
             return (
               <View key={group.label} style={styles.group} accessibilityRole="none">
                 <View style={styles.groupHead}>
-                  <SelectCheckbox
+                  {canManage ? <SelectCheckbox
                     checked={state === "all" ? true : state === "some" ? "mixed" : false}
                     label={`${state === "all" ? "Clear" : "Select"} all ${plural(group.students.length, "student")} in ${group.label}`}
                     onToggle={() => onSelectedChange(toggleRows(selected, group.students))}
-                  />
+                  /> : null}
                   <Text accessibilityRole="header" style={[styles.groupTitle, CompassFonts.bodyBold, { color: colors.text }]}>
                     {group.label} · {plural(group.students.length, "student")}
                   </Text>
@@ -320,6 +327,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   rowSelected: { borderWidth: 2 },
+  rowPlain: { paddingLeft: Spacing.md },
   rowMain: { flex: 1, minWidth: 140 },
   rowName: { fontSize: FontSize.md },
   rowMeta: { fontSize: FontSize.sm },

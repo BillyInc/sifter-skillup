@@ -127,6 +127,21 @@ export const adminData = {
     }
   },
 
+  /**
+   * For an account without an active seat: is a claim waiting, and was proof
+   * sent for it? The server answers this read only for a seat or a claim
+   * (409 without either). "unknown" when it could not be read.
+   */
+  async getWaitingClaim(): Promise<"needs-proof" | "proof-sent" | "proof-rejected" | "none" | "unknown"> {
+    try {
+      const proof = toVerificationProof(await request<unknown>("/api/institutions/verification-proof"));
+      if (!proof) return "needs-proof";
+      return proof.status === "rejected" ? "proof-rejected" : "proof-sent";
+    } catch (error) {
+      return (error as { status?: number } | null)?.status === 409 ? "none" : "unknown";
+    }
+  },
+
   /** Upload a proof file; the server changes status only after it is stored. */
   async uploadVerificationProof(input: {
     file: Blob;

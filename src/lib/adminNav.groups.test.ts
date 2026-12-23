@@ -82,8 +82,9 @@ describe("grouped admin navigation per audience", () => {
     ]);
   });
 
-  it("data viewers keep today's reduced rows: no Learner interest, Verification, Feedback or students", () => {
+  it("data viewers have Home and the reduced rows: no Learner interest, Verification, Feedback or students", () => {
     expect(tree(getAdminNavGroups(viewerSchool))).toEqual([
+      "Home: Home",
       "Manage: Referrals",
       "Intelligence: Market intelligence",
       "Explore: Knowledge library",
@@ -96,6 +97,11 @@ describe("grouped admin navigation per audience", () => {
       "Explore: Knowledge library",
       "Settings: Profile + team",
     ]);
+  });
+
+  it("the server's educator role, which manages students, has Home and Students", () => {
+    const keys = getAdminNavGroups({ organizationType: "secondary_school", role: "educator" }).flatMap((g) => g.items.map((i) => i.key));
+    expect(keys).toEqual(expect.arrayContaining(["guidance", "students"]));
   });
 
   it("a non-management role has no Verification row, and a role without learner scope has no student rows", () => {
@@ -161,7 +167,10 @@ describe("structure of every audience's tree", () => {
     expect(Object.keys(combos)).toHaveLength(all.length);
     for (const { id, ctx } of all) {
       const now = getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.key)).sort();
-      expect({ id, keys: now }).toEqual({ id, keys: sets[combos[id]] });
+      // One change since: a view-only seat gets the Home row it already lands on.
+      const before = sets[combos[id]];
+      const addsHome = ctx.role === "data_viewer" && !before.includes("dashboard");
+      expect({ id, keys: now }).toEqual({ id, keys: addsHome ? [...before, "guidance"].sort() : before });
     }
   });
 });
@@ -245,13 +254,13 @@ describe("activeAdminNavKey", () => {
     expect(activeAdminNavKey(schoolGroups, "/admin/guidance-start")).toBe("guidance");
   });
 
-  it("marks the audience's Home row for bare /admin, and none when the audience has no Home row", () => {
+  it("marks the audience's Home row for bare /admin", () => {
     expect(activeAdminNavKey(uniGroups, "/admin")).toBe("dashboard");
     expect(activeAdminNavKey(schoolGroups, "/admin")).toBe("guidance");
     expect(activeAdminNavKey(providerGroups, "/admin")).toBe("guidance");
     expect(activeAdminNavKey(getAdminNavGroups(staff), "/admin")).toBe("guidance");
     expect(activeAdminNavKey(getAdminNavGroups(viewerUniversity), "/admin")).toBe("dashboard");
-    expect(activeAdminNavKey(getAdminNavGroups(viewerSchool), "/admin")).toBeNull();
+    expect(activeAdminNavKey(getAdminNavGroups(viewerSchool), "/admin")).toBe("guidance");
     // Only the bare path: a child page still marks no row.
     expect(activeAdminNavKey(uniGroups, "/admin/expert-dossier")).toBeNull();
   });

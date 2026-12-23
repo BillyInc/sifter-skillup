@@ -31,6 +31,8 @@ jest.mock("expo-router", () => {
     Redirect: function Redirect({ href }: { href: string }) { mockRedirect(href); return null; },
   };
 });
+const mockTeam = jest.fn();
+jest.mock("@/lib/api", () => ({ ...jest.requireActual("@/lib/api"), request: (...args: unknown[]) => mockTeam(...args) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser, loading: mockLoading, signOut: jest.fn() }) }));
 jest.mock("../src/screens/AuthScreen", () => function AuthScreen() { return null; });
 jest.mock("../src/components/brand/IntroCarousel", () => ({ IntroCarousel: () => null }));
@@ -39,6 +41,7 @@ jest.mock("../src/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => nul
 import AuthLayout from "../app/(auth)/_layout";
 import LandingPage from "../app/index";
 import { RouteIntegrityGuard } from "../src/components/RouteIntegrityGuard";
+import { clearEducatorProfile } from "../src/lib/educatorProfile";
 import { ThemeProvider } from "../src/theme";
 
 const guest = { id: "g1", auth_provider: "guest", account_type: "student", onboarding_completed: true };
@@ -47,6 +50,8 @@ const done = { auth_provider: "email", onboarding_completed: true, account_type_
 const student = { id: "s1", ...done, account_type: "student" };
 const admin = { id: "a1", ...done, account_type: "institution_admin" };
 const fresh = { id: "n1", auth_provider: "email", account_type: "pending", onboarding_completed: false };
+
+const teamOf = (type: string) => ({ organization: { id: "org-1", type, name: "Test Org" }, members: [{ userId: "a1", role: "owner" }] });
 
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
 const page = (el: React.ReactElement) => <ThemeProvider>{el}</ThemeProvider>;
@@ -62,6 +67,8 @@ beforeEach(async () => {
   mockReplace.mockClear();
   mockRedirect.mockClear();
   mockPagesMounted.mockClear();
+  mockTeam.mockReset().mockRejectedValue(new Error("offline"));
+  await clearEducatorProfile("a1");
   mockUser = null;
   mockLoading = false;
 });
@@ -119,7 +126,7 @@ describe("auth layout", () => {
   });
 
   it("sends a guest who signs in to a university workspace straight to its dashboard", async () => {
-    await AsyncStorage.setItem("@levelup_educator_profile_v1:a1", JSON.stringify({ organizationType: "university" }));
+    mockTeam.mockResolvedValue(teamOf("university"));
     mockUser = guest;
     mockPath = "/sign-in";
     const view = render(page(<AuthLayout />));
@@ -134,12 +141,15 @@ describe("auth layout", () => {
 
 describe("front page after logging in there", () => {
   it.each([
-    ["school admin", admin, null, "/(admin)/guidance"],
+    ["school admin", admin, "secondary_school", "/(admin)/guidance"],
+    ["admin whose organisation cannot be read", admin, null, "/(admin)/guidance"],
     ["university admin", admin, "university", "/(admin)/dashboard"],
     ["student", student, null, "/(tabs)/home"],
     ["unfinished account", fresh, null, "/(auth)/onboarding"],
   ])("sends a %s to their own home", async (_n, user, org, href) => {
-    if (org) await AsyncStorage.setItem("@levelup_educator_profile_v1:a1", JSON.stringify({ organizationType: org }));
+    // What this browser stored earlier never decides; the server does.
+    await AsyncStorage.setItem("@levelup_educator_profile_v1:a1", JSON.stringify({ organizationType: org === "university" ? "secondary_school" : "university" }));
+    if (org) mockTeam.mockResolvedValue(teamOf(org));
     const view = render(page(<LandingPage />));
     await settle();
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -147,6 +157,8 @@ describe("front page after logging in there", () => {
     view.rerender(page(<LandingPage />));
     await settle();
     expect([...new Set(mockRedirect.mock.calls.map(([to]) => to))]).toEqual([href]);
+    // Only an admin has an organisation to ask about.
+    expect(mockTeam.mock.calls.length > 0).toBe(user === admin);
   });
 });
 

@@ -37,6 +37,19 @@ const UNIVERSITY: AdminLearnerAudience = {
   description: "University guidance is for undergraduates and has no stream.",
 };
 
+/**
+ * Anonymous guidance for an admin whose organisation is not confirmed yet. The
+ * adviser says which student it is for; nothing is taken from an organisation.
+ * JS1-JS3 are not offered.
+ */
+export const UNCONFIRMED_AUDIENCE: AdminLearnerAudience = {
+  learnerTypes: ["ss1", "ss2", "ss3", "jamb", "undergraduate"],
+  streams: SECONDARY.streams,
+  streamRequired: false,
+  label: "Students",
+  description: "Choose the student's stage.",
+};
+
 /** The single student-context contract shared by admin guidance surfaces. */
 export function adminLearnerAudienceForOrg(
   organizationType?: OrganizationType | string | null,

@@ -140,7 +140,7 @@ export default function AdminExplorePage({
     [results.data, scope, selectedScope.searchScope],
   );
   const organizationLabel = profile?.organizationName?.trim() || "your organisation";
-  const organizationType = profile?.organizationType ?? "secondary_school";
+  const organizationType = profile?.organizationType;
 
   const openResult = (result: SearchResult) => {
     const href = routeForAdmin(result);

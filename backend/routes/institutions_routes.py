@@ -129,13 +129,19 @@ def _seat_is_active(row: Optional[dict]) -> bool:
     return bool(row) and (row.get("seat_status") in (None, _ACTIVE_SEAT))
 
 
-def _membership_for_user(current_user: dict, *, include_pending: bool = False) -> Optional[dict]:
+def _membership_for_user(
+    current_user: dict, *, include_pending: bool = False, strict: bool = False
+) -> Optional[dict]:
     """The user's institution_members row, or None.
 
     Only an ACTIVE seat carries admin scope. ``include_pending=True`` also returns
     a pending claim (seat_status 'invited'), which exists only so the claimant can
     submit verification proof for review. Revoked and suspended seats never
     resolve. The unfiltered retry runs only for a schema without seat_status.
+
+    A failed read returns None, so every access check treats it as "no seat".
+    ``strict=True`` raises it instead, for a caller that must not report a
+    failure as "you have no organisation".
     """
     seats = [_ACTIVE_SEAT, _PENDING_SEAT] if include_pending else [_ACTIVE_SEAT]
     try:
@@ -154,6 +160,8 @@ def _membership_for_user(current_user: dict, *, include_pending: bool = False) -
     except Exception as exc:
         if not _is_missing_column_error(exc):
             log.warning("institutions: membership lookup failed", error=str(exc))
+            if strict:
+                raise
             return None
         log.warning("institutions: seat_status column missing, using the older lookup", error=str(exc))
     try:
@@ -170,6 +178,8 @@ def _membership_for_user(current_user: dict, *, include_pending: bool = False) -
         return (res.data or [None])[0]
     except Exception as exc:
         log.warning("institutions: membership lookup skipped", error=str(exc))
+        if strict:
+            raise
         return None
 
 
@@ -180,7 +190,9 @@ def _can_invite_members(member: Optional[dict], current_user: dict) -> bool:
     return role in {"owner", "institution_admin", "admin"}
 
 
-def _org_from_school(school_id: str) -> Optional["Organization"]:
+def _org_from_school(school_id: str, *, strict: bool = False) -> Optional["Organization"]:
+    """The organisation, or None when there is no such school or it could not be
+    read. ``strict=True`` raises a failed read instead of returning None."""
     try:
         row = (_svc().table("schools").select("*").eq("id", school_id).limit(1).execute().data or [None])[0]
         if not row:
@@ -206,6 +218,8 @@ def _org_from_school(school_id: str) -> Optional["Organization"]:
         )
     except Exception as exc:
         log.warning("institutions: school profile read skipped", error=str(exc))
+        if strict:
+            raise
         return None
 
 
@@ -1869,14 +1883,26 @@ async def get_my_organization(current_user: dict = Depends(Auth.get_current_user
 
 @router.get("/me/team", response_model=ResponseModel)
 async def get_my_team(current_user: dict = Depends(Auth.require_admin)):
-    """Organisation profile + team seats for the current admin context."""
-    member = _membership_for_user(current_user)
+    """Organisation profile + team seats for the current admin context.
+
+    The admin app decides which pages exist from this answer, so "no
+    organisation" (200, null) is said only when the database says so. A lookup
+    that fails is a 503, never an empty team.
+    """
+    unavailable = HTTPException(status_code=503, detail="We could not read your organisation right now. Try again.")
+    try:
+        member = _membership_for_user(current_user, strict=True)
+    except Exception:  # noqa: BLE001 - logged where it failed
+        raise unavailable from None
     school_id = (member or {}).get("school_id")
     if not school_id:
         team = OrganizationTeam(organization=None, members=[], invites=[], can_invite=False)
         return ResponseModel(data=team.model_dump(by_alias=True))
 
-    org = _org_from_school(school_id)
+    try:
+        org = _org_from_school(school_id, strict=True)
+    except Exception:  # noqa: BLE001 - logged where it failed
+        raise unavailable from None
     can_invite = _can_invite_members(member, current_user)
 
     members: List[OrganizationMember] = []
@@ -1909,7 +1935,8 @@ async def get_my_team(current_user: dict = Depends(Auth.require_admin)):
                 )
             )
     except Exception as exc:
-        log.warning("institutions: team members read skipped", error=str(exc))
+        log.warning("institutions: team members read failed", error=str(exc))
+        raise unavailable from None
 
     invites: List[OrganizationInvite] = []
     try:

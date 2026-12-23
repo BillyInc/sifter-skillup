@@ -42,6 +42,8 @@ import {
 } from "@/theme";
 import { AdminShell } from "./AdminShell";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
+import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
+import { canGuideStudents, canManageStudents } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import {
   getAdminProvisioningDrafts,
@@ -101,7 +103,7 @@ const STREAMS: { value: ProvisioningStream; label: string }[] = [
 
 // Stage options (JS1-JS3 for secondary schools only; O-level/UTME for tutorial
 // centres and JAMB cafes) come from src/lib/provisioningStages.ts, keyed on the
-// saved organisation type. The server enforces the same rule.
+// confirmed organisation type. The server enforces the same rule.
 
 function streamLabel(stream?: ProvisioningStream | null) {
   return STREAMS.find((s) => s.value === stream)?.label ?? "";
@@ -174,20 +176,28 @@ export function StudentProvisioningScreen({
   useEffect(() => { setTab(initialTab); }, [initialTab]);
   const [organizationType, setOrganizationType] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<string | undefined>();
+  const [canManage, setCanManage] = useState(true);
+  const [canGuide, setCanGuide] = useState(true);
+  const [canUseJs, setCanUseJs] = useState(false);
   const [organizationContextReady, setOrganizationContextReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setOrganizationContextReady(false);
     getEducatorProfile(user?.id).then((profile) => {
       if (active) {
         setOrganizationType(profile?.organizationType ?? null);
         setOrganizationId(profile?.organizationId ?? undefined);
+        setCanManage(canManageStudents(profile));
+        setCanGuide(canGuideStudents(profile));
+        setCanUseJs(canSeeJsStageCounts(profile));
       }
-    }).finally(() => { if (active) setOrganizationContextReady(true); });
+    }).catch(() => { if (active) setOrganizationType(null); }).finally(() => { if (active) setOrganizationContextReady(true); });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [user?.id, attempt]);
 
-  // The URL mode is only a navigation hint. The persisted organisation type is
+  // The URL mode is only a navigation hint. The confirmed organisation type is
   // authoritative, so a provider cannot widen itself into school stages.
   const effectiveMode = provisioningModeFor(organizationType, initialMode);
   const isUniversity = organizationType === "university";
@@ -207,10 +217,17 @@ export function StudentProvisioningScreen({
             <Text style={[styles.lede, { color: colors.textMuted }]}>University administrators use programme and curriculum intelligence. Student account provisioning is available to secondary schools and JAMB guidance providers only.</Text>
           </View>
         ) : null}
-        {organizationContextReady && !isUniversity ? <>
+        {organizationContextReady && !organizationType ? (
+          <View style={{ padding: Spacing.xl, gap: Spacing.sm, alignItems: "flex-start" }} accessibilityRole="alert">
+            <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>We could not confirm your organisation</Text>
+            <Text style={[styles.lede, { color: colors.textMuted }]}>The student stages you can use depend on it. Try again.</Text>
+            <SecondaryButton label="Try again" onPress={() => setAttempt((value) => value + 1)} />
+          </View>
+        ) : null}
+        {organizationContextReady && organizationType && !isUniversity ? <>
         {/* Tab switch */}
-        <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} />
-        {tab === "roster" ? <RosterTab organizationType={organizationType} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
+        {canManage ? <StudentsTabBar tab={tab} onSelect={(t) => { setTab(t); onTabChange?.(t); }} /> : null}
+        {tab === "roster" || !canManage ? <RosterTab organizationType={organizationType} canManage={canManage} canGuide={canGuide} /> : <AddStudentsTab initialMode={effectiveMode} organizationType={organizationType} canUseJs={canUseJs} organizationId={organizationId} organizationContextReady={organizationContextReady} />}
         </> : null}
       </View>
     </AdminShell>
@@ -223,7 +240,7 @@ export default StudentProvisioningScreen;
 // Roster tab
 // ─────────────────────────────────────────────────────────────
 
-function RosterTab({ organizationType }: { organizationType?: string | null }) {
+function RosterTab({ organizationType, canManage, canGuide }: { organizationType?: string | null; canManage: boolean; canGuide: boolean }) {
   const { colors } = useTheme();
   const router = useRouter();
   const providerOrg = organizationType === "tutorial_centre" || organizationType === "jamb_cafe";
@@ -529,19 +546,23 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
         the guardian/school safeguarding and consent rules applicable in Nigeria
         and your state; only add records you are authorised to handle.
       </Text>
-      <TouchableOpacity
+      {canManage ? <TouchableOpacity
         onPress={() => void requestConsent()}
         disabled={consentRequestBusy}
         style={[styles.miniBtn, { borderColor: colors.border, alignSelf: "flex-start", opacity: consentRequestBusy ? 0.6 : 1 }]}
       >
         <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>Request student consent</Text>
-      </TouchableOpacity>
+      </TouchableOpacity> : (
+        <Text style={[styles.privacyNote, CompassFonts.bodyBold, { color: colors.text }]}>
+          Your seat can view students but cannot add, change or remove them. Ask the organisation owner if you need that access.
+        </Text>
+      )}
       {consentRequestMessage ? (
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>{consentRequestMessage}</Text>
       ) : null}
 
       {noticeNode}
-      {deletableStudents.length ? (
+      {canManage && deletableStudents.length ? (
         <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
           Select students to act on several at once. A wrong, school-created account can be removed only before the
           student claims it and before guidance is saved; claimed or guided accounts are protected by the server.
@@ -549,7 +570,7 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
       ) : null}
 
       <MergeCandidatesPanel
-        candidates={mergeCandidates}
+        candidates={canManage ? mergeCandidates : []}
         actioningCandidate={actioningCandidate}
         onConfirm={(id) => resolveMergeCandidate(id, "confirm")}
         onDismiss={(id) => resolveMergeCandidate(id, "dismiss")}
@@ -568,8 +589,8 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
             No individually-visible students yet
           </Text>
           <Text style={[styles.emptyBody, { color: colors.textMuted }]}>
-            When you provision students, or a student shares their progress with
-            you, they appear here. Add students from the “Add students” tab.
+            When your organisation adds students, or a student shares their
+            progress with you, they appear here.{canManage ? " Add students from the “Add students” tab." : ""}
           </Text>
         </View>
       ) : (
@@ -609,6 +630,8 @@ function RosterTab({ organizationType }: { organizationType?: string | null }) {
               onSelectedChange={changeSelection}
               stageText={stageText}
               canGuide={canGuideStage}
+              canManage={canManage}
+              canSaveGuidance={canGuide}
               metaText={(st) => [stageText(st), st.stream ? `${streamLabel(st.stream)} stream` : null].filter(Boolean).join(" · ")}
               onRequestRemoval={() => setDeleteConfirmOpen(true)}
               removalBusy={deleteBusy}
@@ -809,7 +832,7 @@ function MergeCandidatesPanel({
 // Add students tab — import → review/select → done
 // ─────────────────────────────────────────────────────────────
 
-function AddStudentsTab({ initialMode = "school", organizationType, organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationType?: string | null; organizationId?: string; organizationContextReady: boolean }) {
+function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, organizationId, organizationContextReady }: { initialMode?: "school" | "jamb"; organizationType?: string | null; canUseJs: boolean; organizationId?: string; organizationContextReady: boolean }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   const [stage, setStage] = useState<AddStage>("import");
@@ -822,7 +845,8 @@ function AddStudentsTab({ initialMode = "school", organizationType, organization
   const [generated, setGenerated] = useState<GeneratedStudent[]>([]);
   const [resumeHydrated, setResumeHydrated] = useState(false);
   const [localDraftsHydrated, setLocalDraftsHydrated] = useState(false);
-  const stageOptions = provisioningStageOptions(organizationType, initialMode);
+  // JS1-JS3 need a confirmed write role as well as a secondary school.
+  const stageOptions = provisioningStageOptions(organizationType, initialMode).filter((option) => canUseJs || !isJsStage(option.value));
   // A school's row has no class until one is chosen: it is asked for, never
   // assumed. JAMB rows open on UTME, which the picker shows.
   const stageFallback: ProvisioningStudentType | null = initialMode === "jamb" ? "jamb" : null;
