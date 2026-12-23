@@ -192,3 +192,31 @@ it("never words a record with the answer about another one", async () => {
   await act(async () => { answer({ status: "real", data: { ready: true, programmeName: "Sociology", institutionTypeLabel: "University", institutionName: "Its Own University" } }); });
   expect(screen.getByText(/connects Sociology with University: Its Own University/)).toBeTruthy();
 });
+
+it("keeps a version apart from the current choices when the university changed around it", async () => {
+  const saved = { ...version("v2", 2), reportPathContext: { programme, university: { id: "old", name: "Old University" } } };
+  mockPath = { status: "real", data: { path: { ...path, learningPlanSnapshot: saved, learningPlanSnapshots: [saved] } } };
+  await show();
+  expect(screen.getByText("Current route")).toBeTruthy();
+  expect(await download()).toBe("/api/student/report.docx");
+  await press(screen.getAllByText(at(2))[1]);
+  expect(await download()).toBe("/api/student/report.docx?snapshot_id=v2");
+  await press(screen.getByLabelText("Edit saved learning plan"));
+  expect(mockPush.mock.lastCall![0]).toContain("school_id=old");
+});
+
+it("reads the current route from itself when the path names no programme", async () => {
+  mockPath = { status: "real", data: { path: { learningPlanSnapshot: path.learningPlanSnapshots[1], learningPlanSnapshots: path.learningPlanSnapshots } } };
+  mockStatus = { status: "coming_soon", data: null };
+  await show();
+  await press(screen.getByLabelText("Edit saved learning plan"));
+  expect(mockPush.mock.lastCall![0]).toContain("programme_id=soc");
+});
+
+it("says that a selected version, not the current choices, cannot be printed", async () => {
+  await show();
+  mockStatus = { status: "real", data: { ready: false, reason: "Not yet." } };
+  await press(screen.getByText(at(1)));
+  expect(screen.getByText("This saved route is not complete enough to create a report.")).toBeTruthy();
+  expect(screen.queryByText("Continue")).toBeNull();
+});
