@@ -1,0 +1,60 @@
+/**
+ * Signing out removes what this device kept for the account. A sign-out dialog
+ * uses this to say what the account has not confirmed, before it is removed.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushQueue, onQueueFlushed, unsentWork, type UnsentWork } from "@/lib/careerCache";
+
+const count = (number: number, word: string) => (number ? [`${number} ${word}${number === 1 ? "" : "s"}`] : []);
+
+export function signOutWarning(work: UnsentWork | null): string | null {
+  const parts = work ? [
+    ...count(work.saves, "saved item"),
+    ...count(work.removals, "removed item"),
+    ...count(work.notes, "note"),
+    ...(work.guidance ? ["your latest guidance choices"] : []),
+  ] : [];
+  if (!parts.length) return null;
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return `Not confirmed on your account yet: ${list}. If you sign out now, this device deletes these changes and cannot send them later.`;
+}
+
+/**
+ * `warning` is what the dialog says while it is `open`. Call `mayLeave` just
+ * before signing out: false means that the learner has not read the present
+ * warning yet, and that it is on screen now.
+ */
+export function useSignOutWarning(open: boolean): { warning: string | null; mayLeave: () => Promise<boolean> } {
+  const [warning, setWarning] = useState<string | null>(null);
+  const shown = useRef<string | null>(null);
+  const show = useCallback((next: string | null) => {
+    shown.current = next;
+    setWarning(next);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      show(null);
+      return undefined;
+    }
+    let active = true;
+    const look = () => void unsentWork().then((work) => { if (active) show(signOutWarning(work)); });
+    look();
+    // With a connection it can still be sent, and then there is nothing to warn about.
+    const stop = onQueueFlushed(look);
+    void flushQueue().catch(() => undefined);
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [open, show]);
+
+  const mayLeave = useCallback(async () => {
+    const read = shown.current;
+    const now = signOutWarning(await unsentWork());
+    if (now && now !== read) show(now);
+    return !now || now === read;
+  }, [show]);
+
+  return { warning, mayLeave };
+}

@@ -9,6 +9,7 @@ import { Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, Vi
 import { useRouter } from "expo-router";
 import { useTheme, CompassFonts, FontSize, Radius, Spacing, webContainer } from "@/theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import Avatar from "@/components/account/Avatar";
@@ -83,6 +84,7 @@ export default function ProfileScreen() {
     return () => { active = false; };
   }, [isGuest, user?.id]);
 
+  const { warning, mayLeave } = useSignOutWarning(accountAction === "sign-out");
   // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
   useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
 
@@ -97,6 +99,7 @@ export default function ProfileScreen() {
     setActionError(null);
     try {
       if (accountAction === "delete") await deleteAccount();
+      else if (!isGuest && !(await mayLeave())) return;
       else await signOut();
       setAccountAction(null);
       router.replace("/(auth)/sign-in" as never);
@@ -113,7 +116,7 @@ export default function ProfileScreen() {
     } finally {
       setBusy(false);
     }
-  }, [accountAction, busy, deleteAccount, router, signOut]);
+  }, [accountAction, busy, deleteAccount, isGuest, mayLeave, router, signOut]);
 
   const context = (
     <View style={[styles.context, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}>
@@ -177,7 +180,8 @@ export default function ProfileScreen() {
           <Text style={[styles.modalTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{accountAction === "delete" ? "Delete your account?" : "Sign out?"}</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }]}>{accountAction === "delete" ? "Your account will be marked for deletion and the recovery cooldown will start immediately." : "You will need to log in again to continue."}</Text>
           {actionError ? <AccountActionError message={actionError} /> : null}
-          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Cancel</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? (actionError ? "Try again" : "Delete account") : "Sign out"}</Text></TouchableOpacity></View>
+          {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
+          <View style={styles.modalActions}><TouchableOpacity onPress={() => setAccountAction(null)} disabled={busy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>{warning ? "Stay signed in" : "Cancel"}</Text></TouchableOpacity><TouchableOpacity onPress={runAction} disabled={busy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger }]}><Text style={{ color: "#fff" }}>{accountAction === "delete" ? (actionError ? "Try again" : "Delete account") : warning ? "Sign out anyway" : "Sign out"}</Text></TouchableOpacity></View>
         </View></View>
       </Modal>
     </SafeAreaView>

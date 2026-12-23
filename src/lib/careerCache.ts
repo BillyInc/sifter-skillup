@@ -403,6 +403,44 @@ export async function waitingSavedWrites(): Promise<WriteOp[]> {
   return queue.filter((op) => isSavedItemWrite(op) && (op.ownerUserId ?? activeUserId) === activeUserId);
 }
 
+/** What this account would lose if this device forgot it: nothing here is confirmed on the account. */
+export interface UnsentWork {
+  saves: number;
+  removals: number;
+  notes: number;
+  /** Choices, not only the step the learner is on. */
+  guidance: boolean;
+}
+
+const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext"];
+
+/** What the learner chose in a path, without the step they are on and the marks of each save. */
+function guidanceChoices(path: PathRecord | undefined): string {
+  const choices = JSON.parse(JSON.stringify(path ?? {}, (key, value) => (SAVE_MARKS.includes(key) ? undefined : value))) as PathRecord;
+  const isEmpty = (value: unknown) => !value || (typeof value === "object" && !Object.keys(value).length);
+  return comparable(PATH_KEYS.map((key) => (isEmpty(choices[key]) ? null : choices[key])));
+}
+
+/** Counts it, including what was set aside for the learner. Null when there is none. */
+export async function unsentWork(): Promise<UnsentWork | null> {
+  const own = (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
+  const saved = own.filter(isSavedItemWrite);
+  // Saving or removing one item twice is still one item.
+  const items = (method: WriteOp["method"], key: (op: WriteOp) => string) => new Set(saved.filter((op) => op.method === method).map(key)).size;
+  const paths = own.filter(isGuidancePut).map((op) => (op.body as GuidancePayload).path);
+  const onAccount = paths.length ? guidanceChoices((await lastKnownGuidance())?.data?.path) : "";
+  const work = {
+    saves: items("POST", (op) => {
+      const body = op.body as { entityType?: string; entityId?: string } | undefined;
+      return JSON.stringify([body?.entityType, body?.entityId]);
+    }),
+    removals: items("DELETE", (op) => op.endpoint),
+    notes: own.filter((op) => endpointFamily(op.endpoint) === NOTES_ENDPOINT).length,
+    guidance: paths.some((path) => versionsOf(path).length > 0 || guidanceChoices(path) !== onAccount),
+  };
+  return Object.values(work).some(Boolean) ? work : null;
+}
+
 /** Cancel an optimistic save before it has reached the server. */
 export async function cancelQueuedSave(entityType: string, entityId: string): Promise<void> {
   await withQueueMutationLock(async () => {
@@ -1036,8 +1074,10 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           }
         } else if (res.status === 401 || res.status === 403) {
           break;
-        } else {
-          break;
+        } else if (!isSaved) {
+          // The server failed on this one. Newer writes of its kind wait for it;
+          // the rest go. Saved items do not even wait for each other.
+          held.add(holdKey);
         }
       } catch {
         break;
