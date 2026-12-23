@@ -976,7 +976,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </View> : null}
         {automaticSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Routes kept automatically">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Kept automatically</Text>
-          <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>Copies of routes that another route replaced. The 10 newest are kept.</Text>
+          <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>Copies of routes that another route replaced. Some may have come from a school that gave you a card. The 10 newest are kept.</Text>
           {automaticSnapshots.map((snapshot, index) => versionRow(snapshot, index))}
         </View> : null}
         <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan route stacks">

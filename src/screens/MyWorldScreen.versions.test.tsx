@@ -54,6 +54,7 @@ it("starts on the current route, and prints it without a version id", async () =
   await show();
   expect(screen.getByText("Current route")).toBeTruthy();
   expect(screen.getByText("Kept automatically")).toBeTruthy();
+  expect(screen.getByText(/Some may have come from a school that gave you a card/)).toBeTruthy();
   expect(screen.getByRole("button", { selected: true, name: new RegExp(at(5)) })).toBeTruthy();
   expect(mockGetStatus).toHaveBeenLastCalledWith(null);
   expect(await download()).toBe("/api/student/report.docx");
