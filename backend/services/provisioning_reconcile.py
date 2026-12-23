@@ -294,7 +294,7 @@ class MergeInProgress(MergeRefused):
 
 def _require_unclaimed_shell(provisioned_student_id: str) -> dict:
     res = _users().select(
-        "student_class, stream, chosen_direction, guardian_consent_at, claim_state"
+        "student_class, stream, chosen_direction, guardian_consent_at, settings, claim_state"
     ).eq("id", provisioned_student_id).limit(1).execute()
     row = (res.data or [None])[0]
     if not row or row.get("claim_state") != "unclaimed":
@@ -324,7 +324,7 @@ def _require_no_redeem_in_progress(
 
 
 _MERGE_FIELDS = ("student_class", "stream", "chosen_direction", "guardian_consent_at")
-_ORIGIN_FIELDS = ("provenance", "claim_state", "provisioning_school_id")
+_ORIGIN_FIELDS = ("provenance", "claim_state", "provisioning_school_id", "settings")
 
 
 # Answers and bookkeeping: a path holding only these has no route in it yet.
@@ -478,6 +478,21 @@ def _undo_school_path(real_student_id: str, moved: dict) -> None:
         log.error("provisioning: school path not undone, the student saved since", real_student_id=real_student_id)
 
 
+def _with_recorded_stage(provisioned: dict, prior_user: dict) -> Optional[dict]:
+    """The student's settings with the stage the school recorded, or None to leave them.
+
+    A tutorial centre's card has no class, so the stage is all that says who the
+    student is, and guidance, reports and "Share" all depend on it. It goes with
+    the class: a card without one never changes what is known of the student.
+    """
+    stage = _as_dict(provisioned.get("settings")).get("provisionedUserType")
+    settings = _as_dict(prior_user.get("settings"))
+    known = settings.get("provisionedUserType") or prior_user.get("student_class")
+    if not stage or (known and not provisioned.get("student_class")):
+        return None
+    return {**settings, "provisionedUserType": stage}
+
+
 def _rollback_merge_writes(
     *, real_student_id: str, school_id: str, prior_user: dict, updates: dict,
     affiliation_existed: bool, prior_affiliation: Optional[dict] = None,
@@ -580,8 +595,16 @@ def merge_provisioned_into_student(
     # What the school's administrator is told: what the school's own card held,
     # and nothing about what the student already had.
     transferred = sorted(k for k in updates if k != "last_login")
+    own_path = _as_dict((_path_row(real_student_id) or {}).get("path"))
+    own_programme = _as_dict(own_path.get("programme")).get("id")
     if prior_user.get("chosen_direction"):
         updates.pop("chosen_direction", None)
+    elif own_programme:
+        # The path stays the student's, so the direction that opens its report is too.
+        updates["chosen_direction"] = {"programme_id": own_programme}
+    settings = _with_recorded_stage(provisioned, prior_user)
+    if settings:
+        updates["settings"] = settings
     if not prior_user.get("provisioning_school_id"):
         # The same three values an account claimed in place has. "claimed" is what
         # hides it from the school until the student consents.
