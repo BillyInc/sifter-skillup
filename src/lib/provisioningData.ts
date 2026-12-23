@@ -110,7 +110,12 @@ export async function openStudentDocument(
       a.click();
       a.remove();
     } else {
-      window.open(url, "_blank");
+      const opened = window.open(url, "_blank");
+      if (opened === null && opts.onRefused) {
+        URL.revokeObjectURL(url);
+        opts.onRefused("Your browser blocked the new tab. Allow pop-ups for this site, then try again.");
+        return false;
+      }
     }
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
     return true;
@@ -158,8 +163,10 @@ export async function shareStudentDocument(
   path: string,
   fileName: string,
   message = "Sifter LevelUp document",
+  /** Called with the server's reason when it refuses the document. */
+  onRefused?: (reason: string) => void,
 ): Promise<boolean> {
-  const blob = await fetchStudentDocument(path);
+  const blob = await fetchStudentDocument(path, onRefused);
   if (!blob) return false;
   if (Platform.OS === "web" && typeof navigator !== "undefined") {
     const file = new File([blob], fileName, { type: blob.type || "application/octet-stream" });
@@ -167,8 +174,9 @@ export async function shareStudentDocument(
       try {
         await navigator.share({ title: fileName, text: message, files: [file] });
         return true;
-      } catch {
-        return false;
+      } catch (e) {
+        // Closing the share sheet is the person's choice, not a failure.
+        return (e as Error)?.name === "AbortError";
       }
     }
     const url = URL.createObjectURL(blob);
@@ -528,8 +536,8 @@ export const provisioningData = {
   },
 
   /** Open the online HTML report for print-to-PDF. */
-  openReportHtml(userId: string) {
-    return openStudentDocument(`/api/provisioning/students/${userId}/report.html`);
+  openReportHtml(userId: string, onRefused?: (reason: string) => void) {
+    return openStudentDocument(`/api/provisioning/students/${userId}/report.html`, { onRefused });
   },
 
   /** Save the complete selected guidance path for a provisioned student. */
@@ -576,22 +584,24 @@ export const provisioningData = {
   },
 
   /** Open the printable login card carrying the live claim code. */
-  openLoginCard(userId: string) {
-    return openStudentDocument(`/api/provisioning/students/${userId}/login-card.html`);
+  openLoginCard(userId: string, onRefused?: (reason: string) => void) {
+    return openStudentDocument(`/api/provisioning/students/${userId}/login-card.html`, { onRefused });
   },
 
   /** Download the QR-enabled login card HTML. */
-  downloadLoginCard(userId: string, fileName = "login_card.html") {
+  downloadLoginCard(userId: string, fileName = "login_card.html", onRefused?: (reason: string) => void) {
     return openStudentDocument(`/api/provisioning/students/${userId}/login-card.html`, {
       download: fileName,
+      onRefused,
     });
   },
 
-  shareLoginCard(userId: string, fullName: string, claimCode: string) {
+  shareLoginCard(userId: string, fullName: string, claimCode: string, onRefused?: (reason: string) => void) {
     return shareStudentDocument(
       `/api/provisioning/students/${userId}/login-card.html`,
       `login_card_${fullName.replace(/\s+/g, "_")}.html`,
       `Login card for ${fullName}. Claim code: ${claimCode}`,
+      onRefused,
     );
   },
 

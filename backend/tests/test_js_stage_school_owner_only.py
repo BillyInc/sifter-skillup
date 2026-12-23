@@ -955,3 +955,79 @@ def test_odd_case_org_types_now_get_their_real_restrictions(routes):
         with pytest.raises(HTTPException) as error:
             routes._validate_provisioning_type(stage, org)
         assert error.value.status_code == 403
+
+
+# ── claim card (GET /students/{id}/login-card.html) ─────────────────────────
+
+def _plant_card_student(db, org, student_class="JS1", stage="js1", stream=None):
+    db.tables["users"].append({
+        "id": "card-1", "username": "Ada", "student_class": student_class, "stream": stream,
+        "provenance": "provisioned", "claim_state": "unclaimed", "chosen_direction": None,
+        "provisioning_school_id": ORGS[org], "settings": {"provisionedUserType": stage},
+    })
+    db.tables["claim_codes"].append({"student_id": "card-1", "code": "SCHOOL-CARD-ABCDEF123456"})
+
+
+def _card(client, org):
+    return client.get("/api/provisioning/students/card-1/login-card.html", headers=_h(org))
+
+
+@pytest.mark.parametrize("role", PROVISIONING_WRITE)
+@pytest.mark.parametrize("stage", JS)
+def test_secondary_school_prints_the_claim_card_of_a_js_student(http, role, stage):
+    client, db = http(role)
+    _plant_card_student(db, "secondary_school", stage.upper(), stage)
+    r = _card(client, "secondary_school")
+    assert r.status_code == 200, r.text
+    assert "SCHOOL-CARD-ABCDEF123456" in r.text and stage.upper() in r.text
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+@pytest.mark.parametrize("student_class", ["JS1", None])
+def test_no_other_organisation_prints_a_js_claim_card(http, org, student_class):
+    client, db = http("owner")
+    _plant_card_student(db, org, student_class)
+    r = _card(client, org)
+    assert r.status_code == 403
+    assert "SCHOOL-CARD" not in r.text
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_a_school_without_a_recorded_type_prints_no_js_claim_card(http, value):
+    client, db = http("owner", value, use_value=True)
+    _plant_card_student(db, "secondary_school")
+    assert _card(client, "secondary_school").status_code == 403
+
+
+@pytest.mark.parametrize("role", READ_ONLY)
+def test_a_read_only_seat_prints_no_js_claim_card(http, role):
+    client, db = http(role)
+    _plant_card_student(db, "secondary_school")
+    assert _card(client, "secondary_school").status_code == 403
+
+
+def test_another_school_cannot_print_a_js_claim_card(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school")
+    db.tables["users"][0]["provisioning_school_id"] = "school-other"
+    assert _card(client, "secondary_school").status_code == 404
+
+
+def test_the_card_rule_does_not_open_js_guidance_or_reports(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school")
+    base = "/api/provisioning/students/card-1"
+    assert client.get(f"{base}/guidance-path", headers=_h("secondary_school")).status_code == 403
+    assert client.get(f"{base}/report.html", headers=_h("secondary_school")).status_code in {403, 503}
+
+
+def test_an_ss_claim_card_still_prints(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school", "SS2", "ss2", "science")
+    assert _card(client, "secondary_school").status_code == 200
+
+
+def test_the_card_exception_is_for_js_students_only(http):
+    client, db = http("owner")
+    _plant_card_student(db, "secondary_school", None, "jamb")
+    assert _card(client, "secondary_school").status_code == 403
