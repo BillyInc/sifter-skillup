@@ -148,6 +148,20 @@ describe("prefill", () => {
     });
   });
 
+  it("remembers that the form has the saved grades, so clearing them can be saved", () => {
+    const to = { userType: "ss3_secondary", ssClass: "ss3" } as const;
+    const graded = { ...SS1.profile, olevelGrades: { Biology: "B3" } };
+    expect(prefill(to, account(graded))).toHaveProperty("gradesShown", true);
+    for (const olevelGrades of [undefined, {}])
+      expect(
+        prefill(to, account({ ...SS1.profile, olevelGrades })),
+      ).not.toHaveProperty("gradesShown");
+    // Also for a subject that is not chosen now: choosing it shows the grade.
+    expect(
+      prefill(to, account({ ...SS1.profile, olevelGrades: { Music: "B3" } })),
+    ).toMatchObject({ olevelGrades: { Music: "B3" }, gradesShown: true });
+  });
+
   it("a JS form never receives subjects, a stream or a programme", () => {
     expect(prefill({ userType: "js3" }, SS3)).not.toHaveProperty(
       "olevelSubjects",
@@ -279,6 +293,21 @@ describe("loadSavedAnswers", () => {
       meta: { notice: "Saved grades are temporarily unavailable." },
     });
     expect((await loadSavedAnswers("u1")).gradesUnread).toBe(true);
+  });
+
+  it("says the grades were not read when the device copy, which holds none, is used", async () => {
+    mockRead.mockResolvedValue({ profile: SS1.profile, answered: false });
+    expect(await loadSavedAnswers("u1")).toMatchObject({
+      source: "device",
+      gradesUnread: true,
+    });
+    expect(mockGrades).not.toHaveBeenCalled();
+    // Grades that this device does hold are shown, and need no such message.
+    mockRead.mockResolvedValue({
+      profile: { ...SS1.profile, olevelGrades: { Biology: "B3" } },
+      answered: false,
+    });
+    expect((await loadSavedAnswers("u1")).gradesUnread).toBe(false);
   });
 
   it("falls back to this device, then to unreadable, and never rejects", async () => {

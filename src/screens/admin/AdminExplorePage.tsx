@@ -148,7 +148,10 @@ export default function AdminExplorePage({
   };
 
   const openAdmission = (where: "programme" | "school") => {
-    router.push(`/(admin)/workspace-explore/admission?mode=${where}&admin=1` as never);
+    // The page shows nothing without knowing whom the organisation guides. With
+    // no confirmed organisation it asks, as anonymous guidance does.
+    const context = organizationType ? `admin_type=${encodeURIComponent(organizationType)}` : "guidance_target=self";
+    router.push(`${ADMIN_EXPLORE_BASE}/admission?mode=${where}&admin=1&${context}` as never);
   };
 
   const saveSearch = async () => {

@@ -11,7 +11,7 @@ import {
   readInterests,
   sanitiseJuniorProfile,
 } from "./juniorSecondary";
-import { isOlevelGrade, pruneGrades } from "./olevelGrades";
+import { isOlevelGrade } from "./olevelGrades";
 import { checkedWriteHeaders } from "./onboardingDraft";
 import { readStartingPoint, type SchoolRecord } from "./startingPoint";
 
@@ -66,7 +66,12 @@ async function load(userId: string): Promise<SavedAnswers> {
       school: schoolRecord,
     };
   const interestAreas = await readInterests(userId);
-  const grades = answered ? await readGrades(headers).catch(() => null) : {};
+  // The device copy normally has no grades: they are kept in the account only.
+  const grades = answered
+    ? await readGrades(headers).catch(() => null)
+    : isEmpty(profile.olevelGrades)
+      ? null
+      : {};
   return {
     source: answered ? "account" : "device",
     profile: {
@@ -200,11 +205,9 @@ export function prefill(preset: Profile, saved: SavedAnswers | null): Profile {
       if (!isEmpty(profile[field]))
         (out as Record<string, unknown>)[field] = profile[field];
     }
-    if (out.olevelGrades)
-      out.olevelGrades = pruneGrades(
-        out.olevelGrades,
-        out.olevelSubjects ?? [],
-      );
+    // All of them, also for subjects that are not chosen: the form shows those
+    // when the subject is chosen, and names them before they would be removed.
+    if (!isEmpty(out.olevelGrades)) out.gradesShown = true;
     // The form shows the saved subjects, so what it sends is meant.
     if (saved?.source === "account") out.subjectsReviewed = true;
   } else if (saved?.school) {
@@ -320,4 +323,4 @@ export const SAVED_DEVICE_NOTE =
 export const SAVED_UNREADABLE_NOTE =
   "We could not read your saved answers, so the form will not be filled in. If you continue, your saved subjects are kept unless you choose new ones, and your other answers are replaced by what you enter.";
 export const SAVED_GRADES_NOTE =
-  "We could not read your saved grades. They are kept unless you enter grades here.";
+  "We could not read your saved grades, so none are shown. They are kept if you enter none here. If you enter any, only the ones you enter are kept.";

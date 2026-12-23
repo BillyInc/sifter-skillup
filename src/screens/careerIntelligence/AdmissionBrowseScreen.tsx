@@ -35,7 +35,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
-import { UTME_SCORE_COPY, pruneGrades, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
+import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
 import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
@@ -401,6 +401,9 @@ export default function AdmissionBrowseScreen() {
         ? olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS
         : subjects.length === 4 && olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS;
   const canMatchSubjects = hasSubjectContext && !subjectLimitExceeded;
+  const gradesNotice = earlySecondary || subjectExamType === "utme"
+    ? null
+    : removedGradesNotice(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0);
   // Why Continue is unavailable, from the same counts that gate it.
   const continueBlockedReason: string | null = canMatchSubjects
     ? null
@@ -546,11 +549,9 @@ export default function AdmissionBrowseScreen() {
       setGuidanceComplete(false);
     }
     if (kind === "utme") setSubjectText(next.join(", "));
-    else {
-      setOlevelSubjectText(next.join(", "));
-      // Removing a subject removes its grade.
-      setOlevelGrades((prev) => pruneGrades(prev, next));
-    }
+    // Grades stay on the form, so choosing a subject again brings its grade
+    // back. The ones Continue would remove are named beside it.
+    else setOlevelSubjectText(next.join(", "));
     // A previous match is no longer valid after the subject set changes.
     // Requiring a fresh click also prevents stale results from appearing while
     // the selection is below the minimum gate.
@@ -561,7 +562,7 @@ export default function AdmissionBrowseScreen() {
   };
 
   const updateGrades = (next: { grades: Record<string, string>; examBody: OlevelExamBody }) => {
-    setOlevelGrades(next.grades);
+    setOlevelGrades((prev) => mergeGrades(prev, next.grades, olevelSubjects));
     setOlevelExamBody(next.examBody);
     // Earlier results were computed from the previous grades; never show them
     // as if they reflect the new ones. A fresh match is required.
@@ -576,12 +577,12 @@ export default function AdmissionBrowseScreen() {
   const gradesSeededRef = useRef(false);
   const gradesUserRef = useRef(userId);
   useEffect(() => {
-    // Grades this effect loaded for a previous account must not stay on screen
+    // Grades loaded or entered for a previous account must not stay on screen
     // (or count as "saved") after a user switch in a tab that stays mounted.
     // Same-user re-runs (context flips) keep what the student typed.
-    const gradesUserChanged = gradesUserRef.current !== userId;
+    const previousUser = gradesUserRef.current;
     gradesUserRef.current = userId;
-    if (gradesUserChanged && gradesSeededRef.current) {
+    if (previousUser !== userId && (previousUser || gradesSeededRef.current)) {
       gradesSeededRef.current = false;
       savedGradesRef.current = { grades: {}, body: "waec" };
       setOlevelGrades({});
@@ -625,7 +626,8 @@ export default function AdmissionBrowseScreen() {
       if (!alive || !Object.keys(grades).length) return;
       gradesSeededRef.current = true;
       savedGradesRef.current = { grades, body };
-      setOlevelGrades((prev) => (Object.keys(prev).length ? prev : grades));
+      // What was typed before this answer wins; the other saved grades join it.
+      setOlevelGrades((prev) => ({ ...grades, ...prev }));
       setOlevelExamBody(body);
     })();
     return () => { alive = false; };
@@ -786,10 +788,14 @@ export default function AdmissionBrowseScreen() {
     setNotice(null);
     setSessionChangedMessage(null);
     setSelected(null);
-    const gradesForMatch = earlySecondary || subjectExamType === "utme" ? {} : pruneGrades(olevelGrades, olevelSubjects);
+    const asksGrades = !earlySecondary && subjectExamType !== "utme";
+    const gradesForMatch = asksGrades ? pruneGrades(olevelGrades, olevelSubjects) : {};
+    const changedGrades = asksGrades
+      ? gradesToSave(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0)
+      : null;
     if (
-      Object.keys(gradesForMatch).length &&
-      (!sameGrades(gradesForMatch, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
+      changedGrades &&
+      (!sameGrades(changedGrades, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
     ) {
       // Changed grades become a NEW saved version (older versions are kept).
       // Checked against THIS screen's user; the exact checked token is sent.
@@ -804,10 +810,11 @@ export default function AdmissionBrowseScreen() {
         setLoading(false);
         return;
       }
-      savedGradesRef.current = { grades: gradesForMatch, body: olevelExamBody };
+      savedGradesRef.current = { grades: changedGrades, body: olevelExamBody };
+      setOlevelGrades(changedGrades);
       (gradeHeaders
-        ? careerData.saveSubjectGrades(olevelExamBody, gradesForMatch, gradeHeaders)
-        : careerData.saveSubjectGrades(olevelExamBody, gradesForMatch)
+        ? careerData.saveSubjectGrades(olevelExamBody, changedGrades, gradeHeaders)
+        : careerData.saveSubjectGrades(olevelExamBody, changedGrades)
       ).catch(() => {});
     }
     try {
@@ -1610,6 +1617,9 @@ export default function AdmissionBrowseScreen() {
               onChange={updateGrades}
             />
           ) : null}
+          <View role="status" accessibilityLiveRegion="polite" testID="removed-grades-notice">
+            {gradesNotice ? <Text style={[styles.hint, { color: colors.text }]}>{gradesNotice}</Text> : null}
+          </View>
           {subjectExamType !== "olevel" ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>{UTME_SCORE_COPY}</Text>
           ) : null}

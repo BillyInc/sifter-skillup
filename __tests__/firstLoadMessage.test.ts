@@ -44,6 +44,14 @@ it("waits so that a fast load does not flash it, and never moves", () => {
   expect(style).not.toMatch(/transition|transform|infinite/);
 });
 
+it("after a minute says what to do, for a script that never arrives", () => {
+  const slow = message().querySelector(".slow")!;
+  expect(slow.textContent).toBe("This is taking longer than usual. If nothing happens, reload the page.");
+  // Hidden by the same step until then; gone with the message, and with scripts off.
+  expect(style).toMatch(/#first-load-message \.slow \{\s*animation: first-load-wait 60s step-end;/);
+  expect(slow.classList.contains("loading")).toBe(true);
+});
+
 it("does not say it is loading when scripts are off", () => {
   expect(style).toMatch(/@media \(scripting: none\) \{\s*#first-load-message \.loading \{\s*display: none;/);
   expect(message().querySelector("noscript")!.textContent).toContain("You need to enable JavaScript to run this app.");
