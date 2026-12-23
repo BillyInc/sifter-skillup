@@ -26,6 +26,7 @@ import { isD078Snapshot } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
+import { unsentWork, waitingGuidancePath } from "@/lib/careerCache";
 import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
@@ -39,6 +40,7 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } 
 
 const SAVED_TO_MY_WORLD = "Saved to My World.";
 const SAVED_FOR_STUDENT = "Saved to this student’s guidance path.";
+const HELD_ON_DEVICE = "Held on this device. It will save when you are online.";
 const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";
@@ -166,6 +168,7 @@ export default function GuidedFieldSelectionScreen() {
   };
   const saveWaits = useWaitingSave(setNotice, (landed) => {
     // The account has it now, so nothing from before it counts.
+    if (landed) heldBefore.current = false;
     if (landed && heldRef.current) knownRef.current = knownRef.current.slice(knownRef.current.lastIndexOf(heldRef.current));
   });
   const [setAside, setSetAside] = useState(false);
@@ -190,10 +193,13 @@ export default function GuidedFieldSelectionScreen() {
   const notOfferedRef = useRef(new Set<string>());
   /** The last save that waits on this device. */
   const heldRef = useRef<GuidanceReportPath["path"] | null>(null);
+  /** Choices from an earlier visit still wait on this device, so the page opened with them. */
+  const heldBefore = useRef(false);
   const settled = (at: GuidanceReportPath["path"]) => {
     knownRef.current = [at];
     notOfferedRef.current = new Set();
     heldRef.current = null;
+    heldBefore.current = false;
   };
   const routeIds = useRef<string[]>([]);
   const shownRef = useRef<GuidanceReportPath["path"]>({});
@@ -265,8 +271,15 @@ export default function GuidedFieldSelectionScreen() {
         const name = await lookUpProgrammeName(programmeId, guidanceContext.jambProgrammeId);
         if (name) savedPath = forProgramme(savedPath, { id: programmeId, name });
       }
+      const waits = !targetStudentId && !sessionOnlyGuidance && Boolean((await unsentWork())?.guidance && await waitingGuidancePath());
       if (active) {
         showPath(savedPath, storedPath);
+        if (waits) {
+          heldBefore.current = true;
+          saveNotice.current = HELD_ON_DEVICE;
+          setNotice(HELD_ON_DEVICE);
+          saveWaits({ said: HELD_ON_DEVICE, then: null });
+        }
         const savedStage = String((savedPath.resume as Snapshot | undefined)?.stage ?? "");
         if (["domains", "subgroups", "roles", "review"].includes(savedStage)) setStep(savedStage as Step);
       }
@@ -791,11 +804,12 @@ export default function GuidedFieldSelectionScreen() {
     const now = new Date().toISOString();
     const snapshotId = newSnapshotId(`guided-${programmeId ?? "route"}`);
     // The Social Sciences pages keep their part of the route here.
+    const { d078SelectionsByRoute, d078RouteStackIds, d078ActiveStackId, d078RouteKey, ...others } = previous ?? {};
     const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
-      ? Object.fromEntries(["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"].filter((key) => previous[key] !== undefined).map((key) => [key, previous[key]]))
+      ? Object.fromEntries(Object.entries({ d078SelectionsByRoute, d078RouteStackIds, d078ActiveStackId, d078RouteKey }).filter(([, value]) => value !== undefined))
       : {};
     return markKept({
-      ...(!selections.length && !emptied ? { ...previous, snapshotId, createdAt: now, updatedAt: now, stacks: left.map((stack) => ({ ...stack, routeWarnings: warnings })), routeWarnings: warnings } : createLearningPlanReportSnapshot({
+      ...(!selections.length && !emptied ? { ...others, snapshotId, createdAt: now, updatedAt: now, stacks: left.map((stack) => ({ ...stack, routeWarnings: warnings })), routeWarnings: warnings } : createLearningPlanReportSnapshot({
         snapshotId,
         selections,
         ordersByRoute: nextPath.learningPlanOrderByRoute,
@@ -899,7 +913,7 @@ export default function GuidedFieldSelectionScreen() {
             const route = await routeToSave(merged, previous, kept);
             const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
             if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
-            if (unsureRef.current.at(-1) !== nextPath) {
+            if (shownRef.current === madeOn && unsureRef.current.at(-1) !== nextPath) {
               sentNow = true;
               unsureRef.current = [...unsureRef.current, nextPath];
               knownRef.current = [...knownRef.current, nextPath];
@@ -937,8 +951,8 @@ export default function GuidedFieldSelectionScreen() {
           forgetFailedSave();
           if (!quiet) setNotice(chosen(result.path, targetStudentId ? SAVED_FOR_STUDENT : SAVED_TO_MY_WORLD));
         } else if (result.status === "pending") {
-          const said = (!quiet && result.notice) || "Held on this device. It will save when you are online.";
-          if (!kept && nothingUnsaved(nextPath)) forgetFailedSave();
+          const said = (!quiet && result.notice) || HELD_ON_DEVICE;
+          if (!kept && !heldBefore.current && nothingUnsaved(nextPath)) forgetFailedSave();
           else saveDidNotGo(said);
           saveWaits({ said, then: quiet ? null : chosen(result.path, SAVED_TO_MY_WORLD) });
         } else if (result.status === "failed") {
@@ -1251,8 +1265,9 @@ export default function GuidedFieldSelectionScreen() {
   const loading = state.status === "pending";
   useLayoutEffect(() => {
     const last = docked.current;
-    if (!persistentDock || last?.render === renderLearningTray) return;
-    const replaced = Boolean(last && !persistentDock.holds(last.render));
+    const replaced = Boolean(last && persistentDock && !persistentDock.holds(last.render));
+    // Another page's tray stays there after Back until this page puts its own in its place.
+    if (!persistentDock || (last?.render === renderLearningTray && !replaced)) return;
     // Without a choice on the page, only take down the tray it put there.
     if (!learningTray && (!last || loading || (!last.plan && replaced))) return;
     // Another page is in front and has put its own tray there: wait until this one is in front again.
