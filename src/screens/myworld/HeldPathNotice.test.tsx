@@ -6,7 +6,7 @@ const mockSave = jest.fn();
 let mockAccountPath: unknown;
 jest.mock("@/lib/careerData", () => ({ careerData: {
   saveGuidancePath: (...a: unknown[]) => mockSave(...a),
-  getGuidancePath: async () => ({ status: "real", data: mockAccountPath ? { path: mockAccountPath } : null }),
+  getGuidancePath: async () => ({ status: "real", data: mockAccountPath ? { path: mockAccountPath, updatedAt: "2026-12-01T10:00:00.000100+00:00" } : null }),
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
@@ -63,11 +63,21 @@ describe("HeldPathNotice", () => {
     expect(mockDrop).not.toHaveBeenCalled();
     mockSave.mockResolvedValueOnce({ status: "real", data: null });
     await press("Use the one on this device");
-    expect(mockSave).toHaveBeenLastCalledWith(HELD.input);
+    expect(mockSave).toHaveBeenLastCalledWith({ ...HELD.input, expectedUpdatedAt: "2026-12-01T10:00:00.000100+00:00" });
     expect(mockDrop).toHaveBeenCalledWith("w1");
     expect(mockInvalidate).toHaveBeenCalled();
     expect(onChanged).toHaveBeenCalled();
     expect(screen.queryByText("Choose which path to keep")).toBeNull();
+  });
+
+  it("replaces nothing when the account's path changed since it was shown", async () => {
+    await show();
+    mockSave.mockResolvedValueOnce({ status: "error", data: null, outOfDate: true });
+    mockAccountPath = named("Newer");
+    await press("Use the one on this device");
+    expect(screen.getByText(/has just changed/)).toBeTruthy();
+    expect(screen.getByText(/Newer · Newer role/)).toBeTruthy();
+    expect(mockDrop).not.toHaveBeenCalled();
   });
 
   it("keeps the one on the account when the learner says so", async () => {
