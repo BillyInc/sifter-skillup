@@ -4,7 +4,8 @@ from routes.provisioning_routes import (
     _guidance_path_snapshot,
     _guidance_visibility_is_allowed,
 )
-from routes.student_pipeline_routes import _delete_learning_plan_snapshot, _merge_guidance_snapshot_history, _path_snapshot, _path_with_selected_learning_snapshot
+from routes.student_pipeline_routes import _path_snapshot, _path_with_selected_learning_snapshot
+from services.guidance_path import delete_version, merge_paths
 from services.report_gen import ReportContext, _d078_route_data, _d078_saved_route, build_report_docx, build_report_html
 
 
@@ -98,7 +99,7 @@ def test_general_path_save_merge_cannot_rewrite_or_drop_completed_snapshots():
         {"snapshotId": "v3", "stacks": [{"selectedIds": ["third"]}]},
     ], "programme": {"id": "programme-1"}}
 
-    merged = _merge_guidance_snapshot_history(existing, incoming)
+    merged = merge_paths(existing, incoming)
 
     assert [entry["snapshotId"] for entry in merged["learningPlanSnapshots"]] == ["v1", "v2", "v3"]
     assert merged["learningPlanSnapshots"][0]["stacks"][0]["selectedIds"] == ["original"]
@@ -113,15 +114,16 @@ def test_explicit_snapshot_delete_is_owner_path_scoped_and_not_resurrected_by_st
             {"snapshotId": "v2", "stacks": []},
         ],
     }
-    deleted = _delete_learning_plan_snapshot(path, "v1")
+    deleted = delete_version(path, "v1")
     stale_client_save = {
         **path,
         "deletedLearningPlanSnapshotIds": deleted["deletedLearningPlanSnapshotIds"],
     }
-    merged = _merge_guidance_snapshot_history(deleted, stale_client_save)
+    merged = merge_paths(deleted, stale_client_save)
 
     assert [entry["snapshotId"] for entry in merged["learningPlanSnapshots"]] == ["v2"]
-    assert "learningPlanSnapshot" not in merged
+    # The stale save's current route was deleted, so the stored one stays.
+    assert merged["learningPlanSnapshot"]["snapshotId"] == "v2"
 
 
 def test_report_snapshot_selection_restores_its_saved_route_context():
@@ -177,7 +179,7 @@ def test_d078_snapshot_without_generic_stacks_is_preserved_and_selected_for_resu
     selected = _path_with_selected_learning_snapshot(saved, "d078-version-1")
     assert selected["learningPlanSnapshot"]["d078SelectionsByRoute"] == d078["d078SelectionsByRoute"]
     assert selected["programme"]["name"] == "Sociology"
-    deleted = _delete_learning_plan_snapshot(saved, "d078-version-1")
+    deleted = delete_version(saved, "d078-version-1")
     assert deleted["learningPlanSnapshots"] == []
     assert deleted["deletedLearningPlanSnapshotIds"] == ["d078-version-1"]
 
@@ -204,7 +206,7 @@ def test_deleting_one_d078_archive_version_preserves_the_other_version_routes():
     }
     path = {"learningPlanSnapshots": [first, second], "learningPlanSnapshot": second}
 
-    deleted = _delete_learning_plan_snapshot(path, "d078-version-1")
+    deleted = delete_version(path, "d078-version-1")
 
     assert [entry["snapshotId"] for entry in deleted["learningPlanSnapshots"]] == ["d078-version-2"]
     assert deleted["learningPlanSnapshot"]["snapshotId"] == "d078-version-2"

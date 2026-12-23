@@ -289,12 +289,12 @@ describe("guidance path", () => {
   });
 
   // Straight from the server's own list, so a key added there is not forgotten here.
-  const source = readFileSync("backend/routes/student_pipeline_routes.py", "utf8");
-  const snapshot = source.slice(source.indexOf("def _path_snapshot("), source.indexOf("def _merge_guidance_snapshot_history("));
+  const source = readFileSync("backend/services/guidance_path.py", "utf8");
+  const snapshot = source.slice(source.indexOf("def clean_path("), source.indexOf("def is_resume_checkpoint("));
   const kept = [
-    ...[...snapshot.matchAll(/allowed_(?:single|lists) = \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)]),
+    ...[...source.matchAll(/^_(?:SINGLE|LIST|BY_ROUTE)_FIELDS = \(([^)]*)\)/gm)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)]),
     ...snapshot.matchAll(/path\.get\("(\w+)"\)/g),
-  ].map((m) => m[1]).filter((key) => !["learningPlanSnapshots", "deletedLearningPlanSnapshotIds"].includes(key));
+  ].map((m) => m[1]);
 
   it("reads the server's list of what it keeps", () => {
     expect(kept).toEqual(expect.arrayContaining(["programme", "notes", "roles", "resume", "learningPlanOrderByRoute"]));
