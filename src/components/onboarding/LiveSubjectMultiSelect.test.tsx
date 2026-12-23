@@ -296,3 +296,16 @@ describe("LiveSubjectMultiSelect compact chips", () => {
     expect(ui.getByRole("button", { name: "Remove Christian Religious Studies" })).toBeTruthy();
   });
 });
+
+describe("LiveSubjectMultiSelect with a list from the caller", () => {
+  it("fetches nothing and counts picks without a target", () => {
+    mockGetSubjects.mockReset();
+    const ui = render(
+      <LiveSubjectMultiSelect label="Art subjects" value={["History"]} onChange={jest.fn()} catalogue={catalogue.map((subject) => ({ ...subject, aliases: [] }))} countOnly minSelected={0} maxSelected={5} />,
+    );
+    expect(ui.getByRole("checkbox", { name: "Biology" })).toBeTruthy();
+    expect(ui.getByLabelText("Art subjects (1 picked)")).toBeTruthy();
+    expect(ui.getByText("1 subject picked")).toBeTruthy();
+    expect(mockGetSubjects).not.toHaveBeenCalled();
+  });
+});

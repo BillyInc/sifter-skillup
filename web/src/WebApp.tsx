@@ -45,6 +45,7 @@ const AdminDashboardScreen = lazy(() => import("../../src/screens/admin/GeneralD
 const AdminGuidanceScreen = lazy(() => import("../../src/screens/admin/SchoolGuidanceDashboardScreen"));
 const AdminStudentsScreen = lazy(() => import("../../app/(admin)/students"));
 const AdminVerifyScreen = lazy(() => import("../../src/screens/admin/VerificationScreen"));
+const AdminClassSubjectsScreen = lazy(() => import("../../src/screens/admin/ClassSubjectsScreen"));
 const AdminSkillsGapScreen = lazy(() => import("../../src/screens/admin/SkillsGapScreen"));
 const AdminGuidanceStartScreen = lazy(() => import("../../src/screens/admin/GuidanceStartScreen"));
 
@@ -746,6 +747,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     if (path === "/admin/students") return <Suspense fallback={<RouteLoading />}><AdminStudentsScreen /></Suspense>;
     if (/^\/admin\/students\/[^/]+\/guidance$/.test(path)) return <Suspense fallback={<RouteLoading />}><AdminStudentGuidanceRoute /></Suspense>;
     if (path === "/admin/verify") return <Suspense fallback={<RouteLoading />}><AdminVerifyScreen /></Suspense>;
+    if (path === "/admin/class-subjects") return <Suspense fallback={<RouteLoading />}><AdminClassSubjectsScreen /></Suspense>;
     if (path === "/admin/skills-gap") return <Suspense fallback={<RouteLoading />}><AdminSkillsGapScreen /></Suspense>;
     if (path === "/admin/analytics") return <Suspense fallback={<RouteLoading />}><AdminLearningInterestScreen /></Suspense>;
     if (path === "/admin/market-intelligence") return <Suspense fallback={<RouteLoading />}><AdminMarketScreen /></Suspense>;

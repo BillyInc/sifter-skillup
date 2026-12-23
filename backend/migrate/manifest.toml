@@ -880,6 +880,18 @@ note = "PROPOSED, NOT APPLIED. Adds p_exclude_js BOOLEAN DEFAULT FALSE to both l
 source = "Header of migration_learning_interest_exclude_js_2026-12-18.sql; learning-interest analytics JS1-JS3 audit, proposal C"
 
 [[entry]]
+id = "migration_school_class_subjects_2026-12-23"
+kind = "schema"
+path = "migration_school_class_subjects_2026-12-23.sql"
+requires = [
+  # proven by SQL: migration_school_class_subjects_2026-12-23.sql REFERENCES skillup_dev.schools(id); the table is created by migration_career_base_registry.sql
+  "migration_career_base_registry",
+]
+verify = []
+note = "PROPOSED, NOT APPLIED. Creates the empty table school_class_subjects (the subjects a secondary school teaches in its Science, Art and Commercial classes), row security on, no policy, no client grants. Inserts nothing. Until it is applied the API answers 'not available yet' and saves nothing. Students are shown a list only for a school whose schools.verification_status is 'verified'."
+source = "Header of migration_school_class_subjects_2026-12-23.sql; school class subjects, school side"
+
+[[entry]]
 id = "migration_hard_delete_backoff_2026-11-21"
 kind = "schema"
 path = "migration_hard_delete_backoff_2026-11-21.sql"
