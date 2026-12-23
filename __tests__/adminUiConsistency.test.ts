@@ -29,16 +29,18 @@ describe("admin and settings UI consistency", () => {
 
 describe("dashboard privacy notes", () => {
   it.each(["SchoolGuidanceDashboardScreen", "GeneralDashboardScreen", "StudentManagementScreen"])(
-    "%s says which figures are exact and when the field mix appears", (name) => {
+    "%s says what happens with small numbers, and promises no field mix", (name) => {
       const screen = read(`src/screens/admin/${name}.tsx`).replace(/\s+/g, " ");
       expect(screen).toMatch(/otals only\. \$?\{SMALL_NUMBERS_NOTE\}/);
       expect(screen).not.toMatch(/k-anonym|Figures are exact/i);
+      // Nothing a school can do today makes a mix appear.
+      expect(screen).not.toMatch(/mix (can |will )?appears?\b|domain interest appears?/i);
     },
   );
 
   it("names the same number of students as the server's own limit", () => {
     const limit = read("backend/routes/institutions_routes.py").match(/^_K_ANON_THRESHOLD = (\d+)/m)?.[1];
-    expect(SMALL_NUMBERS_NOTE).toContain(`The field mix appears once at least ${limit} students are linked`);
-    expect(SMALL_NUMBERS_NOTE).toMatch(/^Counts are exact, even when they are small\./);
+    expect(SMALL_NUMBERS_NOTE).toContain(`A field mix is never shown for fewer than ${limit} linked students.`);
+    expect(SMALL_NUMBERS_NOTE).not.toMatch(/appear|once|exact/i);
   });
 });

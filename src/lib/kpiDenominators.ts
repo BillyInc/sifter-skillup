@@ -180,10 +180,11 @@ export const STUDENT_KPI_DEFINITIONS = {
 /**
  * What the dashboards may say about small numbers. The server never hides the
  * counts, but sends no field mix below 5 linked students (_K_ANON_THRESHOLD in
- * institutions_routes.py).
+ * institutions_routes.py). Do not say when a mix does appear: it counts the
+ * field on `chosen_direction`, which no screen saves today.
  */
 export const SMALL_NUMBERS_NOTE =
-  "Counts are exact, even when they are small. The field mix appears once at least 5 students are linked and a field has been chosen.";
+  "Small counts are not rounded or hidden. A field mix is never shown for fewer than 5 linked students.";
 
 export const definitionText = (d: MetricDefinitionText) => `${d.counts} ${d.notes}`;
 

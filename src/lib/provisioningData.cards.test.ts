@@ -8,7 +8,7 @@ jest.mock("expo-secure-store", () => ({ getItemAsync: jest.fn().mockResolvedValu
 jest.mock("expo-file-system/legacy", () => ({}));
 
 // eslint-disable-next-line import/first
-import { provisioningData } from "./provisioningData";
+import { provisioningData, studentAccountApi } from "./provisioningData";
 
 const mockFetch = jest.fn();
 const refused = jest.fn();
@@ -43,4 +43,14 @@ it("closing the share sheet is not a failure; any other share error is", async (
   await expect(provisioningData.shareLoginCard("u1", "Ada", "CODE", refused)).resolves.toBe(true);
   share(jest.fn().mockRejectedValue(Object.assign(new Error("no"), { name: "NotAllowedError" })));
   await expect(provisioningData.shareLoginCard("u1", "Ada", "CODE", refused)).resolves.toBe(false);
+});
+
+it.each(["grantConsent", "revokeConsent"] as const)("%s goes out under the sign-in it was given, not the stored one", async (name) => {
+  localStorage.setItem("sifter_auth_token_v2", "someone-else");
+  mockFetch.mockResolvedValue({ ok: true, status: 200, text: async () => '{"success":true}' });
+  await studentAccountApi[name]("school-1", "full", { Authorization: "Bearer mine" });
+  localStorage.clear();
+  const [, sent] = mockFetch.mock.calls[0];
+  expect(sent.headers).toMatchObject({ Authorization: "Bearer mine", "X-Device-Id": "device-1" });
+  expect(JSON.parse(sent.body)).toEqual({ school_id: "school-1", scope: "full" });
 });

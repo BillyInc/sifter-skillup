@@ -57,6 +57,17 @@ it("returns to the workspace page they were on", async () => {
   expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/analytics");
 });
 
+it("Back waits until the workspace page they were on is known", async () => {
+  mockUser = { id: "u1", auth_provider: "email", account_type: "institution_admin" };
+  let known: (v: unknown) => void = () => undefined;
+  mockResume.mockReturnValue(new Promise((r) => { known = r; }));
+  await pressBack("Back to my workspace");
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  await act(async () => { known({ href: "/(admin)/students" }); });
+  fireEvent.press(screen.getByLabelText("Back to my workspace"));
+  expect(mockRouter.replace).toHaveBeenCalledWith("/(admin)/students");
+});
+
 it("a student still goes back to their profile", async () => {
   mockUser = { id: "u1", auth_provider: "email", account_type: "student" };
   await pressBack("Back to profile");

@@ -647,18 +647,28 @@ export const studentAccountApi = {
   },
 
   /** Grant individual visibility to a school (per-school, revocable). */
-  async grantConsent(schoolId: string, scope: "progress" | "contact" | "full" = "progress"): Promise<void> {
+  async grantConsent(
+    schoolId: string,
+    scope: "progress" | "contact" | "full" = "progress",
+    headers?: Record<string, string>,
+  ): Promise<void> {
     await request(`/api/provisioning/students/consent`, {
       method: "POST",
       body: JSON.stringify({ school_id: schoolId, scope }),
+      ...(headers ? { headers } : {}),
     });
   },
 
   /** Revoke individual visibility (collapse back to aggregate-only). */
-  async revokeConsent(schoolId: string, scope: "progress" | "contact" | "full" = "progress"): Promise<void> {
+  async revokeConsent(
+    schoolId: string,
+    scope: "progress" | "contact" | "full" = "progress",
+    headers?: Record<string, string>,
+  ): Promise<void> {
     await request(`/api/provisioning/students/consent`, {
       method: "DELETE",
       body: JSON.stringify({ school_id: schoolId, scope }),
+      ...(headers ? { headers } : {}),
     });
   },
 

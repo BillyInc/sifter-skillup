@@ -378,8 +378,8 @@ export function SchoolGuidanceDashboardScreen() {
           </Text>
           <ComingSoonPanel
             state={learnerState}
-            emptyTitle="No student interests yet"
-            emptyBody="Once students link their accounts, the field mix can appear here."
+            emptyTitle="No student interests to show"
+            emptyBody="There are no student totals to show right now."
           >
             {(data) => {
               const v = view<LearnerIntelligenceView>(data);
@@ -387,7 +387,7 @@ export function SchoolGuidanceDashboardScreen() {
               if (!top.length) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                    No field mix to show yet.
+                    There is no field mix to show.
                   </Text>
                 );
               }

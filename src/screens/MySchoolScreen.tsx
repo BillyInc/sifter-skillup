@@ -23,7 +23,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useTheme,
   CompassFonts,
@@ -36,6 +36,7 @@ import {
 import { careerData } from "@/lib/careerData";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { normaliseClaimCode } from "@/lib/claimLink";
+import { checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
 
@@ -113,32 +114,31 @@ export default function MySchoolScreen() {
     return `/(auth)/${route}${query ? `?${query}` : ""}` as any;
   }, [claimCode, schoolCode]);
 
-  const loadConsentRequests = useCallback(async () => {
-    try {
-      setConsentRequests(await studentAccountApi.listConsentRequests());
-    } catch {
-      // The privacy migration may not be deployed yet; other school actions
-      // remain available while the invitation list is empty.
-      setConsentRequests([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadConsentRequests();
-  }, [loadConsentRequests]);
-
   const userId = user?.id;
   const isGuest = user?.auth_provider === "guest";
   const currentUserId = useRef(userId);
   currentUserId.current = userId;
+  /** False once someone else is signed in: a late answer is not theirs. */
+  const stillHere = useCallback(() => currentUserId.current === userId, [userId]);
+
+  const loadConsentRequests = useCallback(async () => {
+    // The privacy migration may not be deployed yet; other school actions
+    // remain available while the invitation list is empty.
+    const requests = await studentAccountApi.listConsentRequests().catch(() => []);
+    if (stillHere()) setConsentRequests(requests);
+  }, [stillHere]);
+
+  // Only the newest read counts: an older one may predate a school linked since.
+  const newestLoad = useRef(0);
   const loadSchools = useCallback(async () => {
     if (!userId || isGuest) return;
+    const load = ++newestLoad.current;
     const state = await careerData.getMyAffiliations();
-    if (currentUserId.current !== userId) return;
+    if (!stillHere() || load !== newestLoad.current) return;
     const linked = state?.status === "real" ? state.data : null;
     setSchoolsErr(!linked);
     if (linked) setSchools(linked.filter((s) => s.schoolId).map((s) => ({ schoolId: s.schoolId, schoolName: s.schoolName ?? undefined })));
-  }, [userId, isGuest]);
+  }, [userId, isGuest, stillHere]);
 
   // This page stays mounted when someone else signs in: start from nothing.
   useEffect(() => {
@@ -146,8 +146,16 @@ export default function MySchoolScreen() {
     setSchoolsErr(false);
     setSharing({});
     setConsentErr(null);
-    void loadSchools();
-  }, [loadSchools]);
+    setConsentRequests([]);
+  }, [userId]);
+
+  // It also stays mounted behind other pages: read again on every return.
+  useFocusEffect(
+    useCallback(() => {
+      void loadConsentRequests();
+      void loadSchools();
+    }, [loadConsentRequests, loadSchools]),
+  );
 
   const doClaim = useCallback(async () => {
     setClaimErr(null);
@@ -196,14 +204,16 @@ export default function MySchoolScreen() {
     setAffBusy(true);
     try {
       const r = await studentAccountApi.affiliate(code);
+      if (!stillHere()) return;
       setSchools((now) => withSchool(now, { schoolId: r.schoolId, schoolName: r.schoolName }));
       setSchoolCode("");
+      void loadSchools();
     } catch (e) {
       setAffErr((e as Error)?.message ?? "Could not find that school.");
     } finally {
       setAffBusy(false);
     }
-  }, [guestAuthPath, router, schoolCode, user?.auth_provider]);
+  }, [guestAuthPath, loadSchools, router, schoolCode, stillHere, user?.auth_provider]);
 
   const setConsent = useCallback(
     async (schoolId: string, share: boolean) => {
@@ -211,16 +221,21 @@ export default function MySchoolScreen() {
       setConsentBusy(schoolId);
       setConsentErr(null);
       try {
+        // One sign-in for the whole change: each request would otherwise read
+        // it again, and could act for someone who signed in meanwhile.
+        const headers = await checkedWriteHeaders(userId);
+        if (!headers) throw new Error("signed out");
         if (share) {
-          await studentAccountApi.grantConsent(schoolId);
+          await studentAccountApi.grantConsent(schoolId, "progress", headers);
         } else {
           // A school can have been given more than progress through a request.
           for (const scope of ["full", "progress", "contact"] as const) {
-            await studentAccountApi.revokeConsent(schoolId, scope);
+            await studentAccountApi.revokeConsent(schoolId, scope, headers);
           }
         }
-        setSharing((now) => ({ ...now, [schoolId]: share ? "shared" : "private" }));
+        if (stillHere()) setSharing((now) => ({ ...now, [schoolId]: share ? "shared" : "private" }));
       } catch {
+        if (!stillHere()) return;
         // Part of it may have gone through, so the old answer is no longer certain.
         setSharing((now) => ({ ...now, [schoolId]: undefined }));
         setConsentErr(schoolId);
@@ -228,7 +243,7 @@ export default function MySchoolScreen() {
         setConsentBusy(null);
       }
     },
-    [consentBusy],
+    [consentBusy, stillHere, userId],
   );
 
   const respondToRequest = useCallback(async (item: StudentConsentRequest, decision: "grant" | "decline") => {
@@ -238,16 +253,17 @@ export default function MySchoolScreen() {
     try {
       await studentAccountApi.respondToConsentRequest(item.id, decision);
       await loadConsentRequests();
-      if (decision === "grant") {
+      if (decision === "grant" && stillHere()) {
         setSchools((now) => withSchool(now, { schoolId: item.schoolId, schoolName: item.schoolName ?? undefined }));
         setSharing((now) => ({ ...now, [item.schoolId]: "shared" }));
+        void loadSchools();
       }
     } catch (e) {
       setRequestErr((e as Error)?.message ?? "Could not update that consent request.");
     } finally {
       setRequestBusy(null);
     }
-  }, [loadConsentRequests, requestBusy]);
+  }, [loadConsentRequests, loadSchools, requestBusy, stillHere]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }} edges={["top"]}>

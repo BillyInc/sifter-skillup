@@ -74,9 +74,9 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
       status: "real", data: { ...students, totalAffiliated: 3, topDomains: [], belowThreshold: true },
     });
     render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
-    expect(await screen.findByText("No field mix to show yet.")).toBeTruthy();
+    expect(await screen.findByText("There is no field mix to show.")).toBeTruthy();
     expect(screen.getByText(
-      "Totals only. Counts are exact, even when they are small. The field mix appears once at least 5 students are linked and a field has been chosen. This does not show which student chose which field.",
+      "Totals only. Small counts are not rounded or hidden. A field mix is never shown for fewer than 5 linked students. This does not show which student chose which field.",
     )).toBeTruthy();
   });
 

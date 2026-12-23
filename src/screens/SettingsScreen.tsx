@@ -67,7 +67,7 @@ export default function SettingsScreen() {
   const isAdmin = isAdminAccount(user?.account_type);
   // Administrators come here from their workspace menu, so Back returns there.
   const hasWorkspace = isAdmin || user?.is_internal_staff === true;
-  const { adminHref } = useAdminLanding(hasWorkspace ? user?.id : null);
+  const { ready: backReady, adminHref } = useAdminLanding(hasWorkspace ? user?.id : null);
   // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
   useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
   useEffect(() => {
@@ -151,10 +151,12 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <TouchableOpacity
           activeOpacity={0.8}
+          // Until the page they were on is read, Back would open the fallback page.
+          disabled={!backReady}
           onPress={() => router.replace((hasWorkspace ? adminHref : '/(tabs)/profile') as any)}
           accessibilityRole="button"
           accessibilityLabel={hasWorkspace ? 'Back to my workspace' : 'Back to profile'}
-          style={styles.backButton}
+          style={[styles.backButton, { opacity: backReady ? 1 : 0.5 }]}
         >
           <Text style={[styles.backButtonText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{hasWorkspace ? '‹ Back to my workspace' : '‹ Back to Profile'}</Text>
         </TouchableOpacity>

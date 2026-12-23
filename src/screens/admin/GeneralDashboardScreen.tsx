@@ -470,7 +470,7 @@ export function GeneralDashboardScreen() {
           <ComingSoonPanel
             state={students}
             emptyTitle="No affiliated students yet"
-            emptyBody="Affiliation, provisioning and aggregate domain interest appear here once students join."
+            emptyBody="Totals for affiliated students appear here once students join."
           >
             {(data) => {
               const s = data;
