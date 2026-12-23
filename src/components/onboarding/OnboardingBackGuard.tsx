@@ -23,7 +23,7 @@ import { SifterButton } from "../ui";
 import { onboardingFocusScope } from "./a11y";
 import { releaseRouteFocus } from "@/lib/routeFocus";
 import { AccountActionError } from "../account/AccountActionError";
-import { STACK_LEAVE_NOTE } from "@/lib/professionalStack";
+import { STACK_LEAVE_NOTE, withPlanCopyNote } from "@/lib/professionalStack";
 import { professionalLeftOnDevice } from "@/lib/professionalLeave";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 
@@ -238,7 +238,7 @@ export function OnboardingBackGuard() {
           <Text style={[styles.body, { color: colors.textSoft, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>{CONTINUE_LATER_NOTE}</Text>
           {stackStays ? (
             <Text testID="leave-stack-note" style={[styles.body, { color: colors.text, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>
-              {STACK_LEAVE_NOTE}
+              {withPlanCopyNote(STACK_LEAVE_NOTE)}
             </Text>
           ) : null}
           {deleteError ? <AccountActionError message={deleteError} /> : null}

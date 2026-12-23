@@ -315,6 +315,48 @@ export function applyPlanChanges(plan: CareerPlan, changes: PlanChanges): PlanRe
   return cleanPlan({ ...plan, ...edits });
 }
 
+// ─── The two lists while they are being typed ────────────────────
+
+export type ListField = "capabilities" | "toExplore";
+export type PlanLists = Record<ListField, string[]>;
+
+/** `lists` with `text` added to one of them, or the reason it cannot be. */
+function withItem(lists: PlanLists, field: ListField, text: string): { lists: PlanLists } | { problem: string } {
+  const wanted = { ...lists, [field]: [...lists[field], text] };
+  // Valid apart from the lists, so any problem found is about them.
+  const checked = newPlan({
+    kind: "career_transition",
+    title: "-",
+    startingContext: { userType: "professional", capturedAt: null, programme: null, currentRole: "-", capabilities: wanted.capabilities },
+    toExplore: wanted.toExplore,
+  });
+  if (!checked.ok) {
+    return checked.field === field || checked.problem === "in_both_lists"
+      ? { problem: planProblemMessage(checked.problem, checked.field) }
+      : { lists: { ...lists, [field]: [...lists[field], text.trim()] } }; // the other list is wrong: Save says what
+  }
+  const cleaned = field === "capabilities" ? checked.plan.startingContext.capabilities : checked.plan.toExplore;
+  return cleaned.length === lists[field].length ? { problem: "That is already in the list." } : { lists: { ...lists, [field]: cleaned } };
+}
+
+/**
+ * Add what is typed in the given "new item" boxes. Text that cannot be added
+ * stays in its box, with the reason.
+ */
+export function addTypedItems(lists: PlanLists, typed: Record<ListField, string>, fields: readonly ListField[]) {
+  const out = { lists, typed: { ...typed }, problems: {} as Partial<Record<ListField, string>> };
+  for (const field of fields) {
+    if (!typed[field].trim()) continue;
+    const result = withItem(out.lists, field, typed[field]);
+    if ("problem" in result) out.problems[field] = result.problem;
+    else {
+      out.lists = result.lists;
+      out.typed[field] = "";
+    }
+  }
+  return out;
+}
+
 // ─── Reading what the server sent ────────────────────────────────
 
 /** One row of the list, or null when it has no usable id. Never throws. */
@@ -417,7 +459,7 @@ export function newPlan(input: {
   kind: PlanKind;
   title: string;
   startingContext: PlanStartingContext;
-  target?: { kind: PlanTargetKind; id: string; domainId?: string | null; areaId?: string | null } | null;
+  target?: { kind: PlanTargetKind; id: string; label?: string | null; domainId?: string | null; areaId?: string | null } | null;
   toExplore?: readonly string[];
 }): PlanResult {
   return cleanPlan({

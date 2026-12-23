@@ -28,8 +28,10 @@ import {
   Radius,
 } from "../../theme";
 import type { DataState, SavedEntityType } from "../../types/career";
+import type { PlanTarget } from "../../types/careerPlan";
 import { DataStateView } from "./DataStateView";
 import { SaveButton } from "./SaveButton";
+import { SavePlanButton } from "./SavePlanSheet";
 import { PdfExportButton } from "./PdfExportButton";
 import { ShareExportButton } from "./ShareExportButton";
 import { CareerDisclaimer } from "./CareerDisclaimer";
@@ -49,6 +51,8 @@ export interface DetailScaffoldProps<T> {
   /** When provided, a Save bookmark action appears in the header. `label` is the
    *  loaded name shown in My World; undefined until it is known, never a placeholder. */
   save?: { entityType: SavedEntityType; entityId: string; label: string | undefined };
+  /** The page's own target for "Save as a plan". Absent until the page has loaded. */
+  planTarget?: PlanTarget | null;
   /** Show online report printing/download action. */
   pdf?: boolean;
   /** Export is only available after the guidance route reaches its review step. */
@@ -129,6 +133,7 @@ export function DetailScaffold<T>({
   backLabel = "Back",
   onBack,
   save,
+  planTarget,
   pdf,
   reportActionsEnabled = false,
   pdfTitle,
@@ -256,6 +261,7 @@ export function DetailScaffold<T>({
             </View>
           </View> : <View style={styles.titleSpacer} />}
           <View style={[styles.actions, hideScreenTitle ? styles.actionsFarRight : null]}>
+            {planTarget && !targetStudentId ? <SavePlanButton target={planTarget} /> : null}
             {save ? (
               <SaveButton
                 entityType={save.entityType}

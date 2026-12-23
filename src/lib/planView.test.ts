@@ -1,4 +1,4 @@
-import { contextLines, openParentField, openTarget, planDate, versionRows } from "./planView";
+import { areaTarget, contextLines, fieldTarget, openParentField, openTarget, planDate, roleTarget, versionRows } from "./planView";
 import { readPlanEntry } from "./planModel";
 import type { PlanTarget, PlanTargetStatus, SavedPlan } from "../types/careerPlan";
 
@@ -72,4 +72,29 @@ it("gives no date rather than a wrong one", () => {
   expect(planDate(null)).toBeNull();
   expect(planDate("soon")).toBeNull();
   expect(planDate("2026-12-22T10:00:00Z")).toMatch(/2026/);
+});
+
+describe("a target from the page it was chosen on", () => {
+  it("a D078 role needs the area it was opened from, in the catalogue's own form", () => {
+    const role = { key: "D078|example role", name: "example role" };
+    expect(roleTarget(role)).toBeNull();
+    expect(roleTarget(role, "area:d078-example-area")).toEqual({ kind: "role", id: role.key, label: "example role", domainId: "D078", areaId: "D078:example-area" });
+    expect(areaTarget("D078", "area:d078-example-area", "Example area").id).toBe("D078:example-area");
+  });
+  it("any other role takes its own area, not one that is only in the address", () => {
+    const role = { key: "D001|example role", name: "example role", subgroupId: AREA };
+    expect(roleTarget(role)!.areaId).toBeNull();
+    expect(roleTarget(role, AREA)!.areaId).toBe(AREA);
+    expect(roleTarget(role, "22222222-2222-4222-8222-222222222222")!.areaId).toBeNull();
+  });
+  it("fields and areas name their field", () => {
+    expect(fieldTarget("D001", "Example field")).toEqual({ kind: "domain", id: "D001", label: "Example field", domainId: "D001", areaId: null });
+    expect(areaTarget("D001", AREA, "Example area")).toEqual({ kind: "subgroup", id: AREA, label: "Example area", domainId: "D001", areaId: null });
+  });
+});
+
+it("compares targets by what they are, not by how a page words them", () => {
+  const plan = saved({ id: "D001|a", label: "A role" }).plan;
+  expect(versionRows({ ...plan, target: { ...plan.target!, label: "a role" } }, plan)).toEqual([]);
+  expect(versionRows({ ...plan, target: null }, plan)).toEqual([{ label: "Target", yours: "No target yet", saved: "A role" }]);
 });

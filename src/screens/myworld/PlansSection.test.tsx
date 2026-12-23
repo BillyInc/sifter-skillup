@@ -12,7 +12,7 @@ jest.mock("@/lib/plansData", () => ({
   plansData: { list: (...a: unknown[]) => mockList(...a), update: jest.fn(), remove: jest.fn() },
 }));
 jest.mock("@/lib/api", () => ({ API: { getToken: async () => null }, request: jest.fn() }));
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: async () => ({ userType: "graduate", programmeName: "Law" }) }));
+jest.mock("@/lib/startingPoint", () => ({ readStartingPoint: async () => ({ answered: true, profile: { userType: "graduate", programmeName: "Law" } }) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn() }),

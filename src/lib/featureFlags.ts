@@ -30,7 +30,8 @@ export const featureFlags = {
    */
   jsUserTypes: process.env.EXPO_PUBLIC_JS_USER_TYPES === "true",
   /**
-   * Saved plans for graduates and professionals ("My plans" in My World). OFF
+   * Saved plans for graduates and professionals ("My plans" in My World, "Save
+   * as a plan" on Home and on role, field and area pages). OFF
    * by default and must stay off until the owner has confirmed the access rules
    * on `user_notes`, the table plans are stored in. While off nothing is shown
    * and no plan request is sent. Turn it on with EXPO_PUBLIC_SAVED_PLANS=true.

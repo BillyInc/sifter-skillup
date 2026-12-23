@@ -47,7 +47,7 @@ import { ApiError } from "@/lib/errors";
 import { clearPlanEdit } from "@/lib/planEditDraft";
 import { writeProfessional } from "@/lib/professionalStack";
 import { click, flush, mount, q, qa, type, type Mounted } from "../../components/onboarding/domTestHarness";
-import { FORMER_NOTE, PROFILE_FAILED, PlansSection } from "./PlansSection";
+import { FORMER_NOTE, PROFILE_FAILED, PlansSection, TYPE_UNKNOWN } from "./PlansSection";
 
 const token = (id: string) => `h.${Buffer.from(JSON.stringify({ user_id: id, sub: id })).toString("base64url")}.s`;
 const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -78,6 +78,8 @@ async function serve(path: string, init: RequestInit = {}) {
     if (answer !== undefined) return answer;
   }
   if (path === "/api/student/starting-point") return real(server.profile);
+  if (path === "/api/career/domains") return server.fail.catalogue ? server.fail.catalogue() : real(CATALOGUE);
+  if (path.startsWith("/api/career/v2/domains/") || path.startsWith("/api/career/domains/")) return server.fail.field ? server.fail.field() : real(DOMAINS[path.includes("D078") ? "D078" : "D001"]);
   if (method === "GET") return real(structuredClone(server.rows));
   const id = path.split("/").pop();
   const at = server.rows.findIndex((r) => r.id === id);
@@ -94,6 +96,19 @@ async function serve(path: string, init: RequestInit = {}) {
   server.rows.unshift(next);
   return real(structuredClone(next));
 }
+const AREA = "11111111-1111-4111-8111-111111111111";
+const CATALOGUE = [{ cluster: "Example", domains: [{ id: "D001", name: "Example field" }, { id: "D078", name: "Social Sciences" }] }];
+const DOMAINS: Record<string, unknown> = {
+  D001: {
+    id: "D001", name: "Example field", clusters: [], institutionType: [], foundationSkills: [],
+    subgroups: [{ id: AREA, name: "Example area", clusterSkills: [] }],
+    roles: [{ key: "D001|first role", name: "first role", subgroupId: AREA }, { key: "D001|second role", name: "second role", subgroupId: null }],
+  },
+  D078: {
+    id: "D078", name: "Social Sciences", clusters: [], institutionType: [], foundationSkills: [], roles: [],
+    subgroups: [{ id: "D078:example-area", name: "Reviewed area", clusterSkills: [], isCurrentAreaOfSpecialization: true, areaRoleOptions: [{ key: "D078|area role", name: "area role", guidanceAvailable: true }] }],
+  },
+};
 const planCalls = () => server.calls.filter((c) => c.includes("/plans"));
 
 let view: Mounted;
@@ -159,11 +174,25 @@ describe("who sees it", () => {
     await start();
     expect(view.container.innerHTML).toBe("");
   });
-  it("shows nothing when the type was never known, even if the read failed", async () => {
+  it("says that a first profile read failed, without mentioning plans, and recovers", async () => {
+    server.rows = [row(1)];
     server.fail.profile = () => { throw new ApiError("x", 503); };
     await start();
-    expect(view.container.innerHTML).toBe("");
+    expect(q(body(), "[role='alert']")!.textContent).toBe(TYPE_UNKNOWN);
+    expect(body().innerHTML).not.toMatch(/plan/i);
     expect(planCalls()).toEqual([]);
+    server.fail = {};
+    await press("Try again: load my profile");
+    expect(text()).toContain("Plan 1");
+    expect(text()).not.toContain(TYPE_UNKNOWN);
+  });
+  it.each(["js1", "student"])("takes that message away once the type is known to be %s", async (userType) => {
+    server.fail.profile = () => { throw new ApiError("x", 503); };
+    await start();
+    server.fail = {};
+    server.profile = { userType };
+    await press("Try again: load my profile");
+    expect(view.container.innerHTML).toBe("");
   });
   it("shows nothing when the session is someone else's from the start", async () => {
     mockToken = token("u2");
@@ -305,7 +334,7 @@ describe("list", () => {
     view.rerender(<PlansSection />);
     expect(text()).not.toContain("Plan 1");
     await flush(50);
-    expect(text()).toContain("No plans yet");
+    expect(text()).toContain("No plans yetOpen a role or field and choose Save as a plan.");
   });
   it("renders plan text as text", async () => {
     const html = "<img src=x onerror=alert(1)>";
@@ -342,6 +371,103 @@ describe("target", () => {
     server.rows[0].targetStatus.status = "available";
     await press("Check again: Data analyst");
     expect(has("Open Data analyst")).toBe(true);
+  });
+});
+
+describe("choosing a target", () => {
+  const sent = () => mockRequest.mock.calls.filter(([, init]) => init?.method === "PATCH").map(([, init]) => JSON.parse(init.body).changes);
+  const choosing = async (over: object, status: string, button: string) => {
+    server.rows = [row(1, over, { targetStatus: { status, currentLabel: null } })];
+    await start();
+    await openCard("Plan 1");
+    await press(`${button}: Plan 1`);
+  };
+  it("a plan without a target takes a field", async () => {
+    await choosing({ target: null }, "none", "Choose a target");
+    expect(text()).toContain("No target yet");
+    type(input("Find a field"), "zzz");
+    expect(text()).toContain("No field has that in its name.");
+    type(input("Find a field"), "exam");
+    expect(has("Social Sciences")).toBe(false);
+    await press("Example field");
+    await press("Use this field: Example field");
+    expect(sent()).toEqual([{ target: { kind: "domain", id: "D001", label: "Example field", domainId: "D001", areaId: null } }]);
+    expect(q(body(), "[role='dialog']")).toBeNull();
+    expect(text()).toContain("Target saved.");
+    expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Plan 1\./);
+  });
+  it("a target that is gone can be replaced with an area or a role in it", async () => {
+    await choosing({}, "unavailable", "Choose another target");
+    await press("Example field");
+    await press("Example Area");
+    expect(has("Use this role: Second Role")).toBe(false);
+    await press("Use this role: First Role");
+    expect(sent()).toEqual([{ target: { kind: "role", id: "D001|first role", label: "first role", domainId: "D001", areaId: AREA } }]);
+  });
+  it("a D078 role is offered only inside its area, and takes that area", async () => {
+    await choosing({}, "available", "Change target");
+    await press("Social Sciences");
+    expect(text()).toContain("Open an area to see its roles.");
+    await press("Reviewed Area");
+    await press("Use this role: Area Role");
+    expect(sent()).toEqual([{ target: { kind: "role", id: "D078|area role", label: "area role", domainId: "D078", areaId: "D078:example-area" } }]);
+  });
+  it("can be removed", async () => {
+    await choosing({}, "unavailable", "Choose another target");
+    await press("Remove the target");
+    expect(sent()).toEqual([{ target: null }]);
+    expect(text()).toContain("Target removed.");
+  });
+  it("a catalogue that cannot be read says so and can be tried again", async () => {
+    server.fail.catalogue = () => { throw new ApiError("x", 503); };
+    await choosing({ target: null }, "none", "Choose a target");
+    expect(text()).toContain("We could not load the catalogue. Try again.");
+    server.fail = {};
+    await press("Try again");
+    expect(has("Example field")).toBe(true);
+  });
+  it("a slow answer for a field that was left does not replace the one now open", async () => {
+    await choosing({ target: null }, "none", "Choose a target");
+    let late!: () => void;
+    server.fail.field = () => new Promise((done) => { late = () => done(real(DOMAINS.D078)); });
+    await press("Social Sciences");
+    await press("Back to all fields");
+    server.fail = {};
+    await press("Example field");
+    late();
+    await flush(50);
+    expect(has("Example Area")).toBe(true);
+    expect(has("Reviewed Area")).toBe(false);
+    await press("Use this field: Example field");
+    expect(sent()[0].target).toMatchObject({ id: "D001", label: "Example field" });
+  });
+  it("a refused target stays on the card with what to do", async () => {
+    await choosing({ target: null }, "none", "Choose a target");
+    server.fail.PATCH = () => { throw new ApiError("That target is not in the catalogue. Choose another one.", 422); };
+    await press("Example field");
+    await press("Use this field: Example field");
+    expect(q(body(), "[role='alert']")!.textContent).toBe("That target is not in the catalogue. Choose another one.");
+    expect(has("Choose a target: Plan 1")).toBe(true);
+  });
+  it("shows both targets when the plan was changed elsewhere", async () => {
+    await choosing({}, "available", "Change target");
+    server.rows[0] = { ...server.rows[0], revision: 5, plan: { ...server.rows[0].plan, target: null } };
+    await press("Example field");
+    await press("Use this field: Example field");
+    expect(text()).toContain("Your version: Example field");
+    expect(text()).toContain("Saved version: No target yet");
+  });
+  it("is not offered on a closed plan or to someone who has changed type", async () => {
+    server.rows = [row(1, { state: "closed", target: null })];
+    await start();
+    await press("Show closed plans (1)");
+    await openCard("Plan 1");
+    expect(has("Choose a target: Plan 1")).toBe(false);
+    server.profile = { userType: "student" };
+    server.rows[0].plan.state = "active";
+    await refocus();
+    expect(text()).toContain("No target yet");
+    expect(has("Choose a target: Plan 1")).toBe(false);
   });
 });
 

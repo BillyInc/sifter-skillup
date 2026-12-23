@@ -17,6 +17,7 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { areaRoleOptions, type AreaRoleOption } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
+import { areaTarget } from "@/lib/planView";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { pending, type DataState, type DomainV2 } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
@@ -82,6 +83,7 @@ export default function SubgroupDetailScreen() {
       backLabel={`Back to ${state.data?.name ?? "domain"}`}
       onBack={onBack}
       save={focusedGuidance ? undefined : { entityType: "subgroup", entityId: subgroupId, label: subgroup ? formatCareerLabel(subgroup.name) : undefined }}
+      planTarget={!state.data || !subgroup ? undefined : areaTarget(state.data.id, subgroup.id, subgroup.name)}
       reportSelection={domainId === "D078" || state.data?.id === "D078" ? undefined : { kind: "subgroups", id: subgroupId, name: subgroup?.name ?? "Area", domainId: resolvedDomainId, domainName: state.data?.name }}
       targetStudentId={targetStudentId}
       state={state}
