@@ -43,6 +43,7 @@ import {
 import { AdminShell } from "./AdminShell";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
+import { featureFlags } from "@/lib/featureFlags";
 import { canGuideStudents, canManageStudents } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import {
@@ -55,6 +56,7 @@ import { learnerStageLabel } from "@/lib/adminLearnerAudience";
 import {
   canGuideStage,
   classLabelForStage,
+  isJsClassLabel,
   isJsStage,
   isStageAllowedForOrg,
   provisioningStageOptions,
@@ -141,6 +143,26 @@ function savedGuidancePathLabel(path: Record<string, any>) {
 
 function isLocalDraftId(id: string) {
   return id.startsWith("local-draft-");
+}
+
+/** A row someone has started: a new entry or upload must not remove it unasked. */
+function isStartedDraft(draft: ProvisionDraft) {
+  return Boolean((draft.fullName ?? "").trim() || (draft.guardianName ?? "").trim() || draft.studentClass);
+}
+
+/** Runs a card or report action. Returns what to tell the person when it fails. */
+async function documentFailure(
+  what: string,
+  run: (onRefused: (reason: string) => void) => Promise<boolean>,
+): Promise<string | null> {
+  let reason: string | null = null;
+  const done = await run((r) => { reason = r; }).catch(() => false);
+  return done ? null : reason ?? `The ${what} could not be opened. Check your connection and try again.`;
+}
+
+/** A row for a JS student: the stage chosen, or the class read from the list until one is. */
+function isJsDraft(draft: ProvisionDraft) {
+  return draft.studentType ? isJsStage(draft.studentType) : isJsClassLabel(draft.studentClass);
 }
 
 function makeLocalDraft(
@@ -422,6 +444,12 @@ function RosterTab({ organizationType, canManage, canGuide }: { organizationType
     }
   };
 
+  // Opens in a new tab; a failure is said in the same focused notice as a removal.
+  const showDocument = (what: string, run: Parameters<typeof documentFailure>[1]) => {
+    setRemovalNotice(null);
+    void documentFailure(what, run).then((failure) => { if (failure) setRemovalNotice(failure); });
+  };
+
   const noticeNode = (removalNotice ? (
         <View
           ref={noticeRef}
@@ -636,11 +664,11 @@ function RosterTab({ organizationType, canManage, canGuide }: { organizationType
               onRequestRemoval={() => setDeleteConfirmOpen(true)}
               removalBusy={deleteBusy}
               removeButtonRef={removeTriggerRef}
-              onReport={(st) => { void provisioningData.openReportHtml(st.userId); }}
+              onReport={(st) => showDocument("report", (onRefused) => provisioningData.openReportHtml(st.userId, onRefused))}
               onGuide={(st) =>
                 router.push(`/(admin)/students/${encodeURIComponent(st.userId)}/guidance?student_class=${encodeURIComponent(st.studentClass ?? "")}&student_type=${encodeURIComponent(st.studentType ?? "")}&stream=${encodeURIComponent(st.stream ?? "")}` as never)
               }
-              onOpenClaimCard={(st) => { void provisioningData.openLoginCard(st.userId); }}
+              onOpenClaimCard={(st) => showDocument("claim card", (onRefused) => provisioningData.openLoginCard(st.userId, onRefused))}
             />
           ) : null}
         </View>
@@ -846,7 +874,10 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
   const [resumeHydrated, setResumeHydrated] = useState(false);
   const [localDraftsHydrated, setLocalDraftsHydrated] = useState(false);
   // JS1-JS3 need a confirmed write role as well as a secondary school.
-  const stageOptions = provisioningStageOptions(organizationType, initialMode).filter((option) => canUseJs || !isJsStage(option.value));
+  // They are offered only while learners themselves can use a JS account.
+  const offersJs = canUseJs && featureFlags.jsUserTypes;
+  const jsPaused = canUseJs && !featureFlags.jsUserTypes;
+  const stageOptions = provisioningStageOptions(organizationType, initialMode).filter((option) => offersJs || !isJsStage(option.value));
   // A school's row has no class until one is chosen: it is asked for, never
   // assumed. JAMB rows open on UTME, which the picker shows.
   const stageFallback: ProvisioningStudentType | null = initialMode === "jamb" ? "jamb" : null;
@@ -906,10 +937,12 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       .listDrafts(organizationId)
       .then((d) => {
         if (d.length) {
-          setDrafts(d.map((draft) => cleanDraft({
+          const staged = d.map((draft) => cleanDraft({
             ...draft,
             studentType: draft.studentType ?? stageFallback,
-          })));
+          }));
+          // Rows typed on this device are not on the server: keep them.
+          setDrafts((current) => [...current.filter((draft) => isLocalDraftId(draft.id)), ...staged]);
         }
       })
       .catch(() => {});
@@ -1039,6 +1072,14 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     setStage("review");
   }, [drafts, organizationId, stage, stageFallback]);
 
+  // A new entry or upload replaces the rows in the grid, so it asks first.
+  const [discardThen, setDiscardThen] = useState<{ run: () => void } | null>(null);
+  const startedCount = drafts.filter(isStartedDraft).length;
+  const askBeforeDiscarding = (run: () => void) => {
+    if (startedCount) setDiscardThen({ run });
+    else run();
+  };
+
   const patchDraft = useCallback(
     (id: string, patch: Partial<ProvisionDraft>) => {
       setDrafts((prev) => prev.map((d) => {
@@ -1089,6 +1130,9 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         (d) => selectedOriginalIds.has(d.id) && isLocalDraftId(d.id),
       );
       const selectedDrafts = drafts.filter((d) => selectedOriginalIds.has(d.id));
+      if (jsPaused && selectedDrafts.some(isJsDraft)) {
+        throw new Error("JS1, JS2 and JS3 accounts cannot be added at the moment. Untick or remove those students to create the others.");
+      }
       if (showStream && selectedDrafts.some((d) => !d.studentType)) {
         throw new Error("Choose a class for each selected student.");
       }
@@ -1161,7 +1205,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [drafts, organizationId, organizationType, selected, commitDraft, showStream, stageFallback, user?.id]);
+  }, [drafts, organizationId, organizationType, selected, commitDraft, jsPaused, showStream, stageFallback, user?.id]);
 
   const clearSelectedRows = useCallback(async () => {
     const ids = drafts.filter((d) => selected[d.id] && !isLocalDraftId(d.id)).map((d) => d.id);
@@ -1222,6 +1266,14 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
             We read the names into a grid you can correct — nothing is created
             until you review and confirm. The document itself is never stored.
           </Text>
+          {jsPaused ? (
+            <Text testID="js-paused-note" style={[styles.lede, { color: colors.text }]}>
+              JS1, JS2 and JS3 accounts cannot be added at the moment. If your
+              list includes JS students, leave them out for now. JS students you
+              have already added stay in the Students tab, where you can still
+              open their claim cards.
+            </Text>
+          ) : null}
           <PrimaryButton
             label={uploadMenuOpen ? "Close upload options" : "Upload a class list or result"}
             onPress={() => setUploadMenuOpen((open) => !open)}
@@ -1229,12 +1281,12 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
           />
           {uploadMenuOpen ? (
             <View style={{ gap: Spacing.sm }}>
-              <SecondaryButton label="Choose photo or image" onPress={pickAndExtract} />
-              <SecondaryButton label="Choose PDF or document" onPress={pickDocumentAndExtract} />
+              <SecondaryButton label="Choose photo or image" onPress={() => askBeforeDiscarding(() => void pickAndExtract())} />
+              <SecondaryButton label="Choose PDF or document" onPress={() => askBeforeDiscarding(() => void pickDocumentAndExtract())} />
               <Text style={[styles.cardHint, { color: colors.textMuted }]}>You can return here before selecting a file.</Text>
             </View>
           ) : null}
-          <PrimaryButton label="Create student account" onPress={() => void addManualRow()} />
+          <PrimaryButton label="Create student account" onPress={() => askBeforeDiscarding(() => void addManualRow())} />
           {drafts.length ? (
             <SecondaryButton
               label="Resume review"
@@ -1312,6 +1364,11 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
                     commitDraft(updated);
                   }}
                 />
+                {jsPaused && isJsDraft(d) ? (
+                  <Text style={[styles.lede, { color: colors.text }]}>
+                    This row is for {d.studentClass || classLabelForStage(d.studentType ?? "")}. JS1, JS2 and JS3 accounts cannot be added at the moment, so leave it out.
+                  </Text>
+                ) : null}
                 {showStream && stageNeedsStream(d.studentType ?? stageFallback) ? <StreamPicker
                   label="Stream"
                   compact
@@ -1389,8 +1446,8 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
           </View>
            {!manualEntryOnly && uploadMenuOpen ? (
             <View style={{ gap: Spacing.sm }}>
-              <SecondaryButton label="Choose photo or image" onPress={pickAndExtract} />
-              <SecondaryButton label="Choose PDF or document" onPress={pickDocumentAndExtract} />
+              <SecondaryButton label="Choose photo or image" onPress={() => askBeforeDiscarding(() => void pickAndExtract())} />
+              <SecondaryButton label="Choose PDF or document" onPress={() => askBeforeDiscarding(() => void pickDocumentAndExtract())} />
             </View>
           ) : null}
 
@@ -1417,6 +1474,33 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
           }}
         />
       )}
+
+      <Modal visible={Boolean(discardThen)} transparent animationType="fade" onRequestClose={() => setDiscardThen(null)}>
+        <View style={styles.modalBackdrop}>
+          <View
+            accessibilityViewIsModal
+            style={[styles.confirmCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+            {...(Platform.OS === "web" ? ({ role: "alertdialog", "aria-modal": true, "aria-labelledby": "drafts-discard-title" } as object) : null)}
+          >
+            <Text nativeID="drafts-discard-title" accessibilityRole="header" style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
+              Discard {startedCount} unfinished row{startedCount === 1 ? "" : "s"}?
+            </Text>
+            <Text style={[styles.lede, { color: colors.textMuted }]}>
+              You have not created {startedCount === 1 ? "this account" : "these accounts"} yet. Starting a new list replaces what you entered, and it cannot be brought back.
+            </Text>
+            <View style={styles.cardActions}>
+              <SecondaryButton label="Keep these rows" onPress={() => { setDiscardThen(null); setError(null); setStage("review"); }} />
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => { const run = discardThen?.run; setDiscardThen(null); run?.(); }}
+                style={[styles.btnPrimary, styles.btnDanger, { backgroundColor: colors.danger, borderColor: colors.danger }]}
+              >
+                <Text style={[styles.btnPrimaryText, CompassFonts.bodyBold, { color: colors.bg }]}>Discard and continue</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -1436,6 +1520,11 @@ function GeneratedCards({
   const router = useRouter();
   const [copied, setCopied] = useState<string | null>(null);
   const [savedPathLabels, setSavedPathLabels] = useState<Record<string, string>>({});
+  const [cardFailure, setCardFailure] = useState<{ userId: string; message: string } | null>(null);
+  const runCard = (userId: string, run: Parameters<typeof documentFailure>[1]) => {
+    setCardFailure(null);
+    void documentFailure("claim card", run).then((message) => { if (message) setCardFailure({ userId, message }); });
+  };
 
   useEffect(() => {
     let active = true;
@@ -1478,7 +1567,8 @@ function GeneratedCards({
       <Text style={[styles.lede, { color: colors.textMuted }]}>
         Give each student their claim code — printed on a card, or shared by email
         or WhatsApp. They redeem it in the app to own their account. Codes are
-        single-use; you can reissue a lost one from the student list.
+        single-use. If a card is lost, choose Claim card beside that student in
+        the Students tab to print it again, until the account is claimed.
       </Text>
 
       {generated.map((g) => (
@@ -1498,6 +1588,7 @@ function GeneratedCards({
             CLAIM CODE
           </Text>
           <TouchableOpacity
+            style={styles.cardCodeButton}
             onPress={async () => {
               await Clipboard.setStringAsync(g.claimCode);
               setCopied(g.userId);
@@ -1511,7 +1602,7 @@ function GeneratedCards({
           <Text style={[styles.cardHint, { color: colors.textMuted }]}>
             {copied === g.userId ? "Copied!" : "Tap the code to copy"}
           </Text>
-          {!g.guidanceComplete ? (
+          {!g.guidanceComplete && canGuideStage(g) ? (
             <Text style={[styles.guidancePending, { color: colors.warning ?? colors.textMuted }]}>Guide this student before printing a report.</Text>
           ) : null}
           {g.guidanceComplete ? (
@@ -1519,24 +1610,24 @@ function GeneratedCards({
           ) : null}
           <View style={styles.cardActions}>
             <TouchableOpacity
-              onPress={() => provisioningData.openLoginCard(g.userId)}
+              onPress={() => runCard(g.userId, (onRefused) => provisioningData.openLoginCard(g.userId, onRefused))}
               style={[styles.miniBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>⎙ Print card</Text>
              </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => provisioningData.downloadLoginCard(g.userId, `login_card_${g.fullName.replace(/\s+/g, "_")}.html`)}
+              onPress={() => runCard(g.userId, (onRefused) => provisioningData.downloadLoginCard(g.userId, `login_card_${g.fullName.replace(/\s+/g, "_")}.html`, onRefused))}
               style={[styles.miniBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>⇩ Download card</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => provisioningData.shareLoginCard(g.userId, g.fullName, g.claimCode)}
+              onPress={() => runCard(g.userId, (onRefused) => provisioningData.shareLoginCard(g.userId, g.fullName, g.claimCode, onRefused))}
               style={[styles.miniBtn, { borderColor: colors.border }]}
             >
               <Text style={[styles.miniBtnText, CompassFonts.bodyBold, { color: colors.text }]}>↗ Share card</Text>
             </TouchableOpacity>
-            {!g.guidanceComplete ? (
+            {!g.guidanceComplete && canGuideStage(g) ? (
               <TouchableOpacity
                 onPress={() => router.push(`/(admin)/students/${encodeURIComponent(g.userId)}/guidance?student_class=${encodeURIComponent(g.studentClass ?? "")}&stream=${encodeURIComponent(g.stream ?? "")}` as never)}
                 style={[styles.miniBtn, { borderColor: colors.border }]}
@@ -1578,6 +1669,11 @@ function GeneratedCards({
               </>
             ) : null}
           </View>
+          {cardFailure?.userId === g.userId ? (
+            <Text accessibilityRole="alert" style={[styles.errorText, CompassFonts.bodyBold, { color: colors.danger, textAlign: "center" }]}>
+              {cardFailure.message}
+            </Text>
+          ) : null}
         </View>
       ))}
 
@@ -1711,6 +1807,7 @@ function PrimaryButton({
   const { colors } = useTheme();
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
       disabled={busy}
       style={[styles.btnPrimary, { backgroundColor: colors.text, opacity: busy ? 0.6 : 1 }]}
@@ -1728,6 +1825,7 @@ function SecondaryButton({ label, onPress }: { label: string; onPress: () => voi
   const { colors } = useTheme();
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
       style={[styles.btnSecondary, { borderColor: colors.border }]}
     >
@@ -1910,7 +2008,9 @@ const styles = StyleSheet.create({
   },
   cardName: { fontSize: FontSize.md },
   cardCodeLabel: { fontSize: FontSize.xs, letterSpacing: 1.2, marginTop: Spacing.sm },
-  cardCode: { fontSize: FontSize.hero, letterSpacing: 4 },
+  // The code is up to 40 characters: on a phone it wraps inside the card.
+  cardCodeButton: { maxWidth: "100%" },
+  cardCode: { fontSize: FontSize.xxxl, lineHeight: FontSize.xxxl * 1.4, letterSpacing: 1, textAlign: "center" },
   cardHint: { fontSize: FontSize.xs },
   localRowsNote: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 },
   guidancePending: { fontSize: FontSize.xs, textAlign: "center" },
@@ -1951,6 +2051,7 @@ const styles = StyleSheet.create({
   btnDanger: { borderWidth: 2, paddingHorizontal: Spacing.lg, minHeight: 44 },
   noticeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
   btnSecondary: {
+    justifyContent: "center",
     borderWidth: 1,
     borderRadius: Radius.full,
     paddingVertical: Spacing.md,
