@@ -3,6 +3,8 @@ import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockParams: Record<string, string> = {};
 let mockRow = guidanceRow();
 let mockUnread = false;
+/** The server refuses this admin's seat. */
+let mockRefused = false;
 const mockOpenProgramme = jest.fn();
 let mockUserId = "u1";
 jest.mock("expo-router", () => ({
@@ -54,7 +56,9 @@ jest.mock("@/lib/provisioningData", () => {
     provisioningData: {
       ...actual.provisioningData,
       getGuidancePath: async () => { if (mockUnread) throw new Error("offline"); return mockRow.read(); },
-      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { mockRow.save(path, save); return mockRow.read(); },
+      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => {
+        if (mockRefused) throw new (jest.requireActual("@/lib/errors").ApiError)("Your role cannot do this", 403);
+        mockRow.save(path, save); return mockRow.read(); },
     },
   };
 });
@@ -83,11 +87,14 @@ const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEve
 const select = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
 const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.";
 
+const REFUSED = "Not saved. Your role cannot change this student's guidance.";
+
 beforeEach(() => {
   mockStore.clear();
   mockParams = { user_type: "jamb" };
   mockWidth = 390;
   mockUnread = false;
+  mockRefused = false;
   mockOpenProgramme.mockClear();
   mockUserId = "u1";
   mockRow = guidanceRow(withLaw);
@@ -133,15 +140,15 @@ describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1
 describe("a university that could not be saved", () => {
   const offerings = { resume: "university_offerings", user_type: "jamb" };
   const NOT_SAVED = "Your last choice is not saved yet.";
-  const openUniversity = async (programmeId = "jamb-1") => {
+  const openUniversity = async (programmeId = "jamb-1", studentId?: string) => {
     mockParams = { resume: "university_context", user_type: "jamb" };
-    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId={programmeId} jambProgrammeId={programmeId} userType="jamb" initialSchoolId="sch-1" /></ThemeProvider>);
+    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId={programmeId} jambProgrammeId={programmeId} userType="jamb" initialSchoolId="sch-1" guidanceStudentId={studentId} /></ThemeProvider>);
     await flush();
   };
-  const choose = async () => {
+  const choose = async (studentId?: string) => {
     mockRow = guidanceRow({});
     mockParams = offerings;
-    await show();
+    await show(studentId);
     await press(screen.getByText("See this university's requirements"));
     expect(mockOpenProgramme).toHaveBeenCalledTimes(1);
   };
@@ -178,10 +185,63 @@ describe("a university that could not be saved", () => {
     expect(screen.queryByText(NOT_SAVED)).toBeNull();
   });
 
+  it("is said only for the student it was chosen for", async () => {
+    mockUnread = true;
+    await choose("stu-1");
+    await openUniversity("jamb-1", "stu-2");
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    await openUniversity();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    await openUniversity("jamb-1", "stu-1");
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+  });
+
+  it("says that a refused seat cannot save it, and offers no retry", async () => {
+    mockRefused = true;
+    await choose("stu-1");
+    await openUniversity("jamb-1", "stu-1");
+    expect(screen.getByText(REFUSED)).toBeTruthy();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(mockRow.writes).toBe(0);
+  });
+
   it("says nothing when it was saved", async () => {
     await choose();
     await openUniversity();
     expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+});
+
+describe("unticking a programme", () => {
+  const NOT_SAVED = "Your last choice is not saved yet.";
+  it("that was never saved does not say that something is unsaved", async () => {
+    await show();
+    mockUnread = true;
+    await press(select());
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    await press(select());
+    expect(select().props.accessibilityState.checked).toBe(false);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it("that was saved says so while the account still has it", async () => {
+    await show();
+    await press(select());
+    mockUnread = true;
+    await press(select());
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    mockUnread = false;
+    await press(screen.getByRole("button", { name: "Try saving your choice again" }));
+    expect(mockRow.stored.programme).toBeUndefined();
+  });
+
+  it("says that a refused seat cannot change it, and offers no retry", async () => {
+    mockRefused = true;
+    await show("stu-1");
+    await press(select());
+    expect(screen.getByText(REFUSED)).toBeTruthy();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(mockRow.writes).toBe(0);
   });
 });
 

@@ -1542,8 +1542,14 @@ export function cascadeD078Selection(selection: D078Selection): D078Selection {
       selectableD078ItemIds(initialProjection, selection.areaId, selection).has(id)),
   };
   const finalProjection = projectD078Route(familyScopedSelection);
+  // An area or role ticked for the plan leaves it with the last method that leads there.
+  const { planAreaId, planRoleId, ...rest } = familyScopedSelection;
+  const planArea = finalProjection.visibleAreas.some((area) => area.areaId === planAreaId);
+  const planRole = planArea && finalProjection.visibleRoles.some((role) => role.roleId === planRoleId && role.areaId === planAreaId);
   return {
-    ...familyScopedSelection,
+    ...rest,
+    ...(planArea ? { planAreaId } : {}),
+    ...(planRole ? { planRoleId } : {}),
     ...(finalProjection.requestedAreaHidden ? { areaId: undefined, roleId: undefined } : {}),
     ...(!finalProjection.requestedAreaHidden && finalProjection.requestedRoleHidden ? { roleId: undefined } : {}),
   };

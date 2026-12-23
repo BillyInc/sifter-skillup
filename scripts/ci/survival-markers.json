@@ -135,7 +135,7 @@
   },
   {
     "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
-    "contains": "storedAsShown(stored, continues.at(-1), context,",
+    "contains": "if (made <= page.saved || (triedRef.current.changes === page",
     "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out, and an undo that gives an older version must still be saved"
   },
   {

@@ -116,7 +116,7 @@ it("prints nothing without a connection, even when this device last read the sam
   mockSaveResult = { status: "pending", data: {} };
   await press(PRINT);
   expect(mockOpenDocument).not.toHaveBeenCalled();
-  expect(screen.getByText(/Download its report after it has synced/)).toBeTruthy();
+  expect(screen.getByText("The report needs a connection. Try again when you are online.")).toBeTruthy();
 });
 
 it("gives the server's reason when it refuses the report", async () => {

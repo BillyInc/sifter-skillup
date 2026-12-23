@@ -236,7 +236,12 @@ describe("the Social Sciences plan", () => {
     await online();
     expect(waits()).toBe(0);
     expect(screen.getAllByText("Saved this route to My World.").length).toBeGreaterThan(0);
+    // Nothing to send, so printing leaves nothing waiting.
     down = true;
+    await press(button("Print / download"));
+    expect(waits()).toBe(0);
+    expect(screen.getAllByText("The report needs a connection. Try again when you are online.").length).toBeGreaterThan(0);
+    await press(button(/^Add .* to your learning/));
     await press(button("Print / download"));
     expect(mockOpenDocument).not.toHaveBeenCalled();
     await online();

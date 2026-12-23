@@ -3,6 +3,8 @@ import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockParams: Record<string, string> = {};
 let mockRow = guidanceRow();
 let mockUnread = false;
+/** The server refuses this admin's seat. */
+let mockRefused = false;
 /** The save arrives, but the page hears that it failed. */
 let mockNoAnswer = false;
 let mockWidth = 1280;
@@ -51,7 +53,7 @@ jest.mock("@/lib/provisioningData", () => {
   return {
     ...actual,
     provisioningData: { ...actual.provisioningData, getGuidancePath: async () => { if (mockUnread) throw new Error("offline"); return mockRow.read(); },
-      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { mockRow.save(path, save); return mockRow.read(); },
+      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { if (mockRefused) throw new (jest.requireActual("@/lib/errors").ApiError)("Your role cannot do this", 403); mockRow.save(path, save); return mockRow.read(); },
     },
   };
 });
@@ -87,6 +89,7 @@ beforeEach(() => {
   mockStore.clear();
   mockRow = guidanceRow(lawPath);
   mockUnread = false;
+  mockRefused = false;
   mockNoAnswer = false;
   mockWidth = 1280;
   cancelPendingOnboardingDraft();
@@ -229,6 +232,15 @@ it("a failed save keeps the choice on screen, and Try again saves it", async () 
   await press(screen.getByRole("button", { name: "Try saving your choices again" }));
   expect(domains()).toEqual(["D001", "D002"]);
   expect(screen.queryByRole("button", { name: "Try saving your choices again" })).toBeNull();
+});
+
+it("says that a refused seat cannot change the student's guidance, and offers no retry", async () => {
+  await show({ guidance_student_id: "stu-1" });
+  mockRefused = true;
+  await add();
+  expect(screen.getAllByText("Not saved. Your role cannot change this student's guidance.").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "Try saving your choices again" })).toBeNull();
+  expect(mockRow.writes).toBe(0);
 });
 
 const NOT_SAVED = /Could not read your saved path|Nothing was saved|Could not save/;

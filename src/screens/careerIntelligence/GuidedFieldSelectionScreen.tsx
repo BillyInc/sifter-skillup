@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
-import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
@@ -871,7 +871,10 @@ export default function GuidedFieldSelectionScreen() {
           saveDidNotGo(said);
           saveWaits({ said, then: quiet ? null : "Saved to My World." });
         } else if (result.status === "failed") {
-          failed(result.notice);
+          if (result.notice === SEAT_REFUSED) {
+            reviewStays();
+            saveDidNotGo(result.notice);
+          } else failed(result.notice);
         } else if (replaces) {
           const version = replaces as Snapshot;
           reviewStays();

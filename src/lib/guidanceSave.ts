@@ -201,6 +201,9 @@ export type GuidanceChange =
 
 const READ_FAILED = "Nothing was saved, because the saved guidance could not be loaded. Try again.";
 const SAVE_FAILED = "Could not save this guidance. Try again.";
+/** Trying again does not help, so no page offers it. */
+export const SEAT_REFUSED = "Not saved. Your role cannot change this student's guidance.";
+export const isSeatRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
 const CHANGED = "Not saved. This guidance was changed somewhere else at the same time. Try again.";
 const ATTEMPTS = 3;
 
@@ -303,7 +306,7 @@ export async function changeGuidancePath(options: {
         const saved = await provisioningData.saveGuidancePath(studentId, path as Record<string, unknown>, headers, onto);
         return { status: "saved", path: (saved?.path ?? next.path) as GuidancePath, cleared };
       } catch (error) {
-        if (error instanceof ApiError && error.status !== 409) return { status: "failed", notice: SAVE_FAILED, error };
+        if (error instanceof ApiError && error.status !== 409) return { status: "failed", notice: isSeatRefused(error) ? SEAT_REFUSED : SAVE_FAILED, error };
         if (!(error instanceof ApiError) && attempt > 0) noReply = error;
         sent = path; // changed elsewhere, or no reply: look at what is stored
       }

@@ -6,7 +6,7 @@
  * hand-off. Employment and a standalone Admission tab are deliberately not
  * user-facing concepts here.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, type Router } from "expo-router";
@@ -24,7 +24,7 @@ import {
 } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
-import { changeGuidancePath, forProgramme } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
 import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
@@ -254,8 +254,8 @@ function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string)
   return { ...(isIt(path.programme) ? forProgramme(path, undefined) : path), programmes };
 }
 
-/** A university choice that was not saved, for the page that opens next: it says so and offers the retry. */
-let unsavedSchool: { userId?: string; programmeId: string; schoolId: string } | null = null;
+/** A university choice that was not saved, for the page that opens next: it says so and offers the retry, unless the save was refused. */
+let unsavedSchool: { userId?: string; studentId?: string; programmeId: string; schoolId: string; refused: boolean } | null = null;
 
 export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
@@ -526,13 +526,15 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     unsavedSchool = null;
     // Trying again on the university's own page stays there.
     const stays = !guidedAdmissionJourney || (activeResumeStage === "university_context" && initialSchoolId === school.schoolId);
-    const notSaved = () => {
-      if (stays) setRetrySave({ run: () => void selectSchool(school) });
-      else unsavedSchool = { userId: user?.id, programmeId: activeProgrammeId, schoolId: school.schoolId };
+    const notSaved = (refused = false) => {
+      if (!stays) unsavedSchool = { userId: user?.id, studentId: guidanceStudentId, programmeId: activeProgrammeId, schoolId: school.schoolId, refused };
+      else if (refused) setClearedNotice(SEAT_REFUSED);
+      else setRetrySave({ run: () => void selectSchool(school) });
     };
     setSavingSchool(school.schoolId);
     setNotice(null);
     setRetrySave(null);
+    setClearedNotice((current) => current === SEAT_REFUSED ? null : current);
     // The university details came from the live offering response. Show them
     // immediately; saving a guidance checkpoint must never hide requirements
     // that the student has already selected to inspect.
@@ -569,7 +571,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const saved = result?.status === "saved";
       const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) notSaved();
+      if (result?.status === "failed" && canSaveGuidance) notSaved(result.notice === SEAT_REFUSED);
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
@@ -615,11 +617,12 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     const choice = unsavedSchool;
     if (!choice || activeResumeStage !== "university_context" || choice.schoolId !== initialSchoolId) return;
     const school = schools.find((entry) => entry.schoolId === choice.schoolId);
-    if (!school || choice.programmeId !== activeProgrammeId || choice.userId !== user?.id) return;
+    if (!school || choice.programmeId !== activeProgrammeId || choice.userId !== user?.id || choice.studentId !== guidanceStudentId) return;
     unsavedSchool = null;
-    setRetrySave({ run: () => void selectSchool(school) });
+    if (choice.refused) setClearedNotice(SEAT_REFUSED);
+    else setRetrySave({ run: () => void selectSchool(school) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
-  }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id]);
+  }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id, guidanceStudentId]);
 
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
@@ -649,8 +652,17 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     });
   };
 
+  // Whether a tick made here was saved. If none was, taking it away leaves nothing unsaved.
+  const tickSaved = useRef(false);
   const saveProgrammeSelection = (nextSelected: boolean) => {
+    const notSaved = (notice: string) => {
+      const nothingToRemove = !nextSelected && !tickSaved.current;
+      setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in My World." : notice);
+      if (notice === SEAT_REFUSED) setClearedNotice(notice);
+      else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+    };
     setRetrySave(null);
+    setClearedNotice((current) => current === SEAT_REFUSED ? null : current);
     setProgrammePlanNotice(nextSelected ? "Saving to My World…" : "Updating My World…");
     void (async () => {
       try {
@@ -672,6 +684,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
               : withoutProgramme(stored, activeProgrammeId),
           }),
         });
+        if (result.status === "saved" || result.status === "pending") tickSaved.current = nextSelected;
         if (result.status === "saved") {
           invalidateGuidancePathCache();
           setProgrammePlanNotice(`${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`);
@@ -680,8 +693,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           setProgrammePlanNotice(said);
           planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.` });
         } else if (result.status === "failed") {
-          setProgrammePlanNotice(result.notice);
-          setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+          notSaved(result.notice);
         }
         if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
       } catch (error) {
@@ -689,8 +701,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           setProgrammePlanNotice(FINISH_ERROR_SESSION_CHANGED);
           return;
         }
-        setProgrammePlanNotice("Could not save this programme. Try again.");
-        setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+        notSaved("Could not save this programme. Try again.");
       }
     })();
   };

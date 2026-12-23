@@ -56,6 +56,7 @@ import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { INITIAL_D078_SELECTION, projectD078Route, toggleD078Method } from "@/lib/d078RouteProjection";
 import { d078RouteStacksFromSnapshot, d078SavedRouteHref } from "@/lib/d078Snapshot";
+import { handOver } from "./d078RouteChanges";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
 import { D078AreaRoute, D078MethodAwareJourney, D078RoleRoute, buildD078SnapshotForSave, saveD078Selection } from "./D078MethodAwareJourney";
 
@@ -68,6 +69,8 @@ const savePlan = async () => { fireEvent.press(within(screen.getByTestId("guided
 const inShell = (node: React.ReactElement) => <ThemeProvider><PersistentLearningPlanDockProvider>{node}</PersistentLearningPlanDockProvider></ThemeProvider>;
 const field = <D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} />;
 const areaPage = (programmeName?: string) => <D078AreaRoute domainKey="D078" areaId={area.areaId} programmeName={programmeName} initialSelection={withInterviews} roles={[]} guidanceContext={{ ...context, areaId: area.areaId }} />;
+/** The address after the learner acted on the page before, such as opening an area there. */
+const acted = (ids: string[] = []) => Object.fromEntries(new URLSearchParams(handOver({ userId: "u1", ids, made: 0, saved: 0 }, true)));
 const press = async (name: string | RegExp) => { fireEvent.press(screen.getAllByRole("button", { name })[0]); await flush(); };
 
 beforeEach(() => {
@@ -90,6 +93,7 @@ describe("the saved route keeps its programme", () => {
   });
 
   it("saves the name from the area page when nothing was stored before", async () => {
+    mockParams = acted();
     render(inShell(areaPage("Sociology")));
     await flush();
     expect(mockServer.path.learningPlanSnapshot.reportPathContext.programme).toEqual({ name: "Sociology", id: "prog-soc" });
@@ -99,6 +103,7 @@ describe("the saved route keeps its programme", () => {
     const families = projectD078Route({ ...withInterviews, areaId: area.areaId }).taskFamilyIdsByArea[area.areaId];
     const inArea = { ...withInterviews, areaId: area.areaId, taskFamilyIdsByArea: { [area.areaId]: families } };
     const role = projectD078Route(inArea).visibleRoles.find((entry) => entry.areaId === area.areaId)!;
+    mockParams = acted();
     render(inShell(<D078RoleRoute areaId={area.areaId} roleId={role.roleId} roleName={role.label} roleKey={`D078|${role.label}`} programmeName="Sociology" initialSelection={inArea} roles={[]} guidanceContext={{ ...context, areaId: area.areaId, roleId: role.roleId }} />));
     await flush();
     expect(mockServer.path.learningPlanSnapshot.d078SelectionsByRoute["prog-soc::D078"].roleId).toBe(role.roleId);
@@ -184,6 +189,7 @@ describe("saved versions", () => {
 
   it("opening the current route saves nothing, and the first change goes on from it", async () => {
     mockServer.path = { learningPlanSnapshot: route("current", withInterviews) };
+    mockParams = { snapshot_id: "current" };
     render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
     await flush();
     expect(mockServer.writes).toBe(0);
@@ -194,6 +200,7 @@ describe("saved versions", () => {
 
   it("the same choices saved for another programme are not this route", async () => {
     mockServer.path = { programme: { id: "prog-law", name: "Law" }, learningPlanSnapshot: route("law", withInterviews, "prog-law") };
+    mockParams = acted();
     render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
     await flush();
     expect(mockServer.path.programme).toMatchObject({ id: "prog-soc" });
@@ -454,6 +461,8 @@ describe("a change is always saved, and looking never is", () => {
     show();
     await flush();
     mockServer.unread = false;
+    if (how === "throws") await press(PRINT); // the check is only made now, and nothing is printed
+    expect(reports()).toEqual([]);
     await press(PRINT);
     expect(mockServer.writes).toBe(before);
     expect(reports()).toEqual([`/api/student/report.docx?snapshot_id=${older}`]);
@@ -486,7 +495,7 @@ describe("a change is always saved, and looking never is", () => {
   it.each([true, false])("an empty page saves the change an area page made on the way here, and otherwise shows the saved route (changed: %s)", async (removed) => {
     await saveD078Selection(withInterviews, context, "Sociology");
     const { writes } = mockServer;
-    mockParams = { snapshot_id: current().snapshotId };
+    mockParams = { snapshot_id: current().snapshotId, ...(removed ? acted([current().snapshotId]) : {}) };
     render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={INITIAL_D078_SELECTION} initialUndoSelection={removed ? withInterviews : undefined} />));
     await flush();
     expect(screen.queryAllByRole("button", { name: /^Deselect Interviews/ })).toHaveLength(removed ? 0 : 1);
@@ -495,14 +504,68 @@ describe("a change is always saved, and looking never is", () => {
     expect(automatic()).toEqual([]);
   });
 
-  // The address would otherwise take the choice away again whenever the page is reloaded.
-  it("takes the change out of the address when its Undo goes", async () => {
+  it.each([["no", INITIAL_D078_SELECTION], ["older", withInterviews]])("a reloaded address with an old Undo and %s choices writes nothing", async (_name, inAddress) => {
+    await saveD078Selection(withInterviews, context, "Sociology");
+    const { stored: before } = mockServer.row;
+    mockParams = acted([current().snapshotId]);
+    const page = <D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={inAddress} initialUndoSelection={withInterviews} />;
+    render(inShell(page)).unmount(); // the change in the address is used once
+    await flush();
+    mockServer.row.stored = before;
+    const { writes } = mockServer;
+    render(inShell(page));
+    await flush();
+    await press(PRINT);
+    expect(mockServer.writes).toBe(writes);
+    expect(saved().methodIds).toEqual(withInterviews.methodIds);
+  });
+
+  it("an area page does not store a role's tool that its plan does not show", async () => {
+    render(inShell(<D078AreaRoute domainKey="D078" areaId={area.areaId} programmeName="Sociology" initialSelection={{ ...withInterviews, addedItemIds: ["role-tool:d078-tool-zotero"] }} roles={[]} guidanceContext={{ ...context, areaId: area.areaId }} />));
+    await flush();
+    expect(mockServer.writes).toBe(0);
+    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    await flush();
+    expect(saved()).toMatchObject({ planAreaId: area.areaId, addedItemIds: [] });
+  });
+
+  it("an area ticked for the plan leaves it with the last method that leads there", async () => {
+    render(inShell(areaPage("Sociology")));
+    await flush();
+    fireEvent.press(screen.getByRole("checkbox", { name: `Select ${area.label}` }));
+    await flush();
+    expect(saved().planAreaId).toBe(area.areaId);
+    expect(toggleD078Method(saved(), INTERVIEWS)).not.toHaveProperty("planAreaId");
+  });
+
+  it("coming back to an address does not send its change again", async () => {
+    mockParams = acted();
+    mockServer.unsaved = true;
+    render(inShell(areaPage("Sociology"))).unmount();
+    await flush();
+    mockServer.unsaved = false;
+    render(inShell(areaPage("Sociology")));
+    await flush();
+    expect(mockServer.writes).toBe(0);
+  });
+
+  it("a change is not taken over by another account", async () => {
+    mockParams = Object.fromEntries(new URLSearchParams(handOver({ userId: "u2", ids: [], made: 0, saved: 0 }, true)));
+    render(inShell(areaPage("Sociology")));
+    await flush();
+    expect(mockServer.writes).toBe(0);
+  });
+
+  it("takes the Undo out of the address at once and still offers it for its six seconds", async () => {
     mockSetParams.mockClear();
     jest.useFakeTimers();
     try {
       render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={INITIAL_D078_SELECTION} initialUndoSelection={withInterviews} />));
       expect(screen.getByRole("button", { name: "Undo route change" })).toBeTruthy();
-      await act(async () => { await jest.advanceTimersByTimeAsync(6000); });
+      expect(mockSetParams.mock.calls).toEqual([[{ d078_undo_selection: undefined }]]);
+      await act(async () => { await jest.advanceTimersByTimeAsync(5900); });
+      expect(screen.getByRole("button", { name: "Undo route change" })).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(100); });
       expect(screen.queryByRole("button", { name: "Undo route change" })).toBeNull();
       expect(mockSetParams.mock.calls).toEqual([[{ d078_undo_selection: undefined }]]);
     } finally {
@@ -693,7 +756,7 @@ describe("the plan on a phone", () => {
     expect(screen.queryByText("Not saved yet")).toBeNull();
   });
 
-  it("says so when Save cannot store a plan that no automatic save covers", async () => {
+  it("does not say so when only Save failed and the plan itself was saved", async () => {
     render(inShell(field));
     await flush();
     fireEvent.press(screen.getByRole("checkbox", { name: "Select Social Sciences & Behavioural Research" }));
@@ -703,7 +766,8 @@ describe("the plan on a phone", () => {
     fireEvent.press(within(screen.getByTestId("guided-learning-tray")).getAllByRole("button", { name: "Save" }).at(-1)!);
     await flush();
     await press("Minimize learning plan tray");
-    expect(screen.queryByText("Not saved yet")).not.toBeNull();
+    expect(mockServer.writes).toBe(1);
+    expect(screen.queryByText("Not saved yet")).toBeNull();
   });
 
   it("keeps a newer choice's failure when an earlier Print / download finishes after it", async () => {
@@ -717,9 +781,9 @@ describe("the plan on a phone", () => {
     mockServer.reading = undefined;
     mockServer.unsaved = true;
     await press("Add Jupyter to your learning");
-    mockServer.unsaved = false;
     loaded();
     await flush();
+    mockServer.unsaved = false;
     await press("Minimize learning plan tray");
     expect(screen.queryByText("Not saved yet")).not.toBeNull();
   });

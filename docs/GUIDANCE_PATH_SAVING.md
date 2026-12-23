@@ -94,11 +94,17 @@ replacing anything newer.
 - A save follows a change. Opening, looking through or printing a route that is
   already saved writes nothing.
 - A change made on the page is always sent, also when it gives back an earlier
-  version (an undo) or takes the last choice away. A Social Sciences page counts
-  as only viewing when its choices are those of the current route, or of the route
-  it opened or saved last. It never compares with anything older.
+  version (an undo) or takes the last choice away. A Social Sciences page does not
+  work out by comparing whether something was changed: the learner's own actions
+  count as changes (`d078RouteChanges.ts`) until a save is confirmed. The page
+  hands an unsaved change to the next page once, in memory, so a reload, Back or a
+  copied address never brings one. A save is skipped only when the account's
+  current route is already exactly what would be stored.
+- A route is stored only with what its page and plan show, and reopening it shows
+  all of that again (`cascadeD078Selection`, `supportedD078Selection`).
 - If nothing was changed on a Social Sciences page and its route has been replaced
-  since, printing gives the current route and says so.
+  since, printing gives the current route and says so. Without a connection it says
+  that the report needs one, and leaves nothing waiting.
 - Offline, a save waits on the device with everything it continues. The replay
   reads the account again before sending it. The page replaces "Held on
   this device" once the save has arrived (`useWaitingSave`).
