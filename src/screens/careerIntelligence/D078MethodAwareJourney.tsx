@@ -1,6 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, findNodeHandle, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ViewStyle } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { CompassFonts, Radius, Spacing, useTheme } from "@/theme";
 import { useReducedMotion } from "@/theme/motion";
