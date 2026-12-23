@@ -39,6 +39,12 @@ it("takes a parameter without a value for one that is not there", () => {
   expect(keys(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1", from: undefined } }] }, live))).toEqual(["r"]);
 });
 
+it("takes a number or a list given in the app for the text the address has", () => {
+  const live = stack(route("role", "r", { params: { id: 1, areas: ["a"] } }));
+  expect(keys(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1", areas: "a" } }] }, live))).toEqual(["r"]);
+  expect(keys(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "2", areas: "a" } }] }, live))).toEqual([undefined]);
+});
+
 it("keeps the address the page was opened with, which the router shows again", () => {
   const live = stack(route("role", "r", { params: { id: "1" }, path: "/role/1?old=1" }));
   expect(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1" }, path: "/role/1" }] }, live).routes)

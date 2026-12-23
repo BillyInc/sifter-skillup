@@ -223,5 +223,20 @@
     "file": "app/_layout.tsx",
     "contains": "<OnePersonsPages>{children}</OnePersonsPages>",
     "why": "pages stay open through Back and Forward, so without it the next person who signs in in the same tab sees what the last one typed"
+  },
+  {
+    "file": "index.js",
+    "regex": "\\Aimport \"\\./src/lib/tabPerson\";\\nimport \"expo-router/entry\";",
+    "why": "must run before the router reads the address, or a refresh shows the next person the last one's claim code or search"
+  },
+  {
+    "file": "package.json",
+    "contains": "\"main\": \"index.js\"",
+    "why": "with expo-router/entry as the main file, src/lib/tabPerson.ts runs after the router has read the address"
+  },
+  {
+    "file": "src/hooks/useAuth.tsx",
+    "contains": "setTabPerson(next?.id ?? null);",
+    "why": "tells the tab who is here, so the next account is not handed a claim code or search left in the browser history"
   }
 ]

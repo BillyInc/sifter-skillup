@@ -3,12 +3,13 @@
  *
  * Two people, one browser tab. The real root layout and the router's real web
  * history code; the providers around them and the pages are fake. Each page has
- * one text box, so whatever is still typed in one of them can be read back.
+ * one text box, so whatever is still typed in one of them can be read back. Like
+ * My school and Explore, a page fills its box from its parameter and uses it.
  */
 import React from "react";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { Platform, TextInput } from "react-native";
-import { router, Stack, Tabs } from "expo-router";
+import { router, Stack, Tabs, useLocalSearchParams } from "expo-router";
 
 jest.mock("expo-router/testing-library", () => {
   // Used by the router and React Native, and missing in jsdom.
@@ -34,6 +35,7 @@ let mockSetUser: (id: string | null) => void = () => undefined;
 let mockFirstUser: string | null = null;
 jest.mock("@/hooks/useAuth", () => {
   const R = jest.requireActual("react");
+  const { setTabPerson } = jest.requireActual("../../lib/tabPerson");
   const Auth = R.createContext({ user: null });
   return {
     useAuth: () => R.useContext(Auth),
@@ -41,7 +43,7 @@ jest.mock("@/hooks/useAuth", () => {
       const [id, setId] = R.useState(mockFirstUser);
       const [visit, setVisit] = R.useState(0);
       // A new object each time, as after a profile refresh.
-      mockSetUser = (next) => { setId(next); setVisit(visit + 1); };
+      mockSetUser = (next) => { setTabPerson(next); setId(next); setVisit(visit + 1); };
       return R.createElement(Auth.Provider, { value: { user: id ? { id, visit } : null } }, children);
     },
   };
@@ -71,13 +73,20 @@ jest.mock("../LegalAcceptanceGate", () => ({ __esModule: true, default: () => mo
 /* eslint-disable-next-line import/first */
 import { useAuth } from "@/hooks/useAuth";
 /* eslint-disable-next-line import/first */
+import { setTabPerson } from "@/lib/tabPerson";
+/* eslint-disable-next-line import/first */
 import RootLayout from "../../../app/_layout";
 
 /** Everything a page or the frame around it showed, with who it was shown to. */
 let shown: string[] = [];
+let used: string[] = [];
 function Box({ name }: { name: string }) {
   const { user } = useAuth();
-  const [text, setText] = React.useState("");
+  const params = useLocalSearchParams<{ claim?: string; q?: string }>();
+  const given = (name === "shell" ? undefined : params.claim ?? params.q) ?? "";
+  const [text, setText] = React.useState(given);
+  React.useEffect(() => { if (given) setText(given); }, [given]);
+  React.useEffect(() => { if (text) used.push(`${user?.id ?? "nobody"} searches "${text}"`); }, [text, user?.id]);
   if (text) shown.push(`${user?.id ?? "nobody"} sees "${text}" in ${name}`);
   return <TextInput testID={name} value={text} onChangeText={setText} />;
 }
@@ -92,8 +101,11 @@ const type = (name: string, text: string) => fireEvent.changeText(screen.getByTe
 const typed = () => screen.UNSAFE_queryAllByType(TextInput).map((box) => box.props.value).filter(Boolean).sort();
 const address = () => window.location.pathname;
 
+const jump = async (steps: number) => { window.history.go(steps); await settle(); };
+
 const open = async (initialUrl: string, user: string | null) => {
   mockFirstUser = user;
+  setTabPerson(user);
   renderRouter({
     _layout: RootLayout,
     "(tabs)/_layout": () => <><Box name="shell" /><Tabs backBehavior="fullHistory" screenOptions={{ headerShown: false }} /></>,
@@ -101,6 +113,7 @@ const open = async (initialUrl: string, user: string | null) => {
     "(tabs)/explore/index": page("explore"),
     "(tabs)/explore/domain/[id]": page("field"),
     "(tabs)/profile": page("profile"),
+    "(tabs)/settings/my-school": page("my-school"),
     "(auth)/_layout": pages,
     "(auth)/sign-in": page("sign-in"),
     "(auth)/signup": page("signup"),
@@ -131,6 +144,8 @@ const os = Platform.OS;
 beforeEach(() => {
   Platform.OS = "web";
   shown = [];
+  used = [];
+  sessionStorage.setItem("sifter_tab_person", JSON.stringify({ visit: 0, from: 0 }));
   window.history.pushState(null, "", "/start");
 });
 afterEach(() => { Platform.OS = os; });
@@ -215,9 +230,117 @@ it("does not take signing out and in again as the same person for a new one", as
   expect([address(), typed()]).toEqual(["/profile", all]);
 });
 
+it("still takes the next account for a new person after a refresh", async () => {
+  sessionStorage.setItem("sifter_tab_person", JSON.stringify({ person: "ada", visit: 0, from: 0 }));
+  await open("/signup", null);
+  type("signup", "secret note");
+  await signIn("ben");
+  expect(typed()).toEqual([]);
+  expect(shown.filter((line) => line.startsWith("ben"))).toEqual([]);
+});
+
 it("does not take the first sign-in after opening the app for a new person", async () => {
   await open("/signup", null);
   type("signup", "my name");
   await signIn("ada");
   expect(typed()).toEqual(["my name"]);
+});
+
+describe("what is in the address", () => {
+  const CLAIM = "/settings/my-school?claim=SECRET-1";
+  const SEARCH = "/explore?q=secret";
+  const fullAddress = () => window.location.pathname + window.location.search;
+  const replace = async (href: string) => { act(() => router.replace(href as never)); await settle(); };
+  /** The next person goes through the whole history of the tab. */
+  const expectNoneOf = async (next: string, steps: number[]) => {
+    for (const step of steps) {
+      await jump(step);
+      expect([step, fullAddress(), typed()]).toEqual([step, address(), []]);
+    }
+    expect([...shown, ...used].filter((line) => line.startsWith(next))).toEqual([]);
+  };
+
+  it("does not hand a refused claim code or a search to the next account", async () => {
+    await open("/sign-in?claim=SECRET-1", null);
+    await signIn("ada");
+    await replace(CLAIM);
+    await visit(SEARCH);
+    await visit("/profile");
+    await replace("/sign-in");
+    await signIn(null);
+    await signIn("ben");
+    await replace("/profile");
+    await expectNoneOf("ben", [-1, -1, 1, 1, -2, 2]);
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toMatch(/secret/i);
+  });
+
+  it("does not hand a guest's search to the account the guest signs in to", async () => {
+    await open(SEARCH, "guest_1");
+    await visit("/profile");
+    await visit("/sign-in");
+    await signIn("ben");
+    await replace("/profile");
+    await expectNoneOf("ben", [-1, -1, 2, -2]);
+  });
+
+  it.each([[[]], [[-1]], [[-1, -1]]])("does not have it under a page either, where the address does not show it (Back in the app after %j)", async (steps) => {
+    await open(SEARCH, "ada");
+    await visit("/explore/domain/D078");
+    await visit("/profile");
+    await visit("/sign-in");
+    await signIn(null);
+    await signIn("ben");
+    await replace("/profile");
+    for (const step of steps) await jump(step);
+    for (let i = 0; i < 3 && router.canGoBack(); i++) {
+      act(() => router.back());
+      await settle();
+      expect([fullAddress(), typed()]).toEqual([address(), []]);
+    }
+    await expectNoneOf("ben", []);
+  });
+
+  it.each([["search", SEARCH], ["claim code", CLAIM]])("takes a %s off the page on screen when another tab changes the account", async (_what, href) => {
+    await open(href, "ada");
+    await signIn("ben");
+    expect([fullAddress(), typed()]).toEqual([address(), []]);
+    await expectNoneOf("ben", []);
+  });
+
+  it("does not show the entries of who left while nobody is signed in", async () => {
+    await open(CLAIM, "ada");
+    await visit("/sign-in");
+    await signIn(null);
+    await jump(-1);
+    expect(fullAddress()).toBe("/settings/my-school");
+  });
+
+  it.each([["a guest", false], ["an account that signed out", true]])("keeps the code the next person after %s goes on with", async (_who, left) => {
+    await open("/explore", "guest_1");
+    await visit("/sign-in?claim=MY-CODE");
+    if (left) await signIn(null);
+    act(() => {
+      mockSetUser("ben");
+      // As AuthScreen does with the code it holds.
+      router.replace("/settings/my-school?claim=MY-CODE" as never);
+    });
+    await settle();
+    expect([fullAddress(), typed()]).toEqual(["/settings/my-school?claim=MY-CODE", ["MY-CODE"]]);
+    await visit("/profile");
+    await jump(-1);
+    expect([fullAddress(), typed()]).toEqual(["/settings/my-school?claim=MY-CODE", ["MY-CODE"]]);
+  });
+
+  it("keeps everything for the same person, also after signing out and in again", async () => {
+    await open(SEARCH, "ada");
+    await visit("/profile");
+    await jump(-1);
+    expect([fullAddress(), typed()]).toEqual([SEARCH, ["secret"]]);
+    await jump(1);
+    await visit("/sign-in");
+    await signIn(null);
+    await signIn("ada");
+    await jump(-2);
+    expect([fullAddress(), typed()]).toEqual([SEARCH, ["secret"]]);
+  });
 });
