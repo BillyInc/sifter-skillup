@@ -291,7 +291,8 @@ class TestVerifyRoute:
              "role": "counsellor", "status": "pending", "expires_at": _future(),
              "invited_by": "owner"}
         ]
-        user = dict(ATTACKER, admin_access_granted_at="2026-01-01T00:00:00Z")
+        user = dict(ATTACKER, admin_access_granted_at="2026-01-01T00:00:00Z", token_version=0)
+        svc.store["users"] = [dict(user)]
         claim = ir.VerificationClaim(
             organization_name="School B", organization_type="secondary_school",
             address="1 Main Street, Lagos", role="owner",

@@ -28,6 +28,7 @@ const jwt = (sub: string, n = 1) => {
   return `${b64({ alg: "HS256" })}.${b64({ sub, n })}.sig${n}`;
 };
 let mockStoredToken: string | null = null;
+const mockNewSession = jwt("u1", 2);
 let mockInvitations: object | null = null;
 let mockUser: { id: string; email?: string } = { id: "u1" };
 let mockGrantedType: string | null = null;
@@ -54,7 +55,7 @@ jest.mock("@/lib/api", () => {
     mockSeen.push({ path, method, auth, body: String(opts.body ?? "") });
     mockOnRequest?.(path);
     if (method === "GET" && path.includes("onboarding-draft")) return mockInvitations ? null : DRAFT;
-    if (path.includes("/accept")) return { id: "org-b", type: "secondary_school", name: "Hope College", accountType: "educator", role: "counsellor", verificationStatus: "verified" };
+    if (path.includes("/accept")) return { id: "org-b", type: "secondary_school", name: "Hope College", accountType: "educator", role: "counsellor", verificationStatus: "verified", token: mockNewSession };
     if (path.includes("/me/invitations")) return mockInvitations;
     if (path.includes("/api/institutions/verify")) return { id: "org-1", type: "university", ...(mockGrantedType ? { accountType: mockGrantedType } : {}) };
     return null;
@@ -68,6 +69,7 @@ jest.mock("@/lib/api", () => {
         if (mockSwapAfterRead) { mockStoredToken = mockSwapAfterRead; mockSwapAfterRead = null; }
         return read;
       }),
+      saveToken: async (token: string) => { mockStoredToken = token; },
       completeOnboarding: (data: unknown, headers?: Record<string, string>) =>
         request("/api/users/onboarding-complete", { method: "POST", body: JSON.stringify(data), ...(headers ? { headers } : {}) }),
     },
@@ -139,6 +141,8 @@ describe("joining with an invitation", () => {
     await flush();
     expect(writes().map((r) => r.path)).toEqual(["/api/institutions/me/invitations/i1/accept", "/api/users/onboarding-complete"]);
     expect(JSON.parse(writes()[1].body)).toEqual({ account_type: "educator" });
+    expect(writes().map((r) => r.auth)).toEqual([`Bearer ${jwt("u1")}`, `Bearer ${mockNewSession}`]);
+    expect(JSON.stringify((saveEducatorProfile as jest.Mock).mock.calls)).not.toContain(mockNewSession);
     expect(mockStore.has("@levelup_onboarding_draft_v1:u1")).toBe(false);
     expect(saveEducatorProfile).toHaveBeenLastCalledWith(expect.objectContaining({ organizationId: "org-b", role: "counsellor" }), "u1");
     expect(mockReplace).toHaveBeenCalledWith("/admin");
@@ -226,7 +230,7 @@ describe("educator finish with another account's token stored (stale tab)", () =
     mockSeen.length = 0;
     await finish();
     expect(writes().length).toBeGreaterThanOrEqual(2);
-    for (const r of writes()) expect(r.auth).toBe(`Bearer ${jwt("u1", 2)}`);
+    for (const r of writes()) expect(r.auth).toBe(`Bearer ${mockNewSession}`);
     expect(mockReplace).toHaveBeenCalledWith("/admin");
   });
 

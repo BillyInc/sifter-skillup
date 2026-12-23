@@ -3,6 +3,8 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { FINISH_ERROR_SESSION_CHANGED } from "@/lib/onboardingDraft";
+import { API } from "@/lib/api";
+import { CANNOT_REACH } from "@/lib/networkFailure";
 import { harness, jwt, resetHarness, writes } from "@/lib/testing/staleTabHarness";
 import { InvitationJoin } from "./InvitationJoin";
 
@@ -14,6 +16,8 @@ const INVITATION = {
   id: "inv-1", organizationName: "Hope College", organizationType: "secondary_school", role: "counsellor", expiresAt: null,
 };
 const JOINED = { id: "org-1", type: "secondary_school", name: "Hope College", accountType: "educator", role: "counsellor" };
+const NEW_SESSION = jwt("u1", 2);
+const savedToken = jest.spyOn(API, "saveToken");
 const onJoined = jest.fn(async () => {});
 const flush = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
 
@@ -38,7 +42,8 @@ beforeEach(() => {
   onJoined.mockClear();
   answer("/invitations/code", { sent: true });
   answer("/invitations/open", { emailProof: "proof-1", invitations: [INVITATION] });
-  answer("/accept", JOINED);
+  answer("/accept", { ...JOINED, token: NEW_SESSION });
+  savedToken.mockReset().mockImplementation(async (token) => { harness.token = token; });
 });
 
 it("shows the organisation and role, and joins with one press under this account's token", async () => {
@@ -114,6 +119,52 @@ it("a refused invitation says why, does not join, and starts again from a new co
   expect(screen.getByText("Email me a code")).toBeTruthy();
   expect(onJoined).not.toHaveBeenCalled();
 });
+
+it("carries on under the session that joining gave, and keeps it out of the organisation's details", async () => {
+  await show();
+  await openMailbox();
+  let during: string | null = null;
+  onJoined.mockImplementationOnce(async () => { during = harness.token; });
+  await press("Join Hope College");
+  expect(onJoined).toHaveBeenCalledWith(JOINED);
+  expect(during).toBe(NEW_SESSION);
+});
+
+it("does not replace the session of somebody who signed in while joining", async () => {
+  await show();
+  await openMailbox();
+  harness.onRequest = () => { harness.token = jwt("u2"); };
+  await press("Join Hope College");
+  expect(savedToken).not.toHaveBeenCalled();
+  expect(onJoined).not.toHaveBeenCalled();
+  expect(screen.getByText(FINISH_ERROR_SESSION_CHANGED)).toBeTruthy();
+});
+
+it("says before joining what happens to other devices and other ways of signing in", async () => {
+  await show();
+  await openMailbox();
+  expect(screen.getByText(/signs this account out on your other devices.*linked wallet/)).toBeTruthy();
+});
+
+it.each(["Failed to fetch", "Network request failed", "Load failed"])(
+  "offline (%s), every step says so plainly and can be tried again", async (browserWords) => {
+    const offline = () => { throw new TypeError(browserWords); };
+    const failsPlainly = async (label: string) => {
+      harness.onRequest = offline;
+      await press(label);
+      expect(screen.getByRole("alert")).toHaveTextContent(CANNOT_REACH);
+      harness.onRequest = null;
+    };
+    await show();
+    await failsPlainly("Email me a code");
+    await press("Email me a code");
+    fireEvent.changeText(screen.getByLabelText("Code from the email"), "123456");
+    await failsPlainly("Show my invitations");
+    await press("Show my invitations");
+    await failsPlainly("Join Hope College");
+    await press("Join Hope College");
+    expect(onJoined).toHaveBeenCalledTimes(1);
+  });
 
 it("another account's stored token accepts nothing", async () => {
   await show();

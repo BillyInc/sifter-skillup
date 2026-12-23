@@ -10,6 +10,8 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { SifterButton } from "@/components/ui";
 import { adminData } from "@/lib/adminData";
+import { API } from "@/lib/api";
+import { CANNOT_REACH, isNetworkFailure } from "@/lib/networkFailure";
 import { institutionTypeLabel } from "@/lib/adminAudience";
 import { seatRoleLabel } from "@/lib/adminSeat";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
@@ -23,8 +25,10 @@ type InvitedUser = {
   onboarding_completed?: boolean;
 } | null | undefined;
 
-const errorText = (error: unknown, fallback: string) =>
-  error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : ((error as Error)?.message || fallback);
+const errorText = (error: unknown, fallback: string) => {
+  if (error instanceof SessionChangedError) return FINISH_ERROR_SESSION_CHANGED;
+  return isNetworkFailure(error) ? CANNOT_REACH : ((error as Error)?.message || fallback);
+};
 
 export function InvitationJoin({
   user,
@@ -82,7 +86,11 @@ export function InvitationJoin({
   }, "Could not check the code. Please try again.");
 
   const join = (invitation: ReceivedInvitation) => run(async (headers) => {
-    await onJoined(await adminData.acceptInvitation(invitation.id, found?.emailProof ?? "", headers));
+    const { token, ...joined } = await adminData.acceptInvitation(invitation.id, found?.emailProof ?? "", headers);
+    // Joining ended every session of this account, the one just used included.
+    await checkedWriteHeaders(userId);
+    await API.saveToken(token);
+    await onJoined(joined);
   }, "Could not accept the invitation. Please try again.");
 
   if (!userId) return null;
@@ -167,6 +175,9 @@ export function InvitationJoin({
           </View>
         );
       })}
+      <Text style={text}>
+        Joining signs this account out on your other devices and removes any other way of signing in to it, such as a linked wallet.
+      </Text>
       <Text style={text}>Not what you want? Set up a different organisation below.</Text>
     </>;
   }

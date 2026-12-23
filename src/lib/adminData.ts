@@ -13,6 +13,7 @@
  */
 import { type DataState, comingSoon, locked, real } from "../types/career";
 import { request } from "./api";
+import { CANNOT_REACH, isNetworkFailure } from "./networkFailure";
 import type {
   InstitutionSummary,
   ProgrammeDemandRow,
@@ -28,7 +29,7 @@ import type {
   PeerInstitutionRow,
   PeerProgrammeComparison,
   ClaimedOrganization,
-  JoinedOrganization,
+  AcceptedInvitation,
   ReceivedInvitations,
   Organization,
   EducatorProfile,
@@ -179,11 +180,7 @@ export const adminData = {
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not create the admin workspace.";
-      return comingSoon<ClaimedOrganization>(
-        /failed to fetch|fetch failed|network request failed|network error|timed out|request took too long|abort/i.test(message)
-          ? "The admin service could not be reached. Check that the backend is running, then try again."
-          : message,
-      );
+      return comingSoon<ClaimedOrganization>(isNetworkFailure(error) ? CANNOT_REACH : message);
     }
   },
 
@@ -207,9 +204,8 @@ export const adminData = {
         },
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      if (/failed to fetch|fetch failed|network request failed|network error|timed out|request took too long|abort/i.test(message)) {
-        throw new Error("The admin service could not be reached. Check that the backend is running, then try again.");
+      if (isNetworkFailure(error)) {
+        throw new Error(CANNOT_REACH);
       }
       throw error;
     }
@@ -230,8 +226,8 @@ export const adminData = {
   },
 
   /** Take the seat an invitation offers. The organisation and role come from the stored invitation. */
-  async acceptInvitation(id: string, emailProof: string, headers?: Record<string, string>): Promise<JoinedOrganization> {
-    return request<JoinedOrganization>(`/api/institutions/me/invitations/${encodeURIComponent(id)}/accept`, {
+  async acceptInvitation(id: string, emailProof: string, headers?: Record<string, string>): Promise<AcceptedInvitation> {
+    return request<AcceptedInvitation>(`/api/institutions/me/invitations/${encodeURIComponent(id)}/accept`, {
       method: "POST",
       body: JSON.stringify({ emailProof }),
       ...(headers ? { headers } : {}),
@@ -259,9 +255,9 @@ export const adminData = {
         method: "POST",
         body: JSON.stringify(payload),
       }));
-    } catch {
+    } catch (error) {
       return comingSoon<OrganizationInvite>(
-        "Team invitations come online with the verification rollout.",
+        isNetworkFailure(error) ? CANNOT_REACH : (error as Error)?.message || "Could not create the invitation. Please try again.",
       );
     }
   },

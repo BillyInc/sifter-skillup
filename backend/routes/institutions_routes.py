@@ -48,13 +48,14 @@ from uuid import UUID, uuid4
 from typing import Any, List, Literal, Optional
 
 import jwt
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 import auth_rate_limit
 from auth import Auth
 from avatar_storage import UploadRateLimiter
 from config import settings
+from earlier_sign_ins import can_end_sessions, ending_update, forget_devices
 from database import db
 from logger import log
 from models import ResponseModel
@@ -596,15 +597,45 @@ def _void_invite(invite: dict) -> None:
         log.warning("institutions: could not void a dead invitation", error=str(exc))
 
 
+INVITATION_CLOSED = "This invitation is no longer open. Ask an owner or admin to invite you again."
+JOINING_NOT_READY = (
+    "Joining by invitation is not available yet, and nothing was changed. "
+    "Please ask your organisation to contact the Sifter team."
+)
+
+
+def _organisation_is_open(org: Optional["Organization"]) -> bool:
+    return org is not None and org.verification_status not in {"rejected", "suspended"}
+
+
+def _require_joining_ready(current_user: dict) -> None:
+    """A seat is given only where the account's earlier sessions can be ended."""
+    if not can_end_sessions(current_user):
+        log.error("institutions: joining needs migration_token_version_2026-11-21.sql")
+        raise HTTPException(status_code=503, detail=JOINING_NOT_READY)
+
+
+def _session_token(current_user: dict, token_version: int) -> str:
+    return Auth.create_jwt(
+        current_user["id"],
+        mfa_verified=bool(current_user.get("_mfa_verified")),
+        token_version=token_version,
+    )
+
+
 def _seat_from_invite(
     current_user: dict, org: "Organization", invite: dict, existing_member: Optional[dict]
-) -> str:
-    """Use the invitation up and give the caller its seat. Returns the seat's role.
+) -> tuple[str, str]:
+    """Use the invitation up and give the caller its seat: (the seat's role, a new session).
 
     The role and the organisation come from the stored invitation, never from the
     request. The invitation is taken first and only once, so two requests at the
-    same time give one seat.
+    same time give one seat. The seat belongs to the person who just proved the
+    address, so every earlier sign-in of the account ends before it is given.
     """
+    if not _organisation_is_open(org):
+        raise HTTPException(status_code=409, detail=INVITATION_CLOSED)
+    _require_joining_ready(current_user)
     if not _invite_is_honourable(org.id, invite, current_user["id"]):
         # The inviter lost their seat, is not an owner inviting an owner, or is
         # inviting themselves: the invitation dies and grants nothing.
@@ -619,8 +650,23 @@ def _seat_from_invite(
         role = existing_member.get("role")
     account_type = _normal_account_type(None, role)
     verified = _invitee_is_verified(org.id, invite, org.verification_status)
+    ending = ending_update(current_user)
+    ended = False
+
+    def write_sign_ins(values: dict, version: int) -> bool:
+        return bool(
+            _svc().table("users").update(values).eq("id", current_user["id"])
+            .eq("token_version", version).execute().data
+        )
+
     _consume_invite(current_user, invite)
     try:
+        _clear_work_stack(current_user)
+        ended = write_sign_ins(ending, current_user["token_version"])
+        if not ended:
+            raise HTTPException(
+                status_code=503, detail="Could not accept the invitation right now. Please try again."
+            )
         _attach_member(
             current_user,
             org.id,
@@ -633,16 +679,20 @@ def _seat_from_invite(
         )
     except Exception:
         _restore_invite(current_user, invite)
+        if ended:  # no seat was given: leave the account as it was, still signed in
+            try:
+                write_sign_ins({key: current_user.get(key) for key in ending}, ending["token_version"])
+            except Exception as exc:  # noqa: BLE001
+                log.error("institutions: sign-ins not restored", error=type(exc).__name__)
         raise
-    return role
+    return role, _session_token(current_user, ending["token_version"])
 
 
-def _make_staff_account(current_user: dict, account_type: str) -> None:
-    """Open the account on the organisation side.
+def _clear_work_stack(current_user: dict) -> None:
+    """Remove a professional's stack, as the chooser says another starting point does.
 
-    The chooser says another starting point removes a professional's stack. This
-    is where the type changes, so it goes first: if a stack is known to be there
-    and cannot be removed, the type is not changed.
+    It goes before the account type changes: if a stack is known to be there and
+    cannot be removed, the type is not changed.
     """
     from routes.student_pipeline_routes import clear_professional_stack
     from services.professional_stack import NotRemovedError
@@ -654,6 +704,10 @@ def _make_staff_account(current_user: dict, account_type: str) -> None:
             status_code=503,
             detail="We could not remove your saved work stack, so your account type was not changed. Please try again.",
         ) from None
+
+
+def _make_staff_account(current_user: dict, account_type: str) -> None:
+    """Open the account on the organisation side."""
     try:
         _svc().table("users").update(
             {
@@ -2135,6 +2189,13 @@ async def invite_team_member(
             detail="You cannot invite someone to a role above your own.",
         )
 
+    if not can_end_sessions(current_user):
+        # The colleague could not accept it, so the inviter is told now.
+        return ResponseModel(
+            data=None,
+            message="Team invitations are not active until the account security update is applied.",
+        )
+
     expires = datetime.now(timezone.utc) + timedelta(days=14)
     row = {
         "school_id": school_id,
@@ -2147,11 +2208,17 @@ async def invite_team_member(
     try:
         # One pending invitation per address and organisation (a database rule), so
         # inviting again renews it: an expired one could otherwise never be replaced.
-        renewed = (
-            _svc().table("institution_member_invites").update(row)
-            .eq("school_id", school_id).eq("invited_email", invited_email).eq("status", "pending")
-            .execute().data
-        )
+        # One for a role above the inviter's own is not theirs to change.
+        def pending(query):
+            return query.eq("school_id", school_id).eq("invited_email", invited_email).eq("status", "pending")
+
+        may_change = [name for name, rank in _ROLE_RANK.items() if rank <= _role_rank(inviter_role)]
+        waiting = pending(_svc().table("institution_member_invites").select("role")).execute().data or []
+        if any(invite.get("role") not in may_change for invite in waiting):
+            raise HTTPException(status_code=403, detail=INVITATION_ABOVE_YOURS)
+        renewed = pending(
+            _svc().table("institution_member_invites").update(row).in_("role", may_change)
+        ).execute().data
         created = (renewed or _svc().table("institution_member_invites").insert(row).execute().data)[0]
         invite = OrganizationInvite(
             id=created.get("id"),
@@ -2164,6 +2231,8 @@ async def invite_team_member(
             created_at=created.get("created_at") or "",
         )
         return ResponseModel(data=invite.model_dump(by_alias=True))
+    except HTTPException:
+        raise
     except Exception as exc:
         if _is_missing_table_error(exc):
             log.warning("institutions: team invite table missing", error=type(exc).__name__)
@@ -2186,6 +2255,10 @@ async def invite_team_member(
 # Accepting an invitation, without an access code
 # ─────────────────────────────────────────────────────────────
 
+INVITATION_ABOVE_YOURS = (
+    "This address already has an invitation to a role above your own, so it was not "
+    "changed. Ask an owner to change it."
+)
 CONFIRM_EMAIL_FIRST = (
     "Confirm your email address first. An invitation can only be opened by the "
     "account whose confirmed email address it was sent to."
@@ -2195,11 +2268,6 @@ NOT_YOUR_INVITATION = (
     "We could not find an open invitation for your email address. Check that you signed "
     "in with the address your organisation invited, or ask them to invite you again."
 )
-INVITATION_CLOSED = "This invitation is no longer open. Ask an owner or admin to invite you again."
-
-
-def _organisation_is_open(org: Optional["Organization"]) -> bool:
-    return org is not None and org.verification_status not in {"rejected", "suspended"}
 
 
 def _own_email(current_user: dict) -> str:
@@ -2239,6 +2307,7 @@ async def send_invitation_code(request: Request, current_user: dict = Depends(Au
     import main  # sign-up's own code sending and checking; main imports this module
 
     email = _own_email(current_user)
+    _require_joining_ready(current_user)
     data: dict = {"sent": True, "expiresInMinutes": settings.EMAIL_CODE_TTL_MINUTES}
     if auth_rate_limit.request_gate("email_code", email, auth_rate_limit.client_ip(request)):
         code = await main._issue_email_code(email, main.email_codes.PURPOSE_SIGNUP)
@@ -2302,12 +2371,13 @@ async def accept_invitation(
     invitation_id: str,
     payload: InvitationAcceptance = Body(default_factory=InvitationAcceptance),
     current_user: dict = Depends(Auth.get_current_user),
+    x_device_id: Optional[str] = Header(None, alias="X-Device-Id"),
 ):
     """Join the organisation that invited the caller's confirmed email address.
 
     Only the email proof is read from the request: the organisation and the role
     are read from the invitation. Accepting again after it worked returns the
-    same seat.
+    same seat. Every answer carries the session to use from now on.
     """
     email = confirmed_email(current_user, payload.email_proof)
     if not email:
@@ -2338,12 +2408,12 @@ async def accept_invitation(
         org = _org_from_school(invite["school_id"], strict=True)
         if not _organisation_is_open(org):
             raise HTTPException(status_code=409, detail=INVITATION_CLOSED)
-        role = seat_already_given(invite)
+        role, token = seat_already_given(invite), ""
         if not role:
             if invite.get("status") != "pending" or not _is_unexpired(invite.get("expires_at")):
                 raise HTTPException(status_code=409, detail=INVITATION_CLOSED)
             try:
-                role = _seat_from_invite(
+                role, token = _seat_from_invite(
                     current_user, org, invite, _existing_member_row(current_user["id"], org.id)
                 )
             except HTTPException as refused:
@@ -2359,6 +2429,11 @@ async def accept_invitation(
                     raise
         account_type = _normal_account_type(None, role)
         _make_staff_account(current_user, account_type)
+        if token:
+            forget_devices(_svc(), current_user["id"], keep_device=x_device_id)
+        else:  # another request of this person gave the seat: use the session it left
+            now = _svc().table("users").select("*").eq("id", current_user["id"]).limit(1).execute().data[0]
+            token = _session_token(current_user, Auth.token_version_of(now))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -2368,7 +2443,7 @@ async def accept_invitation(
         ) from exc
     log.info("Institution invitation accepted", user_id=current_user["id"], school_id=org.id)
     return ResponseModel(
-        data={**org.model_dump(by_alias=True), "accountType": account_type, "role": role}
+        data={**org.model_dump(by_alias=True), "accountType": account_type, "role": role, "token": token}
     )
 
 
@@ -2516,6 +2591,7 @@ async def validate_admin_access_code(
 async def submit_verification(
     claim: VerificationClaim = Body(default_factory=VerificationClaim),
     current_user: dict = Depends(Auth.get_current_user),
+    x_device_id: Optional[str] = Header(None, alias="X-Device-Id"),
 ):
     """Accept a verification claim payload.
 
@@ -2578,10 +2654,11 @@ async def submit_verification(
         #     until a reviewer activates it
         invite = _invite_for_user(current_user, org.id, claim.email_proof)
         existing_member = _existing_member_row(current_user["id"], org.id)
+        token = ""
         if invite:
-            account_type = _normal_account_type(
-                None, _seat_from_invite(current_user, org, invite, existing_member)
-            )
+            role, token = _seat_from_invite(current_user, org, invite, existing_member)
+            account_type = _normal_account_type(None, role)
+            forget_devices(_svc(), current_user["id"], keep_device=x_device_id)
         elif existing_member:
             seat = existing_member.get("seat_status") or _ACTIVE_SEAT
             if seat in {"revoked", "suspended"}:
@@ -2601,6 +2678,8 @@ async def submit_verification(
                 current_user, org.id, account_type, "educator", seat_status=_PENDING_SEAT
             )
             pending_claim = True
+        if not token:  # joining has already cleared it
+            _clear_work_stack(current_user)
         _make_staff_account(current_user, account_type)
 
         org.verification_status = status
@@ -2614,7 +2693,12 @@ async def submit_verification(
         )
         return ResponseModel(
             # The type decided above, which may differ from the one asked for.
-            data={**org.model_dump(by_alias=True), "accountType": account_type},
+            # An accepted invitation ends the session it was sent with: "token" replaces it.
+            data={
+                **org.model_dump(by_alias=True),
+                "accountType": account_type,
+                **({"token": token} if token else {}),
+            },
             message=(
                 "Claim received. Submit verification proof; access to this "
                 "organisation's workspace starts after it is reviewed."

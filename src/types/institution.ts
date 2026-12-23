@@ -64,6 +64,9 @@ export type ClaimedOrganization = Organization & { accountType?: "educator" | "i
 /** The answer to an accepted invitation: the organisation plus the seat it gave. */
 export type JoinedOrganization = Organization & { accountType: "educator" | "institution_admin"; role: OrgRole };
 
+/** Joining ends the session it was sent with: `token` is the one to use from then on. */
+export type AcceptedInvitation = JoinedOrganization & { token: string };
+
 /** An open invitation for the signed-in account's email address. */
 export interface ReceivedInvitation {
   id: string;

@@ -408,7 +408,6 @@ async def starknet_auth_email(
     background_tasks: BackgroundTasks,
     existing_user: Optional[dict] = Depends(_optional_current_user),
 ):
-    email = (body.email or "").strip().lower()
 
     privy_token = body.privy_token or ""
     if not _looks_like_jwt(privy_token):
@@ -430,19 +429,19 @@ async def starknet_auth_email(
         privy_email = await get_user_email(privy_did)
     except httpx.HTTPStatusError as exc:
         log.warning(
-            "Failed to fetch Privy email; continuing with request/Supabase fallback",
+            "Failed to fetch Privy email; continuing without one",
             privy_did_fp=privy_did[:12],
             status=exc.response.status_code,
         )
     except Exception as exc:
         log.warning(
-            "Failed to resolve Privy email; continuing with fallback",
+            "Failed to resolve Privy email; continuing without one",
             privy_did_fp=privy_did[:12],
             error=str(exc),
         )
 
-    if privy_email:
-        email = privy_email.strip().lower()
+    # Only the address Privy confirmed identifies an account, never one from the request.
+    email = (privy_email or "").strip().lower()
 
     try:
         wallet, _ = await _ensure_privy_starknet_wallet(privy_did)
@@ -494,7 +493,7 @@ async def starknet_auth_email(
     _refuse_soft_deleted(user_row)
 
     if user_row is None and not email:
-        raise HTTPException(400, "Could not determine email from Privy or the request")
+        raise HTTPException(400, "Could not confirm your email address with Privy. Please try again.")
 
     if user_row is None:
         user_id = str(uuid.uuid4())

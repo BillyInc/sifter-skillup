@@ -228,3 +228,14 @@ def test_a_stage_the_school_recorded_is_not_called_not_recorded(patch, monkeypat
     stages, data = _rollup(monkeypatch, "secondary_school")
     assert stages == {"senior_secondary": 2, "ss3_secondary": 2, "jamb": 1, "not_recorded": 1}
     assert sum(stages.values()) == data["totalAffiliated"]
+
+
+def test_the_stage_a_student_recorded_wins_over_the_schools(patch, monkeypatch):
+    db = patch(_world_with("data_viewer"))
+    _plant(db, "secondary_school", ss=2)
+    for row in db.tables["users"]:
+        if row["id"].startswith("ss-"):
+            row["settings"] = {"provisionedUserType": "ss1"}
+    db.tables["student_starting_points"] = [{"user_id": "ss-secondary_school-0", "user_type": "jamb"}]
+    stages, _ = _rollup(monkeypatch, "secondary_school")
+    assert stages == {"jamb": 1, "senior_secondary": 1}

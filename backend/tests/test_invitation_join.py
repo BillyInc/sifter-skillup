@@ -33,13 +33,17 @@ def world(client, mock_db, monkeypatch):
     monkeypatch.setattr("routes.student_pipeline_routes.clear_professional_stack", lambda _uid: None)
     _school(svc)
     _member(svc, "owner")
-    row = {"id": "u1", "email": INVITED, "account_type": "pending", "auth_provider": "email"}
+    row = {"id": "u1", "email": INVITED, "account_type": "pending", "auth_provider": "email",
+           "token_version": 0}
     svc.store["users"] = [row]
     who = {"id": "u1"}
     codes = {}
 
+    mails = []
+
     async def issue(email, _purpose):
         codes[email] = CODE
+        mails.append(email)
         return CODE
 
     async def check(email, code):
@@ -56,7 +60,14 @@ def world(client, mock_db, monkeypatch):
     main.app.dependency_overrides[Auth.get_current_user] = current
 
     class World:
-        user, store, service, sent = row, svc.store, svc, codes
+        user, store, service, sent, sends = row, svc.store, svc, codes, mails
+
+        def use_real_sessions(self):
+            """From here on a request is whoever its bearer token says it is."""
+            main.app.dependency_overrides.pop(Auth.get_current_user, None)
+
+        def as_token(self, token, method, url, body=None, **headers):
+            return client.request(method, url, json=body, headers={"Authorization": f"Bearer {token}", **headers})
 
         def invite(self, **over):
             invitation = {
@@ -89,6 +100,10 @@ def world(client, mock_db, monkeypatch):
     yield World()
     auth_rate_limit.reset_all()
     main.app.dependency_overrides.pop(Auth.get_current_user, None)
+
+
+def _without_token(data):
+    return {key: value for key, value in data.items() if key != "token"}
 
 
 def _shown(world):
@@ -191,7 +206,7 @@ def test_a_proof_ends_when_the_address_changes(world, later):
 
 def test_another_accounts_proof_is_worth_nothing(world):
     proof, invitation = world.proof(), world.invite()
-    world.store["users"].append({"id": "u2", "email": INVITED, "account_type": "pending"})
+    world.store["users"].append({"id": "u2", "email": INVITED, "account_type": "pending", "token_version": 0})
     world.sign_in("u2")
     assert world.accept(invitation, proof).status_code == 403
 
@@ -264,7 +279,7 @@ def test_accepting_twice_gives_the_same_single_seat(world):
     invitation = world.invite()
     first, second = world.accept(invitation), world.accept(invitation)
     assert first.status_code == second.status_code == 200
-    assert first.json()["data"] == second.json()["data"]
+    assert _without_token(first.json()["data"]) == _without_token(second.json()["data"])
     assert len(_members(world.service, "u1")) == 1
 
 
@@ -283,7 +298,8 @@ def test_two_tabs_at_once_give_one_seat(world, monkeypatch):
     monkeypatch.setattr(ir, "_consume_invite", consume)
     answer = world.accept(invitation)
     assert answer.status_code == 200, answer.text
-    assert raced[1].data == answer.json()["data"]
+    assert _without_token(raced[1].data) == _without_token(answer.json()["data"])
+    assert {Auth.decode_jwt(t)["tv"] for t in (raced[1].data["token"], answer.json()["data"]["token"])} == {1}
     assert len(_members(world.service, "u1")) == 1
 
 
@@ -365,13 +381,170 @@ def test_unread_invitations_are_an_error_not_an_empty_list(world):
 
 def test_inviting_again_renews_the_one_pending_invitation(world):
     old = world.invite(expires_at="2026-01-01T00:00:00+00:00")
-    world.store["users"].append({"id": "owner", "account_type": "institution_admin"})
-    world.sign_in("owner")
-    answer = world.post("/api/institutions/me/invites", {"invitedEmail": f" {INVITED.upper()} ", "role": "data_viewer"})
+    answer = _invite_as(world, "owner", email=f" {INVITED.upper()} ")
     assert answer.status_code == 200, answer.text
     assert world.store["institution_member_invites"] == [old] and old["role"] == "data_viewer"
     world.sign_in("u1")
     assert world.accept(old).json()["data"]["role"] == "data_viewer"
+
+
+def _invite_as(world, who, role="data_viewer", email=INVITED):
+    if not any(u["id"] == who for u in world.store["users"]):
+        world.store["users"].append({"id": who, "account_type": "institution_admin", "token_version": 0})
+    world.sign_in(who)
+    return world.post("/api/institutions/me/invites", {"invitedEmail": email, "role": role})
+
+
+@pytest.mark.parametrize("over", [
+    {"school_id": "school-z"}, {"status": "accepted"}, {"status": "revoked"}, {"status": "expired"},
+    {"invited_email": "ada@school.test"}])
+def test_inviting_again_changes_no_other_invitation(world, over):
+    """Another organisation's, a closed one's and another person's stay as they are."""
+    other = world.invite(**over)
+    before = dict(other)
+    assert _invite_as(world, "owner").status_code == 200
+    assert other == before
+    assert [i["role"] for i in world.store["institution_member_invites"]] == ["counsellor", "data_viewer"]
+
+
+def test_an_invitation_to_a_role_above_the_inviters_own_is_not_theirs_to_change(world):
+    _member(world.service, "admin", role="institution_admin")
+    waiting = world.invite(role="owner")
+    before = dict(waiting)
+    refused = _invite_as(world, "admin")
+    assert refused.status_code == 403 and "Ask an owner" in refused.json()["detail"]
+    assert world.store["institution_member_invites"] == [waiting] and waiting == before
+    assert _invite_as(world, "owner", role="institution_admin").status_code == 200
+    assert _invite_as(world, "admin").status_code == 200  # one at the inviter's own rank is
+    assert (waiting["role"], waiting["invited_by"]) == ("data_viewer", "admin")
+
+
+def test_an_invitation_raised_after_the_check_is_still_not_changed(world):
+    """An owner raises the waiting invitation between the read and the write."""
+    _member(world.service, "admin", role="institution_admin")
+    waiting = world.invite()
+
+    def raise_it(table, mode, _filters):
+        if (table, mode) == ("institution_member_invites", "update"):
+            waiting["role"] = "owner"
+
+    world.service.fail = raise_it
+    _invite_as(world, "admin")
+    assert (waiting["role"], waiting["invited_by"]) == ("owner", "owner")
+
+
+def test_codes_are_not_sent_without_limit(world):
+    answers = [world.post(f"{LIST}/code") for _ in range(12)]
+    assert {a.status_code for a in answers} == {200}
+    assert world.sends == [INVITED] * 10
+
+
+# ── joining keeps one way into the account ───────────────────
+
+LINKS = {"telegram_id": 77, "wallet_address": "0xabc", "privy_did": "did:privy:x", "starknet_address": "0x1",
+         "starknet_wallet_id": "w1", "starknet_public_key": "p1", "starknet_email": "x@home.test"}
+ME = "/api/users/me"
+
+
+def _join_with_session(world, **headers):
+    """(an earlier session, the one that proved the address, the answer to joining)."""
+    invitation = world.invite(role="provisioning_manager")
+    earlier, mine = Auth.create_jwt("u1"), Auth.create_jwt("u1", mfa_verified=True)
+    world.use_real_sessions()
+    world.as_token(mine, "POST", f"{LIST}/code")
+    proof = world.as_token(mine, "POST", f"{LIST}/open", {"code": CODE}).json()["data"]["emailProof"]
+    answer = world.as_token(
+        mine, "POST", f"{LIST}/{invitation['id']}/accept", {"emailProof": proof}, **headers)
+    return earlier, mine, answer
+
+
+def test_joining_ends_every_other_session_and_gives_a_new_one(world):
+    earlier, mine, answer = _join_with_session(world)
+    assert answer.status_code == 200, answer.text
+    fresh = answer.json()["data"]["token"]
+    assert [world.as_token(t, "GET", ME).status_code for t in (earlier, mine, fresh)] == [401, 401, 200]
+    assert world.as_token(earlier, "POST", "/api/provisioning/drafts", {}).status_code == 401
+    assert Auth.decode_jwt(fresh)["mfa_verified"] is True  # what this session had proved, it keeps
+
+
+def test_joining_removes_the_linked_sign_ins_and_other_devices(world):
+    world.user.update(LINKS, starknet_auth=True)
+    world.store["active_sessions"] = [
+        {"id": d, "user_id": u, "device_id": d, "is_active": True} for d, u in (("old", "u1"), ("mine", "u1"), ("hers", "u9"))]
+    world.store["push_tokens"] = [{"user_id": "u1", "token": "a"}, {"user_id": "u9", "token": "b"}]
+    _, _, answer = _join_with_session(world, **{"X-Device-Id": "mine"})
+    assert answer.status_code == 200, answer.text
+    assert {key: world.user[key] for key in LINKS} == dict.fromkeys(LINKS)
+    assert world.user["starknet_auth"] is False and world.user["email"] == INVITED
+    assert [s["is_active"] for s in world.store["active_sessions"]] == [False, True, True]
+    assert [p["user_id"] for p in world.store["push_tokens"]] == ["u9"]
+
+
+def test_the_seat_is_given_only_after_the_sessions_end(world):
+    order = []
+    world.service.fail = lambda table, mode, _f: order.append((table, mode)) if mode in ("insert", "update") else None
+    assert world.accept(world.invite()).status_code == 200
+    assert order.index(("users", "update")) < order.index(("institution_members", "insert"))
+
+
+def test_no_seat_when_the_sessions_cannot_be_ended(world):
+    invitation = world.invite()
+    world.service.fail = lambda table, mode, _f: RuntimeError("down") if (table, mode) == ("users", "update") else None
+    assert world.accept(invitation).status_code == 503
+    assert _members(world.service, "u1") == [] and invitation["status"] == "pending"
+
+
+def test_no_seat_when_the_account_changed_meanwhile(world, monkeypatch):
+    """A password reset landed after this request was signed in."""
+    invitation, real = world.invite(), ir._consume_invite
+
+    def consume(user, invite):
+        world.user["token_version"] = 5
+        return real(user, invite)
+
+    monkeypatch.setattr(ir, "_consume_invite", consume)
+    assert world.accept(invitation).status_code == 503
+    assert _members(world.service, "u1") == [] and invitation["status"] == "pending"
+
+
+def test_before_the_counter_exists_nobody_joins_and_nobody_is_told_they_can(world):
+    invitation, proof = world.invite(), world.proof()
+    del world.user["token_version"]
+    for answer in (world.post(f"{LIST}/code"), world.accept(invitation, proof)):
+        assert answer.status_code == 503 and answer.json()["detail"] == ir.JOINING_NOT_READY
+    world.user["admin_access_granted_at"] = CONFIRMED
+    assert _claim_school_b(world, proof).status_code == 503
+    assert _members(world.service, "u1") == [] and invitation["status"] == "pending"
+    assert "token_version" not in world.user
+    # and the owner is not told to send a colleague here
+    world.store["users"].append({"id": "owner", "account_type": "institution_admin"})
+    refused = _invite_as(world, "owner", email="ada@school.test").json()
+    assert refused["data"] is None and "not active" in refused["message"]
+    assert world.store["institution_member_invites"] == [invitation]
+
+
+def test_a_failed_seat_keeps_the_person_signed_in_as_before(world):
+    world.user.update(LINKS)
+    before = dict(world.user)
+    world.service.fail = lambda table, mode, _f: (
+        RuntimeError("down") if (table, mode) == ("institution_members", "insert") else None)
+    _, mine, answer = _join_with_session(world)
+    assert answer.status_code == 503
+    assert world.user == before
+    assert world.as_token(mine, "GET", ME).status_code == 200
+
+
+def test_a_work_stack_that_cannot_be_removed_leaves_everything_as_it_was(world, monkeypatch):
+    from services.professional_stack import NotRemovedError
+
+    def stuck(_uid):
+        raise NotRemovedError("down")
+
+    monkeypatch.setattr("routes.student_pipeline_routes.clear_professional_stack", stuck)
+    invitation = world.invite()
+    assert world.accept(invitation).status_code == 503
+    assert _members(world.service, "u1") == [] and invitation["status"] == "pending"
+    assert world.user["token_version"] == 0
 
 
 # ── JS1 to JS3 follow the seat and the school ────────────────
@@ -424,6 +597,27 @@ def test_the_code_route_takes_an_invitation_only_with_a_confirmed_email(world, p
         assert _members(world.service, "u1") == []
 
 
+@pytest.mark.parametrize("status", ["rejected", "suspended"])
+def test_the_code_route_takes_nobody_into_a_refused_organisation(world, status):
+    world.store["schools"][0]["verification_status"] = status
+    world.user["admin_access_granted_at"] = CONFIRMED
+    invitation = world.invite(role="provisioning_manager")
+    answer = _claim_school_b(world, world.proof())
+    assert answer.status_code == 409 and answer.json()["detail"] == ir.INVITATION_CLOSED
+    assert _members(world.service, "u1") == [] and invitation["status"] == "pending"
+
+
+def test_the_code_route_ends_earlier_sessions_too(world):
+    world.user.update(admin_access_granted_at=CONFIRMED, wallet_address="0xabc")
+    world.store["push_tokens"] = [{"user_id": "u1", "token": "a"}]
+    earlier, proof = Auth.create_jwt("u1"), world.proof()
+    world.invite()
+    fresh = _claim_school_b(world, proof).json()["data"]["token"]
+    world.use_real_sessions()
+    assert [world.as_token(t, "GET", ME).status_code for t in (earlier, fresh)] == [401, 200]
+    assert world.user["wallet_address"] is None and world.store["push_tokens"] == []
+
+
 @pytest.mark.parametrize("proved, role", [(True, "institution_admin"), (False, "counsellor")])
 def test_a_member_is_not_promoted_through_an_unconfirmed_email(world, proved, role):
     world.user["admin_access_granted_at"] = CONFIRMED
@@ -438,3 +632,4 @@ def test_an_access_code_still_sets_up_an_organisation(world):
     answer = world.post("/api/institutions/verify", NEW_ORG)
     assert answer.status_code == 200, answer.text
     assert [m["role"] for m in _members(world.service, "u1")] == ["owner"]
+    assert "token" not in answer.json()["data"] and world.user["token_version"] == 0  # nothing was joined
