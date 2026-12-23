@@ -48,8 +48,9 @@ export interface DetailScaffoldProps<T> {
   backLabel?: string;
   /** A deterministic back transition for a focused guidance flow. */
   onBack?: () => void;
-  /** When provided, a Save bookmark action appears in the header. */
-  save?: { entityType: SavedEntityType; entityId: string; label?: string };
+  /** When provided, a Save bookmark action appears in the header. `label` is the
+   *  loaded name shown in My World; undefined until it is known, never a placeholder. */
+  save?: { entityType: SavedEntityType; entityId: string; label: string | undefined };
   /** The page's own target for "Save as a plan". Absent until the page has loaded. */
   planTarget?: PlanTarget | null;
   /** Show online report printing/download action. */
@@ -113,7 +114,7 @@ function InstantPlanCheck({ checked, label, onToggle }: InstantPlanCheckControl)
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
-      accessibilityHint="Adds this to your learning plan and opens the tray"
+      accessibilityHint="Adds this to your learning plan"
       onPress={onToggle}
       style={[styles.planCheck, {
         backgroundColor: checked ? colors.accentRole.action : colors.surface.raised,

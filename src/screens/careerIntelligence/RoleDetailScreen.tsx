@@ -167,7 +167,7 @@ const guidanceContext: GuidanceRouteContext = {
       title={formatCareerLabel(state.data?.name ?? "Role")}
       backLabel={targetStudentId ? "Back to student guidance" : "Back to subgroup"}
       onBack={onBack}
-      save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey }}
+      save={focusedGuidance ? undefined : { entityType: "role", entityId: roleKey, label: state.data?.name ? formatCareerLabel(state.data.name) : undefined }}
       planTarget={!state.data ? undefined : roleTarget(state.data, guidanceContext.areaId)}
       reportSelection={isD078RoleKey || state.data?.appearsIn.some((entry) => entry.domainId === "D078") ? undefined : {
         kind: "roles",
@@ -192,6 +192,7 @@ const guidanceContext: GuidanceRouteContext = {
         roleId={Array.isArray(params.d078_role_id) ? params.d078_role_id[0] : params.d078_role_id}
         roleName={role.name}
         roleKey={role.key}
+        programmeName={role.programmeConnection?.programmeName}
         initialSelection={parseD078Selection(params.d078_selection)}
         initialRouteStacks={parseD078RouteStacks(params.d078_route_stacks, parseD078Selection(params.d078_selection))}
         returnToAreaOnBack={(Array.isArray(params.d078_from_area) ? params.d078_from_area[0] : params.d078_from_area) === "1"}
@@ -670,9 +671,9 @@ function RoleBody({ role: rawRole, roleKey, guidanceContext }: {
           </View>;
         })}
       </View> : null}
-      <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+      {role.workProfile ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
         <RoleWorkEvidenceBlock profile={role.workProfile} />
-      </View>
+      </View> : null}
       {programmeConnection ? <ProgrammeOutcomeBridge connection={programmeConnection} nextLayer="role" /> : null}
       <GuidanceContinuation programmeName={programmeConnection?.programmeName} connection={programmeConnection} domainId={role.appearsIn[0]?.domainId} domainHasAreas={visibleAreaRoutes.length > 0} domainName={parent?.domainName ?? "Domain"} subgroupName={parent?.subgroupName} roleName={formatCareerLabel(role.name)} domainFoundation={parent?.domainFoundation} domainItems={parent?.domainItems} subgroupItems={parent?.subgroupItems} roleItems={studentContextItems} />
       {(parent?.domainItems?.length || parent?.subgroupItems?.length) ? <View style={[roleRefinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>

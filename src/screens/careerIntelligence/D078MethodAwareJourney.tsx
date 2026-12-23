@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, findNodeHandle, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -27,6 +27,7 @@ import { D078RelationshipPanel } from "@/components/careerIntelligence/D078Relat
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { studentFacingCopy } from "@/lib/studentExplanation";
 import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
+import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
 import {
   createD078SeparateRoute,
   nextD078RouteId,
@@ -1117,10 +1118,22 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   const { colors } = useTheme();
   const userId = user?.id;
   const persistentDock = usePersistentLearningPlanDock();
-  const [mode, setMode] = useState<GuidedLearningTrayMode>("compact");
+  // On a phone the open plan covers most of the page. Once the learner closes or
+  // minimises it, only the learner opens it again.
+  const keepClosed = useCallback(() => width < 768 && Boolean(persistentDock?.closedByLearner.current), [persistentDock, width]);
+  const setClosedByLearner = (closed: boolean) => { if (persistentDock) persistentDock.closedByLearner.current = closed; };
+  const [mode, setMode] = useState<GuidedLearningTrayMode>(() => keepClosed() ? "icon" : "compact");
   const [notice, setNotice] = useState<string | null>(null);
+  // Shown on the closed plan, where the notice itself is not visible.
+  const [unsaved, setUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const draftSaveSequence = useRef(0);
+  const storedRevision = useRef("");
+  /** Call after every save, whatever its outcome. A route that an earlier save stored is still stored when a later one fails. */
+  const recordSave = (sequence: number, revision: string, saved: boolean) => {
+    if (saved) storedRevision.current = revision;
+    if (sequence === draftSaveSequence.current) setUnsaved(storedRevision.current !== revision);
+  };
   const draftSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const routeContexts = routeStackState.stacks.map((stack) => {
     const stackProjection = projectD078Route(stack.selection);
@@ -1175,24 +1188,27 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     if (!hasSelection) return;
     const sequence = ++draftSaveSequence.current;
     setNotice(null);
+    setUnsaved(false);
     // Saving is deliberately detached from the selection render. The tray and
     // check state are already visible before this queued write can begin.
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
         const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
         if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
+        recordSave(sequence, routeRevision, result === "saved");
       } catch (error) {
         if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+        recordSave(sequence, routeRevision, false);
       }
     });
   }, [routeRevision, routeStackState, selection, context, programmeName, userId]);
   const previousDropKey = useRef(dropKey);
-  const displayMode = previousDropKey.current !== dropKey ? "mid" : mode;
+  const displayMode = previousDropKey.current !== dropKey && !keepClosed() ? "mid" : mode;
   useEffect(() => {
     if (previousDropKey.current === dropKey) return;
     previousDropKey.current = dropKey;
-    setMode("mid");
-  }, [dropKey]);
+    if (!keepClosed()) setMode("mid");
+  }, [dropKey, keepClosed]);
   const planCount = routeStackState.stacks.reduce((sum, stack) => sum
     + Number(Boolean(stack.selection.domainInPlan))
     + Number(Boolean(stack.selection.planAreaId))
@@ -1205,15 +1221,25 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       previousPlanCount.current = planCount;
       return;
     }
-    if (planCount !== previousPlanCount.current) setMode("compact");
+    if (planCount !== previousPlanCount.current && !keepClosed()) setMode("compact");
     previousPlanCount.current = planCount;
-  }, [planCount]);
+  }, [keepClosed, planCount]);
+  const saveNow = async (): Promise<D078SaveResult> => {
+    const sequence = draftSaveSequence.current;
+    let saved: D078SaveResult | undefined;
+    try {
+      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      return saved;
+    } finally {
+      recordSave(sequence, routeRevision, saved === "saved");
+    }
+  };
   const onSave = async () => {
     if (saving) return;
     setSaving(true);
     setNotice("Saving this route to My World…");
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      const saved = await saveNow();
       setNotice(saved === "saved" ? "Saved this route to My World." : d078UnsavedNotice(saved));
     } catch (error) {
       setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
@@ -1226,7 +1252,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setSaving(true);
     setNotice(null);
     try {
-      const saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      const saved = await saveNow();
       if (saved !== "saved") {
         setNotice(saved === "pending"
           ? "Your route is saved on this device and will sync later. Download its report after it has synced."
@@ -1274,8 +1300,9 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       initialMode={displayMode}
       dropKey={dropKey}
       pendingDropLabel="Added to your route"
-      onModeChange={setMode}
-      onDismiss={persistentDock?.dismiss}
+      closedLabel={unsaved ? "Not saved yet" : undefined}
+      onModeChange={(next) => { setClosedByLearner(next === "icon"); setMode(next); }}
+      onDismiss={persistentDock ? () => { setClosedByLearner(true); setMode("icon"); persistentDock.dismiss(); } : undefined}
       style={trayStyle}
       onSave={onSave}
       onPrint={onPrint}
@@ -1342,6 +1369,23 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   return result.status === "pending" ? "pending" : { notice: result.meta?.notice ?? "Could not save this route. Try again." };
 }
 
+function isProgramme(value: unknown, programmeId: string): boolean {
+  const programme = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  return [programme.id, programme.jambProgrammeId, programme.jamb_programme_id].includes(programmeId);
+}
+
+/**
+ * The programme beside a route saved with none. Reports find a route by the
+ * programme's id, so an id here would print that programme's route instead.
+ * A null name stops them from filling in the profile's programme, which could
+ * also belong to one of the other routes.
+ */
+function programmeWithoutId(programme: unknown, hasOtherRoutes: boolean): { name: string | null } | undefined {
+  const name = programme && typeof programme === "object" ? (programme as Record<string, unknown>).name : undefined;
+  if (typeof name === "string" && name) return { name };
+  return hasOtherRoutes ? { name: null } : undefined;
+}
+
 export function buildD078SnapshotForSave(
   currentPath: Record<string, any>,
   selection: D078Selection,
@@ -1353,6 +1397,9 @@ export function buildD078SnapshotForSave(
 ) {
   const oldSnapshot = currentPath.learningPlanSnapshot && typeof currentPath.learningPlanSnapshot === "object"
     ? currentPath.learningPlanSnapshot as Record<string, unknown>
+    : {};
+  const oldContext = oldSnapshot.reportPathContext && typeof oldSnapshot.reportPathContext === "object"
+    ? oldSnapshot.reportPathContext as Record<string, unknown>
     : {};
   const routeKey = d078SnapshotKey(programmeId);
   const previousSelections = oldSnapshot.d078SelectionsByRoute && typeof oldSnapshot.d078SelectionsByRoute === "object"
@@ -1374,6 +1421,8 @@ export function buildD078SnapshotForSave(
     d078SelectionsByRoute: { ...retainedSelections, ...keyedSelections },
     d078RouteStackIds: routeEntries.map((stack) => stack.id),
     d078ActiveStackId: activeStackId,
+    // Which programme these routes belong to, even when no programme was picked.
+    d078RouteKey: routeKey,
     dataVersion: "guided-experience-d078-v1",
     // Each Save creates a new immutable archive version, so its timestamp
     // must describe this version rather than inherit the version it copied.
@@ -1381,22 +1430,50 @@ export function buildD078SnapshotForSave(
     updatedAt: now,
     share: oldSnapshot.share && typeof oldSnapshot.share === "object" ? oldSnapshot.share : { visibility: "private" },
     reportPathContext: {
-      ...(oldSnapshot.reportPathContext && typeof oldSnapshot.reportPathContext === "object" ? oldSnapshot.reportPathContext as Record<string, unknown> : {}),
-      programme: currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId } : undefined),
+      ...oldContext,
+      // A page that does not know the programme's name must not erase it, nor
+      // give this route the name of another programme.
+      programme: programmeId
+        ? currentPath.programme ?? (programmeName ? { name: programmeName, id: programmeId }
+          : isProgramme(oldContext.programme, programmeId) ? oldContext.programme : { id: programmeId })
+        : programmeWithoutId(currentPath.programme ?? (programmeName ? { name: programmeName } : oldContext.programme), Object.keys(retainedSelections).length > 0),
       domains: currentPath.domains ?? [{ id: "D078", name: "Social Sciences" }],
     },
   };
   return nextSnapshot;
 }
 
-async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<D078RouteStackState | null> {
+async function loadSavedD078Route(context: GuidanceRouteContext): Promise<Record<string, unknown> | null> {
   const existing = context.guidanceStudentId
     ? await provisioningData.getGuidancePath(context.guidanceStudentId)
     : await careerData.getGuidancePath();
-  const path = guidancePathPayload(existing);
-  const snapshot = path.learningPlanSnapshot;
-  if (!snapshot || typeof snapshot !== "object") return null;
-  return d078RouteStacksFromSnapshot(snapshot, context.programmeId);
+  const snapshot = guidancePathPayload(existing).learningPlanSnapshot;
+  return snapshot && typeof snapshot === "object" ? snapshot : null;
+}
+
+async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<D078RouteStackState | null> {
+  return d078RouteStacksFromSnapshot(await loadSavedD078Route(context), context.programmeId);
+}
+
+type SavedD078AreaRoute = { programmeId?: string; selection: D078Selection; stacks: D078RouteStackState };
+
+/** The saved route whose methods lead to this area, set to open at the area. */
+async function loadSavedD078AreaRoute(context: GuidanceRouteContext, areaId: string): Promise<SavedD078AreaRoute | null> {
+  const snapshot = await loadSavedD078Route(context);
+  const savedProgramme = d078ProgrammeIdFromSnapshot(snapshot);
+  const programmeId = context.programmeId ?? (savedProgramme === "programme-not-selected" ? undefined : savedProgramme);
+  const saved = d078RouteStacksFromSnapshot(snapshot, programmeId);
+  if (!saved) return null;
+  const leadsHere = (selection: D078Selection) => projectD078Route({ ...selection, areaId: undefined, roleId: undefined }).visibleAreas.some((area) => area.areaId === areaId);
+  const stack = [...saved.stacks].sort((a, b) => Number(b.id === saved.activeStackId) - Number(a.id === saved.activeStackId)).find((entry) => leadsHere(entry.selection));
+  return stack ? { programmeId, selection: { ...stack.selection, areaId, roleId: undefined }, stacks: selectD078RouteStack(saved, stack.id) } : null;
+}
+
+/** Names of the single methods that lead to an area. */
+function d078MethodsForArea(areaId: string): string[] {
+  return projectD078Route(INITIAL_D078_SELECTION).methods
+    .filter((method) => projectD078Route(toggleD078Method(INITIAL_D078_SELECTION, method.id)).visibleAreas.some((area) => area.areaId === areaId))
+    .map((method) => method.label);
 }
 
 export function savedD078Selection(path: Record<string, any>, programmeId?: string): D078Selection | null {
@@ -1779,9 +1856,10 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   </Animated.View></D078RelationshipNavigationProvider>;
 }
 
-export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRouteStacks, roles, guidanceContext, returnToFieldOnBack = false, domainOverviewAlreadyPresented = true, areaResources = [], domainResources = [] }: {
+export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelection, initialRouteStacks, roles, guidanceContext, returnToFieldOnBack = false, domainOverviewAlreadyPresented = true, areaResources = [], domainResources = [] }: {
   domainKey: string;
   areaId: string;
+  programmeName?: string;
   initialSelection: D078Selection;
   initialRouteStacks?: D078RouteStackState;
   roles: DomainRoleSummary[];
@@ -1818,6 +1896,15 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
   const area = projection.visibleAreas.find((entry) => entry.areaId === areaId || entry.nodeId === areaId);
+  // An area opened from My World brings no method, so look for one in the saved route.
+  const hasMethod = selection.methodIds.length + selection.combinationIds.length > 0;
+  const [savedAreaRoute, setSavedAreaRoute] = useState<SavedD078AreaRoute | null>(null);
+  useEffect(() => {
+    if (hasMethod) return undefined;
+    let active = true;
+    void loadSavedD078AreaRoute(guidanceContext, areaId).then((saved) => { if (active) setSavedAreaRoute(saved); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [areaId, guidanceContext.guidanceStudentId, guidanceContext.programmeId, hasMethod]);
   const normalizedAreaId = area?.areaId ?? areaId;
   const selectedTaskFamilyIds = selection.taskFamilyIdsByArea?.[normalizedAreaId] ?? [];
   const domainContextFamilyIds = new Set(area?.selectedDomainContextFamilyIds ?? []);
@@ -1867,11 +1954,23 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
     onBack={returnToField}
     onContinue={() => setDomainOverviewPresented(true)}
   />;
-  if (!area) return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>This area is not in your selected route</Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }]}>Choose a method or named combined research design on the field page to see the areas it supports.</Text>
-    <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="primary" style={primaryActionStyle} />
-  </Animated.View></D078RelationshipNavigationProvider>;
+  if (!area) {
+    const openInSavedRoute = savedAreaRoute ? () => {
+      const context = { ...guidanceContext, programmeId: savedAreaRoute.programmeId, domainId: domainKey, areaId: savedAreaRoute.selection.areaId };
+      router.replace(`${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}?${routeSelectionQuery(savedAreaRoute.selection, context, savedAreaRoute.stacks)}&d078_domain_overview_seen=1` as never);
+    } : undefined;
+    const methods = hasMethod ? [] : d078MethodsForArea(areaId);
+    return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
+      <Text ref={stageEntry.titleRef} accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasMethod ? "This area is not in your selected route" : "Choose a method to open this area"}</Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }]}>{openInSavedRoute
+        ? "The route you saved includes a method that leads to this area."
+        : methods.length
+          ? `These methods lead to it: ${methods.join(", ")}. Choose one or more on the field page, then select this area.`
+          : "Choose a method or named combined research design on the field page to see the areas it supports."}</Text>
+      {openInSavedRoute ? <RouteButton label="Open this area in my saved route" onPress={openInSavedRoute} variant="primary" style={primaryActionStyle} /> : null}
+      <RouteButton label={openInSavedRoute || hasMethod ? "Back to Social Sciences domain" : "Choose a method"} onPress={returnToField} variant={openInSavedRoute ? "secondary" : "primary"} style={openInSavedRoute ? styles.hugSecondaryAction : primaryActionStyle} />
+    </Animated.View></D078RelationshipNavigationProvider>;
+  }
   const visibleAreaMethodContributions = area.methodContributions.filter((contribution) =>
     contribution.taskFamilyIds.length === 0
     || contribution.taskFamilyIds.some((id) => selectedContextFamilyIds.has(id)),
@@ -1997,7 +2096,7 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
   const areaOverviewTerms = new Set<string>();
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state)}` as never)} />}>
+    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state)}` as never)} />}>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
     <View style={styles.hero}>
       <RouteTitleRow
@@ -2201,17 +2300,22 @@ export function D078AreaRoute({ domainKey, areaId, initialSelection, initialRout
           <Text style={[styles.meta, { color: colors.textRole.muted }]}>Selecting a role opens its full-screen details and the learning context for this route.</Text>
           <RouteButton label="Select role" accessibilityLabel={`Select role ${titleCase(role.label)}`} variant="primary" style={primaryActionStyle} onPress={() => openRole(role.roleId)} />
         </View>;
-      })}</View> : <Text style={[styles.body, { color: colors.textRole.secondary }]}>No role here is linked to the methods you selected.</Text>}
+      })}</View> : <Text style={[styles.body, { color: colors.textRole.secondary }]}>{selectedContextFamilyIds.size
+        ? "No role here is linked to the work focus you selected."
+        : visibleTaskFamilyIds.length
+          ? "Choose a work focus above to see the roles linked to it."
+          : "No role here is linked to the methods you selected."}</Text>}
     </View>
     </D078JourneyPage>
   </Animated.View></D078RelationshipNavigationProvider>;
 }
 
-export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelection, initialRouteStacks, roles, guidanceContext, returnToAreaOnBack = false, domainOverviewAlreadyPresented = true, roleResources = [], domainResources = [] }: {
+export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName, initialSelection, initialRouteStacks, roles, guidanceContext, returnToAreaOnBack = false, domainOverviewAlreadyPresented = true, roleResources = [], domainResources = [] }: {
   areaId?: string;
   roleId?: string;
   roleName: string;
   roleKey: string;
+  programmeName?: string;
   initialSelection: D078Selection;
   initialRouteStacks?: D078RouteStackState;
   roles: DomainRoleSummary[];
@@ -2343,7 +2447,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, initialSelect
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state)}` as never)} />}>
+    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
       <RouteButton label="Back to Social Sciences domain" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />
@@ -2518,7 +2622,7 @@ function RouteTitleRow({
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={checkLabel}
-      accessibilityHint="Adds this to your learning plan and opens the tray"
+      accessibilityHint="Adds this to your learning plan"
       onPress={onToggle}
       style={[styles.routeSelectCheck, {
         backgroundColor: checked ? colors.accentRole.action : colors.surface.raised,

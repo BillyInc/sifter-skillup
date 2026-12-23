@@ -93,6 +93,13 @@ describe("AdmissionBrowseScreen subject-match programme rows", () => {
     }));
   });
 
+  it("does not point to a programme name box that is not on the subjects screen", async () => {
+    mockGetProgrammesBySubjects.mockResolvedValueOnce({ status: "real", data: [], meta: {} });
+    const ui = render(<AdmissionBrowseScreen />);
+    await waitFor(() => expect(ui.getByText("None of the stored programme rules accept this subject combination. You can change a subject and try again.")).toBeTruthy());
+    expect(ui.queryByText(/programme name above/)).toBeNull();
+  });
+
   it("the shared actionBtn style (Find, Search, Continue, See this programme) is a 44px target", () => {
     // The Continue button needs the full subject-selection flow to render, so the
     // shared style that carries the rule is checked directly.

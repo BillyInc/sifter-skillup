@@ -57,7 +57,7 @@ const mockLeft = jest.fn(async (_u?: string | null) => false);
 jest.mock("@/lib/professionalLeave", () => ({ professionalLeftOnDevice: (u?: string | null) => mockLeft(u) }));
 
 import { BackHandler } from "react-native";
-import { OnboardingBackGuard } from "./OnboardingBackGuard";
+import { CONTINUE_LATER_NOTE, OnboardingBackGuard } from "./OnboardingBackGuard";
 import { focusContentHeading } from "@/lib/routeFocus";
 import { click, flush, mount as mountUi, qa, type Mounted } from "./domTestHarness";
 
@@ -105,7 +105,10 @@ describe("OnboardingBackGuard on web", () => {
     mount(<OnboardingBackGuard />);
     await pressBack();
     expect(dialogOpen()).toBe(true);
-    expect(document.body.textContent?.includes("Continue later signs you out but keeps it on this device")).toBe(stays);
+    expect(document.body.textContent?.includes("Your latest work stack is on this device only")).toBe(stays);
+    // Always said: unsent work waits, but not past someone else using the device.
+    expect(document.body.textContent).toContain(CONTINUE_LATER_NOTE);
+    expect(CONTINUE_LATER_NOTE).toMatch(/your interests and unsent notes, stays on this device until you come back or someone else signs in\./);
     expect(mockLeft).toHaveBeenLastCalledWith("u1");
   });
 

@@ -17,7 +17,7 @@ export interface AdminTaskState {
 
 const RESUME_KEY = "@levelup_admin_resume_v1";
 const TASK_KEY = "@levelup_admin_task_v1";
-const LOCAL_DRAFTS_KEY = "@levelup_admin_provisioning_drafts_v1";
+export const LOCAL_DRAFTS_KEY = "@levelup_admin_provisioning_drafts_v1";
 
 function scopedKey(base: string, userId?: string | null) {
   return userId ? `${base}:${userId}` : base;

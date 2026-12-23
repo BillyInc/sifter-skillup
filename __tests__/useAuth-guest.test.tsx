@@ -168,6 +168,8 @@ describe('authGuest', () => {
     // The old token/profile no longer stand in for the guest...
     expect(mockClearToken).toHaveBeenCalled();
     expect(mockClearProfile).toHaveBeenCalled();
+    // Profile first: a tab still showing that account must not take this for a lost session.
+    expect(mockClearProfile.mock.invocationCallOrder[0]).toBeLessThan(mockClearToken.mock.invocationCallOrder[0]);
     // ...and the guest has no owner, so its writes are refused rather than
     // queued under (and later sent as) the previous account.
     expect(mockSaveProfile).not.toHaveBeenCalled();

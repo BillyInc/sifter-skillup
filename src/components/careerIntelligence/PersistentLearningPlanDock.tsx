@@ -12,6 +12,8 @@ type DockRenderer = () => ReactNode;
 type PersistentLearningPlanDockValue = {
   register: (renderer: DockRenderer, activationKey: string) => void;
   dismiss: () => void;
+  /** Set when the learner closes or minimises the plan; it lasts across pages until they open it. */
+  closedByLearner: { current: boolean };
 };
 
 const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDockValue | null>(null);
@@ -36,6 +38,7 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   const [trayOpen, setTrayOpen] = useState(false);
   const currentKey = useRef<string | null>(null);
   const dismissedKey = useRef<string | null>(null);
+  const closedByLearner = useRef(false);
 
   const register = useCallback((nextRenderer: DockRenderer, activationKey: string) => {
     setRenderer(() => nextRenderer);
@@ -52,7 +55,7 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
     setVisible(false);
   }, []);
 
-  const value = useMemo(() => ({ register, dismiss }), [register, dismiss]);
+  const value = useMemo(() => ({ register, dismiss, closedByLearner }), [register, dismiss]);
   const defaultBottom = width < 768 ? 82 : 16;
   // The web portal already sits this far above the viewport's edge.
   const anchor = Platform.OS === "web" ? WEB_ANCHOR_BOTTOM : 0;

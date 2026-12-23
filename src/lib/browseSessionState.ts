@@ -95,6 +95,19 @@ export function clearBrowseState(key: string): void {
   }
 }
 
+/** Forget every screen's entry, for every account: the person at the device changed. */
+export function clearAllBrowseState(): void {
+  memory.clear();
+  try {
+    const store = (globalThis as { sessionStorage?: Storage }).sessionStorage;
+    if (!store) return;
+    const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
+    for (const key of keys) if (key?.startsWith(STORAGE_PREFIX)) store.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
 /** Test helper: forget every in-memory entry. */
 export function resetBrowseStateMemory(): void {
   memory.clear();

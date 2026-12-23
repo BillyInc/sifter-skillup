@@ -65,12 +65,12 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   const params = useLocalSearchParams<{ claim?: string | string[]; school_code?: string | string[] }>();
   const { colors, isDark } = useTheme();
   const { user, signInEmail, signInGuest } = useAuth();
-  const sessionNotice = useSignInNotice();
   const resp = useResponsive();
   const isDesktop = resp.isDesktop && resp.isWeb;
 
   // This screen is the login form only. The shared auth entry lives at `/`.
   const [mode, setMode] = useState<Mode>(initialMode);
+  const sessionNotice = useSignInNotice(mode === "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [schoolCode, setSchoolCode] = useState(() => {
@@ -536,7 +536,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                   CompassFonts.body,
                 ]}
               >
-                Return to your saved guidance, maps, and learning progress.
+                Log in to see what is saved to your account.
               </Text>
 
               {sessionNotice ? (

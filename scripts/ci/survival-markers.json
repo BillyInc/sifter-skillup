@@ -152,6 +152,27 @@
     "why": "a saved plan may only store a role's area after it is confirmed to be in the role's field"
   },
   {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearTextOnSessionExpiry()",
+    "why": "shared computers: an expired session must remove student names and guardian details typed by an admin, and a JS student's own text"
+  },
+  {
+    "file": "src/hooks/useBrowserSessionWatch.ts",
+    "contains": "if (!signedOutOnPurpose || (await hasPreserveLocalState())) {",
+    "why": "shared computers: a page restored with browser Back after a session expired must not delete the author's unsent notes"
+  },
+  {
+    "file": "src/lib/sessionLifecycle.ts",
+    "contains": "await clearGuestUserData(guestId)",
+    "why": "shared computers: ending a guest session must not delete another learner's unsent writes"
+  },
+  {
+    "file": "src/lib/localUserState.ts",
+    "regex": "clearAccountKeys\\((userId|null)\\)",
+    "minCount": 2,
+    "why": "shared computers: another account signing in, and a full sign-out, must remove every other account's drafts"
+  },
+  {
     "file": "src/screens/admin/AdminShell.tsx",
     "contains": "import \"@/styles/sharedWebStyles\";",
     "why": "the deployed Expo web export has no other stylesheet; without this import the admin side is unstyled"
@@ -176,5 +197,10 @@
     "contains": "import(\"./d078Runtime\")",
     "minCount": 1,
     "why": "the 26 MB D078 data stays out of the website's first download; src/lib/d078FirstLoad.test.ts checks the import graph"
+  },
+  {
+    "file": "src/components/careerIntelligence/DetailScaffold.tsx",
+    "contains": "label: string | undefined };",
+    "why": "every detail page must pass the real name when saving, or My World shows an internal code"
   }
 ]

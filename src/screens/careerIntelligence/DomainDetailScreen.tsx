@@ -133,7 +133,7 @@ export function DomainDetailScreen(props: DomainDetailScreenProps) {
         targetStudentId,
       })}
       onBack={onBack}
-      save={focusedGuidance ? undefined : { entityType: "domain", entityId: domainKey }}
+      save={focusedGuidance ? undefined : { entityType: "domain", entityId: domainKey, label: state.data?.name }}
       planTarget={!state.data ? undefined : fieldTarget(state.data.id, state.data.name)}
       reportSelection={domainKey === "D078" ? undefined : { kind: "domains", id: domainKey, name: state.data?.name ?? "Domain" }}
       targetStudentId={targetStudentId}

@@ -38,6 +38,10 @@ function isGuardEntry(state: unknown): boolean {
   return !!state && typeof state === "object" && (state as { onboardingGuard?: unknown }).onboardingGuard === GUARD_ENTRY_ID;
 }
 
+/** Shown with "Continue later". True because of reconcileDeviceOwner and completeSignIn; a guest is not "someone else signs in". */
+export const CONTINUE_LATER_NOTE =
+  "Continue later signs you out. Anything that is not in your account yet, such as your interests and unsent notes, stays on this device until you come back or someone else signs in. If someone else signs in first, it is removed.";
+
 /** Wait for the native Modal content to be presented before moving screen-reader focus. */
 export const NATIVE_FOCUS_DELAY_MS = 150;
 
@@ -231,6 +235,7 @@ export function OnboardingBackGuard() {
             Going back will leave onboarding. You can continue later with this
             account, or delete the account and start again.
           </Text>
+          <Text style={[styles.body, { color: colors.textSoft, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>{CONTINUE_LATER_NOTE}</Text>
           {stackStays ? (
             <Text testID="leave-stack-note" style={[styles.body, { color: colors.text, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }]}>
               {withPlanCopyNote(STACK_LEAVE_NOTE)}

@@ -45,6 +45,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
+import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
@@ -1084,21 +1085,24 @@ function SavedItemRow({
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const meta = ENTITY_META[item.entityType];
+  const name = useSavedItemNames([item])(item);
 
   const open = () => {
-    if (item.entityType === "domain") exploreNav.domain(router, item.entityId);
-    else if (item.entityType === "role") exploreNav.role(router, item.entityId);
+    if (item.entityType === "domain") exploreNav.domain(router, encodeURIComponent(item.entityId));
+    else if (item.entityType === "role") exploreNav.role(router, encodeURIComponent(item.entityId));
     else if (item.entityType === "programme")
       exploreNav.programme(router, item.entityId);
     else if (item.entityType === "elite_pathway")
-      exploreNav.elitePathway(router, item.entityId);
+      exploreNav.elitePathway(router, encodeURIComponent(item.entityId));
     else if (item.entityType === "school")
       router.push("/(tabs)/explore/admission" as never);
     else if (item.entityType === "subgroup")
       exploreNav.subgroupDirect(router, item.entityId);
     else if (item.entityType === "resource")
       void openExternalUrl(item.entityId);
-    // comparison / opportunity / organisation have no live detail route yet.
+    else if (item.entityType === "opportunity" || item.entityType === "organisation")
+      router.push(`/(tabs)/opportunities/${item.entityType}/${encodeURIComponent(item.entityId)}` as never);
+    else if (item.entityType === "comparison") exploreNav.compare(router);
   };
 
   const remove = async () => {
@@ -1107,7 +1111,7 @@ function SavedItemRow({
     setRemoveNotice(null);
     try {
       const result = await careerData.removeSavedItem(item.id);
-      if (result.status === "real") onRemoved(item.label ?? meta.label);
+      if (result.status === "real") onRemoved(name);
       else setRemoveNotice(result.meta?.notice ?? "This item could not be removed yet.");
     } catch {
       setRemoveNotice("This item could not be removed yet. Try again.");
@@ -1130,7 +1134,7 @@ function SavedItemRow({
         onPress={open}
         style={styles.rowMain}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${item.label ?? meta.label}`}
+        accessibilityLabel={`Open ${name}`}
       >
         <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} />
         <View style={{ flex: 1 }}>
@@ -1138,7 +1142,7 @@ function SavedItemRow({
             style={[styles.rowTitle, { color: colors.textRole.primary }]}
             numberOfLines={1}
           >
-            {item.label ?? item.entityId}
+            {name}
           </Text>
           <View style={[styles.typeChip, { backgroundColor: colors.surface.subtle }]}>
             <Text style={[styles.typeChipText, { color: colors.textRole.muted }]}>
@@ -1158,7 +1162,7 @@ function SavedItemRow({
         style={styles.removeBtn}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${item.label ?? meta.label}`}
+        accessibilityLabel={`Remove ${name}`}
       >
         <GlyphIcon glyph="✕" size={16} color={colors.textRole.muted} />
       </TouchableOpacity>

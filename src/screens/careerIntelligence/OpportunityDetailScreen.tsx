@@ -113,7 +113,7 @@ export function OpportunityDetailScreen({
     <DetailScaffold
       eyebrow="OPPORTUNITY"
       title={state.data?.title ?? "Opportunity"}
-      save={{ entityType: "opportunity", entityId: opportunityId }}
+      save={{ entityType: "opportunity", entityId: opportunityId, label: state.data?.title }}
       state={state}
     >
       {(data) => (

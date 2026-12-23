@@ -2,7 +2,6 @@ import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
-import { API } from "../lib/api";
 import {
   useEffectiveAccountType,
   isAdminAccount,
@@ -32,6 +31,11 @@ function isPath(prefix: string, pathname: string | null) {
  * community entry can sit beside an admin entry and browser Back/Forward can
  * re-enter it after the admin shell has unmounted. The route is still valid
  * for the learning surface; only authenticated admin users are redirected.
+ *
+ * It never signs anyone out. A page restored from the browser's cache after the
+ * session ended is useBrowserSessionWatch's to clear: that knows whether the
+ * person signed out or the session ran out, and so whether unsent notes stay.
+ * The route layouts then send the signed-out person to sign-in.
  */
 export function RouteIntegrityGuard() {
   const pathname = usePathname();
@@ -40,45 +44,11 @@ export function RouteIntegrityGuard() {
   // because its query string belongs to a child stack.
   const params = useGlobalSearchParams<{ from?: string | string[] }>();
   const router = useRouter();
-  const { user, loading, signOut } = useAuth();
+  const { user, loading } = useAuth();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
   // undefined until read: the organisation type decides which Home an admin has.
   const [profile, setProfile] = useState<EducatorProfile | null | undefined>(undefined);
-  const reconcilingRef = useRef(false);
   const previousPathRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    let active = true;
-    const reconcileRestoredSession = async () => {
-      // Chrome can restore a previous authenticated React tree from bfcache
-      // after Back/Forward. The in-memory `user` can therefore outlive the
-      // token that sign-out removed. Treat the stored token as authoritative
-      // for every non-guest account type.
-      if (!active || loading || !user || user.auth_provider === "guest" || reconcilingRef.current) {
-        return;
-      }
-      const token = await API.getToken();
-      if (token || !active) return;
-
-      reconcilingRef.current = true;
-      try {
-        await signOut();
-        if (active) router.replace("/(auth)/sign-in" as never);
-      } finally {
-        reconcilingRef.current = false;
-      }
-    };
-
-    window.addEventListener("pageshow", reconcileRestoredSession);
-    window.addEventListener("popstate", reconcileRestoredSession);
-    return () => {
-      active = false;
-      window.removeEventListener("pageshow", reconcileRestoredSession);
-      window.removeEventListener("popstate", reconcileRestoredSession);
-    };
-  }, [loading, router, signOut, user]);
 
   useEffect(() => {
     let active = true;

@@ -87,7 +87,7 @@ export const STACK_CHOICE_ERROR = "Choose which version to keep before you conti
 
 /** Leave dialog, when "Continue later" would leave words behind that the account does not have. */
 export const STACK_LEAVE_NOTE =
-  "Your latest work stack is on this device only, not in your account. Continue later signs you out but keeps it on this device so you can finish.";
+  "Your latest work stack is on this device only, not in your account.";
 
 /** Home, when the shown stack is in the account. */
 export const STACK_ACCOUNT_NOTE =
