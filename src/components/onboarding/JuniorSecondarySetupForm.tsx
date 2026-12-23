@@ -13,6 +13,7 @@ import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { WRAP_LONG_WORDS } from "../../theme/wrapText";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { SifterButton } from "../ui";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { CONTINUE_HELPER_ID, ContinueHelper, juniorSecondaryMissing } from "./continueHelper";
 import { STAGE_COPY } from "../../lib/beforeYouChoose";
@@ -87,6 +88,7 @@ export function JuniorSecondarySetupForm({ value, onChange, onContinue, userId }
 
   return (
     <View style={styles.form}>
+      <SavedAnswersNotice />
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           Set up your {stageLabel} exploration

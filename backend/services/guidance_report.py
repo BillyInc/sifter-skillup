@@ -199,6 +199,12 @@ def resolve_guidance_report_context(
             choices = svc.table("student_subject_choices").select(
                 "subject_name_snapshot, choice_type"
             ).eq("starting_point_id", start_row.get("id")).order("rank").execute().data or []
+            # Subjects stay saved after a change of class or type. List only the
+            # ones the current starting point uses.
+            exam_year = start_row.get("user_type") in {"ss3_secondary", "jamb"}
+            if not exam_year:
+                senior = start_row.get("user_type") == "senior_secondary"
+                choices = [r for r in choices if senior and r.get("choice_type") == "olevel"]
             subjects = {
                 "olevel": [r.get("subject_name_snapshot") for r in choices if r.get("choice_type") == "olevel"],
                 "utme": [r.get("subject_name_snapshot") for r in choices if r.get("choice_type") in {"utme", "strongest", "preferred"}],

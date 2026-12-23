@@ -50,6 +50,7 @@ describe("notice wiring", () => {
         useTheme: () => ({ colors: { text: "#111", textSoft: "#333", textMuted: "#666" } }),
       }));
       jest.doMock("./ui", () => ({ SifterButton: () => null }));
+      jest.doMock("./onboarding/SavedAnswersNotice", () => ({ SavedAnswersNotice: () => null }));
       jest.doMock("./onboarding/LiveAdmissionSearchField", () => ({ LiveAdmissionSearchField: () => null }));
       const { GraduateSetupForm } = require("./onboarding/GraduateSetupForm");
       render(<GraduateSetupForm value={{ userType: "graduate" }} onChange={() => {}} onContinue={() => {}} />);
