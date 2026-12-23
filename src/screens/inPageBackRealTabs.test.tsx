@@ -52,7 +52,10 @@ jest.mock("@/lib/provisioningData", () => ({
   },
 }));
 jest.mock("@/lib/careerData", () => ({
-  careerData: { getApplicationWindows: jest.fn().mockResolvedValue({ status: "real", data: [] }) },
+  careerData: {
+    getApplicationWindows: jest.fn().mockResolvedValue({ status: "real", data: [] }),
+    getMyAffiliations: jest.fn().mockResolvedValue({ status: "real", data: [] }),
+  },
 }));
 jest.mock("@/components/careerIntelligence", () => ({
   DataStateView: () => null,

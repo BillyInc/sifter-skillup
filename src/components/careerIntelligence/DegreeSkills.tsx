@@ -504,10 +504,12 @@ export interface DegreeSkillsProps {
    * describe what the programme covers instead of what they "will" study.
    */
   completed?: boolean;
+  /** The teaser sends the reader to a university. Off where a university is not needed. */
+  universityHint?: boolean;
   color?: string;
 }
 
-export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false }: DegreeSkillsProps) {
+export function DegreeSkills({ curriculumContract, resources, variant = "full", completed = false, universityHint = true }: DegreeSkillsProps) {
   const { colors } = useTheme();
   const voice = (text: string) => (completed ? completedVoice(text) : text);
   const studyHeading = completed ? "What this programme covers" : "What you will study";
@@ -547,7 +549,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
             {abilities.slice(0, 3).map((ability) => <Text key={ability.abilityId} style={[styles.teaserText, { color: colors.textRole.secondary }]}>{learnerCopy(abilitySentence(ability.studentText))}</Text>)}
           </View>
         )}
-        <Text style={[styles.teaserMeta, { color: colors.textRole.muted }]}>Choose a university to see its own entry requirements and the fuller programme explanation.</Text>
+        {universityHint ? <Text style={[styles.teaserMeta, { color: colors.textRole.muted }]}>Choose a university to see its own entry requirements and the fuller programme explanation.</Text> : null}
       </View>
     );
   }

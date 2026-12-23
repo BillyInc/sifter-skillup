@@ -249,7 +249,7 @@ def test_d078_report_exports_saved_route_without_university_or_empty_content():
     import zipfile
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ctx))) as docx:
         document = docx.read("word/document.xml").decode("utf-8")
-    assert "Saved D078 route" in document
+    assert "Saved route" in document
     assert "Interviews" in document
     assert "Choose evidence methods with participants" in document
     assert "Interviews" in document
@@ -412,9 +412,9 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
     })
 
     report = build_report_html(ctx)
-    assert "Saved D078 route 1" in report
-    assert "Saved D078 route 2" in report
-    assert "Saved D078 route 3" in report
+    assert "Saved route 1" in report
+    assert "Saved route 2" in report
+    assert "Saved route 3" in report
     assert "Stop point:</strong> Field only" in report
     assert "Stop point:</strong> Sociologist" in report
     assert "Stop point:</strong> Computational and Digital Social Science" in report
@@ -430,9 +430,9 @@ def test_d078_report_keeps_field_only_and_area_routes_separate_in_html_and_docx(
 
     with zipfile.ZipFile(io.BytesIO(build_report_docx(ctx))) as docx:
         document = docx.read("word/document.xml").decode("utf-8")
-    assert "Saved D078 route 1" in document
-    assert "Saved D078 route 2" in document
-    assert "Saved D078 route 3" in document
+    assert "Saved route 1" in document
+    assert "Saved route 2" in document
+    assert "Saved route 3" in document
     assert "Stop point: Field only" in document
     assert "Stop point: Sociologist" in document
     assert "Stop point: Computational and Digital Social Science" in document

@@ -69,6 +69,7 @@ import {
   useMetricDefinition,
 } from "@/components/admin/MetricDefinition";
 import {
+  SMALL_NUMBERS_NOTE,
   STUDENT_KPI_DEFINITIONS,
   studentKpis,
   type MetricDefinitionText,
@@ -464,12 +465,12 @@ export function GeneralDashboardScreen() {
           title="Student intelligence"
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Aggregate and k-anonymised — no individual record is shown here.
+            Totals only. {SMALL_NUMBERS_NOTE} No individual record is shown here.
           </Text>
           <ComingSoonPanel
             state={students}
             emptyTitle="No affiliated students yet"
-            emptyBody="Affiliation, provisioning and aggregate domain interest appear here once students join."
+            emptyBody="Totals for affiliated students appear here once students join."
           >
             {(data) => {
               const s = data;
@@ -525,7 +526,7 @@ export function GeneralDashboardScreen() {
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}
                     >
-                      Top domains among your students:{" "}
+                      Field mix among your students:{" "}
                       {top
                         .slice(0, 3)
                         .map(

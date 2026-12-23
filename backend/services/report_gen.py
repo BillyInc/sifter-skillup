@@ -27,6 +27,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from services.class_stage import is_before_university
+
 
 def _clean_report_text(value: object) -> str:
     """Remove characters forbidden in HTML/XML text and retain ordinary Unicode."""
@@ -104,14 +106,24 @@ def _html_certs(certs: list) -> str:
     return "".join(items) or "<li>No certifications are recorded for this selection.</li>"
 
 
-def _guidance_focus(domain: dict, subgroups: list, roles: list) -> str:
+_PREPARATION_SO_FAR = {
+    True: "You have not started a university programme yet, so this preparation is still ahead of you. ",
+    False: "You already have partial preparation from your programme and primary domain. ",
+    None: "",  # The record does not say, so neither do we.
+}
+
+
+def _guidance_focus(domain: dict, subgroups: list, roles: list, academic: Optional[dict] = None) -> str:
     """Render the staged learning explanation without inventing a ranking."""
     match_type = str(domain.get("matchType") or "").lower()
     incomplete = domain.get("dataState") in {"partial", "unsourced"} or domain.get("sourceConfidence") in {"low", "unsourced"}
     if match_type in {"functional", "adjacent"}:
         bridge = "This is a possible pivot. Your current foundation helps, but you " + ("may need" if incomplete else "need") + " this bridge before specializing."
     else:
-        bridge = "You already have partial preparation from your programme and primary domain. These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
+        learner = academic or {}
+        bridge = _PREPARATION_SO_FAR[is_before_university(
+            learner.get("userType"), learner.get("class"), learner.get("recordedStage"),
+        )] + "These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
     subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name")]
     role_names = [str(item.get("name")) for item in roles if item.get("name")]
     subgroup_text = ", ".join(subgroup_names) if subgroup_names else "the selected subgroup"
@@ -480,6 +492,58 @@ def _d078_task_linked_area_items(data: dict, nodes: dict, area_id: str, family_i
     return found
 
 
+_D078_SOCIETY_ITEM = "runtime-item:domain:d078:d078-society-and-social-world-knowledge"
+
+
+def _d078_shared_items(data: dict, methods: list[str], combos: list[str], combos_by_id: dict,
+                       components: dict[str, list[str]]) -> set[str]:
+    """Field-wide learning (layers 2 and 3) offered on this route.
+
+    Mirrors d078ApplicableLayerItems in src/lib/d078RouteProjection.ts.
+    """
+    found = {_D078_SOCIETY_ITEM}
+    combo_id = combos[0] if combos else ""
+    active = set(methods)
+    if combo_id:
+        active.update(combos_by_id[combo_id].get("required_method_ids") or [])
+        active.update(components.get(combo_id, []))
+    for layer in data.get("domain_learning_layers", []):
+        if not isinstance(layer, dict) or layer.get("layer") not in (2, 3):
+            continue
+        by_item = layer.get("route_applicability_by_item") or {}
+        by_combo = layer.get("route_applicability_by_combination") or {}
+        for item_id in layer.get("item_ids") or []:
+            linked = ([row.get("method_id") for row in (by_combo.get(item_id) or {}).get(combo_id) or []]
+                      if combo_id else by_item.get(item_id) or [])
+            if active.intersection(linked):
+                found.add(item_id)
+    return found
+
+
+def _d078_edge_items(data: dict, methods: list[str], route_items: set[str]) -> set[str]:
+    """Items offered beside the route's own ones: an area item's optional tools,
+    a chosen method's narrower extension, and learning reviewed to come first.
+
+    Mirrors the same three edges in projectD078Route (src/lib/d078RouteProjection.ts).
+    """
+    found: set[str] = set()
+    methods_all = set(data.get("method_node_ids", []))
+    for edge in data.get("typed_relationship_edges", []):
+        if not isinstance(edge, dict) or edge.get("status") != "resolved_ready_for_use":
+            continue
+        source, target, kind = str(edge.get("sourceId")), str(edge.get("targetId")), edge.get("relationship")
+        if kind == "area_item_has_contextual_tool_option":
+            if source in route_items and edge.get("selectable") is True:
+                found.add(target)
+        elif kind == "specialist_extension_of" and edge.get("routeItemExposureApproved") is True:
+            if target in methods:
+                found.add(source)
+        elif (edge.get("sequenceApproved") is True and target in route_items and source not in methods_all
+                and edge.get("sequencePolicy") in {"conditional_prerequisite", "workflow"}):
+            found.add(source)
+    return found
+
+
 def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[dict]:
     snapshot = path.get("learningPlanSnapshot") if isinstance(path.get("learningPlanSnapshot"), dict) else {}
     if snapshot.get("dataVersion") != "guided-experience-d078-v1":
@@ -527,28 +591,18 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     area_routes: list[dict] = []
     role_routes: list[dict] = []
     allowed_roles: set[tuple[str, str]] = set()
-    allowed_domain_items: set[str] = set()
-    allowed_tools: set[str] = set()
-    allowed_domain_items_by_area: dict[str, set[str]] = {}
-    allowed_tools_by_area: dict[str, set[str]] = {}
-    allowed_area_items: dict[str, set[str]] = {}
-    allowed_role_items: dict[tuple[str, str], set[str]] = {}
+    route_areas: set[str] = set()
+    route_items: set[str] = set()
 
     def add_route(route: dict) -> None:
         area_id = route.get("area_id")
         if not isinstance(area_id, str):
             return
-        area_domain_items = allowed_domain_items_by_area.setdefault(area_id, set())
-        area_tools = allowed_tools_by_area.setdefault(area_id, set())
-        allowed_area_items.setdefault(area_id, set()).update(strings(route.get("area_item_ids")))
-        allowed_area_items[area_id].update(
-            _d078_task_linked_area_items(data, nodes, area_id, set(strings(route.get("task_family_ids")))))
-        route_domain_items = strings(route.get("task_linked_domain_item_ids")) + strings(route.get("domain_downstream_item_ids")) + strings(route.get("available_item_ids"))
-        route_tools = strings(route.get("tool_ids")) + strings(route.get("domain_tool_ids"))
-        allowed_domain_items.update(route_domain_items)
-        allowed_tools.update(route_tools)
-        area_domain_items.update(route_domain_items)
-        area_tools.update(route_tools)
+        route_areas.add(area_id)
+        for field in ("area_item_ids", "task_linked_domain_item_ids", "domain_downstream_item_ids",
+                      "available_item_ids", "tool_ids", "domain_tool_ids"):
+            route_items.update(strings(route.get(field)))
+        route_items.update(_d078_task_linked_area_items(data, nodes, area_id, set(strings(route.get("task_family_ids")))))
         for role_id in strings(route.get("role_ids")):
             if role_id in nodes:
                 allowed_roles.add((area_id, role_id))
@@ -574,6 +628,10 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
         if explicit_routes:
             for route in explicit_routes:
                 add_route(route)
+                # The design's own list is shorter than what each of its methods brings.
+                for contribution in route.get("method_contributions") or []:
+                    if isinstance(contribution, dict):
+                        add_route({**contribution, "area_id": route.get("area_id")})
                 area_routes.append(route)
             for route in combo_role_routes:
                 if route.get("combination_id") == combo_id and isinstance(route.get("area_id"), str) and isinstance(route.get("role_id"), str):
@@ -620,32 +678,37 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     raw_area = selection.get("areaId")
     area_nodes = {str(node.get("area_id")): str(node.get("id"))
                   for node in nodes.values() if isinstance(node, dict) and node.get("kind") == "area_of_specialization"}
-    area_id = raw_area if isinstance(raw_area, str) and raw_area in allowed_area_items else None
+    area_id = raw_area if isinstance(raw_area, str) and raw_area in route_areas else None
     if area_id is None and isinstance(raw_area, str):
-        area_id = next((key for key, node_id in area_nodes.items() if node_id == raw_area and key in allowed_area_items), None)
+        area_id = next((key for key, node_id in area_nodes.items() if node_id == raw_area and key in route_areas), None)
     role_id = selection.get("roleId")
     if not (area_id and isinstance(role_id, str) and (area_id, role_id) in allowed_roles):
         role_id = None
 
-    allowed_items = (set(allowed_domain_items_by_area.get(area_id, set())) | set(allowed_tools_by_area.get(area_id, set()))
-                     if area_id else set(allowed_domain_items) | set(allowed_tools))
-    if area_id:
-        allowed_items.update(allowed_area_items.get(area_id, set()))
-    if area_id and isinstance(role_id, str):
-        for route in role_routes:
-            if route.get("area_id") == area_id and route.get("role_id") == role_id:
-                role_item_set = allowed_role_items.setdefault((area_id, role_id), set())
-                role_item_set.update(strings(route.get("role_item_ids")))
-                role_item_set.update(strings(route.get("method_specific_role_item_ids")))
-        allowed_items.update(allowed_role_items.get((area_id, role_id), set()))
-        allowed_items.update(
-            route.get("tool_node_id")
-            for route in data.get("role_tool_routes", [])
-            if isinstance(route, dict)
-            and route.get("role_id") == role_id
-            and area_id in strings(route.get("area_ids"))
-            and isinstance(route.get("tool_node_id"), str)
-        )
+    if route_areas:
+        route_items.update(_d078_shared_items(data, selected_methods, selected_combos, combos_by_id, selected_components))
+        foundations = (data.get("area_foundation_contract") or {}).get("foundation_ids_by_area") or {}
+        for route_area in route_areas:
+            route_items.update(strings(foundations.get(route_area)))
+        route_items.update(_d078_edge_items(data, selected_methods, route_items))
+    # A saved item stays on the route whichever area is open: the report lists it
+    # under its own area.
+    allowed_items = {item_id for item_id in route_items
+                     if (nodes.get(item_id) or {}).get("area_id") in {None, *route_areas}}
+    # The same holds for the items and tools of the roles this route leads to.
+    open_role_items: set[str] = set()
+    for route in [*role_routes, *data.get("role_tool_routes", [])]:
+        if not isinstance(route, dict):
+            continue
+        route_role = route.get("role_id")
+        owners = {(owner, route_role) for owner in strings(route.get("area_ids")) or [route.get("area_id")]}
+        if not owners & allowed_roles:
+            continue
+        role_items = {*strings(route.get("role_item_ids")), *strings(route.get("method_specific_role_item_ids")),
+                      *strings([route.get("tool_node_id")])}
+        allowed_items.update(role_items)
+        if (area_id, role_id) in owners:
+            open_role_items.update(role_items)
     if raw_area and not area_id:
         allowed_items.clear()
     added_items = [item_id for item_id in strings(selection.get("addedItemIds"))
@@ -681,6 +744,34 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
     if role:
         role = role.title()
     stop_point = role or area or "Field only"
+
+    # Each saved choice is listed under the area, role or field it belongs to.
+    def area_label(value: object) -> str:
+        return label(area_nodes.get(str(value or "")))
+
+    grouped: dict[str, list[str]] = {}
+    for item_id in added_items:
+        owner = area_label(nodes[item_id].get("area_id"))
+        if owner:
+            title = f"Items you added in {owner}"
+        elif item_id not in route_items:
+            title = "Items you added for " + (
+                str(role) if item_id in open_role_items else "other roles" if role else "roles")
+        else:
+            title = "Items you added for the whole field"
+        grouped.setdefault(title, []).append(label(item_id))
+    raw_focus = selection.get("taskFamilyIdsByArea") if isinstance(selection.get("taskFamilyIdsByArea"), dict) else {}
+    work_focus = [(f"Work focus in {area_label(focus_area)}", names) for focus_area, ids in raw_focus.items()
+                  if focus_area in route_areas and (names := labels([
+                      item_id for item_id in strings(ids)
+                      if (nodes.get(item_id) or {}).get("kind") == "area_task_family"
+                      and nodes[item_id].get("area_id") == focus_area]))]
+    plan_area, plan_role = str(selection.get("planAreaId")), str(selection.get("planRoleId"))
+    in_plan = []
+    if plan_area in route_areas:
+        in_plan.append(area_label(plan_area))
+        if (plan_area, plan_role) in allowed_roles:
+            in_plan.append(label(plan_role).title())
     return {
         "foundations": labels(data.get("foundation_item_ids")),
         "methods": methods,
@@ -691,7 +782,23 @@ def _d078_saved_route(path: dict, selection: Optional[dict] = None) -> Optional[
         "role": role,
         "stop_point": stop_point,
         "added_items": labels(added_items),
+        "added_groups": list(grouped.items()),
+        "work_focus": work_focus,
+        "in_plan": in_plan,
     }
+
+
+def _d078_route_rows(route: dict) -> list[tuple[str, list[str]]]:
+    """The saved choices of one route, as printed in both report formats."""
+    return [
+        ("Field foundations", route["foundations"]),
+        ("Selected methods", route["methods"]),
+        ("Selected combinations", route["combinations"]),
+        ("Methods within selected combinations", route["components"]),
+        *route["work_focus"],
+        *([("Area and role in your plan", route["in_plan"])] if route["in_plan"] else []),
+        *(route["added_groups"] or [("Items you added", [])]),
+    ]
 
 
 def _d078_selection_entries(path: dict) -> list[tuple[str, dict]]:
@@ -762,16 +869,9 @@ def _d078_route_html(path: dict) -> str:
     e = html.escape
     sections = []
     for index, (stack_id, route) in enumerate(routes, start=1):
-        lists = (
-            ("Field foundations", route["foundations"]),
-            ("Selected methods", route["methods"]),
-            ("Selected combinations", route["combinations"]),
-            ("Methods within selected combinations", route["components"]),
-            ("Items you added", route["added_items"]),
-        )
         content = "".join(
             f"<p><strong>{e(title)}:</strong> {e('; '.join(values) if values else 'None selected or recorded.')}</p>"
-            for title, values in lists
+            for title, values in _d078_route_rows(route)
         )
         if route.get("method_context"):
             method_rows = "".join(
@@ -786,7 +886,7 @@ def _d078_route_html(path: dict) -> str:
         )
         sections.append(
             "<section class='entity'><div class='entity-kicker'>"
-            f"Saved D078 route {index}</div>"
+            f"Saved route {index}</div>"
             "<h3>Sociology to Social Sciences &amp; Behavioural Research</h3>"
             "<p>This records your choices. Selection does not show mastery or make a method a job requirement.</p>"
             f"{route_context}{content}</section>"
@@ -917,7 +1017,7 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
             <div class='entity-kicker'>{e('Primary route' if domain.get('intent') == 'primary' else str(domain.get('matchType') or 'Selected domain'))}</div>
             <h3>{e(str(domain.get('name') or 'Selected domain'))}</h3>
             <p>{e(str(domain.get('description') or ''))}</p>
-            {_guidance_focus(domain, domain_sg, domain_roles)}
+            {_guidance_focus(domain, domain_sg, domain_roles, academic)}
             <h4>Domain competencies</h4><ul>{_html_list(domain.get('skills'))}</ul>
             <h4>Domain tools</h4><ul>{_html_tools(domain.get('tools'))}</ul>
             <h4>Domain certifications</h4><ul>{_html_certs(domain.get('certifications'))}</ul>
@@ -958,7 +1058,7 @@ h4 {{ margin:18px 0 6px; font-size:14px; text-transform:uppercase; letter-spacin
 .eyebrow,.entity-kicker {{ color:#8b5700; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; }}
 .row {{ display:grid; grid-template-columns:minmax(150px, .35fr) 1fr; gap:14px; padding:6px 0; border-bottom:1px solid #eee; }}
 .entity {{ margin-top:18px; padding:16px; border:1px solid #ddd; border-radius:6px; }} .nested {{ margin-top:12px; background:#fafafa; }}
-.access {{ text-align:center; }} .access-code {{ font-family: 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:3px; margin:12px 0; }} .qr {{ width:180px; height:180px; display:block; margin:12px auto; }}
+.access {{ text-align:center; }} .access-code {{ font-family: 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:1px; margin:12px 0; overflow-wrap:anywhere; }} .claim-url {{ overflow-wrap:anywhere; }} .qr {{ width:180px; height:180px; display:block; margin:12px auto; }}
 ul {{ margin:5px 0 10px; padding-left:22px; }} li {{ margin:3px 0; }} .muted {{ color:#5f6368; }}
 .foot {{ margin-top:30px; padding-top:12px; border-top:1px solid #ddd; font-size:11px; color:#5f6368; }}
 </style></head><body><div class='toolbar'><button onclick='window.print()'>Print / save PDF</button></div>
@@ -1096,9 +1196,9 @@ def build_login_card_html(
   .name {{ font-size: 20px; font-weight: bold; margin: 6px 0 2px; }}
   .sub {{ color: #555; font-size: 13px; margin-bottom: 18px; }}
   .label {{ font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #888; }}
-  .code {{ font-family: 'Courier New', monospace; font-size: 34px; font-weight: bold;
-           letter-spacing: 6px; margin: 6px 0 14px; }}
-  .how {{ font-size: 12px; color: #555; line-height: 1.5; }}
+  .code {{ font-family: 'Courier New', monospace; font-size: 20px; font-weight: bold;
+           letter-spacing: 1px; line-height: 1.4; margin: 6px 0 14px; overflow-wrap: anywhere; }}
+  .how {{ font-size: 12px; color: #555; line-height: 1.5; overflow-wrap: anywhere; }}
   .qr {{ width: 180px; height: 180px; margin: 14px auto; display: block; }}
 </style></head>
 <body>
@@ -1292,12 +1392,12 @@ def build_full_guidance_report_docx(ctx: ReportContext) -> bytes:
     parts.append(_p("Selected intelligence path", bold=True, size=26, heading=True))
     if d078_route:
         for index, (_stack_id, route) in enumerate(_d078_saved_routes(path), start=1):
-            parts.append(_p(f"Saved D078 route {index}: Sociology to Social Sciences & Behavioural Research", bold=True, size=24, heading=True))
+            parts.append(_p(f"Saved route {index}: Sociology to Social Sciences & Behavioural Research", bold=True, size=24, heading=True))
             parts.append(_p("This records your choices. Selection does not show mastery or make a method a job requirement."))
-            for title, key in (("Field foundations", "foundations"), ("Selected methods", "methods"), ("Selected combinations", "combinations"), ("Methods within selected combinations", "components"), ("Items you added", "added_items")):
+            for title, values in _d078_route_rows(route):
                 parts.append(_p(title, bold=True, size=20))
-                parts.extend(_bullet(value) for value in route[key])
-                if not route[key]:
+                parts.extend(_bullet(value) for value in values)
+                if not values:
                     parts.append(_p("None selected or recorded."))
             if route.get("method_context"):
                 parts.append(_p("How the selected methods contribute on this route", bold=True, size=20))

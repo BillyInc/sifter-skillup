@@ -1026,7 +1026,7 @@ async def delete_guidance_snapshot(
 
 def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[str] = None) -> ReportContext:
     user_row = (_users().select(
-        "id, username, student_class, stream, provisioning_school_id"
+        "id, username, student_class, stream, provisioning_school_id, settings"
     ).eq("id", current_user["id"]).limit(1).execute().data or [None])[0]
     user = user_row or current_user
     path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")

@@ -29,6 +29,7 @@ const PAGES: Record<string, keyof typeof ADMIN_NAV_LABELS> = {
   "src/screens/admin/ClassSubjectsScreen.tsx": "classSubjects",
   "src/screens/admin/VerificationScreen.tsx": "verification",
   "src/screens/admin/AdminFeedbackScreen.tsx": "feedback",
+  "src/screens/SettingsScreen.tsx": "accountSettings",
 };
 
 describe("admin page headings match their nav labels", () => {
