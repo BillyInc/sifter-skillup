@@ -847,7 +847,7 @@ function ProgrammePageLearningTray({
   // is registered, so everything the tray displays must be part of the revision:
   // a later status change re-registers and reaches the docked tray.
   const trayRevision = `${programmeId}:${mode}:${programmeSelected}:${institutionNames.join("|")}:${statusMessage ?? ""}`;
-  const renderViewportDock = React.useCallback(() => <View style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
+  const renderViewportDock = React.useCallback(() => <View pointerEvents="box-none" style={[styles.programmeTrayHost, { width: Math.max(200, Math.min(400, width - 32)) }]}>{trayRef.current}</View>, [trayRevision, width]);
 
   useLayoutEffect(() => {
     if (persistentDock) {

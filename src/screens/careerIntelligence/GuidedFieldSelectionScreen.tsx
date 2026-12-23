@@ -1063,7 +1063,7 @@ export default function GuidedFieldSelectionScreen() {
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  const renderLearningTray = useCallback(() => <View style={styles.learningPlanDock}>{learningTrayRef.current}</View>, []);
+  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, []);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
