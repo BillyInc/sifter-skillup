@@ -213,5 +213,10 @@
     "contains": "guidance_path.write_path(",
     "minCount": 2,
     "why": "guidance path saves and deletes merge and check updated_at, so routes are not lost"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<WebHistoryKeepsApp />",
+    "why": "without it browser Forward, and Back or Forward after a refresh, mounts the whole website again and loses typed text and unsaved plan drafts"
   }
 ]
