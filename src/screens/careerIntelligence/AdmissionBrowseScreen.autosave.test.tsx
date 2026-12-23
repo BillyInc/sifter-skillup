@@ -52,7 +52,7 @@ jest.mock("@/components/onboarding/OlevelGradePicker", () => ({
 jest.mock("@/hooks/useBrowseScroll", () => ({ useBrowseScroll: () => ({ ref: { current: null }, onScroll: () => {}, onContentSizeChange: () => {}, onLayout: () => {} }) }));
 jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ programme: jest.fn() }) }));
 jest.mock("@/lib/adminLearnerAudience", () => ({
-  adminLearnerAudienceForOrg: () => null,
+  adminLearnerAudienceForOrg: (type?: string) => type ? jest.requireActual("@/lib/adminLearnerAudience").adminLearnerAudienceForOrg(type) : null,
   learnerStageLabel: () => "",
 }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
@@ -108,6 +108,25 @@ it("sends the subjects once some are entered", async () => {
   const last = sent().at(-1)!;
   const { subjects } = last.path ?? last;
   expect(Object.values(subjects)).toContainEqual(["Typed One", "Typed Two"]);
+});
+
+it("keeps the stored O-level subjects when only UTME ones are on the page", async () => {
+  mockParams = { ...mockParams, user_type: "jamb", mode: "subjects" };
+  await open({ path: { subjects: { olevel: ["Biology", "Physics"] } }, updated_at: "2026-12-01T10:00:00+00:00" });
+  expect(sent().every(({ path, ...rest }) => !(path ?? rest).subjects)).toBe(true);
+  fireEvent.press(screen.getByTestId("type-utme"));
+  await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+  await settle();
+  const last = sent().at(-1)!;
+  expect((last.path ?? last).subjects).toEqual({ olevel: ["Biology", "Physics"], utme: ["Typed One", "Typed Two"] });
+});
+
+it("keeps a stored stream that this page does not offer", async () => {
+  mockParams = { ...mockParams, class_name: "ss2", admin: "1", admin_type: "secondary_school" };
+  await open({ path: { academicContext: { class: "ss2", stream: "Humanities" }, resume: { contextClass: "ss2", stream: "Humanities" } }, updated_at: "2026-12-01T10:00:00+00:00" });
+  const last = sent().at(-1)!;
+  expect((last.path ?? last).resume.stream).toBe(""); // the page does not show it
+  expect((last.path ?? last).academicContext).toMatchObject({ class: "ss2", stream: "Humanities" });
 });
 
 it("saves nothing after the student's guidance could not be loaded, until it is", async () => {

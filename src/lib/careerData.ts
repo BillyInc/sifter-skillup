@@ -201,7 +201,7 @@ async function readGuidancePathNow(headers?: Record<string, string>): Promise<Da
   } catch (cause) {
     if (cause instanceof ApiError) return rejectedWrite<GuidanceReportPath | null>(cause, PATH_READ_FAILED_NOTICE)!;
     const known = await lastKnownGuidance() as DataState<GuidanceReportPath | null> | null;
-    return known ?? error(PATH_READ_FAILED_NOTICE);
+    return known ? { ...known, meta: { ...known.meta, verification: "pending" } } : error(PATH_READ_FAILED_NOTICE);
   }
 }
 

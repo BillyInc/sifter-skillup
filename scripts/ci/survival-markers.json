@@ -134,6 +134,11 @@
     "why": "#417: after a path is set aside or changed elsewhere, an open page must not save its old copy over the account's"
   },
   {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "storedAsShown(stored, continues, context,",
+    "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out"
+  },
+  {
     "file": "src/lib/guidanceSave.ts",
     "contains": "getGuidancePath({ fresh: true",
     "why": "every route save starts from an uncached read; saving after a failed or cached read empties or overwrites the route"

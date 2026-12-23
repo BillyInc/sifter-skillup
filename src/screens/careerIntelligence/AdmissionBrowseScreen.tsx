@@ -943,9 +943,12 @@ export default function AdmissionBrowseScreen() {
       // student's guidance alone. What this page has nothing for is not sent:
       // a field sent empty would clear the student's own.
       const saved = savedBasicsRef.current;
-      const academicContext = contextClass
-        ? { ...saved.academicContext, class: contextClass, stream: stream || undefined }
-        : { ...saved.academicContext, ...(stream ? { stream } : {}) };
+      // The page also empties a class or stream that it does not offer.
+      const academicContext = {
+        ...saved.academicContext,
+        ...(contextClass ? { class: contextClass } : {}),
+        ...(stream ? { stream } : {}),
+      };
       const shown = saved.subjectsShown;
       if (olevelSubjects.length) shown.olevel = true;
       if (subjects.length) shown.utme = true;

@@ -25,6 +25,7 @@ import {
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import { changeGuidancePath, forProgramme } from "@/lib/guidanceSave";
+import { useWaitingSave } from "./useWaitingSave";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
@@ -319,6 +320,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const [programmeSelected, setProgrammeSelected] = useState(false);
   const [programmeTrayMode, setProgrammeTrayMode] = useState<GuidedLearningTrayMode>("icon");
   const [programmePlanNotice, setProgrammePlanNotice] = useState<string | null>(null);
+  const heldSaveLanded = (landed: boolean) => { if (landed) invalidateGuidancePathCache(); };
+  const planSaveWaits = useWaitingSave(setProgrammePlanNotice, heldSaveLanded);
+  const schoolSaveWaits = useWaitingSave(setNotice, heldSaveLanded);
   const [clearedNotice, setClearedNotice] = useState<string | null>(null);
   const [retrySave, setRetrySave] = useState<{ run: () => void } | null>(null);
   const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
@@ -583,6 +587,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           : `${institutionLabel(school)} is saved in your guidance path.`);
       } else {
         setNotice(saveNotice ?? "Create an account to save this guidance path.");
+        if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)} is saved in your guidance path.` });
       }
     } catch (error) {
       setNotice(error instanceof SessionChangedError
@@ -649,7 +654,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           invalidateGuidancePathCache();
           setProgrammePlanNotice(`${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`);
         } else if (result.status === "pending") {
-          setProgrammePlanNotice(result.notice ?? "Held on this device. It will save when you are online.");
+          const said = result.notice ?? "Held on this device. It will save when you are online.";
+          setProgrammePlanNotice(said);
+          planSaveWaits({ said, then: `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.` });
         } else if (result.status === "failed") {
           setProgrammePlanNotice(result.notice);
           setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });

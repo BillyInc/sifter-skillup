@@ -652,13 +652,18 @@ const PATH_KEYS = [
   "learningPlanRemovedIds", "learningPlanRemovedIdsByRoute", "learningPlanOrderByRoute", "resume",
 ];
 
-/** Two paths with the same choices give the same text, whatever their key order. */
-export function comparablePath(path: PathRecord | undefined): string {
-  return JSON.stringify(PATH_KEYS.map((key) => path?.[key] ?? null), (_key, value) =>
+/** The same text for the same value, whatever its key order. */
+export function comparable(content: unknown): string {
+  return JSON.stringify(content, (_key, value) =>
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
       : value,
   );
+}
+
+/** Two paths with the same choices give the same text. */
+export function comparablePath(path: PathRecord | undefined): string {
+  return comparable(PATH_KEYS.map((key) => path?.[key] ?? null));
 }
 
 /**

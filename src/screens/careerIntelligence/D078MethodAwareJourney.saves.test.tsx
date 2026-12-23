@@ -168,6 +168,48 @@ describe("saved versions", () => {
     expect(methods(mockServer.path.learningPlanSnapshot)).toEqual([SURVEY]);
   });
 
+  it.each(["versions", "kept automatically"])("opening and printing an older route (%s) changes nothing on the account", async (from) => {
+    const older = from === "versions" ? deliberate("older") : route("older", withSurvey, "prog-soc", { keptAs: { snapshotId: "older", kind: "automatic" } });
+    mockServer.path = { programme: { id: "prog-law", name: "Law" }, learningPlanSnapshot: route("current", withInterviews), learningPlanSnapshots: [older] };
+    mockParams = { snapshot_id: "older" };
+    render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withSurvey} />));
+    await flush();
+    await press("Print / download");
+    expect(mockServer.writes).toBe(0);
+    expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual(["/api/student/report.docx?snapshot_id=older"]);
+    expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("opening the current route saves nothing, and the first change goes on from it", async () => {
+    mockServer.path = { learningPlanSnapshot: route("current", withInterviews) };
+    render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
+    await flush();
+    expect(mockServer.writes).toBe(0);
+    await press("Add Jupyter to your learning");
+    expect(mockServer.writes).toBe(1);
+    expect(automatic()).toEqual([]);
+  });
+
+  it("the same choices saved for another programme are not this route", async () => {
+    mockServer.path = { programme: { id: "prog-law", name: "Law" }, learningPlanSnapshot: route("law", withInterviews, "prog-law") };
+    render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
+    await flush();
+    expect(mockServer.path.programme).toMatchObject({ id: "prog-soc" });
+    expect(automatic().map((entry) => entry.snapshotId)).toEqual(["law"]);
+  });
+
+  it("Save then Print leaves one route, not a copy beside the version", async () => {
+    render(inShell(field));
+    await flush();
+    await press("Select Interviews");
+    await savePlan();
+    const { writes } = mockServer;
+    await press("Print / download");
+    expect(mockServer.writes).toBe(writes);
+    expect(mockServer.path.learningPlanSnapshot.snapshotId).toBe(versions()[0].snapshotId);
+    expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual(["/api/student/report.docx"]);
+  });
+
   it("keeps a copy of the saved route when a method is tapped before it has loaded", async () => {
     mockServer.path = { learningPlanSnapshot: route("current", withInterviews) };
     let loaded = () => {};

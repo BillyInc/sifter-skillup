@@ -91,9 +91,13 @@ replacing anything newer.
 
 - Every save has a new `snapshotId`. Only a deliberate Save (or Complete review)
   adds a version, with its own `keptAs`.
+- A save follows a change. Opening, looking through or printing a route that is
+  already saved writes nothing.
 - Offline, a save waits on the device with everything it continues. The replay
-  reads the account again before sending it.
+  reads the account again before sending it. The page replaces "Held on
+  this device" once the save has arrived (`useWaitingSave`).
 - A change of programme goes through `forProgramme`, which leaves out the
   university, requirements, fields, areas and roles chosen for the old one.
 - A report is asked for by `snapshot_id` only for a version or an automatic copy.
-  The current route is printed without one.
+  The current route is printed without one; an older route that was opened and not
+  changed is printed by its id.

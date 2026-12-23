@@ -232,7 +232,7 @@ function withOwnRoute(stored: GuidancePath, next: GuidanceEdit): GuidanceEdit {
   };
 }
 
-type Stored = { path: GuidancePath; updatedAt?: string | null };
+type Stored = { path: GuidancePath; updatedAt?: string | null; onDevice?: boolean };
 
 async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown }> {
   // Before the read too: a stale tab must not show or store another account's path.
@@ -248,7 +248,7 @@ async function readStored(studentId: string | undefined, userId: string | null |
   const answer = await careerData.getGuidancePath({ fresh: true, ...(headers ? { headers } : {}) })
     .catch(() => null);
   if (answer?.status !== "real") return { notice: answer?.meta?.notice ?? READ_FAILED };
-  return { path: answer.data?.path ?? {}, updatedAt: answer.data?.updatedAt };
+  return { path: answer.data?.path ?? {}, updatedAt: answer.data?.updatedAt, onDevice: answer.meta?.verification === "pending" };
 }
 
 /** The versions the account already has stay there by themselves; only a new one is sent. */
@@ -263,7 +263,8 @@ function toSend(stored: GuidancePath, next: GuidancePath): GuidancePath {
  * Change the account's guidance path (or a student's, for an administrator).
  *
  * `edit` gets the path as it is stored now, and runs again if it was changed
- * elsewhere before the save arrived. If the path cannot be read, nothing is
+ * elsewhere before the save arrived. `onDevice`: there is no connection, so
+ * this is only the copy this device has. If the path cannot be read, nothing is
  * saved. Throws SessionChangedError, sending nothing, when the stored token is
  * not `userId`'s.
  */
@@ -271,7 +272,7 @@ export async function changeGuidancePath(options: {
   userId?: string | null;
   studentId?: string;
   source?: "self" | "onboarding" | "explore";
-  edit: (stored: GuidancePath) => GuidanceEdit | null | Promise<GuidanceEdit | null>;
+  edit: (stored: GuidancePath, onDevice: boolean) => GuidanceEdit | null | Promise<GuidanceEdit | null>;
 }): Promise<GuidanceChange> {
   const { userId, studentId, source = "explore", edit } = options;
   let sent: GuidancePath | undefined;
@@ -285,7 +286,7 @@ export async function changeGuidancePath(options: {
       return { status: "saved", path: stored.path, cleared };
     }
     if (noReply) return { status: "failed", notice: SAVE_FAILED, error: noReply };
-    const edited = await edit(stored.path);
+    const edited = await edit(stored.path, Boolean(stored.onDevice));
     if (!edited) return { status: "cancelled" };
     const next = withOwnRoute(stored.path, edited);
     const path = toSend(stored.path, next.path);

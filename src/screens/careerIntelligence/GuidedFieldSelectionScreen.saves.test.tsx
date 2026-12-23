@@ -185,6 +185,80 @@ it("a failed save keeps the choice on screen, and Try again saves it", async () 
   expect(screen.queryByRole("button", { name: "Try saving your choices again" })).toBeNull();
 });
 
+const NOT_SAVED = /Could not read your saved path|Nothing was saved|Could not save/;
+describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1"]])("the message about a failed save (%s)", (_name, id) => {
+  const fail = async () => {
+    await show(id ? { guidance_student_id: id } : {});
+    mockUnread = true;
+    await add();
+    expect(screen.getAllByText(NOT_SAVED).length).toBeGreaterThan(0);
+    mockUnread = false;
+  };
+
+  it("goes when Try again has saved the choice", async () => {
+    await fail();
+    await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+    expect(domains()).toEqual(["D001", "D002"]);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it("goes when a later choice has saved both", async () => {
+    await fail();
+    await add();
+    expect(domains()).toEqual(["D001", "D002", "D078"]);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(screen.queryByText("Your last choices are not saved yet.")).toBeNull();
+  });
+
+  it("makes way for the right one when the next step has saved it", async () => {
+    await fail();
+    await press(step("Review"));
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(screen.getAllByText(id ? "Saved to this student’s guidance path." : "Saved to My World.").length).toBeGreaterThan(0);
+  });
+
+  it("stays while the choice is still not saved", async () => {
+    await fail();
+    mockUnread = true;
+    await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+    expect(screen.getAllByText(NOT_SAVED).length).toBeGreaterThan(0);
+  });
+
+  it("goes without what a change of programme cleared, which stays true", async () => {
+    mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("law-route") });
+    await show({ programme_id: "soc", ...(id ? { guidance_student_id: id } : {}) });
+    const choose = () => press(screen.getAllByText(/^(Add secondary|Set as primary|Make primary|Choose as primary)/)[0]);
+    mockUnread = true;
+    await choose();
+    mockUnread = false;
+    await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+    expect(screen.getByText(/^Cleared, because they were chosen for Law/)).toBeTruthy();
+    await choose();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(screen.getByText(/^Cleared, because they were chosen for Law/)).toBeTruthy();
+  });
+});
+
+it.each(["learningPlanSnapshots", "automaticLearningPlanSnapshots"])("looking through an older route from %s changes nothing on the account", async (list) => {
+  const older = route("older", { reportPathContext: { programme: law, university, domains: [{ id: "D002", name: "Field D002", intent: "primary" }] }, ...(list === "learningPlanSnapshots" ? {} : { keptAs: { snapshotId: "older", kind: "automatic" } }) });
+  mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("now", { choice: 1 }), learningPlanSnapshots: [older] });
+  await show({ snapshot_id: "older" });
+  await press(step("Domains"));
+  await press(step("Roles"));
+  await press(step("Review"));
+  expect(mockRow.writes).toBe(0);
+  await press(screen.getByText("Complete review"));
+  expect(domains()).toEqual(["D002"]);
+  expect(automatic().map((entry) => entry.snapshotId)).toContain("now");
+});
+
+it("a step on the current route is still remembered", async () => {
+  mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("now") });
+  await show();
+  await press(step("Review"));
+  expect(stored().resume.stage).toBe("review");
+});
+
 it("a review that could not be saved does not count as complete", async () => {
   await show();
   await press(step("Review"));

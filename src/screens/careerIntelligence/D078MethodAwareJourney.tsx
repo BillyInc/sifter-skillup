@@ -13,6 +13,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { comparable } from "@/lib/careerCache";
+import { useWaitingSave } from "./useWaitingSave";
 import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, versionToReplace, type GuidancePath } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { recordLearningInterest, type LearningInterestType } from "@/lib/learningInterest";
@@ -1156,10 +1158,23 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
   const [mayNotSave, setMayNotSave] = useState(false);
   const draftSaveSequence = useRef(0);
   const storedRevision = useRef("");
+  const lastDraftRevision = useRef("");
   /** Call after every save, whatever its outcome. A route that an earlier save stored is still stored when a later one fails. */
   const recordSave = (sequence: number, revision: string, saved: boolean) => {
     if (saved) storedRevision.current = revision;
-    if (sequence === draftSaveSequence.current) setUnsaved(storedRevision.current !== revision);
+    if (sequence !== draftSaveSequence.current) return;
+    if (saved) saveWaits(null);
+    setUnsaved(storedRevision.current !== revision);
+  };
+  const waitingRevision = useRef("");
+  const saveWaits = useWaitingSave(setNotice, (landed) => {
+    if (!landed) return;
+    storedRevision.current = waitingRevision.current;
+    setUnsaved(lastDraftRevision.current !== storedRevision.current);
+  });
+  const waitForConnection = (revision: string, said: string, then: string | null) => {
+    waitingRevision.current = revision;
+    saveWaits({ said, then });
   };
   const draftSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const routeContexts = routeStackState.stacks.map((stack) => {
@@ -1201,7 +1216,6 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
   const routeChoiceCount = choiceCount + Object.values(selection.taskFamilyIdsByArea ?? {}).reduce((sum, families) => sum + families.length, 0);
   const dropKey = `${routeChoiceCount}:${selection.addedItemIds.length}`;
   const routeRevision = JSON.stringify(routeStackState);
-  const lastDraftRevision = useRef("");
   useEffect(() => {
     if (lastDraftRevision.current === routeRevision) return;
     lastDraftRevision.current = routeRevision;
@@ -1222,7 +1236,10 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
       try {
         const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { routeIds: routeIds.current });
         if (isSaved(result) && result.cleared) setCleared(result.cleared);
-        if (sequence === draftSaveSequence.current && !isSaved(result)) setNotice(d078UnsavedNotice(result));
+        if (sequence === draftSaveSequence.current && !isSaved(result)) {
+          setNotice(d078UnsavedNotice(result));
+          if (result === "pending") waitForConnection(routeRevision, WAITS_HERE, null);
+        }
         recordSave(sequence, routeRevision, isSaved(result));
       } catch (error) {
         if (seatRefused(error, context)) setMayNotSave(true);
@@ -1275,7 +1292,8 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
       if (typeof saved === "object" && "replaces" in saved) {
         setReplacing(saved.replaces);
         setNotice(null);
-      } else setNotice(isSaved(saved) ? "Saved this route to My World." : d078UnsavedNotice(saved));
+      } else setNotice(isSaved(saved) ? SAVED_VERSION : d078UnsavedNotice(saved));
+      if (saved === "pending") waitForConnection(routeRevision, WAITS_HERE, SAVED_VERSION);
     } catch (error) {
       if (seatRefused(error, context)) setMayNotSave(true);
       setNotice(d078SaveFailureNotice(error, context, "Not saved. Try again."));
@@ -1290,18 +1308,17 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
     try {
       const saved = await saveNow();
       if (!isSaved(saved)) {
-        setNotice(saved === "pending"
-          ? "Your route is saved on this device and will sync later. Download its report after it has synced."
-          : d078UnsavedNotice(saved));
+        setNotice(saved === "pending" ? PRINT_WAITS : d078UnsavedNotice(saved));
+        if (saved === "pending") waitForConnection(routeRevision, PRINT_WAITS, "Your route has synced. You can download its report now.");
         return;
       }
       const student = context.guidanceStudentId;
       const report = student ? `/api/provisioning/students/${encodeURIComponent(student)}/report.docx` : "/api/student/report.docx";
       let refusal = "";
-      // The save above made the route on screen the account's current one, which
-      // is what the report prints when no version is named. An automatic save is
-      // not a version, so there is none to name.
-      const opened = await openStudentDocument(report, {
+      // The route on screen is now the account's current one, which is what the
+      // report prints when no version is named. An older route that was only
+      // opened is not, so it is named.
+      const opened = await openStudentDocument(saved.notCurrent ? `${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}` : report, {
         download: "sifter-sociology-learning-route.docx",
         onRefused: (reason) => { refusal = reason; },
       });
@@ -1365,9 +1382,13 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
   </View>;
 }
 
+const WAITS_HERE = "Held on this device. It will save when you are online.";
+const PRINT_WAITS = "Your route is saved on this device and will sync later. Download its report after it has synced.";
+const SAVED_VERSION = "Saved this route to My World.";
+
 /** Why a route is not on the account. Only a pending one is sent again by itself. */
-function d078UnsavedNotice(result: Exclude<D078SaveResult, { snapshotId: string }>): string {
-  if (result === "pending") return "Held on this device. It will save when you are online.";
+function d078UnsavedNotice(result: Exclude<D078SaveResult, D078SavedRoute>): string {
+  if (result === "pending") return WAITS_HERE;
   return "notice" in result ? result.notice : "Not saved. Try again.";
 }
 
@@ -1382,10 +1403,13 @@ function d078SaveFailureNotice(error: unknown, context: GuidanceRouteContext, fa
   return error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : fallback;
 }
 
-/** `replaces`: nothing was saved, because one more version would push this one out. Ask first. */
-export type D078SaveResult = { snapshotId: string; cleared?: string | null } | "pending" | { notice: string } | { replaces: Record<string, unknown> };
+/** `notCurrent`: an older route that was opened and not changed, so nothing was written. */
+type D078SavedRoute = { snapshotId: string; cleared?: string | null; notCurrent?: boolean };
 
-function isSaved(result: D078SaveResult | undefined): result is { snapshotId: string; cleared?: string | null } {
+/** `replaces`: nothing was saved, because one more version would push this one out. Ask first. */
+export type D078SaveResult = D078SavedRoute | "pending" | { notice: string } | { replaces: Record<string, unknown> };
+
+function isSaved(result: D078SaveResult | undefined): result is D078SavedRoute {
   return typeof result === "object" && "snapshotId" in result;
 }
 
@@ -1414,10 +1438,15 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   const activeStackId = routeStackState?.activeStackId ?? "d078-route-1";
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
   let replaces: Record<string, unknown> | null = null;
+  let unchanged: D078SavedRoute | null = null;
   const result = await changeGuidancePath({
     userId,
     studentId: context.guidanceStudentId,
-    edit: async (stored) => {
+    edit: async (stored, onDevice) => {
+      // Opening, reading or printing a route is not a change. What this device
+      // still has to send is not on the account, so it goes the usual way.
+      unchanged = kept || onDevice ? null : storedAsShown(stored, continues, context, { stacks: routeEntries, activeStackId });
+      if (unchanged) return null;
       replaces = kept ? versionToReplace(stored) : null;
       if (replaces && (replaces as Record<string, unknown>).snapshotId !== options.replacing) return null;
       const currentPath = await pathForRouteProgramme(stored, context, programmeName, continues[0]);
@@ -1440,9 +1469,39 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   if (result.status === "pending") return "pending";
   // Never sent, so nothing can continue it.
   if (result.status === "cancelled") routeIds.splice(routeIds.indexOf(snapshotId), 1);
+  if (unchanged) {
+    const { snapshotId: storedId } = unchanged as D078SavedRoute;
+    if (!routeIds.includes(storedId)) routeIds.push(storedId); // the next change goes on from it
+    return unchanged;
+  }
   if (result.status === "cancelled") return replaces ? { replaces } : { notice: "Not saved. Try again." };
   if (result.error instanceof ApiError && result.error.status === 403) throw result.error;
   return { notice: result.notice };
+}
+
+/**
+ * The stored route with exactly the choices on the page: the account's current
+ * one, or else the one this page opened or saved last.
+ */
+function storedAsShown(stored: GuidancePath, ids: string[], context: GuidanceRouteContext, shown: D078RouteStackState): D078SavedRoute | null {
+  const isShown = (snapshot: Record<string, unknown> | null | undefined, programmeId?: string) => {
+    const opened = d078RouteStacksFromSnapshot(snapshot, programmeId);
+    if (!opened) return false;
+    // A page opens a route without the choices it no longer offers, so the route
+    // counts as shown both as it was saved and as it opens.
+    const selections = snapshot!.d078SelectionsByRoute as Record<string, unknown>;
+    const routeKey = d078SnapshotKey(programmeId);
+    const saved = opened.stacks.map(({ id }) => ({ id, selection: selections[id === "d078-route-1" ? routeKey : `${routeKey}::${id}`] }));
+    return [opened, { ...opened, stacks: saved }].some((route) => comparable(route) === comparable(shown));
+  };
+  const current = stored.learningPlanSnapshot ?? null;
+  const currentId = snapshotIdOf(current);
+  if (currentId && isShown(current, context.programmeId)) return { snapshotId: currentId };
+  const own = [...ids].reverse().map((id) => savedRoute(stored, id)).find(Boolean) ?? null;
+  const ownId = snapshotIdOf(own);
+  // Opened without a programme in the address: the route itself says which.
+  if (!ownId || !isShown(own, context.programmeId ?? d078ProgrammeIdFromSnapshot(own))) return null;
+  return { snapshotId: ownId, notCurrent: ownId !== currentId };
 }
 
 /** The stored path, for the programme this route is in. Choices made for another programme are left out of it. */

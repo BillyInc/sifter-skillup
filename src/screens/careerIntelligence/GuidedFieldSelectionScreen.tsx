@@ -25,6 +25,7 @@ import { isD078Snapshot } from "@/lib/d078SnapshotShape";
 import { loadD078Runtime, peekD078Runtime, type D078Runtime } from "@/lib/d078RuntimeAccess";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { useSetAsidePath } from "./useSetAsidePath";
+import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
 import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
@@ -152,6 +153,11 @@ export default function GuidedFieldSelectionScreen() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const [notice, setNotice] = useState<string | null>(null);
+  // What the last save said, if it did not go through. A later save that does
+  // takes away only this, never a message about something else.
+  const saveNotice = useRef<string | null>(null);
+  const saveWaits = useWaitingSave(setNotice);
+  const [setAside, setSetAside] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [shareInput, setShareInput] = useState<LearningPlanShareInput>({});
   const [roleDetails, setRoleDetails] = useState<Record<string, DomainRoleV2>>({});
@@ -162,9 +168,11 @@ export default function GuidedFieldSelectionScreen() {
   // showed first and this page's own saves of it.
   const baseRef = useRef<GuidanceReportPath["path"]>({});
   const routeIds = useRef<string[]>([]);
+  const shownRef = useRef<GuidanceReportPath["path"]>({});
   const showPath = (shown: GuidanceReportPath["path"], stored = shown) => {
     baseRef.current = stored;
     pathRef.current = shown;
+    shownRef.current = shown;
     routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
     setPath(shown);
   };
@@ -174,12 +182,14 @@ export default function GuidedFieldSelectionScreen() {
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pathname = usePathname();
   const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
+    setSetAside(waitingForChoice);
+    if (!accountPath) return;
     saveSequence.current += 1; // a save still under way has nothing more to say
     showPath(accountPath);
     setSaving(false);
     setRetrySave(null);
     persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
-    setNotice(waitingForChoice ? PATH_SET_ASIDE_NOTICE : null);
+    setNotice(null);
   });
 
   useEffect(() => {
@@ -790,9 +800,13 @@ export default function GuidedFieldSelectionScreen() {
       pathRef.current = { ...nextPath, resume: { ...(nextPath.resume ?? {}), status: "in_progress" } };
       setPath(pathRef.current);
     };
+    const saveDidNotGo = (message: string) => {
+      saveNotice.current = message;
+      setNotice(message);
+    };
     const failed = (message: string) => {
       reviewStays();
-      setNotice(message);
+      saveDidNotGo(message);
       if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options) });
     };
     // One at a time, so an older save cannot follow a newer one.
@@ -839,9 +853,15 @@ export default function GuidedFieldSelectionScreen() {
         }
         if (!isLatest()) return;
         if (result.status === "saved") {
+          saveWaits(null);
+          const untrue = saveNotice.current;
+          saveNotice.current = null;
           if (!quiet) setNotice(targetStudentId ? "Saved to this student’s guidance path." : "Saved to My World.");
+          else setNotice((current) => (current === untrue ? null : current));
         } else if (result.status === "pending") {
-          setNotice(quiet ? "Held on this device. It will save when you are online." : result.notice ?? "Held on this device. It will save when you are online.");
+          const said = (!quiet && result.notice) || "Held on this device. It will save when you are online.";
+          saveDidNotGo(said);
+          saveWaits({ said, then: quiet ? null : "Saved to My World." });
         } else if (result.status === "failed") {
           failed(result.notice);
         } else if (replaces) {
@@ -852,7 +872,7 @@ export default function GuidedFieldSelectionScreen() {
         }
       } catch (error) {
         if (!isLatest()) return;
-        if (error instanceof SessionChangedError) setNotice(FINISH_ERROR_SESSION_CHANGED);
+        if (error instanceof SessionChangedError) saveDidNotGo(FINISH_ERROR_SESSION_CHANGED);
         else failed(targetStudentId ? "Could not save this student’s guidance yet." : "Could not save your choices. Try again.");
       } finally {
         if (isLatest()) setSaving(false);
@@ -869,6 +889,9 @@ export default function GuidedFieldSelectionScreen() {
   const updateStep = (next: Step) => {
     setStep(next);
     const currentPath = pathRef.current;
+    // Looking through an older route, or one for another programme, is not a
+    // choice: saving here would put it in the place of the current one.
+    if (currentPath === shownRef.current && currentPath.learningPlanSnapshot?.snapshotId !== baseRef.current.learningPlanSnapshot?.snapshotId) return;
     save({ ...currentPath, resume: { ...(currentPath.resume ?? {}), stage: next, status: "in_progress" } });
   };
 
@@ -1106,6 +1129,9 @@ export default function GuidedFieldSelectionScreen() {
   };
 
   const unsaved = Boolean(retrySave);
+  // The line above the steps already says it.
+  const shownNotice = setAside && notice === PATH_SET_ASIDE_NOTICE ? null : notice;
+  const trayStatus = trayStatusMessage(shownNotice);
   const learningTray = guidedPlan.stackSet.stacks.length ? <GuidedLearningTray
     stackSet={guidedPlan.stackSet}
     initialMode={trayMode}
@@ -1123,11 +1149,12 @@ export default function GuidedFieldSelectionScreen() {
     onShare={reviewComplete && !saving ? shareLearningPlan : undefined}
     onDismiss={persistentDock?.dismiss}
     // The session-changed alert is announced once, by the page (or Review step).
-    statusMessage={trayStatusMessage(notice)}
+    statusMessage={trayStatus}
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, [unsaved]);
+  // The dock draws the tray again only when it is given a new function.
+  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, [unsaved, trayStatus]);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
@@ -1159,6 +1186,7 @@ export default function GuidedFieldSelectionScreen() {
            <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" accessibilityState={{ selected: displayedStep === name }} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Domains" : name === "subgroups" ? "Areas" : name === "roles" ? "Roles" : "Review"}</Text></TouchableOpacity>)}</View>
            {!persistentDock ? learningTray : null}
            {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
+           {setAside ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{PATH_SET_ASIDE_NOTICE}</Text> : null}
            {retrySave ? <>
              <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>Your last choices are not saved yet.</Text>
              <RouteButton label="Try again" accessibilityLabel="Try saving your choices again" variant="secondary" onPress={retrySave.run} />
@@ -1173,11 +1201,11 @@ export default function GuidedFieldSelectionScreen() {
             {displayedStep === "domains" ? <DomainStepRefined colors={colors} domains={domains} selected={selectedDomainIds} primaryId={primaryDomainId} onToggle={toggleDomain} onSetPrimary={setPrimaryDomain} onView={viewDomain} onNext={() => updateStep(showSubgroupStep ? "subgroups" : "roles")} onBack={() => { if (router.canGoBack()) router.back(); else router.replace("/(tabs)/explore" as never); }} nextLabel={showSubgroupStep ? "Review areas" : "Choose roles"} /> : null}
            {displayedStep === "subgroups" ? <SubgroupStepRefined colors={colors} domains={selectedDomains} primaryId={primaryDomainId} selected={selectedSubgroupIds} onToggle={toggleSubgroup} onView={(domain, subgroup) => exploreNav.subgroup(router, domain.id, subgroup.id, { ...guidanceContext, focused: true })} onNext={() => updateStep("roles")} onBack={() => updateStep("domains")} /> : null}
              {displayedStep === "roles" ? <RoleStepRefined colors={colors} entries={roleEntries} selected={selectedRoleIds} onToggle={toggleRole} onView={(role, areaId) => exploreNav.role(router, role.key, { ...guidanceContext, ...(areaId ? { areaId } : {}), focused: true })} onNext={() => updateStep("review")} onBack={() => updateStep(showSubgroupStep ? "subgroups" : "domains")} /> : null}
-            {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={notice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
-           {displayedStep !== "review" && notice
-            ? (isSessionChangedMessage(notice)
-              ? <SessionChangedAlert message={notice} />
-              : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text>)
+            {displayedStep === "review" ? <ReviewStep colors={colors} domains={selectedDomains} primaryId={primaryDomainId} programmeName={String((path.programme as Snapshot | undefined)?.name ?? "")} universityName={String((path.university as Snapshot | undefined)?.name ?? "")} subgroups={selectedSubgroups} roles={selectedRoleSelections} saving={saving} notice={shownNotice} reviewComplete={reviewComplete} canComplete={reportContextReady} onComplete={completeReview} onBack={() => updateStep("roles")} /> : null}
+           {displayedStep !== "review" && shownNotice
+            ? (isSessionChangedMessage(shownNotice)
+              ? <SessionChangedAlert message={shownNotice} />
+              : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{shownNotice}</Text>)
             : null}
           <ReplaceVersionPrompt
             version={replacing?.version ?? null}
