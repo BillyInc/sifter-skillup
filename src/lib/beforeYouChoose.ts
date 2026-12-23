@@ -13,6 +13,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { StartingPointProfile } from "../types/onboarding";
 import { checkedWriteHeaders } from "./onboardingDraft";
+import { allClassCopy } from "./schoolClasses";
 
 export type JsStage = "js1" | "js2" | "js3";
 export type EntryRoute = "career_in_mind" | "field_i_like" | "discover" | "compare_streams";
@@ -183,6 +184,7 @@ export function allBeforeYouChooseCopy(): string[] {
     STREAM_CAUTION,
     ...STATUS_LEGEND.map((s) => s.meaning),
     ...Object.values(PANEL_COPY),
+    ...allClassCopy(),
     (streamComparisonView(null) as { title: string }).title,
     (streamComparisonView(null) as { body: string }).body,
   ];

@@ -18,10 +18,12 @@
 # ============================================================
 from __future__ import annotations
 
+import re
+import uuid
 from datetime import datetime, timezone
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from auth import Auth
@@ -280,3 +282,65 @@ async def get_my_school_class_subjects(current_user: dict = Depends(Auth.get_cur
     return ResponseModel(data={"status": "real", "meta": None, "data": {
         "state": "ready", "schoolId": school_id, "classes": classes,
     }})
+
+
+# ── Which JAMB programme a saved or opened programme is ──────────────────────
+
+MAX_IDENTIFIED_PROGRAMMES = 50
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        return str(uuid.UUID(value)) == value
+    except ValueError:
+        return False
+
+
+@router.get("/student/class-subjects/programmes", response_model=ResponseModel)
+async def identify_programmes(
+    programmeIds: str = Query(..., max_length=4000),
+    _current_user: dict = Depends(Auth.get_current_user),
+):
+    """The one JAMB programme behind each id, because only that has a subject rule.
+
+    The main search saves and opens curriculum ids. One is taken as a JAMB
+    programme only when ``programme_mapping`` links it to exactly one; otherwise
+    the answer says why, and nothing is guessed from a name."""
+    ids = list(dict.fromkeys(part.strip() for part in programmeIds.split(",")))
+    if len(ids) > MAX_IDENTIFIED_PROGRAMMES or not all(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", i) for i in ids):
+        raise HTTPException(status_code=422, detail="These programmes could not be read.")
+    known = [i for i in ids if _is_uuid(i)]  # any other id would be a database error
+    try:
+        links = [] if not known else (
+            _svc().table("programme_mapping").select("programme_id, jamb_programme_id")
+            .in_("programme_id", known).execute().data
+        ) or []
+        linked: dict[str, set] = {}
+        for row in links:
+            if row.get("jamb_programme_id"):
+                linked.setdefault(str(row["programme_id"]), set()).add(str(row["jamb_programme_id"]))
+        wanted = sorted({*known, *(j for js in linked.values() if len(js) == 1 for j in js)})
+        jamb = {} if not wanted else {
+            str(row["id"]): row["jamb_name"]
+            for row in _svc().table("jamb_programmes").select("id, jamb_name").in_("id", wanted).execute().data or []
+        }
+        curriculum = {} if not known else {
+            str(row["id"]): row["name"]
+            for row in _svc().table("programmes").select("id, name").in_("id", known).execute().data or []
+        }
+    except Exception as exc:  # noqa: BLE001
+        log.warning("class subjects: programme lookup failed", error=str(exc))
+        raise HTTPException(status_code=503, detail="Could not look up these programmes. Try again.")
+    out = []
+    for pid in ids:
+        links_here = linked.get(pid, set())
+        jamb_id = pid if pid in jamb else next(iter(links_here)) if len(links_here) == 1 else None
+        if jamb_id not in jamb:
+            jamb_id = None
+        out.append({
+            "programmeId": pid,
+            "jambProgrammeId": jamb_id,
+            "name": jamb.get(jamb_id) or curriculum.get(pid),
+            "reason": None if jamb_id else "several_programmes" if len(links_here) > 1 else "no_jamb_programme",
+        })
+    return ResponseModel(data={"status": "real", "meta": None, "data": out})

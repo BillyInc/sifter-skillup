@@ -3,8 +3,8 @@
  *
  * Stage-aware prompts over existing Explore destinations. It adds no tab and no
  * catalogue content: every action opens a screen that already exists, and where
- * a stage needs data the platform does not hold (JS3 school-confirmed streams)
- * it says so instead of showing a placeholder. The only writes are an on-device
+ * a stage needs data the platform does not hold (a school that has not entered
+ * its classes) it says so instead of showing a placeholder. The only writes are an on-device
  * resume marker and JS2 questions, each behind the stale-session check.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -13,6 +13,8 @@ import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { JsDeviceOnlyNote } from "./JsDeviceOnlyNote";
 import { SessionChangedAlert } from "./SessionChangedAlert";
+import { ClassComparison } from "./ClassComparison";
+import { CLASS_COPY } from "@/lib/schoolClasses";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import {
   CONCEPTS,
@@ -41,13 +43,16 @@ export interface BeforeYouChooseActions {
   openDomains: () => void;
   openSkillsMatcher: () => void;
   openProgrammeRequirements: () => void;
+  openProgramme: (programmeId: string) => void;
 }
 
 export interface BeforeYouChoosePanelProps {
   stage: JsStage;
   userId: string | null | undefined;
   actions: BeforeYouChooseActions;
-  /** School-confirmed streams. No API supplies these today, so Explore passes null. */
+  /** Read the school's class lists. Off: no request, and the panel is as before. */
+  schoolClasses?: boolean;
+  /** School-confirmed streams passed in directly; unused while `schoolClasses` is on. */
   confirmedStreams?: readonly ConfirmedStream[] | null;
 }
 
@@ -56,7 +61,7 @@ const formatDate = (iso: string) => {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 };
 
-export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams = null }: BeforeYouChoosePanelProps) {
+export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = false, confirmedStreams = null }: BeforeYouChoosePanelProps) {
   const { colors } = useTheme();
   const { isMobile } = useResponsive();
   const copy = STAGE_COPY[stage];
@@ -205,6 +210,9 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
   );
 
   const stream = streamComparisonView(confirmedStreams);
+  const classes = schoolClasses && userId && stage !== "js1" ? (
+    <ClassComparison stage={stage} userId={userId} openProgramme={actions.openProgramme} findProgramme={actions.openProgrammeRequirements} />
+  ) : null;
 
   return (
     <View style={styles.wrap} role="region" aria-label="Before You Choose">
@@ -280,7 +288,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
           {active === "compare_streams" && stage === "js1" ? (
             <>
-              <Text style={[styles.text, body]}>{PANEL_COPY.js1Streams}</Text>
+              <Text style={[styles.text, body]}>{schoolClasses ? CLASS_COPY.js1 : PANEL_COPY.js1Streams}</Text>
               {link("Browse fields", actions.openDomains)}
             </>
           ) : null}
@@ -288,6 +296,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
           {active === "compare_streams" && stage === "js2" ? (
             <>
               <Text style={[styles.text, body]}>{PANEL_COPY.js2Streams}</Text>
+              {classes}
               {link(PANEL_COPY.js2Browse, actions.openProgrammeRequirements, PANEL_COPY.js2BrowseHint)}
               <Text accessibilityRole="header" style={[styles.label, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Questions to ask a trusted adult</Text>
               <Text style={[styles.small, muted]}>{PANEL_COPY.questionsPrivacy} Up to {MAX_QUESTIONS} questions.</Text>
@@ -326,7 +335,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
 
           {active === "compare_streams" && stage === "js3" ? (
             <>
-              {stream.status === "school_not_confirmed" ? (
+              {classes ?? (stream.status === "school_not_confirmed" ? (
                 <View accessibilityRole="summary" style={[styles.empty, { borderColor: colors.accentRole.warning, backgroundColor: colors.surface.subtle }]}>
                   <Text style={[styles.text, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{stream.title}</Text>
                   <Text style={[styles.small, body]}>{stream.body}</Text>
@@ -339,7 +348,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, confirmedStreams 
                     <Text style={[styles.small, muted]}>{[s.source?.trim() ? `Source: ${s.source.trim()}` : null, s.confirmedOn?.trim() ? `Confirmed ${s.confirmedOn.trim()}` : null].filter(Boolean).join(" · ")}</Text>
                   </View>
                 ))
-              )}
+              ))}
               <Text style={[styles.text, body]}>{PANEL_COPY.js3Requirements}</Text>
               {link("Check a programme's requirements", actions.openProgrammeRequirements)}
             </>

@@ -53,6 +53,7 @@ import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
 import { graduateUniversityRow } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
+import { featureFlags } from "@/lib/featureFlags";
 import { useSearchLauncher } from "@/components/shell/searchLauncher";
 import { parseExploreQuery, searchScopeForExplore } from "@/lib/exploreQuery";
 import { browseStateKey, readBrowseState, writeBrowseState } from "@/lib/browseSessionState";
@@ -348,11 +349,13 @@ export default function ExploreScreen({
         <BeforeYouChoosePanel
           stage={jsStage}
           userId={user?.id}
+          schoolClasses={featureFlags.jsUserTypes}
           actions={{
             openRoles: () => launchSearch("", "roles"),
             openDomains: () => exploreNav.domains(router),
             openSkillsMatcher: () => exploreNav.skillsMatcher(router),
             openProgrammeRequirements: () => exploreNav.admissionHub(router, "programme", null, { entry: "programme_search" }),
+            openProgramme: (id) => exploreNav.programme(router, id),
           }}
         />
       ) : null}
