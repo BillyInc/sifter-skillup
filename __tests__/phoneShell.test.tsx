@@ -18,6 +18,7 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   usePathname: () => mockPath,
+  useSegments: () => [],
   useLocalSearchParams: () => ({}),
   useGlobalSearchParams: () => mockParams,
   useFocusEffect: () => undefined,

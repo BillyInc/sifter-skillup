@@ -119,3 +119,46 @@ it("leaves focus alone when the closing dialog has already moved it", async () =
   await show(null);
   expect(document.activeElement?.id).toBe("in-page");
 });
+
+it("watches dialogs when the tray first appears after the page", async () => {
+  m.unmount();
+  m = mount(<App docked={false} />);
+  await flush();
+  m.rerender(<App />);
+  await flush();
+  expect(dock().hasAttribute("inert")).toBe(false);
+  await show("modal");
+  expect(dock().hasAttribute("inert")).toBe(true);
+});
+
+it("notices a dialog that was already drawn and only then became modal", async () => {
+  const panel = page.appendChild(document.createElement("div"));
+  await flush();
+  expect(dock().hasAttribute("inert")).toBe(false);
+  await act(async () => panel.setAttribute("aria-modal", "true"));
+  await flush();
+  expect(dock().hasAttribute("inert")).toBe(true);
+  await act(async () => panel.removeAttribute("aria-modal"));
+  await flush();
+  expect(dock().hasAttribute("inert")).toBe(false);
+});
+
+it("stops watching the page once the tray has gone", async () => {
+  m.unmount();
+  const observe = jest.spyOn(MutationObserver.prototype, "observe");
+  const disconnect = jest.spyOn(MutationObserver.prototype, "disconnect");
+  const add = jest.spyOn(document, "addEventListener");
+  const remove = jest.spyOn(document, "removeEventListener");
+  const focusin = (spy: jest.SpyInstance) => spy.mock.calls.filter(([type]) => type === "focusin").map(([, listener]) => listener);
+  m = mount(<App />);
+  await flush();
+  const watching = observe.mock.instances[observe.mock.calls.findIndex(([target]) => target === document.body)];
+  expect(watching).toBeDefined();
+  expect(focusin(add)).toHaveLength(1);
+  expect(disconnect.mock.instances).not.toContain(watching);
+
+  m.rerender(<App docked={false} />);
+  await flush();
+  expect(disconnect.mock.instances).toContain(watching);
+  expect(focusin(remove)).toEqual(focusin(add));
+});
