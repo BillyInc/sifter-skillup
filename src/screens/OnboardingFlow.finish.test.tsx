@@ -385,3 +385,25 @@ describe("focus after a failure (WCAG 2.4.3)", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("a school claim code still to be used", () => {
+  const CODE = "PROBE-SS2-0123456789AB";
+
+  it("setup ends on My school with the code, which is never queued in storage", async () => {
+    screen.unmount();
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={FILLED} claimCode={CODE} />);
+    await flush();
+    await press();
+    expect(mockReplace.mock.calls).toEqual([[`/(tabs)/settings/my-school?claim=${CODE}`]]);
+    expect(JSON.stringify([mockSetPending.mock.calls, [...mockStore]])).not.toContain(CODE);
+  });
+
+  it("a value that is not a code changes nothing", async () => {
+    screen.unmount();
+    render(<OnboardingFlow initialPersona="senior_secondary" initialProfile={FILLED} claimCode="../../admin" />);
+    await flush();
+    await press();
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(String(mockReplace.mock.calls[0][0])).not.toMatch(/my-school|admin/);
+  });
+});

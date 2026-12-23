@@ -1,8 +1,8 @@
 /**
  * Room a page must leave under its last line so that what floats over it (the
  * notes button, the collapsed learning-plan dock) does not cover that line.
- * Phones and tablets only: both contexts stay false on wide web and in the Vite
- * shell, whose layouts are kept as they are.
+ * Phones and tablets only: wide web and the Vite shell keep their layouts as
+ * they are.
  */
 import { createContext, useContext } from "react";
 import { useResponsive } from "../../hooks/useResponsive";
@@ -11,6 +11,8 @@ import { useResponsive } from "../../hooks/useResponsive";
 export const NOTES_FAB_SPACE = 80;
 /** Gap under the dock when there is no notes button. */
 export const DOCK_GAP = 14;
+/** Distance from the bottom of a wide window, which has no tab bar. */
+export const WIDE_DOCK_BOTTOM = 32;
 /** The collapsed dock (56px) and 8px above it. */
 const DOCK_SPACE = 64;
 
@@ -22,12 +24,13 @@ export const NotesFabContext = createContext(false);
  * back when it is open. Null when the tray is not in the dock.
  */
 export const DockRoomContext = createContext<{ maxHeight: number; setOpen: (open: boolean) => void } | null>(null);
-/** True while the shell shows the learning-plan dock above its phone tab bar. */
-export const PhoneDockContext = createContext(false);
+/** True while the shell shows the learning-plan dock. */
+export const ShellDockContext = createContext(false);
 
 export function useFloatingClearance(): number {
   const { isWeb, isDesktop } = useResponsive();
-  const notes = useContext(NotesFabContext) && !(isWeb && isDesktop);
-  const dock = useContext(PhoneDockContext);
+  const wide = isWeb && isDesktop;
+  const notes = useContext(NotesFabContext) && !wide;
+  const dock = useContext(ShellDockContext) && !wide;
   return (notes ? NOTES_FAB_SPACE : dock ? DOCK_GAP : 0) + (dock ? DOCK_SPACE : 0);
 }

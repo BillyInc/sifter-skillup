@@ -27,7 +27,7 @@ import threading
 import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, List, NamedTuple, Optional
+from typing import Any, Callable, List, NamedTuple, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
@@ -40,6 +40,7 @@ from avatar_storage import UploadRateLimiter
 from database import db
 from logger import log
 from models import ResponseModel
+from routes.student_pipeline_routes import _path_with_selected_learning_snapshot
 from services.roster_extract import ImageInput, extract_rows
 from services.report_gen import (
     ReportContext,
@@ -618,6 +619,62 @@ def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = N
     )
 
 
+def _row_stage(
+    row_type: Optional[str], batch_type: Optional[str], org_type: str, student_class: Optional[str]
+) -> Optional[str]:
+    """The stage to keep on one draft row: its own, else the batch's. Never a
+    default. A batch stage that contradicts the row's own class label ("SS3" in
+    an SS1 batch) is left out, so the administrator is asked."""
+    own = _clean_student_type(row_type)
+    if own:
+        return own
+    batch = _clean_student_type(batch_type)
+    label = _class_stage_label(student_class) if org_type == "secondary_school" else None
+    if batch and label and label not in {batch, batch[:2]}:
+        return None
+    return batch
+
+
+# Draft columns every environment has. ``student_type`` comes from
+# migration_provisioning_guidance_variants.sql / migration_goal_apply_now.sql.
+_DRAFT_COLUMNS = "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
+
+
+def _draft_stage_column_missing(exc: Exception) -> bool:
+    """True only when the database says ``student_type`` itself is absent
+    (undefined_column / PostgREST schema cache). Any other failure is not."""
+    text = f"{getattr(exc, 'code', '')} {exc}".lower()
+    return "student_type" in text and ("42703" in text or "pgrst204" in text)
+
+
+def _run_with_draft_stage(run: Callable[[bool], Any]) -> Any:
+    """``run(True)``, or ``run(False)`` when drafts cannot hold a stage yet.
+
+    Without the column, staging must keep working: the stage is still checked
+    and returned to the client, and /generate still requires one. It is only
+    not remembered if the page is reloaded; the administrator is asked again."""
+    try:
+        return run(True)
+    except Exception as exc:  # noqa: BLE001
+        if not _draft_stage_column_missing(exc):
+            raise
+        log.warning("provisioning: student_provision_drafts.student_type is missing; draft stage not stored")
+        return run(False)
+
+
+def _draft_out(row: dict, org_type: str, org_type_confirmed: bool, stage: Optional[str] = None) -> dict:
+    """One draft for the review grid. ``stage`` is the one just validated, for a
+    database that cannot store it. A stored stage this organisation may not hold
+    is left out rather than shown."""
+    value = _clean_student_type(row.get("student_type")) or stage
+    allowed = _PROVISIONING_STAGES_BY_ORG.get(org_type)
+    if value in _JS_STAGES and not _org_allows_js_stages(org_type, org_type_confirmed):
+        value = None
+    if allowed is not None and value not in allowed:
+        value = None
+    return DraftRow(**{**row, "student_type": value}).model_dump()
+
+
 def _stored_provisioned_type(user: dict) -> Optional[str]:
     """Read the Student stage from either schema generation.
 
@@ -811,6 +868,7 @@ async def create_drafts(
             "full_name": r.full_name,
             "student_class": r.student_class,
             "stream": _stream_for_row(batch_stream, org_type, payload.student_type, r.student_class),
+            "student_type": _row_stage(None, payload.student_type, org_type, r.student_class),
             "needs_review": True,
         })
     # Manual rows are confirmed-by-typing → needs_review reflects completeness.
@@ -828,6 +886,7 @@ async def create_drafts(
             "stream": _stream_for_row(
                 m.stream, org_type, m.student_type or payload.student_type, m.student_class
             ) or _stream_for_row(batch_stream, org_type, m.student_type or payload.student_type, m.student_class),
+            "student_type": _row_stage(m.student_type, payload.student_type, org_type, m.student_class),
             "needs_review": not bool(m.full_name),
             "guardian_consent": m.guardian_consent,
             "guardian_name": m.guardian_name,
@@ -846,6 +905,7 @@ async def create_drafts(
         "full_name": r.get("full_name"),
         "student_class": r.get("student_class") if org_type == "secondary_school" else None,
         "stream": _stream_for_org(r.get("stream"), org_type),
+        "student_type": r.get("student_type"),
         "needs_review": r.get("needs_review", True),
         "guardian_consent": r.get("guardian_consent", False),
         "guardian_name": r.get("guardian_name"),
@@ -853,17 +913,26 @@ async def create_drafts(
     } for r in rows]
 
     try:
-        res = _svc().table("student_provision_drafts").insert(to_insert).execute()
-        inserted = res.data or []
+        def _insert(with_stage: bool) -> List[dict]:
+            values = to_insert if with_stage else [
+                {k: v for k, v in row.items() if k != "student_type"} for row in to_insert
+            ]
+            return _svc().table("student_provision_drafts").insert(values).execute().data or []
+
+        inserted = _run_with_draft_stage(_insert)
         # Some PostgREST/Supabase configurations return an empty insert body
         # even when the rows were written. Re-read the explicit UUIDs so the
         # client receives real draft ids and manual creation can continue to
         # /generate instead of reporting the misleading "Could not stage".
         if not inserted:
-            inserted = _svc().table("student_provision_drafts").select(
-                "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
-            ).in_("id", [row["id"] for row in to_insert]).execute().data or []
-        out = [DraftRow(**d).model_dump() for d in inserted]
+            inserted = _svc().table("student_provision_drafts").select(_DRAFT_COLUMNS).in_(
+                "id", [row["id"] for row in to_insert]
+            ).execute().data or []
+        # The client matches rows by position, and a re-read has no order of its own.
+        order = {row["id"]: position for position, row in enumerate(to_insert)}
+        inserted = sorted(inserted, key=lambda d: order.get(d.get("id"), len(order)))
+        stages = {row["id"]: row["student_type"] for row in to_insert}
+        out = [_draft_out(d, org_type, org_ok, stages.get(d.get("id"))) for d in inserted]
         return ResponseModel(
             data=out,
             message=f"{len(out)} draft(s) staged. Review and correct before creating accounts.",
@@ -879,20 +948,20 @@ async def list_drafts(
     current_user: dict = Depends(Auth.require_admin),
 ):
     """The review grid: all still-draft rows for the admin's school."""
-    school_id, _org_type = _provisioning_context(current_user, organization_id)
+    school_id, org_type, org_ok = _provisioning_ctx(current_user, organization_id)
     try:
-        res = _svc().table("student_provision_drafts").select(
-            "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
+        res = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").select(
+            _DRAFT_COLUMNS + (", student_type" if with_stage else "")
         ).eq("school_id", school_id).eq("status", "draft").order(
             "created_at", desc=False
-        ).limit(2000).execute()
+        ).limit(2000).execute())
         rows = res.data or []
-        if any(_row_is_js(None, row.get("student_class")) for row in rows) and (
+        if any(_row_is_js(row.get("student_type"), row.get("student_class")) for row in rows) and (
             _member_role(current_user, school_id) not in PROVISIONING_WRITE_ROLES
         ):
             # JS1-JS3 rows are for the seats that manage students.
-            rows = [row for row in rows if not _row_is_js(None, row.get("student_class"))]
-        return ResponseModel(data=[DraftRow(**d).model_dump() for d in rows])
+            rows = [row for row in rows if not _row_is_js(row.get("student_type"), row.get("student_class"))]
+        return ResponseModel(data=[_draft_out(d, org_type, org_ok) for d in rows])
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: list drafts failed", error=str(exc))
         return ResponseModel(data=[])
@@ -904,9 +973,15 @@ async def update_draft(
     payload: DraftInput = Body(...),
     current_user: dict = Depends(Auth.require_admin),
 ):
-    """Correct/confirm a draft in the review grid (the assisted-correction step)."""
+    """Correct/confirm a draft in the review grid (the assisted-correction step).
+
+    A request without a stage keeps the row's stage as it is (a name can be
+    corrected before the class is chosen); no stage is assumed, and /generate
+    refuses a row that still has none."""
     school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
-    _validate_provisioning_type(payload.student_type, org_type, org_ok)
+    stage = None
+    if (payload.student_type or "").strip():
+        stage = _validate_provisioning_type(payload.student_type, org_type, org_ok)
     _check_stage_class_agreement(org_type, payload.student_type, payload.student_class, org_ok)
     updates = {
         "full_name": payload.full_name,
@@ -917,15 +992,17 @@ async def update_draft(
         "needs_review": not bool(payload.full_name),
         "updated_at": _now(),
     }
+    if stage:
+        updates["student_type"] = stage
     try:
-        res = _svc().table("student_provision_drafts").update(updates).eq(
-            "id", draft_id
-        ).eq("school_id", school_id).eq("status", "draft").select(
-            "id, full_name, student_class, stream, needs_review, guardian_consent, guardian_name, status"
-        ).execute()
+        # No .select() here: supabase-py has none on an update (it returns the
+        # changed rows by itself), so calling it failed every correction.
+        res = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").update(
+            updates if with_stage else {k: v for k, v in updates.items() if k != "student_type"}
+        ).eq("id", draft_id).eq("school_id", school_id).eq("status", "draft").execute())
         if not res.data:
             raise HTTPException(status_code=404, detail="Draft not found or already generated.")
-        return ResponseModel(data=DraftRow(**res.data[0]).model_dump())
+        return ResponseModel(data=_draft_out(res.data[0], org_type, org_ok, stage))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -956,9 +1033,9 @@ async def generate_accounts(
 
     draft_ids = [i.draft_id for i in payload.items]
     try:
-        dres = _svc().table("student_provision_drafts").select(
-            "id, full_name, student_class, stream, guardian_consent, guardian_name, status"
-        ).in_("id", draft_ids).eq("school_id", school_id).execute()
+        dres = _run_with_draft_stage(lambda with_stage: _svc().table("student_provision_drafts").select(
+            _DRAFT_COLUMNS + (", student_type" if with_stage else "")
+        ).in_("id", draft_ids).eq("school_id", school_id).execute())
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: draft fetch for generate failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not load selected drafts.")
@@ -968,17 +1045,22 @@ async def generate_accounts(
     if missing_drafts:
         raise HTTPException(status_code=404, detail="One or more selected Student rows are no longer available.")
     items_by_draft = {i.draft_id: i for i in payload.items}
+
+    def _requested_stage(draft_id: str, draft: dict) -> Optional[str]:
+        """The stage sent now, else the one kept on the draft; never a default."""
+        item = items_by_draft.get(draft_id)
+        sent = item.student_type if item else None
+        return sent if (sent or "").strip() else draft.get("student_type")
+
     # Validate every stage before minting anything: a row whose stage this
     # organisation may not hold (for example a JS stage outside a secondary
     # school) must fail the whole request, not leave earlier rows created.
     for draft_id, draft in drafts_by_id.items():
         if draft.get("status") != "draft" or not (draft.get("full_name") or "").strip():
             continue
-        item = items_by_draft.get(draft_id)
-        _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
-        _check_stage_class_agreement(
-            org_type, item.student_type if item else None, draft.get("student_class"), org_ok
-        )
+        stage = _requested_stage(draft_id, draft)
+        _validate_provisioning_type(stage, org_type, org_ok)
+        _check_stage_class_agreement(org_type, stage, draft.get("student_class"), org_ok)
     generated: List[GeneratedStudent] = []
     failed_count = 0
 
@@ -989,7 +1071,7 @@ async def generate_accounts(
         if not name:
             continue  # never mint an unnamed account
         item = items_by_draft.get(draft_id)
-        student_type = _validate_provisioning_type(item.student_type if item else None, org_type, org_ok)
+        student_type = _validate_provisioning_type(_requested_stage(draft_id, draft), org_type, org_ok)
         direction = None
         if item and item.chosen_direction:
             direction = item.chosen_direction.model_dump(exclude_none=True) or None
@@ -2331,7 +2413,9 @@ async def respond_to_student_consent_request(
 # coming_soon), so every line is honest today.
 # ─────────────────────────────────────────────────────────────
 
-def _resolve_report_context(user: dict, school_name: Optional[str], generated_on: str) -> ReportContext:
+def _resolve_report_context(
+    user: dict, school_name: Optional[str], generated_on: str, snapshot_id: Optional[str] = None,
+) -> ReportContext:
     """Build a ReportContext from the student's chosen_direction + taxonomy.
 
     Reads the explicit domain-owned foundation table, domain description, its
@@ -2344,6 +2428,8 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
     try:
         path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")
                     .eq("student_id", user.get("id")).limit(1).execute().data or [None])[0]
+        if snapshot_id:
+            path_row = _report_version(path_row, snapshot_id)
         if path_row:
             full_path = resolve_guidance_report_context(_svc(), user, path_row, school_name)
             programme = full_path.get("programme") or {}
@@ -2357,8 +2443,13 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
                 full_path=full_path,
                 generated_on=generated_on,
             )
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: selected guidance path read partial", error=str(exc))
+        if snapshot_id:
+            # One saved version was asked for. The fallback below would print something else.
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
 
     direction = user.get("chosen_direction") or {}
     domain_key = direction.get("domain_key")
@@ -2533,7 +2624,15 @@ def _require_guided_student(user: dict) -> dict:
     return user
 
 
-def _require_confirmed_report_path(user_id: str) -> dict:
+def _report_version(row: Optional[dict], snapshot_id: str) -> dict:
+    """The Student's path row showing one saved version; 404 when it is not theirs."""
+    path = (row or {}).get("path")
+    if not isinstance(path, dict):
+        raise HTTPException(status_code=404, detail="That saved report was not found.")
+    return {**row, "path": _path_with_selected_learning_snapshot(path, snapshot_id)}
+
+
+def _require_confirmed_report_path(user_id: str, snapshot_id: Optional[str] = None) -> dict:
     """Reports require programme + university resolution, not just a direction."""
     try:
         row = (_svc().table("guidance_report_paths").select("path")
@@ -2541,6 +2640,10 @@ def _require_confirmed_report_path(user_id: str) -> dict:
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: report path lookup failed", error=str(exc))
         row = None
+        if snapshot_id:
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
+    if snapshot_id:
+        row = _report_version(row, snapshot_id)
     path = (row or {}).get("path") or {}
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
     university = path.get("university") if isinstance(path.get("university"), dict) else {}
@@ -2667,14 +2770,15 @@ async def get_student_guidance_path(
 @router.get("/students/{user_id}/report.docx")
 async def get_report_docx(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """Editable .docx career report — shareable to email/WhatsApp."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
     u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     data = build_report_docx(ctx)
     safe = (ctx.student_name or "student").replace(" ", "_")[:40]
     return Response(
@@ -2687,14 +2791,15 @@ async def get_report_docx(
 @router.get("/students/{user_id}/report.html")
 async def get_report_html(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """HTML career report — print-to-PDF in any browser."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
     u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     return Response(content=build_report_html(ctx), media_type="text/html")
 
 

@@ -26,6 +26,7 @@ const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
   usePathname: () => "/(tabs)/home",
+  useSegments: () => [],
   useLocalSearchParams: () => ({}),
   // The shell resolves its track context from global params; without this it
   // throws before rendering and every assertion below fails for the wrong

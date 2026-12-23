@@ -72,7 +72,9 @@ export function PersistentLearningPlanDockPortal({ children, dock }: { children:
           pointerEvents: "none",
         }}
       >
-        <div style={{ maxWidth: "100%", pointerEvents: "auto" }}>{dock}</div>
+        {/* Takes no presses itself: the dock is drawn higher up, and this empty box
+            stays behind over the notes button and the phone tab bar. */}
+        <div style={{ maxWidth: "100%" }}>{dock}</div>
       </div>,
       document.body,
     )

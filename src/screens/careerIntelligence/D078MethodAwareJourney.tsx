@@ -15,6 +15,7 @@ import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChan
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { recordLearningInterest, type LearningInterestType } from "@/lib/learningInterest";
 import { provisioningData, openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
+import { ApiError } from "@/lib/errors";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
@@ -1127,6 +1128,8 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   // Shown on the closed plan, where the notice itself is not visible.
   const [unsaved, setUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  // An admin whose seat may not change this student's guidance. Printing saves first, so it is not offered.
+  const [mayNotSave, setMayNotSave] = useState(false);
   const draftSaveSequence = useRef(0);
   const storedRevision = useRef("");
   /** Call after every save, whatever its outcome. A route that an earlier save stored is still stored when a later one fails. */
@@ -1194,10 +1197,11 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
       try {
         const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
-        if (sequence === draftSaveSequence.current && result !== "saved") setNotice(d078UnsavedNotice(result));
-        recordSave(sequence, routeRevision, result === "saved");
+        if (sequence === draftSaveSequence.current && !isSaved(result)) setNotice(d078UnsavedNotice(result));
+        recordSave(sequence, routeRevision, isSaved(result));
       } catch (error) {
-        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+        if (seatRefused(error, context)) setMayNotSave(true);
+        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, context, "Held on this device. It will save when you are online."));
         recordSave(sequence, routeRevision, false);
       }
     });
@@ -1231,7 +1235,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
       return saved;
     } finally {
-      recordSave(sequence, routeRevision, saved === "saved");
+      recordSave(sequence, routeRevision, isSaved(saved));
     }
   };
   const onSave = async () => {
@@ -1240,9 +1244,10 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setNotice("Saving this route to My World…");
     try {
       const saved = await saveNow();
-      setNotice(saved === "saved" ? "Saved this route to My World." : d078UnsavedNotice(saved));
+      setNotice(isSaved(saved) ? "Saved this route to My World." : d078UnsavedNotice(saved));
     } catch (error) {
-      setNotice(d078SaveFailureNotice(error, "Held on this device. It will save when you are online."));
+      if (seatRefused(error, context)) setMayNotSave(true);
+      setNotice(d078SaveFailureNotice(error, context, "Held on this device. It will save when you are online."));
     } finally {
       setSaving(false);
     }
@@ -1253,18 +1258,28 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     setNotice(null);
     try {
       const saved = await saveNow();
-      if (saved !== "saved") {
+      if (!isSaved(saved)) {
         setNotice(saved === "pending"
           ? "Your route is saved on this device and will sync later. Download its report after it has synced."
           : saved.notice);
         return;
       }
-      const opened = await openStudentDocument("/api/student/report.docx", { download: "sifter-sociology-learning-route.docx" });
+      const student = context.guidanceStudentId;
+      const report = student ? `/api/provisioning/students/${encodeURIComponent(student)}/report.docx` : "/api/student/report.docx";
+      let refusal = "";
+      // Ask for the version just saved. Without it the server picks one, which can be another route.
+      const opened = await openStudentDocument(`${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}`, {
+        download: "sifter-sociology-learning-route.docx",
+        onRefused: (reason) => { refusal = reason; },
+      });
       setNotice(opened
-        ? "Your Sociology learning-route report was downloaded."
-        : "Your route was saved, but its report is unavailable right now. Try again when online.");
+        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.`
+        : refusal
+          ? `The route was saved, but it cannot be printed yet. ${refusal}`
+          : `${student ? "The student's" : "Your"} route was saved, but its report is unavailable right now. Try again when online.`);
     } catch (error) {
-      setNotice(d078SaveFailureNotice(error, "Could not prepare the report right now. Try again when you are online."));
+      if (seatRefused(error, context)) setMayNotSave(true);
+      setNotice(d078SaveFailureNotice(error, context, "Could not prepare the report right now. Try again when you are online."));
     } finally {
       setSaving(false);
     }
@@ -1305,7 +1320,7 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       onDismiss={persistentDock ? () => { setClosedByLearner(true); setMode("icon"); persistentDock.dismiss(); } : undefined}
       style={trayStyle}
       onSave={onSave}
-      onPrint={onPrint}
+      onPrint={mayNotSave ? undefined : onPrint}
       onShare={onShare}
       statusMessage={trayStatusMessage(notice)}
     />
@@ -1313,16 +1328,27 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
 }
 
 /** Why a route is not on the account. Only a pending one is sent again by itself. */
-function d078UnsavedNotice(result: Exclude<D078SaveResult, "saved">): string {
+function d078UnsavedNotice(result: Exclude<D078SaveResult, { snapshotId: string }>): string {
   return result === "pending" ? "Held on this device. It will save when you are online." : result.notice;
 }
 
-/** A stale tab (another account's token stored) says so; any other failure keeps its own wording. */
-function d078SaveFailureNotice(error: unknown, fallback: string): string {
+/** The server says this admin's seat may not change this student's guidance. Trying again later will not help. */
+function seatRefused(error: unknown, context: GuidanceRouteContext): boolean {
+  return Boolean(context.guidanceStudentId) && error instanceof ApiError && error.status === 403;
+}
+
+/** A stale tab (another account's token stored) and a refused seat say so; any other failure keeps its own wording. */
+function d078SaveFailureNotice(error: unknown, context: GuidanceRouteContext, fallback: string): string {
+  if (seatRefused(error, context)) return "Not saved. Your role cannot change this student's guidance.";
   return error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : fallback;
 }
 
-export type D078SaveResult = "saved" | "pending" | { notice: string };
+/** A saved route names the version it was saved as, so a report can ask for exactly that one. */
+export type D078SaveResult = { snapshotId: string } | "pending" | { notice: string };
+
+function isSaved(result: D078SaveResult | undefined): result is { snapshotId: string } {
+  return typeof result === "object" && "snapshotId" in result;
+}
 
 /**
  * Throws SessionChangedError (sending nothing) when the stored token is not
@@ -1359,13 +1385,13 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
     await (headers
       ? provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath, headers)
       : provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath));
-    return "saved";
+    return { snapshotId };
   }
   const saveInput = { source: "explore" as const, path: nextPath };
   const result = await (headers
     ? careerData.saveGuidancePath(saveInput, headers)
     : careerData.saveGuidancePath(saveInput));
-  if (result.status === "real") return "saved";
+  if (result.status === "real") return { snapshotId };
   return result.status === "pending" ? "pending" : { notice: result.meta?.notice ?? "Could not save this route. Try again." };
 }
 

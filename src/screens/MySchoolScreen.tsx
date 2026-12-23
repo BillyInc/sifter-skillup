@@ -33,6 +33,7 @@ import {
   webContainer,
 } from "@/theme";
 import { studentAccountApi } from "@/lib/provisioningData";
+import { normaliseClaimCode } from "@/lib/claimLink";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
 
@@ -71,10 +72,12 @@ export default function MySchoolScreen() {
   const fromGuest = (Array.isArray(params.from) ? params.from[0] : params.from) === "guest";
 
   // Claim
-  const [claimCode, setClaimCode] = useState(() => {
-    const value = params.claim;
-    return (Array.isArray(value) ? value[0] : value) ?? "";
-  });
+  const linkClaim = normaliseClaimCode(params.claim);
+  const [claimCode, setClaimCode] = useState(linkClaim);
+  // This screen stays mounted: a second card's link brings its own code.
+  useEffect(() => {
+    if (linkClaim) setClaimCode(linkClaim);
+  }, [linkClaim]);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [claimBusy, setClaimBusy] = useState(false);
@@ -94,7 +97,7 @@ export default function MySchoolScreen() {
 
   const guestAuthPath = useCallback((route: "signup" | "sign-in") => {
     const query = [
-      claimCode.trim() ? `claim=${encodeURIComponent(claimCode.trim())}` : "",
+      normaliseClaimCode(claimCode) ? `claim=${encodeURIComponent(normaliseClaimCode(claimCode))}` : "",
       schoolCode.trim() ? `school_code=${encodeURIComponent(schoolCode.trim())}` : "",
     ].filter(Boolean).join("&");
     return `/(auth)/${route}${query ? `?${query}` : ""}` as any;
@@ -133,16 +136,18 @@ export default function MySchoolScreen() {
         phone: phone.trim() || undefined,
         email: email.trim() || undefined,
       });
+      // Used: take it out of the address too, so a refresh does not offer it again.
+      setClaimCode("");
+      if (linkClaim) router.setParams({ claim: undefined });
       await refreshUser?.();
       await loadConsentRequests();
       setClaimMsg("Your account is now yours. You're all set.");
-      setClaimCode("");
     } catch (e) {
       setClaimErr((e as Error)?.message ?? "Could not claim the account.");
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, phone, email, refreshUser, loadConsentRequests, router, guestAuthPath, user?.auth_provider]);
+  }, [claimCode, phone, email, refreshUser, loadConsentRequests, router, guestAuthPath, linkClaim, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);

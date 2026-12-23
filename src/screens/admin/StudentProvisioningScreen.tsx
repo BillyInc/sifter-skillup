@@ -845,9 +845,10 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
   const [generated, setGenerated] = useState<GeneratedStudent[]>([]);
   const [resumeHydrated, setResumeHydrated] = useState(false);
   const [localDraftsHydrated, setLocalDraftsHydrated] = useState(false);
-  const defaultStudentType: ProvisioningStudentType = initialMode === "jamb" ? "jamb" : "ss1";
   // JS1-JS3 need a confirmed write role as well as a secondary school.
   const stageOptions = provisioningStageOptions(organizationType, initialMode).filter((option) => canUseJs || !isJsStage(option.value));
+  // A school's row has no class until one is chosen: it is asked for, never
+  // assumed. JAMB rows open on UTME, which the picker shows.
   const stageFallback: ProvisioningStudentType | null = initialMode === "jamb" ? "jamb" : null;
   // A restored draft may hold a stage this organisation cannot (JS outside a
   // secondary school): it is reset rather than shown or submitted.
@@ -907,12 +908,12 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         if (d.length) {
           setDrafts(d.map((draft) => cleanDraft({
             ...draft,
-            studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
+            studentType: draft.studentType ?? stageFallback,
           })));
         }
       })
       .catch(() => {});
-  }, [cleanDraft, defaultStudentType, organizationContextReady, organizationId, showStream]);
+  }, [cleanDraft, organizationContextReady, organizationId, stageFallback]);
 
   const pickAndExtract = useCallback(async () => {
     setError(null);
@@ -949,7 +950,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       }
       const normalized: ProvisionDraft[] = staged.map((draft) => cleanDraft({
         ...draft,
-        studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
+        studentType: draft.studentType ?? stageFallback,
       }));
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
       if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
@@ -961,7 +962,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, drafts, organizationId, stageFallback]);
 
   const pickDocumentAndExtract = useCallback(async () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
@@ -1005,7 +1006,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
       setDrafts(staged.map((draft) => cleanDraft({
         ...draft,
-        studentType: draft.studentType ?? (showStream ? null : defaultStudentType),
+        studentType: draft.studentType ?? stageFallback,
       })));
       setSelected({});
       setStage("review");
@@ -1014,7 +1015,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, defaultStudentType, drafts, organizationId, showStream]);
+  }, [cleanDraft, drafts, organizationId, stageFallback]);
 
   const addManualRow = useCallback(async () => {
     setError(null);
@@ -1032,11 +1033,11 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     // Keep manual entry local until the administrator confirms account creation.
     // This prevents an empty row from triggering the slow document-staging path.
     setDrafts((prev) => stage === "import"
-      ? [makeLocalDraft(showStream ? null : defaultStudentType)]
-      : prev.concat(makeLocalDraft(showStream ? null : defaultStudentType)));
+      ? [makeLocalDraft(stageFallback)]
+      : prev.concat(makeLocalDraft(stageFallback)));
     setSelected({});
     setStage("review");
-  }, [defaultStudentType, drafts, organizationId, showStream, stage]);
+  }, [drafts, organizationId, stage, stageFallback]);
 
   const patchDraft = useCallback(
     (id: string, patch: Partial<ProvisionDraft>) => {
@@ -1055,20 +1056,21 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     async (d: ProvisionDraft) => {
       if (isLocalDraftId(d.id)) return;
       try {
-        const updated = await provisioningData.updateDraft(d.id, {
+        // The reply is not copied back: the person may have typed or chosen
+        // something else by the time it arrives.
+        await provisioningData.updateDraft(d.id, {
           fullName: d.fullName ?? "",
           studentClass: d.studentClass ?? undefined,
           stream: showStream ? d.stream ?? undefined : undefined,
-          studentType: d.studentType ?? defaultStudentType,
+          studentType: d.studentType ?? stageFallback ?? undefined,
           guardianConsent: d.guardianConsent,
           guardianName: d.guardianName ?? undefined,
         }, organizationId);
-        patchDraft(d.id, updated);
       } catch {
         /* keep local edit; will retry on generate */
       }
     },
-    [defaultStudentType, organizationId, patchDraft, showStream],
+    [organizationId, showStream, stageFallback],
   );
 
   const generate = useCallback(async () => {
@@ -1092,7 +1094,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       }
       // The picker never offers a stage this organisation may not use; this
       // also stops a stale or restored row (the server would refuse it anyway).
-      if (selectedDrafts.some((d) => !isStageAllowedForOrg(organizationType, d.studentType ?? defaultStudentType))) {
+      if (selectedDrafts.some((d) => !isStageAllowedForOrg(organizationType, d.studentType ?? stageFallback))) {
         throw new Error("One or more selected students have a class this organisation cannot create. Choose the class again.");
       }
       if (showStream && selectedDrafts.some((d) => stageNeedsStream(d.studentType) && !d.stream)) {
@@ -1109,7 +1111,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
             fullName: d.fullName ?? "",
             studentClass: d.studentClass ?? undefined,
             stream: showStream ? d.stream ?? undefined : undefined,
-            studentType: d.studentType ?? defaultStudentType,
+            studentType: d.studentType ?? stageFallback ?? undefined,
             guardianConsent: d.guardianConsent,
             guardianName: d.guardianName ?? undefined,
           })),
@@ -1117,9 +1119,10 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         if (staged.length !== localSelected.length) {
           throw new Error("Could not stage the manually entered students. Please try again.");
         }
-        const normalized = staged.map((draft) => ({
+        // The class chosen here stands when the reply carries none.
+        const normalized = staged.map((draft, index) => ({
           ...draft,
-          studentType: draft.studentType ?? defaultStudentType,
+          studentType: draft.studentType ?? localSelected[index].studentType ?? stageFallback,
         }));
         const replacement = new Map(localSelected.map((d, index) => [d.id, normalized[index]]));
         workingDrafts = drafts.map((d) => replacement.get(d.id) ?? d);
@@ -1133,7 +1136,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         .map((d) => ({
           draftId: d.id,
           stream: showStream && stageNeedsStream(d.studentType) ? d.stream ?? undefined : undefined,
-          studentType: d.studentType ?? defaultStudentType,
+          studentType: d.studentType ?? stageFallback ?? undefined,
         }));
       if (!items.length) {
         throw new Error("Select at least one named student to create accounts.");
@@ -1158,7 +1161,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [defaultStudentType, drafts, organizationId, organizationType, selected, commitDraft, showStream, user?.id]);
+  }, [drafts, organizationId, organizationType, selected, commitDraft, showStream, stageFallback, user?.id]);
 
   const clearSelectedRows = useCallback(async () => {
     const ids = drafts.filter((d) => selected[d.id] && !isLocalDraftId(d.id)).map((d) => d.id);
@@ -1298,7 +1301,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
                 </View>
                 <StagePicker
                   label={showStream ? "Class" : "Starting point"}
-                  value={d.studentType ?? defaultStudentType}
+                  value={d.studentType ?? stageFallback}
                   options={stageOptions}
                   onChange={(studentType) => {
                     const studentClass = showStream ? classLabelForStage(studentType) : undefined;
@@ -1309,7 +1312,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
                     commitDraft(updated);
                   }}
                 />
-                {showStream && stageNeedsStream(d.studentType ?? defaultStudentType) ? <StreamPicker
+                {showStream && stageNeedsStream(d.studentType ?? stageFallback) ? <StreamPicker
                   label="Stream"
                   compact
                   value={d.stream ?? undefined}
@@ -1610,7 +1613,7 @@ function StagePicker({
           {label}
         </Text>
       ) : null}
-      {!value ? <Text style={[styles.cardHint, { color: colors.textMuted }]}>Choose a starting point</Text> : null}
+      {!value ? <Text style={[styles.cardHint, { color: colors.textMuted }]}>{label === "Class" ? "Choose a class" : "Choose a starting point"}</Text> : null}
       <View style={styles.streamPills}>
         {options.map((option) => {
           const active = option.value === value;

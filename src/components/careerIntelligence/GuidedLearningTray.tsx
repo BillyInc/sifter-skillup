@@ -645,7 +645,7 @@ export function GuidedLearningTray({
 
   if (!routeCount && displayMode !== "icon") {
     return (
-      <View style={[styles.emptyTrayWrap, style]}>
+      <View pointerEvents="box-none" style={[styles.emptyTrayWrap, style]}>
         <View style={[styles.emptyTrayShell, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
             accessibilityLabel="Open learning plan tray"
@@ -677,7 +677,7 @@ export function GuidedLearningTray({
 
   if (displayMode === "icon") {
     return (
-      <View style={[styles.iconWrap, style]}>
+      <View pointerEvents="box-none" style={[styles.iconWrap, style]}>
         <View style={[styles.iconTray, { width: Math.max(160, Math.min(292, viewportWidth * 0.58)), backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
             accessibilityLabel={`${closedLabel ? `${closedLabel}. ` : ""}Open learning plan tray for ${dockLabel}${totalSelected > 0 ? `, with ${totalSelected} selected route detail${totalSelected === 1 ? "" : "s"} or learning choice${totalSelected === 1 ? "" : "s"}` : ""}`}
@@ -962,8 +962,8 @@ const styles = StyleSheet.create({
   actionButton: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   dropPill: { position: "absolute", right: Spacing.lg, top: -18, zIndex: 5, borderRadius: Radius.full, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, ...Shadow.sm },
   dropPillText: { fontSize: 14, lineHeight: 20, fontWeight: FontWeight.bold },
-  emptyTray: { minHeight: 56, borderWidth: 1, borderRadius: Radius.xl, paddingHorizontal: Spacing.lg, flexDirection: "row", alignItems: "center", gap: Spacing.sm, ...Shadow.sm },
-  emptyTrayShell: { minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md, paddingRight: 4, ...Shadow.md },
-  emptyTrayWrap: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.xs },
-  emptyTrayText: { fontSize: 16, lineHeight: 24, fontWeight: FontWeight.semibold },
+  emptyTray: { flexShrink: 1, minHeight: 56, borderWidth: 1, borderRadius: Radius.xl, paddingHorizontal: Spacing.lg, flexDirection: "row", alignItems: "center", gap: Spacing.sm, ...Shadow.sm },
+  emptyTrayShell: { flexShrink: 1, minHeight: 56, flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: Radius.md, paddingLeft: Spacing.md, paddingRight: 4, ...Shadow.md },
+  emptyTrayWrap: { maxWidth: "100%", flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: Spacing.xs },
+  emptyTrayText: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: FontWeight.semibold },
 });

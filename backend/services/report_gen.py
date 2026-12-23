@@ -704,6 +704,14 @@ def _d078_selection_entries(path: dict) -> list[tuple[str, dict]]:
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
     programme_id = str(programme.get("jambProgrammeId") or programme.get("jamb_programme_id") or programme.get("id") or "programme-not-selected")
     prefix = f"{programme_id}::D078"
+    # A route opened outside a programme is saved under its own key. The version
+    # says which key it saved, so the report never picks another programme's route.
+    saved_key = snapshot.get("d078RouteKey")
+    if isinstance(saved_key, str) and any(
+        isinstance(value, dict) and (key == saved_key or str(key).startswith(f"{saved_key}::"))
+        for key, value in selections.items()
+    ):
+        prefix = saved_key
     rows: list[tuple[str, dict]] = []
     legacy = selections.get(prefix)
     if isinstance(legacy, dict):

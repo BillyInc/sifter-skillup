@@ -24,7 +24,7 @@ jest.mock("../src/components/careerIntelligence", () => {
 });
 
 import ExploreStack from "../app/(tabs)/explore/_layout";
-import { NOTES_FAB_SPACE, PhoneDockContext } from "../src/components/careerIntelligence/floatingClearance";
+import { NOTES_FAB_SPACE, ShellDockContext } from "../src/components/careerIntelligence/floatingClearance";
 import { CareerDisclaimer } from "../src/components/careerIntelligence/CareerDisclaimer";
 import { ThemeProvider } from "../src/theme";
 

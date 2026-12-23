@@ -52,10 +52,15 @@ async function authHeaders(): Promise<Record<string, string>> {
   };
 }
 
-async function fetchStudentDocument(path: string): Promise<Blob | null> {
+async function fetchStudentDocument(path: string, onRefused?: (reason: string) => void): Promise<Blob | null> {
   try {
     const res = await fetch(`${API_BASE}${path}`, { headers: await authHeaders() });
-    return res.ok ? await res.blob() : null;
+    if (res.ok) return await res.blob();
+    if (onRefused && res.status >= 400 && res.status < 500 && res.status !== 401) {
+      const detail = (await res.json().catch(() => null))?.detail;
+      if (typeof detail === "string" && detail) onRefused(detail);
+    }
+    return null;
   } catch {
     // Reports are online-only. Callers receive a false result and render the
     // same recoverable notice as an authorization or server failure.
@@ -91,9 +96,9 @@ async function writeNativeShareFile(blob: Blob, fileName: string): Promise<strin
  */
 export async function openStudentDocument(
   path: string,
-  opts: { download?: string } = {},
+  opts: { download?: string; /** Called with the server's reason when it refuses the document. */ onRefused?: (reason: string) => void } = {},
 ): Promise<boolean> {
-  const blob = await fetchStudentDocument(path);
+  const blob = await fetchStudentDocument(path, opts.onRefused);
   if (!blob) return false;
   if (Platform.OS === "web" && typeof document !== "undefined") {
     const url = URL.createObjectURL(blob);

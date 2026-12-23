@@ -41,7 +41,6 @@ import {
   type DataState,
   type SavedItem,
   type Note,
-  type SavedEntityType,
 } from "../types/career";
 import type {
   StartingPointProfile,
@@ -50,6 +49,7 @@ import type {
 import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
 import { getDisplayName } from "@/lib/displayName";
+import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import Avatar from "@/components/account/Avatar";
 
 const USER_TYPE_LABEL: Record<UserType, string> = {
@@ -65,18 +65,6 @@ const USER_TYPE_LABEL: Record<UserType, string> = {
   graduate: "Graduate",
 };
 
-const ENTITY_META: Record<SavedEntityType, { icon: string; label: string }> = {
-  programme: { icon: "PRG", label: "Programme" },
-  school: { icon: "SCH", label: "School" },
-  domain: { icon: "DOM", label: "Domain" },
-  subgroup: { icon: "SUB", label: "Subgroup" },
-  role: { icon: "ROL", label: "Role" },
-  comparison: { icon: "CMP", label: "Comparison" },
-  opportunity: { icon: "OPP", label: "Opportunity" },
-  organisation: { icon: "ORG", label: "Employer" },
-  elite_pathway: { icon: "ELT", label: "Pathway" },
-  resource: { icon: "RES", label: "Resource" },
-};
 const UNCATEGORISED = "Uncategorised";
 /** After this long the starting point card stops only saying "Loading": a read may wait 3 minutes. */
 export const STARTING_POINT_SLOW_MS = 8_000;
@@ -532,7 +520,7 @@ function Section({
 function SavedRow({ item }: { item: SavedItem }) {
   const { colors } = useTheme();
   const nameOf = useSavedItemNames([item]);
-  const meta = ENTITY_META[item.entityType];
+  const meta = savedItemMeta(item.entityType);
   return (
     <View
       style={[

@@ -13,7 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
@@ -23,7 +23,7 @@ import Avatar from '@/components/account/Avatar';
 import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
-import { DOCK_GAP, NOTES_FAB_SPACE } from '@/components/careerIntelligence/floatingClearance';
+import { DOCK_GAP, NOTES_FAB_SPACE, WIDE_DOCK_BOTTOM } from '@/components/careerIntelligence/floatingClearance';
 import { Spring, useReducedMotion } from '@/theme/motion';
 import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
@@ -199,6 +199,8 @@ const TAB_MARKER_H = 3;
 export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Sign-in, sign-up and setup open over this shell, which stays mounted.
+  const authPageInFront = useSegments()[0] === '(auth)';
   // This shell sits above the nested Explore stack. Use global params so a
   // focus marker added by a programme/domain/subgroup/role route reaches the
   // shell and hides the complete app navigation chrome, not only the current
@@ -336,8 +338,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const notesButtonShown = !focusedGuidance && activeMobileId === 'explore';
   // Open, the learning-plan tray needs the height more than the notes button does.
   const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
-  const dockBottom = isWide ? undefined : tabbarHeight + (notesButtonShown ? NOTES_FAB_SPACE : DOCK_GAP);
-  const openTrayBottom = isWide ? undefined : tabbarHeight + DOCK_GAP;
+  const openTrayBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
+  const dockBottom = notesButtonShown ? (isWide ? 0 : tabbarHeight) + NOTES_FAB_SPACE : openTrayBottom;
   const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
   const narrowTitle = !isWide && width < 360;
 
@@ -348,7 +350,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (

@@ -963,6 +963,32 @@ def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[s
     )
 
 
+@router.get("/report-status", response_model=ResponseModel)
+async def get_my_guidance_report_status(
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
+    current_user: dict = Depends(Auth.get_current_user),
+):
+    """Whether the Student's report can be printed, by the rule the report itself uses."""
+    try:
+        _require_career_report_exports_enabled()
+        ctx = _current_guidance_report_context(current_user, snapshot_id)
+    except HTTPException as exc:
+        return ResponseModel(data=_real({"ready": False, "reason": exc.detail}))
+    except Exception as exc:  # noqa: BLE001
+        log.error("student guidance report status failed", error=str(exc))
+        return ResponseModel(data=_coming_soon("Your report is temporarily unavailable."))
+    path = ctx.full_path or {}
+    institution = path.get("attachedInstitution") or {}
+    university = path.get("university") or {}
+    return ResponseModel(data=_real({
+        "ready": True,
+        "reason": None,
+        "programmeName": ctx.programme_name,
+        "institutionName": institution.get("name") or university.get("name"),
+        "institutionTypeLabel": institution.get("institutionTypeLabel") or "University",
+    }))
+
+
 @router.get("/report.html")
 async def get_my_guidance_report_html(
     snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),

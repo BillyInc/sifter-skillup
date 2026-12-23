@@ -38,7 +38,7 @@ import {
   type DataState,
   type SavedItem,
 } from "@/types/career";
-import { ENTITY_META } from "./entityMeta";
+import { savedItemMeta } from "./entityMeta";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
 
@@ -322,7 +322,7 @@ function CollectionDetail({
   const exportItems = (): ExportItem[] =>
     members.map((m) => ({
       name: nameOf(m),
-      typeLabel: (ENTITY_META[m.entityType] ?? { label: "Item" }).label,
+      typeLabel: savedItemMeta(m.entityType).label,
       note: m.note ?? null,
     }));
 
@@ -422,7 +422,7 @@ function CollectionDetail({
             </Text>
           ) : null}
           {members.map((item, index) => {
-            const meta = ENTITY_META[item.entityType] ?? { icon: "•", label: "Item" };
+            const meta = savedItemMeta(item.entityType);
             const name = nameOf(item);
             return (
               <View
@@ -859,7 +859,7 @@ function AddItemsSheet({
       ) : (
         <ScrollView style={styles.pickScroll} contentContainerStyle={styles.pickList}>
           {addable.map((s) => {
-            const meta = ENTITY_META[s.entityType] ?? { icon: "•", label: "Item" };
+            const meta = savedItemMeta(s.entityType);
             const pending = s.id.startsWith("local_");
             const checked = picked.includes(s.id);
             return (
