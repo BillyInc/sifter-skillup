@@ -336,6 +336,21 @@ substitute for production deployment verification.
 | 20 | `backend/migration_learning_interest_analytics_2026-10-26.sql` | Opt-in event history for programme, institution, domain, area, role, method/design and learning-item choices. Returns activity counts, route contexts and zero-filled UTC daily activity; affiliated school/state are snapshotted at event time; Cron deletes events after 395 days. | Supabase Cron (`pg_cron`) enabled; `users`, `student_affiliations`, `schools.state`, `schools.official_name`, and verified `institution_members` schema from #13, #15, #17, #18 |
 | 21 | `backend/migration_learning_interest_current_selections_2026-10-28.sql` | Additive current-selection snapshot and aggregate fields, separate from dated activity. Captures explicit post-migration changes and copied D078 route contexts (`selection_copied` affects current snapshot only, not add-action metrics); supports multiple routes per learner/item; refreshes route metadata without rewriting each choice's event-time learner stage/school attribution; clears snapshots on consent withdrawal/staleness or account soft deletion; updates searchable options. No seed or historical backfill. | #20 applied; `users.settings` and `users.is_deleted` are present; backend/frontend with Terms and Privacy `2026-10-28.1` deployed together |
 
+### School class subjects deployment note (proposed, not applied)
+
+`backend/migration_school_class_subjects_2026-12-23.sql` is **PROPOSED, NOT
+APPLIED**. It creates one empty table, `skillup_dev.school_class_subjects`: the
+subjects a secondary school teaches in its Science, Art and Commercial classes,
+entered by the school. It needs `schools` from #3 and has no seed. Students also
+need `schools.verification_status` from #19: without it no school counts as
+verified and no list reaches a student. Until this file is applied the school's
+page says the feature is not available yet, nothing can be saved, and students
+see no change.
+
+After applying it, check (read-only) that the table exists, row security is on,
+`anon` and `authenticated` hold no grant, and it has 0 rows. The queries are in
+the file's header.
+
 ### Learning-interest analytics deployment note
 
 These additive migrations are required before `/analytics` can return persisted

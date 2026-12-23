@@ -99,6 +99,7 @@ function adminResumeLabel(path: string) {
   if (path.includes("/workspace-explore/admission")) return "Admission guidance";
   if (path.includes("/workspace-explore")) return "Explore programmes and domains";
   if (path.includes("/verify")) return "Verification";
+  if (path.includes("/class-subjects")) return "Class subjects";
   if (path.includes("/skills-gap")) return "Programme skills review";
   if (path.includes("/reports")) return "Reports";
   if (path.includes("/guidance")) return "Guidance workspace";
