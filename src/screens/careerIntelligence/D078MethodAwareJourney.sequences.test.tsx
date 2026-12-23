@@ -312,6 +312,17 @@ it("the change after a reload goes on from the route that was reloaded, with all
   expect(automatic()).toBe(copies);
 });
 
+it("after a reload, Print still prints this page's version when another device has gone on to a new one", async () => {
+  await openArea();
+  await pressFirst(ADD);
+  await reload();
+  const { path, updatedAt } = mockServer.row.read();
+  const mine = path.learningPlanSnapshot;
+  mockServer.row.save({ ...path, learningPlanSnapshots: [...(path.learningPlanSnapshots ?? []), mine], learningPlanSnapshot: { ...mine, snapshotId: "other", d078SelectionsByRoute: { "prog-soc::D078": routes[0].selection } } }, { expectedUpdatedAt: updatedAt });
+  await pressPlan("Print / download");
+  expect(mockOpenDocument.mock.calls.at(-1)![0]).toBe(`/api/student/report.docx?snapshot_id=${mine.snapshotId}`);
+});
+
 it("a save changes only the address of the page that is shown, and only when it names choices", async () => {
   await start();
   await press("Select Interviews");
