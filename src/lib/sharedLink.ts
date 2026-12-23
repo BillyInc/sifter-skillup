@@ -8,9 +8,17 @@
  * Forward and a refresh never pick up the page of an earlier person. It is
  * dropped when it is used, and when the person leaves without using it.
  *
+ * Someone whose session ended, or who chose "Continue later", has not signed
+ * out: a link opened after that may be theirs, so only they get it. If it cannot
+ * be told who they were, nobody does.
+ *
  * A school's claim code travels on its own (claimLink.ts) and is never kept here.
  */
 import { useSyncExternalStore } from "react";
+
+import { DEVICE_OWNER_KEY } from "./deviceOwner";
+import { SESSION_PROFILE_KEY } from "./sessionProfile";
+import { tokenSubject } from "./tokenSubject";
 
 const MAX_LENGTH = 2000;
 
@@ -24,8 +32,28 @@ function openedNow(): string | null {
   return pathname + search;
 }
 
+const UNKNOWN = "";
+
+/**
+ * The accounts that were here before the link was opened and did not sign out.
+ * Read while the page loads: signing in replaces all of this. A sign-out clears
+ * it; an expired session leaves the device owner.
+ */
+function notSignedOut(): string[] {
+  try {
+    const token = localStorage.getItem("sifter_auth_token_v2"); // api.ts
+    const profile = JSON.parse(localStorage.getItem(SESSION_PROFILE_KEY) ?? "null") as { id?: string | number } | null;
+    const ids = [localStorage.getItem(DEVICE_OWNER_KEY), profile?.id, token && tokenSubject(token)].filter(Boolean).map(String);
+    return ids.length || !token ? ids : [UNKNOWN];
+  } catch {
+    return [UNKNOWN];
+  }
+}
+
 /** Until someone signs in. */
 let opened = openedNow();
+/** The link is only for these, who must all be the same account. Empty: for whoever signs in. */
+const onlyFor = opened === null ? [] : notSignedOut();
 /** Waiting for the person who is signing in. */
 let link: string | null = null;
 let person: string | null = null;
@@ -46,10 +74,14 @@ export const noteSharedLink = (): void => setLink(opened);
 /** The link has been opened, or is no longer wanted. */
 export const forgetSharedLink = (): void => setLink(null);
 
+/** Called by tabPerson.ts as the page loads, with who was last here in this tab and did not leave. */
+export const sharedLinkPersonStayed = (id: string): void => void onlyFor.push(id);
+
 /** Called by tabPerson.ts with the account that is signed in now. */
 export function sharedLinkPersonArrived(id: string): void {
   // One account straight after another: the link was for the first.
-  if (opened === null && person !== id) forgetSharedLink();
+  const theirs = opened === null ? person === id : onlyFor.every((earlier) => earlier === id);
+  if (!theirs) forgetSharedLink();
   opened = null;
   person = id;
 }

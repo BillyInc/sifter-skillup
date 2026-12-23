@@ -118,6 +118,17 @@ describe("failed finish", () => {
     expect(screen.getByTestId("continue")).toBeTruthy(); // still on the form
   });
 
+  it("a refusal offers the way back to the workspace instead of a Retry that cannot work", async () => {
+    mockComplete.mockRejectedValueOnce(new ApiError("This account belongs to an organisation workspace.", 409));
+    await flush();
+    await press();
+    expect(screen.queryByText("Retry")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Back to my workspace" }));
+    await flush();
+    expect(mockComplete.mock.calls.map(([body]) => body.account_type)).toEqual(["student", "institution_admin"]);
+    expect(mockReplace.mock.calls).toEqual([["/(admin)/guidance"]]);
+  });
+
   it("keeps the entered data and the saved draft", async () => {
     mockComplete.mockRejectedValueOnce(new Error("offline"));
     await flush();

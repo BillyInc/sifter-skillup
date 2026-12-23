@@ -22,33 +22,20 @@ import { homeStyles as styles } from "./StageHome";
 export const WORKSPACE_RETURN_LABEL = "Back to my workspace";
 export const WORKSPACE_RETURN_ERROR = "We could not open your workspace. Please try again.";
 
-export function WorkspaceReturnCard() {
+/** Opens the workspace. Also shown where the server refuses to make this a student account (OnboardingFlow). */
+export function WorkspaceReturnButton({ buttonRef }: { buttonRef?: React.Ref<View> }) {
   const { colors } = useTheme();
   const { user, refreshUser } = useAuth();
   const router = useRouter();
-  const isAdmin = isAdminAccount(user?.account_type as AccountType | undefined);
-  /** The organisation this account still has a seat in, although it is a student account now. */
-  const [seatIn, setSeatIn] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!user?.id || isAdmin) return undefined;
-    let active = true;
-    void adminData.getMyOrganization().then((state) => {
-      if (active && state.status === "real" && state.data) setSeatIn(state.data.officialName || state.data.name);
-    });
-    return () => { active = false; };
-  }, [isAdmin, user?.id]);
-
-  if (!isAdmin && seatIn === null) return null;
 
   const open = async () => {
     if (busy) return;
     setBusy(true);
     setFailed(false);
     try {
-      if (!isAdmin) {
+      if (!isAdminAccount(user?.account_type as AccountType | undefined) || user?.onboarding_completed === false) {
         // The server decides the type from the seat, not from this request.
         await API.completeOnboarding({ account_type: "institution_admin" }, await checkedWriteHeaders(user?.id));
         // As when an organisation is set up: an administrator keeps no work stack.
@@ -64,19 +51,9 @@ export function WorkspaceReturnCard() {
   };
 
   return (
-    <View
-      testID="workspace-return"
-      style={[styles.primary, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
-    >
-      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
-        {isAdmin ? "You are on the student side" : "You still have a workspace"}
-      </Text>
-      <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
-        {isAdmin
-          ? "Your students and guidance tools are in your organisation workspace."
-          : `Your account is still part of ${seatIn || "an organisation"}, but it opens as a student account. You can switch it back.`}
-      </Text>
+    <>
       <TouchableOpacity
+        ref={buttonRef}
         accessibilityRole="button"
         accessibilityState={{ disabled: busy, busy }}
         disabled={busy}
@@ -92,6 +69,42 @@ export function WorkspaceReturnCard() {
           {WORKSPACE_RETURN_ERROR}
         </Text>
       ) : null}
+    </>
+  );
+}
+
+export function WorkspaceReturnCard() {
+  const { colors } = useTheme();
+  const { user } = useAuth();
+  const isAdmin = isAdminAccount(user?.account_type as AccountType | undefined);
+  /** The organisation this account still has a seat in, although it is a student account now. */
+  const [seatIn, setSeatIn] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user?.id || isAdmin) return undefined;
+    let active = true;
+    void adminData.getMyOrganization().then((state) => {
+      if (active && state.status === "real" && state.data) setSeatIn(state.data.officialName || state.data.name);
+    });
+    return () => { active = false; };
+  }, [isAdmin, user?.id]);
+
+  if (!isAdmin && seatIn === null) return null;
+
+  return (
+    <View
+      testID="workspace-return"
+      style={[styles.primary, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }]}
+    >
+      <Text style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+        {isAdmin ? "You are on the student side" : "You still have a workspace"}
+      </Text>
+      <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
+        {isAdmin
+          ? "Your students and guidance tools are in your organisation workspace."
+          : `Your account is still part of ${seatIn || "an organisation"}, but it opens as a student account. You can switch it back.`}
+      </Text>
+      <WorkspaceReturnButton />
     </View>
   );
 }

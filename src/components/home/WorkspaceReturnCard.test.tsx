@@ -48,6 +48,14 @@ it.each([["institution_admin"], ["educator"]])("an %s goes straight to the works
   expect(mockComplete).not.toHaveBeenCalled();
 });
 
+it("an administrator whose setup is not finished has it finished first, or the workspace would send them back", async () => {
+  mockUser = { id: "u1", account_type: "institution_admin", onboarding_completed: false };
+  await show();
+  await press();
+  expect(mockCalls).toEqual(["complete", "clear u1", "refresh"]);
+  expect(mockReplace).toHaveBeenCalledWith("/(admin)/dashboard");
+});
+
 it("an account that was switched to student gets its workspace back first", async () => {
   await show();
   expect(screen.getByText(/still part of Testville School/)).toBeTruthy();

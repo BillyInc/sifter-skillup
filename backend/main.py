@@ -850,7 +850,7 @@ async def auth_login(body: dict, request: Request):
 
 SEAT_KEEPS_WORKSPACE = (
     "This account belongs to an organisation workspace, so it cannot become a student account. "
-    "Open Home and choose \"Back to my workspace\". To use LevelUp as a student, create a separate "
+    "Choose \"Back to my workspace\" to return to it. To use LevelUp as a student, create a separate "
     "account with another email address."
 )
 

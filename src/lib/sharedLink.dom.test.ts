@@ -31,7 +31,14 @@ const signedOutPage = () => { tab.setTabPerson(null); if (shared.isOpenedLink())
 const signIn = (id: string) => tab.setTabPerson(id);
 const signOut = () => tab.setTabPerson(null);
 
-beforeEach(() => sessionStorage.clear());
+beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
+
+const OWNER = "@levelup_device_owner_v1";
+const PROFILE = "@levelup_session_profile_v1";
+const TOKEN = "sifter_auth_token_v2";
+const tokenOf = (sub: string) => `h.${btoa(JSON.stringify({ sub }))}.s`;
+const inTab = (person: string, left?: boolean) =>
+  sessionStorage.setItem("sifter_tab_person", JSON.stringify({ person, left, visit: 0, from: 0 }));
 
 it("keeps the page and its parameters for the person who signs in, through a profile refresh", () => {
   load("/explore/role/D001%7Cdev?focus=guidance#x");
@@ -95,12 +102,60 @@ it("a page opened while signed in is not kept", () => {
   expect(seen()).toBeNull();
 });
 
-it("a new link in a tab where someone was signed in before belongs to who opened it", () => {
-  sessionStorage.setItem("sifter_tab_person", JSON.stringify({ person: "ada", visit: 0, from: 0 }));
+it("a new link after a sign-out in this tab belongs to who opened it", () => {
+  inTab("ada", true);
   load("/explore?q=ben");
   signedOutPage();
   signIn("ben");
   expect(seen()).toBe("/explore?q=ben");
+});
+
+describe.each([
+  ["is still signed in, as far as this tab knows", () => inTab("ada")],
+  ["has a session that ended, in a new tab", () => {
+    localStorage.setItem(TOKEN, "x.y.z"); localStorage.setItem(PROFILE, '{"id":"ada"}'); localStorage.setItem(OWNER, "ada");
+  }],
+  ["was told that the session ended, before the link was opened", () => { inTab("ada", true); localStorage.setItem(OWNER, "ada"); }],
+  ["is known only from the saved profile", () => { localStorage.setItem(TOKEN, "x.y.z"); localStorage.setItem(PROFILE, '{"id":"ada"}'); }],
+  ["is known only from the token", () => localStorage.setItem(TOKEN, tokenOf("ada"))],
+])("a link opened after ada, who %s,", (_how, arrange) => {
+  // Signing in writes the next account over these, before anyone is told.
+  const next = (id: string) => { localStorage.setItem(OWNER, id); localStorage.setItem(PROFILE, `{"id":"${id}"}`); signIn(id); };
+
+  it("is not given to anyone else, now or later", () => {
+    arrange();
+    load("/explore?q=private");
+    signedOutPage();
+    next("ben");
+    expect(seen()).toBeNull();
+    signOut();
+    signedOutPage();
+    next("ada");
+    expect(seen()).toBeNull();
+  });
+
+  it("is still there when ada signs in again", () => {
+    arrange();
+    load("/explore?q=private");
+    signedOutPage();
+    next("ada");
+    expect(seen()).toBe("/explore?q=private");
+  });
+});
+
+it.each([
+  ["cannot be told from the session", () => localStorage.setItem(TOKEN, "x.y.z")],
+  ["cannot be read", () => localStorage.setItem(PROFILE, "{broken")],
+  ["may be either of two accounts", () => { inTab("ada"); localStorage.setItem(OWNER, "ben"); }],
+])("nobody gets the link when who was here %s", (_why, arrange) => {
+  for (const id of ["ada", "ben"]) {
+    sessionStorage.clear(); localStorage.clear();
+    arrange();
+    load("/explore?q=private");
+    signedOutPage();
+    signIn(id);
+    expect(seen()).toBeNull();
+  }
 });
 
 it("nothing is written to the browser's storage", () => {

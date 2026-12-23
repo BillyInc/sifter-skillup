@@ -14,7 +14,7 @@
  * told apart, also after a refresh. Only those numbers and the account's id are
  * stored, in this tab's sessionStorage; never an address or a parameter.
  */
-import { sharedLinkPersonArrived, sharedLinkPersonLeft } from "./sharedLink";
+import { sharedLinkPersonArrived, sharedLinkPersonLeft, sharedLinkPersonStayed } from "./sharedLink";
 
 interface Route { name: string; key?: string; params?: object; path?: string; state?: State; [other: string]: unknown }
 interface State { index?: number; routes: Route[]; [other: string]: unknown }
@@ -88,6 +88,8 @@ if (browser) {
     browser.history[name] = (data: object | null, unused: string, url?: string | URL | null) =>
       write({ ...data, visit: read().visit }, unused, url);
   }
+  const { person, left } = read();
+  if (person && !left) sharedLinkPersonStayed(person);
   // Now, before the router reads the address (see index.js).
   onArrival();
   // Also for the listeners: the router adds its own later.
