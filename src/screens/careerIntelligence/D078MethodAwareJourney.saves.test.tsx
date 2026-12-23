@@ -13,13 +13,15 @@ const mockServer = {
 let mockParams: Record<string, string> = {};
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), canGoBack: () => false, replace: (...a: unknown[]) => mockReplace(...a) }), usePathname: () => "/explore", useSegments: () => [] }));
+const mockSetParams = jest.fn();
+jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ push: (...a: unknown[]) => mockPush(...a), back: jest.fn(), canGoBack: () => false, replace: (...a: unknown[]) => mockReplace(...a), setParams: (...a: unknown[]) => mockSetParams(...a) }), usePathname: () => "/explore", useSegments: () => [] }));
 let mockWidth = 1280;
+const mockCheck = jest.fn(async (..._args: unknown[]): Promise<undefined> => undefined);
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 const mockOpenDocument = jest.fn();
 jest.mock("@/lib/provisioningData", () => ({ ...jest.requireActual("@/lib/provisioningData"), openStudentDocument: (...a: unknown[]) => mockOpenDocument(...a) }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => undefined }));
+jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: (...a: unknown[]) => mockCheck(...a) }));
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
 jest.mock("react-native-safe-area-context", () => ({
   ...jest.requireActual("react-native-safe-area-context"),
@@ -51,7 +53,7 @@ jest.mock("@/lib/careerData", () => {
 import React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
-import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
+import { PersistentLearningPlanDockProvider, usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { INITIAL_D078_SELECTION, projectD078Route, toggleD078Method } from "@/lib/d078RouteProjection";
 import { d078RouteStacksFromSnapshot, d078SavedRouteHref } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
@@ -344,6 +346,179 @@ describe("saved versions", () => {
     await press("Add Jupyter to your learning");
     expect(mockServer.path.learningPlanSnapshot.d078SelectionsByRoute).toMatchObject(JSON.parse(JSON.stringify(law)));
     expect(mockServer.path.learningPlanSnapshot.d078SelectionsByRoute["prog-soc::D078"].addedItemIds).toHaveLength(1);
+  });
+});
+
+describe("a change is always saved, and looking never is", () => {
+  const ADD = /^Add Society and the social world/;
+  const REMOVE = /^Remove Society and the social world.* from your learning$/;
+  const PRINT = "Print / download";
+  const current = () => mockServer.path.learningPlanSnapshot;
+  const saved = (snapshot = current()) => snapshot.d078SelectionsByRoute["prog-soc::D078"];
+  const automatic = () => (mockServer.path.automaticLearningPlanSnapshots ?? []).map((entry: any) => entry.snapshotId);
+  const reports = () => mockOpenDocument.mock.calls.map(([path]) => path);
+  /** The route saved again under a new id: by the next page, which goes on from it, or by another device, which does not. */
+  let saves = 0;
+  const savedBy = (who: string, choice = {}) => {
+    saves += 1;
+    const d078SelectionsByRoute = { "prog-soc::D078": { ...saved(), ...choice } };
+    mockServer.row.save(
+      { ...mockServer.path, learningPlanSnapshot: { ...current(), snapshotId: `${who}-${saves}`, d078SelectionsByRoute, title: `Saved ${saves}` } },
+      who === "page" ? { continuesSnapshotIds: [current().snapshotId] } : {},
+    );
+    return mockServer.writes;
+  };
+  /** The older version was opened, and the current route is another one. */
+  const openOlder = async () => {
+    await saveD078Selection(withInterviews, context, "Sociology", undefined, undefined, { kept: true });
+    const older = current().snapshotId;
+    await saveD078Selection(toggleD078Method(withInterviews, "domain-item:d078-survey-method"), context, "Sociology");
+    mockParams = { snapshot_id: older };
+    const before = mockServer.writes;
+    const show = () => render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
+    return { older, before, show };
+  };
+
+  describe.each(["page", "device"])("when another %s saved the route since", (who) => {
+    it("saves an undo that gives an earlier saved version", async () => {
+      render(inShell(field));
+      await flush();
+      await press("Select Interviews");
+      await savePlan();
+      await press(ADD);
+      expect(saved().addedItemIds).toHaveLength(1);
+      savedBy(who);
+      await press(REMOVE);
+      expect(saved().addedItemIds).toEqual([]);
+      expect(automatic()).toHaveLength(who === "page" ? 1 : 2);
+    });
+
+    it("saves every undo and redo in turn", async () => {
+      render(inShell(field));
+      await flush();
+      await press("Select Interviews");
+      await savePlan();
+      for (const [name, count] of [[ADD, 1], [REMOVE, 0], [ADD, 1], [REMOVE, 0]] as const) {
+        const before = savedBy(who);
+        await press(name);
+        expect(mockServer.writes).toBe(before + 1);
+        expect(saved().addedItemIds).toHaveLength(count);
+      }
+    });
+
+    it("saves an undo on an older version that was opened", async () => {
+      const { show } = await openOlder();
+      show();
+      await flush();
+      await press(ADD);
+      savedBy(who);
+      await press(REMOVE);
+      expect(saved()).toMatchObject({ methodIds: [INTERVIEWS], addedItemIds: [] });
+    });
+
+    it("prints without saving when nothing was changed here", async () => {
+      render(inShell(field));
+      await flush();
+      await press("Select Interviews");
+      const own = current().snapshotId;
+      const before = savedBy(who, { areaId: area.areaId });
+      await press(PRINT);
+      await press(PRINT);
+      expect(mockServer.writes).toBe(before);
+      expect(reports()).toEqual(Array(2).fill(who === "page" ? "/api/student/report.docx" : `/api/student/report.docx?snapshot_id=${own}`));
+      expect(Boolean(screen.queryByText(/It has the newest saved route, which was changed on another page or device/))).toBe(who === "page");
+      // The other route is not this page's, so the next change here keeps a copy of it.
+      const other = current().snapshotId;
+      await press(ADD);
+      expect(automatic()).toContain(other);
+    });
+  });
+
+  it("writes nothing when the account already has what is shown", async () => {
+    render(inShell(field));
+    await flush();
+    await press("Select Interviews");
+    const plain = mockServer.path;
+    await press(ADD);
+    mockServer.row.save({ ...plain, learningPlanSnapshot: { ...plain.learningPlanSnapshot, snapshotId: "removed-elsewhere" } }, {});
+    const before = mockServer.writes;
+    await press(REMOVE);
+    expect(mockServer.writes).toBe(before);
+    expect(saved().addedItemIds).toEqual([]);
+  });
+
+  it.each(["unread", "throws"] as const)("an older version stays only opened when its first check fails (%s)", async (how) => {
+    const { older, before, show } = await openOlder();
+    mockServer.unread = how === "unread";
+    if (how === "throws") mockCheck.mockRejectedValueOnce(new Error("storage"));
+    show();
+    await flush();
+    mockServer.unread = false;
+    await press(PRINT);
+    expect(mockServer.writes).toBe(before);
+    expect(reports()).toEqual([`/api/student/report.docx?snapshot_id=${older}`]);
+  });
+
+  it("saves that the last choice was taken away, and what is chosen next goes on from it", async () => {
+    render(inShell(field));
+    await flush();
+    expect(mockServer.writes).toBe(0);
+    await press("Select Interviews");
+    await press(/^(Deselect|Remove|Unselect|Select) Interviews/);
+    expect(saved()).toMatchObject({ methodIds: [], addedItemIds: [] });
+    await press(/^Select Survey/);
+    expect(saved().methodIds).toEqual(["domain-item:d078-survey-method"]);
+    expect(automatic()).toEqual([]);
+  });
+
+  it("saves it after another page has taken over the plan", async () => {
+    let dock: ReturnType<typeof usePersistentLearningPlanDock> = null;
+    const Dock = () => { dock = usePersistentLearningPlanDock(); return null; };
+    render(inShell(<>{field}<Dock /></>));
+    await flush();
+    await press("Select Interviews");
+    await act(async () => dock!.register(() => null, "area page"));
+    expect(screen.queryByTestId("guided-learning-tray")).toBeNull();
+    await press(/^Deselect Interviews/);
+    expect(saved().methodIds).toEqual([]);
+  });
+
+  it.each([true, false])("an empty page saves the change an area page made on the way here, and otherwise shows the saved route (changed: %s)", async (removed) => {
+    await saveD078Selection(withInterviews, context, "Sociology");
+    const { writes } = mockServer;
+    mockParams = { snapshot_id: current().snapshotId };
+    render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={INITIAL_D078_SELECTION} initialUndoSelection={removed ? withInterviews : undefined} />));
+    await flush();
+    expect(screen.queryAllByRole("button", { name: /^Deselect Interviews/ })).toHaveLength(removed ? 0 : 1);
+    expect(saved().methodIds).toEqual(removed ? [] : withInterviews.methodIds);
+    expect(mockServer.writes).toBe(writes + (removed ? 1 : 0));
+    expect(automatic()).toEqual([]);
+  });
+
+  // The address would otherwise take the choice away again whenever the page is reloaded.
+  it("takes the change out of the address when its Undo goes", async () => {
+    mockSetParams.mockClear();
+    jest.useFakeTimers();
+    try {
+      render(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={INITIAL_D078_SELECTION} initialUndoSelection={withInterviews} />));
+      expect(screen.getByRole("button", { name: "Undo route change" })).toBeTruthy();
+      await act(async () => { await jest.advanceTimersByTimeAsync(6000); });
+      expect(screen.queryByRole("button", { name: "Undo route change" })).toBeNull();
+      expect(mockSetParams.mock.calls).toEqual([[{ d078_undo_selection: undefined }]]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("an empty page never replaces the route it was opened for", async () => {
+    const { older, before } = await openOlder();
+    mockParams = { snapshot_id: older };
+    mockServer.unread = true;
+    render(inShell(field));
+    await flush();
+    mockServer.unread = false;
+    await flush();
+    expect(mockServer.writes).toBe(before);
   });
 });
 

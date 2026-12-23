@@ -3,6 +3,8 @@ import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockParams: Record<string, string> = {};
 let mockRow = guidanceRow();
 let mockUnread = false;
+/** The save arrives, but the page hears that it failed. */
+let mockNoAnswer = false;
 let mockWidth = 1280;
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
@@ -37,7 +39,7 @@ jest.mock("@/lib/careerData", () => {
     careerData: {
       ...actual.careerData,
       getGuidancePath: async () => (mockUnread ? { status: "error", data: null, meta: { notice: "Could not read your saved path." } } : { status: "real", data: mockRow.read() }),
-      saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? { status: "real", data: mockRow.read() } : { status: "error", data: null, outOfDate: true }),
+      saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) && !mockNoAnswer ? { status: "real", data: mockRow.read() } : { status: "error", data: null, outOfDate: !mockNoAnswer }),
       getProgrammeForStudent: async (id: string) => ({ status: "real", data: { id, name: id === "soc" ? "Sociology" : "Law", domains: ["D001", "D002", "D078"].map((domainId) => ({ domainId })) } }),
       getDomainClusters: jest.fn(async () => ({ status: "real", data: [{ domains: ["D001", "D002", "D078"].map((id) => ({ id })) }] })),
       getDomainV2ForStudent: jest.fn(async (id: string) => ({ status: "real", data: domain(id) })),
@@ -85,6 +87,7 @@ beforeEach(() => {
   mockStore.clear();
   mockRow = guidanceRow(lawPath);
   mockUnread = false;
+  mockNoAnswer = false;
   mockWidth = 1280;
   cancelPendingOnboardingDraft();
   resetHarness(jwt("u1"));
@@ -100,6 +103,49 @@ it.each([undefined, "stu-1"])("choosing saves the current route under a new id e
   expect(stored().learningPlanSnapshot.stacks).toHaveLength(3);
   expect([...versions(), ...automatic()]).toEqual([]);
   expect(stored().notes).toEqual(["mine"]);
+});
+
+it("unticking the only field stores no field, and the next one is the primary", async () => {
+  await show();
+  await add();
+  await press(screen.getAllByText("Remove")[0]);
+  await press(screen.getAllByText("Remove")[0]);
+  expect(stored().domains).toEqual([]);
+  expect(stored().learningPlanSnapshot.stacks).toEqual([]);
+  expect(stored().learningPlanSnapshot.reportPathContext.domains).toEqual([]);
+  await press(screen.getAllByText("Add secondary")[0]);
+  expect(stored().domains).toMatchObject([{ id: expect.any(String), intent: "primary" }]);
+});
+
+it("a save without any field leaves a stored route as it is", async () => {
+  mockRow = guidanceRow({ programme: law, learningPlanSnapshot: route("r1", { choice: 1 }), resume: { stage: "roles", status: "in_progress" } });
+  await show();
+  await press(step("Domains"));
+  expect(mockRow.writes).toBe(1);
+  expect(stored().learningPlanSnapshot).toMatchObject({ choice: 1, reportPathContext: { programme: law } });
+});
+
+it("takes a field away again although the save that added it seemed to fail", async () => {
+  await show();
+  mockNoAnswer = true;
+  await add();
+  expect(domains()).toEqual(["D001", "D002"]);
+  await add();
+  mockNoAnswer = false;
+  await press(screen.getAllByText("Remove")[1]);
+  expect(domains()).toEqual(["D001", "D078"]);
+  await press(screen.getAllByText("Remove")[1]);
+  expect(domains()).toEqual(["D001"]);
+});
+
+it("undoes a field in turn while another device saves too", async () => {
+  await show();
+  for (const [n, expected] of [[0, ["D001", "D002"]], [1, ["D001"]], [0, ["D001", "D002"]], [1, ["D001"]]] as const) {
+    mockRow.save({ ...mockRow.read().path, notes: [`other device ${mockRow.writes}`] }, {});
+    await press(screen.getAllByText(n ? "Remove" : "Add secondary")[n]);
+    expect(domains()).toEqual(expected);
+  }
+  expect(stored().notes).toEqual([expect.stringMatching("other device")]);
 });
 
 it("the saved route has the choices of both devices", async () => {

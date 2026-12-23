@@ -93,6 +93,12 @@ replacing anything newer.
   adds a version, with its own `keptAs`.
 - A save follows a change. Opening, looking through or printing a route that is
   already saved writes nothing.
+- A change made on the page is always sent, also when it gives back an earlier
+  version (an undo) or takes the last choice away. A Social Sciences page counts
+  as only viewing when its choices are those of the current route, or of the route
+  it opened or saved last. It never compares with anything older.
+- If nothing was changed on a Social Sciences page and its route has been replaced
+  since, printing gives the current route and says so.
 - Offline, a save waits on the device with everything it continues. The replay
   reads the account again before sending it. The page replaces "Held on
   this device" once the save has arrived (`useWaitingSave`).

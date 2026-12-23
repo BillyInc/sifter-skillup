@@ -881,6 +881,23 @@ export function D078AreaResults({ projection, onOpenArea, headingRef }: {
  * page's own saves. Each page hands the last one on, so the next page's saves
  * continue the same route instead of leaving a copy of it behind.
  */
+function hasD078Choices(state: D078RouteStackState): boolean {
+  return state.stacks.some(({ selection }) => selection.methodIds.length > 0 || selection.combinationIds.length > 0
+    || Object.values(selection.componentMethodIds).some((ids) => ids.length > 0)
+    || Object.values(selection.taskFamilyIdsByArea ?? {}).some((ids) => ids.length > 0)
+    || selection.addedItemIds.length > 0 || Boolean(selection.areaId || selection.roleId));
+}
+
+/**
+ * Did this page show any choice? Kept by the page, because closing the plan or opening an area replaces the tray.
+ * `removed` says the last page took choices away on the way here.
+ */
+function useHadChoices(state: D078RouteStackState, removed = false): boolean {
+  const had = useRef(false);
+  if (removed || hasD078Choices(state)) had.current = true;
+  return had.current;
+}
+
 function useRouteIds(): React.MutableRefObject<string[]> {
   const param = useLocalSearchParams<{ snapshot_id?: string | string[] }>().snapshot_id;
   const opened = Array.isArray(param) ? param[0] : param;
@@ -1126,8 +1143,10 @@ export function d078ShareMessage(route: D078TrayContext, programmeName?: string)
   ].join("\n");
 }
 
-function D078JourneyTray({ routeIds, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+function D078JourneyTray({ routeIds, hadChoices, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
   routeIds: React.MutableRefObject<string[]>;
+  /** False while the page has shown no choice, such as before its route has loaded. */
+  hadChoices: boolean;
   selection: D078Selection;
   setSelection: (next: D078Selection) => void;
   projection: D078Projection;
@@ -1219,14 +1238,8 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
   useEffect(() => {
     if (lastDraftRevision.current === routeRevision) return;
     lastDraftRevision.current = routeRevision;
-    const hasSelection = routeStackState.stacks.some((stack) => {
-      const value = stack.selection;
-      return value.methodIds.length > 0 || value.combinationIds.length > 0
-        || Object.values(value.componentMethodIds).some((ids) => ids.length > 0)
-        || Object.values(value.taskFamilyIdsByArea ?? {}).some((ids) => ids.length > 0)
-        || value.addedItemIds.length > 0 || Boolean(value.areaId || value.roleId);
-    });
-    if (!hasSelection) return;
+    // A page that has not loaded its route yet is empty too. Only taking the last choice away is a change.
+    if (!hadChoices) return;
     const sequence = ++draftSaveSequence.current;
     setNotice(null);
     setUnsaved(false);
@@ -1247,7 +1260,7 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
         recordSave(sequence, routeRevision, false);
       }
     });
-  }, [routeRevision, routeStackState, selection, context, programmeName, userId, routeIds]);
+  }, [routeRevision, routeStackState, selection, context, programmeName, userId, routeIds, hadChoices]);
   const previousDropKey = useRef(dropKey);
   const displayMode = previousDropKey.current !== dropKey && !phone ? "mid" : mode;
   useEffect(() => {
@@ -1276,7 +1289,8 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
     try {
       // After the automatic save of the same choices, so the two do not cross.
       await draftSaveQueue.current.catch(() => undefined);
-      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, routeIds: routeIds.current });
+      const untouched = storedRevision.current === routeRevision;
+      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, untouched, routeIds: routeIds.current });
       if (isSaved(saved) && saved.cleared) setCleared(saved.cleared);
       return saved;
     } finally {
@@ -1323,7 +1337,7 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
         onRefused: (reason) => { refusal = reason; },
       });
       setNotice(opened
-        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.`
+        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
         : refusal
           ? `The route was saved, but it cannot be printed yet. ${refusal}`
           : `${student ? "The student's" : "Your"} route was saved, but its report is unavailable right now. Try again when online.`);
@@ -1403,8 +1417,12 @@ function d078SaveFailureNotice(error: unknown, context: GuidanceRouteContext, fa
   return error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : fallback;
 }
 
-/** `notCurrent`: an older route that was opened and not changed, so nothing was written. */
-type D078SavedRoute = { snapshotId: string; cleared?: string | null; notCurrent?: boolean };
+/**
+ * Nothing was written for these two. `notCurrent`: an older route that was opened
+ * and not changed. `newer`: the route was not changed here since it was saved, and
+ * another page or device has gone on from it.
+ */
+type D078SavedRoute = { snapshotId: string; cleared?: string | null; notCurrent?: boolean; newer?: boolean };
 
 /** `replaces`: nothing was saved, because one more version would push this one out. Ask first. */
 export type D078SaveResult = D078SavedRoute | "pending" | { notice: string } | { replaces: Record<string, unknown> };
@@ -1418,6 +1436,8 @@ export interface D078SaveOptions {
   kept?: boolean;
   /** The version the learner agreed to lose for this one. */
   replacing?: unknown;
+  /** The page still shows exactly what it saved or opened last. */
+  untouched?: boolean;
   /** The page's route ids (see useRouteIds). This save adds its own. */
   routeIds?: string[];
 }
@@ -1439,13 +1459,14 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
   let replaces: Record<string, unknown> | null = null;
   let unchanged: D078SavedRoute | null = null;
+  let toSend = false;
   const result = await changeGuidancePath({
     userId,
     studentId: context.guidanceStudentId,
     edit: async (stored, onDevice) => {
       // Opening, reading or printing a route is not a change. What this device
       // still has to send is not on the account, so it goes the usual way.
-      unchanged = kept || onDevice ? null : storedAsShown(stored, continues, context, { stacks: routeEntries, activeStackId });
+      unchanged = kept || onDevice ? null : storedAsShown(stored, continues.at(-1), context, { stacks: routeEntries, activeStackId }, options.untouched);
       if (unchanged) return null;
       replaces = kept ? versionToReplace(stored) : null;
       if (replaces && (replaces as Record<string, unknown>).snapshotId !== options.replacing) return null;
@@ -1454,6 +1475,7 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
       const nextSnapshot = markKept(buildD078SnapshotForSave(
         currentPath, selection, context.programmeId, programmeName, routeStackState, snapshotId, now,
       ), kept);
+      toSend = true;
       return {
         continues,
         path: {
@@ -1464,14 +1486,15 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
         },
       };
     },
+  }).finally(() => {
+    // Never sent, so nothing can continue it, and it is not the page's newest save.
+    if (!toSend) routeIds.splice(routeIds.indexOf(snapshotId), 1);
   });
   if (result.status === "saved") return { snapshotId, cleared: result.cleared };
   if (result.status === "pending") return "pending";
-  // Never sent, so nothing can continue it.
-  if (result.status === "cancelled") routeIds.splice(routeIds.indexOf(snapshotId), 1);
   if (unchanged) {
-    const { snapshotId: storedId } = unchanged as D078SavedRoute;
-    if (!routeIds.includes(storedId)) routeIds.push(storedId); // the next change goes on from it
+    const { snapshotId: storedId, newer } = unchanged as D078SavedRoute;
+    if (!newer && routeIds.at(-1) !== storedId) routeIds.push(storedId); // the next change goes on from it
     return unchanged;
   }
   if (result.status === "cancelled") return replaces ? { replaces } : { notice: "Not saved. Try again." };
@@ -1481,9 +1504,10 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
 
 /**
  * The stored route with exactly the choices on the page: the account's current
- * one, or else the one this page opened or saved last.
+ * one, or else the one this page opened or saved last (`lastId`). Never an earlier
+ * one: when that matches, the learner has undone a change, and an undo is saved.
  */
-function storedAsShown(stored: GuidancePath, ids: string[], context: GuidanceRouteContext, shown: D078RouteStackState): D078SavedRoute | null {
+function storedAsShown(stored: GuidancePath, lastId: string | undefined, context: GuidanceRouteContext, shown: D078RouteStackState, untouched?: boolean): D078SavedRoute | null {
   const isShown = (snapshot: Record<string, unknown> | null | undefined, programmeId?: string) => {
     const opened = d078RouteStacksFromSnapshot(snapshot, programmeId);
     if (!opened) return false;
@@ -1497,7 +1521,8 @@ function storedAsShown(stored: GuidancePath, ids: string[], context: GuidanceRou
   const current = stored.learningPlanSnapshot ?? null;
   const currentId = snapshotIdOf(current);
   if (currentId && isShown(current, context.programmeId)) return { snapshotId: currentId };
-  const own = [...ids].reverse().map((id) => savedRoute(stored, id)).find(Boolean) ?? null;
+  const own = savedRoute(stored, lastId) ?? null;
+  if (!own && untouched && currentId && d078RouteStacksFromSnapshot(current, context.programmeId)) return { snapshotId: currentId, newer: true };
   const ownId = snapshotIdOf(own);
   // Opened without a programme in the address: the route itself says which.
   if (!ownId || !isShown(own, context.programmeId ?? d078ProgrammeIdFromSnapshot(own))) return null;
@@ -1685,6 +1710,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   const router = useRouter();
   const exploreNav = useExploreNav();
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState(initialSelection ?? INITIAL_D078_SELECTION, initialRouteStacks));
+  const hadChoices = useHadChoices(routeStackState, Boolean(initialUndoSelection));
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? INITIAL_D078_SELECTION;
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const current = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? INITIAL_D078_SELECTION;
@@ -1755,7 +1781,11 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   }, [selection.methodIds, selection.combinationIds, selection.componentMethodIds, reducedMotion, resultOpacity, resultOffset]);
   useEffect(() => {
     if (!undoSelection) return undefined;
-    const timeout = setTimeout(() => setUndoSelection(undefined), 6000);
+    const timeout = setTimeout(() => {
+      setUndoSelection(undefined);
+      // Reloading this page later must not take the choice away a second time.
+      if (initialUndoSelectionKey) router.setParams?.({ d078_undo_selection: undefined });
+    }, 6000);
     return () => clearTimeout(timeout);
   }, [undoSelection]);
   useEffect(() => {
@@ -1779,6 +1809,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   useEffect(() => {
     const initial = initialSelection ?? INITIAL_D078_SELECTION;
     if (initial.methodIds.length || initial.combinationIds.length || initial.areaId || initial.roleId || initial.addedItemIds.length) return;
+    // Empty because the last page took the last choice away. The saved route still has it.
+    if (initialUndoSelection) return;
     let active = true;
     void loadSavedD078RouteStacks({ ...guidanceContext, domainId: domainKey }).then((saved) => {
       if (!active || selectionTouched.current || !saved) return;
@@ -1889,7 +1921,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} selection={selection} setSelection={updateSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} />}>
+    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} hadChoices={hadChoices} selection={selection} setSelection={updateSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} />}>
     <RouteTitleRow
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
@@ -2044,6 +2076,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     setDomainOverviewPresented(domainOverviewAlreadyPresented);
   }, [areaId, domainOverviewAlreadyPresented]);
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState({ ...initialSelection, areaId, roleId: undefined }, initialRouteStacks));
+  const hadChoices = useHadChoices(routeStackState);
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? { ...initialSelection, areaId, roleId: undefined };
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const active = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId);
@@ -2256,7 +2289,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const areaOverviewTerms = new Set<string>();
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state)}` as never)} />}>
+    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} hadChoices={hadChoices} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state)}` as never)} />}>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
     <View style={styles.hero}>
       <RouteTitleRow
@@ -2502,6 +2535,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   const normalizedRoleName = normalizeLabel(roleName);
   const resolvedRoleId = resolveD078RoleRouteId(initialSelection, areaId, roleId, normalizedRoleName);
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState({ ...initialSelection, areaId, roleId: resolvedRoleId }, initialRouteStacks));
+  const hadChoices = useHadChoices(routeStackState);
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? { ...initialSelection, areaId, roleId: resolvedRoleId };
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const active = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId);
@@ -2608,7 +2642,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state)}` as never)} />}>
+    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray routeIds={routeIds} hadChoices={hadChoices} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
       <RouteButton label="Back to Social Sciences domain" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />

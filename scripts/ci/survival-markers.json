@@ -130,13 +130,13 @@
   },
   {
     "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
-    "contains": "withPageChanges(stored, baseRef.current, nextPath)",
+    "contains": "withPageChanges(path, base, nextPath), stored)",
     "why": "#417: after a path is set aside or changed elsewhere, an open page must not save its old copy over the account's"
   },
   {
     "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
-    "contains": "storedAsShown(stored, continues, context,",
-    "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out"
+    "contains": "storedAsShown(stored, continues.at(-1), context,",
+    "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out, and an undo that gives an older version must still be saved"
   },
   {
     "file": "src/lib/guidanceSave.ts",

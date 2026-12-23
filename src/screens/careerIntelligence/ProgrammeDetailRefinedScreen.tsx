@@ -254,6 +254,9 @@ function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string)
   return { ...(isIt(path.programme) ? forProgramme(path, undefined) : path), programmes };
 }
 
+/** A university choice that was not saved, for the page that opens next: it says so and offers the retry. */
+let unsavedSchool: { userId?: string; programmeId: string; schoolId: string } | null = null;
+
 export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
   const router = useRouter();
   const persistentDock = usePersistentLearningPlanDock();
@@ -520,6 +523,13 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const selectSchool = async (school: JambProgrammeSchool) => {
     if (!programme || savingSchool) return;
+    unsavedSchool = null;
+    // Trying again on the university's own page stays there.
+    const stays = !guidedAdmissionJourney || (activeResumeStage === "university_context" && initialSchoolId === school.schoolId);
+    const notSaved = () => {
+      if (stays) setRetrySave({ run: () => void selectSchool(school) });
+      else unsavedSchool = { userId: user?.id, programmeId: activeProgrammeId, schoolId: school.schoolId };
+    };
     setSavingSchool(school.schoolId);
     setNotice(null);
     setRetrySave(null);
@@ -559,7 +569,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const saved = result?.status === "saved";
       const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
       if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
-      if (result?.status === "failed" && canSaveGuidance) setRetrySave({ run: () => void selectSchool(school) });
+      if (result?.status === "failed" && canSaveGuidance) notSaved();
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
@@ -585,19 +595,31 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         setNotice(exceptionText
           ? `${institutionLabel(school)}: ${exceptionText}`
           : `${institutionLabel(school)} is saved in your guidance path.`);
+        if (stays && guidedAdmissionJourney && !result.cleared) setClearedNotice(`${institutionLabel(school)} is saved in your guidance path.`);
       } else {
         setNotice(saveNotice ?? "Create an account to save this guidance path.");
         if (result?.status === "pending" && saveNotice) schoolSaveWaits({ said: saveNotice, then: `${institutionLabel(school)} is saved in your guidance path.` });
       }
     } catch (error) {
+      if (!(error instanceof SessionChangedError) && canSaveGuidance) notSaved();
       setNotice(error instanceof SessionChangedError
         ? FINISH_ERROR_SESSION_CHANGED
         : "We could not save this university right now. You can still review its details.");
     } finally {
       setSavingSchool(null);
     }
-    openUniversityOverview(school.schoolId);
+    if (!stays) openUniversityOverview(school.schoolId);
   };
+
+  useEffect(() => {
+    const choice = unsavedSchool;
+    if (!choice || activeResumeStage !== "university_context" || choice.schoolId !== initialSchoolId) return;
+    const school = schools.find((entry) => entry.schoolId === choice.schoolId);
+    if (!school || choice.programmeId !== activeProgrammeId || choice.userId !== user?.id) return;
+    unsavedSchool = null;
+    setRetrySave({ run: () => void selectSchool(school) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selectSchool` is new on every render
+  }, [schools, activeResumeStage, initialSchoolId, activeProgrammeId, user?.id]);
 
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;

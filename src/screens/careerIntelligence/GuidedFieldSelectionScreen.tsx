@@ -167,10 +167,13 @@ export default function GuidedFieldSelectionScreen() {
   // The path this page's choices were made on, and the route's ids: the one it
   // showed first and this page's own saves of it.
   const baseRef = useRef<GuidanceReportPath["path"]>({});
+  /** What this page has sent since then without an answer that it arrived. */
+  const unsureRef = useRef<GuidanceReportPath["path"][]>([]);
   const routeIds = useRef<string[]>([]);
   const shownRef = useRef<GuidanceReportPath["path"]>({});
   const showPath = (shown: GuidanceReportPath["path"], stored = shown) => {
     baseRef.current = stored;
+    unsureRef.current = [];
     pathRef.current = shown;
     shownRef.current = shown;
     routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
@@ -736,7 +739,9 @@ export default function GuidedFieldSelectionScreen() {
         removedIds: nextPath.learningPlanRemovedIdsByRoute?.[key] ?? selection.removedIds ?? [],
       };
     });
-    if (!selections.length) return previous;
+    // Without its last field the route is empty. Any other time there is nothing here to put in place of the stored one.
+    const emptied = Boolean(previous && baseRef.current.domains?.length && !nextPath.domains?.length);
+    if (!selections.length && !emptied) return previous;
     // The Social Sciences pages keep their part of the route here.
     const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
       ? Object.fromEntries(["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"].filter((key) => previous[key] !== undefined).map((key) => [key, previous[key]]))
@@ -824,13 +829,15 @@ export default function GuidedFieldSelectionScreen() {
           edit: async (stored) => {
             replaces = kept ? versionToReplace(stored) : null;
             if (replaces && replaces.snapshotId !== options.replacing) return null;
-            const merged = withPageChanges(stored, baseRef.current, nextPath);
+            // A save that failed can still have arrived, so what was changed since each of those counts too.
+            const merged = [...unsureRef.current, baseRef.current].reduce((path, base) => withPageChanges(path, base, nextPath), stored);
             // Another page may have saved this route since, unless an older version is open here.
             const opened = nextPath.learningPlanSnapshot;
             const previous = opened?.snapshotId === baseRef.current.learningPlanSnapshot?.snapshotId ? merged.learningPlanSnapshot : opened;
             const route = await routeToSave(merged, previous, kept);
             const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
             if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
+            if (unsureRef.current.at(-1) !== nextPath) unsureRef.current = [...unsureRef.current, nextPath];
             return {
               continues,
               path: {
@@ -843,6 +850,7 @@ export default function GuidedFieldSelectionScreen() {
         });
         if (result.status === "saved" || result.status === "pending") {
           baseRef.current = isLatest() ? result.path : nextPath;
+          unsureRef.current = [];
           if (isLatest()) {
             pathRef.current = result.path;
             setPath(result.path);
@@ -951,7 +959,7 @@ export default function GuidedFieldSelectionScreen() {
       intent: entry.intent ?? (index === 0 ? "primary" as const : "secondary" as const),
       sequence: index + 1,
     }));
-    if (selected && !normalizedDomains.some((entry) => entry.intent === "primary")) {
+    if (selected && normalizedDomains.length && !normalizedDomains.some((entry) => entry.intent === "primary")) {
       normalizedDomains[0] = { ...normalizedDomains[0], intent: "primary" };
     }
     const removedSubgroups = selected ? (currentPath.subgroups ?? []).filter((entry) => String(entry.domainId ?? "") !== domain.id) : currentPath.subgroups ?? [];

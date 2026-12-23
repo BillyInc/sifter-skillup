@@ -3,6 +3,8 @@ import { guidanceRow } from "@/lib/testing/guidanceServer";
 let mockParams: Record<string, string> = {};
 let mockRow = guidanceRow();
 let mockUnread = false;
+const mockOpenProgramme = jest.fn();
+let mockUserId = "u1";
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/jamb-1",
@@ -20,11 +22,11 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
     removeItem: async (k: string) => void mockStore.delete(k),
   },
 }));
-jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: mockUserId, auth_provider: "email" } }) }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false }) }));
 jest.mock("@/lib/exploreNav", () => ({
   ADMIN_EXPLORE_BASE: "/(admin)/workspace-explore",
-  useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: jest.fn() }),
+  useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: (...a: unknown[]) => mockOpenProgramme(...a) }),
 }));
 let mockWidth = 390;
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
@@ -86,6 +88,8 @@ beforeEach(() => {
   mockParams = { user_type: "jamb" };
   mockWidth = 390;
   mockUnread = false;
+  mockOpenProgramme.mockClear();
+  mockUserId = "u1";
   mockRow = guidanceRow(withLaw);
   cancelPendingOnboardingDraft();
   resetHarness(jwt("u1"));
@@ -123,6 +127,61 @@ describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1
     expect(mockRow.stored.programme.name).toBe("Sociology");
     expect(mockRow.stored.notes).toEqual(["mine"]);
     expect(screen.queryByText("Your last choice is not saved yet.")).toBeNull();
+  });
+});
+
+describe("a university that could not be saved", () => {
+  const offerings = { resume: "university_offerings", user_type: "jamb" };
+  const NOT_SAVED = "Your last choice is not saved yet.";
+  const openUniversity = async (programmeId = "jamb-1") => {
+    mockParams = { resume: "university_context", user_type: "jamb" };
+    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId={programmeId} jambProgrammeId={programmeId} userType="jamb" initialSchoolId="sch-1" /></ThemeProvider>);
+    await flush();
+  };
+  const choose = async () => {
+    mockRow = guidanceRow({});
+    mockParams = offerings;
+    await show();
+    await press(screen.getByText("See this university's requirements"));
+    expect(mockOpenProgramme).toHaveBeenCalledTimes(1);
+  };
+
+  it("is said on the page that opens next, where Try again saves it", async () => {
+    mockUnread = true;
+    await choose();
+    expect(mockRow.writes).toBe(0);
+    await openUniversity();
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    const retry = () => press(screen.getByRole("button", { name: "Try saving your choice again" }));
+    await retry();
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    mockUnread = false;
+    await retry();
+    expect(mockRow.stored.university.name).toBe("Test University");
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    expect(screen.getByText("Test University is saved in your guidance path.")).toBeTruthy();
+    expect(mockOpenProgramme).toHaveBeenCalledTimes(1);
+  });
+
+  it("is said once, and only for that choice", async () => {
+    mockUnread = true;
+    await choose();
+    await openUniversity("jamb-2");
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    mockUserId = "u2";
+    await openUniversity();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+    mockUserId = "u1";
+    await openUniversity();
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    await openUniversity();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it("says nothing when it was saved", async () => {
+    await choose();
+    await openUniversity();
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
   });
 });
 
