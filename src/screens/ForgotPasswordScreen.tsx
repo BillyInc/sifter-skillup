@@ -30,6 +30,7 @@ export default function ForgotPasswordScreen() {
   }, [cooldown]);
 
   const requestCode = async () => {
+    if (busy) return;
     setError("");
     if (!email.trim()) {
       setError("Enter your email address.");
@@ -49,6 +50,7 @@ export default function ForgotPasswordScreen() {
   };
 
   const confirm = async () => {
+    if (busy) return;
     setError("");
     if (!code.trim()) {
       setError("Enter the reset code.");
@@ -85,7 +87,7 @@ export default function ForgotPasswordScreen() {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Reset your password</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter your email and we will send you a reset code.</Text>
           <ErrorNote message={error} />
-          <AuthField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@example.com" autoFocus />
+          <AuthField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" placeholder="you@example.com" autoFocus onSubmit={requestCode} />
           <SifterButton label="Send reset code" onPress={requestCode} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
         </>
       ) : (
@@ -94,9 +96,9 @@ export default function ForgotPasswordScreen() {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Choose a new password</Text>
           <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>Enter the code sent to {email}.</Text>
           <ErrorNote message={error} />
-          <AuthField label="Reset code" value={code} onChangeText={setCode} keyboardType="number-pad" placeholder="123456" hint={devCode ? `Development code: ${devCode}` : "Enter the code from your email"} />
-          <AuthField label="New password" value={password} onChangeText={setPassword} secure placeholder="At least 6 characters" />
-          <AuthField label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secure placeholder="Repeat your password" />
+          <AuthField label="Reset code" value={code} onChangeText={setCode} keyboardType="number-pad" placeholder="123456" autoFocus hint={devCode ? `Development code: ${devCode}` : "Enter the code from your email"} onSubmit={confirm} />
+          <AuthField label="New password" value={password} onChangeText={setPassword} secure placeholder="At least 6 characters" onSubmit={confirm} />
+          <AuthField label="Confirm new password" value={confirmPassword} onChangeText={setConfirmPassword} secure placeholder="Repeat your password" onSubmit={confirm} />
           <SifterButton label="Set new password" onPress={confirm} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
           <SifterButton label={cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"} onPress={requestCode} disabled={cooldown > 0 || busy} variant="ghost" size="lg" fullWidth />
         </>

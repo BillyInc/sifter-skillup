@@ -3,6 +3,24 @@ import { nextHrefForStartingPoint } from "./OnboardingFlow";
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: null }) }));
 
 describe("onboarding admission route selection", () => {
+  it.each([
+    ["SS1/SS2 with a programme", { userType: "senior_secondary", ssClass: "ss2", intendedJambProgrammeId: "jamb-law" }],
+    ["SS1/SS2 without subjects", { userType: "senior_secondary", ssClass: "ss1" }],
+    ["SS1/SS2 with subjects", { userType: "senior_secondary", ssClass: "ss1", olevelSubjects: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics"] }],
+    ["SS3 with a programme", { userType: "ss3_secondary", ssDoor: "know_what", intendedProgramme: "Law", intendedJambProgrammeId: "jamb-law" }],
+    ["JAMB, unsure", { userType: "jamb", ssDoor: "unsure" }],
+    ["undergraduate", { userType: "student", preferredSchoolId: "unilag", intendedJambProgrammeId: "jamb-law" }],
+    ["undergraduate without a national programme", { userType: "student", preferredSchoolId: "unilag", programmeName: "Law" }],
+  ])("%s leaves guidance for Home, not for the setup form", (_label, profile) => {
+    const query = new URLSearchParams(nextHrefForStartingPoint(profile as any).split("?")[1]);
+    expect(query.get("focus")).toBe("guidance");
+    expect(query.get("guidance_entry")).toBe("/(tabs)/home");
+  });
+
+  it.each(["graduate", "professional"] as const)("%s goes straight to Home", (userType) => {
+    expect(nextHrefForStartingPoint({ userType } as any)).toBe("/(tabs)/home");
+  });
+
   it.each(["jamb", "ss3_secondary"] as const)(
     "%s opens the selected programme at its selected university without the national preview",
     (userType) => {
