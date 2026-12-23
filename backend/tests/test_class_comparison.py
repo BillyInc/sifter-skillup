@@ -414,6 +414,39 @@ def test_linked_groups_that_disagree_with_the_matcher_need_checking(
     assert (entry["result"], entry["reason"]) == ("needs_checking", "no_usable_rule")
 
 
+def test_two_rules_for_one_programme_need_checking(db, compare):
+    # The groups read could belong to the other rule.
+    db.tables["programme_subject_options"].append(
+        {**db.tables["programme_subject_options"][-1], "id": pid(50)}
+    )
+    db.school_list("science", ["ENG", "GOV"])
+    entry = by_class(compare(LINKED)["programmes"][0])["science"]
+    assert (entry["result"], entry["reason"]) == ("needs_checking", "no_usable_rule")
+
+
+def test_linked_groups_that_name_both_close_names(db, compare):
+    for item in db.tables["programme_subject_option_items"]:
+        if item["option_id"] == LINKED and item["subject_catalog"]["code"] == "BIO":
+            item["subject_catalog"] = {"code": "ACC", "name": NAMES["ACC"]}
+        if item["option_id"] == LINKED and item["subject_catalog"]["code"] == "PHY":
+            item["subject_catalog"] = {"code": "BOOKKEEP", "name": "Book Keeping"}
+    db.school_list("science", ["ENG", "CHEM", "BOOKKEEP"])
+    entry = by_class(compare(LINKED)["programmes"][0])["science"]
+    # The rule tells the two apart, so there is nothing to ask the school.
+    assert (entry["missing"], entry["namesDiffer"]) == (
+        [one_of("Mathematics", "Principles of Accounts")],
+        False,
+    )
+
+
+def test_a_rule_that_no_o_level_list_can_meet_is_not_usable(db, compare):
+    db.rule(pid(23), "Odd", ["ENG", "MATH", "GEO"], 3)
+    row = next(r for r in db.tables["subject_catalog"] if r["code"] == "GEO")
+    row["exam_types"] = ["utme"]
+    db.school_list("science", SCIENCE)
+    assert compare(pid(23))["programmes"][0]["reason"] == "no_usable_rule"
+
+
 def test_a_close_name_in_a_linked_group(db, compare):
     for item in db.tables["programme_subject_option_items"]:
         if item["option_id"] == LINKED and item["subject_catalog"]["code"] == "BIO":
@@ -447,6 +480,9 @@ def test_a_school_that_lists_both_close_names_has_nothing_to_ask(db, compare):
         [{"kind": "subject", "name": "Mathematics"}],
         False,
     )
+    db.rule(pid(22), "Physics only", ["PHY"], 1)
+    entry = by_class(compare(pid(22))["programmes"][0])["commercial"]
+    assert entry["missing"] == [{"kind": "all"}]
 
 
 @pytest.mark.parametrize("status", ["source_blank", "source_row_not_found"])

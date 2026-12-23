@@ -121,8 +121,6 @@ def _open_choices(linked: Linked, listed: set[str]) -> Optional[list[dict]]:
             for count, group in linked
         ]
         parts = [(count, opens) for count, opens in parts if count > 0]
-    if any(len(opens) < count for count, opens in parts):
-        return None
     out, seen = [], set()
     for count, opens in parts:
         choice = {
