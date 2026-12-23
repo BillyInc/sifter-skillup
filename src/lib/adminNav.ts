@@ -362,8 +362,7 @@ const VERIFICATION_ITEM: AdminNavItem = {
  *
  * Visibility: which rows an audience may see is derived from the organisation
  * type and role exactly as before this regrouping, and it is a UI convenience
- * only. The organisation type and role come from the device-local educator
- * profile, so nothing here is an access control: the route gate and the server
+ * only, not an access control: the route gate and the server
  * decide who may open a page and read its data. Placement (group and order) is
  * a separate, static table, ADMIN_NAV_PLACEMENT.
  *
@@ -470,11 +469,11 @@ export function getAdminNavGroups(
 
   const role = ctx?.role;
   const managementRole = !role || ["owner", "admin", "institution_admin", "dean"].includes(role);
-  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager"].includes(role);
-  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager"].includes(role);
+  const guidanceRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "course_advisor", "admissions_officer", "provisioning_manager", "educator"].includes(role);
+  const learnerRole = !role || ["owner", "admin", "institution_admin", "dean", "hod", "counsellor", "provisioning_manager", "educator"].includes(role);
   const scopedIntelligence = guidanceRole
     ? items.filter((item) => learnerRole || !["students", "session", "jamb-accounts"].includes(item.key))
-    : items.filter((item) => ["dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
+    : items.filter((item) => ["guidance", "dashboard", "market-intelligence", "domain-reach", "skills-gap", "explore", "peers"].includes(item.key));
   const setupItems = managementRole
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];

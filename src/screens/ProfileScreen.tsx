@@ -88,7 +88,7 @@ export default function ProfileScreen() {
 
   const go = useCallback((href: string) => router.push(href as never), [router]);
   const handleAdmin = useCallback(async () => {
-    const profile = await getEducatorProfile(user?.id);
+    const profile = await getEducatorProfile(user?.id).catch(() => null);
     go(adminHomeForProfile(profile));
   }, [go, user?.id]);
   const runAction = useCallback(async () => {

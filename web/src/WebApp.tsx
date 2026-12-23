@@ -104,6 +104,7 @@ const AdminFeedbackScreen = lazy(() => import("../../src/screens/admin/AdminFeed
 const AdminAffiliationScreen = lazy(() => import("../../src/screens/admin/AffiliationScreen"));
 const AdminSessionScreen = lazy(() => import("../../src/screens/admin/SessionModeScreen"));
 const AdminProfileScreen = lazy(() => import("../../src/screens/admin/InstitutionProfileScreen"));
+const AdminOrganizationGate = lazy(() => import("../../src/components/admin/AdminOrganizationGate").then((module) => ({ default: module.AdminOrganizationGate })));
 const AdminStudentGuidanceRoute = lazy(() => import("../../app/(admin)/students/[userId]/guidance"));
 const DisabledLearningScreen = lazy(() => import("../../src/screens/DisabledLearningScreen"));
 const AccountTypeGate = lazy(() => import("../../src/screens/onboarding/AccountTypeGate"));
@@ -849,7 +850,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
       <AdminShell title={ADMIN_NAV_LABELS.knowledgeLibrary}>
         <ExploreBaseProvider base={ADMIN_EXPLORE_BASE}>
           <div className="admin-web-content">
-            <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+            <Suspense fallback={<RouteLoading />}><AdminOrganizationGate>{content()}</AdminOrganizationGate></Suspense>
           </div>
         </ExploreBaseProvider>
       </AdminShell>
@@ -857,7 +858,7 @@ function AuthenticatedWebApp({ user, path }: { user: WebUser; path: string }) {
     // Every native admin screen owns an AdminShell. Do not wrap it in the
     // student platform shell on Vite: that produced two competing navigation
     // systems and made browser admin pages look like student pages.
-    <Suspense fallback={<RouteLoading />}>{content()}</Suspense>
+    <Suspense fallback={<RouteLoading />}><AdminOrganizationGate>{content()}</AdminOrganizationGate></Suspense>
   ) : <main className={`platform-shell${focusedGuidance ? " is-guidance-workspace" : ""}${isOnboardingWorkspace ? " is-onboarding-workspace" : ""}`}>
     {!focusedGuidance ? <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); const target = document.getElementById("main-content"); target?.focus(); target?.scrollIntoView?.(); }}>Skip to content</a> : null}
     {isOnboardingWorkspace ? <header className="onboarding-bar" data-focus-scope="onboarding">

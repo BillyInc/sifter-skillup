@@ -1,13 +1,9 @@
 /**
- * AffiliationScreen — the school-code page.
+ * AffiliationScreen: the school code and how many students are linked.
  *
- * Students self-report their institution by entering its school code. That code
- * powers AGGREGATE attribution only — k-anonymised, with no PII and no
- * individual visibility. No real code or count ships this phase:
- * getAffiliationStats() and getMyOrganization() both return `coming_soon`, so we
- * render a styled code placeholder ("available after verification") with a
- * disabled copy affordance and explicit aggregate-only framing — never a fake
- * code or number.
+ * The code comes from /me/affiliation. The student total comes from
+ * /me/student-intelligence, the same payload Home reads, so the two pages can
+ * never disagree. It is a count only; no student is named here.
  */
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share } from "react-native";
@@ -24,7 +20,7 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import type { DataState } from "../../types/career";
-import type { AffiliationStats, Organization } from "../../types/institution";
+import type { AffiliationStats, Organization, StudentIntelligenceSummary } from "../../types/institution";
 import { AdminShell } from "./AdminShell";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
 
@@ -32,12 +28,12 @@ const PRIVACY_POINTS = [
   {
     icon: "📊",
     title: "Aggregate attribution only",
-    body: "The code links students to your institution for counting purposes — never for individual visibility.",
+    body: "The code links students to your institution so they can be counted. It does not show you who they are.",
   },
   {
     icon: "🛡️",
-    title: "K-anonymised",
-    body: "Counts are suppressed below a minimum threshold, so no individual can be re-identified from an aggregate.",
+    title: "Exact totals",
+    body: "The number of students is exact, even when it is small. It is the same number shown on Home.",
   },
   {
     icon: "🙅",
@@ -57,15 +53,22 @@ export function AffiliationScreen() {
     data: null,
   });
 
+  const [students, setStudents] = useState<DataState<StudentIntelligenceSummary>>({
+    status: "pending",
+    data: null,
+  });
+
   useEffect(() => {
     let active = true;
     Promise.all([
       adminData.getAffiliationStats(),
       adminData.getMyOrganization(),
-    ]).then(([s, o]) => {
+      adminData.getStudentIntelligenceSummary(),
+    ]).then(([s, o, linked]) => {
       if (!active) return;
       setStats(s);
       setOrg(o);
+      setStudents(linked);
     });
     return () => {
       active = false;
@@ -75,8 +78,7 @@ export function AffiliationScreen() {
   // Only show a real code if the org read is actually populated; otherwise the
   // styled placeholder makes clear the code is not yet available.
   const code = stats.status === "real" ? stats.data?.schoolCode || org.data?.schoolCode || null : null;
-  const count = stats.status === "real" ? stats.data?.affiliatedStudents : null;
-  const belowThreshold = stats.status === "real" && Boolean(stats.data?.belowThreshold);
+  const linked = students.status === "real" ? students.data : null;
   const [notice, setNotice] = useState<string | null>(null);
 
   const copyCode = async () => {
@@ -112,9 +114,8 @@ export function AffiliationScreen() {
           </Text>
           <Text style={[styles.lede, { color: colors.textMuted }]}>
             Share this code with your students. When they enter it, they
-            self-report their affiliation — which powers aggregate, k-anonymised
-            attribution for your dashboard. It never grants access to any
-            individual student&apos;s data.
+            are counted in your totals. It never grants access to any individual
+            student&apos;s data.
           </Text>
         </View>
 
@@ -171,14 +172,16 @@ export function AffiliationScreen() {
         {/* Aggregate count */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
-            Affiliated students (aggregate)
+            Students linked to you
           </Text>
           <Text style={[styles.lede, { color: colors.textMuted }]}>
-            {stats.status === "real"
-              ? belowThreshold
-                ? "The count is hidden until at least five affiliations are recorded, to protect student privacy."
-                : `${count ?? 0} students have affiliated with this school.`
-              : stats.meta?.notice ?? "Affiliation data is unavailable right now."}
+            {students.status === "pending"
+              ? "Counting your students."
+              : linked
+                ? linked.totalAffiliated === 0
+                  ? "No students are linked yet."
+                  : `${linked.totalAffiliated} ${linked.totalAffiliated === 1 ? "student" : "students"}: ${linked.selfSignedUp} signed up themselves, ${linked.provisionedByYou} added by your organisation.`
+                : "We could not load the count right now. Open this page again to retry."}
           </Text>
         </View>
 

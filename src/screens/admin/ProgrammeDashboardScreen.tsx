@@ -75,7 +75,7 @@ export function ProgrammeDashboardScreen() {
     let active = true;
     getEducatorProfile(user?.id).then((p) => {
       if (active && p?.organizationName) setOrgName(p.organizationName);
-    });
+    }).catch(() => undefined);
     return () => {
       active = false;
     };
