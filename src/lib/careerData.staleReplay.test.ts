@@ -1199,6 +1199,29 @@ describe("a save or removal the account does not accept", () => {
     expect(await unsentWork()).toBeNull();
   });
 
+  it("changed twice, and only the second try accepted: nothing more waits, and nothing is undone later", async () => {
+    onAccount("a");
+    await list();
+    await offlineDo(async () => {
+      await careerData.saveItem("role", "b");
+      await careerData.saveItem("domain", "b");
+      await careerData.saveItem("role", "b");
+      await careerData.removeSavedItem("s-a");
+      await careerData.removeSavedItem("s-a");
+    });
+    const tried = new Set<string>();
+    server.intercept = (call) => {
+      const key = JSON.stringify([call.method, call.path, call.body?.entityType]);
+      if (call.method === "GET" || tried.has(key)) return undefined;
+      tried.add(key);
+      return respond(null, 500);
+    };
+    await flushQueue();
+    // The field was tried once, so it still waits.
+    expect(await unsentWork()).toEqual({ saves: 1, removals: 0, notes: 0, guidance: false });
+    expect(await pendingWrites()).toBe(1);
+  });
+
   it("a note or a path the server fails on waits, with newer notes, and holds back no saved item", async () => {
     await offlineDo(async () => {
       await queueNote({ entityType: "role", entityId: "a", body: "first" });
@@ -1467,6 +1490,12 @@ describe("what a sign-out would delete from this device", () => {
     server.path = { path: { ...chosen, learningPlanSnapshot: route("one"), resume: { stage: "domains" }, roles: [] }, updatedAt: new Date(now()).toISOString() };
     await careerData.getGuidancePath();
     await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), resume: { stage: "roles" }, subgroups: [] }));
+    expect(await pendingWrites()).toBe(1);
+    expect(await unsentWork()).toBeNull();
+    // Versions the account has already are nothing new.
+    server.path = { path: { ...chosen, learningPlanSnapshot: route("one"), learningPlanSnapshots: [route("old")] }, updatedAt: new Date(now()).toISOString() };
+    await careerData.getGuidancePath({ fresh: true });
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), learningPlanSnapshots: [route("old")] }));
     expect(await pendingWrites()).toBe(1);
     expect(await unsentWork()).toBeNull();
     // A finished review adds a version to My World, with the same choices.

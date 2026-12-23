@@ -41,7 +41,12 @@ export function useSignOutWarning(open: boolean): { warning: string | null; mayL
       return undefined;
     }
     let active = true;
-    const look = () => void readWarning().then((next) => { if (active) show(next); });
+    let latest = 0;
+    const look = () => {
+      latest += 1;
+      const mine = latest;
+      void readWarning().then((next) => { if (active && mine === latest) show(next); });
+    };
     look();
     // With a connection it can still be sent, and then there is nothing to warn about.
     const stop = onQueueFlushed(look);

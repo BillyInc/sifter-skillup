@@ -421,22 +421,26 @@ function guidanceChoices(path: PathRecord | undefined): string {
   return comparable(PATH_KEYS.map((key) => (isEmpty(choices[key]) ? null : choices[key])));
 }
 
+/** The same for two writes that save, or that remove, one item. */
+function savedItemKey(op: WriteOp): string {
+  const body = op.body as { entityType?: string; entityId?: string } | undefined;
+  return op.method === "DELETE" ? op.endpoint : JSON.stringify([body?.entityType, body?.entityId]);
+}
+
 /** Counts it, including what was set aside for the learner. Null when there is none. */
 export async function unsentWork(): Promise<UnsentWork | null> {
   const own = (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
   const saved = own.filter(isSavedItemWrite);
   // Saving or removing one item twice is still one item.
-  const items = (method: WriteOp["method"], key: (op: WriteOp) => string) => new Set(saved.filter((op) => op.method === method).map(key)).size;
+  const items = (method: WriteOp["method"]) => new Set(saved.filter((op) => op.method === method).map(savedItemKey)).size;
   const paths = own.filter(isGuidancePut).map((op) => (op.body as GuidancePayload).path);
-  const onAccount = paths.length ? guidanceChoices((await lastKnownGuidance())?.data?.path) : "";
+  const known = paths.length ? (await lastKnownGuidance())?.data?.path : undefined;
+  const knownVersions = new Set(versionsOf(known ?? {}).map((entry) => entry.snapshotId));
   const work = {
-    saves: items("POST", (op) => {
-      const body = op.body as { entityType?: string; entityId?: string } | undefined;
-      return JSON.stringify([body?.entityType, body?.entityId]);
-    }),
-    removals: items("DELETE", (op) => op.endpoint),
+    saves: items("POST"),
+    removals: items("DELETE"),
     notes: own.filter((op) => endpointFamily(op.endpoint) === NOTES_ENDPOINT).length,
-    guidance: paths.some((path) => versionsOf(path).length > 0 || guidanceChoices(path) !== onAccount),
+    guidance: paths.some((path) => versionsOf(path).some((entry) => !knownVersions.has(entry.snapshotId)) || guidanceChoices(path) !== guidanceChoices(known)),
   };
   return Object.values(work).some(Boolean) ? work : null;
 }
@@ -1044,10 +1048,12 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           // One that was not accepted holds back no other.
           if (!savedItemSettled(op, res.status, reply)) continue;
           // An item saved again has its old id back, so an older removal that
-          // was not accepted must not run after this.
+          // was not accepted must not run after this. Neither must an older copy of this change.
           const id = op.method === "POST" ? (reply?.data?.data as { id?: string } | null | undefined)?.id : undefined;
           queue.slice(0, index)
-            .filter((older) => id && older.method === "DELETE" && older.endpoint === `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`)
+            .filter((older) => isSavedItemWrite(older) && older.ownerUserId === op.ownerUserId && (older.method === op.method
+              ? savedItemKey(older) === savedItemKey(op)
+              : id && older.endpoint === `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`))
             .forEach((older) => consumedIds.add(older.id));
         }
         const stored = res.ok && wasStored(reply);

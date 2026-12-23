@@ -164,6 +164,20 @@ it("still signs out when the device cannot say what waits", async () => {
   expect(mockSignOut).toHaveBeenCalledTimes(1);
 });
 
+it("an older look that ends last does not bring back what was sent since", async () => {
+  await show(<CareerProfileScreen />);
+  let first = (_work: careerCache.UnsentWork | null) => undefined as void;
+  const read = jest.spyOn(careerCache, "unsentWork").mockResolvedValue(null)
+    .mockImplementationOnce(() => new Promise((done) => { first = done; }));
+  await saveOffline("p-1");
+  status = 200;
+  await press("Sign out"); // the flush makes it look again
+  expect(read.mock.calls.length).toBeGreaterThan(1);
+  await act(async () => first({ saves: 1, removals: 0, notes: 0, guidance: false }));
+  expect(said()).toBeNull();
+  read.mockRestore();
+});
+
 it("names everything that waits", async () => {
   await queueNote({ entityType: "programme", entityId: "p-1", body: "mine" });
   expect(signOutWarning({ saves: 2, removals: 1, notes: 1, guidance: true })).toBe(
