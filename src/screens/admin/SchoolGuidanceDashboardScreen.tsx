@@ -373,8 +373,8 @@ export function SchoolGuidanceDashboardScreen() {
           }
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Aggregate and k-anonymised. No individual student, and no record of
-            which student chose which programme.
+            Totals only. Figures are exact, even when they are small. This does
+            not show which student chose which programme.
           </Text>
           <ComingSoonPanel
             state={learnerState}

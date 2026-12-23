@@ -29,6 +29,7 @@ export const ADMIN_NAV_LABELS = {
   profileTeam: "Profile + team",
   verification: "Verification",
   feedback: "Feedback",
+  accountSettings: "Account settings",
 } as const;
 
 export interface AdminNavItem {
@@ -100,10 +101,11 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   peers: { group: "intelligence", order: 3 },
   "learning-interest": { group: "intelligence", order: 4 },
   explore: { group: "explore", order: 0 },
-  // Settings: workspace profile and team, verification, feedback.
+  // Settings: workspace profile and team, verification, feedback, own account.
   profile: { group: "settings", order: 0 },
   verify: { group: "settings", order: 1 },
   feedback: { group: "settings", order: 2 },
+  "account-settings": { group: "settings", order: 3 },
 };
 
 const GROUP_ORDER: AdminNavGroupKey[] = ["home", "manage", "intelligence", "explore", "settings"];
@@ -257,6 +259,10 @@ export const adminNav = {
   feedback(router: Nav) {
     router.push("/(admin)/feedback" as never);
   },
+  /** The person's own account: security, name, password, sign out. Shared with the student app. */
+  accountSettings(router: Nav) {
+    router.push("/(tabs)/settings" as never);
+  },
   expertDossier(router: Nav) {
     router.push("/(admin)/expert-dossier" as never);
   },
@@ -354,6 +360,15 @@ const VERIFICATION_ITEM: AdminNavItem = {
   icon: "✅",
   match: "verify",
   go: (n) => adminNav.verify(n),
+};
+
+// Two-step security lives here, so every role needs a way in.
+const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
+  key: "account-settings",
+  label: ADMIN_NAV_LABELS.accountSettings,
+  icon: "⚙️",
+  match: "settings",
+  go: (n) => adminNav.accountSettings(n),
 };
 
 /**
@@ -478,7 +493,7 @@ export function getAdminNavGroups(
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];
 
-  const visible = [...scopedIntelligence, ...setupItems];
+  const visible = [...scopedIntelligence, ...setupItems, ACCOUNT_SETTINGS_ITEM];
   return GROUP_ORDER.flatMap((groupKey) => {
     const groupItems = visible
       .filter((item) => ADMIN_NAV_PLACEMENT[item.key]?.group === groupKey)

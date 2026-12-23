@@ -4,11 +4,13 @@ import { Linking, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpaci
 import { useRouter } from 'expo-router';
 import { CompassFonts, FontSize, Radius, Shadow, Spacing, useTheme, webContainer } from '@/theme';
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
+import { useAdminLanding } from '@/hooks/useAdminLanding';
 import { useAuth } from '@/hooks/useAuth';
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import { API } from '@/lib/api';
 import { isAdminAccount } from '@/lib/accountType';
+import { ADMIN_NAV_LABELS } from '@/lib/adminNav';
 import AvatarPicker from '@/components/account/AvatarPicker';
 import NameToShowField from '@/components/account/NameToShowField';
 import TermsScreen from '@/screens/TermsScreen';
@@ -63,6 +65,9 @@ export default function SettingsScreen() {
   const [mfaBusy, setMfaBusy] = useState(false);
   const isGuest = user?.auth_provider === 'guest';
   const isAdmin = isAdminAccount(user?.account_type);
+  // Administrators come here from their workspace menu, so Back returns there.
+  const hasWorkspace = isAdmin || user?.is_internal_staff === true;
+  const { adminHref } = useAdminLanding(hasWorkspace ? user?.id : null);
   // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
   useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
   useEffect(() => {
@@ -146,15 +151,15 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <TouchableOpacity
           activeOpacity={0.8}
-          onPress={() => router.replace('/(tabs)/profile' as any)}
+          onPress={() => router.replace((hasWorkspace ? adminHref : '/(tabs)/profile') as any)}
           accessibilityRole="button"
-          accessibilityLabel="Back to profile"
+          accessibilityLabel={hasWorkspace ? 'Back to my workspace' : 'Back to profile'}
           style={styles.backButton}
         >
-          <Text style={[styles.backButtonText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>‹ Back to Profile</Text>
+          <Text style={[styles.backButtonText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>{hasWorkspace ? '‹ Back to my workspace' : '‹ Back to Profile'}</Text>
         </TouchableOpacity>
         <View style={[styles.hero, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle }, Shadow.sm]}>
-          <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>Settings</Text>
+          <Text accessibilityRole="header" style={[styles.heroTitle, { color: colors.textRole.primary }, CompassFonts.displayBold]}>{hasWorkspace ? ADMIN_NAV_LABELS.accountSettings : 'Settings'}</Text>
           {/* Guests only get appearance and policies; the guest card below says so. */}
           {!isGuest ? <Text style={[styles.heroBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
             Change how the app looks, your picture, your name and your school link, or read our policies.

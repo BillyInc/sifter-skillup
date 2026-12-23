@@ -1,0 +1,146 @@
+/**
+ * A student who shared their progress must find the way to stop when they come
+ * back: the linked schools come from the server, not from this visit only.
+ */
+import React from "react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { ThemeProvider } from "@/theme";
+
+const mockRouter = { replace: jest.fn(), setParams: jest.fn() };
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({}) }));
+let mockUser: { id: string; auth_provider: string };
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser, refreshUser: jest.fn() }) }));
+const mockAffiliations = jest.fn();
+jest.mock("@/lib/careerData", () => ({ careerData: { getMyAffiliations: () => mockAffiliations() } }));
+const mockApi = {
+  listConsentRequests: jest.fn(), respondToConsentRequest: jest.fn(), affiliate: jest.fn(), claim: jest.fn(),
+  grantConsent: jest.fn(), revokeConsent: jest.fn(),
+};
+jest.mock("@/lib/provisioningData", () => ({
+  studentAccountApi: new Proxy({}, { get: (_t, name: string) => (...a: unknown[]) => (mockApi as Record<string, jest.Mock>)[name](...a) }),
+}));
+
+/* eslint-disable import/first */
+import MySchoolScreen from "./MySchoolScreen";
+/* eslint-enable import/first */
+
+const real = (...names: string[]) => ({ status: "real", data: names.map((n) => ({ id: `a-${n}`, schoolId: n, schoolName: `${n} School`, verificationLevel: "code_verified" })) });
+const page = () => <ThemeProvider><MySchoolScreen /></ThemeProvider>;
+const open = async () => {
+  const view = render(page());
+  await act(async () => undefined);
+  return view;
+};
+const press = async (label: string) => { await act(async () => { fireEvent.press(screen.getByLabelText(label)); }); };
+const chosen = (label: string) => screen.getByLabelText(label).props.accessibilityState.selected;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockUser = { id: "u1", auth_provider: "email" };
+  mockAffiliations.mockResolvedValue(real("Hill"));
+  mockApi.listConsentRequests.mockResolvedValue([]);
+  for (const name of ["respondToConsentRequest", "claim", "grantConsent", "revokeConsent"] as const) mockApi[name].mockResolvedValue(undefined);
+});
+
+it("shows each linked school with its sharing choice on opening, and claims no answer it does not have", async () => {
+  mockAffiliations.mockResolvedValue(real("Hill", "Lake"));
+  await open();
+  for (const name of ["Hill School", "Lake School"]) {
+    expect(screen.getByText(`Linked to ${name}.`)).toBeTruthy();
+    expect(chosen(`Share my progress with ${name}`)).toBe(false);
+    expect(chosen(`Keep private from ${name}`)).toBe(false);
+  }
+  expect(screen.getAllByText(/it stays on until you press Keep private/)).toHaveLength(2);
+  expect(screen.queryByText(/Sharing is on/)).toBeNull();
+  expect(screen.getByPlaceholderText("School code")).toBeTruthy();
+});
+
+it("Keep private ends every kind of sharing with that school only", async () => {
+  mockAffiliations.mockResolvedValue(real("Hill", "Lake"));
+  await open();
+  await press("Keep private from Lake School");
+  expect(mockApi.revokeConsent.mock.calls.map((c) => c.join(" ")).sort()).toEqual(["Lake contact", "Lake full", "Lake progress"]);
+  expect(chosen("Keep private from Lake School")).toBe(true);
+  expect(chosen("Keep private from Hill School")).toBe(false);
+  expect(screen.getByText("Private. Your school only sees anonymous totals.")).toBeTruthy();
+  await press("Share my progress with Lake School");
+  expect(mockApi.grantConsent).toHaveBeenCalledWith("Lake");
+  expect(screen.getByText("Sharing is on. Your school can see your progress.")).toBeTruthy();
+});
+
+it("says so when a change fails, and stops claiming the earlier answer", async () => {
+  await open();
+  await press("Share my progress with Hill School");
+  mockApi.revokeConsent.mockImplementation(async (_id: string, scope: string) => { if (scope === "contact") throw new Error("500"); });
+  await press("Keep private from Hill School");
+  expect(screen.getByText("That did not go through. Please try again.")).toBeTruthy();
+  expect(chosen("Share my progress with Hill School")).toBe(false);
+  expect(chosen("Keep private from Hill School")).toBe(false);
+  mockApi.revokeConsent.mockResolvedValue(undefined);
+  await press("Keep private from Hill School");
+  expect(screen.queryByText("That did not go through. Please try again.")).toBeNull();
+  expect(chosen("Keep private from Hill School")).toBe(true);
+});
+
+it("offers a retry when the linked schools cannot be read", async () => {
+  mockAffiliations.mockResolvedValue({ status: "coming_soon", data: null });
+  await open();
+  expect(screen.getByText("We could not check your linked schools.")).toBeTruthy();
+  mockAffiliations.mockResolvedValue(real("Hill"));
+  await act(async () => { fireEvent.press(screen.getByText("Try again")); });
+  expect(screen.queryByText("We could not check your linked schools.")).toBeNull();
+  expect(screen.getByText("Linked to Hill School.")).toBeTruthy();
+});
+
+it("a newly linked school is added once, without saying whether sharing is on", async () => {
+  mockApi.affiliate.mockResolvedValue({ schoolId: "Lake", schoolName: "Lake School" });
+  await open();
+  for (let i = 0; i < 2; i += 1) {
+    fireEvent.changeText(screen.getByPlaceholderText("School code"), "LAKE-1");
+    await act(async () => { fireEvent.press(screen.getByText("Link school")); });
+  }
+  expect(screen.getAllByText("Linked to Lake School.")).toHaveLength(1);
+  expect(screen.getByText("Linked to Hill School.")).toBeTruthy();
+  expect(chosen("Keep private from Lake School")).toBe(false);
+});
+
+it("claiming an account shows the school that made it", async () => {
+  mockAffiliations.mockResolvedValue(real());
+  await open();
+  mockAffiliations.mockResolvedValue(real("Hill"));
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "HILL-SS1-ABC");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(screen.getByText("Linked to Hill School.")).toBeTruthy();
+});
+
+it("agreeing to a school's request shows sharing as on", async () => {
+  mockApi.listConsentRequests.mockResolvedValueOnce([{ id: "r1", schoolId: "Hill", schoolName: "Hill School", scope: "full" }]);
+  await open();
+  await act(async () => { fireEvent.press(screen.getAllByText("Share")[0]); });
+  expect(chosen("Share my progress with Hill School")).toBe(true);
+});
+
+it("the next person on this device never sees the last one's schools, even from a late answer", async () => {
+  let late: (v: unknown) => void = () => undefined;
+  mockAffiliations.mockResolvedValueOnce(real("Hill"));
+  const view = await open();
+  await press("Share my progress with Hill School");
+  mockAffiliations.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+  mockUser = { id: "u2", auth_provider: "email" };
+  view.rerender(page());
+  await act(async () => undefined);
+  expect(screen.queryByText("Linked to Hill School.")).toBeNull();
+  mockAffiliations.mockResolvedValueOnce(real("Lake"));
+  mockUser = { id: "u3", auth_provider: "email" };
+  view.rerender(page());
+  await act(async () => { late(real("Hill")); });
+  expect(screen.queryByText("Linked to Hill School.")).toBeNull();
+  expect(screen.getByText("Linked to Lake School.")).toBeTruthy();
+});
+
+it("a guest is not asked for linked schools", async () => {
+  mockUser = { id: "g1", auth_provider: "guest" };
+  await open();
+  expect(mockAffiliations).not.toHaveBeenCalled();
+  expect(within(screen.getByText("Link your school").parent!.parent!).queryByText(/Linked to/)).toBeNull();
+});

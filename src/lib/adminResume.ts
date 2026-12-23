@@ -28,13 +28,18 @@ function validAdminHref(href: unknown): href is string {
   return typeof href === "string" && href.startsWith("/(admin)/");
 }
 
+// The pages under app/(admin), and the web shell's own /admin prefix. The admin
+// shell stays mounted behind Settings and the student tabs, and records whatever
+// address is open, so an address alone does not mean it is an admin page.
+const ADMIN_PAGE = /^\/\(admin\)\/(admin|affiliation|analytics|dashboard|domain-reach|expert-dossier|feedback|guidance|guidance-start|market-intelligence|peers|session|skills-gap|students|verify|workspace-explore|workspace-profile)(?=[/?#]|$)/;
+
 /**
  * A page an admin may be returned to. Focused guidance never is: it has no
  * sidebar, so reopening it would trap them. Checked on read as well, because
  * older versions of the app saved those pages on people's devices.
  */
 function resumableHref(href: unknown): href is string {
-  return validAdminHref(href) && !isFocusedGuidanceHref(href);
+  return validAdminHref(href) && ADMIN_PAGE.test(href) && !isFocusedGuidanceHref(href);
 }
 
 export async function getAdminResume(userId?: string | null): Promise<AdminResumeState | null> {

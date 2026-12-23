@@ -38,7 +38,7 @@ const REQUIREMENTS = [
   {
     icon: "📊",
     title: "Aggregate by default",
-    body: "Everything the dashboard shows is k-anonymised aggregate intelligence. No names, no individual progress, ever, without consent.",
+    body: "The dashboard shows totals only. Figures are exact, even when they are small. No names and no individual progress without consent.",
   },
 ];
 

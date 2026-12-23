@@ -25,3 +25,13 @@ describe("admin and settings UI consistency", () => {
     expect(css).toMatch(/\.web-admin-global-search \{ order: 10; flex: 1 1 100%/);
   });
 });
+
+describe("dashboard privacy notes", () => {
+  it.each(["SchoolGuidanceDashboardScreen", "GeneralDashboardScreen", "StudentManagementScreen"])(
+    "%s says totals are exact, as they are, and does not claim they are k-anonymised", (name) => {
+      const screen = read(`src/screens/admin/${name}.tsx`).replace(/\s+/g, " ");
+      expect(screen).toContain("Figures are exact, even when they are small.");
+      expect(screen).not.toMatch(/k-anonym/i);
+    },
+  );
+});

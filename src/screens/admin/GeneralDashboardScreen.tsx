@@ -464,7 +464,8 @@ export function GeneralDashboardScreen() {
           title="Student intelligence"
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Aggregate and k-anonymised — no individual record is shown here.
+            Totals only. Figures are exact, even when they are small. No
+            individual record is shown here.
           </Text>
           <ComingSoonPanel
             state={students}
