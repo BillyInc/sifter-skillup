@@ -412,6 +412,17 @@ describe("choosing a target", () => {
     await press("Use this role: Area Role");
     expect(sent()).toEqual([{ target: { kind: "role", id: "D078|area role", label: "area role", domainId: "D078", areaId: "D078:example-area" } }]);
   });
+  it("finds a role typed with a space or a hyphen", async () => {
+    await choosing({}, "available", "Change target");
+    await press("Social Sciences");
+    await press("Reviewed Area");
+    for (const typed of ["Area Role", "area-role", " AREA  ro"]) {
+      type(input("Find a role"), typed);
+      expect(has("Use this role: Area Role")).toBe(true);
+    }
+    type(input("Find a role"), "arearole");
+    expect(text()).toContain("No role here has that in its name.");
+  });
   it("can be removed", async () => {
     await choosing({}, "unavailable", "Choose another target");
     await press("Remove the target");

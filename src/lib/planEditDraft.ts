@@ -62,7 +62,9 @@ export function keepNewPlan(place: string, next: NewPlanDraft): void {
   newPlans.set(place, next);
 }
 
-export function clearNewPlan(place: string): void {
+/** With `sent`, only if the form still holds what was sent: it may have been opened again and edited since. */
+export function clearNewPlan(place: string, sent?: NewPlanDraft): void {
+  if (sent && JSON.stringify(newPlans.get(place)) !== JSON.stringify(sent)) return;
   newPlans.delete(place);
 }
 

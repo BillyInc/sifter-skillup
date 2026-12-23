@@ -98,3 +98,19 @@ it("compares targets by what they are, not by how a page words them", () => {
   expect(versionRows({ ...plan, target: { ...plan.target!, label: "a role" } }, plan)).toEqual([]);
   expect(versionRows({ ...plan, target: null }, plan)).toEqual([{ label: "Target", yours: "No target yet", saved: "A role" }]);
 });
+
+it("tells apart one role in two areas, and leaves names that already differ alone", () => {
+  const plan = saved({ id: "D078|a", label: "A role", areaId: "D078:first-area" }).plan;
+  const target = (yours: Partial<PlanTarget>) => versionRows({ ...plan, target: { ...plan.target!, ...yours } }, plan);
+  expect(target({ label: "a role", areaId: "D078:second-area" })).toEqual([
+    { label: "Target", yours: "a role (in Second Area)", saved: "A role (in First Area)" },
+  ]);
+  expect(target({ label: "B role", areaId: "D078:second-area" })).toEqual([{ label: "Target", yours: "B role", saved: "A role" }]);
+});
+
+it("still shows a difference when an area has no readable id", () => {
+  const plan = saved({ id: "D001|a", label: "A role", areaId: AREA }).plan;
+  expect(versionRows({ ...plan, target: { ...plan.target!, areaId: null } }, plan)).toEqual([
+    { label: "Target", yours: "A role (in a different field or area)", saved: "A role" },
+  ]);
+});

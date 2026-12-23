@@ -376,6 +376,31 @@ describe("saving", () => {
     await press("Save plan");
     expect(posts()[1].id).not.toBe(posts()[0].id);
   });
+  it("a save that finishes late does not throw away a form opened again and edited", async () => {
+    await openForm();
+    type(input("Title"), "Typed");
+    let answer!: () => void;
+    server.fail.POST = () => {
+      const [path, init] = mockRequest.mock.calls[mockRequest.mock.calls.length - 1];
+      server.fail = {};
+      return new Promise((done) => { answer = () => done(serve(path, init)); });
+    };
+    await press("Save plan");
+    view.unmount();
+    await openForm();
+    type(input("Title"), "Edited since");
+    answer();
+    await flush(50);
+    view.unmount();
+    await openForm();
+    expect(input("Title").value).toBe("Edited since");
+    // The same plan: the server already has it, so the person chooses.
+    await press("Save plan");
+    expect(posts()[1].id).toBe(posts()[0].id);
+    expect(server.rows).toHaveLength(1);
+    await press("Keep my version");
+    expect(server.rows[0].plan.title).toBe("Edited since");
+  });
   it("starts a new id for a new plan", async () => {
     await openForm();
     await press("Save plan");
