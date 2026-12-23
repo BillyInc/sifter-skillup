@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { otherProgramme } from "@/lib/guidanceRecords";
 import { changeGuidancePath, focusKey, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
@@ -250,7 +251,8 @@ export default function GuidedFieldSelectionScreen() {
       const savedContext = selectedSnapshot?.reportPathContext;
       if (savedContext && typeof savedContext === "object") {
         savedPath = {
-          ...savedPath,
+          // What this version does not say is not taken from choices made for another programme.
+          ...(selectedSnapshot && otherProgramme(selectedSnapshot, savedPath) ? forProgramme(savedPath, (savedContext as Snapshot).programme as Snapshot) : savedPath),
           ...(savedContext as Partial<GuidanceReportPath["path"]>),
           learningPlanSnapshot: selectedSnapshot,
           resume: { ...(savedPath.resume ?? {}), stage: "review", status: "in_progress", mode: "guided" },
@@ -806,7 +808,7 @@ export default function GuidedFieldSelectionScreen() {
         subjects: nextPath.subjects,
         programme: nextPath.programme,
         programmes: nextPath.programmes,
-        university: nextPath.university,
+        university: nextPath.university ?? null, // none is said too: see own_context in guidance_path.py
         requirements: nextPath.requirements,
         universityRequirements: nextPath.universityRequirements,
         subjectMatch: nextPath.subjectMatch,

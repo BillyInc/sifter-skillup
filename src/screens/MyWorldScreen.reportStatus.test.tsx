@@ -42,7 +42,7 @@ it("prints when the university is only on the profile", async () => {
   expect(canPrint()).toBe(true);
   expect(screen.getByText(/University: Profile University/)).toBeTruthy();
   expect(screen.queryByText(/unavailable until/)).toBeNull();
-  expect(mockGetStatus).toHaveBeenCalledWith("v1");
+  expect(mockGetStatus).toHaveBeenLastCalledWith(null);
 });
 
 it("gives the server's reason when it would refuse", async () => {

@@ -40,6 +40,10 @@ import { checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
 
+// What sharing opens. It is one saved path, so another school's guidance is in it.
+const WHAT_SHARING_SHOWS =
+  "your whole saved path and your career report: your current route, your saved versions and the routes kept automatically, including guidance kept from another school.";
+
 type LinkedSchool = { schoolId: string; schoolName?: string };
 type Sharing = "shared" | "private";
 
@@ -307,6 +311,9 @@ export default function MySchoolScreen() {
                 <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
                   Requested access: {item.scope === "progress" ? "career progress" : item.scope === "full" ? "progress and contact" : "contact"}.
                 </Text>
+                {item.scope !== "contact" ? <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
+                  Share lets it see {WHAT_SHARING_SHOWS}
+                </Text> : null}
                 {item.message ? <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>{item.message}</Text> : null}
                 <View style={{ flexDirection: "row", gap: Spacing.sm }}>
                   <TouchableOpacity onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
@@ -422,8 +429,7 @@ export default function MySchoolScreen() {
                     Share your individual progress with {name}?
                   </Text>
                   <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                    This lets your school&apos;s counsellor see your career progress and
-                    report. You can turn it off anytime.
+                    This lets {name} see {WHAT_SHARING_SHOWS} You can turn it off anytime.
                   </Text>
                   <View style={{ flexDirection: "row", gap: Spacing.sm }}>
                     {([[true, "shared", "Share"], [false, "private", "Keep private"]] as const).map(([share, value, label]) => (

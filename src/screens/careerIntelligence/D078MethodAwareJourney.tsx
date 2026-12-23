@@ -1605,6 +1605,11 @@ export function buildD078SnapshotForSave(
           : isProgramme(oldContext.programme, programmeId) ? oldContext.programme : { id: programmeId })
         : programmeWithoutId(currentPath.programme ?? (programmeName ? { name: programmeName } : oldContext.programme), Object.keys(retainedSelections).length > 0),
       domains: currentPath.domains ?? [{ id: "D078", name: "Social Sciences" }],
+      // Said also when there is none, so that a report of this version never
+      // takes the university of a later choice.
+      university: currentPath.university ?? null,
+      requirements: currentPath.requirements ?? null,
+      universityRequirements: currentPath.universityRequirements ?? null,
     },
   };
   return nextSnapshot;

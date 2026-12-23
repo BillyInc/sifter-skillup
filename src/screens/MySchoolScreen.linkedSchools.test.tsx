@@ -70,6 +70,18 @@ it("shows each linked school with its sharing choice on opening, and claims no a
   expect(screen.getByPlaceholderText("School code")).toBeTruthy();
 });
 
+it("says what sharing opens, before the student shares", async () => {
+  const all = "your whole saved path and your career report: your current route, your saved versions and the routes kept automatically, including guidance kept from another school.";
+  mockApi.listConsentRequests.mockResolvedValue([
+    { id: "r1", schoolId: "Lake", schoolName: "Lake School", scope: "progress" },
+    { id: "r2", schoolId: "Bay", schoolName: "Bay School", scope: "contact" },
+  ]);
+  await open();
+  expect(screen.getByText(`This lets Hill School see ${all} You can turn it off anytime.`)).toBeTruthy();
+  // A request to be contacted opens none of it.
+  expect(screen.getAllByText(`Share lets it see ${all}`)).toHaveLength(1);
+});
+
 it("Keep private ends every kind of sharing with that school only", async () => {
   mockAffiliations.mockResolvedValue(real("Hill", "Lake"));
   await open();

@@ -61,6 +61,31 @@ whose `path` has a `resume` with status `in_progress` and otherwise only
 `academicContext`, `subjects` and `discoveryDoor` changes those fields alone. To
 clear anything else, an admin page sends that field empty or `null`.
 
+## One record at a time
+
+What My World says and every report it prints comes from one record: either the
+current choices (`path` itself, with its current route), or one saved route, read
+from its own `reportPathContext`.
+
+- Without `snapshot_id` a report is of the current choices. A current route of
+  another programme, left behind by an older app, is not put in it.
+- With `snapshot_id` a report is of that saved route alone (a version, an
+  automatic copy or the current route). What it did not record stays empty; it is
+  not filled in from the current choices. The exceptions: the student's class
+  answers and subjects, which are about the student; the current route, while it
+  fits the current choices; and the university of an older Social Sciences version
+  of the same programme, because those never recorded one.
+- So that nothing is lost, an automatic copy is stored with the choices it was
+  part of. Pages record a choice that was not made as `null`.
+- Removing the current route makes the last version current only if that version
+  has exactly the current choices. Otherwise the choices stay without a route.
+- My World never falls back to a version. It shows one when the student selects it.
+
+The rules are `own_context`, `fits_choices` and `of_another_programme` in
+`guidance_path.py`, and `src/lib/guidanceRecords.ts` for the page. The page's
+fixture is written by `backend/tests/test_my_world_one_record.py`; after a
+deliberate change, run that test with `UPDATE_MY_WORLD_FIXTURE=1`.
+
 ## Limits
 
 - 20 versions that are deliberate or unknown. The oldest unknown goes first.
@@ -73,7 +98,7 @@ clear anything else, an admin page sends that field empty or `null`.
 `learningPlanSnapshots` holds only the student's own versions. Automatic copies
 are in `automaticLearningPlanSnapshots`, which is read-only and absent when there
 are none. They are stored together, automatic first; they are listed apart
-because the app before this change opens and prints the last version.
+because older apps open and print the last version.
 
 If another save gets in between, the server reads again and rebuilds, up to three
 more times. After that it reports that the path could not be saved.

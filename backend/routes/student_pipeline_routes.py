@@ -924,27 +924,20 @@ def _path_snapshot(path: dict[str, Any]) -> dict[str, Any]:
 
 
 def _path_with_selected_learning_snapshot(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
-    """Select only a completed snapshot from the path already scoped to its owner."""
+    """One saved route of this owner's path as a path of its own, for a report of it alone.
+
+    The current route has an entry of its own only when the student saved it as a
+    version, so it is looked up too: after an older app changed the programme
+    around it, its id is the only way to print it as itself.
+    """
     history = path.get("learningPlanSnapshots")
     selected = next((
-        item for item in history
+        item for item in [*(history if isinstance(history, list) else []), path.get("learningPlanSnapshot")]
         if isinstance(item, dict) and item.get("snapshotId") == snapshot_id
-    ), None) if isinstance(history, list) else None
+    ), None)
     if selected is None:
         raise HTTPException(status_code=404, detail="That saved report was not found.")
-    result = dict(path)
-    result["learningPlanSnapshot"] = selected
-    context = selected.get("reportPathContext")
-    if isinstance(context, dict):
-        for key in (
-            "academicContext", "subjects", "programme", "programmes", "university",
-            "requirements", "universityRequirements", "subjectMatch", "domains", "subgroups", "roles", "notes",
-            "learningFocus", "learningPlanRemovedIds", "learningPlanRemovedIdsByRoute",
-            "learningPlanOrderByRoute",
-        ):
-            if key in context:
-                result[key] = context[key]
-    return result
+    return {**path, **guidance_path.own_context(selected, path), "learningPlanSnapshot": selected}
 
 
 @router.get("/guidance-path", response_model=ResponseModel)
