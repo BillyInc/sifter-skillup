@@ -440,6 +440,115 @@ describe("guidance path", () => {
   });
 });
 
+describe("routes and versions in a save", () => {
+  const route = (snapshotId: string) => ({ snapshotId, stacks: [] });
+  const saveRoute = (id: string, continues: string[], extra = {}) => careerData.saveGuidancePath({
+    source: "explore", path: { learningPlanSnapshot: route(id), ...extra }, continuesSnapshotIds: continues, expectedUpdatedAt: server.path?.updatedAt ?? null,
+  });
+  const sent = () => server.calls.filter((c) => c.method === "PUT").map((c) => c.body!);
+  const goOffline = async (...saves: (() => Promise<unknown>)[]) => {
+    server.down = true;
+    for (const run of saves) await run();
+    server.down = false;
+    server.calls = [];
+  };
+
+  it("sends what the page read back exactly as received", async () => {
+    server.path = { path: {}, updatedAt: "2026-12-01T10:00:00.123456+00:00" };
+    await saveRoute("a", ["loaded"]);
+    expect(sent()[0]).toMatchObject({ expectedUpdatedAt: "2026-12-01T10:00:00.123456+00:00", continuesSnapshotIds: ["loaded"] });
+  });
+
+  it("offline: one replay names the loaded route and every unsent save, onto the version it checked", async () => {
+    server.path = { path: {}, updatedAt: "2026-12-01T10:00:00.123456+00:00" };
+    await careerData.getGuidancePath({ fresh: true });
+    await goOffline(
+      () => saveRoute("a", ["loaded"]),
+      () => saveRoute("b", ["loaded", "a"], { learningPlanSnapshots: [route("b")] }),
+      () => saveRoute("c", ["loaded", "a", "b"]),
+    );
+    await flushQueue();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).toMatchObject({
+      continuesSnapshotIds: ["loaded", "a", "b"],
+      expectedUpdatedAt: "2026-12-01T10:00:00.123456+00:00",
+      path: { learningPlanSnapshot: { snapshotId: "c" }, learningPlanSnapshots: [{ snapshotId: "b" }] },
+    });
+  });
+
+  it("offline: waiting versions count towards the 20, so the next question names the right one", async () => {
+    const kept = (n: number) => ({ ...route(`v${n}`), keptAs: { snapshotId: `v${n}`, kind: "deliberate" } });
+    server.path = { path: { learningPlanSnapshots: Array.from({ length: 20 }, (_, n) => kept(n)) }, updatedAt: "2026-12-01T10:00:00Z" };
+    await careerData.getGuidancePath({ fresh: true });
+    server.down = true;
+    await saveRoute("v20", ["loaded"], { learningPlanSnapshots: [kept(20)] });
+    const shown = (await careerData.getGuidancePath({ fresh: true })).data!.path.learningPlanSnapshots!;
+    expect(shown.map((entry) => entry.snapshotId)).toEqual(Array.from({ length: 20 }, (_, n) => `v${n + 1}`));
+  });
+
+  it("a save that goes through the queue at once answers with the whole path on the account", async () => {
+    let first = true;
+    server.intercept = (call) => {
+      if (call.method !== "PUT") return undefined;
+      if (first) { first = false; throw new TypeError("Network request failed"); }
+      server.path = { path: { ...call.body!.path, learningPlanSnapshots: [route("older")] }, updatedAt: "2026-12-02T10:00:00Z" };
+      return real(server.path);
+    };
+    expect(await saveRoute("a", [])).toMatchObject({ status: "real", data: { path: { learningPlanSnapshot: route("a"), learningPlanSnapshots: [route("older")] } } });
+  });
+
+  it("offline: a waiting route that the next save does not continue goes along as a version", async () => {
+    server.path = { path: {}, updatedAt: "2026-12-01T10:00:00Z" };
+    await careerData.getGuidancePath({ fresh: true });
+    await goOffline(() => saveRoute("a", ["loaded"]), () => saveRoute("other", ["older"]));
+    await flushQueue();
+    expect(sent()[0].path.learningPlanSnapshots).toEqual([route("a")]);
+    expect(sent()[0].continuesSnapshotIds).toEqual(["older"]);
+  });
+
+  it("a save the server calls out of date is not stored, queued or called saved", async () => {
+    server.intercept = (call) => (call.method === "PUT" ? respond(null, 409) : undefined);
+    const result = await saveRoute("a", []);
+    expect(result).toMatchObject({ status: "error", outOfDate: true });
+    expect(await pendingWrites()).toBe(0);
+  });
+
+  it("a replay the server calls out of date looks again, and is set aside if the path changed", async () => {
+    elsewhere("Before");
+    await careerData.getGuidancePath({ fresh: true });
+    await offline("Mine");
+    server.intercept = (call) => {
+      if (call.method !== "PUT") return undefined;
+      server.intercept = null;
+      elsewhere("Theirs");
+      return respond(null, 409);
+    };
+    await flushQueue();
+    expect(onServer()).toBe("Theirs");
+    expect(await held()).toBe("Mine");
+  });
+
+  it("stops looking again after a few tries and keeps the path waiting", async () => {
+    await offline("Mine");
+    server.intercept = (call) => (call.method === "PUT" ? respond(null, 409) : undefined);
+    await flushQueue();
+    expect(puts().length).toBeLessThanOrEqual(4);
+    expect(await pendingWrites()).toBe(1);
+    expect(await held()).toBeUndefined();
+  });
+
+  it("a read the server cannot answer is an error, never an empty path or the cached one", async () => {
+    await save("Mine");
+    for (const answer of [() => respond(null, 500), () => respond({ status: "coming_soon", data: null })]) {
+      server.intercept = (call) => (call.method === "GET" ? answer() : undefined);
+      expect((await careerData.getGuidancePath({ fresh: true })).status).toBe("error");
+    }
+    server.intercept = null;
+    server.down = true; // no connection: this device's own copy, which a save then waits on
+    expect(await careerData.getGuidancePath({ fresh: true })).toMatchObject({ status: "real", data: { path: { programme: { name: "Mine" } } } });
+  });
+});
+
 describe("showing the path that is waiting", () => {
   afterEach(() => jest.restoreAllMocks());
   const dayLater = () => {

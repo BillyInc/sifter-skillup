@@ -3,6 +3,7 @@
  * My World. The screens that save paths must say so, and must not promise that
  * it will save or sync later. Only a pending save may say that.
  */
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("react-native-safe-area-context", () => ({

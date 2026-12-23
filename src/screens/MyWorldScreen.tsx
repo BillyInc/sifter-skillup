@@ -607,19 +607,23 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   }, [pathVersion]);
 
   const path = state?.status === "real" ? state.data?.path : null;
-  const hasAnyD078Snapshot = isD078Snapshot(path?.learningPlanSnapshot)
-    || (Array.isArray(path?.learningPlanSnapshots) && path.learningPlanSnapshots.some(isD078Snapshot));
-  const d078 = useD078Runtime(hasAnyD078Snapshot);
-  const savedSnapshots = (Array.isArray(path?.learningPlanSnapshots) ? path.learningPlanSnapshots : [])
+  const withId = (entries: unknown) => (Array.isArray(entries) ? entries : [])
     .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && typeof entry.snapshotId === "string"));
-  const fallbackSnapshot = path?.learningPlanSnapshot;
+  const savedSnapshots = withId(path?.learningPlanSnapshots);
+  const automaticSnapshots = withId(path?.automaticLearningPlanSnapshots);
+  const currentRoute = path?.learningPlanSnapshot && typeof path.learningPlanSnapshot === "object" ? path.learningPlanSnapshot as Record<string, unknown> : null;
+  const listedSnapshots = [...automaticSnapshots, ...savedSnapshots];
+  const d078 = useD078Runtime([currentRoute, ...listedSnapshots].some(isD078Snapshot));
+  // The current route is the one shown until another is chosen.
   const selectedSavedSnapshot = selectSavedSnapshot({
-    learningPlanSnapshots: savedSnapshots,
-    learningPlanSnapshot: savedSnapshots[savedSnapshots.length - 1]
-      ?? (fallbackSnapshot && typeof fallbackSnapshot === "object" ? fallbackSnapshot : null),
+    learningPlanSnapshots: [...listedSnapshots, ...withId([currentRoute])],
+    learningPlanSnapshot: currentRoute ?? savedSnapshots[savedSnapshots.length - 1] ?? null,
   }, selectedSnapshotId);
   const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
   const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
+  // The server finds a report's version by its id only among the kept ones.
+  // Without an id it prints the current route.
+  const reportSnapshotId = listedSnapshots.some((entry) => entry.snapshotId === activeSnapshotId) ? activeSnapshotId : null;
   const onDeviceOnly = state?.meta?.verification === "pending";
   // The server decides what can be printed: it also reads the profile and the
   // school. "unknown" means it could not be asked, for example when offline.
@@ -630,11 +634,11 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   useEffect(() => {
     if (!path || onDeviceOnly) return undefined;
     let active = true;
-    void careerData.getReportStatus(activeSnapshotId).then((next) => {
+    void careerData.getReportStatus(reportSnapshotId).then((next) => {
       if (active) setReportStatus(next.status === "real" && typeof next.data?.ready === "boolean" ? next.data : "unknown");
     });
     return () => { active = false; };
-  }, [path, activeSnapshotId, onDeviceOnly]);
+  }, [path, reportSnapshotId, onDeviceOnly]);
   if (!path) return null;
 
   const programme = path.programme;
@@ -716,7 +720,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const learningPlanStacks = learningPlanSnapshot && Array.isArray(learningPlanSnapshot.stacks)
     ? learningPlanSnapshot.stacks
     : [];
-  const hasSavedPlan = learningPlanStacks.length > 0 || hasD078Snapshot || savedSnapshots.length > 0;
+  const hasSavedPlan = learningPlanStacks.length > 0 || hasD078Snapshot || listedSnapshots.length > 0;
   const learningPlanItemCount = learningPlanStacks.reduce((total, stack) => (
     total + (stack && typeof stack === "object" && Array.isArray((stack as { selectedIds?: unknown[] }).selectedIds)
       ? (stack as { selectedIds: unknown[] }).selectedIds.length
@@ -870,16 +874,56 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     }
   };
 
+  /**
+   * The address of the report for the route on screen. The current route has no
+   * id the server can find, so check first that another device did not replace it.
+   */
+  const reportDocument = async (file: "html" | "docx"): Promise<string | null> => {
+    setDownloadNotice(null);
+    const address = (id: string | null) => `/api/student/report.${file}${id ? `?snapshot_id=${encodeURIComponent(id)}` : ""}`;
+    if (reportSnapshotId || !activeSnapshotId) return address(reportSnapshotId);
+    const now = await careerData.getGuidancePath({ fresh: true });
+    if (now.status !== "real" || now.meta?.verification === "pending") {
+      setDownloadNotice("Your saved route could not be checked, so nothing was printed. Try again when you are online.");
+      return null;
+    }
+    const latest = now.data?.path;
+    if (latest?.learningPlanSnapshot?.snapshotId === activeSnapshotId) return address(null);
+    if (withId([...(latest?.automaticLearningPlanSnapshots ?? []), ...(latest?.learningPlanSnapshots ?? [])]).some((entry) => entry.snapshotId === activeSnapshotId)) return address(activeSnapshotId);
+    setSelectedSnapshotId(null);
+    setState(now);
+    setDownloadNotice("Your current route was changed somewhere else. It is shown here now. Check it, then print it.");
+    return null;
+  };
+
   const downloadEditableCopy = async () => {
     if (selectedSnapshotUnavailable) return;
-    setDownloadNotice(null);
-    const reportPath = `/api/student/report.docx${activeSnapshotId ? `?snapshot_id=${encodeURIComponent(activeSnapshotId)}` : ""}`;
+    const reportPath = await reportDocument("docx");
+    if (!reportPath) return;
     const opened = await openStudentDocument(reportPath, {
       download: "sifter-guidance-report.docx",
     });
     setDownloadNotice(opened
       ? "Editable copy downloaded."
       : "The editable copy is unavailable right now. Try again when you are online.");
+  };
+
+  const isCurrent = (snapshot: Record<string, unknown>) => snapshot.snapshotId === currentRoute?.snapshotId;
+  const versionRow = (snapshot: Record<string, unknown>, index: number, deletable = true) => {
+    const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
+    const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
+    const isSelected = snapshot.snapshotId === activeSnapshotId;
+    return <View key={String(snapshot.snapshotId)} style={[styles.reportRouteRow, { borderColor: isSelected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : "transparent" }]}>
+      <TouchableOpacity onPress={() => setSelectedSnapshotId(String(snapshot.snapshotId))}
+        accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
+        <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
+        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{deletable && isCurrent(snapshot) ? "Current route · " : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+      </TouchableOpacity>
+      {deletable ? <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
+        accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>
+        <Feather name="trash-2" size={16} color={colors.textRole.muted} />
+      </TouchableOpacity> : null}
+    </View>;
   };
 
   return (
@@ -910,24 +954,18 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             {route.methods.length ? route.methods.join(" · ") : "No method or design selected yet"}{route.items.length ? `\nAdded: ${route.items.join(" · ")}` : "\nNo extra items added"}
           </Text>
         </View>) : null}
+        {currentRoute && typeof currentRoute.snapshotId === "string" && !savedSnapshots.some(isCurrent) ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
+          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>
+          {versionRow(currentRoute, 0, false)}
+        </View> : null}
         {savedSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan versions">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Saved versions</Text>
-          {savedSnapshots.map((snapshot, index) => {
-            const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
-            const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
-            const isSelected = snapshot.snapshotId === activeSnapshotId;
-            return <View key={String(snapshot.snapshotId)} style={[styles.reportRouteRow, { borderColor: isSelected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : "transparent" }]}>
-              <TouchableOpacity onPress={() => setSelectedSnapshotId(String(snapshot.snapshotId))}
-                accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
-                <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
-                <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
-                accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>
-                <Feather name="trash-2" size={16} color={colors.textRole.muted} />
-              </TouchableOpacity>
-            </View>;
-          })}
+          {savedSnapshots.map((snapshot, index) => versionRow(snapshot, index))}
+        </View> : null}
+        {automaticSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Routes kept automatically">
+          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Kept automatically</Text>
+          <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>Copies of routes that another route replaced. The 10 newest are kept.</Text>
+          {automaticSnapshots.map((snapshot, index) => versionRow(snapshot, index))}
         </View> : null}
         <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan route stacks">
           {learningPlanRouteSummaries.map((summary) => <View key={summary.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
@@ -938,12 +976,12 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           </View>)}
         </View>
         {d078Missing ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Open this version as an editable copy</Text>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{learningPlanSnapshot && isCurrent(learningPlanSnapshot) ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
         </TouchableOpacity>}
       </View> : null}
       {selectedSnapshotUnavailable || checkingReport ? null : ready ? (
         <View style={styles.reportActions}>
-          <PdfExportButton title="Print / save report" documentPath={`/api/student/report.html${activeSnapshotId ? `?snapshot_id=${encodeURIComponent(activeSnapshotId)}` : ""}`} />
+          <PdfExportButton title="Print / save report" documentPath={() => reportDocument("html")} />
           {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Share summary</Text>
           </TouchableOpacity>}

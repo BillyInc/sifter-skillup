@@ -72,6 +72,9 @@ import {
   getCachedStale,
   isCurrentAccount,
   keepGuidanceRead,
+  lastKnownGuidance,
+  mergeVersions,
+  newestVersions,
   onQueueFlushed,
   queueGuidancePath,
   queueNote,
@@ -177,14 +180,52 @@ async function readThrough<T>(
   return pending;
 }
 
+/** `outOfDate`: the account's path changed since it was read, and nothing was written. */
+export type GuidanceSaveState = DataState<GuidanceReportPath> & { outOfDate?: boolean };
+
+const PATH_CHANGED_NOTICE = "Not saved. Your guidance was changed somewhere else at the same time. Try again.";
+const PATH_READ_FAILED_NOTICE = "Nothing was saved, because your saved guidance could not be loaded. Try again.";
+
+async function readGuidancePathNow(headers?: Record<string, string>): Promise<DataState<GuidanceReportPath | null>> {
+  if (await waitingGuidancePath()) await flushQueue().catch(() => 0);
+  const waiting = await waitingPathState();
+  // Its time is this device's own, not one the account would recognise.
+  if (waiting) return { ...waiting, data: { ...waiting.data!, updatedAt: undefined } };
+  const read = await beginGuidanceRead();
+  try {
+    const result = await request<DataState<GuidanceReportPath | null>>("/api/student/guidance-path", { cache: "no-store", ...(headers ? { headers } : {}) });
+    // It answers a failed read with 200 and "coming_soon".
+    if (result.status !== "real") return error(PATH_READ_FAILED_NOTICE);
+    await keepGuidanceRead(read, result as Parameters<typeof keepGuidanceRead>[1]);
+    return result;
+  } catch (cause) {
+    if (cause instanceof ApiError) return rejectedWrite<GuidanceReportPath | null>(cause, PATH_READ_FAILED_NOTICE)!;
+    const known = await lastKnownGuidance() as DataState<GuidanceReportPath | null> | null;
+    return known ? { ...known, meta: { ...known.meta, verification: "pending" } } : error(PATH_READ_FAILED_NOTICE);
+  }
+}
+
 export const PATH_SET_ASIDE_NOTICE =
   "Saved on this device only, because it could not replace the path on your account. Open My World to choose which one to keep.";
 
 async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null> {
   const waiting = await waitingGuidancePath();
-  return waiting && {
+  if (!waiting) return null;
+  // A save leaves out the versions the account already has.
+  const known = (await lastKnownGuidance())?.data?.path as GuidanceReportPath["path"] | undefined;
+  const { source, path } = waiting.input;
+  const versions = newestVersions(mergeVersions(known?.learningPlanSnapshots ?? [], (path as GuidanceReportPath["path"]).learningPlanSnapshots ?? []));
+  return {
     status: "real",
-    data: { ...waiting.input, updatedAt: new Date(waiting.savedAt).toISOString() },
+    data: {
+      source,
+      path: {
+        ...path,
+        ...(versions.length ? { learningPlanSnapshots: versions } : {}),
+        ...(known?.automaticLearningPlanSnapshots ? { automaticLearningPlanSnapshots: known.automaticLearningPlanSnapshots } : {}),
+      },
+      updatedAt: new Date(waiting.savedAt).toISOString(),
+    },
     meta: {
       verification: "pending",
       notice: "Saved on this device; reconnect to confirm it on your account.",
@@ -270,9 +311,11 @@ export interface GuidanceReportPath {
       routeKeys?: string[];
     }[];
     /** Route-keyed focused-plan snapshot; separate from canonical taxonomy. */
-    learningPlanSnapshot?: Record<string, unknown>;
+    learningPlanSnapshot?: Record<string, unknown> | null;
     /** Immutable completed reports retained separately from the editable draft. */
     learningPlanSnapshots?: Record<string, unknown>[];
+    /** Read-only: routes the server kept because another one replaced them. */
+    automaticLearningPlanSnapshots?: Record<string, unknown>[];
     /** Personal removals are retained so reopening never silently re-adds an item. */
     learningPlanRemovedIds?: string[];
     /** Route-local removals for independent multi-route stacks. */
@@ -962,7 +1005,15 @@ export const careerData = {
     );
   },
 
-  async getGuidancePath(): Promise<DataState<GuidanceReportPath | null>> {
+  /**
+   * `fresh` asks the account itself, never the cache: read this way before a
+   * save. An answer that is not "real" is a failed read, so nothing may be saved
+   * on it. Offline it answers with this device's own copy of the account's path;
+   * a save made on that waits here, and is checked against the account again
+   * before it is sent.
+   */
+  async getGuidancePath(options: { fresh?: boolean; headers?: Record<string, string> } = {}): Promise<DataState<GuidanceReportPath | null>> {
+    if (options.fresh) return readGuidancePathNow(options.headers);
     // A path waiting on this device is newer than anything the account can answer.
     const waiting = await waitingPathState();
     if (waiting) return waiting;
@@ -987,13 +1038,20 @@ export const careerData = {
   async saveGuidancePath(input: {
     source?: "self" | "onboarding" | "explore";
     path: GuidanceReportPath["path"];
-  }, headers?: Record<string, string>): Promise<DataState<GuidanceReportPath>> {
+    continuesSnapshotIds?: string[];
+    expectedUpdatedAt?: string | null;
+  }, headers?: Record<string, string>): Promise<GuidanceSaveState> {
     // Path writes take turns, so they reach the server in the order they were
     // made and an older one still queued cannot follow this one.
     const account = careerAccount();
     let queuedId = "";
     try {
       const answer = await takeTurn(account, async () => {
+        // An older save still waits: this one takes its place, and goes the same way.
+        if (await waitingGuidancePath()) {
+          queuedId = (await queueGuidancePath(account, input)).id;
+          return null;
+        }
         try {
           const result = await request<DataState<GuidanceReportPath>>(
             `/api/student/guidance-path`,
@@ -1002,6 +1060,9 @@ export const careerData = {
           if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
           return result;
         } catch (cause) {
+          if (cause instanceof ApiError && cause.status === 409) {
+            return { ...error<GuidanceReportPath>(PATH_CHANGED_NOTICE), outOfDate: true };
+          }
           const rejected = rejectedWrite<GuidanceReportPath>(cause, "Could not save this guidance path. Try again.");
           if (rejected) return rejected;
           queuedId = (await queueGuidancePath(account, input)).id;
@@ -1020,7 +1081,10 @@ export const careerData = {
     });
     await flushQueue().catch(() => 0);
     stop();
-    if (sent) return { status: "real", data: { source: input.source, path: input.path } };
+    if (sent) {
+      const stored = (await lastKnownGuidance())?.data;
+      return { status: "real", data: { source: input.source, path: stored?.path ?? input.path, ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}) } };
+    }
     return setAside
       ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
       : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");

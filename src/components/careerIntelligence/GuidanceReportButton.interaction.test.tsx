@@ -62,9 +62,9 @@ describe("GuidanceReportButton learning-focus interaction", () => {
 
   it("builds the next choice on one that is still waiting on this device", async () => {
     const { careerData } = jest.requireMock("../../lib/careerData");
-    careerData.saveGuidancePath
-      .mockResolvedValueOnce({ status: "pending", data: null, meta: { notice: "Saved on this device." } })
-      .mockResolvedValueOnce({ status: "pending", data: null, meta: { notice: "Saved on this device." } });
+    // The next read answers with the path that waits, as careerData does.
+    const waits = async ({ path }: { path: unknown }) => { savedPaths.student = path; return { status: "pending", data: null, meta: { notice: "Saved on this device." } }; };
+    careerData.saveGuidancePath.mockImplementationOnce(waits).mockImplementationOnce(waits);
     render(
       <ThemeProvider>
         <GuidanceReportButton selection={{ kind: "domains", id: "D1", name: "One" }} />
@@ -85,6 +85,22 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     render(<ThemeProvider>{ids.map((id) => <GuidanceReportButton key={id} selection={domain(id)} />)}</ThemeProvider>);
   const lastSaved = () =>
     jest.requireMock("../../lib/careerData").careerData.saveGuidancePath.mock.lastCall[0].path.domains.map((d: { id: string }) => d.id);
+
+  it("saves nothing over a path that could not be read, and pressing again retries", async () => {
+    savedPaths.student = { domains: [{ id: "kept", name: "kept" }] };
+    const { careerData } = jest.requireMock("../../lib/careerData");
+    const answers = careerData.getGuidancePath.getMockImplementation();
+    careerData.getGuidancePath.mockImplementation(async () => ({ status: "error", data: null, meta: { notice: "Could not read your saved path." } }));
+    show("D1");
+    await act(async () => {});
+    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(screen.getByText("Could not read your saved path.")).toBeTruthy());
+    expect(careerData.saveGuidancePath).not.toHaveBeenCalled();
+    careerData.getGuidancePath.mockImplementation(answers);
+    fireEvent.press(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Selected" })).toBeTruthy());
+    expect(lastSaved()).toEqual(["kept", "D1"]);
+  });
 
   it("after the queue was sent, builds on the path in use then and not on its own copy", async () => {
     const { careerData } = jest.requireMock("../../lib/careerData");
@@ -169,6 +185,17 @@ describe("GuidanceReportButton learning-focus interaction", () => {
 
     const removedFromResearch = toggleGuidanceSelectionPath(secondRoute, researchRoute) as RouteAssertions & Record<string, unknown>;
     expect(removedFromResearch.learningFocus?.[0]?.routeKeys).toEqual(["sociology|D078|A02|D078|policy-analyst"]);
+  });
+
+  it("an item left out of this route shows as not chosen here, and one press adds it back", async () => {
+    const id = "domain:D078:tool:spss";
+    savedPaths.student = { learningFocus: [{ id, name: "SPSS" }], learningPlanRemovedIdsByRoute: { here: [id] } };
+    render(<ThemeProvider><GuidanceReportButton selection={{ kind: "learningFocus", id, name: "SPSS", routeKey: "here" }} /></ThemeProvider>);
+    fireEvent.press(await screen.findByRole("button", { name: "Add to my focus" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove from my focus" })).toBeTruthy());
+    expect((savedPaths.student as { learningPlanRemovedIdsByRoute?: unknown }).learningPlanRemovedIdsByRoute).toBeUndefined();
+    fireEvent.press(screen.getByRole("button", { name: "Remove from my focus" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to my focus" })).toBeTruthy());
   });
 
   it("removes a legacy global focus item from only the active route", () => {

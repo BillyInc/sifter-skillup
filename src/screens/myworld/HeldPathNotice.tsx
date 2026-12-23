@@ -27,6 +27,7 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
   const { colors } = useTheme();
   const [held, setHeld] = useState<HeldGuidancePath | null>(null);
   const [accountPath, setAccountPath] = useState<Path | null>(null);
+  const [accountReadAt, setAccountReadAt] = useState<string | null | undefined>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const changed = useRef(onChanged);
@@ -34,7 +35,12 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
 
   const load = useCallback(async () => {
     const next = await heldGuidancePath().catch(() => null);
-    if (next) setAccountPath((await careerData.getGuidancePath()).data?.path ?? null);
+    if (next) {
+      const account = await careerData.getGuidancePath({ fresh: true });
+      setAccountPath(account.data?.path ?? null);
+      // Not known when the read failed: then nothing can be replaced yet.
+      setAccountReadAt(account.status === "real" ? account.data?.updatedAt ?? null : undefined);
+    }
     setHeld(next);
   }, []);
   useEffect(() => {
@@ -71,9 +77,23 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
 
   const sendDevicePath = () =>
     choose(async () => {
-      const result = await careerData.saveGuidancePath({ source: held.input.source, path });
+      if (accountReadAt === undefined) {
+        await load();
+        setProblem("We could not check the path on your account. Both paths are still here, so you can try again.");
+        return;
+      }
+      // Only onto the account's path that is shown here. The account keeps a copy of its route.
+      const result = await careerData.saveGuidancePath({
+        source: held.input.source,
+        path,
+        expectedUpdatedAt: accountReadAt,
+        ...(held.input.continuesSnapshotIds ? { continuesSnapshotIds: held.input.continuesSnapshotIds } : {}),
+      });
       if (result.status === "real" || result.status === "pending") await finish();
-      else setProblem(result.meta?.notice ?? "Could not save this guidance path. Try again.");
+      else if (result.outOfDate) {
+        await load();
+        setProblem("The path on your account has just changed. Check it, then choose again.");
+      } else setProblem(result.meta?.notice ?? "Could not save this guidance path. Try again.");
     });
 
   const line = (label: string, text: string) => (

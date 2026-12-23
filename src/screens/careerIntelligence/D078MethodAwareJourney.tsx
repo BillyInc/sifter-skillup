@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, findNodeHandle, LayoutAnimation, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -12,10 +12,14 @@ import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { useAuth } from "@/hooks/useAuth";
 import { trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { comparable, waitingGuidancePath } from "@/lib/careerCache";
+import { useWaitingSave } from "./useWaitingSave";
+import { handOver, useRouteChanges, type RouteChanges } from "./d078RouteChanges";
+import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, SEAT_REFUSED, isSeatRefused, versionToReplace, type GuidancePath } from "@/lib/guidanceSave";
+import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { recordLearningInterest, type LearningInterestType } from "@/lib/learningInterest";
 import { provisioningData, openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
-import { ApiError } from "@/lib/errors";
 import { buildLearningPlanStackSet } from "@/lib/guidedLearningPlan";
 import type { GuidanceRouteContext } from "@/lib/guidanceRouteContext";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
@@ -27,7 +31,7 @@ import { LearningResourcesBlock } from "@/components/careerIntelligence/Learning
 import { D078RelationshipPanel } from "@/components/careerIntelligence/D078RelationshipPanel";
 import { isStudentResource, resourcesForItem } from "@/components/careerIntelligence/resourceLinks";
 import { studentFacingCopy } from "@/lib/studentExplanation";
-import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot } from "@/lib/d078Snapshot";
+import { d078RouteStacksFromSnapshot, d078SelectionFromSnapshot, supportedD078Selection } from "@/lib/d078Snapshot";
 import { d078ProgrammeIdFromSnapshot } from "@/lib/d078SnapshotShape";
 import {
   createD078SeparateRoute,
@@ -46,6 +50,7 @@ import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/P
 import {
   D078_SOCIETY_KNOWLEDGE_ITEM_ID,
   INITIAL_D078_SELECTION,
+  cascadeD078Selection,
   d078ApplicableLayerItems,
   d078GraphDataForTests,
   d078Node,
@@ -872,16 +877,19 @@ export function D078AreaResults({ projection, onOpenArea, headingRef }: {
   </View>;
 }
 
-function routeSelectionQuery(selection: D078Selection, context: GuidanceRouteContext, routeStacks?: D078RouteStackState): string {
+/** `acted`: opening this address is itself a change by the learner. A Back button is not. */
+function routeSelectionQuery(selection: D078Selection, context: GuidanceRouteContext, routeStacks: D078RouteStackState, changes: RouteChanges, acted: boolean): string {
   const base = guidanceContextQuery(context, { includeProgrammeId: true });
   const d078 = `d078_selection=${encodeURIComponent(JSON.stringify(selection))}`;
-  const stacks = routeStacks ? `d078_route_stacks=${encodeURIComponent(serializeD078RouteStacks(routeStacks))}` : "";
-  return [base, d078, stacks].filter(Boolean).join("&");
+  const stacks = `d078_route_stacks=${encodeURIComponent(serializeD078RouteStacks(routeStacks))}`;
+  const routeId = changes.ids.at(-1);
+  return [base, d078, stacks, routeId ? `snapshot_id=${encodeURIComponent(routeId)}` : "", handOver(changes, acted)].filter(Boolean).join("&");
 }
 
 function initialD078RouteStackState(selection: D078Selection, initial?: D078RouteStackState): D078RouteStackState {
   const state = normalizeD078RouteStacks(initial?.stacks, selection, initial?.activeStackId);
-  return updateD078RouteStackSelection(state, state.activeStackId, selection);
+  // Only what this page and its plan can show, so a later save stores nothing else.
+  return updateD078RouteStackSelection(state, state.activeStackId, cascadeD078Selection(selection));
 }
 
 function updateActiveD078Selection(
@@ -1103,7 +1111,18 @@ export function d078ShareMessage(route: D078TrayContext, programmeName?: string)
   ].join("\n");
 }
 
-function D078JourneyTray({ selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+/** One at a time, also from page to page: an older save must never follow a newer one. */
+let lastSave: Promise<unknown> = Promise.resolve();
+function inTurn<T>(save: () => Promise<T>): Promise<T> {
+  const turn = lastSave.then(save, save);
+  lastSave = turn;
+  return turn;
+}
+
+function D078JourneyTray({ changes, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+  changes: React.MutableRefObject<RouteChanges>;
+  /** The learner's actions behind exactly the choices in these props. */
+  made: number;
   selection: D078Selection;
   setSelection: (next: D078Selection) => void;
   projection: D078Projection;
@@ -1119,38 +1138,54 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   const { colors } = useTheme();
   const userId = user?.id;
   const persistentDock = usePersistentLearningPlanDock();
-  // On a phone the open plan covers most of the page. Once the learner closes or
-  // minimises it, only the learner opens it again.
-  const keepClosed = useCallback(() => width < 768 && Boolean(persistentDock?.closedByLearner.current), [persistentDock, width]);
-  const setClosedByLearner = (closed: boolean) => { if (persistentDock) persistentDock.closedByLearner.current = closed; };
-  const [mode, setMode] = useState<GuidedLearningTrayMode>(() => keepClosed() ? "icon" : "compact");
+  // On a phone the open plan covers most of the page, so only the learner opens
+  // it. A choice updates the count on the closed plan.
+  const phone = width < 768;
+  const [mode, setMode] = useState<GuidedLearningTrayMode>(() => phone ? "icon" : "compact");
   const [notice, setNotice] = useState<string | null>(null);
+  // Shown on the page itself, because the plan's own notice is hidden while it is closed.
+  const [cleared, setCleared] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<Record<string, unknown> | null>(null);
   // Shown on the closed plan, where the notice itself is not visible.
   const [unsaved, setUnsaved] = useState(false);
   const [saving, setSaving] = useState(false);
   // An admin whose seat may not change this student's guidance. Printing saves first, so it is not offered.
   const [mayNotSave, setMayNotSave] = useState(false);
-  const draftSaveSequence = useRef(0);
-  const storedRevision = useRef("");
-  /** Call after every save, whatever its outcome. A route that an earlier save stored is still stored when a later one fails. */
-  const recordSave = (sequence: number, revision: string, saved: boolean) => {
-    if (saved) storedRevision.current = revision;
-    if (sequence === draftSaveSequence.current) setUnsaved(storedRevision.current !== revision);
+  const triedRef = useRef<{ changes?: RouteChanges; made?: number }>({});
+  /** Call after every save, whatever its outcome. What an earlier save stored is still stored when a later one fails. */
+  const recordSave = (saved: boolean) => {
+    const page = changes.current;
+    if (saved) page.saved = Math.max(page.saved, made);
+    if (made !== page.made) return;
+    if (saved) saveWaits(null);
+    setUnsaved(page.saved < made);
   };
-  const draftSaveQueue = useRef<Promise<void>>(Promise.resolve());
+  const waitingRef = useRef<{ changes: RouteChanges; made: number } | null>(null);
+  const saveWaits = useWaitingSave(setNotice, (landed) => {
+    if (!landed || !waitingRef.current) return;
+    const { changes: page, made: arrived } = waitingRef.current;
+    page.saved = Math.max(page.saved, arrived);
+    setUnsaved(page.saved < page.made);
+  });
+  const waitForConnection = (said: string, then: string | null) => {
+    waitingRef.current = { changes: changes.current, made };
+    saveWaits({ said, then });
+  };
   const routeContexts = routeStackState.stacks.map((stack) => {
     const stackProjection = projectD078Route(stack.selection);
     const route = d078TrayContext(stack.selection, stackProjection, programmeName, context, stack.id, stack.id === routeStackState.activeStackId);
     route.onActivate = () => {
       const next = selectD078RouteStack(routeStackState, stack.id);
-      setRouteStackState(next);
-      onActivateRoute?.(stack.selection, next);
+      if (onActivateRoute) onActivateRoute(stack.selection, next);
+      else setRouteStackState(next);
     };
     route.onRemoveStack = routeStackState.stacks.length > 1
       ? () => {
         recordD078SelectionDelta(userId, stack.selection, INITIAL_D078_SELECTION, context, stack.id);
         const next = removeD078RouteStack(routeStackState, stack.id);
-        setRouteStackState(next);
+        const nowActive = next.stacks.find((entry) => entry.id === next.activeStackId);
+        if (nowActive && next.activeStackId !== routeStackState.activeStackId && onActivateRoute) onActivateRoute(nowActive.selection, next);
+        else setRouteStackState(next);
       }
       : undefined;
     route.onRemoveChoice = (choice) => {
@@ -1161,58 +1196,51 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
           : choice.kind === "task_family" && choice.areaId
             ? toggleD078TaskFamily(stack.selection, choice.areaId, choice.id)
             : choice.combinationId ? toggleD078ComponentMethod(stack.selection, choice.combinationId, choice.id) : stack.selection;
-      const next = updateD078RouteStackSelection(routeStackState, stack.id, nextSelection);
-      setRouteStackState(next);
       if (stack.id === routeStackState.activeStackId) (onRemoveChoice ?? setSelection)(nextSelection);
+      else setRouteStackState(updateD078RouteStackSelection(routeStackState, stack.id, nextSelection));
     };
     route.onRemoveItem = (id) => {
       const nextSelection = toggleD078AddedItem(stack.selection, id);
-      const next = updateD078RouteStackSelection(routeStackState, stack.id, nextSelection);
-      setRouteStackState(next);
       if (stack.id === routeStackState.activeStackId) setSelection(nextSelection);
+      else setRouteStackState(updateD078RouteStackSelection(routeStackState, stack.id, nextSelection));
     };
     return route;
   });
   const choiceCount = selection.methodIds.length + selection.combinationIds.length + Object.values(selection.componentMethodIds).reduce((sum, methods) => sum + methods.length, 0);
   const routeChoiceCount = choiceCount + Object.values(selection.taskFamilyIdsByArea ?? {}).reduce((sum, families) => sum + families.length, 0);
   const dropKey = `${routeChoiceCount}:${selection.addedItemIds.length}`;
-  const routeRevision = JSON.stringify(routeStackState);
-  const lastDraftRevision = useRef("");
   useEffect(() => {
-    if (lastDraftRevision.current === routeRevision) return;
-    lastDraftRevision.current = routeRevision;
-    const hasSelection = routeStackState.stacks.some((stack) => {
-      const value = stack.selection;
-      return value.methodIds.length > 0 || value.combinationIds.length > 0
-        || Object.values(value.componentMethodIds).some((ids) => ids.length > 0)
-        || Object.values(value.taskFamilyIdsByArea ?? {}).some((ids) => ids.length > 0)
-        || value.addedItemIds.length > 0 || Boolean(value.areaId || value.roleId);
-    });
-    if (!hasSelection) return;
-    const sequence = ++draftSaveSequence.current;
+    const page = changes.current;
+    if (made <= page.saved || (triedRef.current.changes === page && triedRef.current.made === made)) return;
+    triedRef.current = { changes: page, made };
     setNotice(null);
     setUnsaved(false);
     // Saving is deliberately detached from the selection render. The tray and
     // check state are already visible before this queued write can begin.
-    draftSaveQueue.current = draftSaveQueue.current.catch(() => undefined).then(async () => {
+    void inTurn(async () => {
+      if (page.saved >= made) return; // Save was pressed meanwhile
       try {
-        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
-        if (sequence === draftSaveSequence.current && !isSaved(result)) setNotice(d078UnsavedNotice(result));
-        recordSave(sequence, routeRevision, isSaved(result));
+        const result = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { routeIds: page.ids });
+        if (isSaved(result) && result.cleared) setCleared(result.cleared);
+        if (made === page.made && !isSaved(result)) {
+          setNotice(d078UnsavedNotice(result));
+          if (result === "pending") waitForConnection(WAITS_HERE, null);
+        }
+        recordSave(isSaved(result));
       } catch (error) {
         if (seatRefused(error, context)) setMayNotSave(true);
-        if (sequence === draftSaveSequence.current) setNotice(d078SaveFailureNotice(error, context, "Held on this device. It will save when you are online."));
-        recordSave(sequence, routeRevision, false);
+        if (made === page.made) setNotice(d078SaveFailureNotice(error, context, "Not saved yet. Press Save to try again."));
+        recordSave(false);
       }
     });
-  }, [routeRevision, routeStackState, selection, context, programmeName, userId]);
+  });
   const previousDropKey = useRef(dropKey);
-  const displayMode = previousDropKey.current !== dropKey && !keepClosed() ? "mid" : mode;
+  const displayMode = previousDropKey.current !== dropKey && !phone ? "mid" : mode;
   useEffect(() => {
     if (previousDropKey.current === dropKey) return;
     previousDropKey.current = dropKey;
-    if (!keepClosed()) setMode("mid");
-  }, [dropKey, keepClosed]);
+    if (!phone) setMode("mid");
+  }, [dropKey, phone]);
   const planCount = routeStackState.stacks.reduce((sum, stack) => sum
     + Number(Boolean(stack.selection.domainInPlan))
     + Number(Boolean(stack.selection.planAreaId))
@@ -1225,29 +1253,35 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       previousPlanCount.current = planCount;
       return;
     }
-    if (planCount !== previousPlanCount.current && !keepClosed()) setMode("compact");
+    if (planCount !== previousPlanCount.current && !phone) setMode("compact");
     previousPlanCount.current = planCount;
-  }, [keepClosed, planCount]);
-  const saveNow = async (): Promise<D078SaveResult> => {
-    const sequence = draftSaveSequence.current;
+  }, [phone, planCount]);
+  const saveNow = (options: { kept?: boolean; replacing?: unknown } = {}): Promise<D078SaveResult> => inTurn(async () => {
+    const page = changes.current;
+    if (!options.kept && page.saved >= made) return routeToPrint(routeStackState, context, userId, page.ids);
     let saved: D078SaveResult | undefined;
     try {
-      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId);
+      saved = await saveD078Selection(selection, context, programmeName, routeStackState, userId, { ...options, routeIds: page.ids });
+      if (isSaved(saved) && saved.cleared) setCleared(saved.cleared);
       return saved;
     } finally {
-      recordSave(sequence, routeRevision, isSaved(saved));
+      recordSave(isSaved(saved));
     }
-  };
-  const onSave = async () => {
+  });
+  const onSave = async (replacingId?: unknown) => {
     if (saving) return;
     setSaving(true);
     setNotice("Saving this route to My World…");
     try {
-      const saved = await saveNow();
-      setNotice(isSaved(saved) ? "Saved this route to My World." : d078UnsavedNotice(saved));
+      const saved = await saveNow({ kept: true, replacing: replacingId });
+      if (typeof saved === "object" && "replaces" in saved) {
+        setReplacing(saved.replaces);
+        setNotice(null);
+      } else setNotice(isSaved(saved) ? SAVED_VERSION : d078UnsavedNotice(saved));
+      if (saved === "pending") waitForConnection(WAITS_HERE, SAVED_VERSION);
     } catch (error) {
       if (seatRefused(error, context)) setMayNotSave(true);
-      setNotice(d078SaveFailureNotice(error, context, "Held on this device. It will save when you are online."));
+      setNotice(d078SaveFailureNotice(error, context, "Not saved. Try again."));
     } finally {
       setSaving(false);
     }
@@ -1259,21 +1293,22 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     try {
       const saved = await saveNow();
       if (!isSaved(saved)) {
-        setNotice(saved === "pending"
-          ? "Your route is saved on this device and will sync later. Download its report after it has synced."
-          : saved.notice);
+        setNotice(saved === "pending" ? PRINT_WAITS : d078UnsavedNotice(saved));
+        if (saved === "pending") waitForConnection(PRINT_WAITS, "Your route has synced. You can download its report now.");
         return;
       }
       const student = context.guidanceStudentId;
       const report = student ? `/api/provisioning/students/${encodeURIComponent(student)}/report.docx` : "/api/student/report.docx";
       let refusal = "";
-      // Ask for the version just saved. Without it the server picks one, which can be another route.
-      const opened = await openStudentDocument(`${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}`, {
+      // The route on screen is now the account's current one, which is what the
+      // report prints when no version is named. An older route that was only
+      // opened is not, so it is named.
+      const opened = await openStudentDocument(saved.notCurrent ? `${report}?snapshot_id=${encodeURIComponent(saved.snapshotId)}` : report, {
         download: "sifter-sociology-learning-route.docx",
         onRefused: (reason) => { refusal = reason; },
       });
       setNotice(opened
-        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.`
+        ? `${student ? "The student's" : "Your"} Sociology learning-route report was downloaded.${saved.newer ? " It has the newest saved route, which was changed on another page or device." : ""}`
         : refusal
           ? `The route was saved, but it cannot be printed yet. ${refusal}`
           : `${student ? "The student's" : "Your"} route was saved, but its report is unavailable right now. Try again when online.`);
@@ -1300,6 +1335,11 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
     {/* Announced here, not by the tray: the tray's status line is hidden while it is
         collapsed to its icon, and this message must never be silent. */}
     <SessionChangedAlert message={notice} />
+    {cleared ? <View style={[styles.clearedNotice, { borderColor: colors.borderRole.strong, backgroundColor: colors.surface.raised }]}>
+      <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{cleared}</Text>
+      <RouteButton label="OK" accessibilityLabel="Close this message" variant="quiet" onPress={() => setCleared(null)} />
+    </View> : null}
+    <ReplaceVersionPrompt version={replacing} onCancel={() => { setReplacing(null); setNotice("Not saved as a version. No version was removed."); }} onReplace={() => { const id = replacing?.snapshotId; setReplacing(null); void onSave(id); }} />
     <GuidedLearningTray
       stackSet={buildLearningPlanStackSet({ routes: [] })}
       d078Routes={routeContexts}
@@ -1316,10 +1356,10 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
       dropKey={dropKey}
       pendingDropLabel="Added to your route"
       closedLabel={unsaved ? "Not saved yet" : undefined}
-      onModeChange={(next) => { setClosedByLearner(next === "icon"); setMode(next); }}
-      onDismiss={persistentDock ? () => { setClosedByLearner(true); setMode("icon"); persistentDock.dismiss(); } : undefined}
+      onModeChange={setMode}
+      onDismiss={persistentDock ? () => { setMode("icon"); persistentDock.dismiss(); } : undefined}
       style={trayStyle}
-      onSave={onSave}
+      onSave={() => { void onSave(); }}
       onPrint={mayNotSave ? undefined : onPrint}
       onShare={onShare}
       statusMessage={trayStatusMessage(notice)}
@@ -1327,72 +1367,167 @@ function D078JourneyTray({ selection, setSelection, projection, context, program
   </View>;
 }
 
+const WAITS_HERE = "Held on this device. It will save when you are online.";
+const PRINT_WAITS = "Your route is saved on this device and will sync later. Download its report after it has synced.";
+const PRINT_ONLINE = "The report needs a connection. Try again when you are online.";
+const PRINT_UNSAVED = "This route is not saved yet. Press Save first, then download its report.";
+const SAVED_VERSION = "Saved this route to My World.";
+
 /** Why a route is not on the account. Only a pending one is sent again by itself. */
-function d078UnsavedNotice(result: Exclude<D078SaveResult, { snapshotId: string }>): string {
-  return result === "pending" ? "Held on this device. It will save when you are online." : result.notice;
+function d078UnsavedNotice(result: Exclude<D078SaveResult, D078SavedRoute>): string {
+  if (result === "pending") return WAITS_HERE;
+  return "notice" in result ? result.notice : "Not saved. Try again.";
 }
 
 /** The server says this admin's seat may not change this student's guidance. Trying again later will not help. */
 function seatRefused(error: unknown, context: GuidanceRouteContext): boolean {
-  return Boolean(context.guidanceStudentId) && error instanceof ApiError && error.status === 403;
+  return Boolean(context.guidanceStudentId) && isSeatRefused(error);
 }
 
 /** A stale tab (another account's token stored) and a refused seat say so; any other failure keeps its own wording. */
 function d078SaveFailureNotice(error: unknown, context: GuidanceRouteContext, fallback: string): string {
-  if (seatRefused(error, context)) return "Not saved. Your role cannot change this student's guidance.";
+  if (seatRefused(error, context)) return SEAT_REFUSED;
   return error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : fallback;
 }
 
-/** A saved route names the version it was saved as, so a report can ask for exactly that one. */
-export type D078SaveResult = { snapshotId: string } | "pending" | { notice: string };
+/**
+ * Only for printing a page where nothing was changed. `notCurrent`: the older
+ * route that was opened. `newer`: another page or device has gone on from it.
+ */
+type D078SavedRoute = { snapshotId: string; cleared?: string | null; notCurrent?: boolean; newer?: boolean };
 
-function isSaved(result: D078SaveResult | undefined): result is { snapshotId: string } {
+/** `replaces`: nothing was saved, because one more version would push this one out. Ask first. */
+export type D078SaveResult = D078SavedRoute | "pending" | { notice: string } | { replaces: Record<string, unknown> };
+
+function isSaved(result: D078SaveResult | undefined): result is D078SavedRoute {
   return typeof result === "object" && "snapshotId" in result;
 }
 
+export interface D078SaveOptions {
+  /** The learner pressed Save: keep this as a version. Otherwise only the current route changes. */
+  kept?: boolean;
+  /** The version the learner agreed to lose for this one. */
+  replacing?: unknown;
+  /** The page's route ids (see RouteChanges). This save adds its own. */
+  routeIds?: string[];
+}
+
 /**
+ * For a change by the learner, or for Save. Always writes, unless the account's
+ * current route already is exactly what this would store.
  * Throws SessionChangedError (sending nothing) when the stored token is not
- * `userId`'s. The check runs after the read and just before the write, and the
- * exact checked token is the one sent.
+ * `userId`'s. The check runs before the read and again just before the write,
+ * and the exact checked token is the one sent.
  */
-export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null): Promise<D078SaveResult> {
-  const existing = context.guidanceStudentId
-    ? await provisioningData.getGuidancePath(context.guidanceStudentId)
-    : await careerData.getGuidancePath();
-  const currentPath = guidancePathPayload(existing);
-  const now = new Date().toISOString();
-  const snapshotId = `guided-d078-${Date.now()}`;
-  const nextSnapshot = buildD078SnapshotForSave(
-    currentPath,
-    selection,
-    context.programmeId,
-    programmeName,
-    routeStackState,
-    snapshotId,
-    now,
-  );
+export async function saveD078Selection(selection: D078Selection, context: GuidanceRouteContext, programmeName?: string, routeStackState?: D078RouteStackState, userId?: string | null, options: D078SaveOptions = {}): Promise<D078SaveResult> {
+  const routeIds = options.routeIds ?? [];
+  const continues = [...routeIds];
+  const snapshotId = newSnapshotId("guided-d078");
+  // Before the reply: if it is lost, the next save still knows this one was ours.
+  routeIds.push(snapshotId);
+  const kept = Boolean(options.kept);
   const routeEntries = routeStackState?.stacks ?? [{ id: "d078-route-1", selection }];
   const activeStackId = routeStackState?.activeStackId ?? "d078-route-1";
   const activeSelection = routeEntries.find((stack) => stack.id === activeStackId)?.selection ?? selection;
-  const nextPath = {
-    ...currentPath,
-    learningPlanSnapshot: nextSnapshot,
-    learningPlanSnapshots: [...(Array.isArray(currentPath.learningPlanSnapshots) ? currentPath.learningPlanSnapshots : []).filter((entry: any) => entry?.snapshotId !== snapshotId), nextSnapshot].slice(-20),
-    resume: { ...(currentPath.resume && typeof currentPath.resume === "object" ? currentPath.resume as Record<string, unknown> : {}), status: "in_progress", stage: activeSelection.roleId ? "roles" : activeSelection.areaId ? "subgroups" : "domains" },
-  };
-  const headers = await checkedWriteHeaders(userId);
-  if (context.guidanceStudentId) {
-    await (headers
-      ? provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath, headers)
-      : provisioningData.saveGuidancePath(context.guidanceStudentId, nextPath));
-    return { snapshotId };
+  let replaces: Record<string, unknown> | null = null;
+  let alreadyStored: string | undefined;
+  let toSend = false;
+  const result = await changeGuidancePath({
+    userId,
+    studentId: context.guidanceStudentId,
+    edit: async (stored, onDevice) => {
+      replaces = kept ? versionToReplace(stored) : null;
+      if (replaces && (replaces as Record<string, unknown>).snapshotId !== options.replacing) return null;
+      const currentPath = await pathForRouteProgramme(stored, context, programmeName, continues[0]);
+      const now = new Date().toISOString();
+      const nextSnapshot = markKept(buildD078SnapshotForSave(
+        currentPath, selection, context.programmeId, programmeName, routeStackState, snapshotId, now,
+      ), kept);
+      // Compared as it is stored, not as it reopens: a page can open a route without a choice it no longer offers.
+      const current = stored.learningPlanSnapshot;
+      alreadyStored = !kept && !onDevice && currentPath === stored && ROUTE_KEYS.every((key) => comparable(current?.[key]) === comparable(nextSnapshot[key]))
+        ? snapshotIdOf(current ?? null) : undefined;
+      if (alreadyStored) return null;
+      toSend = true;
+      return {
+        continues,
+        path: {
+          ...currentPath,
+          learningPlanSnapshot: nextSnapshot,
+          ...(kept ? { learningPlanSnapshots: [...(currentPath.learningPlanSnapshots ?? []), nextSnapshot] } : {}),
+          resume: { ...(currentPath.resume ?? {}), status: "in_progress", stage: activeSelection.roleId ? "roles" : activeSelection.areaId ? "subgroups" : "domains" },
+        },
+      };
+    },
+  }).finally(() => {
+    // Never sent, so nothing can continue it, and it is not the page's newest save.
+    if (!toSend) routeIds.splice(routeIds.indexOf(snapshotId), 1);
+  });
+  if (result.status === "saved") return { snapshotId, cleared: result.cleared };
+  if (result.status === "pending") return "pending";
+  if (alreadyStored) {
+    routeIds.push(alreadyStored); // the next change goes on from it
+    return { snapshotId: alreadyStored };
   }
-  const saveInput = { source: "explore" as const, path: nextPath };
-  const result = await (headers
-    ? careerData.saveGuidancePath(saveInput, headers)
-    : careerData.saveGuidancePath(saveInput));
-  if (result.status === "real") return { snapshotId };
-  return result.status === "pending" ? "pending" : { notice: result.meta?.notice ?? "Could not save this route. Try again." };
+  if (result.status === "cancelled") return replaces ? { replaces } : { notice: "Not saved. Try again." };
+  return unsavedReason(result);
+}
+
+function unsavedReason(result: { notice: string; error?: unknown }): { notice: string } {
+  if (isSeatRefused(result.error)) throw result.error;
+  return { notice: result.notice };
+}
+
+/** The part of a snapshot that is the Social Sciences route. */
+const ROUTE_KEYS = ["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"] as const;
+
+/**
+ * What a page where nothing was changed prints. It reads the account and never
+ * writes: the current route when it is the one on the page, else the route that
+ * was opened, else the newest one, which another page or device has saved since.
+ */
+async function routeToPrint(shown: D078RouteStackState, context: GuidanceRouteContext, userId: string | null | undefined, routeIds: string[]): Promise<D078SaveResult> {
+  let found: D078SaveResult = { notice: PRINT_UNSAVED };
+  const onPage = comparable({ ...shown, stacks: shown.stacks.map((stack) => ({ ...stack, selection: supportedD078Selection(stack.selection) })) });
+  const read = await changeGuidancePath({
+    userId,
+    studentId: context.guidanceStudentId,
+    edit: async (stored, onDevice) => {
+      const current = stored.learningPlanSnapshot ?? null;
+      const currentId = snapshotIdOf(current);
+      const currentStacks = d078RouteStacksFromSnapshot(current, context.programmeId);
+      const isCurrent = comparable(currentStacks) === onPage;
+      const own = savedRoute(stored, routeIds.at(-1)) ?? null;
+      const ownId = snapshotIdOf(own);
+      // Opened without a programme in the address: the route itself says which.
+      const isOwn = comparable(d078RouteStacksFromSnapshot(own, context.programmeId ?? d078ProgrammeIdFromSnapshot(own))) === onPage;
+      if (onDevice) found = await waitingGuidancePath() ? "pending" : { notice: PRINT_ONLINE };
+      else if (ownId && isOwn && !isCurrent) found = { snapshotId: ownId, notCurrent: ownId !== currentId };
+      else if (currentId && currentStacks) {
+        found = { snapshotId: currentId, newer: !isCurrent && ownId !== currentId };
+        if (isCurrent && ownId !== currentId) routeIds.push(currentId); // the next change goes on from it
+      }
+      return null;
+    },
+  });
+  return read.status === "failed" ? unsavedReason(read) : found;
+}
+
+/** The stored path, for the programme this route is in. Choices made for another programme are left out of it. */
+async function pathForRouteProgramme(stored: GuidancePath, context: GuidanceRouteContext, programmeName?: string, openedId?: string): Promise<GuidancePath> {
+  const programmeId = context.programmeId ?? context.jambProgrammeId;
+  if (!programmeId) {
+    // Opened from My World without its programme in the address: the route itself says.
+    const own = (savedRoute(stored, openedId)?.reportPathContext as GuidancePath | undefined)?.programme;
+    return own?.name && stored.programme ? forProgramme(stored, own, openedId) : stored;
+  }
+  const programme = { id: programmeId, ...(context.jambProgrammeId ? { jambProgrammeId: context.jambProgrammeId } : {}) };
+  if (sameProgramme(stored.programme, { ...programme, name: programmeName })) return stored;
+  const name = programmeName ?? await lookUpProgrammeName(programmeId, context.jambProgrammeId);
+  if (name) return forProgramme(stored, { ...programme, name }, openedId);
+  // Without a name it could still be the same programme under its other id.
+  if (stored.programme) throw new Error("The programme's name could not be loaded");
+  return stored;
 }
 
 function isProgramme(value: unknown, programmeId: string): boolean {
@@ -1477,11 +1612,15 @@ async function loadSavedD078Route(context: GuidanceRouteContext): Promise<Record
   return snapshot && typeof snapshot === "object" ? snapshot : null;
 }
 
-async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<D078RouteStackState | null> {
-  return d078RouteStacksFromSnapshot(await loadSavedD078Route(context), context.programmeId);
+const snapshotIdOf = (snapshot: Record<string, unknown> | null) => typeof snapshot?.snapshotId === "string" ? snapshot.snapshotId : undefined;
+
+async function loadSavedD078RouteStacks(context: GuidanceRouteContext): Promise<{ stacks: D078RouteStackState; routeId?: string } | null> {
+  const snapshot = await loadSavedD078Route(context);
+  const stacks = d078RouteStacksFromSnapshot(snapshot, context.programmeId);
+  return stacks ? { stacks, routeId: snapshotIdOf(snapshot) } : null;
 }
 
-type SavedD078AreaRoute = { programmeId?: string; selection: D078Selection; stacks: D078RouteStackState };
+type SavedD078AreaRoute = { programmeId?: string; routeId?: string; selection: D078Selection; stacks: D078RouteStackState };
 
 /** The saved route whose methods lead to this area, set to open at the area. */
 async function loadSavedD078AreaRoute(context: GuidanceRouteContext, areaId: string): Promise<SavedD078AreaRoute | null> {
@@ -1492,7 +1631,7 @@ async function loadSavedD078AreaRoute(context: GuidanceRouteContext, areaId: str
   if (!saved) return null;
   const leadsHere = (selection: D078Selection) => projectD078Route({ ...selection, areaId: undefined, roleId: undefined }).visibleAreas.some((area) => area.areaId === areaId);
   const stack = [...saved.stacks].sort((a, b) => Number(b.id === saved.activeStackId) - Number(a.id === saved.activeStackId)).find((entry) => leadsHere(entry.selection));
-  return stack ? { programmeId, selection: { ...stack.selection, areaId, roleId: undefined }, stacks: selectD078RouteStack(saved, stack.id) } : null;
+  return stack ? { programmeId, routeId: snapshotIdOf(snapshot), selection: { ...stack.selection, areaId, roleId: undefined }, stacks: selectD078RouteStack(saved, stack.id) } : null;
 }
 
 /** Names of the single methods that lead to an area. */
@@ -1549,11 +1688,16 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const changes = useRouteChanges(userId);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
   const exploreNav = useExploreNav();
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState(initialSelection ?? INITIAL_D078_SELECTION, initialRouteStacks));
+  const changeRoutes = (next: D078RouteStackState) => {
+    changes.current.made += 1;
+    setRouteStackState(next);
+  };
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? INITIAL_D078_SELECTION;
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const current = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? INITIAL_D078_SELECTION;
@@ -1561,9 +1705,9 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "domain");
     recordD078SelectionDelta(userId, current, resolved, guidanceContext, routeStackState.activeStackId);
+    changes.current.made += 1;
     updateActiveD078Selection(setRouteStackState, resolved);
   };
-  const selectionTouched = useRef(false);
   const methodChangePending = useRef(false);
   const clearMethodChangePending = useRef(false);
   const previousChoiceCount = useRef(0);
@@ -1575,6 +1719,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   // Use the actual route payload as the synchronization key. A boolean key
   // misses replacement of one undo snapshot by another, and leaving state
   // untouched when the query disappears can preserve a stale Undo notice.
+  const undoTaken = useRef(false);
   const initialUndoSelectionKey = initialUndoSelection ? JSON.stringify(initialUndoSelection) : "";
   const reducedMotion = useReducedMotion();
   const stageEntry = useD078StageEntry("vertical", !initialUndoSelection);
@@ -1629,7 +1774,8 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   }, [undoSelection]);
   useEffect(() => {
     if (!initialUndoSelectionKey) {
-      setUndoSelection(undefined);
+      if (!undoTaken.current) setUndoSelection(undefined);
+      undoTaken.current = false;
       return undefined;
     }
     // The web router can reuse this field component while replacing the URL
@@ -1638,6 +1784,9 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     // that navigation and can leave the Undo announcement without an action.
     setUndoSelection(JSON.parse(initialUndoSelectionKey) as D078Selection);
     AccessibilityInfo.announceForAccessibility("Updated the route to match the methods you selected. Undo is available.");
+    // Offered once. The address must not offer it again after a reload.
+    undoTaken.current = Boolean(router.setParams);
+    router.setParams?.({ d078_undo_selection: undefined });
     const timeout = setTimeout(() => {
       const scroll = d078ScrollRef?.current as unknown as { scrollTo?: (options: { y: number; animated?: boolean }) => void } | null;
       scroll?.scrollTo?.({ y: 0, animated: !reducedMotion });
@@ -1650,7 +1799,10 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     if (initial.methodIds.length || initial.combinationIds.length || initial.areaId || initial.roleId || initial.addedItemIds.length) return;
     let active = true;
     void loadSavedD078RouteStacks({ ...guidanceContext, domainId: domainKey }).then((saved) => {
-      if (active && !selectionTouched.current && saved) setRouteStackState(saved);
+      // Changed: also when the page before took the last choice away, which the saved route may still have.
+      if (!active || changes.current.made || !saved) return;
+      if (saved.routeId) changes.current.ids = [saved.routeId];
+      setRouteStackState(saved.stacks);
     }).catch(() => undefined);
     return () => { active = false; };
   }, [domainKey, guidanceContext.guidanceStudentId, guidanceContext.programmeId, initialSelection]);
@@ -1719,15 +1871,11 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
       : projection.hiddenBecause === "unsupported_method_combination"
         ? "There is no reviewed combined research design for this exact set of methods yet. Remove a method to continue with one supported route."
         : "Choose one or more ways to investigate. Areas and roles appear only for the methods or named design you select.";
-  const updateSelection = (next: D078Selection) => {
-    selectionTouched.current = true;
-    setSelection(next);
-  };
-  const toggleItem = (id: string) => updateSelection(toggleD078AddedItem(selection, id));
+  const toggleItem = (id: string) => setSelection(toggleD078AddedItem(selection, id));
   const navigateArea = (areaId: string) => {
     const next = selectD078Area(selection, areaId);
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState.activeStackId);
-    const query = routeSelectionQuery({ ...next, areaId }, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState);
+    const query = routeSelectionQuery({ ...next, areaId }, { ...guidanceContext, domainId: domainKey, areaId }, routeStackState, changes.current, true);
     router.push(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}/subgroup/${encodeURIComponent(areaId)}?${query}&d078_from_field=1&d078_domain_overview_seen=1` as never);
   };
   const undoRoute = () => {
@@ -1738,31 +1886,31 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
     const role = restored.visibleRoles.find((entry) => entry.roleId === previous.roleId && entry.areaId === previous.areaId);
     const apiRole = role && domainRoles.find((entry) => normalizeLabel(entry.name) === normalizeLabel(role.label));
     if (role && apiRole) {
-      const query = `${routeSelectionQuery(previous, { ...guidanceContext, domainId: domainKey, areaId: role.areaId }, routeStackState)}&d078_role_id=${encodeURIComponent(role.roleId)}&d078_domain_overview_seen=1`;
+      const query = `${routeSelectionQuery(previous, { ...guidanceContext, domainId: domainKey, areaId: role.areaId }, routeStackState, changes.current, true)}&d078_role_id=${encodeURIComponent(role.roleId)}&d078_domain_overview_seen=1`;
       router.replace(`${exploreNav.base}/role/${encodeURIComponent(apiRole.key)}?${query}` as never);
     } else if (previous.areaId) {
-      const query = `${routeSelectionQuery({ ...previous, roleId: undefined }, { ...guidanceContext, domainId: domainKey, areaId: previous.areaId }, routeStackState)}&d078_domain_overview_seen=1`;
+      const query = `${routeSelectionQuery({ ...previous, roleId: undefined }, { ...guidanceContext, domainId: domainKey, areaId: previous.areaId }, routeStackState, changes.current, true)}&d078_domain_overview_seen=1`;
       router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}/subgroup/${encodeURIComponent(previous.areaId)}?${query}` as never);
     }
   };
   const methodsChanged = (next: D078Selection) => {
     methodChangePending.current = true;
-    updateSelection(next);
+    setSelection(next);
   };
   const clearMethods = () => {
     methodChangePending.current = true;
     clearMethodChangePending.current = true;
-    updateSelection({ ...INITIAL_D078_SELECTION, addedItemIds: selection.addedItemIds });
+    setSelection(cascadeD078Selection({ ...INITIAL_D078_SELECTION, addedItemIds: selection.addedItemIds }));
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={updateSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} />}>
+    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
     <RouteTitleRow
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
       checked={Boolean(selection.domainInPlan)}
       checkLabel={`Select ${FIELD_TITLE}`}
-      onToggle={() => updateSelection(toggleDomainPlan(selection))}
+      onToggle={() => setSelection(toggleDomainPlan(selection))}
     />
     <View style={[styles.fieldEntryRow, width >= 700 && styles.fieldEntryRowWide]}>
       <View style={[styles.hero, styles.fieldOverviewCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }, width >= 700 && styles.fieldEntryCardWide]}>
@@ -1897,6 +2045,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const changes = useRouteChanges(userId);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [routeContextOpen, setRouteContextOpen] = useState(false);
@@ -1910,6 +2059,10 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     setDomainOverviewPresented(domainOverviewAlreadyPresented);
   }, [areaId, domainOverviewAlreadyPresented]);
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState({ ...initialSelection, areaId, roleId: undefined }, initialRouteStacks));
+  const changeRoutes = (next: D078RouteStackState) => {
+    changes.current.made += 1;
+    setRouteStackState(next);
+  };
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? { ...initialSelection, areaId, roleId: undefined };
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const active = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId);
@@ -1918,6 +2071,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "area", normalizedAreaId);
     recordD078SelectionDelta(userId, current, resolved, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState.activeStackId);
+    changes.current.made += 1;
     updateActiveD078Selection(setRouteStackState, resolved);
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
@@ -1971,7 +2125,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     }
     const next = { ...selection, areaId: undefined, roleId: undefined };
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
-    const query = routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: undefined }, routeStackState);
+    const query = routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: undefined }, routeStackState, changes.current, false);
     router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}?${query}` as never);
   };
   if (!domainOverviewPresented) return <D078DomainOverviewStep
@@ -1983,7 +2137,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   if (!area) {
     const openInSavedRoute = savedAreaRoute ? () => {
       const context = { ...guidanceContext, programmeId: savedAreaRoute.programmeId, domainId: domainKey, areaId: savedAreaRoute.selection.areaId };
-      router.replace(`${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}?${routeSelectionQuery(savedAreaRoute.selection, context, savedAreaRoute.stacks)}&d078_domain_overview_seen=1` as never);
+      router.replace(`${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}?${routeSelectionQuery(savedAreaRoute.selection, context, savedAreaRoute.stacks, { userId, ids: savedAreaRoute.routeId ? [savedAreaRoute.routeId] : [], made: 0, saved: 0 }, true)}&d078_domain_overview_seen=1` as never);
     } : undefined;
     const methods = hasMethod ? [] : d078MethodsForArea(areaId);
     return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
@@ -2104,7 +2258,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey }, routeStackState.activeStackId);
     const fieldSelection = d078PickerSelection(next);
     const context = { ...guidanceContext, domainId: domainKey, areaId: undefined };
-    const query = `${routeSelectionQuery(fieldSelection, context, routeStackState)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;
+    const query = `${routeSelectionQuery(fieldSelection, context, routeStackState, changes.current, true)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;
     router.replace(`${exploreNav.base}/domain/${encodeURIComponent(domainKey)}?${query}` as never);
   };
   const openRole = (roleId: string) => {
@@ -2113,7 +2267,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
     const apiRole = roleByGraphId.get(roleId);
     if (!role || !apiRole) return;
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId, roleId }, routeStackState.activeStackId);
-    const query = `${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState)}&d078_role_id=${encodeURIComponent(roleId)}&d078_from_area=1&d078_domain_overview_seen=1`;
+    const query = `${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }, routeStackState, changes.current, true)}&d078_role_id=${encodeURIComponent(roleId)}&d078_from_area=1&d078_domain_overview_seen=1`;
     router.push(`${exploreNav.base}/role/${encodeURIComponent(apiRole.key)}?${query}` as never);
   };
 
@@ -2122,7 +2276,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const areaOverviewTerms = new Set<string>();
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state)}` as never)} />}>
+    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
     <View style={styles.hero}>
       <RouteTitleRow
@@ -2353,6 +2507,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
 }) {
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
+  const changes = useRouteChanges(userId);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const primaryActionStyle = d078PrimaryActionStyle(width, Platform.OS);
@@ -2367,6 +2522,10 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   const normalizedRoleName = normalizeLabel(roleName);
   const resolvedRoleId = resolveD078RoleRouteId(initialSelection, areaId, roleId, normalizedRoleName);
   const [routeStackState, setRouteStackState] = useState<D078RouteStackState>(() => initialD078RouteStackState({ ...initialSelection, areaId, roleId: resolvedRoleId }, initialRouteStacks));
+  const changeRoutes = (next: D078RouteStackState) => {
+    changes.current.made += 1;
+    setRouteStackState(next);
+  };
   const selection = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId)?.selection ?? { ...initialSelection, areaId, roleId: resolvedRoleId };
   const setSelection = (next: D078Selection | ((current: D078Selection) => D078Selection)) => {
     const active = routeStackState.stacks.find((stack) => stack.id === routeStackState.activeStackId);
@@ -2375,6 +2534,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     if (JSON.stringify(current) !== JSON.stringify(resolved)) configureD078SelectionTransition(reducedMotion);
     announceD078FocusChange(current, resolved, "role", areaId);
     recordD078SelectionDelta(userId, current, resolved, { ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
+    changes.current.made += 1;
     updateActiveD078Selection(setRouteStackState, resolved);
   };
   const projection = useMemo(() => projectD078Route(selection), [selection]);
@@ -2394,7 +2554,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     const next = { ...nextSelection, areaId: areaId || undefined, roleId: undefined };
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078", areaId: areaId || undefined }, routeStackState.activeStackId);
     const context = { ...guidanceContext, domainId: "D078", areaId: areaId || undefined, roleId: undefined };
-    const query = `${routeSelectionQuery(next, context, routeStackState)}${areaId ? "&d078_domain_overview_seen=1" : ""}`;
+    const query = `${routeSelectionQuery(next, context, routeStackState, changes.current, false)}${areaId ? "&d078_domain_overview_seen=1" : ""}`;
     const destination = areaId
       ? `${exploreNav.base}/domain/D078/subgroup/${encodeURIComponent(areaId)}`
       : `${exploreNav.base}/domain/D078`;
@@ -2404,7 +2564,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     const next = { ...d078PickerSelection(selection), areaId: undefined, roleId: undefined };
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
     const context = { ...guidanceContext, domainId: "D078", areaId: undefined, roleId: undefined };
-    const query = routeSelectionQuery(next, context, routeStackState);
+    const query = routeSelectionQuery(next, context, routeStackState, changes.current, false);
     router.replace(`${exploreNav.base}/domain/D078?${query}` as never);
   };
   if (!domainOverviewPresented) return <D078DomainOverviewStep
@@ -2456,7 +2616,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   const openOtherArea = (nextAreaId: string) => {
     const next = { ...selection, areaId: nextAreaId, roleId: resolvedRoleId };
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078", areaId: nextAreaId, roleId: resolvedRoleId }, routeStackState.activeStackId);
-    const query = `${routeSelectionQuery(next, { ...guidanceContext, areaId: nextAreaId, roleId }, routeStackState)}&d078_role_id=${encodeURIComponent(resolvedRoleId)}&d078_domain_overview_seen=1`;
+    const query = `${routeSelectionQuery(next, { ...guidanceContext, areaId: nextAreaId, roleId }, routeStackState, changes.current, true)}&d078_role_id=${encodeURIComponent(resolvedRoleId)}&d078_domain_overview_seen=1`;
     router.push(`${exploreNav.base}/role/${encodeURIComponent(apiRole?.key ?? roleKey)}?${query}` as never);
   };
   const removeChoice = (next: D078Selection) => {
@@ -2468,12 +2628,12 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
     recordD078SelectionDelta(userId, selection, next, { ...guidanceContext, domainId: "D078" }, routeStackState.activeStackId);
     const fieldSelection = d078PickerSelection(next);
     const context = { ...guidanceContext, domainId: "D078", areaId: undefined, roleId: undefined };
-    const query = `${routeSelectionQuery(fieldSelection, context, routeStackState)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;
+    const query = `${routeSelectionQuery(fieldSelection, context, routeStackState, changes.current, true)}&d078_undo_selection=${encodeURIComponent(JSON.stringify(selection))}`;
     router.replace(`${exploreNav.base}/domain/D078?${query}` as never);
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={setRouteStackState} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state)}` as never)} />}>
+    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
       <RouteButton label="Back to Social Sciences domain" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />
@@ -2686,6 +2846,7 @@ const styles = StyleSheet.create({
   learningPlanDockWeb: { position: "fixed" as any, right: 16, bottom: 16, zIndex: 50, alignItems: "flex-end" },
   learningPlanDockNative: { position: "absolute", right: 16, bottom: 16, zIndex: 50, alignItems: "flex-end" },
   learningPlanFallbackDock: { alignItems: "flex-end", paddingVertical: Spacing.sm },
+  clearedNotice: { maxWidth: 420, padding: Spacing.md, borderWidth: 1, borderRadius: Radius.md, marginBottom: Spacing.sm, gap: Spacing.xs },
   mobileTrayDock: { zIndex: 50, alignSelf: "flex-end" },
   mobileTrayDockWeb: { alignSelf: "flex-end" },
   mobileTrayDockNative: { alignSelf: "flex-end", zIndex: 50 },

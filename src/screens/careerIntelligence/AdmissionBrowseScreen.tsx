@@ -39,6 +39,7 @@ import { UTME_SCORE_COPY, pruneGrades, sameGrades, type OlevelExamBody } from "@
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
 import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
+import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { SubjectNotice } from "@/components/home/SubjectNotice";
 import { subjectReadiness, subjectsEditorHref } from "@/lib/homeStage";
@@ -313,6 +314,14 @@ export default function AdmissionBrowseScreen() {
   const initialSchoolName = readParam(params.school_name);
   const [offerings, setOfferings] = useState<SchoolProgrammeOffering[]>([]);
   const [courseFilter, setCourseFilter] = useState(draftText("courseFilter") ?? readParam(params.programme));
+  // The student's stored class and subjects, and which subject lists this page has shown.
+  const savedBasicsRef = useRef<{
+    academicContext: Record<string, unknown>;
+    subjects: Record<string, unknown>;
+    subjectsShown: { olevel?: boolean; utme?: boolean };
+  }>({ academicContext: {}, subjects: {}, subjectsShown: {} });
+  const [savedGuidanceFailed, setSavedGuidanceFailed] = useState(false);
+  const [savedGuidanceAttempt, setSavedGuidanceAttempt] = useState(0);
   const [resumeHydrated, setResumeHydrated] = useState(!guidanceStudentId);
   const [guidanceComplete, setGuidanceComplete] = useState(false);
   const persistDraft = !guidanceStudentId && !isFocusedGuidance;
@@ -643,9 +652,17 @@ export default function AdmissionBrowseScreen() {
       return;
     }
     let active = true;
+    // On another try too: nothing is saved by itself until this answers.
+    setResumeHydrated(false);
+    setSavedGuidanceFailed(false);
     provisioningData.getGuidancePath(guidanceStudentId).then((saved) => {
       if (!active) return;
       const path = saved?.path ?? {};
+      savedBasicsRef.current = {
+        academicContext: path.academicContext ?? {},
+        subjects: path.subjects ?? {},
+        subjectsShown: {},
+      };
       const resume = (path.resume ?? {}) as GuidanceResumeSnapshot;
       // Older checkpoints called this stage “fields”. Preserve those saved
       // routes while presenting and resaving them with canonical terminology.
@@ -673,11 +690,14 @@ export default function AdmissionBrowseScreen() {
       if (resume.offerings) setOfferings(resume.offerings);
       guidanceCompleteRef.current = hasCompletedPath;
       setGuidanceComplete(hasCompletedPath);
-    }).catch(() => undefined).finally(() => {
+    }).catch(() => {
+      // Saving now could put this empty page over what the student already has.
+      if (active) setSavedGuidanceFailed(true);
+    }).finally(() => {
       if (active) setResumeHydrated(true);
     });
     return () => { active = false; };
-  }, [guidanceStudentId, staleGuidanceRoute]);
+  }, [guidanceStudentId, staleGuidanceRoute, savedGuidanceAttempt]);
 
   useEffect(() => {
     if (!staleGuidanceRoute) return;
@@ -884,6 +904,7 @@ export default function AdmissionBrowseScreen() {
     if (
       !guidanceStudentId ||
       !resumeHydrated ||
+      savedGuidanceFailed ||
       guidanceComplete ||
       guidanceCompleteRef.current
     ) return;
@@ -918,12 +939,28 @@ export default function AdmissionBrowseScreen() {
         chosenSchool,
         offerings,
       };
+      // Only these four fields, so that the server leaves the rest of the
+      // student's guidance alone. What this page has nothing for is not sent:
+      // a field sent empty would clear the student's own.
+      const saved = savedBasicsRef.current;
+      // The page also empties a class or stream that it does not offer.
+      const academicContext = {
+        ...saved.academicContext,
+        ...(contextClass ? { class: contextClass } : {}),
+        ...(stream ? { stream } : {}),
+      };
+      const shown = saved.subjectsShown;
+      if (olevelSubjects.length) shown.olevel = true;
+      if (subjects.length) shown.utme = true;
       const resumePath = {
-        academicContext: {
-          class: contextClass || undefined,
-          stream: stream || undefined,
-        },
-        subjects: { olevel: olevelSubjects, utme: subjects },
+        ...(Object.values(academicContext).some(Boolean) ? { academicContext } : {}),
+        ...(shown.olevel || shown.utme ? {
+          subjects: {
+            ...saved.subjects,
+            ...(shown.olevel ? { olevel: olevelSubjects } : {}),
+            ...(shown.utme ? { utme: subjects } : {}),
+          },
+        } : {}),
         discoveryDoor: mode,
         resume,
       };
@@ -941,6 +978,7 @@ export default function AdmissionBrowseScreen() {
   }, [
     guidanceStudentId,
     resumeHydrated,
+    savedGuidanceFailed,
     guidanceComplete,
     mode,
     query,
@@ -963,6 +1001,15 @@ export default function AdmissionBrowseScreen() {
     subjects,
     user?.id,
   ]);
+
+  const savedGuidanceNotice = savedGuidanceFailed ? (
+    <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
+      <Text accessibilityRole="alert" style={[styles.noticeText, { color: colors.text }]}>
+        We could not load this student&apos;s saved guidance, so changes here are not being saved.
+      </Text>
+      <RouteButton label="Try again" accessibilityLabel="Load this student's saved guidance again" variant="secondary" onPress={() => setSavedGuidanceAttempt((attempt) => attempt + 1)} />
+    </View>
+  ) : null;
 
   if (isAdminExplore && !learnerAudience) {
     return (
@@ -992,6 +1039,7 @@ export default function AdmissionBrowseScreen() {
       >
         <Text style={[styles.eyebrow, { color: Brand.primaryDeep }]}>GUIDANCE CONTEXT</Text>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Who are you guiding?</Text>
+        {savedGuidanceNotice}
         <Text style={[styles.hint, { color: colors.textMuted }]}>{learnerAudience.description} Choose this context before we show admission subjects or programme guidance.</Text>
         <Text style={[styles.label, { color: colors.textSoft }]}>Student type</Text>
         <View style={styles.modeRow}>
@@ -1588,6 +1636,8 @@ export default function AdmissionBrowseScreen() {
           </Text>
         </View>
       ) : null}
+
+      {savedGuidanceNotice}
 
       {notice ? (
         <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}44` }]}>

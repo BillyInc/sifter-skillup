@@ -7,6 +7,7 @@
  * message. The tray renders unmocked.
  */
 let mockParams: Record<string, string> = {};
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/jamb-1",

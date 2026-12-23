@@ -45,7 +45,8 @@ export function resetHarness(token: string | null) {
   harness.swapAfterRead = null;
   harness.onRequest = null;
   harness.seen.length = 0;
-  harness.responses = [];
+  // An account with nothing saved. Anything but "real" would be a failed read.
+  harness.responses = [["/api/student/guidance-path", { status: "real", data: null }]];
   global.fetch = (async (url: string, init: RequestInit = {}) => {
     const path = String(url).replace("https://example.invalid", "");
     const headers = (init.headers ?? {}) as Record<string, string>;

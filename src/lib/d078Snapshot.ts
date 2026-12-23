@@ -4,6 +4,7 @@ import {
   d078Node,
   d078ApplicableLayerItems,
   projectD078Route,
+  selectableD078ItemIds,
   type D078Selection,
 } from "@/lib/d078RouteProjection";
 import { DEFAULT_D078_STACK_ID, normalizeD078RouteStacks, serializeD078RouteStacks, type D078RouteStackState } from "@/lib/d078RouteStacks";
@@ -58,6 +59,8 @@ export function supportedD078Selection(value: unknown): D078Selection {
     projection.methodSpecificRoleItemIds.forEach((id) => supportedItems.add(id));
   }
   if (base.areaId && !areaId) supportedItems.clear();
+  // Everything the area or role page offers for this route, such as a role's tools.
+  else selectableD078ItemIds(projection, areaId, { ...base, areaId, roleId }).forEach((id) => supportedItems.add(id));
   if (!base.areaId || areaId) {
     d078ApplicableLayerItems(2, base).forEach((id) => supportedItems.add(id));
     d078ApplicableLayerItems(3, base).forEach((id) => supportedItems.add(id));

@@ -13,14 +13,15 @@ const heldId = () => heldGuidancePath().then((held) => held?.id, () => undefined
 
 /**
  * `onReload` gets the account's path, and whether another is waiting for the
- * learner's choice. Call the returned function when a choice is made, and what
+ * learner's choice. The path is null when it could not be read: the page keeps
+ * what it shows, and it is read again after the next send. Call the returned function when a choice is made, and what
  * it returns just before sending: false means the path was replaced since.
  */
 export function useSetAsidePath(
   enabled: boolean,
   ownerId: string | undefined,
   pathname: string,
-  onReload: (path: Path, waitingForChoice: boolean) => void,
+  onReload: (path: Path | null, waitingForChoice: boolean) => void,
 ): () => () => Promise<boolean> {
   const version = useRef(0);
   const checking = useRef<Promise<void>>(Promise.resolve());
@@ -40,9 +41,14 @@ export function useSetAsidePath(
         if (!active || now === before) return;
         const saved = await careerData.getGuidancePath();
         if (!active) return;
+        if (saved.status !== "real") {
+          // Not an empty path: the learner's choices would seem to be gone.
+          reload.current(null, Boolean(now));
+          return;
+        }
         known.current = Promise.resolve(now);
         version.current += 1;
-        reload.current(saved.status === "real" && saved.data ? saved.data.path : {}, Boolean(now));
+        reload.current(saved.data?.path ?? {}, Boolean(now));
       }).catch(() => undefined);
     };
     recheck.current = check;

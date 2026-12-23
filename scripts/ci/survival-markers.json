@@ -130,9 +130,18 @@
   },
   {
     "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
-    "contains": "if (!(await stillCurrent())) return;",
-    "minCount": 2,
-    "why": "#417: after a path is set aside, an open page must not save its old copy over the account's"
+    "contains": "withPageChanges(path, base, nextPath), stored)",
+    "why": "#417: after a path is set aside or changed elsewhere, an open page must not save its old copy over the account's"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "if (made <= page.saved || (triedRef.current.changes === page",
+    "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out, and an undo that gives an older version must still be saved"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "getGuidancePath({ fresh: true",
+    "why": "every route save starts from an uncached read; saving after a failed or cached read empties or overwrites the route"
   },
   {
     "file": "backend/tests/test_career_resource_visibility.py",

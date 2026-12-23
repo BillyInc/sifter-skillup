@@ -77,3 +77,39 @@ because the app before this change opens and prints the last version.
 
 If another save gets in between, the server reads again and rebuilds, up to three
 more times. After that it reports that the path could not be saved.
+
+## In the app
+
+`changeGuidancePath` in `src/lib/guidanceSave.ts` is the one way a page changes a
+route. It reads the account without any cache, applies the page's change to that,
+and saves it with `expectedUpdatedAt` and `continuesSnapshotIds`. On a 409 it
+reads again and repeats, up to three times. If the read fails it saves nothing;
+the page keeps the choices on screen and offers a retry. Without a connection it
+goes on from the last copy this device read from the account: the save then waits
+on the device, or, if the connection comes back, `expectedUpdatedAt` stops it from
+replacing anything newer.
+
+- Every save has a new `snapshotId`. Only a deliberate Save (or Complete review)
+  adds a version, with its own `keptAs`.
+- A save follows a change. Opening, looking through or printing a route that is
+  already saved writes nothing.
+- A change made on the page is always sent, also when it gives back an earlier
+  version (an undo) or takes the last choice away. A Social Sciences page does not
+  work out by comparing whether something was changed: the learner's own actions
+  count as changes (`d078RouteChanges.ts`) until a save is confirmed. The page
+  hands an unsaved change to the next page once, in memory, so a reload, Back or a
+  copied address never brings one. A save is skipped only when the account's
+  current route is already exactly what would be stored.
+- A route is stored only with what its page and plan show, and reopening it shows
+  all of that again (`cascadeD078Selection`, `supportedD078Selection`).
+- If nothing was changed on a Social Sciences page and its route has been replaced
+  since, printing gives the current route and says so. Without a connection it says
+  that the report needs one, and leaves nothing waiting.
+- Offline, a save waits on the device with everything it continues. The replay
+  reads the account again before sending it. The page replaces "Held on
+  this device" once the save has arrived (`useWaitingSave`).
+- A change of programme goes through `forProgramme`, which leaves out the
+  university, requirements, fields, areas and roles chosen for the old one.
+- A report is asked for by `snapshot_id` only for a version or an automatic copy.
+  The current route is printed without one; an older route that was opened and not
+  changed is printed by its id.
