@@ -26,6 +26,8 @@ jest.mock("./careerCache", () => ({
   takeTurn: async (_account: unknown, send: () => unknown) => send(),
   sendInOrder: (_ticket: unknown, send: () => unknown) => send(),
   settleSavedItem: async () => undefined,
+  waitingGuidancePath: async () => null,
+  settleGuidancePath: async () => undefined,
   queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),
   onQueueFlushed: (listener: (ids: Set<string>, refused: Set<string>) => void) => {
     mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds), new Set(mockRefusedIds)); return 0; });

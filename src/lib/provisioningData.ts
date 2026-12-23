@@ -537,20 +537,26 @@ export const provisioningData = {
     userId: string,
     path: Record<string, unknown>,
     headers?: Record<string, string>,
-  ): Promise<void> {
-    await request(`/api/provisioning/students/${encodeURIComponent(userId)}/guidance-path`, {
-      method: "PUT",
-      body: JSON.stringify({ source: "admin_guidance", path }),
-      ...(headers ? { headers } : {}),
-    });
+    onto: { continuesSnapshotIds?: string[]; expectedUpdatedAt?: string | null } = {},
+  ): Promise<{ path?: Record<string, any>; updatedAt?: string | null } | null> {
+    const saved = await request<{ path?: Record<string, any>; updated_at?: string | null } | null>(
+      `/api/provisioning/students/${encodeURIComponent(userId)}/guidance-path`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ source: "admin_guidance", path, ...onto }),
+        ...(headers ? { headers } : {}),
+      },
+    );
+    return saved ? { path: saved.path, updatedAt: saved.updated_at } : null;
   },
 
   /** Load the complete selected guidance path for an admin-guided student. */
-  async getGuidancePath(userId: string): Promise<{ path: Record<string, any> } | null> {
-    const payload = await request<{ path?: Record<string, any> }>(
+  async getGuidancePath(userId: string, headers?: Record<string, string>): Promise<{ path: Record<string, any>; updatedAt?: string | null } | null> {
+    const payload = await request<{ path?: Record<string, any>; updated_at?: string | null }>(
       `/api/provisioning/students/${encodeURIComponent(userId)}/guidance-path`,
+      { cache: "no-store", ...(headers ? { headers } : {}) },
     );
-    return payload ? { path: payload.path ?? {} } : null;
+    return payload ? { path: payload.path ?? {}, updatedAt: payload.updated_at } : null;
   },
 
   /** Ask hidden claimed students for consent without receiving their identities. */

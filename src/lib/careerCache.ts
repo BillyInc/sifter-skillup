@@ -499,6 +499,10 @@ interface GuidanceState {
 interface GuidancePayload {
   source?: "self" | "onboarding" | "explore";
   path: PathRecord;
+  /** The route this save was made from, and this device's own saves the account may not have. */
+  continuesSnapshotIds?: string[];
+  /** The account's `updatedAt` as last read. Not queued: the replay reads it again. */
+  expectedUpdatedAt?: string | null;
 }
 
 /*
@@ -527,6 +531,11 @@ async function cacheGuidance(account: CareerAccount, state: GuidanceState): Prom
   await withQueueMutationLock(async () => {
     if (isCurrentAccount(account)) await setCached(GUIDANCE_CACHE_KEY, state, GUIDANCE_CACHE_TTL_MS);
   });
+}
+
+/** The account's path as this device last heard of it, however old. */
+export async function lastKnownGuidance(): Promise<GuidanceState | null> {
+  return getCachedStale<GuidanceState>(GUIDANCE_CACHE_KEY);
 }
 
 /** The path still waiting to be sent, which is the one to show and to build on. */
@@ -571,15 +580,59 @@ export async function queueGuidancePath(
     const queue = await loadQueue();
     const waiting = queue.filter(isOwnWaitingPath);
     const previous = waiting[waiting.length - 1];
-    const baseUpdatedAt = previous ? previous.baseUpdatedAt : await knownVersion();
+    const { expectedUpdatedAt, ...sent } = body;
+    const baseUpdatedAt = previous ? previous.baseUpdatedAt : expectedUpdatedAt ?? (await knownVersion());
     const replaced = waiting
       .flatMap((op) => [...(op.replaced ?? []), comparablePath((op.body as GuidancePayload).path)])
       .slice(-5);
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
-      { endpoint: GUIDANCE_ENDPOINT, method: "PUT", body, baseUpdatedAt, ...(replaced.length ? { replaced } : {}) },
+      {
+        endpoint: GUIDANCE_ENDPOINT,
+        method: "PUT",
+        body: previous ? withEarlierSave(sent, previous.body as GuidancePayload) : sent,
+        baseUpdatedAt,
+        ...(replaced.length ? { replaced } : {}),
+      },
     );
   });
+}
+
+const MAX_CONTINUES_IDS = 200; // the server's limit
+
+/** The loaded route (the first id) and this device's latest saves. */
+export function continuesList(ids: unknown[]): string[] {
+  const known = [...new Set(ids.filter((id): id is string => typeof id === "string" && Boolean(id)))];
+  return known.length > MAX_CONTINUES_IDS ? [known[0], ...known.slice(1 - MAX_CONTINUES_IDS)] : known;
+}
+
+function versionsOf(path: PathRecord): PathRecord[] {
+  return Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots as PathRecord[] : [];
+}
+
+/** Versions by id, in order. The first copy of an id counts, as on the server. */
+export function mergeVersions(...lists: PathRecord[][]): PathRecord[] {
+  const byId = new Map<unknown, PathRecord>();
+  lists.flat().forEach((entry) => { if (!byId.has(entry.snapshotId)) byId.set(entry.snapshotId, entry); });
+  return [...byId.values()];
+}
+
+/** A newer save takes the place of a waiting one, and carries what the account has not had yet. */
+function withEarlierSave(next: GuidancePayload, earlier: GuidancePayload): GuidancePayload {
+  const waiting = earlier.path.learningPlanSnapshot as PathRecord | null | undefined;
+  const current = next.path.learningPlanSnapshot as PathRecord | null | undefined;
+  const continued = next.continuesSnapshotIds ?? [];
+  const goesOn = !waiting || current?.snapshotId === waiting.snapshotId || continued.includes(waiting.snapshotId as string);
+  // The account has never seen a route that waited here, so it cannot keep a
+  // copy of one that is replaced. Send that route along as a version instead.
+  const replaced = !goesOn && waiting && Array.isArray(waiting.stacks) ? [waiting] : [];
+  const versions = mergeVersions(versionsOf(earlier.path), replaced, versionsOf(next.path));
+  const chain = goesOn ? continuesList([...(earlier.continuesSnapshotIds ?? []), ...continued]) : continued;
+  return {
+    ...next,
+    path: versions.length ? { ...next.path, learningPlanSnapshots: versions } : next.path,
+    ...(chain.length ? { continuesSnapshotIds: chain } : {}),
+  };
 }
 
 // What the server keeps of a path, without the history of versions, which it merges.
@@ -590,7 +643,7 @@ const PATH_KEYS = [
 ];
 
 /** Two paths with the same choices give the same text, whatever their key order. */
-function comparablePath(path: PathRecord | undefined): string {
+export function comparablePath(path: PathRecord | undefined): string {
   return JSON.stringify(PATH_KEYS.map((key) => path?.[key] ?? null), (_key, value) =>
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
@@ -707,6 +760,7 @@ export async function pendingWrites(): Promise<number> {
 }
 
 const FLUSH_REQUEST_TIMEOUT_MS = 30_000;
+const MAX_PATH_RECHECKS = 3;
 const FLUSH_LOCK = "sifter-career-queue-flush";
 let flushTail: Promise<unknown> = Promise.resolve();
 let waitingFlush: Promise<number> | null = null;
@@ -810,6 +864,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
   const lastPath = new Map<string | undefined, string>();
   queue.filter(isWaitingPath).forEach((op) => lastPath.set(op.ownerUserId ?? account.userId, op.id));
 
+  let rechecks = 0;
   try {
     for (let index = 0; index < queue.length; index += 1) {
       const op = queue[index];
@@ -851,6 +906,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
       const isNote = op.endpoint === NOTES_ENDPOINT;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), FLUSH_REQUEST_TIMEOUT_MS);
+      let expectedUpdatedAt: string | undefined;
       try {
         if (isPath) {
           // Another device or an administrator may have changed the path since.
@@ -865,18 +921,37 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
             held.add(holdKey); // cannot tell: keep it for the next pass
             continue;
           }
+          if (saved.data && comparablePath(saved.data.path) === comparablePath((op.body as GuidancePayload).path)) {
+            // It arrived earlier and only the reply was lost.
+            await cacheGuidance(account, saved);
+            flushed += 1;
+            consumedIds.add(op.id);
+            sentIds.add(op.id);
+            continue;
+          }
           if (!mayReplace(op, saved.data)) {
             await cacheGuidance(account, saved);
             await markRefused(op.id);
             continue;
           }
+          expectedUpdatedAt = saved.data?.updatedAt;
         }
         const res = await fetch(`${API_BASE}${op.endpoint}`, {
           method: op.method,
           headers: { ...opHeaders, "Idempotency-Key": op.id },
-          body: op.body != null ? JSON.stringify(op.body) : undefined,
+          body: op.body != null ? JSON.stringify(expectedUpdatedAt ? { ...(op.body as GuidancePayload), expectedUpdatedAt } : op.body) : undefined,
           signal: controller.signal,
         });
+        if (isPath && res.status === 409 && rechecks < MAX_PATH_RECHECKS) {
+          // Saved elsewhere since the check above: look at it again.
+          rechecks += 1;
+          index -= 1;
+          continue;
+        }
+        if (isPath && res.status === 409) {
+          held.add(holdKey);
+          continue;
+        }
         if (res.status === 408 || res.status === 429) break; // try again later
         const reply = res.ok && (isNote || isPath) ? await readReply(res) : null;
         const stored = res.ok && wasStored(reply);

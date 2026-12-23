@@ -77,3 +77,20 @@ because the app before this change opens and prints the last version.
 
 If another save gets in between, the server reads again and rebuilds, up to three
 more times. After that it reports that the path could not be saved.
+
+## In the app
+
+`changeGuidancePath` in `src/lib/guidanceSave.ts` is the one way a page changes a
+route. It reads the account without any cache, applies the page's change to that,
+and saves it with `expectedUpdatedAt` and `continuesSnapshotIds`. On a 409 it
+reads again and repeats, up to three times. If the read fails it saves nothing;
+the page keeps the choices on screen and offers a retry.
+
+- Every save has a new `snapshotId`. Only a deliberate Save (or Complete review)
+  adds a version, with its own `keptAs`.
+- Offline, a save waits on the device with everything it continues. The replay
+  reads the account again before sending it.
+- A change of programme goes through `forProgramme`, which leaves out the
+  university, requirements, fields, areas and roles chosen for the old one.
+- A report is asked for by `snapshot_id` only for a version or an automatic copy.
+  The current route is printed without one.
