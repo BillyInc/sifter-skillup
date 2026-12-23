@@ -394,6 +394,15 @@ async function appendToQueue(existing: WriteOp[], op: QueuableOp): Promise<Write
   return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
 }
 
+const SAVED_ENDPOINT = "/api/career/saved";
+const isSavedItemWrite = (op: WriteOp) => endpointFamily(op.endpoint) === SAVED_ENDPOINT;
+
+/** This account's saves and removals of items that are not on the server yet, oldest first. */
+export async function waitingSavedWrites(): Promise<WriteOp[]> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  return queue.filter((op) => isSavedItemWrite(op) && (op.ownerUserId ?? activeUserId) === activeUserId);
+}
+
 /** Cancel an optimistic save before it has reached the server. */
 export async function cancelQueuedSave(entityType: string, entityId: string): Promise<void> {
   await withQueueMutationLock(async () => {
@@ -818,7 +827,7 @@ export function flushQueue(): Promise<number> {
 
 interface Reply {
   success?: boolean;
-  data?: { status?: string } | null;
+  data?: { status?: string; data?: unknown } | null;
 }
 
 async function readReply(res: Response): Promise<Reply | null> {
@@ -833,6 +842,17 @@ async function readReply(res: Response): Promise<Reply | null> {
 function wasStored(reply: Reply | null): boolean {
   if (!reply) return true; // accepted, with no readable body
   return reply.success !== false && (reply.data?.status ?? "real") === "real";
+}
+
+/**
+ * Sending a save or removal of an item twice changes nothing, so it leaves the
+ * queue only once the account confirms it. A refusal can be a passing database
+ * fault or a permanent rule, and this API answers both alike: such a write stays
+ * on this device, where the list shows it, and is tried again with every flush.
+ */
+function savedItemSettled(op: WriteOp, status: number, reply: Reply | null): boolean {
+  if (op.method === "DELETE" && (status === 404 || status === 410)) return true; // already gone
+  return status < 300 && reply?.success === true && wasStored(reply);
 }
 
 /** A 4xx that will not change by trying again later or signing in again. */
@@ -980,7 +1000,18 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           continue;
         }
         if (res.status === 408 || res.status === 429) break; // try again later
-        const reply = res.ok && (isNote || isPath) ? await readReply(res) : null;
+        const isSaved = isSavedItemWrite(op);
+        const reply = res.ok && (isNote || isPath || isSaved) ? await readReply(res) : null;
+        if (isSaved && (res.ok || isRefusal(res.status))) {
+          // One that was not accepted holds back no other.
+          if (!savedItemSettled(op, res.status, reply)) continue;
+          // An item saved again has its old id back, so an older removal that
+          // was not accepted must not run after this.
+          const id = op.method === "POST" ? (reply?.data?.data as { id?: string } | null | undefined)?.id : undefined;
+          queue.slice(0, index)
+            .filter((older) => id && older.method === "DELETE" && older.endpoint === `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`)
+            .forEach((older) => consumedIds.add(older.id));
+        }
         const stored = res.ok && wasStored(reply);
         // A refused note or path is the learner's own work: keep it, but stop
         // sending it until they save it again. It does not hold back others.

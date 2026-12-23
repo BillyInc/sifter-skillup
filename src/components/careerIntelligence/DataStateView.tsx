@@ -45,7 +45,14 @@ export function DataStateView<T>({
     if (empty && empty(state.data)) {
       return <StatePanel icon="inbox" title={emptyTitle} body={state.meta?.notice ?? emptyBody} compact={compact} />;
     }
-    return <>{children(state.data)}</>;
+    return (
+      <>
+        {state.meta?.fromDevice && state.meta.notice ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.deviceNotice, { color: colors.textRole.secondary }]}>{state.meta.notice}</Text>
+        ) : null}
+        {children(state.data)}
+      </>
+    );
   }
 
   const preset = state.status === "coming_soon"
@@ -141,6 +148,7 @@ function lockedPreviewFor(notice?: string): { icon: keyof typeof Feather.glyphMa
 export default DataStateView;
 
 const styles = StyleSheet.create({
+  deviceNotice: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.5, marginBottom: Spacing.sm },
   spinner: { paddingVertical: Spacing.xxl, alignItems: "center" },
   panel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.xl, alignItems: "center", gap: 4 },
   panelIcon: { width: 42, height: 42, borderRadius: Radius.md, alignItems: "center", justifyContent: "center" },
