@@ -108,7 +108,7 @@ describe("AdminWebNav DOM", () => {
     // Tab order is document order: Home first, Settings last.
     const order = Array.from(el.querySelectorAll("button")).map((b) => b.textContent);
     expect(order[0]).toBe("Home");
-    expect(order[order.length - 1]).toBe("Feedback");
+    expect(order.slice(-2)).toEqual(["Feedback", "Account settings"]);
   });
 
   it("renders no counts or badges in the nav", () => {

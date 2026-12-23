@@ -8,9 +8,10 @@
  *      merges the two automatically.
  *   2. Link your school by code — self-affiliate. This is aggregate-only by
  *      default; you then explicitly CHOOSE whether to share your individual
- *      progress. Sharing is per-school and can be turned off anytime.
+ *      progress. Sharing is per-school and can be turned off anytime, so the
+ *      linked schools are read from the server every time this page opens.
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -22,7 +23,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   useTheme,
   CompassFonts,
@@ -32,12 +33,18 @@ import {
   Shadow,
   webContainer,
 } from "@/theme";
+import { careerData } from "@/lib/careerData";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { normaliseClaimCode } from "@/lib/claimLink";
+import { checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
 
-type AffiliateResult = { schoolId: string; schoolName?: string } | null;
+type LinkedSchool = { schoolId: string; schoolName?: string };
+type Sharing = "shared" | "private";
+
+const withSchool = (schools: LinkedSchool[], school: LinkedSchool) =>
+  [...schools.filter((s) => s.schoolId !== school.schoolId), school];
 
 function ClearableInput({ value, onChangeText, ...props }: TextInputProps) {
   const { colors } = useTheme();
@@ -88,9 +95,13 @@ export default function MySchoolScreen() {
   const [schoolCode, setSchoolCode] = useState("");
   const [affBusy, setAffBusy] = useState(false);
   const [affErr, setAffErr] = useState<string | null>(null);
-  const [affiliated, setAffiliated] = useState<AffiliateResult>(null);
-  const [consentBusy, setConsentBusy] = useState(false);
-  const [consentState, setConsentState] = useState<"none" | "shared">("none");
+  const [schools, setSchools] = useState<LinkedSchool[]>([]);
+  const [schoolsErr, setSchoolsErr] = useState(false);
+  // What was chosen on this visit. The server does not tell us an earlier
+  // choice, so a school that is missing here is shown as unknown, never guessed.
+  const [sharing, setSharing] = useState<Record<string, Sharing | undefined>>({});
+  const [consentBusy, setConsentBusy] = useState<string | null>(null);
+  const [consentErr, setConsentErr] = useState<string | null>(null);
   const [consentRequests, setConsentRequests] = useState<StudentConsentRequest[]>([]);
   const [requestBusy, setRequestBusy] = useState<string | null>(null);
   const [requestErr, setRequestErr] = useState<string | null>(null);
@@ -103,19 +114,48 @@ export default function MySchoolScreen() {
     return `/(auth)/${route}${query ? `?${query}` : ""}` as any;
   }, [claimCode, schoolCode]);
 
-  const loadConsentRequests = useCallback(async () => {
-    try {
-      setConsentRequests(await studentAccountApi.listConsentRequests());
-    } catch {
-      // The privacy migration may not be deployed yet; other school actions
-      // remain available while the invitation list is empty.
-      setConsentRequests([]);
-    }
-  }, []);
+  const userId = user?.id;
+  const isGuest = user?.auth_provider === "guest";
+  const currentUserId = useRef(userId);
+  currentUserId.current = userId;
+  /** False once someone else is signed in: a late answer is not theirs. */
+  const stillHere = useCallback(() => currentUserId.current === userId, [userId]);
 
+  const loadConsentRequests = useCallback(async () => {
+    // The privacy migration may not be deployed yet; other school actions
+    // remain available while the invitation list is empty.
+    const requests = await studentAccountApi.listConsentRequests().catch(() => []);
+    if (stillHere()) setConsentRequests(requests);
+  }, [stillHere]);
+
+  // Only the newest read counts: an older one may predate a school linked since.
+  const newestLoad = useRef(0);
+  const loadSchools = useCallback(async () => {
+    if (!userId || isGuest) return;
+    const load = ++newestLoad.current;
+    const state = await careerData.getMyAffiliations();
+    if (!stillHere() || load !== newestLoad.current) return;
+    const linked = state?.status === "real" ? state.data : null;
+    setSchoolsErr(!linked);
+    if (linked) setSchools(linked.filter((s) => s.schoolId).map((s) => ({ schoolId: s.schoolId, schoolName: s.schoolName ?? undefined })));
+  }, [userId, isGuest, stillHere]);
+
+  // This page stays mounted when someone else signs in: start from nothing.
   useEffect(() => {
-    void loadConsentRequests();
-  }, [loadConsentRequests]);
+    setSchools([]);
+    setSchoolsErr(false);
+    setSharing({});
+    setConsentErr(null);
+    setConsentRequests([]);
+  }, [userId]);
+
+  // It also stays mounted behind other pages: read again on every return.
+  useFocusEffect(
+    useCallback(() => {
+      void loadConsentRequests();
+      void loadSchools();
+    }, [loadConsentRequests, loadSchools]),
+  );
 
   const doClaim = useCallback(async () => {
     setClaimErr(null);
@@ -141,13 +181,14 @@ export default function MySchoolScreen() {
       if (linkClaim) router.setParams({ claim: undefined });
       await refreshUser?.();
       await loadConsentRequests();
+      await loadSchools();
       setClaimMsg("Your account is now yours. You're all set.");
     } catch (e) {
       setClaimErr((e as Error)?.message ?? "Could not claim the account.");
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, phone, email, refreshUser, loadConsentRequests, router, guestAuthPath, linkClaim, user?.auth_provider]);
+  }, [claimCode, phone, email, refreshUser, loadConsentRequests, loadSchools, router, guestAuthPath, linkClaim, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);
@@ -163,34 +204,46 @@ export default function MySchoolScreen() {
     setAffBusy(true);
     try {
       const r = await studentAccountApi.affiliate(code);
-      setAffiliated({ schoolId: r.schoolId, schoolName: r.schoolName });
-      setConsentState("none");
+      if (!stillHere()) return;
+      setSchools((now) => withSchool(now, { schoolId: r.schoolId, schoolName: r.schoolName }));
+      setSchoolCode("");
+      void loadSchools();
     } catch (e) {
       setAffErr((e as Error)?.message ?? "Could not find that school.");
     } finally {
       setAffBusy(false);
     }
-  }, [guestAuthPath, router, schoolCode, user?.auth_provider]);
+  }, [guestAuthPath, loadSchools, router, schoolCode, stillHere, user?.auth_provider]);
 
   const setConsent = useCallback(
-    async (share: boolean) => {
-      if (!affiliated) return;
-      setConsentBusy(true);
+    async (schoolId: string, share: boolean) => {
+      if (consentBusy) return;
+      setConsentBusy(schoolId);
+      setConsentErr(null);
       try {
+        // One sign-in for the whole change: each request would otherwise read
+        // it again, and could act for someone who signed in meanwhile.
+        const headers = await checkedWriteHeaders(userId);
+        if (!headers) throw new Error("signed out");
         if (share) {
-          await studentAccountApi.grantConsent(affiliated.schoolId);
-          setConsentState("shared");
+          await studentAccountApi.grantConsent(schoolId, "progress", headers);
         } else {
-          await studentAccountApi.revokeConsent(affiliated.schoolId);
-          setConsentState("none");
+          // A school can have been given more than progress through a request.
+          for (const scope of ["full", "progress", "contact"] as const) {
+            await studentAccountApi.revokeConsent(schoolId, scope, headers);
+          }
         }
+        if (stillHere()) setSharing((now) => ({ ...now, [schoolId]: share ? "shared" : "private" }));
       } catch {
-        /* leave state unchanged on failure */
+        if (!stillHere()) return;
+        // Part of it may have gone through, so the old answer is no longer certain.
+        setSharing((now) => ({ ...now, [schoolId]: undefined }));
+        setConsentErr(schoolId);
       } finally {
-        setConsentBusy(false);
+        setConsentBusy(null);
       }
     },
-    [affiliated],
+    [consentBusy, stillHere, userId],
   );
 
   const respondToRequest = useCallback(async (item: StudentConsentRequest, decision: "grant" | "decline") => {
@@ -200,16 +253,17 @@ export default function MySchoolScreen() {
     try {
       await studentAccountApi.respondToConsentRequest(item.id, decision);
       await loadConsentRequests();
-      if (decision === "grant") {
-        setAffiliated({ schoolId: item.schoolId, schoolName: item.schoolName ?? undefined });
-        setConsentState("shared");
+      if (decision === "grant" && stillHere()) {
+        setSchools((now) => withSchool(now, { schoolId: item.schoolId, schoolName: item.schoolName ?? undefined }));
+        setSharing((now) => ({ ...now, [item.schoolId]: "shared" }));
+        void loadSchools();
       }
     } catch (e) {
       setRequestErr((e as Error)?.message ?? "Could not update that consent request.");
     } finally {
       setRequestBusy(null);
     }
-  }, [loadConsentRequests, requestBusy]);
+  }, [loadConsentRequests, loadSchools, requestBusy, stillHere]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface.base }} edges={["top"]}>
@@ -326,84 +380,92 @@ export default function MySchoolScreen() {
             you choose to share it below.
           </Text>
 
-          {!affiliated ? (
-            <>
-              <ClearableInput
-                value={schoolCode}
-                onChangeText={setSchoolCode}
-                autoCapitalize="characters"
-                placeholder="School code"
-                placeholderTextColor={colors.textRole.muted}
-              />
-              {affErr && <Text style={[styles.err, { color: colors.accentRole.danger }]}>{affErr}</Text>}
-              <TouchableOpacity
-                onPress={doAffiliate}
-                disabled={affBusy}
-                style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: affBusy ? 0.6 : 1 }]}
-              >
-                {affBusy ? (
-                  <ActivityIndicator color={colors.textRole.inverse} />
-                ) : (
-                  <Text style={[styles.btnPrimaryText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Link school</Text>
-                )}
+          <ClearableInput
+            value={schoolCode}
+            onChangeText={setSchoolCode}
+            autoCapitalize="characters"
+            placeholder="School code"
+            placeholderTextColor={colors.textRole.muted}
+          />
+          {affErr && <Text style={[styles.err, { color: colors.accentRole.danger }]}>{affErr}</Text>}
+          <TouchableOpacity
+            onPress={doAffiliate}
+            disabled={affBusy}
+            style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: affBusy ? 0.6 : 1 }]}
+          >
+            {affBusy ? (
+              <ActivityIndicator color={colors.textRole.inverse} />
+            ) : (
+              <Text style={[styles.btnPrimaryText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Link school</Text>
+            )}
+          </TouchableOpacity>
+
+          {schoolsErr ? (
+            <View style={{ gap: Spacing.sm }}>
+              <Text accessibilityRole="alert" style={[styles.err, { color: colors.accentRole.danger }]}>We could not check your linked schools.</Text>
+              <TouchableOpacity onPress={() => void loadSchools()} accessibilityRole="button" style={[styles.retry, { borderColor: colors.borderRole.subtle }]}>
+                <Text style={[styles.choiceText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Try again</Text>
               </TouchableOpacity>
-            </>
-          ) : (
-            <View style={{ gap: Spacing.md }}>
-              <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>
-                Linked to {affiliated.schoolName ?? "your school"}.
-              </Text>
-              <View style={[styles.consentBox, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                <Text style={[styles.consentTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
-                  Share your individual progress with {affiliated.schoolName ?? "your school"}?
-                </Text>
-                <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
-                  This lets your school&apos;s counsellor see your career progress and
-                  report. You can turn it off anytime.
-                </Text>
-                <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-                  <TouchableOpacity
-                    onPress={() => setConsent(true)}
-                    disabled={consentBusy}
-                    style={[
-                      styles.choice,
-                      {
-                        borderColor: colors.borderRole.subtle,
-                        backgroundColor: consentState === "shared" ? colors.textRole.primary : "transparent",
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.choiceText, { color: consentState === "shared" ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
-                      Share
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => setConsent(false)}
-                    disabled={consentBusy}
-                    style={[
-                      styles.choice,
-                      {
-                        borderColor: colors.borderRole.subtle,
-                        backgroundColor: consentState === "none" ? colors.textRole.primary : "transparent",
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.choiceText, { color: consentState === "none" ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
-                      Keep private
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                <Text style={[styles.consentStatus, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
-                  {consentState === "shared"
-                    ? "Sharing is on — your school can see your progress."
-                    : "Private — your school only sees anonymous totals."}
-                </Text>
-                <Text style={[styles.consentStatus, { color: colors.textRole.muted }, CompassFonts.body]}>
-                  If you are under 18, discuss this choice with a parent or guardian. School staff must follow the safeguarding and data-protection rules applicable to your location in Nigeria.
-                </Text>
-              </View>
             </View>
-          )}
+          ) : null}
+
+          {schools.map((school) => {
+            const name = school.schoolName ?? "your school";
+            const choice = sharing[school.schoolId];
+            return (
+              <View key={school.schoolId} style={{ gap: Spacing.md }}>
+                <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>
+                  Linked to {name}.
+                </Text>
+                <View style={[styles.consentBox, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+                  <Text style={[styles.consentTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
+                    Share your individual progress with {name}?
+                  </Text>
+                  <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
+                    This lets your school&apos;s counsellor see your career progress and
+                    report. You can turn it off anytime.
+                  </Text>
+                  <View style={{ flexDirection: "row", gap: Spacing.sm }}>
+                    {([[true, "shared", "Share"], [false, "private", "Keep private"]] as const).map(([share, value, label]) => (
+                      <TouchableOpacity
+                        key={value}
+                        onPress={() => void setConsent(school.schoolId, share)}
+                        disabled={consentBusy !== null}
+                        accessibilityRole="button"
+                        accessibilityLabel={share ? `Share my progress with ${name}` : `Keep private from ${name}`}
+                        accessibilityState={{ selected: choice === value, disabled: consentBusy !== null }}
+                        style={[
+                          styles.choice,
+                          {
+                            borderColor: colors.borderRole.subtle,
+                            backgroundColor: choice === value ? colors.textRole.primary : "transparent",
+                            opacity: consentBusy ? 0.6 : 1,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.choiceText, { color: choice === value ? colors.textRole.inverse : colors.textRole.primary }, CompassFonts.bodyBold]}>
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  {consentErr === school.schoolId ? (
+                    <Text accessibilityRole="alert" style={[styles.err, { color: colors.accentRole.danger }]}>That did not go through. Please try again.</Text>
+                  ) : null}
+                  <Text style={[styles.consentStatus, { color: colors.textRole.muted }, CompassFonts.bodyMedium]}>
+                    {choice === "shared"
+                      ? "Sharing is on. Your school can see your progress."
+                      : choice === "private"
+                        ? "Private. Your school only sees anonymous totals."
+                        : "If you shared before, it stays on until you press Keep private. If you never shared, your school only sees anonymous totals."}
+                  </Text>
+                  <Text style={[styles.consentStatus, { color: colors.textRole.muted }, CompassFonts.body]}>
+                    If you are under 18, discuss this choice with a parent or guardian. School staff must follow the safeguarding and data-protection rules applicable to your location in Nigeria.
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -457,6 +519,12 @@ const styles = StyleSheet.create({
   consentTitle: { fontSize: FontSize.md, fontWeight: '700' },
   choice: {
     flex: 1,
+    borderWidth: 1,
+    borderRadius: Radius.full,
+    paddingVertical: Spacing.sm,
+    alignItems: "center",
+  },
+  retry: {
     borderWidth: 1,
     borderRadius: Radius.full,
     paddingVertical: Spacing.sm,
