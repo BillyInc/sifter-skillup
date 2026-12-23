@@ -714,10 +714,9 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const d078Missing = !d078.runtime && isD078Snapshot(learningPlanSnapshot);
   const d078Selection = d078.runtime?.d078SelectionFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? null;
   const d078RouteStacks = d078.runtime?.d078RouteStacksFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
-  // The server prints only the list that was saved last (see isSplitD078Snapshot).
-  const printedRoutes = isSplitD078Snapshot(learningPlanSnapshot) ? d078.runtime?.d078RouteStacksFromSnapshot(learningPlanSnapshot)?.stacks ?? [] : null;
-  const printsOnlyPart = Boolean(printedRoutes && d078RouteStacks?.stacks.some(({ selection }) =>
-    !printedRoutes.some((printed) => JSON.stringify(printed.selection) === JSON.stringify(selection))));
+  // Which of the two lists the server prints depends on ids this page may not have,
+  // so the notice shows for every split version (see isSplitD078Snapshot).
+  const savedInTwoParts = Boolean(d078RouteStacks) && isSplitD078Snapshot(learningPlanSnapshot);
   const d078Label = (id: unknown) => typeof id === "string" ? d078.runtime?.d078Node(id)?.label ?? id : "";
   const d078RouteSummaries = (d078RouteStacks?.stacks ?? []).map((stack, index) => {
     const selection = stack.selection;
@@ -979,8 +978,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             {route.methods.length ? route.methods.join(" · ") : "No method or design selected yet"}{route.items.length ? `\nAdded: ${route.items.join(" · ")}` : "\nNo extra items added"}
           </Text>
         </View>) : null}
-        {printsOnlyPart ? <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          These choices were saved in two parts, shown together here. To print them together, open them below and press Save first.
+        {savedInTwoParts ? <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+          These choices were saved in two parts, shown together here. The printed report may leave some out. To print all of them, open them below and press Save first.
         </Text> : null}
         {currentWithoutPlan ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>

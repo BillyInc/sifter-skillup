@@ -364,6 +364,12 @@ describe("a version whose routes were split between its programme and no program
     expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []], ["d078-route-2", [SURVEYS], [SOCIETY]]]);
   });
 
+  test("joins a version that does not say which list was saved last", () => {
+    const snapshot = split({ "": route([SURVEYS]) }, { "": route([INTERVIEWS]) }, { d078RouteKey: undefined });
+    expect(d078ProgrammeIdFromSnapshot(snapshot)).toBe(PROGRAMME_ID);
+    expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []], ["d078-route-2", [INTERVIEWS], []]]);
+  });
+
   test("joins nothing once the programme's list was saved last, for a page without a programme, or between programmes", () => {
     const lists = [{ "": route([SURVEYS]) }, { "": route([SURVEYS], [SOCIETY]) }] as const;
     // A choice removed after joining must not come back from the list left behind.

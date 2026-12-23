@@ -149,4 +149,11 @@ describe("after a change of programme", () => {
     expect(screen.getByRole("button", { selected: true, name: new RegExp(at(2)) })).toBeTruthy();
     expect(screen.queryByText(/Sociology · /)).toBeNull();
   });
+
+  it("does not take the same programme under another id for another programme", async () => {
+    await show2({ programme: { id: "soc-university", jambProgrammeId: "soc-jamb", name: "Sociology" } });
+    expect(screen.queryByText("Current route")).toBeNull();
+    expect(screen.getByRole("button", { selected: true, name: new RegExp(at(2)) })).toBeTruthy();
+    expect(screen.queryByText(/Sociology · /)).toBeNull();
+  });
 });

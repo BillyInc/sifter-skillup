@@ -85,9 +85,27 @@ describe("Social Sciences route", () => {
     expect(screen.queryByText(/saved in two parts/)).toBeNull();
   });
 
-  it("says nothing about two parts when the last one has every choice, because the report prints it", async () => {
-    const none = "programme-not-selected::D078";
-    mockPath = { learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteKey: none, d078SelectionsByRoute: { "prog-soc::D078": route([INTERVIEWS]), [none]: { ...route([INTERVIEWS]), domainInPlan: true } } }) };
+  // The server can print either list, or neither, so the notice does not guess which.
+  it.each([
+    ["saved last without its programme", { d078RouteKey: "programme-not-selected::D078" }, "prog-soc"],
+    ["that does not say which list was saved last", {}, "prog-soc"],
+    ["whose programme has another id now", {}, "jamb-soc"],
+  ])("says that the report may leave choices out of a split version %s, also when the later list has them all", async (_name, extra, id) => {
+    const programme = { id, name: "Sociology" };
+    mockPath = { programme, learningPlanSnapshot: snapshot("v1", "prog-soc", { reportPathContext: { programme }, ...extra, d078SelectionsByRoute: {
+      "prog-soc::D078": route([INTERVIEWS]), "programme-not-selected::D078": route([INTERVIEWS, "domain-item:d078-survey-method"]),
+    } }) };
+    await show();
+    expect(screen.getByText(/^1 separate Sociology/)).toBeTruthy();
+    expect(screen.getByText(/saved in two parts.*report may leave some out.*press Save first/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
+    expect(decodeURIComponent(String(mockPush.mock.lastCall![0]))).toMatch(/programme_id=prog-soc&.*d078-interviews.*d078-survey-method/);
+  });
+
+  it("says nothing about two parts once the programme's list was saved last", async () => {
+    mockPath = { learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteKey: "prog-soc::D078", d078SelectionsByRoute: {
+      "prog-soc::D078": route([INTERVIEWS]), "programme-not-selected::D078": route(["domain-item:d078-survey-method"]),
+    } }) };
     await show();
     expect(screen.getByText(/^1 separate Sociology/)).toBeTruthy();
     expect(screen.queryByText(/saved in two parts/)).toBeNull();
