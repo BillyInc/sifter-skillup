@@ -4,6 +4,7 @@ import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
 jest.mock("../src/components/careerIntelligence", () => ({

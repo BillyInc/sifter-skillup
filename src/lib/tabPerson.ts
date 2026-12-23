@@ -14,6 +14,8 @@
  * told apart, also after a refresh. Only those numbers and the account's id are
  * stored, in this tab's sessionStorage; never an address or a parameter.
  */
+import { sharedLinkPersonArrived, sharedLinkPersonLeft, sharedLinkPersonStayed } from "./sharedLink";
+
 interface Route { name: string; key?: string; params?: object; path?: string; state?: State; [other: string]: unknown }
 interface State { index?: number; routes: Route[]; [other: string]: unknown }
 interface Container { getRootState: () => unknown; resetRoot: (state?: never) => void }
@@ -86,6 +88,8 @@ if (browser) {
     browser.history[name] = (data: object | null, unused: string, url?: string | URL | null) =>
       write({ ...data, visit: read().visit }, unused, url);
   }
+  const { person, left } = read();
+  if (person && !left) sharedLinkPersonStayed(person);
   // Now, before the router reads the address (see index.js).
   onArrival();
   // Also for the listeners: the router adds its own later.
@@ -138,6 +142,7 @@ function forgetOnScreen(): void {
 export function setTabPerson(id: string | number | null): void {
   const tab = read();
   if (id === null) {
+    sharedLinkPersonLeft();
     if (!tab.person || tab.left) return;
     save({ ...tab, left: true, visit: tab.visit + 1 });
     // The page on screen goes to whoever is here now: a link opened from a card
@@ -146,6 +151,7 @@ export function setTabPerson(id: string | number | null): void {
     return;
   }
   const person = String(id);
+  sharedLinkPersonArrived(person);
   if (!tab.person || tab.person === person) {
     if (tab.person !== person || tab.left) save({ ...tab, person, left: false });
     return;

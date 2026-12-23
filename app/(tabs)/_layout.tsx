@@ -9,6 +9,8 @@ import { TabPage } from "../../src/components/shell/WebPageRegions";
 import { useAuth } from "@/hooks/useAuth";
 import { useSidebarNav } from "@/hooks/useResponsive";
 import { CLAIM_PATH, withClaimCode } from "@/lib/claimLink";
+import { isOpenedLink, noteSharedLink, useSharedLink } from "@/lib/sharedLink";
+import { OpenSharedLink } from "../../src/components/navigation/OpenSharedLink";
 import { useEffectiveAccountType, needsLegacyTypeSelection } from "../../src/lib/accountType";
 
 export const unstable_settings = {
@@ -21,7 +23,9 @@ export const unstable_settings = {
  * account with the code instead of getting a separate, unconnected one.
  * Rendered only while redirecting: the tabs do not follow every address change.
  */
-function LeaveTabs({ href, keepClaim, notedClaim }: { href: string; keepClaim: boolean; notedClaim: string }) {
+function LeaveTabs({ href, keepClaim, notedClaim, linkOpened }: {
+  href: string; keepClaim: boolean; notedClaim: string; linkOpened: boolean;
+}) {
   const router = useRouter();
   const cardClaim = useClaimInAddress(CLAIM_PATH);
   // Decided once: the address changes while the redirect is under way.
@@ -30,8 +34,10 @@ function LeaveTabs({ href, keepClaim, notedClaim }: { href: string; keepClaim: b
     return withClaimCode(claim && href === "/(auth)/sign-in" ? "/(auth)/signup" : href, claim);
   });
   useEffect(() => {
+    // Where to go once they have signed in or finished setting up (OpenSharedLink).
+    if (linkOpened) noteSharedLink();
     router.replace(target as never);
-  }, [router, target]);
+  }, [linkOpened, router, target]);
   return null;
 }
 
@@ -50,6 +56,9 @@ export default function TabsLayout() {
   const [hadUser, setHadUser] = useState(false);
   if (user && !hadUser) setHadUser(true);
   const [notedClaim, setNotedClaim] = useState("");
+  // Asked on the first render: the router then rewrites the address.
+  const [linkOpened] = useState(isOpenedLink);
+  const sharedLink = useSharedLink();
   const redirectHref = loading || (user && !hydrated)
     ? null
       : !user
@@ -69,8 +78,10 @@ export default function TabsLayout() {
   }
 
   if (redirectHref) {
-    return <LeaveTabs key={redirectHref} href={redirectHref} keepClaim={Boolean(user) || !hadUser} notedClaim={notedClaim} />;
+    return <LeaveTabs key={redirectHref} href={redirectHref} keepClaim={Boolean(user) || !hadUser} notedClaim={notedClaim} linkOpened={linkOpened && !user} />;
   }
+
+  if (sharedLink) return <OpenSharedLink key={sharedLink} href={sharedLink} />;
 
   return (
     <ScreenErrorBoundary
