@@ -603,6 +603,13 @@ def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = N
     )
 
 
+def _js_student_ids(users: List[dict]) -> set:
+    """Ids of the given accounts that are JS1-JS3 by any recorded source: the
+    stage or class on the account, or the student's own starting point. An
+    account whose starting point cannot be read counts as JS."""
+    return {u["id"] for u in users if _user_holds_js_stage(u)} | _starting_point_js_ids([u["id"] for u in users])
+
+
 def _row_stage(
     row_type: Optional[str], batch_type: Optional[str], org_type: str, student_class: Optional[str]
 ) -> Optional[str]:
@@ -2236,15 +2243,15 @@ async def request_student_consent(
         if not student_ids:
             return ResponseModel(data={"queued": 0}, message="There are no claimed affiliated Students to contact.")
 
-        claimed_ids: list[str] = []
+        claimed: list[dict] = []
         for i in range(0, len(student_ids), 500):
-            rows = _users().select("id, provenance, claim_state").in_(
+            rows = _users().select("id, provenance, claim_state, student_class, settings").in_(
                 "id", student_ids[i:i + 500]
             ).execute().data or []
-            claimed_ids.extend(
-                row["id"] for row in rows
-                if row.get("claim_state") == "claimed"
-            )
+            claimed.extend(row for row in rows if row.get("claim_state") == "claimed")
+        # Only a secondary school may ask a JS1-JS3 student.
+        js_ids = set() if _org_allows_js_stages(_school_org_type(school_id)) else _js_student_ids(claimed)
+        claimed_ids = [row["id"] for row in claimed if row["id"] not in js_ids]
 
         active = _svc().table("student_consents").select(
             "student_id"
@@ -2573,13 +2580,16 @@ def _load_school_student(user_id: str, school_id: str, *, for_claim_card: bool =
         raise HTTPException(status_code=404, detail="School not found.")
     organisation_type = _normalise_org_type(school_rows[0].get("institution_type")) or ""
     provisioned_type = _stored_provisioned_type(u)
-    js_card = for_claim_card and _org_allows_js_stages(organisation_type) and _user_holds_js_stage(u)
-    if not js_card and not _guidance_context_is_allowed(
+    js_allowed = _org_allows_js_stages(organisation_type)
+    js_card = for_claim_card and js_allowed and _user_holds_js_stage(u)
+    in_scope = js_card or _guidance_context_is_allowed(
         organisation_type,
         provisioned_type,
         u.get("student_class"),
         u.get("stream"),
-    ):
+    )
+    # JS1-JS3 belong to secondary schools only, whatever else the account records.
+    if not in_scope or (not js_allowed and _js_student_ids([{**u, "id": user_id}])):
         raise HTTPException(
             status_code=403,
             detail="This Student's learner stage or stream is outside your organisation's guidance scope.",

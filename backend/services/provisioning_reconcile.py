@@ -478,14 +478,39 @@ def _undo_school_path(real_student_id: str, moved: dict) -> None:
         log.error("provisioning: school path not undone, the student saved since", real_student_id=real_student_id)
 
 
-def _with_recorded_stage(provisioned: dict, prior_user: dict) -> Optional[dict]:
+def _own_stages(student_id: str) -> Optional[frozenset]:
+    """The card stages that say the same as the student's own starting point.
+
+    None when they have not given one. A graduate, a professional or someone at
+    university has none that fits. Raises when it cannot be read: the claim then
+    fails before anything is written, and can be tried again.
+    """
+    rows = _svc().table("student_starting_points").select("user_type, ss_class").eq(
+        "user_id", student_id
+    ).limit(1).execute().data
+    user_type = str((rows or [{}])[0].get("user_type") or "").strip().lower()
+    if not user_type:
+        return None
+    if user_type == "senior_secondary":
+        ss_class = str(rows[0].get("ss_class") or "").strip().lower()
+        return frozenset({ss_class} if ss_class else {"ss1", "ss2", "ss3"})
+    return frozenset({"ss3" if user_type == "ss3_secondary" else user_type})
+
+
+def _with_recorded_stage(
+    provisioned: dict, prior_user: dict, own_stages: Optional[frozenset]
+) -> Optional[dict]:
     """The student's settings with the stage the school recorded, or None to leave them.
 
     A tutorial centre's card has no class, so the stage is all that says who the
     student is, and guidance, reports and "Share" all depend on it. It goes with
     the class: a card without one never changes what is known of the student.
+    Whatever the card says, the stage a student gave at sign-up is theirs: a card
+    that says something else does not replace it.
     """
     stage = _as_dict(provisioned.get("settings")).get("provisionedUserType")
+    if own_stages is not None and stage not in own_stages:
+        return None
     settings = _as_dict(prior_user.get("settings"))
     known = settings.get("provisionedUserType") or prior_user.get("student_class")
     if not stage or (known and not provisioned.get("student_class")):
@@ -602,7 +627,7 @@ def merge_provisioned_into_student(
     elif own_programme:
         # The path stays the student's, so the direction that opens its report is too.
         updates["chosen_direction"] = {"programme_id": own_programme}
-    settings = _with_recorded_stage(provisioned, prior_user)
+    settings = _with_recorded_stage(provisioned, prior_user, _own_stages(real_student_id))
     if settings:
         updates["settings"] = settings
     if not prior_user.get("provisioning_school_id"):

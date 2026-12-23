@@ -245,3 +245,181 @@ def test_a_claim_that_fails_puts_the_stage_back(fake, as_user, monkeypatch):  # 
     assert as_user(ME).post("/api/provisioning/students/claim", json={"code": f"CODE-{SCHOOL}".upper()}).status_code == 500
     me = fake.tables["users"][0]
     assert me["settings"] == {"sound": True} and me.get("student_class") is None
+
+
+UNIVERSITY = "university-1"
+JS_TYPES = ("js1", "js2", "js3")
+REFUSED = [403, 403, 403, 403]
+# What each organisation's card can say about the student: (school, stage).
+OTHER_CARDS = [(CENTRE, "jamb"), (CENTRE, "ss3"), (CENTRE, None), (UNIVERSITY, "undergraduate"), (UNIVERSITY, None)]
+
+
+def _add_university(db):
+    db.tables["schools"].append({"id": UNIVERSITY, "name": UNIVERSITY, "institution_type": "university"})
+    db.tables["institution_members"].append({
+        "user_id": f"admin-{UNIVERSITY}", "school_id": UNIVERSITY, "role": "owner", "seat_status": "active", "verified": True,
+    })
+
+
+def _signed_up_as(db, user_type, ss_class=None):
+    db.tables["student_starting_points"].append({"id": "sp-1", "user_id": ME, "user_type": user_type, "ss_class": ss_class})
+
+
+def _save_answers(sign_in, school):
+    """What the school is told when it saves a path and a direction."""
+    admin, url = sign_in(f"admin-{school}"), f"/api/provisioning/students/{ME}"
+    return [
+        admin.put(f"{url}/guidance-path", json={"path": copy.deepcopy(MADE_BY_LAKE)}).status_code,
+        admin.patch(f"{url}/guidance", json={"chosen_direction": {"programme_id": "x"}}).status_code,
+    ]
+
+
+@pytest.mark.parametrize("school, stage", OTHER_CARDS)
+@pytest.mark.parametrize("js", JS_TYPES)
+def test_js_stages_are_for_secondary_schools_only(fake, as_user, js, school, stage):  # noqa: F811
+    _add_university(fake)
+    _signed_up_as(fake, js)
+    _choose(as_user, MINE)
+    assert _school_sees(as_user, ME, school) == (ALL_SHUT, False)  # not linked yet
+    _card(fake, school, stage=stage, label=None, stream=None)
+    _claim(as_user, school)
+    me = next(u for u in fake.tables["users"] if u["id"] == ME)
+    assert "provisionedUserType" not in me["settings"]
+    before = copy.deepcopy(fake.tables["guidance_report_paths"])
+
+    def refused():
+        assert _school_sees(as_user, ME, school) == (REFUSED, False)
+        assert _get(as_user, "report.html?snapshot_id=my-route", school).status_code == 403
+        assert _get(as_user, "report.docx?snapshot_id=my-route", school).status_code == 403
+        assert _save_answers(as_user, school) == [403, 403]
+        assert fake.tables["guidance_report_paths"] == before
+
+    refused()
+    _share(as_user(ME), school=school)
+    refused()
+    _keep_private(as_user, school)
+    refused()
+    _share(as_user(ME), school=school)
+    refused()
+    assert me.get("chosen_direction") == {"programme_id": "p-nur"}
+
+
+@pytest.mark.parametrize("starting_point, student_class", [
+    ("js1", None), ("js2", None), ("js3", None), (None, "JS2"), (None, "JSS 3 Gold"),
+])
+@pytest.mark.parametrize("school, recorded", [
+    (CENTRE, {"settings": {"provisionedUserType": "jamb"}}),
+    (CENTRE, {"settings": {"provisionedUserType": "ss3"}}),
+    (UNIVERSITY, {"student_class": "undergraduate"}),
+])
+def test_any_record_of_a_js_stage_is_enough(  # noqa: F811
+    fake, as_user, starting_point, student_class, school, recorded,  # noqa: F811
+):
+    """Also when the account records another stage beside it, as one claimed in place can."""
+    _add_university(fake)
+    _choose(as_user, MINE)
+    fake.tables["student_affiliations"].append({"id": "a", "student_id": ME, "school_id": school, "source": "provisioned"})
+    me = next(u for u in fake.tables["users"] if u["id"] == ME)
+    me.update(
+        provenance="provisioned", claim_state="claimed", provisioning_school_id=school,
+        chosen_direction={"programme_id": "p-nur"}, **recorded,
+    )
+    _share(as_user(ME), school=school)
+    assert _school_sees(as_user, ME, school) == (ALL_BUT_CARD, True)
+    if starting_point:
+        _signed_up_as(fake, starting_point)
+    else:
+        me["student_class"] = student_class
+    assert _school_sees(as_user, ME, school) == (REFUSED, False)
+    assert _save_answers(as_user, school) == [403, 403]
+
+
+def _no_starting_points(db, monkeypatch):
+    table = type(db).table
+
+    def unreadable(self, name):
+        if name == "student_starting_points":
+            raise RuntimeError("no answer")
+        return table(self, name)
+
+    monkeypatch.setattr(type(db), "table", unreadable)
+
+
+def test_a_starting_point_that_cannot_be_read_keeps_the_centre_out(fake, as_user, monkeypatch):  # noqa: F811
+    for school in (CENTRE, SCHOOL):
+        card = _card(fake, school, **({"stage": "jamb", "label": None, "stream": None} if school == CENTRE else {}))
+        _guide(as_user, card, MADE_BY_SCHOOL, school)
+        with monkeypatch.context() as outage:
+            _no_starting_points(fake, outage)
+            url = f"/api/provisioning/students/{card}/guidance-path"
+            answer = as_user(f"admin-{school}").get(url).status_code
+        assert answer == (403 if school == CENTRE else 200)
+
+
+def test_a_claim_waits_for_the_starting_point_to_be_readable(fake, as_user, monkeypatch):  # noqa: F811
+    _signed_up_as(fake, "js1")
+    _card(fake, CENTRE, stage="jamb", label=None, stream=None)
+    before = copy.deepcopy(fake.tables["users"])
+    with monkeypatch.context() as outage:
+        _no_starting_points(fake, outage)
+        answer = as_user(ME).post("/api/provisioning/students/claim", json={"code": f"CODE-{CENTRE}".upper()})
+    assert answer.status_code == 500 and fake.tables["users"] == before
+    _claim(as_user, CENTRE)
+    assert _school_sees(as_user, ME, CENTRE) == (REFUSED, False)
+
+
+@pytest.mark.parametrize("own, ss_class, school, stage, kept", [
+    # The card says the same as the student: the school's record is kept.
+    ("jamb", None, CENTRE, "jamb", True),
+    ("ss3_secondary", None, CENTRE, "ss3", True),
+    ("senior_secondary", "ss2", SCHOOL, "ss2", True),
+    ("senior_secondary", None, SCHOOL, "ss2", True),
+    ("js2", None, SCHOOL, "js2", True),
+    # It says something else: what the student gave stays theirs.
+    ("ss3_secondary", None, CENTRE, "jamb", False),
+    ("jamb", None, CENTRE, "ss3", False),
+    ("senior_secondary", "ss1", SCHOOL, "ss2", False),
+    ("senior_secondary", None, CENTRE, "jamb", False),
+    ("student", None, CENTRE, "jamb", False),
+    ("graduate", None, CENTRE, "ss3", False),
+    ("professional", None, CENTRE, "jamb", False),
+    ("js1", None, SCHOOL, "ss2", False),
+])
+def test_the_stage_given_at_sign_up_is_the_students_own(fake, as_user, own, ss_class, school, stage, kept):  # noqa: F811
+    _signed_up_as(fake, own, ss_class)
+    _card(fake, school, stage=stage, label=None if school == CENTRE else f"{stage[:2].upper()} {stage[2]} Gold",
+          stream="science" if stage == "ss2" else None)
+    _claim(as_user, school)
+    _choose(as_user, MINE)
+    me = next(u for u in fake.tables["users"] if u["id"] == ME)
+    assert me["settings"].get("provisionedUserType") == (stage if kept else None)
+    _share(as_user(ME), school=school)
+    opens = kept and not own.startswith("js")
+    assert _get(as_user, "guidance-path", school).status_code == (200 if opens else 403)
+
+
+@pytest.mark.parametrize("school, asked", [(CENTRE, 1), (SCHOOL, 2)])
+def test_only_a_secondary_school_asks_a_js_student_to_share(fake, as_user, school, asked):  # noqa: F811
+    _signed_up_as(fake, "js1")
+    _card(fake, school, stage="jamb" if school == CENTRE else "js1", label=None, stream=None)
+    _claim(as_user, school)
+    fake.tables["users"].append({"id": "older", "claim_state": "claimed", "settings": {}})
+    fake.tables["student_affiliations"].append({"id": "o", "student_id": "older", "school_id": school, "source": "provisioned"})
+    answer = as_user(f"admin-{school}").post("/api/provisioning/consent-requests", json={"scope": "progress"})
+    assert answer.json()["data"]["queued"] == asked
+    told = {row["student_id"] for row in fake.tables["student_consent_requests"]}
+    assert (ME in told) == (school == SCHOOL)
+
+
+def test_versions_deleted_by_the_student_stay_deleted_when_they_take_the_schools_route(fake, as_user):  # noqa: F811
+    fake.tables["guidance_report_paths"].append({
+        "id": "mine", "student_id": ME, "path": {"deletedLearningPlanSnapshotIds": ["deleted-by-me"]}, "updated_at": "2026-12-01",
+    })
+    _guide(as_user, _card(fake), {**MADE_BY_SCHOOL, "learningPlanSnapshots": [
+        {"snapshotId": "deleted-by-me", "stacks": []}, {"snapshotId": "still-here", "stacks": []},
+    ]})
+    _claim(as_user)
+    stored = next(row for row in fake.tables["guidance_report_paths"] if row["student_id"] == ME)["path"]
+    assert stored["programme"]["name"] == "Sociology"
+    assert stored["deletedLearningPlanSnapshotIds"] == ["deleted-by-me"]
+    assert [v["snapshotId"] for v in stored["learningPlanSnapshots"]] == ["still-here"]
