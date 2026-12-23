@@ -2,6 +2,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { adminData } from "@/lib/adminData";
 import { CANNOT_REACH } from "@/lib/networkFailure";
 import { InstitutionProfileScreen } from "./InstitutionProfileScreen";
 
@@ -42,4 +43,10 @@ it.each([
   await invite();
   expect(await screen.findByText(shown)).toBeTruthy();
   expect(screen.queryByText(/Invitation saved/)).toBeNull();
+});
+
+it("creating a workspace or checking an access code offline says the same", async () => {
+  mockRequest.mockRejectedValue(new TypeError("Failed to fetch"));
+  expect((await adminData.submitVerification({})).meta?.notice).toBe(CANNOT_REACH);
+  await expect(adminData.validateAdminAccessCode({ code: "A" } as never)).rejects.toThrow(CANNOT_REACH);
 });
