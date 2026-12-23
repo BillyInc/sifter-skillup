@@ -1510,7 +1510,7 @@ export const careerData = {
 
   saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
     const local: SavedItem = { id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() };
-    const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, local]);
+    const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, { ...local, sending: true }]);
     return savedWrite(local.id, showLocal, async () => {
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const keepCopy = (saved: SavedItem) =>

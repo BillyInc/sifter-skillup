@@ -1262,8 +1262,8 @@ function SavedItemRow({
             </Text>
           </View>
           <View style={styles.selectedRow}>
-            <Feather name={onlyHere ? "smartphone" : "check-circle"} size={13} color={onlyHere ? colors.textRole.secondary : colors.accentRole.action} />
-            <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{onlyHere ? "Only on this device" : "Saved in My World"}</Text>
+            <Feather name={item.sending ? "clock" : onlyHere ? "smartphone" : "check-circle"} size={13} color={onlyHere ? colors.textRole.secondary : colors.accentRole.action} />
+            <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{item.sending ? "Being saved" : onlyHere ? "Only on this device" : "Saved in My World"}</Text>
           </View>
         </View>
       </TouchableOpacity>

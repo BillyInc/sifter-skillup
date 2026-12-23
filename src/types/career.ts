@@ -508,6 +508,8 @@ export interface SavedItem {
   entityId: string;
   label?: string;
   createdAt: string;
+  /** On its way to the account: not stored there or on this device yet. */
+  sending?: boolean;
 }
 
 /** A named collection of the student's saved items (My World). Items are

@@ -1289,7 +1289,7 @@ describe("an account that is slow to answer", () => {
     server.calls = [];
     const late: State[] = [];
     const copy = await careerData.getSavedItems({ onLate: (state) => late.push(state) });
-    expect(copy.data).toMatchObject([{ entityId: "b" }, { id: "local_role_mine", label: "Mine" }]);
+    expect(copy.data).toMatchObject([{ entityId: "b" }, { id: "local_role_mine", label: "Mine", sending: true }]);
     // The account is asked only once the save has its answer: before that, its list may be the older one.
     expect(server.calls.filter((c) => c.method === "GET")).toEqual([]);
     release();
@@ -1297,6 +1297,7 @@ describe("an account that is slow to answer", () => {
     await tick();
     expect(late.map(ids)).toEqual([["b", "mine"]]);
     expect(late[0].meta).toBeUndefined();
+    expect(late[0].data!.some((item) => item.sending)).toBe(false);
   });
 
   it("an item removed while its save is on its way stays removed", async () => {

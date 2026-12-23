@@ -73,8 +73,9 @@ it("replaces the copy once the account answers", async () => {
 });
 
 it("marks the item that is only on this device", async () => {
-  mockSaved = async () => ({ status: "real", data: [item("local_role_Nurse", "Nurse"), item("s2", "Pilot")] });
+  mockSaved = async () => ({ status: "real", data: [item("local_role_Nurse", "Nurse"), item("s2", "Pilot"), { ...item("local_role_Vet", "Vet"), sending: true }] });
   await show();
   expect(screen.getAllByText("Only on this device")).toHaveLength(1);
   expect(screen.getAllByText("Saved in My World")).toHaveLength(1);
+  expect(screen.getAllByText("Being saved")).toHaveLength(1);
 });
