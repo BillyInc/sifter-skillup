@@ -2,7 +2,7 @@
   "name": "sifter-levelup",
   "version": "1.0.0",
   "packageManager": "pnpm@10.33.0",
-  "main": "expo-router/entry",
+  "main": "index.js",
   "scripts": {
     "dev": "vite --config web/vite.config.mjs --host 127.0.0.1 --port 5173",
     "build": "vite --config web/vite.config.mjs build",

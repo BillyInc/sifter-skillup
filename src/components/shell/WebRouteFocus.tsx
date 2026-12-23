@@ -5,8 +5,8 @@ import { MAIN_CONTENT_SELECTOR, ROUTE_FOCUS_ATTR, focusAfterNavigation, watchCon
 
 const STYLE_ID = "route-focus-style";
 
-// Kept outside the component: Back or Forward after a refresh makes Expo Router
-// mount the root layout again, and that is still a navigation in the same visit.
+// Kept outside the component: if the root layout is ever mounted again, that is
+// still the same visit. Back and Forward no longer do it (WebHistoryKeepsApp).
 let interacted = false;
 let previousPath: string | null = null;
 
