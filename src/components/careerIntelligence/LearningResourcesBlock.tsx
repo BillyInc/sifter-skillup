@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { CompassFonts, FontSize, FontWeight, Radius, Spacing, useTheme } from "../../theme";
-import type { CareerLearningResource } from "../../types/career";
+import type { CareerLearningResource, DataState, SavedItem } from "../../types/career";
 import { careerData } from "../../lib/careerData";
 import { SectionLabel } from "./RedesignPrimitives";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
@@ -144,7 +144,7 @@ export function LearningResourcesBlock({
   // receive a locked envelope and simply retain the honest save prompt.
   useEffect(() => {
     let active = true;
-    void careerData.getSavedItems().then((result) => {
+    const show = (result: DataState<SavedItem[]>) => {
       if (!active || result.status !== "real" || !result.data) return;
       const resourceKeys = result.data
         .filter((item) => item.entityType === "resource")
@@ -153,7 +153,8 @@ export function LearningResourcesBlock({
           return acc;
         }, {});
       setSaved(resourceKeys);
-    });
+    };
+    void careerData.getSavedItems({ onLate: show }).then(show);
     return () => {
       active = false;
     };

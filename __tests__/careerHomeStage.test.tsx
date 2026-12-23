@@ -49,6 +49,7 @@ jest.mock("../src/lib/careerData", () => ({
 }));
 
 import CareerHomeScreen from "../src/screens/CareerHomeScreen";
+import { careerData } from "../src/lib/careerData";
 import { getStartingPoint } from "../src/lib/startingPoint";
 
 const renderHome = () =>
@@ -95,6 +96,19 @@ it("lists a saved programme, and every other saved kind, instead of saying nothi
   fireEvent.press(screen.getByText("Trainee scheme"));
   expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/myworld");
   mockSavedItems = [];
+});
+
+it("shows saved items while saved guidance hangs, and the account's list when it comes later", async () => {
+  mockStarting = null;
+  (careerData.getGuidancePath as jest.Mock).mockReturnValueOnce(new Promise(() => undefined));
+  let late: (state: unknown) => void = () => undefined;
+  const list = (label: string) => ({ status: "real", data: [{ id: label, entityType: "domain", entityId: "D001", label }] });
+  (careerData.getSavedItems as jest.Mock).mockImplementationOnce(({ onLate }) => { late = onLate; return Promise.resolve(list("Software")); });
+  renderHome();
+  await screen.findByText("Software");
+  await act(async () => late(list("Banking")));
+  expect(screen.getByText("Banking")).toBeTruthy();
+  expect(screen.queryByText("Software")).toBeNull();
 });
 
 it.each(["institution_admin", "educator"])("offers a %s the way back, never the student setup", async (account_type) => {

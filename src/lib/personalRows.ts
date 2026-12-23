@@ -34,3 +34,7 @@ export const cleanCollectionItems = <T>(state: DataState<T[]>) =>
   cleanRows(state, "savedItemId", ["entityType", "entityId"], ["label", "note"]);
 
 export const cleanCollections = <T>(state: DataState<T[]>) => cleanRows(state, "id", ["name"], []);
+
+/** The id of a saved item that is on this device but not on the account. */
+export const localSavedId = (item: { entityType: string; entityId: string }) => `local_${item.entityType}_${item.entityId}`;
+export const isOnlyOnDevice = (item: { id: string }) => item.id.startsWith("local_");

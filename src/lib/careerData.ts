@@ -92,7 +92,7 @@ import {
   waitingSavedWrites,
 } from "./careerCache";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
-import { cleanNotes, cleanSavedItems } from "./personalRows";
+import { cleanNotes, cleanSavedItems, isOnlyOnDevice, localSavedId } from "./personalRows";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
   sanitizeStudentDataState,
@@ -185,9 +185,14 @@ async function readThrough<T>(
 /** What the account itself holds: asked of the server each time, unlike reference data. */
 const COPY_NOTICE =
   "Your account could not be reached, so this is the copy kept on this device. It may be out of date. Open this page again when you are online.";
-const NOT_SENT_NOTICE = "Some changes here are only on this device. They will be sent when you are online.";
+const SLOW_NOTICE =
+  "Your account is slow to answer, so this is the copy kept on this device. It may be out of date. It will be updated here if your account answers.";
+const NOT_SENT_NOTICE =
+  "Some changes here are only on this device, because your account has not accepted them yet. They are sent again each time you open this page.";
 /** How long to wait for the account when this device has a copy to show instead. */
 const ACCOUNT_READ_TIMEOUT_MS = 15_000;
+/** How long a page that can be updated later waits before it gets that copy. */
+const SHOW_COPY_AFTER_MS = 3_000;
 
 /** One read at a time per account. Never shared with another account on the same computer. */
 function shareRead<T>(key: string, account: CareerAccount | null, read: () => Promise<DataState<T>>): Promise<DataState<T>> {
@@ -227,6 +232,41 @@ async function askAccount<T>(
   const copy = answer.status === "real" ? null : await getCachedStale<DataState<T>>(key);
   if (!isCurrentAccount(account)) return failed;
   return copy ? { ...copy, meta: { ...copy.meta, notice: COPY_NOTICE, fromDevice: true } } : answer;
+}
+
+export interface AccountReadOptions<T> {
+  /**
+   * With this, a slow account is not waited for: the answer is this device's
+   * copy after a few seconds, and what the account says is passed here later.
+   */
+  onLate?: (state: DataState<T>) => void;
+}
+
+/** `reading`, or this device's copy when that takes too long. Without a copy it waits. */
+function orCopyWhenSlow<T>(
+  reading: Promise<DataState<T>>,
+  account: CareerAccount | null,
+  readCopy: () => Promise<DataState<T> | null>,
+  onLate: AccountReadOptions<T>["onLate"],
+): Promise<DataState<T>> {
+  if (!onLate) return reading;
+  return new Promise((resolve, reject) => {
+    let copyShown = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        await checkedWriteHeaders(account?.userId); // throws when someone else is signed in
+        const copy = await readCopy();
+        if (!copy || !isCurrentAccount(account)) return;
+        copyShown = true;
+        resolve({ ...copy, meta: { ...copy.meta, notice: SLOW_NOTICE, fromDevice: true } });
+      })().catch(() => undefined);
+    }, SHOW_COPY_AFTER_MS);
+    reading.then((state) => {
+      clearTimeout(timer);
+      if (!copyShown) resolve(state);
+      else if (isCurrentAccount(account)) onLate(state);
+    }, reject);
+  });
 }
 
 /** `outOfDate`: the account's path changed since it was read, and nothing was written. */
@@ -283,7 +323,6 @@ async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null>
 }
 
 const SAVED_ENDPOINT = "/api/career/saved";
-const localSavedId = (item: { entityType: string; entityId: string }) => `local_${item.entityType}_${item.entityId}`;
 const isSameItem = (a: { entityType: string; entityId: string }, b: { entityType: string; entityId: string }) =>
   a.entityType === b.entityType && a.entityId === b.entityId;
 
@@ -313,32 +352,51 @@ function withWaitingWrites(items: SavedItem[], waiting: Awaited<ReturnType<typeo
 // A list read while this tab saves or removes something may be the older of the two.
 let savedWrites = 0;
 let savedWriting: Promise<unknown> = Promise.resolve();
+/** Saves and removals that have no answer yet, and what each does to the list. */
+let unanswered: { id: string; account: CareerAccount | null; change: (items: SavedItem[]) => SavedItem[]; done: Promise<unknown> }[] = [];
 
-function savedWrite<T>(write: () => Promise<T>): Promise<T> {
+function savedWrite<T>(id: string, change: (items: SavedItem[]) => SavedItem[], write: () => Promise<T>): Promise<T> {
   savedWrites += 1;
   const result = write();
+  const entry = { id, account: careerAccount(), change, done: Promise.allSettled([result]) };
+  unanswered.push(entry);
   savedWriting = Promise.allSettled([savedWriting, result]);
-  return result;
+  return result.finally(() => { unanswered = unanswered.filter((other) => other !== entry); });
+}
+
+/** This device's copy with everything done here, answered or not. */
+async function savedCopy(account: CareerAccount | null): Promise<DataState<SavedItem[]> | null> {
+  const copy = await getCachedStale<DataState<SavedItem[]>>("saved_items");
+  const waiting = await waitingSavedWrites();
+  if (!copy && !waiting.length) return null;
+  const items = withWaitingWrites(copy ? cleanSavedItems(copy).data ?? [] : [], waiting);
+  return {
+    status: "real",
+    data: unanswered.filter((entry) => entry.account?.namespace === account?.namespace).reduce((list, entry) => entry.change(list), items),
+  };
 }
 
 const MAX_SAVED_READS = 3;
 
 async function readSavedItems(account: CareerAccount | null): Promise<DataState<SavedItem[]>> {
+  let sent = false;
   for (let reads = 1; ; reads += 1) {
     await savedWriting;
     const writesBefore = savedWrites;
     const waitingBefore = await waitingSavedWrites();
     const state = await askAccount<SavedItem[]>("saved_items", SAVED_ENDPOINT, account, "Saved items are temporarily unavailable.");
-    const waiting = await waitingSavedWrites();
-    // Saved, removed or sent since the read began: ask again.
-    const changed = savedWrites !== writesBefore || waitingBefore.some((op) => !waiting.some((left) => left.id === op.id));
+    let waiting = await waitingSavedWrites();
     if (state.status !== "real" || !isCurrentAccount(account)) return state;
-    // The account can be reached, so what waits here can be sent.
-    const sendable = waiting.length > 0 && !state.meta?.fromDevice;
-    if ((changed || sendable) && reads < MAX_SAVED_READS) {
-      if (sendable) await flushQueue().catch(() => 0);
-      continue;
+    const seen = [...waitingBefore, ...waiting];
+    // The account can be reached, so what waits here can be sent. Once: what it did not accept stays.
+    if (waiting.length && !state.meta?.fromDevice && !sent) {
+      sent = true;
+      await flushQueue().catch(() => 0);
+      waiting = await waitingSavedWrites();
     }
+    // Saved, removed or sent since the read began: ask again.
+    const changed = savedWrites !== writesBefore || seen.some((op) => !waiting.some((left) => left.id === op.id));
+    if (changed && reads < MAX_SAVED_READS) continue;
     const items = withWaitingWrites(cleanSavedItems(state).data ?? [], waiting);
     if (state.meta?.fromDevice) return { ...state, data: items };
     await storeSavedItems(account, items);
@@ -1123,17 +1181,22 @@ export const careerData = {
   /**
    * The account's path; this device's copy only when the account gives no
    * answer. Read with `fresh` before a save: a path waiting here is sent first.
-   * An answer that is not "real" is a failed read, so nothing may be saved on it. Offline it answers with this device's own copy of the account's path;
+   * An answer that is not "real" is a failed read, so nothing may be saved on
+   * it. Offline it answers with this device's own copy of the account's path;
    * a save made on that waits here, and is checked against the account again
    * before it is sent.
    */
-  async getGuidancePath(options: { fresh?: boolean; headers?: Record<string, string> } = {}): Promise<DataState<GuidanceReportPath | null>> {
+  async getGuidancePath(
+    options: { fresh?: boolean; headers?: Record<string, string> } & AccountReadOptions<GuidanceReportPath | null> = {},
+  ): Promise<DataState<GuidanceReportPath | null>> {
     if (options.fresh) return readGuidancePathNow(options.headers);
     // A path waiting on this device is newer than anything the account can answer.
     const waiting = await waitingPathState();
     if (waiting) return waiting;
     const account = careerAccount();
-    const state = await shareRead<GuidanceReportPath | null>("guidance_path", account, async () => {
+    // One may have been queued while the account was being read.
+    const waitingNow = async () => (isCurrentAccount(account) ? waitingPathState() : null);
+    const reading = shareRead<GuidanceReportPath | null>("guidance_path", account, async () => {
       const read = await beginGuidanceRead();
       const result = await askAccount<GuidanceReportPath | null>(
         "guidance_path", "/api/student/guidance-path", account, "Your saved guidance path is temporarily unavailable.",
@@ -1142,9 +1205,9 @@ export const careerData = {
       return (await keepGuidanceRead(read, result as Parameters<typeof keepGuidanceRead>[1]))
         ? result
         : (await getCachedStale<DataState<GuidanceReportPath | null>>("guidance_path")) ?? result;
-    });
-    // One may have been queued while the account was being read.
-    return (await waitingPathState()) ?? state;
+    }).then(async (state) => (await waitingNow()) ?? state);
+    const readCopy = async () => (await waitingNow()) ?? getCachedStale<DataState<GuidanceReportPath | null>>("guidance_path");
+    return orCopyWhenSlow(reading, account, readCopy, options.onLate);
   },
 
   async saveGuidancePath(input: {
@@ -1438,17 +1501,20 @@ export const careerData = {
   /**
    * What the account holds now, with what still waits on this device. When the
    * account cannot be reached: this device's copy, and `meta.fromDevice`.
+   * A save the account did not accept stays in the list the same way.
    */
-  async getSavedItems(): Promise<DataState<SavedItem[]>> {
+  async getSavedItems({ onLate }: AccountReadOptions<SavedItem[]> = {}): Promise<DataState<SavedItem[]>> {
     const account = careerAccount();
-    return shareRead("saved_items", account, () => readSavedItems(account));
+    return orCopyWhenSlow(shareRead("saved_items", account, () => readSavedItems(account)), account, () => savedCopy(account), onLate);
   },
 
   saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
-    return savedWrite(async () => {
+    const local: SavedItem = { id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() };
+    const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, local]);
+    return savedWrite(local.id, showLocal, async () => {
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const keepCopy = (saved: SavedItem) =>
-        changeSavedCopy(ticket.account, (items) => [...items.filter((item) => !isSameItem(item, { entityType, entityId })), saved]);
+        changeSavedCopy(ticket.account, (items) => [...items.filter((item) => !isSameItem(item, local)), saved]);
       try {
         const result = await sendInOrder(ticket, () =>
           request<DataState<SavedItem>>(SAVED_ENDPOINT, {
@@ -1466,7 +1532,7 @@ export const careerData = {
         if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
         try {
           await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
-          await keepCopy({ id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() });
+          await keepCopy(local);
           await flushQueue().catch(() => 0);
           return pending<SavedItem>("Saved on this device — it will sync when you reconnect.");
         } catch {
@@ -1477,10 +1543,15 @@ export const careerData = {
   },
 
   removeSavedItem(savedItemId: string): Promise<DataState<null>> {
-    return savedWrite(async () => {
-      const account = careerAccount();
+    // A save of it that is still on its way could land after the removal.
+    const saving = unanswered.filter((entry) => entry.id === savedItemId).map((entry) => entry.done);
+    const without = (items: SavedItem[]) => items.filter((item) => item.id !== savedItemId);
+    return savedWrite(savedItemId, without, async () => {
+      const ticket = await beginWrite(SAVED_ENDPOINT);
+      const { account } = ticket;
       let id = savedItemId;
-      if (id.startsWith("local_")) {
+      if (isOnlyOnDevice({ id })) {
+        await Promise.all(saving);
         const local = await removeLocalSave(account, id).catch(() => ({ removed: false, idOnAccount: undefined }));
         if (!local.idOnAccount) {
           return local.removed ? { status: "real", data: null } : error<null>("Couldn't remove that. Try again when you are online.");
@@ -1490,7 +1561,12 @@ export const careerData = {
       const dropFromCopy = () => changeSavedCopy(account, (items) => items.filter((item) => item.id !== id));
       const endpoint = `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`;
       try {
-        const result = await sendAs(account, () => request<DataState<null>>(endpoint, { method: "DELETE" }));
+        const result = await sendInOrder(ticket, async () => {
+          // Another device may have saved an item that also waits here. Sent later, that save would bring it back.
+          const same = (await getCachedStale<DataState<SavedItem[]>>("saved_items"))?.data?.find((item) => item.id === id);
+          if (same) await cancelQueuedSave(same.entityType, same.entityId);
+          return request<DataState<null>>(endpoint, { method: "DELETE" });
+        });
         if (result.status === "real") await dropFromCopy();
         return result;
       } catch (cause) {
