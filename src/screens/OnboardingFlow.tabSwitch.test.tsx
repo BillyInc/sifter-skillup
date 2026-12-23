@@ -253,3 +253,25 @@ describe("student finish with another account's token stored (stale tab)", () =>
     await expect(careerData.saveStartingPoint(FILLED as StartingPointProfile)).resolves.toBeDefined();
   });
 });
+
+describe("which grades the last step saves", () => {
+  const CLEARED = { ...WITH_GRADES, olevelGrades: {} };
+  const finishWith = async (profile: Partial<StartingPointProfile>) => {
+    mockStoredToken = jwt("u1");
+    await openTabAFor(profile);
+    await press();
+    return wrote("subject-grades").map((r) => JSON.parse(r.body));
+  };
+
+  it("clearing the last grade that was shown saves an empty set", async () => {
+    expect(await finishWith({ ...CLEARED, gradesShown: true })).toEqual([{ exam_body: "waec", grades: {} }]);
+  });
+
+  it("no grades and none shown saves nothing: the account may hold some this form could not read", async () => {
+    expect(await finishWith(CLEARED)).toEqual([]);
+  });
+
+  it("a form that does not ask for grades never clears them", async () => {
+    expect(await finishWith({ ...FILLED, gradesShown: true })).toEqual([]);
+  });
+});

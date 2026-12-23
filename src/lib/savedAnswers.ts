@@ -66,7 +66,12 @@ async function load(userId: string): Promise<SavedAnswers> {
       school: schoolRecord,
     };
   const interestAreas = await readInterests(userId);
-  const grades = answered ? await readGrades(headers).catch(() => null) : {};
+  // The device copy normally has no grades: they are kept in the account only.
+  const grades = answered
+    ? await readGrades(headers).catch(() => null)
+    : isEmpty(profile.olevelGrades)
+      ? null
+      : {};
   return {
     source: answered ? "account" : "device",
     profile: {
@@ -205,6 +210,7 @@ export function prefill(preset: Profile, saved: SavedAnswers | null): Profile {
         out.olevelGrades,
         out.olevelSubjects ?? [],
       );
+    if (!isEmpty(out.olevelGrades)) out.gradesShown = true;
     // The form shows the saved subjects, so what it sends is meant.
     if (saved?.source === "account") out.subjectsReviewed = true;
   } else if (saved?.school) {
@@ -320,4 +326,4 @@ export const SAVED_DEVICE_NOTE =
 export const SAVED_UNREADABLE_NOTE =
   "We could not read your saved answers, so the form will not be filled in. If you continue, your saved subjects are kept unless you choose new ones, and your other answers are replaced by what you enter.";
 export const SAVED_GRADES_NOTE =
-  "We could not read your saved grades. They are kept unless you enter grades here.";
+  "We could not read your saved grades, so none are shown. They are kept if you enter none here. If you enter any, only the ones you enter are kept.";

@@ -38,6 +38,9 @@ import {
   getOnboardingDraft,
   saveOnboardingDraft,
 } from "@/lib/onboardingDraft";
+import { WorkspaceReturnButton } from "@/components/home/WorkspaceReturnCard";
+import { isAdminAccount, type AccountType } from "@/lib/accountType";
+import { getEducatorProfile } from "@/lib/educatorProfile";
 import { readProfessional, stackReplaceNotice } from "@/lib/professionalStack";
 import { checkProfessionalAccount } from "@/lib/professionalAccount";
 import { savedPlansNotice, type PlansNotice } from "@/lib/plansNotice";
@@ -179,10 +182,14 @@ function resolveDraftChoice(
   return null;
 }
 
+export const ADMIN_NO_STARTING_POINT_TITLE = "Starting points are for students";
+export const ADMIN_NO_STARTING_POINT =
+  "This account belongs to an organisation workspace, so it cannot have a starting point. To use LevelUp as a student, create a separate account with another email address.";
+
 /** True when an opened form holds more than the choice of starting point. */
 function prefillShown(profile: Partial<StartingPointProfile> | null): boolean {
   return Object.keys(profile ?? {}).some(
-    (key) => !["userType", "ssClass", "institutionType", "subjectsReviewed"].includes(key),
+    (key) => !["userType", "ssClass", "institutionType", "subjectsReviewed", "gradesShown"].includes(key),
   );
 }
 
@@ -228,6 +235,25 @@ export default function AccountTypeGate() {
   const [flowChoice, setFlowChoice] = useState<Choice | null>(null);
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
+
+  // Someone with a place in an organisation cannot have a student starting
+  // point: the server refuses it, but only after the whole form was filled in.
+  // An administrator who has left their organisation may choose one.
+  const isAdministrator =
+    flowChoice !== "educator" &&
+    user?.onboarding_completed === true &&
+    isAdminAccount(user.account_type as AccountType | undefined);
+  const [withoutSeat, setWithoutSeat] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isAdministrator || !user?.id) return undefined;
+    const id = user.id;
+    let live = true;
+    getEducatorProfile(id).then(
+      (seat) => { if (live) setWithoutSeat(seat ? null : id); },
+      () => undefined, // not known: the way back stays on screen
+    );
+    return () => { live = false; };
+  }, [isAdministrator, user?.id]);
 
   // The chooser state belongs to the user who made it. When the signed-in user
   // changes (another tab signed in as someone else, or this one signed out),
@@ -411,6 +437,20 @@ export default function AccountTypeGate() {
     saved?.gradesUnread && (chosenType === "jamb" || chosenType === "ss3_secondary") ? SAVED_GRADES_NOTE : null,
     ...notCarried,
   ].filter((note): note is string => Boolean(note));
+
+  if (isAdministrator && withoutSeat !== user?.id) {
+    return (
+      <ScrollView {...onboardingFocusScope()} style={{ flex: 1, backgroundColor: colors.surface.base }} contentContainerStyle={styles.scroll}>
+        <View style={[styles.content, resp.isDesktop && styles.contentDesktop]}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.textRole.primary }, CompassFonts.displayBold]}>
+            {ADMIN_NO_STARTING_POINT_TITLE}
+          </Text>
+          <Text style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>{ADMIN_NO_STARTING_POINT}</Text>
+          <WorkspaceReturnButton />
+        </View>
+      </ScrollView>
+    );
+  }
 
   // Keyed by user so a user change remounts the form: its first commit is then
   // empty, instead of briefly showing the previous user's fields until the

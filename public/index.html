@@ -176,6 +176,11 @@
         font-weight: 700;
         color: #111214;
       }
+      /* If the script never arrives, nothing else can say so. The wait is a full
+         minute because reloading starts a slow download again. */
+      #first-load-message .slow {
+        animation: first-load-wait 60s step-end;
+      }
       /* While the app waits for its fonts, #root holds one empty box: not a screen yet. */
       #root:has(> * > *) + #first-load-message {
         display: none;
@@ -203,6 +208,7 @@
     <div id="first-load-message">
       <p class="product">Sifter LevelUp</p>
       <p class="loading" role="status">Loading. The first visit can take a while on a slow connection.</p>
+      <p class="loading slow" role="status">This is taking longer than usual. If nothing happens, reload the page.</p>
       <noscript><p>You need to enable JavaScript to run this app.</p></noscript>
     </div>
   </body>

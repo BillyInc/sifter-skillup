@@ -510,7 +510,8 @@ export default function OnboardingFlow({
       const grades = pruneGrades(full.olevelGrades, gradeSubjects);
       if (
         (full.userType === "jamb" || full.userType === "ss3_secondary") &&
-        Object.keys(grades).length
+        // Clearing every grade that was shown is saved too.
+        (Object.keys(grades).length || full.gradesShown)
       ) {
         const gradeHeaders = await checkedWriteHeaders(user?.id);
         const saved = gradeHeaders
