@@ -147,8 +147,8 @@ class PushTokenUpdate(BaseModel):
 
 class StarknetAuthRequest(BaseModel):
     email:      Optional[str] = None
-    # Privy creates the wallet server-side - client can send email,
-    # but the backend can also recover it from Privy/Supabase.
+    # Privy creates the wallet server-side. ``email`` is accepted from older
+    # clients and ignored: the backend asks Privy for the confirmed address.
     privy_token: Optional[str] = None
     starknet_address: Optional[str] = None
 

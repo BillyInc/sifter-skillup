@@ -29,7 +29,9 @@ import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
 import { WORLD_NAV } from '@/lib/worldNav';
 import { getActiveNavId, type NavId } from '@/lib/shellNav';
-import { toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { featureFlags } from '@/lib/featureFlags';
+import { hidesUniversities, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
 import { useSidebarNav } from '@/hooks/useResponsive';
@@ -217,6 +219,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const [overlayScope, setOverlayScope] = useState<SearchScope>("all");
   const [searchIntent, setSearchIntent] = useState<SearchIntent | null>(null);
   const [searchUserType, setSearchUserType] = useState<string | null>(null);
+  /** The account whose profile was read, and its JS stage. */
+  const [searchReader, setSearchReader] = useState<{ userId: string; jsStage: string | null } | null>(null);
   const [searchSchoolId, setSearchSchoolId] = useState<string | null>(null);
   // These two were previously destructured WITHOUT setters, so results were
   // permanently [] and the overlay could never return anything.
@@ -247,24 +251,32 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const guidanceEntry = readParam(params.guidance_entry);
 
   useEffect(() => {
-    let active = true;
     if (!user?.id || isGuest) {
       setSearchUserType(null);
       setSearchSchoolId(null);
-      return () => { active = false; };
+      return;
     }
     // Account type identifies the student shell, while the starting-point
     // profile distinguishes an undergraduate from JAMB and secondary users.
     setSearchUserType(user.account_type === 'student' ? 'student' : null);
     setSearchSchoolId(null);
+  }, [isGuest, user?.account_type, user?.id]);
+
+  // Read again each time search opens: the student can have changed class since.
+  const profileReadFor = useRef<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || isGuest || (!overlayVisible && profileReadFor.current === user.id)) return undefined;
     void getStartingPoint(user.id).then((profile) => {
       if (active) {
+        profileReadFor.current = user.id;
         setSearchUserType(profile?.userType ?? (user.account_type === 'student' ? 'student' : null));
         setSearchSchoolId(profile?.preferredSchoolId ?? null);
+        setSearchReader({ userId: user.id, jsStage: jsStageOf(profile?.userType, profile?.ssClass) });
       }
     });
     return () => { active = false; };
-  }, [isGuest, user?.account_type, user?.id]);
+  }, [isGuest, overlayVisible, user?.account_type, user?.id]);
 
   // Load the user's real search history when the overlay opens. Empty until
   // they have actually searched -- the overlay hides the section in that case.
@@ -312,9 +324,16 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchUserType]);
 
+  const profileRead = searchReader !== null && searchReader.userId === user?.id;
+  const universitiesHidden = hidesUniversities({
+    jsUserTypes: featureFlags.jsUserTypes,
+    signedIn: Boolean(user?.id) && !isGuest,
+    profileRead,
+    jsStage: searchReader?.jsStage ?? null,
+  });
   const overlayResults = useMemo(
-    () => toSearchGroups(searchPayload, overlayScope, searchIntent),
-    [searchIntent, searchPayload, overlayScope],
+    () => toSearchGroups(searchPayload, overlayScope, searchIntent, universitiesHidden),
+    [searchIntent, searchPayload, overlayScope, universitiesHidden],
   );
 
   // Tabs are as wide as their labels need, so the marker follows the measured
@@ -350,7 +369,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (
@@ -584,6 +603,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         intent={searchIntent}
         onIntentChange={(intent) => { setSearchIntent(intent); setOverlayScope("all"); }}
         userType={searchUserType}
+        universitiesHidden={universitiesHidden}
         searchContext={searchPayload?.searchContext}
         loading={overlayLoading}
         results={overlayResults}

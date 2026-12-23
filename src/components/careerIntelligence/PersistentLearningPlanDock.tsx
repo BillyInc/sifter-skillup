@@ -12,6 +12,8 @@ type DockRenderer = () => ReactNode;
 type PersistentLearningPlanDockValue = {
   register: (renderer: DockRenderer, activationKey: string) => void;
   dismiss: () => void;
+  /** Whether this is what the dock was given last, so another page has not taken it since. */
+  holds: (renderer: DockRenderer) => boolean;
 };
 
 const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDockValue | null>(null);
@@ -21,7 +23,7 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  * Screens can replace its current route content without tying the dock's
  * lifetime or viewport position to a particular detail page.
  */
-export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false }: {
+export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false, section }: {
   children: ReactNode;
   /** Distance from the bottom of the viewport, for a shell that knows what else sits there. */
   viewportBottom?: number;
@@ -31,6 +33,8 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   viewportTop?: number;
   /** Another page is in front of the shell, which stays mounted behind it. */
   hidden?: boolean;
+  /** The part of the app on screen, such as Explore or My World. */
+  section?: string;
 }) {
   const { width, height } = useWindowDimensions();
   const [renderer, setRenderer] = useState<DockRenderer | null>(null);
@@ -38,8 +42,10 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   const [trayOpen, setTrayOpen] = useState(false);
   const currentKey = useRef<string | null>(null);
   const dismissedKey = useRef<string | null>(null);
+  const latest = useRef<DockRenderer | null>(null);
 
   const register = useCallback((nextRenderer: DockRenderer, activationKey: string) => {
+    latest.current = nextRenderer;
     setRenderer(() => nextRenderer);
     if (currentKey.current === activationKey) return;
     currentKey.current = activationKey;
@@ -54,19 +60,23 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
     setVisible(false);
   }, []);
 
-  const value = useMemo(() => ({ register, dismiss }), [register, dismiss]);
+  const holds = useCallback((candidate: DockRenderer) => latest.current === candidate, []);
+
+  const value = useMemo(() => ({ register, dismiss, holds }), [register, dismiss, holds]);
   const defaultBottom = width < 768 ? 82 : 16;
   // The web portal already sits this far above the viewport's edge.
   const anchor = Platform.OS === "web" ? WEB_ANCHOR_BOTTOM : 0;
   const shellBottom = trayOpen ? openViewportBottom : viewportBottom;
   const bottom = shellBottom === undefined ? defaultBottom : shellBottom - anchor;
   const maxHeight = Math.max(0, height - (openViewportBottom ?? defaultBottom + anchor) - viewportTop - TRAY_TOP_GAP);
-  const room = useMemo(() => ({ maxHeight, setOpen: setTrayOpen }), [maxHeight]);
-  const dock = visible && renderer && !hidden ? <View pointerEvents="box-none" style={[
+  const room = useMemo(() => ({ maxHeight, setOpen: setTrayOpen, section }), [maxHeight, section]);
+  // Null when the page has no plan left to show.
+  const plan = visible && !hidden ? renderer?.() : null;
+  const dock = plan ? <View pointerEvents="box-none" style={[
         styles.dockLayer,
         Platform.OS === "web" ? styles.dockLayerWeb : styles.dockLayerNative,
         { bottom },
-      ]}><DockRoomContext.Provider value={room}>{renderer()}</DockRoomContext.Provider></View> : null;
+      ]}><DockRoomContext.Provider value={room}>{plan}</DockRoomContext.Provider></View> : null;
   return <PersistentLearningPlanDockContext.Provider value={value}>
     <ShellDockContext.Provider value={!!dock && viewportBottom !== undefined}>
       <PersistentLearningPlanDockPortal dock={dock}>{children}</PersistentLearningPlanDockPortal>

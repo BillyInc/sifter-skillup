@@ -106,14 +106,12 @@ export default function CareerProfileScreen() {
         setProfile(sp);
         setProfileFor(user?.id ?? null);
       });
-    const [savedState, notesState] = await Promise.all([
-      careerData.getSavedItems(),
-      careerData.getAllNotes(),
+    const showSaved = (state: DataState<SavedItem[]>) => { if (isActive()) setSaved(state); };
+    await Promise.all([
+      careerData.getSavedItems({ onLate: showSaved }).then(showSaved),
+      careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
       startingPoint,
     ]);
-    if (!isActive()) return;
-    setSaved(savedState);
-    setNotes(notesState);
   }, [isGuest, user?.id]);
 
   useFocusEffect(

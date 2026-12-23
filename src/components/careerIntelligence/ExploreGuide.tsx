@@ -17,7 +17,7 @@ import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
  * inline tooltip can define one word, but it cannot explain the route, the
  * guest boundary, and the meaning of the priority labels together.
  */
-export function ExploreGuide({ isGuest }: { isGuest: boolean }) {
+export function ExploreGuide({ isGuest, universitiesHidden = false }: { isGuest: boolean; universitiesHidden?: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -56,7 +56,7 @@ export function ExploreGuide({ isGuest }: { isGuest: boolean }) {
 
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
               <GuideSection colors={colors} number="01" title="Start anywhere">
-                Search or browse a programme, university, domain, subgroup, role, skill, tool, certification, or opportunity. Sifter keeps the result in its correct context instead of mixing unrelated matches together.
+                {`Search or browse a programme, ${universitiesHidden ? "" : "university, "}domain, subgroup, role, skill, tool, certification, or opportunity. Sifter keeps the result in its correct context instead of mixing unrelated matches together.`}
               </GuideSection>
               <GuideSection colors={colors} number="02" title="Follow the route">
                 A programme explains what you study. A domain shows the wider professional world. A subgroup narrows that world, and a role explains the work. When a subgroup is not supported, the route goes directly from the domain to the role.

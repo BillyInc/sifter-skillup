@@ -45,6 +45,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
+import { isOnlyOnDevice } from "@/lib/personalRows";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
@@ -111,13 +112,12 @@ function usePersonalData(enabled = true): PersonalData {
   const [notes, setNotes] = useState<DataState<Note[]> | null>(null);
 
   const load = useCallback(async (isActive: () => boolean) => {
-    const [savedState, notesState] = await Promise.all([
-      careerData.getSavedItems(),
-      careerData.getAllNotes(),
+    const showSaved = (state: DataState<SavedItem[]>) => { if (isActive()) setSaved(state); };
+    // Each is shown as soon as it is known.
+    await Promise.all([
+      careerData.getSavedItems({ onLate: showSaved }).then(showSaved),
+      careerData.getAllNotes().then((state) => { if (isActive()) setNotes(state); }),
     ]);
-    if (!isActive()) return;
-    setSaved(savedState);
-    setNotes(notesState);
   }, []);
 
   // Refetch every time the tab regains focus.
@@ -150,6 +150,11 @@ function usePersonalData(enabled = true): PersonalData {
   }, [enabled, load]);
 
   return { saved, notes, refresh };
+}
+
+function LoadingLine({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.secondary }]}>{text}</Text>;
 }
 
 /** The Saved domains & roles + My notes blocks — shared by both branches. */
@@ -200,7 +205,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
             </View>
           )}
         </DataStateView>
-      ) : null}
+      ) : <LoadingLine text="Loading your saved items…" />}
 
       {/* ── My notes, filed into folders by category ──────────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>My notes</Text>
@@ -224,7 +229,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
             </View>
           )}
         </DataStateView>
-      ) : null}
+      ) : <LoadingLine text="Loading your notes…" />}
 
       {/* ── Bottom-sheet note editor (body + category + delete) ────── */}
       <NoteEditorSheet
@@ -593,9 +598,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     useCallback(() => {
       let active = true;
       setState(null);
-      void careerData.getGuidancePath().then((next) => {
-        if (active) setState(next);
-      });
+      const show = (next: DataState<GuidanceReportPath | null>) => { if (active) setState(next); };
+      void careerData.getGuidancePath({ onLate: show }).then(show);
       return () => {
         active = false;
       };
@@ -1162,6 +1166,7 @@ function SavedItemRow({
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const meta = savedItemMeta(item.entityType);
+  const onlyHere = isOnlyOnDevice(item);
   const canOpen = isSavedEntityType(item.entityType);
   const name = useSavedItemNames([item])(item);
 
@@ -1229,8 +1234,8 @@ function SavedItemRow({
             </Text>
           </View>
           <View style={styles.selectedRow}>
-            <Feather name="check-circle" size={13} color={colors.accentRole.action} />
-            <Text style={[styles.selectedText, { color: colors.accentRole.action }]}>Saved in My World</Text>
+            <Feather name={item.sending ? "clock" : onlyHere ? "smartphone" : "check-circle"} size={13} color={onlyHere ? colors.textRole.secondary : colors.accentRole.action} />
+            <Text style={[styles.selectedText, { color: onlyHere ? colors.textRole.secondary : colors.accentRole.action }]}>{item.sending ? "Being saved" : onlyHere ? "Only on this device" : "Saved in My World"}</Text>
           </View>
         </View>
       </TouchableOpacity>

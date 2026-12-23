@@ -15,6 +15,7 @@ from database import db
 from models import ResponseModel
 from legal_versions import analytics_consent_is_current
 from routes import provisioning_routes
+from services.class_stage import compact_label
 
 router = APIRouter(prefix="/api/analytics/learning-interest", tags=["learning analytics"])
 _SCHEMA = "skillup_dev"
@@ -87,7 +88,7 @@ def _is_js_stage_label(value) -> bool:
     prov = _prov()
     return (prov._class_stage_label(value) in prov._JS_LABELS
             or prov._normalise_org_type(value) in prov._JS_STAGES
-            or prov._compact_label(value) in _BARE_JS_LABELS)
+            or compact_label(value) in _BARE_JS_LABELS)
 
 
 def _normalise_learner_stage(raw) -> tuple[Optional[str], bool]:

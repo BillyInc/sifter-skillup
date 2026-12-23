@@ -22,9 +22,7 @@
 # Admin routes gated by Auth.require_admin. Student-side routes
 # (claim/affiliate/consent) gated by Auth.get_current_user.
 # ============================================================
-import re
 import threading
-import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, List, NamedTuple, Optional
@@ -49,6 +47,7 @@ from services.report_gen import (
     build_login_card_html,
 )
 from services import guidance_path
+from services.class_stage import JS_LABELS as _JS_LABELS, class_stage_label as _class_stage_label
 from services.guidance_report import resolve_guidance_report_context
 from services.provisioning_reconcile import (
     MergeInProgress,
@@ -354,57 +353,6 @@ def _clean_stream(value: Optional[str]) -> Optional[str]:
 
 
 _PROVISIONING_TYPES = {"ss1", "ss2", "ss3", "jamb"} | set(_JS_STAGES)
-
-# ── Stage labels in free-text class names ───────────────────────────────────
-# A class label can arrive as typed text, a document column or a vision-model
-# read: "JS1", "JSS 1A", "J.S.S.1", "JS_1", "JSS 1 Gold", "Junior Secondary 1",
-# "Basic 7" (Basic 7-9 = JS1-JS3), fullwidth digits, and so on. ONE function
-# turns any of them into a canonical label so every check (stage/class
-# agreement, roster scoping, import) agrees on what counts as a JS class.
-_JS_LABELS = frozenset({"js1", "js2", "js3", "js"})
-_BASIC_TO_JS = {"7": "js1", "8": "js2", "9": "js3"}
-_STAGE_LABEL_RE = re.compile(
-    r"^(?P<prefix>jss|js|juniorsec(?:ondary)?(?:school)?|sss|ss|seniorsec(?:ondary)?(?:school)?|basic)"
-    # then the stage digit, followed by EITHER a two-digit range ("1-3", "7-9",
-    # "1to3") OR a section suffix: letters ("A", "Gold", "A2") or a 4+ digit
-    # year/session ("2024", "2025/2026"). A bare extra digit ("JS 12") is
-    # neither, so it is not a JS label.
-    r"(?P<n>\d)(?:(?:to)?(?P<n2>\d)|(?P<rest>(?:[^\W\d_]+\d*)?|\d{4,}))$"
-)
-
-
-def _compact_label(value: Any) -> str:
-    """NFKC, lower-case, native digits to ASCII, everything but letters/digits
-    dropped ("J.S.S. 1-A" -> "jss1a")."""
-    if not isinstance(value, str):
-        return ""
-    out = []
-    for ch in unicodedata.normalize("NFKC", value).lower():
-        if ch.isdecimal():
-            out.append(str(unicodedata.decimal(ch)))
-        elif ch.isalnum():
-            out.append(ch)
-    return "".join(out)
-
-
-def _class_stage_label(value: Any) -> Optional[str]:
-    """Canonical stage named by a class label: ``js1``-``js3``, ``ss1``-``ss3``,
-    the family-only ``js`` / ``ss`` when a range or an unnumbered label is
-    given ("Basic 7-9", "JS 1-3"), or None when the text names no JS/SS stage
-    ("Gold", "Primary 6", "Basic 5")."""
-    match = _STAGE_LABEL_RE.match(_compact_label(value))
-    if not match:
-        return None
-    prefix, n, n2 = match.group("prefix"), match.group("n"), match.group("n2")
-    if prefix == "basic":
-        if n2:  # only the JS range "Basic 7-9" names a stage family
-            return "js" if (n, n2) == ("7", "9") else None
-        return _BASIC_TO_JS.get(n)
-    family = "js" if prefix.startswith(("js", "junior")) else "ss"
-    if n2:  # "JS 1-3", "SS 1-3": a range, so family only
-        return family if (n, n2) == ("1", "3") else None
-    return f"{family}{n}" if n in {"1", "2", "3"} else None
-
 
 def _js_stage_from_class(value: Optional[str]) -> Optional[str]:
     """The JS label (``js1``..``js3``, or family-only ``js``) a class label
@@ -1531,34 +1479,6 @@ def _delete_unclaimed_student(svc, user_id: str) -> None:
     _users().delete().eq("id", user_id).execute()
 
 
-@router.delete("/students/{user_id}", response_model=ResponseModel)
-async def delete_student_account(
-    user_id: str,
-    current_user: dict = Depends(Auth.require_admin),
-):
-    """Delete one wrong/unclaimed Student shell created by this school."""
-
-    school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
-    try:
-        row = (
-            _users()
-            .select("id, provisioning_school_id, provenance, claim_state, chosen_direction")
-            .eq("id", user_id)
-            .limit(1)
-            .execute()
-            .data
-            or [None]
-        )[0]
-        _deletion_gate(row, school_id)
-        _delete_unclaimed_student(_svc(), user_id)
-        return ResponseModel(data={"deleted": True, "student_id": user_id})
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        log.error("provisioning: delete student failed", student_id=user_id, error=str(exc))
-        raise HTTPException(status_code=500, detail="Could not delete this Student account.")
-
-
 @router.delete("/students", response_model=ResponseModel)
 async def delete_student_accounts(
     payload: DeleteStudentsRequest = Body(...),
@@ -2240,6 +2160,8 @@ async def grant_consent(
             "revoked_at": None,
         }, on_conflict="student_id,school_id,scope").execute()
         return ResponseModel(data={"granted": True}, message="Sharing enabled. You can revoke this anytime.")
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: consent grant failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not record consent.")
@@ -2252,12 +2174,15 @@ async def revoke_consent(
 ):
     """Revoke individual visibility — the student collapses back to aggregate-only."""
     try:
+        # No link check: withdrawing only touches the student's own rows, and must
+        # work even when the link itself is gone.
         scope = _validate_consent_scope(payload.scope)
-        _require_student_affiliation(current_user["id"], payload.school_id)
         _svc().table("student_consents").update({"revoked_at": _now()}).eq(
             "student_id", current_user["id"]
         ).eq("school_id", payload.school_id).eq("scope", scope).execute()
         return ResponseModel(data={"revoked": True}, message="Sharing turned off.")
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: consent revoke failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not revoke consent.")
@@ -2438,6 +2363,37 @@ async def respond_to_student_consent_request(
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: consent request response failed", error=str(exc))
         raise HTTPException(status_code=503, detail="Consent requests are not available until the privacy migration is applied.")
+
+
+# Declared after DELETE /students/consent on purpose. Routes are tried in order,
+# so above it this one takes the student's "Keep private" for a user id and
+# refuses it (tests/test_route_order.py).
+@router.delete("/students/{user_id}", response_model=ResponseModel)
+async def delete_student_account(
+    user_id: str,
+    current_user: dict = Depends(Auth.require_admin),
+):
+    """Delete one wrong/unclaimed Student shell created by this school."""
+
+    school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
+    try:
+        row = (
+            _users()
+            .select("id, provisioning_school_id, provenance, claim_state, chosen_direction")
+            .eq("id", user_id)
+            .limit(1)
+            .execute()
+            .data
+            or [None]
+        )[0]
+        _deletion_gate(row, school_id)
+        _delete_unclaimed_student(_svc(), user_id)
+        return ResponseModel(data={"deleted": True, "student_id": user_id})
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.error("provisioning: delete student failed", student_id=user_id, error=str(exc))
+        raise HTTPException(status_code=500, detail="Could not delete this Student account.")
 
 
 # ─────────────────────────────────────────────────────────────

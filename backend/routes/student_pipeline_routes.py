@@ -9,6 +9,9 @@
 # ============================================================
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import json
 import re
 import uuid
 from datetime import datetime, timezone
@@ -16,6 +19,7 @@ from difflib import SequenceMatcher
 from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from auth import Auth
@@ -24,7 +28,7 @@ from logger import log
 from models import ResponseModel
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, clear_prefix, get_json, set_json
 from services.guidance_report import resolve_guidance_report_context
-from services import guidance_path, professional_stack
+from services import class_comparison, guidance_path, professional_stack
 from services.olevel_grades import MAX_GRADE_ENTRIES, grade_check as _olevel_grade_check, normalize_grade
 from services.report_gen import ReportContext, _d078_saved_route, build_report_docx, build_report_html
 
@@ -1015,7 +1019,7 @@ async def delete_guidance_snapshot(
 
 def _current_guidance_report_context(current_user: dict, snapshot_id: Optional[str] = None) -> ReportContext:
     user_row = (_users().select(
-        "id, username, student_class, stream, provisioning_school_id"
+        "id, username, student_class, stream, provisioning_school_id, settings"
     ).eq("id", current_user["id"]).limit(1).execute().data or [None])[0]
     user = user_row or current_user
     path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")
@@ -1376,6 +1380,71 @@ def _resolve_canonical_programme_id_for_jamb(svc: Any, jamb_programme_id: str) -
     return next(iter(exact_candidates)) if len(exact_candidates) == 1 else None
 
 
+def _jamb_requirements_out(svc: Any, jamb_programme_id: str, *, strict: bool = False) -> dict:
+    """The national requirement record of one JAMB programme, with its status
+    and source rows. Raises when the record itself cannot be read, and with
+    ``strict`` also when its sources cannot (they can lower the status)."""
+    req = (
+        svc.table("programme_subject_requirements")
+        .select("utme_subjects, olevel_requirement, parse_status, parsed_at")
+        .eq("jamb_programme_id", jamb_programme_id)
+        .limit(1)
+        .execute()
+    )
+    if req.data:
+        r = req.data[0]
+        source_rows = []
+        try:
+            source_rows = (
+                svc.table("jamb_programme_requirement_sources")
+                .select(
+                    "layer, source_file, pdf_page, table_row, source_status, "
+                    "resolution, requirement_text, course_cell, waiver_cell, source_label"
+                )
+                .eq("jamb_programme_id", jamb_programme_id)
+                .order("layer")
+                .order("pdf_page")
+                .order("table_row")
+                .execute()
+            ).data or []
+            source_rows = [
+                row for row in source_rows
+                if row.get("layer") != "direct_entry"
+            ]
+        except Exception as source_exc:  # noqa: BLE001
+            if strict:
+                raise
+            log.debug("jamb requirement source evidence unavailable", error=str(source_exc))
+        source_statuses = {str(row.get("source_status") or "").lower() for row in source_rows}
+        requirement_status = _requirement_status(
+            r.get("parse_status"),
+            r.get("utme_subjects"),
+            r.get("olevel_requirement"),
+        )
+        if {"source_blank", "source_row_not_found"} & source_statuses:
+            requirement_status = "source_missing"
+        elif "inherited_shared" in source_statuses and requirement_status == "complete":
+            requirement_status = "review_only"
+        return {
+            "utmeSubjects": r.get("utme_subjects"),
+            "olevelRequirement": r.get("olevel_requirement"),
+            "parseStatus": r.get("parse_status"),
+            "variesByInstitution": r.get("parse_status") == "needs_review",
+            "requirementStatus": requirement_status,
+            "parsedAt": r.get("parsed_at"),
+            "sourceEvidence": _source_evidence_out(source_rows),
+        }
+    return {
+        "utmeSubjects": None,
+        "olevelRequirement": None,
+        "parseStatus": None,
+        "variesByInstitution": False,
+        "requirementStatus": "source_missing",
+        "parsedAt": None,
+        "sourceEvidence": [],
+    }
+
+
 @router.get("/jamb-programmes/{jamb_programme_id}", response_model=ResponseModel)
 def get_jamb_programme(jamb_programme_id: str):
     try:
@@ -1471,64 +1540,7 @@ def get_jamb_programme(jamb_programme_id: str):
         # requirement is institution-variant prose (parse_status = needs_review)
         # surface it as "requirements vary by institution" info, not a gap.
         try:
-            req = (
-                svc.table("programme_subject_requirements")
-                .select("utme_subjects, olevel_requirement, parse_status, parsed_at")
-                .eq("jamb_programme_id", jamb_programme_id)
-                .limit(1)
-                .execute()
-            )
-            if req.data:
-                r = req.data[0]
-                source_rows = []
-                try:
-                    source_rows = (
-                        svc.table("jamb_programme_requirement_sources")
-                        .select(
-                            "layer, source_file, pdf_page, table_row, source_status, "
-                            "resolution, requirement_text, course_cell, waiver_cell, source_label"
-                        )
-                        .eq("jamb_programme_id", jamb_programme_id)
-                        .order("layer")
-                        .order("pdf_page")
-                        .order("table_row")
-                        .execute()
-                    ).data or []
-                    source_rows = [
-                        row for row in source_rows
-                        if row.get("layer") != "direct_entry"
-                    ]
-                except Exception as source_exc:  # noqa: BLE001
-                    log.debug("jamb requirement source evidence unavailable", error=str(source_exc))
-                source_statuses = {str(row.get("source_status") or "").lower() for row in source_rows}
-                requirement_status = _requirement_status(
-                    r.get("parse_status"),
-                    r.get("utme_subjects"),
-                    r.get("olevel_requirement"),
-                )
-                if {"source_blank", "source_row_not_found"} & source_statuses:
-                    requirement_status = "source_missing"
-                elif "inherited_shared" in source_statuses and requirement_status == "complete":
-                    requirement_status = "review_only"
-                out["requirements"] = {
-                    "utmeSubjects": r.get("utme_subjects"),
-                    "olevelRequirement": r.get("olevel_requirement"),
-                    "parseStatus": r.get("parse_status"),
-                    "variesByInstitution": r.get("parse_status") == "needs_review",
-                    "requirementStatus": requirement_status,
-                    "parsedAt": r.get("parsed_at"),
-                    "sourceEvidence": _source_evidence_out(source_rows),
-                }
-            else:
-                out["requirements"] = {
-                    "utmeSubjects": None,
-                    "olevelRequirement": None,
-                    "parseStatus": None,
-                    "variesByInstitution": False,
-                    "requirementStatus": "source_missing",
-                    "parsedAt": None,
-                    "sourceEvidence": [],
-                }
+            out["requirements"] = _jamb_requirements_out(svc, jamb_programme_id)
         except Exception as exc:  # noqa: BLE001
             log.warning("jamb requirements lookup skipped", error=str(exc))
         return ResponseModel(data=_real(out))
@@ -3183,9 +3195,14 @@ def _match_structured_subject_options(
     exam_type: str = "utme",
     require_full: bool = True,
     grades_by_norm: dict[str, str] | None = None,
+    programme_ids: list[str] | None = None,
 ) -> list[dict]:
+    """``programme_ids`` only narrows which programmes are read. No rule for
+    those few is an answer, not a sign that the rule tables are missing, so the
+    state then stays "ready"."""
     global _SUBJECT_MATCH_AUTHORITY_STATE
     svc = _svc()
+    no_rules_state = "unavailable" if programme_ids is None else "ready"
 
     # Resolve the selected canonical subjects first. The subject-item table is
     # indexed by subject_id, so this narrows the remote work to options that
@@ -3226,20 +3243,21 @@ def _match_structured_subject_options(
     # bounded authority: load every option for the requested exam type, fail
     # closed if that bounded set grows too large, then evaluate each option
     # from its complete item set below.
-    options = (
+    options_query = (
         svc.table("programme_subject_options")
         .select("id, jamb_programme_id, requirement_id, exam_type, option_label, min_required, source_text")
         .eq("exam_type", exam_type)
-        .limit(MAX_SUBJECT_MATCH_OPTIONS + 1)
-        .execute()
     )
+    if programme_ids is not None:
+        options_query = options_query.in_("jamb_programme_id", programme_ids)
+    options = options_query.limit(MAX_SUBJECT_MATCH_OPTIONS + 1).execute()
     option_rows = options.data or []
     if len(option_rows) > MAX_SUBJECT_MATCH_OPTIONS:
         log.warning("subject option result set exceeded safety bound")
         _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
         return []
     if not option_rows:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
     # The typed rule layer is the deployment authority for the national
     # matcher. An older database may still contain option rows from a previous
@@ -3268,7 +3286,7 @@ def _match_structured_subject_options(
         for row in typed_rule_rows
     }
     if not typed_by_programme:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
 
     def source_fingerprint(value: Any) -> str:
@@ -3290,7 +3308,7 @@ def _match_structured_subject_options(
         trusted_options.append(option)
     option_rows = trusted_options
     if not option_rows:
-        _SUBJECT_MATCH_AUTHORITY_STATE = "unavailable"
+        _SUBJECT_MATCH_AUTHORITY_STATE = no_rules_state
         return []
     _SUBJECT_MATCH_AUTHORITY_STATE = "ready"
     option_ids = [r["id"] for r in option_rows]
@@ -3829,6 +3847,140 @@ def _attach_school_context(
 
 class SchoolCodeIn(BaseModel):
     code: str
+
+
+# ── JS students: their school's classes against programmes ───────────────────
+
+MAX_COMPARED_PROGRAMMES = 5
+CLASS_COMPARISON_TTL_SECONDS = 10 * 60
+_COMPARISON_FAILED = "Could not check these programmes. Try again."
+
+
+def _uuid_or_none(value: str) -> Optional[str]:
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        return None
+
+
+def _brochure_page(evidence: dict) -> Optional[str]:
+    """Where a rule was read, in words: "JAMB brochure, Sciences, page 228"."""
+    file = re.sub(r"\.pdf$", "", str(evidence.get("sourceFile") or ""), flags=re.I).replace(" _ ", " and ").strip()
+    if not file:
+        return None
+    return f"JAMB brochure, {file}" + (f", page {evidence['page']}" if evidence.get("page") else "")
+
+
+async def _olevel_matches(
+    names: list[str], programme_ids: list[str], *, require_full: bool,
+) -> dict[str, dict]:
+    """The existing national O-level matcher, for a few programmes only."""
+    # The matcher reads synchronously and keeps its state in a module variable,
+    # so it stays on the event loop. Let other requests in between runs.
+    await asyncio.sleep(0)
+    rows = _match_structured_subject_options(
+        {_normalise_subject(name) for name in names},
+        limit=len(programme_ids),
+        exam_type="olevel",
+        require_full=require_full,
+        programme_ids=programme_ids,
+    )
+    if _SUBJECT_MATCH_AUTHORITY_STATE != "ready":
+        raise RuntimeError("the subject rules could not be read")
+    return {str(row["jambProgrammeId"]): row for row in rows}
+
+
+async def _compare_programmes(ids: list[str], classes: list[dict]) -> list[dict]:
+    from routes.class_subjects_routes import _catalogue  # it imports this module
+
+    svc = _svc()
+    # An id that is not a JAMB programme id (an older save holds a curriculum
+    # id) has no record here. Asking the database for it would be an error.
+    known = [i for i in ids if _uuid_or_none(i)]
+    names: dict[str, str] = {}
+    if known:
+        rows = (
+            svc.table("jamb_programmes").select("id, jamb_name").in_("id", known).execute()
+        ).data or []
+        names = {str(row["id"]): row["jamb_name"] for row in rows}
+
+    out: dict[str, dict] = {}
+    for pid in ids:
+        entry: dict[str, Any] = {
+            "jambProgrammeId": pid, "name": names.get(pid), "requirementStatus": None,
+            "sourceLabel": None, "recordedOn": None, "reason": None, "classes": [],
+        }
+        out[pid] = entry
+        if pid not in names:
+            entry["reason"] = "no_record"
+            continue
+        record = await run_in_threadpool(_jamb_requirements_out, svc, pid, strict=True)
+        evidence = [e for e in record["sourceEvidence"] if e.get("layer") == "olevel"]
+        entry["requirementStatus"] = record["requirementStatus"]
+        entry["sourceLabel"] = next(filter(None, map(_brochure_page, evidence)), None)
+        entry["recordedOn"] = str(record["parsedAt"])[:10] if record["parsedAt"] else None
+        if record["requirementStatus"] != "complete" or record["variesByInstitution"]:
+            entry["reason"] = "not_verified"
+
+    checkable = [pid for pid in ids if not out[pid]["reason"]]
+    if checkable:
+        catalogue = [row["name"] for row in _catalogue()]
+        # A programme that every O-level subject together does not satisfy has
+        # no usable rule. That is not the same as a class missing its subjects.
+        usable = await _olevel_matches(catalogue, checkable, require_full=True)
+        for pid in checkable:
+            if pid not in usable:
+                out[pid]["reason"] = "no_usable_rule"
+        checkable = [pid for pid in checkable if pid in usable]
+    for row in classes if checkable else []:
+        subjects = [subject["name"] for subject in row["subjects"]]
+        full = await _olevel_matches(subjects, checkable, require_full=True)
+        partial: dict[str, dict] = {}
+        if row["listComplete"] and any(pid not in full for pid in checkable):
+            partial = await _olevel_matches(subjects, checkable, require_full=False)
+        for pid in checkable:
+            out[pid]["classes"].append({"classKey": row["classKey"], **class_comparison.class_result(
+                subjects=subjects,
+                list_complete=row["listComplete"],
+                meets_rule=pid in full,
+                partial=partial.get(pid),
+                known_names=catalogue,
+            )})
+    return [out[pid] for pid in ids]
+
+
+@router.get("/class-subjects/compare", response_model=ResponseModel)
+async def compare_my_school_classes(
+    programmeIds: str = Query(..., max_length=400),
+    current_user: dict = Depends(Auth.get_current_user),
+):
+    """The caller's own school's class lists against up to five programmes.
+
+    The lists are read here, under the same rules as GET /class-subjects. The
+    caller cannot send subjects or name a school. National O-level rules only,
+    and never an admission answer."""
+    from routes.class_subjects_routes import get_my_school_class_subjects
+
+    ids = list(dict.fromkeys(part.strip() for part in programmeIds.split(",")))
+    if not 1 <= len(ids) <= MAX_COMPARED_PROGRAMMES or not all(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", i) for i in ids):
+        raise HTTPException(status_code=422, detail=f"Choose 1 to {MAX_COMPARED_PROGRAMMES} programmes.")
+    mine = (await get_my_school_class_subjects(current_user)).data["data"]
+    listed = [row for row in mine["classes"] if row["state"] == "listed"]
+    if not listed:
+        return ResponseModel(data=_real({"state": mine["state"], "programmes": []}))
+    # Keyed on the lists themselves, so a school's change shows at once.
+    lists = [[c["classKey"], c["listComplete"], [s["code"] for s in c["subjects"]]] for c in listed]
+    digest = hashlib.sha256(json.dumps([ids, lists]).encode()).hexdigest()
+    cache_key = f"class-comparison:v1:{digest}"
+    programmes = get_json(cache_key)
+    if programmes is None:
+        try:
+            programmes = await _compare_programmes(ids, listed)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("class comparison failed", error=str(exc))
+            raise HTTPException(status_code=503, detail=_COMPARISON_FAILED)
+        set_json(cache_key, programmes, CLASS_COMPARISON_TTL_SECONDS)
+    return ResponseModel(data=_real({"state": "ready", "programmes": programmes}))
 
 
 @router.post("/affiliations/school-code", response_model=ResponseModel)

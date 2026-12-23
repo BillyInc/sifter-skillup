@@ -6,6 +6,9 @@
  * Step 3: work email / registry-code intent
  * Step 4: summary and dashboard entry
  *
+ * An invited colleague skips all four: InvitationJoin on step 1 lists the
+ * invitations for their confirmed email address and joins with one of them.
+ *
  * Finishing creates the admin workspace through the backend, completes
  * onboarding, stores the educator profile for routing, and lands on the
  * correct admin workspace. Access code is not proof; verification stays pending.
@@ -30,6 +33,7 @@ import type {
   OrgRole,
   VerificationStatus,
   EducatorProfile,
+  JoinedOrganization,
 } from "../../types/institution";
 import {
   Stepper,
@@ -39,6 +43,7 @@ import {
 } from "@/components/onboarding/primitives";
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
+import { InvitationJoin } from "@/components/onboarding/InvitationJoin";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
 const ADMIN_ACCESS_REQUEST_EMAIL =
@@ -363,6 +368,32 @@ export default function EducatorOnboarding({
     setAccessGranted(false);
   };
 
+  /** The seat exists on the server: open the account on the organisation side. */
+  const openAs = async (profile: EducatorProfile) => {
+    // The server has also removed a professional's stack from the account.
+    await clearProfessional(user?.id);
+    const completeHeaders = await checkedWriteHeaders(user?.id);
+    if (completeHeaders) await API.completeOnboarding({ account_type: profile.accountType }, completeHeaders);
+    else await API.completeOnboarding({ account_type: profile.accountType });
+    await refreshUser();
+    await saveEducatorProfile(profile, user?.id);
+    await setLocalAccountType(profile.accountType, user?.id);
+    await clearOnboardingDraft(user?.id);
+    router.replace(adminHomeForProfile(profile) as any);
+  };
+
+  const openJoined = (joined: JoinedOrganization) =>
+    openAs({
+      accountType: joined.accountType,
+      organizationType: joined.type,
+      organizationName: joined.officialName || joined.name,
+      organizationAddress: joined.address ?? "",
+      organizationId: joined.id,
+      role: joined.role,
+      verificationStatus: joined.verificationStatus,
+      completedAt: new Date().toISOString(),
+    });
+
   const finish = async () => {
     if (!orgType || !role) return;
     setFinishing(true);
@@ -411,18 +442,8 @@ export default function EducatorOnboarding({
       profile.organizationType = verification.data.type as OrganizationType;
       // The server decides the type (a claim on a listed school is a pending
       // educator seat whatever role was picked); completing as another is refused.
-      const grantedType = verification.data.accountType ?? accountType;
-      profile.accountType = grantedType;
-      // It has also removed a professional's stack from the account.
-      await clearProfessional(user?.id);
-      const completeHeaders = await checkedWriteHeaders(user?.id);
-      if (completeHeaders) await API.completeOnboarding({ account_type: grantedType }, completeHeaders);
-      else await API.completeOnboarding({ account_type: grantedType });
-      await refreshUser();
-      await saveEducatorProfile(profile, user?.id);
-      await setLocalAccountType(grantedType, user?.id);
-      await clearOnboardingDraft(user?.id);
-      router.replace(adminHomeForProfile(profile) as any);
+      profile.accountType = verification.data.accountType ?? accountType;
+      await openAs(profile);
     } catch (e) {
       setFinishError(
         e instanceof SessionChangedError
@@ -449,6 +470,7 @@ export default function EducatorOnboarding({
       {/* Step 1: Your organisation */}
       {step === 1 ? (
         <View style={{ gap: Spacing.md }}>
+          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} />
           <Text style={[styles.title, { color: colors.text }]}>
             Your organisation
           </Text>
@@ -537,14 +559,14 @@ export default function EducatorOnboarding({
             Enter admin access code
           </Text>
           <Text style={[styles.sub, { color: colors.textSoft }]}>
-            Owners request an access code from the Sifter team. Staff and
-            counsellors ask their organisation owner to invite them or issue a
-            code. The code opens the admin setup; it does not replace identity
+            The Sifter team gives this code to the person setting up an
+            organisation. It opens the admin setup; it does not replace identity
             or institution verification.
           </Text>
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            Owner requests are sent to {ADMIN_ACCESS_REQUEST_EMAIL}. Staff should
-            receive their code directly from the organisation owner.
+            Requests are sent to {ADMIN_ACCESS_REQUEST_EMAIL}. If your organisation
+            already uses LevelUp you do not need a code: ask its owner to invite
+            your email address, then join at the start of this form.
           </Text>
 
           <SearchField
@@ -592,7 +614,7 @@ export default function EducatorOnboarding({
             style={[styles.requestCode, { borderColor: colors.borderRole.subtle }]}
           >
             <Text style={[styles.requestCodeText, { color: colors.textRole.primary }]}>Request an access code</Text>
-            <Text style={[styles.note, { color: colors.textMuted }]}>Owners contact Sifter. Staff contact the owner of their organisation.</Text>
+            <Text style={[styles.note, { color: colors.textMuted }]}>This opens an email to the Sifter team.</Text>
           </TouchableOpacity>
 
           <SifterButton
@@ -616,8 +638,7 @@ export default function EducatorOnboarding({
           </Text>
           <Text style={[styles.sub, { color: colors.textSoft }]}>
             Add your work details so the workspace can be connected to your
-            organisation. Verification may be completed later; you can still
-            finish setting up your guidance workspace now.
+            organisation.
           </Text>
 
           <SearchField
@@ -635,8 +656,8 @@ export default function EducatorOnboarding({
           />
 
           <Text style={[styles.note, { color: colors.textMuted }]}>
-            You do not need to upload a document now. We can request proof of
-            affiliation later if the organisation needs verification.
+            You do not need to upload a document now. After you send your claim we
+            ask for proof that you work there.
           </Text>
 
           <SifterButton
@@ -658,8 +679,8 @@ export default function EducatorOnboarding({
               Confirm your details
             </Text>
             <Text style={[styles.sub, { color: colors.textSoft }]}>
-              Check these details before you open the workspace. You can update
-              them later from settings.
+              Your workspace opens after we have checked proof that you work
+              there. You can send the proof on the next page.
             </Text>
           </View>
 
@@ -692,7 +713,7 @@ export default function EducatorOnboarding({
                 value={registryCode.trim() || "Not provided"}
               />
             ) : null}
-            <SummaryRow label="Workspace access" value="Ready after code approval" />
+            <SummaryRow label="Workspace access" value="After your proof is approved" />
             <SummaryRow
               label="Admin gate"
               value={accessGranted ? "Owner code accepted" : "Code required"}
@@ -715,7 +736,7 @@ export default function EducatorOnboarding({
           ) : null}
 
           <SifterButton
-            label="Open my workspace"
+            label="Send my claim"
             onPress={finish}
             loading={finishing}
             disabled={!accessGranted}

@@ -235,6 +235,14 @@ def resolve_guidance_report_context(
         academic.setdefault("stream", user.get("stream"))
         academic.setdefault("schoolName", school_name)
 
+    # The stage the school recorded for an account it made. A JAMB candidate at a
+    # tutorial centre has no class, so nothing else says where they stand.
+    settings = user.get("settings") if isinstance(user.get("settings"), dict) else {}
+    academic = {
+        **academic,
+        "recordedStage": user.get("provisioned_user_type") or settings.get("provisionedUserType"),
+    }
+
     institution_candidates = [
         (path.get("attachedInstitution"), None),
         (path.get("institution"), None),

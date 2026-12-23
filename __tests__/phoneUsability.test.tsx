@@ -67,7 +67,7 @@ function smallTexts(): string[] {
   });
 }
 
-const actions = { openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openProgrammeRequirements: jest.fn() };
+const actions = { openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openProgrammeRequirements: jest.fn(), openProgramme: jest.fn() };
 
 describe("text size on student surfaces (M4)", () => {
   it.each(["js1", "js2", "js3"] as const)("Before You Choose shows no text under 12px for %s", async (stage) => {

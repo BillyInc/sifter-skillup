@@ -50,10 +50,19 @@ def _pick_wallet(payload: Any) -> Optional[dict]:
     return None
 
 
+def _is_confirmed(account: dict) -> bool:
+    """True once the person has confirmed this address with Privy.
+
+    An address that was only added to the Privy user has null for both times.
+    """
+    return bool(account.get("latest_verified_at") or account.get("first_verified_at"))
+
+
 def _pick_email(payload: Any) -> Optional[str]:
+    """The user's confirmed email address, if there is one."""
     if isinstance(payload, dict):
         email = payload.get("email")
-        if isinstance(email, dict):
+        if isinstance(email, dict) and _is_confirmed(email):
             address = email.get("address")
             if isinstance(address, str) and address:
                 return address
@@ -66,6 +75,7 @@ def _pick_email(payload: Any) -> Optional[str]:
                     and account.get("type") == "email"
                     and isinstance(account.get("address"), str)
                     and account.get("address")
+                    and _is_confirmed(account)
                 ):
                     return account["address"]
 

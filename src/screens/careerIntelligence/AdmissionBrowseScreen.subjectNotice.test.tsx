@@ -12,6 +12,8 @@ class MockSessionChangedError extends Error {}
 
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams, useRouter: () => mockRouter }));
 jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: jest.fn(), getSubjectGrades: jest.fn(() => Promise.resolve({ status: "empty", data: null })) } }));
+let mockJsOn = false;
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { return mockJsOn; } } }));
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
@@ -199,5 +201,35 @@ describe("matcher reduced-guidance subject notice", () => {
       expect(ui.getByTestId("picker-olevel").props.children).toBe("");
       expect(mockGetStartingPoint).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("search by university", () => {
+  beforeEach(() => {
+    mockUser = { id: "u1" };
+    mockParams = { mode: "school" };
+    mockGetStartingPoint.mockClear();
+    mockCheckedWriteHeaders.mockImplementation(async () => ({ Authorization: "Bearer checked" }));
+  });
+  afterEach(() => { mockJsOn = false; });
+  const settled = async (ui: ReturnType<typeof renderMatcher>, offered: boolean) => {
+    await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+    await waitFor(() => expect(ui.queryAllByText("My university")).toHaveLength(offered ? 1 : 0));
+  };
+
+  it.each([{ userType: "js1" }, { userType: "js3" }, { userType: "senior_secondary", ssClass: "js2" }])("is not offered to a JS student (%j), who gets the programme search", async (saved) => {
+    mockJsOn = true;
+    mockStarting = saved;
+    const ui = renderMatcher();
+    await settled(ui, false);
+    expect(ui.getByText("Programme name")).toBeTruthy();
+  });
+
+  it.each([[true, { userType: "jamb" }], [true, null], [false, { userType: "js3" }]])("stays for everyone else (JS types on: %s, saved: %j)", async (on, saved) => {
+    mockJsOn = on;
+    mockStarting = saved;
+    const ui = renderMatcher();
+    await new Promise((r) => setTimeout(r, 20));
+    await settled(ui, true);
   });
 });

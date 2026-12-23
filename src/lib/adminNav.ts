@@ -6,6 +6,7 @@ import type { Router } from "expo-router";
 import type { OrgRole, OrganizationType } from "../types/institution";
 import { adminAudienceForOrg } from "./adminAudience";
 import { ADMIN_EXPLORE_SEGMENT } from "./exploreNav";
+import { canSeeJsStageCounts } from "./jsStageIntelligence";
 
 export type Nav = Pick<Router, "push" | "replace" | "back">;
 
@@ -27,8 +28,10 @@ export const ADMIN_NAV_LABELS = {
   learnerInterest: "Learner interest",
   knowledgeLibrary: "Knowledge library",
   profileTeam: "Profile + team",
+  classSubjects: "Class subjects",
   verification: "Verification",
   feedback: "Feedback",
+  accountSettings: "Account settings",
 } as const;
 
 export interface AdminNavItem {
@@ -100,10 +103,13 @@ const ADMIN_NAV_PLACEMENT: Record<string, { group: AdminNavGroupKey; order: numb
   peers: { group: "intelligence", order: 3 },
   "learning-interest": { group: "intelligence", order: 4 },
   explore: { group: "explore", order: 0 },
-  // Settings: workspace profile and team, verification, feedback.
+  // Settings: workspace profile and team, class subjects (set up about once a
+  // year), verification, feedback, own account.
   profile: { group: "settings", order: 0 },
-  verify: { group: "settings", order: 1 },
-  feedback: { group: "settings", order: 2 },
+  "class-subjects": { group: "settings", order: 1 },
+  verify: { group: "settings", order: 2 },
+  feedback: { group: "settings", order: 3 },
+  "account-settings": { group: "settings", order: 4 },
 };
 
 const GROUP_ORDER: AdminNavGroupKey[] = ["home", "manage", "intelligence", "explore", "settings"];
@@ -251,11 +257,18 @@ export const adminNav = {
   affiliation(router: Nav) {
     router.push("/(admin)/affiliation" as never);
   },
+  classSubjects(router: Nav) {
+    router.push("/(admin)/class-subjects" as never);
+  },
   verify(router: Nav) {
     router.push("/(admin)/verify" as never);
   },
   feedback(router: Nav) {
     router.push("/(admin)/feedback" as never);
+  },
+  /** The person's own account: security, name, password, sign out. Shared with the student app. */
+  accountSettings(router: Nav) {
+    router.push("/(tabs)/settings" as never);
   },
   expertDossier(router: Nav) {
     router.push("/(admin)/expert-dossier" as never);
@@ -348,12 +361,30 @@ const AFFILIATION_ITEM: AdminNavItem = {
   go: (n) => adminNav.affiliation(n),
 };
 
+/** Secondary schools only, for a seat that manages students (the server's own rule). */
+const CLASS_SUBJECTS_ITEM: AdminNavItem = {
+  key: "class-subjects",
+  label: ADMIN_NAV_LABELS.classSubjects,
+  icon: "📚",
+  match: "class-subjects",
+  go: (n) => adminNav.classSubjects(n),
+};
+
 const VERIFICATION_ITEM: AdminNavItem = {
   key: "verify",
   label: ADMIN_NAV_LABELS.verification,
   icon: "✅",
   match: "verify",
   go: (n) => adminNav.verify(n),
+};
+
+// Two-step security lives here, so every role needs a way in.
+const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
+  key: "account-settings",
+  label: ADMIN_NAV_LABELS.accountSettings,
+  icon: "⚙️",
+  match: "settings",
+  go: (n) => adminNav.accountSettings(n),
 };
 
 /**
@@ -477,8 +508,10 @@ export function getAdminNavGroups(
   const setupItems = managementRole
     ? [PROFILE_ITEM, AFFILIATION_ITEM, VERIFICATION_ITEM]
     : [PROFILE_ITEM, AFFILIATION_ITEM];
+  // Never guessed: an unknown type or role has no such row.
+  if (audience === "school" && canSeeJsStageCounts(ctx)) setupItems.push(CLASS_SUBJECTS_ITEM);
 
-  const visible = [...scopedIntelligence, ...setupItems];
+  const visible = [...scopedIntelligence, ...setupItems, ACCOUNT_SETTINGS_ITEM];
   return GROUP_ORDER.flatMap((groupKey) => {
     const groupItems = visible
       .filter((item) => ADMIN_NAV_PLACEMENT[item.key]?.group === groupKey)

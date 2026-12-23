@@ -21,7 +21,7 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { Spring, useReducedMotion } from "../../theme/motion";
 import { careerData } from "../../lib/careerData";
-import type { SavedEntityType } from "../../types/career";
+import type { DataState, SavedEntityType, SavedItem } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 import { showToast } from "./Toast";
 
@@ -60,12 +60,13 @@ export function SaveButton({
   useEffect(() => {
     if (isGuest) return;
     let active = true;
-    void careerData.getSavedItems().then((result) => {
+    const show = (result: DataState<SavedItem[]>) => {
       if (!active || result.status !== "real" || !result.data) return;
       const match = result.data.find((item) => item.entityType === entityType && item.entityId === entityId);
       setSaved(Boolean(match));
       setSavedItemId(match?.id ?? null);
-    });
+    };
+    void careerData.getSavedItems({ onLate: show }).then(show);
     return () => {
       active = false;
     };

@@ -26,6 +26,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { resolveJsStage } from "@/lib/beforeYouChoose";
+import { featureFlags } from "@/lib/featureFlags";
+import { jsStageOf } from "@/lib/jsUniversityStep";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
@@ -35,7 +38,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboarding/LiveSubjectMultiSelect";
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
-import { UTME_SCORE_COPY, pruneGrades, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
+import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
 import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
@@ -43,6 +46,7 @@ import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { SubjectNotice } from "@/components/home/SubjectNotice";
 import { subjectReadiness, subjectsEditorHref } from "@/lib/homeStage";
+import { noSubjectsChosen, sameSubjects, saveSubjects, usesSubjects, usesUtmeSubjects, type SubjectSave } from "@/lib/subjectEdit";
 import type { StartingPointProfile } from "@/types/onboarding";
 import { provisioningData } from "@/lib/provisioningData";
 import type {
@@ -400,6 +404,9 @@ export default function AdmissionBrowseScreen() {
         ? olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS
         : subjects.length === 4 && olevelSubjects.length >= 5 && olevelSubjects.length <= MAX_OLEVEL_SUBJECTS;
   const canMatchSubjects = hasSubjectContext && !subjectLimitExceeded;
+  const gradesNotice = earlySecondary || subjectExamType === "utme"
+    ? null
+    : removedGradesNotice(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0);
   // Why Continue is unavailable, from the same counts that gate it.
   const continueBlockedReason: string | null = canMatchSubjects
     ? null
@@ -422,13 +429,10 @@ export default function AdmissionBrowseScreen() {
   // appears for someone who chose "I'll add my subjects later" and for anyone
   // else in the same state. Never shown to admins, guests or undergraduates.
   const [savedStartingPoint, setSavedStartingPoint] = useState<StartingPointProfile | null>(null);
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
   const userId = user?.id;
-  // The current picker text, read at seed time so a list is only ever seeded
-  // while BOTH are still empty (never mixing route-supplied and saved sources).
-  const pickerTextRef = useRef({ olevel: olevelSubjectText, utme: subjectText });
-  pickerTextRef.current = { olevel: olevelSubjectText, utme: subjectText };
+  // The current picker lists, read when the saved ones are filled in.
+  const pickersRef = useRef({ olevel: olevelSubjects, utme: subjects });
+  pickersRef.current = { olevel: olevelSubjects, utme: subjects };
   // What this account's saved profile put into the pickers, so a user switch in
   // a tab that stays mounted can take it back out.
   const seededSubjectsRef = useRef({ olevel: false, utme: false });
@@ -456,29 +460,6 @@ export default function AdmissionBrowseScreen() {
         const saved = (await getStartingPoint(userId, headers)) ?? null;
         if (!alive) return;
         setSavedStartingPoint(saved);
-        // Seed the subject pickers from the saved profile (never from the URL)
-        // when this screen opens in subject mode with nothing entered. A
-        // partial list only fills the pickers; it is not a match input. Seeding
-        // happens only when the route supplied NEITHER list: a route that gives
-        // one list must not get the other from the saved profile.
-        const readiness = subjectReadiness(saved);
-        const gated = readiness.status !== "not_applicable" || saved?.userType === "senior_secondary";
-        const empty = !pickerTextRef.current.olevel.trim() && !pickerTextRef.current.utme.trim();
-        if (saved && modeRef.current === "subjects" && gated && empty) {
-          const clean = (list?: string[]) => (list ?? []).map((item) => item.trim()).filter(Boolean).join(", ");
-          const olevel = clean(saved.olevelSubjects);
-          if (olevel) {
-            seededSubjectsRef.current.olevel = true;
-            setOlevelSubjectText(olevel);
-          }
-          if (saved.userType === "ss3_secondary" || saved.userType === "jamb") {
-            const utme = clean(saved.jambSubjects);
-            if (utme) {
-              seededSubjectsRef.current.utme = true;
-              setSubjectText(utme);
-            }
-          }
-        }
       } catch (error) {
         // SessionChangedError (stale tab) or any failure: show nothing.
         void error;
@@ -487,6 +468,59 @@ export default function AdmissionBrowseScreen() {
     })();
     return () => { alive = false; };
   }, [isAdminExplore, undergraduateContext, userId]);
+
+  // A JS student meets universities only on a programme's own page, so the
+  // search by university is not offered, whichever link opened this screen.
+  const jsReader = featureFlags.jsUserTypes && !isAdminExplore && !guidanceStudentId
+    && Boolean(jsStageOf(effectiveUserType, contextClass) ?? resolveJsStage(savedStartingPoint));
+  useEffect(() => {
+    if (jsReader && mode === "school") setMode("programme");
+  }, [jsReader, mode]);
+
+  // Fill the pickers from the saved profile, once, when the subject step is on
+  // screen. The UTME picker puts English in by itself, so a list that holds
+  // only that is still empty. A list that differs from the saved one was typed
+  // here or came with the link: then neither list is filled, so the two never
+  // come from different places. A partial list only fills the pickers.
+  useEffect(() => {
+    const saved = savedStartingPoint;
+    const seeded = seededSubjectsRef.current;
+    if (mode !== "subjects" || !saved || !usesSubjects(saved.userType) || seeded.olevel || seeded.utme) return;
+    const lists = [
+      ["olevel", saved.olevelSubjects, setOlevelSubjectText],
+      ["utme", usesUtmeSubjects(saved.userType) ? saved.jambSubjects : [], setSubjectText],
+    ] as const;
+    const untouched = lists.every(([kind, kept]) => noSubjectsChosen(pickersRef.current[kind]) || sameSubjects(pickersRef.current[kind], kept));
+    if (!untouched) return;
+    for (const [kind, kept, fill] of lists) {
+      if (!kept?.length || !noSubjectsChosen(pickersRef.current[kind])) continue;
+      seeded[kind] = true;
+      fill(kept.map((item) => item.trim()).filter(Boolean).join(", "));
+    }
+  }, [mode, savedStartingPoint]);
+
+  // Continue keeps the subjects in the account too, so Home and the next visit
+  // have them. What is on screen decides which lists are sent.
+  const [subjectSave, setSubjectSave] = useState<SubjectSave | null>(null);
+  const subjectSaveRun = useRef(0);
+  useEffect(() => {
+    subjectSaveRun.current += 1;
+    setSubjectSave(null);
+  }, [olevelSubjectText, subjectText, userId]);
+  const keepSubjects = async (replace = false) => {
+    if (!userId || user?.auth_provider === "guest" || isAdminExplore || guidanceStudentId) return;
+    if (effectiveUserType && !usesSubjects(effectiveUserType)) return;
+    const run = ++subjectSaveRun.current;
+    const lists = {
+      ...(subjectExamType !== "utme" ? { olevelSubjects } : {}),
+      ...(subjectExamType !== "olevel" ? { jambSubjects: subjects } : {}),
+    };
+    const result = await saveSubjects(userId, lists, replace);
+    if (run !== subjectSaveRun.current) return;
+    if (result === "session_changed") setSessionChangedMessage(FINISH_ERROR_SESSION_CHANGED);
+    if (result === "saved") setSavedStartingPoint((saved) => (saved ? { ...saved, ...lists } : saved));
+    setSubjectSave(result);
+  };
 
   // The screen keeps its mode and subject lists in state that is read from the
   // route once, so navigating to this same route with new params would not
@@ -526,11 +560,9 @@ export default function AdmissionBrowseScreen() {
       setGuidanceComplete(false);
     }
     if (kind === "utme") setSubjectText(next.join(", "));
-    else {
-      setOlevelSubjectText(next.join(", "));
-      // Removing a subject removes its grade.
-      setOlevelGrades((prev) => pruneGrades(prev, next));
-    }
+    // Grades stay on the form, so choosing a subject again brings its grade
+    // back. The ones Continue would remove are named beside it.
+    else setOlevelSubjectText(next.join(", "));
     // A previous match is no longer valid after the subject set changes.
     // Requiring a fresh click also prevents stale results from appearing while
     // the selection is below the minimum gate.
@@ -541,7 +573,7 @@ export default function AdmissionBrowseScreen() {
   };
 
   const updateGrades = (next: { grades: Record<string, string>; examBody: OlevelExamBody }) => {
-    setOlevelGrades(next.grades);
+    setOlevelGrades((prev) => mergeGrades(prev, next.grades, olevelSubjects));
     setOlevelExamBody(next.examBody);
     // Earlier results were computed from the previous grades; never show them
     // as if they reflect the new ones. A fresh match is required.
@@ -556,12 +588,12 @@ export default function AdmissionBrowseScreen() {
   const gradesSeededRef = useRef(false);
   const gradesUserRef = useRef(userId);
   useEffect(() => {
-    // Grades this effect loaded for a previous account must not stay on screen
+    // Grades loaded or entered for a previous account must not stay on screen
     // (or count as "saved") after a user switch in a tab that stays mounted.
     // Same-user re-runs (context flips) keep what the student typed.
-    const gradesUserChanged = gradesUserRef.current !== userId;
+    const previousUser = gradesUserRef.current;
     gradesUserRef.current = userId;
-    if (gradesUserChanged && gradesSeededRef.current) {
+    if (previousUser !== userId && (previousUser || gradesSeededRef.current)) {
       gradesSeededRef.current = false;
       savedGradesRef.current = { grades: {}, body: "waec" };
       setOlevelGrades({});
@@ -605,7 +637,8 @@ export default function AdmissionBrowseScreen() {
       if (!alive || !Object.keys(grades).length) return;
       gradesSeededRef.current = true;
       savedGradesRef.current = { grades, body };
-      setOlevelGrades((prev) => (Object.keys(prev).length ? prev : grades));
+      // What was typed before this answer wins; the other saved grades join it.
+      setOlevelGrades((prev) => ({ ...grades, ...prev }));
       setOlevelExamBody(body);
     })();
     return () => { alive = false; };
@@ -766,10 +799,14 @@ export default function AdmissionBrowseScreen() {
     setNotice(null);
     setSessionChangedMessage(null);
     setSelected(null);
-    const gradesForMatch = earlySecondary || subjectExamType === "utme" ? {} : pruneGrades(olevelGrades, olevelSubjects);
+    const asksGrades = !earlySecondary && subjectExamType !== "utme";
+    const gradesForMatch = asksGrades ? pruneGrades(olevelGrades, olevelSubjects) : {};
+    const changedGrades = asksGrades
+      ? gradesToSave(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0)
+      : null;
     if (
-      Object.keys(gradesForMatch).length &&
-      (!sameGrades(gradesForMatch, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
+      changedGrades &&
+      (!sameGrades(changedGrades, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
     ) {
       // Changed grades become a NEW saved version (older versions are kept).
       // Checked against THIS screen's user; the exact checked token is sent.
@@ -784,10 +821,11 @@ export default function AdmissionBrowseScreen() {
         setLoading(false);
         return;
       }
-      savedGradesRef.current = { grades: gradesForMatch, body: olevelExamBody };
+      savedGradesRef.current = { grades: changedGrades, body: olevelExamBody };
+      setOlevelGrades(changedGrades);
       (gradeHeaders
-        ? careerData.saveSubjectGrades(olevelExamBody, gradesForMatch, gradeHeaders)
-        : careerData.saveSubjectGrades(olevelExamBody, gradesForMatch)
+        ? careerData.saveSubjectGrades(olevelExamBody, changedGrades, gradeHeaders)
+        : careerData.saveSubjectGrades(olevelExamBody, changedGrades)
       ).catch(() => {});
     }
     try {
@@ -1083,7 +1121,7 @@ export default function AdmissionBrowseScreen() {
       skillsTechnical: offering.skillsTechnical,
       skillsTransferable: offering.skillsTransferable,
       skillsCount: offering.skillsCount,
-    });
+    }, chosenSchool?.id);
     // Undergraduate students have already selected the university. Open the
     // university-aware programme page directly; the generic admission browser
     // is for choosing a school or comparing offerings, not for this route.
@@ -1103,7 +1141,7 @@ export default function AdmissionBrowseScreen() {
     }
   };
 
-  const selectCandidate = async (candidate: Candidate) => {
+  const selectCandidate = async (candidate: Candidate, schoolId = undergraduateContext ? chosenSchool?.id : undefined) => {
     markAdminGuidanceInProgress();
     setSelected(candidate);
     setSchools([]);
@@ -1159,11 +1197,11 @@ export default function AdmissionBrowseScreen() {
     // preview immediately; that screen owns the next decision (which
     // university offers it). Keeping the university list out of this result
     // panel prevents programme identity, university offering, and requirements
-    // from competing on one screen. A preselected undergraduate school is
-    // carried into the preview as the only exception.
+    // from competing on one screen. The only exception is a university that was
+    // chosen first: it is carried into the preview.
     exploreNav.programme(router, id, {
       jambProgrammeId: id,
-      schoolId: undergraduateContext ? chosenSchool?.id : undefined,
+      schoolId,
       userType: effectiveUserType || undefined,
       className: contextClass || readParam(params.class_name) || undefined,
       stream: stream || undefined,
@@ -1322,7 +1360,7 @@ export default function AdmissionBrowseScreen() {
       ) : null}
 
        {showAdmissionEditor && showModeSwitcher ? <View style={styles.modeRow}>
-         {showSchoolMode ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
+         {showSchoolMode && !jsReader ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
         <ModeButton label={undergraduateContext ? "Find a programme" : "Programme"} active={mode === "programme"} onPress={() => { markAdminGuidanceInProgress(); setMode("programme"); }} />
         {!undergraduateContext ? <ModeButton label="Subjects" active={mode === "subjects"} onPress={() => { markAdminGuidanceInProgress(); setMode("subjects"); }} /> : null}
       </View> : null}
@@ -1590,12 +1628,18 @@ export default function AdmissionBrowseScreen() {
               onChange={updateGrades}
             />
           ) : null}
+          <View role="status" accessibilityLiveRegion="polite" testID="removed-grades-notice">
+            {gradesNotice ? <Text style={[styles.hint, { color: colors.text }]}>{gradesNotice}</Text> : null}
+          </View>
           {subjectExamType !== "olevel" ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>{UTME_SCORE_COPY}</Text>
           ) : null}
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={runSubjectMatch}
+            onPress={() => {
+              void runSubjectMatch();
+              void keepSubjects();
+            }}
             disabled={!canMatchSubjects || loading}
             accessibilityRole="button"
             accessibilityLabel="Continue"
@@ -1616,7 +1660,7 @@ export default function AdmissionBrowseScreen() {
           ) : null}
           {stream ? (
             <Text style={[styles.hint, { color: colors.textMuted }]}>
-              Stream: {stream}. Stream sorts suggestions; subjects decide eligibility.
+              Stream: {stream}. Your stream only sorts the suggestions. Your subjects decide which programmes match. Neither decides admission.
             </Text>
           ) : null}
         </View>
@@ -1638,6 +1682,26 @@ export default function AdmissionBrowseScreen() {
       ) : null}
 
       {savedGuidanceNotice}
+
+      {mode === "subjects" && (subjectSave === "saved" || subjectSave === "replaces" || subjectSave === "failed") ? (
+        <View style={[styles.notice, { backgroundColor: colors.surface.subtle, borderColor: colors.border, gap: Spacing.sm }]}>
+          <Text accessibilityLiveRegion="polite" style={[styles.noticeText, { color: colors.text }]}>
+            {subjectSave === "saved"
+              ? "These subjects are saved to your account."
+              : subjectSave === "replaces"
+                ? "These subjects are not the ones saved in your account. Your account has not changed."
+                : "We could not save these subjects to your account. You can still use them here."}
+          </Text>
+          {subjectSave !== "saved" ? (
+            <RouteButton
+              label={subjectSave === "replaces" ? "Save these subjects to my account" : "Try again"}
+              accessibilityLabel={subjectSave === "replaces" ? undefined : "Try saving these subjects again"}
+              variant="secondary"
+              onPress={() => void keepSubjects(subjectSave === "replaces")}
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       {notice ? (
         <View style={[styles.notice, { backgroundColor: colors.goldSoft, borderColor: `${Brand.primary}44` }]}>

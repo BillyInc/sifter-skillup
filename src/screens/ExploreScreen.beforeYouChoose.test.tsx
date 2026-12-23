@@ -3,12 +3,14 @@
  * admission-first entry cards for JS1-JS3 only, and everything else is unchanged.
  */
 import React from "react";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
+let mockFound: unknown = null;
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore",
   useSegments: () => [],
 }));
@@ -23,13 +25,14 @@ jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
   const Label = ({ children }: { children?: React.ReactNode }) => <Text>{children}</Text>;
   return {
-    DataStateView: () => null,
+    DataStateView: ({ state, empty, emptyTitle, children }: { state: { data: unknown }; empty: (d: unknown) => boolean; emptyTitle: string; children: (d: unknown) => React.ReactNode }) =>
+      state.data ? <>{empty(state.data) ? <Text>{emptyTitle}</Text> : children(state.data)}</> : null,
     LockedPill: () => null,
     TierBadgeView: () => null,
     ExploreGuide: () => null,
     FilterChip: ({ label }: { label: string }) => <Text>{label}</Text>,
     ListRow: ({ title }: { title: string }) => <Text>{title}</Text>,
-    SearchResultsGroup: () => null,
+    SearchResultsGroup: ({ results }: { results: { title: string }[] }) => <Text>{results.map((item) => item.title).join()}</Text>,
     SectionLabel: Label,
   };
 });
@@ -37,7 +40,11 @@ jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () 
 jest.mock("@/components/careerIntelligence/SkillDiscoveryPanel", () => ({ SkillDiscoveryPanel: () => null }));
 jest.mock("@/components/careerIntelligence/BeforeYouChoosePanel", () => {
   const { Text } = require("react-native");
-  return { BeforeYouChoosePanel: ({ stage }: { stage: string }) => <Text testID="byc-panel">{stage}</Text> };
+  return {
+    BeforeYouChoosePanel: ({ stage, schoolClasses, actions }: { stage: string; schoolClasses: boolean; actions: { openProgramme: (id: string) => void } }) => (
+      <Text testID="byc-panel" accessibilityHint={`classes:${schoolClasses}`} onPress={() => actions.openProgramme("p1")}>{stage}</Text>
+    ),
+  };
 });
 
 let mockUser: unknown = { id: "u1", auth_provider: "email" };
@@ -50,10 +57,11 @@ jest.mock("@/lib/startingPoint", () => ({
     mockHold ? new Promise((r) => { mockResolve = () => r(mockStarting); }) : Promise.resolve(mockStarting)),
 }));
 jest.mock("@/lib/careerData", () => ({
-  careerData: { searchCareer: jest.fn(() => Promise.resolve({ status: "real", data: null })) },
+  careerData: { searchCareer: jest.fn(() => Promise.resolve({ status: "real", data: mockFound })) },
 }));
 
 import { ThemeProvider } from "@/theme";
+import { featureFlags } from "@/lib/featureFlags";
 import ExploreScreen from "./ExploreScreen";
 
 const mount = async (props: React.ComponentProps<typeof ExploreScreen> = {}) => {
@@ -61,9 +69,12 @@ const mount = async (props: React.ComponentProps<typeof ExploreScreen> = {}) => 
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 };
 const ADMISSION = /Find a programme and university|PROGRAMME \+ UNIVERSITY/;
+const texts = (match: string | RegExp) => screen.queryAllByText(match).map((line) => [line.props.children].flat().join("").trim());
 const DOOR = /I know what & where|I don't know yet/;
 
 beforeEach(() => {
+  mockParams = {};
+  mockFound = null;
   mockPush.mockClear();
   mockHold = false;
   mockResolve = null;
@@ -71,6 +82,19 @@ beforeEach(() => {
 });
 
 describe("Explore Before You Choose gate", () => {
+  it.each([false, true])("reads the school's classes only with the JS switch on (%s)", async (on) => {
+    const flags = featureFlags as { jsUserTypes: boolean };
+    const before = flags.jsUserTypes;
+    flags.jsUserTypes = on;
+    mockStarting = { userType: "js3" };
+    await mount();
+    flags.jsUserTypes = before;
+    const panel = screen.getByTestId("byc-panel");
+    expect(panel.props.accessibilityHint).toBe(`classes:${on}`);
+    fireEvent.press(panel);
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/explore\/programme\/p1$/));
+  });
+
   it.each(["js1", "js2", "js3"])("%s: shows the panel and no admission-first prompts", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     await mount();
@@ -138,6 +162,58 @@ describe("Explore Before You Choose gate", () => {
       expect(screen.getByText("Browse programmes")).toBeTruthy();
       expect(screen.getByText("University programmes")).toBeTruthy();
     });
+  });
+
+  describe("universities, with the JS user types on", () => {
+    const flags = featureFlags as { jsUserTypes: boolean };
+    const before = flags.jsUserTypes;
+    beforeEach(() => { flags.jsUserTypes = true; });
+    afterEach(() => { flags.jsUserTypes = before; });
+
+    it.each([[{ userType: "js1" }], [{ userType: "js2" }], [{ userType: "js3" }], [{ userType: "senior_secondary", ssClass: "js2" }]])(
+      "%j: no chip, filter or sentence offers one", async (profile) => {
+        mockStarting = profile;
+        await mount();
+        // This line is about whose programmes Sifter has; it opens nothing.
+        const kept = "University and College of Education programmes come online first.";
+        expect(texts(/universit/i).filter((line) => line !== kept)).toEqual([]);
+        expect(screen.getByText("Programmes")).toBeTruthy();
+      });
+
+    it.each([
+      ["js3", "ss1", /No matches for/, 0], ["senior_secondary", "ss1", /No matches for/, 1],
+    ])("a link that asks for universities: %s", async (userType, ssClass, none, shown) => {
+      mockParams = { q: "test", scope: "universities" };
+      mockFound = { domains: [], roles: [], programmes: [], universities: [{ id: "s1", name: "Test University" }] };
+      mockStarting = { userType, ssClass };
+      await mount();
+      await act(async () => { await new Promise((r) => setTimeout(r, 320)); });
+      expect(texts("Test University")).toHaveLength(shown);
+      expect(texts(none)).toHaveLength(1 - shown);
+    });
+
+    it("that link still shows a JS student the programmes it finds", async () => {
+      mockParams = { q: "test", scope: "universities" };
+      mockFound = { domains: [], roles: [], programmes: [{ id: "p1", name: "Test Programme" }], universities: [{ id: "s1", name: "Test University" }] };
+      mockStarting = { userType: "js3" };
+      await mount();
+      await act(async () => { await new Promise((r) => setTimeout(r, 320)); });
+      expect(screen.getByText("Test Programme")).toBeTruthy();
+    });
+
+    it("not before it is known who is reading", async () => {
+      mockHold = true;
+      mockStarting = { userType: "js3" };
+      await mount();
+      expect(screen.queryByText("Universities")).toBeNull();
+    });
+
+    it.each([[{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "jamb" }], [{ userType: "graduate" }], [{ userType: "professional" }], [null]])(
+      "%j keeps them", async (profile) => {
+        mockStarting = profile;
+        await mount();
+        expect(screen.getAllByText(/^(Universities|University programmes)$/)).toHaveLength(2);
+      });
   });
 
   it("guest: no panel", async () => {

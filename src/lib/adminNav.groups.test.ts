@@ -45,7 +45,7 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Students | Referrals",
       "Intelligence: Market intelligence | Learner interest",
       "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback",
+      "Settings: Profile + team | Class subjects | Verification | Feedback | Account settings",
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Student sessions | JAMB accounts | Referrals",
       "Intelligence: Market intelligence | Learner interest",
       "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback",
+      "Settings: Profile + team | Verification | Feedback | Account settings",
     ];
     expect(tree(getAdminNavGroups(tutorial))).toEqual(expected);
     expect(tree(getAdminNavGroups(cafe))).toEqual(expected);
@@ -68,7 +68,7 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Referrals",
       "Intelligence: Programme skill coverage | Domain reach audit | Market intelligence | Peer benchmarks | Learner interest",
       "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback",
+      "Settings: Profile + team | Verification | Feedback | Account settings",
     ]);
   });
 
@@ -78,7 +78,7 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Students | Referrals",
       "Intelligence: Market intelligence | Learner interest",
       "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback",
+      "Settings: Profile + team | Verification | Feedback | Account settings",
     ]);
   });
 
@@ -88,20 +88,33 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Referrals",
       "Intelligence: Market intelligence",
       "Explore: Knowledge library",
-      "Settings: Profile + team",
+      "Settings: Profile + team | Account settings",
     ]);
     expect(tree(getAdminNavGroups(viewerUniversity))).toEqual([
       "Home: Home",
       "Manage: Referrals",
       "Intelligence: Programme skill coverage | Domain reach audit | Market intelligence | Peer benchmarks",
       "Explore: Knowledge library",
-      "Settings: Profile + team",
+      "Settings: Profile + team | Account settings",
     ]);
   });
 
   it("the server's educator role, which manages students, has Home and Students", () => {
     const keys = getAdminNavGroups({ organizationType: "secondary_school", role: "educator" }).flatMap((g) => g.items.map((i) => i.key));
     expect(keys).toEqual(expect.arrayContaining(["guidance", "students"]));
+  });
+
+  it("lists Class subjects only for a student-managing seat of an explicit secondary school", () => {
+    const has = (ctx: AdminNavContext) => getAdminNavGroups(ctx).some((g) => g.items.some((i) => i.key === "class-subjects"));
+    for (const role of ["owner", "institution_admin", "admin", "educator", "provisioning_manager"] as const) {
+      expect(has({ organizationType: "secondary_school", role })).toBe(true);
+    }
+    for (const role of [undefined, "data_viewer", "counsellor", "hod", "dean", "course_advisor", "admissions_officer"] as const) {
+      expect(has({ organizationType: "secondary_school", role })).toBe(false);
+    }
+    for (const ctx of [tutorial, cafe, providerSession, university, staff, { role: "owner" } as AdminNavContext]) {
+      expect(has(ctx)).toBe(false);
+    }
   });
 
   it("a non-management role has no Verification row, and a role without learner scope has no student rows", () => {
@@ -167,10 +180,17 @@ describe("structure of every audience's tree", () => {
     expect(Object.keys(combos)).toHaveLength(all.length);
     for (const { id, ctx } of all) {
       const now = getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.key)).sort();
-      // One change since: a view-only seat gets the Home row it already lands on.
-      const before = sets[combos[id]];
+      // Added since: every seat gets Account settings (two-step security is there),
+      // and a view-only seat gets the Home row it already lands on.
+      const before = [...sets[combos[id]], "account-settings"];
       const addsHome = ctx.role === "data_viewer" && !before.includes("dashboard");
-      expect({ id, keys: now }).toEqual({ id, keys: addsHome ? [...before, "guidance"].sort() : before });
+      // Added since, for secondary schools only.
+      const addsClasses = ctx.organizationType === "secondary_school" && !ctx.providerSessionOnly
+        && ["owner", "admin", "institution_admin", "provisioning_manager"].includes(ctx.role ?? "");
+      expect({ id, keys: now }).toEqual({
+        id,
+        keys: [...before, ...(addsHome ? ["guidance"] : []), ...(addsClasses ? ["class-subjects"] : [])].sort(),
+      });
     }
   });
 });
@@ -200,8 +220,19 @@ describe("every admin route stays reachable", () => {
     }
   });
 
-  it("every row opens an existing admin route, keeping its query (JAMB accounts mode)", () => {
-    for (const row of everyRow) {
+  it("Account settings opens the shared Settings page, for every audience and role", () => {
+    const rows = everyRow.filter((i) => i.key === "account-settings");
+    expect(rows).toHaveLength(5);
+    for (const row of rows) {
+      const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+      row.go(router);
+      expect(router.push).toHaveBeenCalledWith("/(tabs)/settings");
+    }
+    expect(fs.existsSync(path.join(adminDir, "..", "(tabs)", "settings", "index.tsx"))).toBe(true);
+  });
+
+  it("every other row opens an existing admin route, keeping its query (JAMB accounts mode)", () => {
+    for (const row of everyRow.filter((i) => i.key !== "account-settings")) {
       const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
       row.go(router);
       const href = [...router.push.mock.calls, ...router.replace.mock.calls][0][0] as string;

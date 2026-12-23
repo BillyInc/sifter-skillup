@@ -32,6 +32,7 @@ from logger import log
 from middleware.session_middleware import DeviceSessionMiddleware
 import auth_rate_limit
 import avatar_storage
+from earlier_sign_ins import ending_update, forget_devices
 from user_sanitize import sanitize_user_row
 from privacy import (
     cooldown_row,
@@ -400,7 +401,10 @@ async def confirm_password_reset(body: dict, request: Request):
         # Revoke every session issued before the reset. The counter column is
         # added by migration_token_version_2026-11-21.sql; until it exists the
         # device-session revocation below is the only effect.
-        if "token_version" in user:
+        if not user.get("password_hash"):
+            # The first password of the account: only it opens the account from now on.
+            update.update(ending_update(user))
+        elif "token_version" in user:
             update["token_version"] = Auth.token_version_of(user) + 1
         try:
             service.table("users").update(update).eq("id", user["id"]).execute()
@@ -408,7 +412,8 @@ async def confirm_password_reset(body: dict, request: Request):
             if "token_version" not in update or "token_version" not in str(exc):
                 raise
             log.warning("token_version column unavailable; reset without token revocation")
-            service.table("users").update({"password_hash": password_hash}).eq("id", user["id"]).execute()
+            update.pop("token_version")
+            service.table("users").update(update).eq("id", user["id"]).execute()
         try:
             service.table("active_sessions").update({
                 "is_active": False, "revoked_at": datetime.now().isoformat(),
@@ -763,6 +768,7 @@ async def auth_signup(body: dict, request: Request):
                 return ResponseModel(data={"token": token, "user": sanitize_user_row(user)})
             # A failed post-signup step can leave the user row without credentials.
             # Complete that partial row instead of making the user retry into a 409.
+            # The new password replaces every way the row could be opened before.
             if not existing_user.get("password_hash"):
                 password_hash = await Auth.hash_password(password)
                 user = _update_user_returning(db.get_service_client(), existing_user["id"], {
@@ -777,7 +783,9 @@ async def auth_signup(body: dict, request: Request):
                     "onboarding_completed": False,
                     "account_type": "pending",
                     "last_login": datetime.now().isoformat(),
+                    **ending_update(existing_user),
                 })
+                forget_devices(db.get_service_client(), existing_user["id"])
                 user = _attach_legal_acceptance(db.get_service_client(), user, legal_acceptance)
                 user["onboarding_completed"] = False
                 token = Auth.create_jwt(user["id"], token_version=Auth.token_version_of(user))
@@ -1493,6 +1501,9 @@ app.include_router(feedback_router)
 
 from routes.learning_analytics_routes import router as learning_analytics_router
 app.include_router(learning_analytics_router)
+
+from routes.class_subjects_routes import router as class_subjects_router
+app.include_router(class_subjects_router)
 
 if __name__ == "__main__":
     import uvicorn

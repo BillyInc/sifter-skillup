@@ -27,8 +27,10 @@ jest.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({
 jest.mock("../careerIntelligence/PersistentLearningPlanDockPortal", () => jest.requireActual("../careerIntelligence/PersistentLearningPlanDockPortal.web"));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", username: "tester" } }) }));
 jest.mock("@/components/account/Avatar", () => () => null);
-jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn().mockResolvedValue(null) }));
-jest.mock("@/lib/careerData", () => ({ careerData: { searchCareer: jest.fn().mockResolvedValue({ status: "empty", data: null }) } }));
+let mockProfile: unknown = null;
+jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: jest.fn(async () => mockProfile) }));
+let mockFound: unknown = { status: "empty", data: null };
+jest.mock("@/lib/careerData", () => ({ careerData: { searchCareer: jest.fn(async () => mockFound) } }));
 jest.mock("@/components/careerIntelligence", () => ({
   ...jest.requireActual("@/components/careerIntelligence/SearchComponents"),
   SearchBar: jest.requireActual("@/components/careerIntelligence/RedesignPrimitives").SearchBar,
@@ -36,10 +38,11 @@ jest.mock("@/components/careerIntelligence", () => ({
 jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () => null }));
 
 import { ReferenceShell } from "./ReferenceShell";
+import { featureFlags } from "@/lib/featureFlags";
 import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
 import { DOCK_GAP, DockRoomContext, NOTES_FAB_SPACE, NotesFabContext } from "../careerIntelligence/floatingClearance";
 import { usePersistentLearningPlanDock } from "../careerIntelligence/PersistentLearningPlanDock";
-import { click, mount, q, qa, type Mounted } from "../onboarding/domTestHarness";
+import { click, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
 
 let m: Mounted;
 const show = async (width: number, page: React.ReactNode = null) => {
@@ -146,4 +149,76 @@ it("hides the dock while sign-in or sign-up is open over the shell, and shows it
   mockSegments = ["(tabs)", "explore"];
   m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
   expect(docked()).not.toBeNull();
+});
+
+it("tells the tray when the learner goes to another part of the app, not to another page of the same part", async () => {
+  function Section() { return <span id="section">{React.useContext(DockRoomContext)!.section}</span>; }
+  function Page() {
+    const dock = usePersistentLearningPlanDock();
+    React.useEffect(() => { dock?.register(() => <Section />, "k"); }, [dock]);
+    return null;
+  }
+  await show(390, <Page />);
+  const goTo = (path: string) => {
+    mockPath = path;
+    m.rerender(<ReferenceShell><Page /></ReferenceShell>);
+    return q(document.body, "#section")!.textContent;
+  };
+  const explore = goTo("/explore/domain/D001");
+  expect(explore).toBeTruthy();
+  expect(goTo("/explore/domain-guidance")).toBe(explore);
+  expect(goTo("/myworld")).not.toBe(explore);
+});
+
+describe("universities in header search", () => {
+  const flags = featureFlags as { jsUserTypes: boolean };
+  const before = flags.jsUserTypes;
+  beforeEach(() => {
+    flags.jsUserTypes = true;
+    mockFound = { status: "real", data: { domains: [], roles: [], programmes: [{ id: "p1", name: "Law" }], universities: [{ id: "s1", name: "Test University" }] } };
+  });
+  afterEach(() => {
+    flags.jsUserTypes = before;
+    mockProfile = null;
+    mockFound = { status: "empty", data: null };
+  });
+  const search = async (width: number) => {
+    const c = await show(width);
+    click(q(c, width < 1025 ? '[aria-label="Open contextual search"]' : 'input[placeholder="What do you want to find or do?"]')!);
+    await act(async () => undefined);
+    const idle = dialog()!.textContent + q(dialog()!, "input")!.getAttribute("placeholder")!;
+    type(q(dialog()!, "input") as HTMLInputElement, "law");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+    return idle + dialog()!.textContent;
+  };
+
+  it.each([
+    [390, { userType: "js1" }], [1280, { userType: "js2" }], [390, { userType: "js3" }], [1280, { userType: "senior_secondary", ssClass: "js2" }],
+  ])("at %ipx, %j is offered none, and still finds the programme", async (width, profile) => {
+    mockProfile = profile;
+    const text = await search(width);
+    expect(text).toContain("Law");
+    expect(text).toContain("Find a programme");
+    expect(text).not.toMatch(/universit/i);
+  });
+
+  it.each([[{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "jamb" }], [null]])("%j finds them as before", async (profile) => {
+    mockProfile = profile;
+    const text = await search(390);
+    for (const words of ["Check a university", "Test University"]) expect(text).toContain(words);
+  });
+
+  it("with the JS user types off, a JS account finds them as before", async () => {
+    flags.jsUserTypes = false;
+    mockProfile = { userType: "js3" };
+    expect(await search(390)).toContain("Test University");
+  });
+
+  it("a class chosen after the app opened counts the next time search opens", async () => {
+    const c = await show(390);
+    mockProfile = { userType: "js1" };
+    click(q(c, '[aria-label="Open contextual search"]')!);
+    await act(async () => undefined);
+    expect(dialog()!.textContent).not.toMatch(/universit/i);
+  });
 });

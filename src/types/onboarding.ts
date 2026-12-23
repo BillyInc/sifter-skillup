@@ -107,6 +107,13 @@ export interface StartingPointProfile {
    * purpose. Without it the server keeps saved subjects when a form sends none.
    */
   subjectsReviewed?: boolean;
+  /**
+   * The form opened with the saved grades, so clearing them can be saved.
+   * Without it an empty set is never sent: the form may have opened without
+   * grades that the account holds. Kept in the setup draft with the grades, so a
+   * resumed form knows it too; never part of the saved starting point.
+   */
+  gradesShown?: boolean;
 
   /**
    * Professional: the self-described stack and goal. Kept on this device by

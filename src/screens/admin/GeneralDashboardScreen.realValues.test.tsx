@@ -69,6 +69,14 @@ describe("university Home shows real values or nothing", () => {
     expect(screen.getAllByText(/mapped domain/i)).toHaveLength(2);
   });
 
+  it("says what it does with small counts, and promises no field mix", async () => {
+    await open();
+    expect(await screen.findByText(
+      "Totals only. Small counts are not rounded or hidden. A field mix is never shown for fewer than 5 linked students. No individual record is shown here.",
+    )).toBeTruthy();
+    expect(screen.queryByText(/Field mix among your students/)).toBeNull();
+  });
+
   it("keeps market data and alerts to one line each while there is nothing to show", async () => {
     await open();
     expect(await screen.findByText("Job-market data is not available yet.")).toBeTruthy();
