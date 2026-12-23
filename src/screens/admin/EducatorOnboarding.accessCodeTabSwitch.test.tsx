@@ -107,7 +107,7 @@ describe("educator access-code validation with another account's token stored (s
     expect(alert.props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
     expect(FINISH_ERROR_SESSION_CHANGED).not.toMatch(/u1|u2|Bearer|eyJ|Probe|CODE/i);
-    expect(mockButtons["Open my workspace"]).toBeUndefined(); // did not advance to the next step
+    expect(mockButtons["Send my claim"]).toBeUndefined(); // did not advance to the next step
   });
 
   it("a refreshed token of the same user still passes and is the one sent", async () => {

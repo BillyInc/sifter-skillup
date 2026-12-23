@@ -7,9 +7,10 @@
  * shared token variable.
  */
 import React from "react";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import EducatorOnboarding from "./EducatorOnboarding";
+import { saveEducatorProfile } from "@/lib/educatorProfile";
 import { FINISH_ERROR_SESSION_CHANGED, cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 
 const mockStore = new Map<string, string>();
@@ -27,6 +28,8 @@ const jwt = (sub: string, n = 1) => {
   return `${b64({ alg: "HS256" })}.${b64({ sub, n })}.sig${n}`;
 };
 let mockStoredToken: string | null = null;
+let mockInvitations: object | null = null;
+let mockUser: { id: string; email?: string } = { id: "u1" };
 let mockGrantedType: string | null = null;
 let mockSwapAfterRead: string | null = null; // token that replaces the stored one right after the next token read
 let mockOnRequest: ((path: string) => void) | null = null;
@@ -50,7 +53,9 @@ jest.mock("@/lib/api", () => {
     const auth = opts.headers?.Authorization ?? (mockStoredToken ? `Bearer ${mockStoredToken}` : null);
     mockSeen.push({ path, method, auth, body: String(opts.body ?? "") });
     mockOnRequest?.(path);
-    if (method === "GET" && path.includes("onboarding-draft")) return DRAFT;
+    if (method === "GET" && path.includes("onboarding-draft")) return mockInvitations ? null : DRAFT;
+    if (path.includes("/accept")) return { id: "org-b", type: "secondary_school", name: "Hope College", accountType: "educator", role: "counsellor", verificationStatus: "verified" };
+    if (path.includes("/me/invitations")) return mockInvitations;
     if (path.includes("/api/institutions/verify")) return { id: "org-1", type: "university", ...(mockGrantedType ? { accountType: mockGrantedType } : {}) };
     return null;
   });
@@ -71,12 +76,12 @@ jest.mock("@/lib/api", () => {
 const mockReplace = jest.fn();
 const mockRefreshUser = jest.fn(async () => {});
 jest.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: { id: "u1" }, refreshUser: mockRefreshUser }),
+  useAuth: () => ({ user: mockUser, refreshUser: mockRefreshUser }),
 }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: mockReplace }) }));
 jest.mock("@/lib/educatorProfile", () => ({ saveEducatorProfile: jest.fn() }));
 jest.mock("@/lib/accountType", () => ({ setLocalAccountType: jest.fn() }));
-jest.mock("@/lib/adminAudience", () => ({ adminHomeForProfile: jest.fn(() => "/admin") }));
+jest.mock("@/lib/adminAudience", () => ({ ...jest.requireActual("@/lib/adminAudience"), adminHomeForProfile: jest.fn(() => "/admin") }));
 jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({ OnboardingBackGuard: () => null }));
 jest.mock("@/components/LocalLegalNotice", () => () => null);
 jest.mock("@/components/onboarding/LiveAdmissionSearchField", () => ({ LiveAdmissionSearchField: () => null }));
@@ -95,18 +100,20 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0))
 const isWrite = (r: { method: string; path: string }) => r.method !== "GET" && !r.path.includes("onboarding-draft");
 const writes = () => mockSeen.filter(isWrite);
 const wrote = (path: string) => writes().filter((r) => r.path.includes(path));
-const finish = async () => { await act(async () => { await mockButtons["Open my workspace"].onPress(); }); await flush(); };
+const finish = async () => { await act(async () => { await mockButtons["Send my claim"].onPress(); }); await flush(); };
 
 async function openTabA() {
   render(<EducatorOnboarding />);
   await flush();
   await flush();
-  expect(mockButtons["Open my workspace"]?.disabled).toBe(false); // restored to the last step
+  expect(mockButtons["Send my claim"]?.disabled).toBe(false); // restored to the last step
 }
 
 beforeEach(() => {
   mockStore.clear();
   mockGrantedType = null;
+  mockInvitations = null;
+  mockUser = { id: "u1" };
   mockSeen.length = 0;
   mockReplace.mockClear();
   mockRefreshUser.mockClear();
@@ -117,6 +124,27 @@ beforeEach(() => {
   mockStoredToken = jwt("u1");
 });
 
+describe("joining with an invitation", () => {
+  it("opens the invited seat as the server decided it, without a claim or a code", async () => {
+    mockInvitations = { emailProof: "proof-1", invitations: [{ id: "i1", organizationName: "Hope College", organizationType: "secondary_school", role: "counsellor" }] };
+    mockUser = { id: "u1", email: "ngozi@school.test" };
+    render(<EducatorOnboarding />);
+    await flush();
+    await flush();
+    await act(async () => { await mockButtons["Email me a code"].onPress(); });
+    fireEvent.changeText(screen.getByLabelText("Code from the email"), "123456");
+    await act(async () => { await mockButtons["Show my invitations"].onPress(); });
+    mockSeen.length = 0;
+    await act(async () => { await mockButtons["Join Hope College"].onPress(); });
+    await flush();
+    expect(writes().map((r) => r.path)).toEqual(["/api/institutions/me/invitations/i1/accept", "/api/users/onboarding-complete"]);
+    expect(JSON.parse(writes()[1].body)).toEqual({ account_type: "educator" });
+    expect(mockStore.has("@levelup_onboarding_draft_v1:u1")).toBe(false);
+    expect(saveEducatorProfile).toHaveBeenLastCalledWith(expect.objectContaining({ organizationId: "org-b", role: "counsellor" }), "u1");
+    expect(mockReplace).toHaveBeenCalledWith("/admin");
+  });
+});
+
 describe("educator finish with another account's token stored (stale tab)", () => {
   it("control: the same user's token creates the workspace and completes, under that token", async () => {
     await openTabA();
@@ -125,6 +153,13 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(wrote("/api/users/onboarding-complete")).toHaveLength(1);
     for (const r of writes()) expect(r.auth).toBe(`Bearer ${jwt("u1")}`);
     expect(mockReplace).toHaveBeenCalledWith("/admin");
+  });
+
+  it("does not promise an open workspace: a claim waits for proof", async () => {
+    await openTabA();
+    expect(screen.getByText(/opens after we have checked proof/)).toBeTruthy();
+    expect(screen.getByText("After your proof is approved")).toBeTruthy();
+    expect(mockButtons["Open my workspace"]).toBeUndefined();
   });
 
   it("a former professional's device stack is removed once the claim succeeded, not before", async () => {
@@ -166,8 +201,8 @@ describe("educator finish with another account's token stored (stale tab)", () =
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
     expect(alert.props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
     expect(mockReplace).not.toHaveBeenCalled();
-    expect(mockButtons["Open my workspace"].loading).toBe(false);
-    expect(mockButtons["Open my workspace"].disabled).toBe(false); // answers kept, can retry
+    expect(mockButtons["Send my claim"].loading).toBe(false);
+    expect(mockButtons["Send my claim"].disabled).toBe(false); // answers kept, can retry
     const draft = JSON.parse(mockStore.get("@levelup_onboarding_draft_v1:u1") ?? "null");
     expect(draft.educatorProfile.organizationName).toBe("Private Probe University");
   });

@@ -171,6 +171,8 @@ def _claim(**over):
 
 
 def _verify(claim, user):
+    # These tests are about the seat; test_invitation_join.py covers the proof.
+    claim.email_proof = claim.email_proof or ir._email_proof(user)
     return asyncio.run(ir.submit_verification(claim, user))
 
 

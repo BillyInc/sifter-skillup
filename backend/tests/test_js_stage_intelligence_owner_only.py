@@ -76,7 +76,7 @@ def test_secondary_owner_sees_js_counts_from_starting_points_and_school_records(
     _plant(db, "secondary_school", self_js=["js1", "js2"], provisioned_js=["js2", "js3"], ss=1)
     stages, data = _rollup(monkeypatch, "secondary_school")
     # school-recorded stage is counted for the unclaimed provisioned JS accounts
-    assert stages == {"js2": 2, "js1": 1, "js3": 1, "not_recorded": 1}
+    assert stages == {"js2": 2, "js1": 1, "js3": 1, "senior_secondary": 1}
     # shape unchanged: counts only, no per-student field
     assert set(data["stageCounts"][0]) == {"stage", "total", "selfSignedUp", "provisionedByYou"}
     assert "js2" in {s["stage"] for s in data["stageCounts"]}
@@ -113,7 +113,7 @@ def test_read_only_or_unknown_seat_in_a_secondary_school_sees_no_js(patch, monke
     # the account is still part of the affiliated total: only the JS bucket is hidden
     assert data["totalAffiliated"] == 3
     # and no JS account is relabelled as "not recorded"
-    assert stages == {"not_recorded": 1}
+    assert stages == {"senior_secondary": 1}
 
 
 @pytest.mark.parametrize("org", NON_SECONDARY)
@@ -199,7 +199,7 @@ def test_deleted_js_accounts_are_not_counted(patch, monkeypatch):
         if u["id"] in ("self-secondary_school-1", "prov-secondary_school-0"):
             u["is_deleted"] = True
     stages, _ = _rollup(monkeypatch, "secondary_school")
-    assert stages == {"js1": 1, "not_recorded": 1}
+    assert stages == {"js1": 1, "senior_secondary": 1}
 
 
 def test_a_deleted_non_js_account_stays_counted(patch, monkeypatch):
@@ -213,3 +213,18 @@ def test_a_deleted_non_js_account_stays_counted(patch, monkeypatch):
     stages, _ = _rollup(monkeypatch, "secondary_school")
     # the deleted SS account keeps its (non-JS) count; only deleted JS is dropped
     assert stages == {"js1": 1, "senior_secondary": 2}
+
+
+def test_a_stage_the_school_recorded_is_not_called_not_recorded(patch, monkeypatch):
+    """SS1 to SS3 and JAMB accounts the school created are counted in the words
+    students use for themselves, for the school that created them only."""
+    db = patch(_world_with("data_viewer"))
+    _plant(db, "secondary_school", ss=6)
+    rows = [u for u in db.tables["users"] if u["id"].startswith("ss-")]
+    for row, stage in zip(rows, ("ss1", "ss2", "ss3", "jamb", None, "ss1")):
+        row["settings"] = {"provisionedUserType": stage} if stage else {}
+        row["student_class"] = stage.upper() if stage else "SS 3 Gold"
+    rows[5]["provisioning_school_id"] = "school-OTHER"
+    stages, data = _rollup(monkeypatch, "secondary_school")
+    assert stages == {"senior_secondary": 2, "ss3_secondary": 2, "jamb": 1, "not_recorded": 1}
+    assert sum(stages.values()) == data["totalAffiliated"]

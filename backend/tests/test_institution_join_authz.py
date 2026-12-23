@@ -141,7 +141,7 @@ class TestJoinAuthorization:
     def test_cannot_join_school_that_already_has_members_without_invite(self, svc):
         _school_with_owner(svc)
         with pytest.raises(HTTPException) as exc:
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
         assert exc.value.status_code == 409
 
     def test_matching_pending_invite_allows_join(self, svc):
@@ -150,7 +150,8 @@ class TestJoinAuthorization:
             {"id": "i1", "school_id": "school-b", "invited_email": "Attacker@Example.com",
              "role": "counsellor", "status": "pending", "expires_at": _future()}
         ]
-        invite = ir._authorize_join(ATTACKER, "school-b")
+        assert ir._invite_for_user(ATTACKER, "school-b") is None, "an unproved address opens nothing"
+        invite = ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
         assert invite and invite["role"] == "counsellor"
 
     def test_expired_invite_is_refused(self, svc):
@@ -160,7 +161,7 @@ class TestJoinAuthorization:
              "role": "counsellor", "status": "pending", "expires_at": _past()}
         ]
         with pytest.raises(HTTPException):
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
 
     def test_invite_for_someone_else_is_refused(self, svc):
         _school_with_owner(svc)
@@ -169,7 +170,7 @@ class TestJoinAuthorization:
              "role": "counsellor", "status": "pending", "expires_at": _future()}
         ]
         with pytest.raises(HTTPException):
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
 
     def test_revoked_or_accepted_invites_do_not_count(self, svc):
         _school_with_owner(svc)
@@ -180,7 +181,7 @@ class TestJoinAuthorization:
              "role": "counsellor", "status": "accepted", "expires_at": _future()},
         ]
         with pytest.raises(HTTPException):
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
 
     def test_invite_for_a_different_school_does_not_help(self, svc):
         _school_with_owner(svc)
@@ -189,7 +190,7 @@ class TestJoinAuthorization:
              "role": "counsellor", "status": "pending", "expires_at": _future()}
         ]
         with pytest.raises(HTTPException):
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
 
     def test_user_without_email_cannot_use_invites(self, svc):
         _school_with_owner(svc)
@@ -223,7 +224,7 @@ class TestJoinAuthorization:
 
         monkeypatch.setattr(ir, "_svc", lambda: _Broken())
         with pytest.raises(HTTPException) as exc:
-            ir._authorize_join(ATTACKER, "school-b")
+            ir._authorize_join(ATTACKER, "school-b", ir._email_proof(ATTACKER))
         assert exc.value.status_code in (409, 503)
 
 
@@ -294,6 +295,7 @@ class TestVerifyRoute:
         claim = ir.VerificationClaim(
             organization_name="School B", organization_type="secondary_school",
             address="1 Main Street, Lagos", role="owner",
+            email_proof=ir._email_proof(user),
         )
         self._call(claim, user)
         mine = [m for m in svc.store["institution_members"] if m["user_id"] == "attacker"]

@@ -129,7 +129,9 @@ export function InstitutionProfileScreen() {
     setSubmitting(false);
     if (res.status === "real") {
       setEmail("");
-      setFeedback("Invitation created. The official can accept it with their own account.");
+      setFeedback(
+        `Invitation saved for ${cleanEmail}. We do not email it, so tell them: sign up or sign in with this address, choose Educator, then join from the first page. No access code is needed.`,
+      );
       const refreshed = await adminData.getOrganizationTeam();
       setTeam(refreshed);
     } else {

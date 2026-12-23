@@ -28,6 +28,8 @@ import type {
   PeerInstitutionRow,
   PeerProgrammeComparison,
   ClaimedOrganization,
+  JoinedOrganization,
+  ReceivedInvitations,
   Organization,
   EducatorProfile,
   AffiliationStats,
@@ -211,6 +213,29 @@ export const adminData = {
       }
       throw error;
     }
+  },
+
+  /** Email a code to this account's own address. The answer never says whether it was invited. */
+  async sendInvitationCode(headers?: Record<string, string>): Promise<void> {
+    await request("/api/institutions/me/invitations/code", { method: "POST", ...(headers ? { headers } : {}) });
+  },
+
+  /** The open invitations for this account's address, once the emailed code proves it. */
+  async openMyInvitations(code: string, headers?: Record<string, string>): Promise<ReceivedInvitations> {
+    return request<ReceivedInvitations>("/api/institutions/me/invitations/open", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+      ...(headers ? { headers } : {}),
+    });
+  },
+
+  /** Take the seat an invitation offers. The organisation and role come from the stored invitation. */
+  async acceptInvitation(id: string, emailProof: string, headers?: Record<string, string>): Promise<JoinedOrganization> {
+    return request<JoinedOrganization>(`/api/institutions/me/invitations/${encodeURIComponent(id)}/accept`, {
+      method: "POST",
+      body: JSON.stringify({ emailProof }),
+      ...(headers ? { headers } : {}),
+    });
   },
 
   /** Organisation profile + staff seats for the current admin context. */
