@@ -394,6 +394,12 @@ async function appendToQueue(existing: WriteOp[], op: QueuableOp): Promise<Write
   return { ...entry, queued: trimmed.some((queuedOp) => queuedOp.id === entry.id) };
 }
 
+/** This account's saves and removals of items that are not on the server yet, oldest first. */
+export async function waitingSavedWrites(): Promise<WriteOp[]> {
+  const queue = await withQueueMutationLock(() => loadQueue());
+  return queue.filter((op) => endpointFamily(op.endpoint) === "/api/career/saved" && !op.refused && (op.ownerUserId ?? activeUserId) === activeUserId);
+}
+
 /** Cancel an optimistic save before it has reached the server. */
 export async function cancelQueuedSave(entityType: string, entityId: string): Promise<void> {
   await withQueueMutationLock(async () => {

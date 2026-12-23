@@ -848,3 +848,218 @@ describe("changing account while a save is running", () => {
     expect(server.calls.filter((c) => c.who === "u2")).toEqual([]);
   });
 });
+
+describe("what the account holds now", () => {
+  const list = async () => (await careerData.getSavedItems()).data?.map((item) => item.entityId);
+  const onAccount = (...ids: string[]) => { server.saved = ids.map((id) => ({ id: `s-${id}`, entityType: "role", entityId: id })); };
+  const kept = async () => (await getCachedStale<any>("saved_items"))?.data?.map((item: Saved) => item.entityId);
+  const reads = () => server.calls.filter((c) => c.method === "GET" && c.path === "/api/career/saved").length;
+
+  it("shows what another device saved and removed, for saved items and for the path", async () => {
+    onAccount("old");
+    elsewhere("OLD");
+    expect(await list()).toEqual(["old"]);
+    expect(await shown()).toBe("OLD");
+    onAccount("new");
+    elsewhere("NEW");
+    expect(await list()).toEqual(["new"]);
+    expect(await shown()).toBe("NEW");
+    expect((await careerData.getSavedItems()).meta?.fromDevice).toBeUndefined();
+  });
+
+  it("uses this device's copy only when the account gives no answer, and says so", async () => {
+    onAccount("a");
+    elsewhere("MINE");
+    await list();
+    await shown();
+    server.down = true;
+    const copy = await careerData.getSavedItems();
+    expect(copy).toMatchObject({ status: "real", data: [{ entityId: "a" }], meta: { fromDevice: true } });
+    expect(copy.meta?.notice).toMatch(/copy kept on this device/);
+    expect(await careerData.getGuidancePath()).toMatchObject({ data: { path: { programme: { name: "MINE" } } }, meta: { fromDevice: true } });
+    server.down = false;
+    for (const answer of [respond(null, 503), respond({ status: "coming_soon", data: null }), respond(null)]) {
+      server.intercept = () => answer;
+      expect((await careerData.getSavedItems()).meta?.fromDevice).toBe(true);
+    }
+    server.intercept = () => respond(null, 401);
+    expect(await careerData.getSavedItems()).toMatchObject({ status: "error", data: null });
+    server.intercept = null;
+    expect((await careerData.getSavedItems()).meta).toBeUndefined();
+  });
+
+  it("without a copy a failed read is an error, not an empty list", async () => {
+    server.down = true;
+    expect(await careerData.getSavedItems()).toMatchObject({ status: "error", data: null });
+    await careerData.removeSavedItem("s-a");
+    expect(await careerData.getSavedItems()).toMatchObject({ status: "error", data: null });
+  });
+
+  it("gives up on a connection that hangs after a while only when there is a copy", async () => {
+    onAccount("a");
+    await list();
+    const timer = jest.spyOn(global, "setTimeout");
+    await list();
+    expect(timer.mock.calls.map((c) => c[1])).toContain(15_000);
+    timer.mockRestore();
+  });
+
+  it("a removal made online leaves no word about reconnecting", async () => {
+    onAccount("a", "b");
+    await list();
+    expect((await careerData.removeSavedItem("s-a")).status).toBe("real");
+    expect(await careerData.getSavedItems()).toEqual({ status: "real", data: [expect.objectContaining({ entityId: "b" })] });
+    server.down = true;
+    expect((await careerData.getSavedItems()).meta?.notice).not.toMatch(/reconnect/);
+  });
+
+  it("changes made offline are shown, sent, and joined with what another device did", async () => {
+    onAccount("a", "b");
+    await list();
+    server.down = true;
+    expect((await careerData.saveItem("role", "mine")).status).toBe("pending");
+    expect((await careerData.removeSavedItem("s-a")).status).toBe("pending");
+    expect(await list()).toEqual(["b", "mine"]);
+    server.down = false;
+    onAccount("a", "b", "theirs");
+    const state = await careerData.getSavedItems();
+    expect(state.data!.map((item) => item.entityId)).toEqual(["b", "theirs", "mine"]);
+    expect(state.meta).toBeUndefined();
+    expect(state.data!.some((item) => item.id.startsWith("local_"))).toBe(false);
+    expect(await pendingWrites()).toBe(0);
+  });
+
+  it("changes that still cannot be sent stay in the list, which says so", async () => {
+    onAccount("a", "b");
+    await list();
+    server.down = true;
+    await careerData.saveItem("role", "mine");
+    await careerData.removeSavedItem("s-a");
+    server.down = false;
+    server.intercept = (call) => (call.method === "GET" ? undefined : respond(null, 503));
+    const state = await careerData.getSavedItems();
+    expect(state).toMatchObject({ status: "real", data: [{ entityId: "b" }, { entityId: "mine", id: "local_role_mine" }], meta: { fromDevice: true } });
+    expect(state.meta?.notice).toMatch(/only on this device/);
+    expect(await pendingWrites()).toBe(2);
+    expect(await kept()).toEqual(["b", "mine"]);
+  });
+
+  it("a list read while something is saved here is read again", async () => {
+    onAccount("a");
+    const gate = deferred<void>();
+    server.intercept = async (call) => {
+      if (call.method !== "GET") return undefined;
+      server.intercept = null;
+      const old = real([...server.saved]);
+      await gate.promise;
+      return old;
+    };
+    const reading = list();
+    await tick();
+    await careerData.saveItem("role", "b");
+    gate.resolve();
+    expect(await reading).toEqual(["a", "b"]);
+    expect(await kept()).toEqual(["a", "b"]);
+    expect(reads()).toBe(2);
+  });
+
+  it("a list read while a waiting save is sent is read again", async () => {
+    onAccount("a");
+    await list();
+    server.down = true;
+    await careerData.saveItem("role", "mine");
+    server.down = false;
+    const gate = deferred<void>();
+    server.intercept = async (call) => {
+      if (call.method !== "GET") return undefined;
+      server.intercept = null;
+      const old = real([...server.saved]);
+      await gate.promise;
+      return old;
+    };
+    const reading = list();
+    await tick();
+    await flushQueue();
+    gate.resolve();
+    expect(await reading).toEqual(["a", "mine"]);
+  });
+
+  it("many saved marks on one page ask once", async () => {
+    onAccount("a");
+    await Promise.all([list(), list(), list()]);
+    expect(reads()).toBe(1);
+  });
+
+  it("removes an item saved offline, whether it is still waiting or was sent since", async () => {
+    server.down = true;
+    await careerData.saveItem("role", "x");
+    expect(await careerData.removeSavedItem("local_role_x")).toMatchObject({ status: "real" });
+    expect(await pendingWrites()).toBe(0);
+    expect(await kept()).toEqual([]);
+
+    await careerData.saveItem("role", "y");
+    server.down = false;
+    await flushQueue();
+    expect(server.saved.map((s) => s.entityId)).toEqual(["y"]);
+    server.down = true;
+    expect((await careerData.removeSavedItem("local_role_y")).status).toBe("error");
+    server.down = false;
+    expect((await careerData.removeSavedItem("local_role_y")).status).toBe("real");
+    expect(server.saved).toEqual([]);
+    expect(await list()).toEqual([]);
+  });
+
+  it("an answer that arrives after another account signed in is given to nobody", async () => {
+    onAccount("ada");
+    elsewhere("ADA");
+    const gate = deferred<void>();
+    server.intercept = async (call) => {
+      if (call.who !== "u1") return call.path === "/api/career/saved" ? real([]) : real(null);
+      const mine = call.path === "/api/career/saved" ? real([...server.saved]) : real(server.path);
+      await gate.promise;
+      return mine;
+    };
+    const adas = [careerData.getSavedItems(), careerData.getGuidancePath()];
+    await tick();
+    harness.token = jwt("u2");
+    await setCareerCacheIdentity("u2");
+    // Ben asks while Ada's answers are still on their way.
+    const bens = [careerData.getSavedItems(), careerData.getGuidancePath()];
+    await tick();
+    gate.resolve();
+    expect((await Promise.all(adas)).map((s) => s.data)).toEqual([null, null]);
+    expect((await Promise.all(bens)).map((s) => s.data)).toEqual([[], null]);
+    server.down = true;
+    expect(await list()).toEqual([]);
+    expect(await shown()).toBeUndefined();
+  });
+
+  it("an account that signs in while this device's copy is being changed does not get it", async () => {
+    onAccount("ada");
+    await list();
+    const getItem = AsyncStorage.getItem;
+    let saved = false;
+    server.intercept = (call) => { saved ||= call.method === "POST"; return undefined; };
+    AsyncStorage.getItem = async (key) => {
+      const value = await getItem(key);
+      if (saved && key.includes("u1_device-1_saved_items")) {
+        saved = false;
+        harness.token = jwt("u2");
+        await setCareerCacheIdentity("u2");
+      }
+      return value;
+    };
+    await careerData.saveItem("role", "more").finally(() => { AsyncStorage.getItem = getItem; });
+    expect(harness.token).toBe(jwt("u2"));
+    expect(await kept()).toBeUndefined();
+  });
+
+  it("a page left open for one account does not read with another account's session", async () => {
+    onAccount("ben");
+    harness.token = jwt("u2"); // signed in from another tab
+    expect(await careerData.getSavedItems()).toMatchObject({ status: "error", data: null });
+    expect((await careerData.getGuidancePath()).status).toBe("error");
+    expect(server.calls).toEqual([]);
+    expect(await kept()).toBeUndefined();
+  });
+});
