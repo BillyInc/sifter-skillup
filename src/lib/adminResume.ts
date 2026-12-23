@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { isFocusedGuidanceHref } from "./guidanceRouteContext";
 import type { ProvisionDraft } from "../types/institution";
 
 export interface AdminResumeState {
@@ -27,12 +28,21 @@ function validAdminHref(href: unknown): href is string {
   return typeof href === "string" && href.startsWith("/(admin)/");
 }
 
+/**
+ * A page an admin may be returned to. Focused guidance never is: it has no
+ * sidebar, so reopening it would trap them. Checked on read as well, because
+ * older versions of the app saved those pages on people's devices.
+ */
+function resumableHref(href: unknown): href is string {
+  return validAdminHref(href) && !isFocusedGuidanceHref(href);
+}
+
 export async function getAdminResume(userId?: string | null): Promise<AdminResumeState | null> {
   try {
     const raw = await AsyncStorage.getItem(scopedKey(RESUME_KEY, userId));
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<AdminResumeState>;
-    if (!validAdminHref(value.href)) return null;
+    if (!resumableHref(value.href)) return null;
     return {
       href: value.href,
       label: typeof value.label === "string" ? value.label : "Your last admin task",
@@ -47,7 +57,7 @@ export async function saveAdminResume(
   state: Omit<AdminResumeState, "updatedAt">,
   userId?: string | null,
 ): Promise<void> {
-  if (!validAdminHref(state.href)) return;
+  if (!resumableHref(state.href)) return;
   try {
     await AsyncStorage.setItem(
       scopedKey(RESUME_KEY, userId),

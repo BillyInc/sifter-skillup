@@ -187,6 +187,14 @@ export function guidanceContextQuery(
   return pairs.join("&");
 }
 
+/**
+ * True for an address (or its `?query`) that opens the admin's focused guidance
+ * workspace, which hides the menu. It is never the page an admin is sent back to.
+ */
+export function isFocusedGuidanceHref(href: string): boolean {
+  return /[?&](?:focus=guidance|guided=1|journey(?:_mode)?=guided_subject_discovery)(?:&|$)/.test(href);
+}
+
 export function withGuidanceContext(path: string, context?: GuidanceRouteContext): string {
   const query = guidanceContextQuery(context);
   if (!query) return path;

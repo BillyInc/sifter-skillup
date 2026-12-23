@@ -152,15 +152,19 @@ describe("nav styling and shell wiring", () => {
     expect(shell).toContain("<AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label=");
   });
 
-  it("mounts the drawer only while the sidebar is hidden, and closes it on widening", () => {
+  it("mounts the drawer only while the sidebar is hidden (narrow, or focused guidance), and closes it on widening", () => {
     // The media query mirrors the stylesheet's sidebar breakpoint exactly.
     expect(shell).toContain('const NARROW_QUERY = "(max-width: 900px)";');
     expect(css).toMatch(/@media \(max-width: 900px\) \{ \.web-admin-sidebar \{ display: none; \}/);
-    expect(shell).toContain("const drawerActive = drawerOpen && narrow && !focusedGuidance;");
+    expect(shell).toContain("const usesDrawer = narrow || focusedGuidance;");
+    expect(shell).toContain("const drawerActive = drawerOpen && usesDrawer;");
     expect(shell).toContain("{drawerActive ? <div className=\"web-admin-drawer-layer\">");
-    expect(shell).toContain("if (drawerOpen && !narrow) onDrawerClose();");
+    expect(shell).toContain("if (drawerOpen && !usesDrawer) onDrawerClose();");
     // CSS belt and braces if a drawer ever outlives the effect.
-    expect(css).toMatch(/@media \(min-width: 901px\) \{ \.web-admin-drawer-layer \{ display: none; \} \}/);
+    expect(css).toMatch(/@media \(min-width: 901px\) \{ \.web-admin-shell:not\(\.is-focused\) \.web-admin-drawer-layer \{ display: none; \} \}/);
+    expect(css).not.toMatch(/@media \(min-width: 901px\) \{ \.web-admin-drawer-layer/);
+    // Focused guidance has no sidebar at any width, so its menu button always shows on screen.
+    expect(css).toMatch(/@media screen \{ \.web-admin-shell\.is-focused \.web-admin-menu \{ display: inline-flex;/);
   });
 
   it("gives the sidebar and the drawer different landmark names, and the close button only to the drawer", () => {
