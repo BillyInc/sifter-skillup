@@ -22,6 +22,7 @@ import { useResponsive } from "@/hooks/useResponsive";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { SifterButton } from "@/components/ui";
 import { onboardingFocusScope, radioGroupKeys } from "@/components/onboarding/a11y";
+import { SavedAnswersProvider } from "@/components/onboarding/SavedAnswersNotice";
 import { OptionCard } from "@/components/onboarding/primitives";
 import {
   CONTINUE_HELPER_ID,
@@ -40,6 +41,17 @@ import {
 import { readProfessional, stackReplaceNotice } from "@/lib/professionalStack";
 import { checkProfessionalAccount } from "@/lib/professionalAccount";
 import { savedPlansNotice, type PlansNotice } from "@/lib/plansNotice";
+import {
+  SAVED_DEVICE_NOTE,
+  SAVED_FILLED_NOTE,
+  SAVED_GRADES_NOTE,
+  SAVED_UNREADABLE_NOTE,
+  changeNotes,
+  claimedNote,
+  loadSavedAnswers,
+  prefill,
+  type SavedAnswers,
+} from "@/lib/savedAnswers";
 import { featureFlags } from "@/lib/featureFlags";
 import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
 import { JS_USER_TYPES, isJsUserType, type JsUserType } from "@/lib/juniorSecondary";
@@ -167,6 +179,13 @@ function resolveDraftChoice(
   return null;
 }
 
+/** True when an opened form holds more than the choice of starting point. */
+function prefillShown(profile: Partial<StartingPointProfile> | null): boolean {
+  return Object.keys(profile ?? {}).some(
+    (key) => !["userType", "ssClass", "institutionType", "subjectsReviewed"].includes(key),
+  );
+}
+
 export default function AccountTypeGate() {
   const PERSONAS = availablePersonas();
   const { colors } = useTheme();
@@ -202,6 +221,10 @@ export default function AccountTypeGate() {
       live = false;
     };
   }, [user?.id]);
+  // What this user saved before, so a form opens filled in. Null while it is read.
+  const [saved, setSaved] = useState<SavedAnswers | null>(null);
+  const savedRef = useRef<{ userId?: string; answers: SavedAnswers | null; reading: Promise<unknown> }>({ answers: null, reading: Promise.resolve() });
+  const [opening, setOpening] = useState(false);
   const [flowChoice, setFlowChoice] = useState<Choice | null>(null);
   const [selectedProfile, setSelectedProfile] =
     useState<Partial<StartingPointProfile> | null>(null);
@@ -219,6 +242,8 @@ export default function AccountTypeGate() {
       setFlowChoice(null);
       setSelectedProfile(null);
     }
+    setSaved(null);
+    setOpening(false);
   }
 
   // Latest values for the click path (no stale closures). Continue never
@@ -229,6 +254,44 @@ export default function AccountTypeGate() {
   userIdRef.current = user?.id;
   const draftSettledRef = useRef(false);
   const continueLockRef = useRef(false);
+
+  const readSaved = () => {
+    const userId = userIdRef.current;
+    setSaved(null);
+    if (!userId) {
+      savedRef.current = { answers: null, reading: Promise.resolve() };
+      return;
+    }
+    const entry: typeof savedRef.current = { userId, answers: null, reading: Promise.resolve() };
+    savedRef.current = entry;
+    entry.reading = loadSavedAnswers(userId).then((answers) => {
+      if (savedRef.current !== entry) return; // another user, or read again
+      entry.answers = answers;
+      setSaved(answers);
+      openClaimed();
+    });
+  };
+  useEffect(() => {
+    readSaved();
+    return () => { savedRef.current = { answers: null, reading: Promise.resolve() }; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  // A claimed account: the school already recorded the class, so open that form
+  // instead of asking. Only when nothing was chosen and no draft is resumed;
+  // "Back to user selection" still leads here.
+  const openClaimed = () => {
+    const answers = savedRef.current.answers;
+    const stage = answers?.profile ? null : answers?.school?.stage;
+    if (!stage || !draftSettledRef.current || choiceRef.current || continueLockRef.current) return;
+    const key = (stage.startsWith("ss") ? `${stage}_secondary` : stage) as Choice;
+    const persona = PERSONAS.find((p) => p.type === key);
+    if (!persona) return;
+    choiceRef.current = key;
+    continueLockRef.current = true;
+    setChoice(key);
+    open(key);
+  };
 
   const loadedForRef = useRef<string | undefined>(user?.id);
   useEffect(() => {
@@ -259,7 +322,10 @@ export default function AccountTypeGate() {
       // wins; the opened flow merges a same-stage draft itself.
       if (continueLockRef.current) return;
       const resumed = resolveDraftChoice(draft);
-      if (!resumed) return;
+      if (!resumed) {
+        openClaimed();
+        return;
+      }
       choiceRef.current = resumed;
       setChoice(resumed);
       setFlowChoice(resumed);
@@ -268,6 +334,7 @@ export default function AccountTypeGate() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.restart, user?.id]);
 
   const choose = (next: Choice) => {
@@ -288,12 +355,30 @@ export default function AccountTypeGate() {
   //   (or resets to the preset for another stage) and its own patch effect
   //   writes the stage key and profile afterwards.
   // Repeated presses are ignored; writes use the user id current at press time.
+  // One exception to "no network": someone who finished setup before waits (with
+  // a time limit) for their saved answers, so the form never opens blank.
   const continueWithChoice = () => {
     const current = choiceRef.current;
     if (!current || continueLockRef.current) return;
     continueLockRef.current = true;
+    const entry = savedRef.current;
+    if (user?.onboarding_completed && !entry.answers && current !== "educator" && current !== "professional") {
+      setOpening(true);
+      void entry.reading.then(() => {
+        if (savedRef.current !== entry || !continueLockRef.current) return;
+        setOpening(false);
+        open(choiceRef.current ?? current);
+      });
+      return;
+    }
+    open(current);
+  };
+
+  const open = (current: Choice) => {
     const settled = draftSettledRef.current;
     const persona = PERSONAS.find((p) => p.type === current);
+    const profile = persona?.preset ? prefill(persona.preset, savedRef.current.answers) : selectedProfile;
+    setSelectedProfile(profile);
     setFlowChoice(current);
     if (!settled) return;
     void saveOnboardingDraft({
@@ -301,7 +386,7 @@ export default function AccountTypeGate() {
       mode: current === "educator" ? "educator" : "student",
       choice: current,
       step: 1,
-      studentProfile: persona?.preset ?? selectedProfile ?? undefined,
+      studentProfile: profile ?? undefined,
     }).catch(() => {});
   };
 
@@ -314,6 +399,19 @@ export default function AccountTypeGate() {
     void clearOnboardingDraft(user?.id);
   };
 
+  const returning = user?.onboarding_completed === true;
+  const unreadable = returning && saved?.source === "unreadable";
+  const chosenType = PERSONAS.find((p) => p.type === (flowChoice ?? choice))?.userType;
+  const claimed = !saved?.profile && saved?.school ? claimedNote(saved.school) : null;
+  const notCarried = changeNotes(saved, chosenType);
+  const formNotes = [
+    claimed,
+    unreadable ? SAVED_UNREADABLE_NOTE : null,
+    saved?.profile && prefillShown(selectedProfile) ? (saved.source === "device" ? SAVED_DEVICE_NOTE : SAVED_FILLED_NOTE) : null,
+    saved?.gradesUnread && (chosenType === "jamb" || chosenType === "ss3_secondary") ? SAVED_GRADES_NOTE : null,
+    ...notCarried,
+  ].filter((note): note is string => Boolean(note));
+
   // Keyed by user so a user change remounts the form: its first commit is then
   // empty, instead of briefly showing the previous user's fields until the
   // reset effect runs.
@@ -321,13 +419,15 @@ export default function AccountTypeGate() {
   if (flowChoice) {
     const persona = PERSONAS.find((p) => p.type === flowChoice);
     return (
-      <OnboardingFlow
-        key={user?.id ?? "anonymous"}
-        initialPersona={(persona?.userType ?? flowChoice) as UserType}
-        initialProfile={selectedProfile ?? persona?.preset}
-        onBackToChoices={backToChoices}
-        claimCode={params.claim}
-      />
+      <SavedAnswersProvider value={formNotes}>
+        <OnboardingFlow
+          key={user?.id ?? "anonymous"}
+          initialPersona={(persona?.userType ?? flowChoice) as UserType}
+          initialProfile={selectedProfile ?? persona?.preset}
+          onBackToChoices={backToChoices}
+          claimCode={params.claim}
+        />
+      </SavedAnswersProvider>
     );
   }
 
@@ -337,6 +437,15 @@ export default function AccountTypeGate() {
   // Roving tabindex (web): the chosen card is the group's one Tab stop, or the
   // first card while nothing is chosen. Arrow keys move between the cards.
   const tabStopType = choice ?? studentPersonas[0]?.type;
+
+  const notesBlock = (testID: string, notes: string[]) =>
+    notes.length ? (
+      <View role="status" accessibilityLiveRegion="polite" style={styles.cards} testID={testID}>
+        {notes.map((note) => (
+          <Text key={note} style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>{note}</Text>
+        ))}
+      </View>
+    ) : null;
 
   const renderCard = (p: Persona) => (
     <OptionCard
@@ -374,6 +483,9 @@ export default function AccountTypeGate() {
           Choose the path that describes you today.
         </Text>
 
+        {notesBlock("saved-answers-status", [claimed, unreadable ? SAVED_UNREADABLE_NOTE : null].filter((note): note is string => Boolean(note)))}
+        {unreadable ? <SifterButton label="Try reading my answers again" onPress={readSaved} variant="secondary" /> : null}
+
         <View
           role="radiogroup"
           accessibilityRole="radiogroup"
@@ -392,6 +504,7 @@ export default function AccountTypeGate() {
           ) : null}
         </View>
 
+        {notesBlock("saved-answers-chooser-notice", notCarried)}
         {replaceNotice && choice && choice !== "professional" ? (
           <Text
             role="status"
@@ -426,6 +539,7 @@ export default function AccountTypeGate() {
             label="Continue"
             onPress={continueWithChoice}
             disabled={!choice}
+            loading={opening}
             describedBy={CONTINUE_HELPER_ID}
             variant="track"
             color={colors.accentRole.action}

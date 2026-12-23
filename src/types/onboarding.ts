@@ -102,6 +102,11 @@ export interface StartingPointProfile {
 
   /** Bookkeeping. */
   completedAt?: string;
+  /**
+   * The saved subjects were on screen, so a shorter list is a removal on
+   * purpose. Without it the server keeps saved subjects when a form sends none.
+   */
+  subjectsReviewed?: boolean;
 
   /**
    * Professional: the self-described stack and goal. Kept on this device by

@@ -11,6 +11,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "./LiveSubjectMultiSelect";
 import {
@@ -72,16 +73,45 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
   const selectedOlevelSubjects = value.olevelSubjects ?? [];
   const isSs3Student = value.userType === "ss3_secondary";
   const isJambCandidate = value.userType === "jamb";
-  const [showSubjectCheck, setShowSubjectCheck] = useState(door === "unsure");
+  // Subjects beyond the ones added for everyone. They are saved, so they stay on screen.
+  const hasOwnSubjects = selectedOlevelSubjects.length > 2 || (value.jambSubjects?.length ?? 0) > 1;
+  const [showSubjectCheck, setShowSubjectCheck] = useState(door === "unsure" || hasOwnSubjects);
   const previousDoor = useRef(door);
   useEffect(() => {
     // The optional subject check stays as the student left it when moving
     // between the two programme doors; the unsure door always shows it, and
-    // leaving that door hides it.
+    // leaving that door hides it unless subjects were chosen there.
+    if (door === previousDoor.current) return;
     if (door === "unsure") setShowSubjectCheck(true);
-    else if (previousDoor.current === "unsure" || previousDoor.current === undefined) setShowSubjectCheck(false);
+    else if (previousDoor.current === "unsure" || previousDoor.current === undefined) setShowSubjectCheck(hasOwnSubjects);
     previousDoor.current = door;
-  }, [door]);
+  }, [door, hasOwnSubjects]);
+  // The programme set aside by "I don't know the programme yet", so going back brings it back.
+  const [setAside, setSetAside] = useState<SetupFormProps["value"] | null>(null);
+  const chooseDoor = (next: SsDoor) => {
+    if (next === door) return;
+    if (next === "unsure") {
+      const { intendedProgramme, intendedJambProgrammeId, preferredSchool, preferredSchoolId } = value;
+      setSetAside(intendedProgramme || preferredSchool ? { intendedProgramme, intendedJambProgrammeId, preferredSchool, preferredSchoolId } : null);
+      onChange({
+        ssDoor: next,
+        intendedProgramme: undefined,
+        intendedJambProgrammeId: undefined,
+        preferredSchool: undefined,
+        preferredSchoolId: undefined,
+      });
+      return;
+    }
+    const kept = { ...value, ...(door === "unsure" ? setAside : null) };
+    const university = next === "know_where";
+    onChange({
+      ssDoor: next,
+      intendedProgramme: kept.intendedProgramme,
+      intendedJambProgrammeId: kept.intendedJambProgrammeId,
+      preferredSchool: university ? kept.preferredSchool : undefined,
+      preferredSchoolId: university ? kept.preferredSchoolId : undefined,
+    });
+  };
   const hasBaseInstitution = isSs3Student
     ? Boolean(value.secondarySchoolId)
     : value.jambPrepMode === "self_taught" || Boolean(value.tutorialCentreId);
@@ -98,6 +128,7 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
 
   return (
     <View style={{ gap: Spacing.xl }}>
+      <SavedAnswersNotice />
       <LocalLegalNotice audience="student" />
       <View style={{ gap: Spacing.xs }}>
         <Text style={[styles.heading, { color: colors.text }]}>
@@ -177,24 +208,14 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
             title={d.title}
             subtitle={d.subtitle}
             selected={door === d.value}
-            onPress={() =>
-              onChange({
-                ssDoor: d.value,
-                // Subjects entered on the "I don't know the programme yet" door
-                // are hidden once the student leaves it, so they must not stay
-                // behind and be saved unseen. Moving between the two programme
-                // doors keeps anything typed in the optional subject check.
-                ...(door === "unsure" && d.value !== "unsure"
-                  ? { olevelSubjects: [], olevelGrades: undefined, jambSubjects: [] }
-                  : {}),
-                intendedProgramme: undefined,
-                intendedJambProgrammeId: undefined,
-                preferredSchool: undefined,
-                preferredSchoolId: undefined,
-              })
-            }
+            onPress={() => chooseDoor(d.value)}
           />
         ))}
+        {door === "unsure" && setAside ? (
+          <Text role="status" accessibilityLiveRegion="polite" style={[styles.caption, { color: colors.textMuted }]}>
+            {`If you continue with this choice, ${[setAside.intendedProgramme, setAside.preferredSchool].filter(Boolean).join(" at ")} will no longer be saved in your plan. Choose your earlier option to keep it.`}
+          </Text>
+        ) : null}
       </View>
 
       {door && (door === "unsure" || showSubjectCheck) ? (

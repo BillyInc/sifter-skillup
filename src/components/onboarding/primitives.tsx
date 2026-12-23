@@ -21,7 +21,7 @@ import {
 } from "react-native";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "../../theme";
 import { LockedPill } from "../careerIntelligence/ComingSoon";
-import { listboxRole, LiveStatus, SpacePressable, a11yState, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
+import { listboxRole, LiveStatus, SpacePressable, a11yState, a11yToggle, focusFieldBox, onboardingFocusScope, webNoTabStop } from "./a11y";
 import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 
 export interface ChoiceOption {
@@ -249,7 +249,7 @@ export function ChoiceChips({
               onPress={() => toggle(o.value)}
               accessibilityRole="button"
               accessibilityLabel={label ? `${label}: ${o.label}` : o.label}
-              accessibilityState={{ selected: on }}
+              {...a11yToggle(on)}
               style={[
                 styles.chip,
                 {
