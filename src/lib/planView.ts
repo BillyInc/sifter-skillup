@@ -2,6 +2,8 @@
 import type { Router } from "expo-router";
 import type { CareerPlan, PlanStartingContext, PlanTarget, SavedPlan } from "../types/careerPlan";
 import { domainIdFromRoleKey } from "./backFallback";
+import { formatCareerLabel } from "./careerLabels";
+import { D078_AREA_NAMES } from "./d078AreaNames";
 import { exploreNav } from "./exploreNav";
 import { PLAN_STATE_LABEL, planUuid } from "./planModel";
 
@@ -39,6 +41,34 @@ export const NO_TARGET = "No target yet";
 const sameTarget = (a: PlanTarget | null, b: PlanTarget | null) =>
   a?.kind === b?.kind && a?.id === b?.id && (a?.areaId ?? null) === (b?.areaId ?? null);
 
+const KIND_NAME: Record<PlanTarget["kind"], string> = { domain: "field", subgroup: "area", role: "role" };
+const fieldOf = (target: PlanTarget) =>
+  target.kind === "domain" ? target.id : target.kind === "role" ? domainIdFromRoleKey(target.id) ?? target.domainId : target.domainId;
+/** A plan holds an area's id and not its name, so most areas cannot be named here. */
+const areaOf = ({ areaId }: PlanTarget) => {
+  if (!areaId) return "no area chosen";
+  const name = D078_AREA_NAMES.get(areaId);
+  return name ? `in ${name}` : "in an area of this field";
+};
+
+/**
+ * The two targets in words. Two different targets can have one name, such as a
+ * role that is in two areas: then each also says what sets it apart.
+ */
+function targetTexts(yours: PlanTarget | null, saved: PlanTarget | null): [string, string] {
+  const name = (target: PlanTarget | null) => target?.label ?? (target ? "Saved target" : NO_TARGET);
+  // The catalogue may word the same target differently from the page it was chosen on.
+  if (sameTarget(yours, saved)) return [name(saved), name(saved)];
+  const names: [string, string] = [name(yours), name(saved)];
+  if (!yours || !saved || formatCareerLabel(names[0]) !== formatCareerLabel(names[1])) return names;
+  const add = (mine: string, theirs?: string): [string, string] => [`${names[0]} (${mine})`, theirs ? `${names[1]} (${theirs})` : names[1]];
+  if (yours.kind !== saved.kind) return add(KIND_NAME[yours.kind], KIND_NAME[saved.kind]);
+  if (fieldOf(yours) !== fieldOf(saved)) return add("in a different field");
+  if (yours.kind !== "role" || yours.id !== saved.id) return add(`a different ${KIND_NAME[yours.kind]}`);
+  const areas = [areaOf(yours), areaOf(saved)];
+  return areas[0] === areas[1] ? add("in a different area") : add(areas[0], areas[1]);
+}
+
 export interface VersionRow {
   label: string;
   yours: string;
@@ -47,19 +77,19 @@ export interface VersionRow {
 
 /** Where two versions of one plan differ, for the person to choose between. */
 export function versionRows(yours: CareerPlan, saved: CareerPlan): VersionRow[] {
-  const values = (plan: CareerPlan): [string, string][] => [
+  const [yourTarget, savedTarget] = targetTexts(yours.target, saved.target);
+  const values = (plan: CareerPlan, target: string): [string, string][] => [
     ["Title", plan.title],
     ["Status", PLAN_STATE_LABEL[plan.state]],
     ["Programme", plan.startingContext.programme?.name ?? "None"],
     ["School", plan.startingContext.programme?.schoolName ?? "None"],
     ["Current role", plan.startingContext.currentRole ?? "None"],
-    // The catalogue may word the same target differently from the page it was chosen on.
-    ["Target", (sameTarget(plan.target, saved.target) ? saved : plan).target?.label ?? (plan.target ? "Saved target" : NO_TARGET)],
+    ["Target", target],
     [LIST_LABEL.capabilities, listed(plan.startingContext.capabilities)],
     [LIST_LABEL.toExplore, listed(plan.toExplore)],
   ];
-  const theirs = values(saved);
-  return values(yours)
+  const theirs = values(saved, savedTarget);
+  return values(yours, yourTarget)
     .map(([label, value], i) => ({ label, yours: value, saved: theirs[i][1] }))
     .filter((row) => row.yours !== row.saved);
 }
