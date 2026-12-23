@@ -214,13 +214,29 @@ describe("a university that could not be saved", () => {
 
 describe("unticking a programme", () => {
   const NOT_SAVED = "Your last choice is not saved yet.";
-  it("that was never saved does not say that something is unsaved", async () => {
+  it("that is known not to be saved does not say that something is unsaved", async () => {
     await show();
+    await press(select());
+    await press(select());
+    expect(mockRow.stored.programme).toBeUndefined();
     mockUnread = true;
     await press(select());
     expect(screen.getByText(NOT_SAVED)).toBeTruthy();
     await press(select());
     expect(select().props.accessibilityState.checked).toBe(false);
+    expect(screen.queryByText(NOT_SAVED)).toBeNull();
+  });
+
+  it("that may be saved from an earlier visit offers to try again", async () => {
+    mockRow = guidanceRow({ ...withLaw, programme: { id: "jamb-1", name: "Sociology" } });
+    await show();
+    mockUnread = true;
+    await press(select());
+    await press(select());
+    expect(screen.getByText(NOT_SAVED)).toBeTruthy();
+    mockUnread = false;
+    await press(screen.getByRole("button", { name: "Try saving your choice again" }));
+    expect(mockRow.stored.programme).toBeUndefined();
     expect(screen.queryByText(NOT_SAVED)).toBeNull();
   });
 

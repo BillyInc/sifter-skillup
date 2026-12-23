@@ -84,6 +84,27 @@ const PAGE_GROUPS: (keyof GuidancePath)[][] = [
 type Entries = { id?: unknown }[];
 const isEntries = (value: unknown): value is Entries => Array.isArray(value);
 
+/** The same for a list of plain values. Anything else is what the page has. */
+function mergeValues(stored: unknown, base: unknown, page: unknown): unknown {
+  if (![stored, base, page].every(Array.isArray)) return page;
+  const [there, old, mine] = [stored, base, page] as unknown[][];
+  return [...there.filter((value) => !old.includes(value) || mine.includes(value)), ...mine.filter((value) => !old.includes(value) && !there.includes(value))];
+}
+
+/** The plan's order and removed items. The page's own changes, route by route, go onto what is stored. */
+function mergePlan(key: string, stored: unknown, base: unknown, page: unknown): unknown {
+  if (JSON.stringify(page) === JSON.stringify(base)) return stored;
+  if (key === "learningPlanRemovedIds") return mergeValues(stored ?? [], base ?? [], page ?? []);
+  const [onAccount, before, now] = [stored, base, page].map((value) => (value ?? {}) as Snapshot);
+  const merged: Snapshot = { ...onAccount };
+  [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((route) => JSON.stringify(before[route]) !== JSON.stringify(now[route])).forEach((route) => {
+    // An order is one thing: two of them cannot be mixed.
+    merged[route] = key === "learningPlanOrderByRoute" ? now[route] : mergeValues(onAccount[route] ?? [], before[route] ?? [], now[route] ?? []);
+    if (merged[route] === undefined) delete merged[route];
+  });
+  return merged;
+}
+
 /** Both sides changed this list: keep what is stored, less what the page removed, plus what it added. */
 function mergeEntries(stored: unknown, base: unknown, page: unknown): unknown {
   if (![stored, base, page].every((value) => value === undefined || isEntries(value))) return page;
@@ -96,11 +117,7 @@ function mergeEntries(stored: unknown, base: unknown, page: unknown): unknown {
     // Only the fields the page changed, such as which field is the primary one.
     const merged: Snapshot = { ...entry };
     [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((key) => JSON.stringify(was[key]) !== JSON.stringify(is[key])).forEach((key) => {
-      const lists = [merged[key], was[key], is[key]].map((value) => (Array.isArray(value) ? value as unknown[] : null));
-      const [there, old, mine] = lists;
-      merged[key] = there && old && mine
-        ? [...there.filter((value) => !old.includes(value) || mine.includes(value)), ...mine.filter((value) => !old.includes(value) && !there.includes(value))]
-        : is[key];
+      merged[key] = mergeValues(merged[key], was[key], is[key]);
       if (merged[key] === undefined) delete merged[key];
     });
     return merged as { id?: unknown };
@@ -121,8 +138,10 @@ export function withPageChanges(stored: GuidancePath, base: GuidancePath, page: 
     if (!changed && !(switched && index < 2)) return;
     const changedElsewhere = !switched && index === 1 && group.some((key) => JSON.stringify(stored[key]) !== JSON.stringify(base[key]));
     group.forEach((key) => {
-      if (changedElsewhere && ["domains", "subgroups", "roles", "learningFocus"].includes(key)) {
-        (next as Snapshot)[key] = mergeEntries(stored[key], base[key], page[key]);
+      if (changedElsewhere) {
+        const merge = key.startsWith("learningPlan") ? mergePlan.bind(null, key) : mergeEntries;
+        (next as Snapshot)[key] = merge(stored[key], base[key], page[key]);
+        if (next[key] === undefined) delete next[key];
         return;
       }
       if (page[key] === undefined) delete next[key];

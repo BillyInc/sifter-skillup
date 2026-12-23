@@ -452,6 +452,37 @@ describe("a change is always saved, and looking never is", () => {
     await press(REMOVE);
     expect(mockServer.writes).toBe(before);
     expect(saved().addedItemIds).toEqual([]);
+    // The next change goes on from the route that was found there, so no copy of it is kept.
+    const copies = automatic();
+    await press(ADD);
+    expect(saved().addedItemIds).toHaveLength(1);
+    expect(automatic()).toEqual(copies);
+  });
+
+  it("a slow save and the change after it arrive in order, and the first reply does not stand for both", async () => {
+    render(inShell(field));
+    await flush();
+    let answer = () => {};
+    mockServer.reading = new Promise<void>((resolve) => { answer = resolve; });
+    await press("Select Interviews");
+    mockServer.reading = undefined;
+    await press(ADD);
+    expect(mockServer.writes).toBe(0);
+    answer();
+    await flush();
+    expect(mockServer.writes).toBe(2);
+    expect(saved()).toMatchObject({ methodIds: [INTERVIEWS], addedItemIds: [expect.any(String)] });
+  });
+
+  it("goes on from the version its address changes to", async () => {
+    const { show } = await openOlder();
+    const { rerender } = show();
+    await flush();
+    mockParams = { snapshot_id: current().snapshotId };
+    rerender(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
+    await flush();
+    await press(ADD);
+    expect(automatic()).toEqual([]);
   });
 
   it.each(["unread", "throws"] as const)("an older version stays only opened when its first check fails (%s)", async (how) => {

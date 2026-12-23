@@ -163,6 +163,19 @@ describe("guidance path", () => {
     expect(await cachedPath()).toBe("NEW");
   });
 
+  it("a save that is sent again answers with what the server stored, also when this device cannot keep a copy", async () => {
+    await save("BEFORE");
+    failOnce("PUT");
+    const setItem = AsyncStorage.setItem;
+    AsyncStorage.setItem = async (key, value) => {
+      if (key.includes("guidance_path")) throw new Error("storage is full");
+      await setItem(key, value);
+    };
+    const saved = await save("AFTER").finally(() => { AsyncStorage.setItem = setItem; });
+    expect(await cachedPath()).toBe("BEFORE");
+    expect(saved).toMatchObject({ status: "real", data: { path: { programme: { name: "AFTER" } }, updatedAt: server.path!.updatedAt } });
+  });
+
   it("keeps only the latest queued path and sends it once, whatever the device clock says", async () => {
     // The device clock is two hours slow: by time alone the server looks newer.
     server.clock = 2 * HOUR;

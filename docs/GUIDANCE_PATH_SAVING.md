@@ -100,6 +100,9 @@ replacing anything newer.
   hands an unsaved change to the next page once, in memory, so a reload, Back or a
   copied address never brings one. A save is skipped only when the account's
   current route is already exactly what would be stored.
+- A saved change is also put in the page's address when that names the choices, so
+  a reload shows them and not the ones from before (`useSavedAddress`). The older
+  address itself, such as a version in My World or a shared link, opens as before.
 - A route is stored only with what its page and plan show, and reopening it shows
   all of that again (`cascadeD078Selection`, `supportedD078Selection`).
 - If nothing was changed on a Social Sciences page and its route has been replaced

@@ -15,7 +15,7 @@ import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChan
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import { comparable, waitingGuidancePath } from "@/lib/careerCache";
 import { useWaitingSave } from "./useWaitingSave";
-import { handOver, useRouteChanges, type RouteChanges } from "./d078RouteChanges";
+import { handOver, useRouteChanges, useSavedAddress, type RouteChanges } from "./d078RouteChanges";
 import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, SEAT_REFUSED, isSeatRefused, versionToReplace, type GuidancePath } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { recordLearningInterest, type LearningInterestType } from "@/lib/learningInterest";
@@ -1119,8 +1119,10 @@ function inTurn<T>(save: () => Promise<T>): Promise<T> {
   return turn;
 }
 
-function D078JourneyTray({ changes, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
+function D078JourneyTray({ changes, onSaved, made, selection, setSelection, projection, context, programmeName, onRemoveChoice, routeStackState, setRouteStackState, onActivateRoute }: {
   changes: React.MutableRefObject<RouteChanges>;
+  /** Everything on the page is on the account. */
+  onSaved: (routes: D078RouteStackState) => void;
   /** The learner's actions behind exactly the choices in these props. */
   made: number;
   selection: D078Selection;
@@ -1157,7 +1159,10 @@ function D078JourneyTray({ changes, made, selection, setSelection, projection, c
     const page = changes.current;
     if (saved) page.saved = Math.max(page.saved, made);
     if (made !== page.made) return;
-    if (saved) saveWaits(null);
+    if (saved) {
+      saveWaits(null);
+      onSaved(routeStackState);
+    }
     setUnsaved(page.saved < made);
   };
   const waitingRef = useRef<{ changes: RouteChanges; made: number } | null>(null);
@@ -1166,6 +1171,7 @@ function D078JourneyTray({ changes, made, selection, setSelection, projection, c
     const { changes: page, made: arrived } = waitingRef.current;
     page.saved = Math.max(page.saved, arrived);
     setUnsaved(page.saved < page.made);
+    if (page === changes.current && page.saved >= page.made) onSaved(routeStackState);
   });
   const waitForConnection = (said: string, then: string | null) => {
     waitingRef.current = { changes: changes.current, made };
@@ -1689,6 +1695,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
   const changes = useRouteChanges(userId);
+  const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
@@ -1904,7 +1911,7 @@ export function D078MethodAwareJourney({ domainKey, programmeName, programmeConn
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
+    <D078JourneyPage stage="field" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} projection={projection} context={{ ...guidanceContext, domainId: domainKey }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} />}>
     <RouteTitleRow
       titleRef={stageEntry.titleRef}
       title={FIELD_TITLE}
@@ -2046,6 +2053,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
   const changes = useRouteChanges(userId);
+  const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [routeContextOpen, setRouteContextOpen] = useState(false);
@@ -2276,7 +2284,7 @@ export function D078AreaRoute({ domainKey, areaId, programmeName, initialSelecti
   const areaOverviewTerms = new Set<string>();
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
+    <D078JourneyPage stage="area" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeAreaChoice} projection={projection} context={{ ...guidanceContext, domainId: domainKey, areaId: normalizedAreaId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: domainKey }, state, changes.current, true)}` as never)} />}>
     <RouteButton label="Back to Social Sciences domain" onPress={returnToField} variant="secondary" style={styles.hugSecondaryAction} />
     <View style={styles.hero}>
       <RouteTitleRow
@@ -2508,6 +2516,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   // The account acting now: every selection event below is attributed to it.
   const userId = useAuth().user?.id;
   const changes = useRouteChanges(userId);
+  const onSaved = useSavedAddress(changes);
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const primaryActionStyle = d078PrimaryActionStyle(width, Platform.OS);
@@ -2633,7 +2642,7 @@ export function D078RoleRoute({ areaId, roleId, roleName, roleKey, programmeName
   };
 
   return <D078RelationshipNavigationProvider><Animated.View style={[styles.page, stageEntry.entryStyle]}>
-    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
+    <D078JourneyPage stage="role" trayRevision={JSON.stringify(routeStackState)} tray={<D078JourneyTray changes={changes} onSaved={onSaved} made={changes.current.made} selection={selection} setSelection={setSelection} onRemoveChoice={removeChoice} projection={projection} context={{ ...guidanceContext, domainId: "D078", areaId, roleId: resolvedRoleId }} programmeName={programmeName} routeStackState={routeStackState} setRouteStackState={changeRoutes} onActivateRoute={(next, state) => router.replace(`${exploreNav.base}/domain/D078?${routeSelectionQuery(next, { ...guidanceContext, domainId: "D078" }, state, changes.current, true)}` as never)} />}>
     <View style={styles.backActions}>
       <RouteButton label={`Back to ${projection.visibleAreas.find((area) => area.areaId === areaId)?.label ?? "area"}`} onPress={() => returnToArea()} variant="secondary" style={styles.hugSecondaryAction} />
       <RouteButton label="Back to Social Sciences domain" onPress={returnToDomain} variant="secondary" style={styles.hugSecondaryAction} />
