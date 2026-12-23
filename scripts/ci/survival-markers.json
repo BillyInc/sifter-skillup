@@ -139,6 +139,11 @@
     "why": "#448: opening, viewing or printing a saved route must not write it again or push the current route out, and an undo that gives an older version must still be saved"
   },
   {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "      onSaved(routeStackState);",
+    "why": "a reload after a saved change must show that change, not the older choices the address had"
+  },
+  {
     "file": "src/lib/guidanceSave.ts",
     "contains": "getGuidancePath({ fresh: true",
     "why": "every route save starts from an uncached read; saving after a failed or cached read empties or overwrites the route"

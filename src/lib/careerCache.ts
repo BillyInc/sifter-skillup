@@ -585,6 +585,7 @@ export async function queueGuidancePath(
     const replaced = waiting
       .flatMap((op) => [...(op.replaced ?? []), comparablePath((op.body as GuidancePayload).path)])
       .slice(-5);
+    lastQueued = { heldBefore: queue.filter((op) => isGuidancePut(op) && op.refused).pop()?.id };
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
       {
@@ -691,6 +692,14 @@ export async function heldGuidancePath(): Promise<HeldGuidancePath | null> {
   return op ? { id: op.id, savedAt: op.createdAt, input: op.body as GuidancePayload } : null;
 }
 
+let lastQueued: { heldBefore?: string } | undefined;
+
+/**
+ * The last path this tab queued, with the one that was set aside already then.
+ * If another is set aside once nothing waits, it is the queued one.
+ */
+export const lastQueuedGuidance = (): { heldBefore?: string } | undefined => lastQueued;
+
 const NOTES_ENDPOINT = "/api/career/notes";
 
 export interface NotePayload {
@@ -754,13 +763,14 @@ export async function queueNote(payload: NotePayload, account?: CareerAccount | 
   });
 }
 
-type FlushListener = (sentIds: ReadonlySet<string>, refusedIds: ReadonlySet<string>) => void;
+type FlushListener = (sentIds: ReadonlySet<string>, refusedIds: ReadonlySet<string>, paths: ReadonlyMap<string, GuidanceState>) => void;
 const flushListeners = new Set<FlushListener>();
 
 /**
  * Hear about every finished flush, with the ids the server accepted and those
- * set aside for the learner. Also called when nothing was sent, since another
- * tab may have done the sending.
+ * set aside for the learner, and what the server answered to a sent guidance
+ * path. Also called when nothing was sent, since another tab may have done the
+ * sending.
  */
 export function onQueueFlushed(listener: FlushListener): () => void {
   flushListeners.add(listener);
@@ -793,10 +803,11 @@ export function flushQueue(): Promise<number> {
     waitingFlush = null;
     const sentIds = new Set<string>();
     const refusedIds = new Set<string>();
+    const paths = new Map<string, GuidanceState>();
     try {
-      return await withBrowserLock(FLUSH_LOCK, () => runFlush(sentIds, refusedIds));
+      return await withBrowserLock(FLUSH_LOCK, () => runFlush(sentIds, refusedIds, paths));
     } finally {
-      [...flushListeners].forEach((listener) => listener(sentIds, refusedIds));
+      [...flushListeners].forEach((listener) => listener(sentIds, refusedIds, paths));
     }
   };
   const next = flushTail.then(pass, pass);
@@ -829,7 +840,7 @@ function isRefusal(status: number): boolean {
   return status >= 400 && status < 500 && ![401, 403, 408, 429].includes(status);
 }
 
-async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<number> {
+async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Map<string, GuidanceState>): Promise<number> {
   const account = careerAccount();
   if (!account || !activeDeviceId) return 0;
   const storageKey = queueStorageKey();
@@ -942,6 +953,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
             flushed += 1;
             consumedIds.add(op.id);
             sentIds.add(op.id);
+            paths.set(op.id, saved);
             continue;
           }
           if (!mayReplace(op, saved.data)) {
@@ -987,7 +999,10 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>): Promise<
           // A note sent twice becomes two notes, so forget it at once in case
           // the page closes during the next request.
           if (isNote) await removeConsumed();
-          if (isPath && res.ok && reply?.data) await cacheGuidance(account, reply.data as GuidanceState);
+          if (isPath && res.ok && reply?.data) {
+            paths.set(op.id, reply.data as GuidanceState);
+            await cacheGuidance(account, reply.data as GuidanceState);
+          }
         } else if (res.status === 401 || res.status === 403) {
           break;
         } else {

@@ -22,6 +22,7 @@ import {
   ExternalLinkGuard,
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
+import { lastKnownGuidance } from "@/lib/careerCache";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
 import { changeGuidancePath, forProgramme, SEAT_REFUSED } from "@/lib/guidanceSave";
@@ -247,11 +248,14 @@ function appendProgrammeChoice(
   };
 }
 
+const isProgramme = (programme: unknown, programmeId: string) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
+const hasProgramme = (path: GuidanceReportPath["path"], programmeId: string) =>
+  [path.programme, ...(path.programmes ?? []).map((entry) => entry.programme)].some((entry) => isProgramme(entry, programmeId));
+
 /** Its university, requirements and choices go with it. */
 function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string): GuidanceReportPath["path"] {
-  const isIt = (programme: unknown) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
-  const programmes = (path.programmes ?? []).filter((entry) => !isIt(entry.programme));
-  return { ...(isIt(path.programme) ? forProgramme(path, undefined) : path), programmes };
+  const programmes = (path.programmes ?? []).filter((entry) => !isProgramme(entry.programme, programmeId));
+  return { ...(isProgramme(path.programme, programmeId) ? forProgramme(path, undefined) : path), programmes };
 }
 
 /** A university choice that was not saved, for the page that opens next: it says so and offers the retry, unless the save was refused. */
@@ -652,11 +656,21 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     });
   };
 
-  // Whether a tick made here was saved. If none was, taking it away leaves nothing unsaved.
-  const tickSaved = useRef(false);
+  // Whether the account has this programme, also from an earlier visit. Only when it is known not to does taking a tick away leave nothing unsaved.
+  const onAccount = useRef<boolean | undefined>(undefined);
   const saveProgrammeSelection = (nextSelected: boolean) => {
+    let sent = false;
     const notSaved = (notice: string) => {
-      const nothingToRemove = !nextSelected && !tickSaved.current;
+      // The reply can have been lost after the programme was stored.
+      if (sent && nextSelected && notice !== SEAT_REFUSED) onAccount.current = undefined;
+      else if (nextSelected && onAccount.current === undefined && !guidanceStudentId) {
+        // The account could not be read, but this device may have read it before.
+        void lastKnownGuidance().then((last) => {
+          const known = last?.data?.path as GuidanceReportPath["path"] | undefined;
+          if (known) onAccount.current ??= hasProgramme(known, activeProgrammeId);
+        });
+      }
+      const nothingToRemove = !nextSelected && onAccount.current === false;
       setProgrammePlanNotice(nothingToRemove ? "Nothing was changed in My World." : notice);
       if (notice === SEAT_REFUSED) setClearedNotice(notice);
       else if (!nothingToRemove) setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
@@ -675,16 +689,20 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
         const result = await changeGuidancePath({
           userId: user?.id,
           studentId: guidanceStudentId,
-          edit: (stored) => ({
-            path: nextSelected
-              ? appendProgrammeChoice(stored, {
-                programme: { id: activeProgrammeId, name: programmeName, sourceName: jambProgrammeId ?? programmeName },
-                ...(traySelectedSchool ? { university: { id: traySelectedSchool.schoolId, name: institutionLabel(traySelectedSchool), address: institutionLocation(traySelectedSchool) } } : {}),
-              })
-              : withoutProgramme(stored, activeProgrammeId),
-          }),
+          edit: (stored) => {
+            onAccount.current = hasProgramme(stored, activeProgrammeId);
+            sent = true;
+            return {
+              path: nextSelected
+                ? appendProgrammeChoice(stored, {
+                  programme: { id: activeProgrammeId, name: programmeName, sourceName: jambProgrammeId ?? programmeName },
+                  ...(traySelectedSchool ? { university: { id: traySelectedSchool.schoolId, name: institutionLabel(traySelectedSchool), address: institutionLocation(traySelectedSchool) } } : {}),
+                })
+                : withoutProgramme(stored, activeProgrammeId),
+            };
+          },
         });
-        if (result.status === "saved" || result.status === "pending") tickSaved.current = nextSelected;
+        if (result.status === "saved" || result.status === "pending") onAccount.current = nextSelected;
         if (result.status === "saved") {
           invalidateGuidancePathCache();
           setProgrammePlanNotice(`${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`);

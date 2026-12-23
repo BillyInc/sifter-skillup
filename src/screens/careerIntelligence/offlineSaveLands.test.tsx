@@ -123,6 +123,17 @@ beforeEach(async () => {
   await setCareerCacheIdentity("u1");
 });
 
+it.each([["another", 0], ["this", 1]])("unticking after a failed read: this device last saw %s programme on the account", async (which, retries) => {
+  row = guidanceRow(which === "this" ? { programme: { id: "jamb-1", name: "Sociology" } } : start);
+  await show(<ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />);
+  await careerData.getGuidancePath(); // as another page did before
+  unread = true;
+  const tick = () => press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+  await tick();
+  await tick();
+  expect(screen.queryAllByRole("button", { name: "Try saving your choice again" })).toHaveLength(retries);
+});
+
 describe("field selection", () => {
   const add = () => press(screen.getAllByText("Add secondary")[0]);
 
@@ -259,6 +270,24 @@ it("a message about something else stays when the save arrives", async () => {
   await act(async () => { result.current.setNotice("Message copied."); });
   await online();
   expect(result.current.notice).toBe("Message copied.");
+});
+
+it.each([[false, "Saved."], [true, PATH_SET_ASIDE_NOTICE]])("hears of a save that was sent before the page listened (set aside: %s)", async (refused, said) => {
+  await careerData.getGuidancePath();
+  const settled = jest.fn();
+  const { result } = renderHook(() => {
+    const [notice, setNotice] = React.useState<string | null>("Held");
+    return { notice, waits: useWaitingSave(setNotice, settled) };
+  });
+  down = true;
+  await careerData.saveGuidancePath({ path: { programme: law, notes: ["mine"] } });
+  if (refused) elsewhere();
+  down = false;
+  await flushQueue();
+  await act(async () => { result.current.waits({ said: "Held", then: "Saved." }); });
+  await settle();
+  expect(result.current.notice).toBe(said);
+  expect(settled.mock.calls).toEqual([[!refused]]);
 });
 
 it("the programme page says that the programme is saved once it is", async () => {

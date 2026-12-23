@@ -141,6 +141,18 @@ it("takes a field away again although the save that added it seemed to fail", as
   expect(domains()).toEqual(["D001"]);
 });
 
+it("the route does not list a first field that was taken away after its save seemed to fail", async () => {
+  mockRow = guidanceRow({ programme: law });
+  await show();
+  mockNoAnswer = true;
+  await press(screen.getAllByText(/^(Add secondary|Set as primary|Make primary|Choose as primary)/)[0]);
+  expect(domains()).toHaveLength(1);
+  mockNoAnswer = false;
+  await press(screen.getAllByText("Remove")[0]);
+  expect(domains()).toEqual([]);
+  expect(stored().learningPlanSnapshot.stacks).toEqual([]);
+});
+
 it("undoes a field in turn while another device saves too", async () => {
   await show();
   for (const [n, expected] of [[0, ["D001", "D002"]], [1, ["D001"]], [0, ["D001", "D002"]], [1, ["D001"]]] as const) {
@@ -241,6 +253,19 @@ it("says that a refused seat cannot change the student's guidance, and offers no
   expect(screen.getAllByText("Not saved. Your role cannot change this student's guidance.").length).toBeGreaterThan(0);
   expect(screen.queryByRole("button", { name: "Try saving your choices again" })).toBeNull();
   expect(mockRow.writes).toBe(0);
+});
+
+it("on a phone the closed plan says that a refused choice is not saved, until one is", async () => {
+  mockWidth = 390;
+  await show({ guidance_student_id: "stu-1" });
+  mockRefused = true;
+  await add();
+  expect(screen.getByRole("button", { name: /^Not saved yet\. Open learning plan tray/ })).toBeTruthy();
+  expect(screen.queryByText("Your last choices are not saved yet.")).toBeNull();
+  mockRefused = false;
+  await add();
+  expect(domains()).toHaveLength(3);
+  expect(screen.queryByText("Not saved yet")).toBeNull();
 });
 
 const NOT_SAVED = /Could not read your saved path|Nothing was saved|Could not save/;
