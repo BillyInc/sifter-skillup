@@ -848,16 +848,50 @@ async def auth_login(body: dict, request: Request):
     return ResponseModel(data={"token": token, "user": user})
 
 
+SEAT_KEEPS_WORKSPACE = (
+    "This account belongs to an organisation workspace, so it cannot become a student account. "
+    "Open Home and choose \"Back to my workspace\". To use LevelUp as a student, create a separate "
+    "account with another email address."
+)
+
+
+def _active_seat(current_user: dict) -> dict | None:
+    """The caller's active organisation seat, or None. The seat is the stored
+    fact; account_type only says which side of the app opens."""
+    from routes.institutions_routes import _is_missing_table_error, _membership_for_user
+    try:
+        return _membership_for_user(current_user, strict=True)
+    except Exception as exc:
+        if _is_missing_table_error(exc):
+            return None
+        log.warning("Organisation seat could not be read", error=str(exc))
+        if current_user.get("account_type") not in ("educator", "institution_admin"):
+            # Setting up a student must not depend on the organisation tables.
+            return None
+        raise HTTPException(
+            status_code=503,
+            detail="We could not check your organisation right now, so nothing was changed. Please try again.",
+        ) from None
+
+
 @app.post("/api/users/onboarding-complete", response_model=ResponseModel)
 async def complete_onboarding(body: dict, current_user: dict = Depends(Auth.get_current_user)):
     updates = {"onboarding_completed": True}
     requested_account_type = body.get("account_type")
     if requested_account_type:
         if requested_account_type == "student":
+            if _active_seat(current_user):
+                raise HTTPException(status_code=409, detail=SEAT_KEEPS_WORKSPACE)
             updates["account_type"] = "student"
         elif requested_account_type in ("educator", "institution_admin"):
             if current_user.get("account_type") != requested_account_type:
-                raise HTTPException(status_code=403, detail="Finish educator verification before completing admin onboarding.")
+                # An account that was switched away gets back the type its own
+                # active seat gives, never the type asked for.
+                seat = _active_seat(current_user)
+                if not seat:
+                    raise HTTPException(status_code=403, detail="Finish educator verification before completing admin onboarding.")
+                from routes.institutions_routes import _normal_account_type
+                requested_account_type = _normal_account_type(None, seat.get("role"))
             updates["account_type"] = requested_account_type
         else:
             raise HTTPException(status_code=400, detail="Choose a valid account type.")

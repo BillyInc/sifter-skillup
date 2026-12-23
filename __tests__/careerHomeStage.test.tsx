@@ -4,6 +4,7 @@ import { ThemeProvider } from "../src/theme";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: async () => ({ status: "real", data: null }) } }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true }) }));
 // The real barrel pulls in large data-backed components; Home only needs this one.
 jest.mock("../src/components/careerIntelligence", () => ({
@@ -76,6 +77,37 @@ it("shows icons, not words, beside saved items", async () => {
   expect(screen.queryByText("Map")).toBeNull();
   expect(screen.getAllByText("Role")).toHaveLength(1); // the type line only
   mockSavedItems = [];
+});
+
+it("lists a saved programme, and every other saved kind, instead of saying nothing is saved", async () => {
+  mockStarting = null;
+  mockSavedItems = [
+    { id: "p", entityType: "programme", entityId: "p1", label: "Computer Science" },
+    { id: "d", entityType: "domain", entityId: "D001", label: "Software" },
+    { id: "o", entityType: "opportunity", entityId: "o1", label: "Trainee scheme" },
+  ];
+  renderHome();
+  fireEvent.press(await screen.findByText("Computer Science"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/programme/p1");
+  expect(screen.getByText("Programme")).toBeTruthy();
+  fireEvent.press(screen.getByText("Software"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/explore/domain/D001?focus=guidance");
+  fireEvent.press(screen.getByText("Trainee scheme"));
+  expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/myworld");
+  mockSavedItems = [];
+});
+
+it.each(["institution_admin", "educator"])("offers a %s the way back, never the student setup", async (account_type) => {
+  // Left behind by a setup that the server then refused.
+  mockStarting = { userType: "graduate", programmeName: "Law" };
+  mockUser = { id: "u1", username: "Bola", auth_provider: "email", account_type };
+  renderHome();
+  await screen.findByText("Back to my workspace");
+  await act(async () => undefined);
+  expect(screen.queryByText("Start onboarding")).toBeNull();
+  expect(screen.queryByText("Your starting point")).toBeNull();
+  expect(screen.queryByTestId("graduate-home")).toBeNull();
+  expect(screen.getByText("Quick actions")).toBeTruthy();
 });
 
 it("does not greet a guest by the code the server gave them", async () => {

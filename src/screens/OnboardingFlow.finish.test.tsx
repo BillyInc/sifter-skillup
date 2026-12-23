@@ -100,6 +100,8 @@ describe("failed finish", () => {
     ["500", new ApiError("boom <html>internal</html>", 500), FINISH_ERROR_SERVER],
     ["401", new ApiError("Unauthorized", 401), FINISH_ERROR_SESSION],
     ["403", new ApiError("Forbidden", 403), FINISH_ERROR_FORBIDDEN],
+    // An organisation's account cannot become a student account: the server's own words.
+    ["409", new ApiError("This account belongs to an organisation workspace.", 409), "This account belongs to an organisation workspace."],
   ])("%s: shows an announced error and does not navigate", async (_n, error, copy) => {
     mockComplete.mockRejectedValueOnce(error);
     await flush();

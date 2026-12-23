@@ -295,6 +295,8 @@ export function finishErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return FINISH_ERROR_SESSION;
     if (error.status === 403) return FINISH_ERROR_FORBIDDEN;
+    // The account cannot become a student account; the server says why.
+    if (error.status === 409 && error.message) return error.message;
     return FINISH_ERROR_SERVER;
   }
   // No server response at all: offline, DNS, or a request timeout.

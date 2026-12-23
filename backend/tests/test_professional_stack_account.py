@@ -306,7 +306,9 @@ def test_becoming_an_educator_clears_the_stack(complete, db, account_type):
     assert db.rows[0]["raw_profile"] == {"regions": ["Nigeria"]}
 
 
-def test_completing_as_a_student_keeps_it(complete, db):
+def test_completing_as_a_student_keeps_it(complete, db, monkeypatch):
+    import main
+    monkeypatch.setattr(main, "_active_seat", lambda _user: None)
     complete("student")
     assert db.rows[0]["raw_profile"]["professionalStack"] == STACK
 
