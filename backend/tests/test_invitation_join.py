@@ -294,6 +294,50 @@ def test_a_removed_member_cannot_use_the_old_invitation_again(world):
     assert world.accept(invitation).status_code == 409
 
 
+def test_a_removed_member_who_is_invited_again_can_join_again(world, monkeypatch):
+    """The table is UNIQUE (school_id, invited_email, status)."""
+    old = world.invite()
+    other_school, other_person = world.invite(school_id="school-z"), world.invite(invited_email="ada@school.test")
+    for used in (other_school, other_person):
+        used["status"] = "accepted"
+    withdrawn = world.invite(status="revoked")
+    world.accept(old)
+    seat = next(m for m in world.store["institution_members"] if m["user_id"] == "u1")
+    seat["seat_status"] = "revoked"
+    again = world.invite(role="data_viewer")
+    table = world.service.table
+
+    def unique(name):
+        query = table(name)
+        if name == "institution_member_invites":
+            real = query.execute
+
+            def execute():
+                rows = world.store[name]
+                if query._mode == "delete":
+                    world.store[name] = [r for r in rows if not query._matches(r)]
+                    return real.__self__  # nothing reads the answer
+                if query._mode == "update" and query._payload.get("status") == "accepted":
+                    for r in filter(query._matches, rows):
+                        if any(o is not r and o["status"] == "accepted" and o["school_id"] == r["school_id"]
+                               and o["invited_email"] == r["invited_email"] for o in rows):
+                            raise RuntimeError("23505 duplicate key value violates unique constraint")
+                return real()
+
+            def delete():
+                query._mode = "delete"
+                return query
+
+            query.execute, query.delete = execute, delete
+        return query
+
+    monkeypatch.setattr(world.service, "table", unique)
+    answer = world.accept(again)
+    assert answer.status_code == 200, answer.text
+    assert (seat["seat_status"], seat["role"]) == ("active", "data_viewer")
+    assert world.store["institution_member_invites"] == [other_school, other_person, withdrawn, again]
+
+
 def test_an_invitation_somebody_else_used_is_closed_even_to_a_colleague(world):
     _member(world.service, "u1", role="counsellor")
     assert world.accept(world.invite(status="accepted", accepted_by="someone-else")).status_code == 409

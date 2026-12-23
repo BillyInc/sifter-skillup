@@ -458,6 +458,14 @@ def _consume_invite(current_user: dict, invite: dict) -> None:
     requests racing for the same invitation cannot both win, and a database
     failure fails the join instead of leaving a reusable invitation behind.
     """
+    # The database keeps one accepted invitation per address and organisation, so
+    # the used one of a member who left and was invited again would block this one.
+    try:
+        _svc().table("institution_member_invites").delete().eq("school_id", invite["school_id"]).eq(
+            "invited_email", invite["invited_email"]
+        ).eq("status", "accepted").neq("id", invite["id"]).execute()
+    except Exception as exc:  # noqa: BLE001 - taking the invitation below decides
+        log.warning("institutions: earlier invitation not cleared", error=type(exc).__name__)
     try:
         taken = (
             _svc()
