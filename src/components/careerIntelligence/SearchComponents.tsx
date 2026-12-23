@@ -30,8 +30,6 @@ import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
 import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 import { useResponsive } from "../../hooks/useResponsive";
 import { a11yToggle } from "../onboarding/a11y";
-import { featureFlags } from "../../lib/featureFlags";
-import { isJsUserType } from "../../lib/juniorSecondary";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
 import { savedEntityTypeForResult } from "../../lib/searchResultSave";
@@ -371,12 +369,14 @@ export function SearchEmptyState({
   scope,
   isGuest,
   onSignIn,
+  universitiesHidden = false,
   style,
 }: {
   query?: string;
   scope?: SearchScope;
   isGuest?: boolean;
   onSignIn?: () => void;
+  universitiesHidden?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
@@ -387,7 +387,7 @@ export function SearchEmptyState({
     : "Search Sifter LevelUp";
   const message = query
     ? "Try a different search term or broaden your scope."
-    : "Explore programmes, universities, domains, roles, skills, and opportunities.";
+    : `Explore programmes, ${universitiesHidden ? "" : "universities, "}domains, roles, skills, and opportunities.`;
 
   return (
     <View style={[styles.emptyState, style]}>
@@ -427,6 +427,8 @@ interface SearchOverlayProps {
   onIntentChange?: (intent: SearchIntent | null) => void;
   /** Starting-point persona used to explain what a result will do. */
   userType?: string | null;
+  /** The reader does not search by university (JS1 to JS3), so nothing here offers it. */
+  universitiesHidden?: boolean;
   /** Server-provided explanation for the selected task, when available. */
   searchContext?: { label: string; guidance: string };
   loading?: boolean;
@@ -496,6 +498,7 @@ export function SearchOverlay({
   intent = null,
   onIntentChange,
   userType,
+  universitiesHidden = false,
   searchContext,
   loading,
   error,
@@ -537,7 +540,7 @@ export function SearchOverlay({
       ? "See the programmes a university lists. Your completed programme is background, not an admission step."
       : undefined;
   // A JS student does not need a university.
-  const jsIntentDescription = featureFlags.jsUserTypes && isJsUserType(userType) && intent === "programme_guidance"
+  const jsIntentDescription = universitiesHidden && intent === "programme_guidance"
     ? "See what a programme covers, the fields it can lead to and the subjects it asks for."
     : undefined;
   const selectedIntentDescription = graduateIntentDescription ?? jsIntentDescription ?? searchContext?.guidance ?? (
@@ -582,7 +585,7 @@ export function SearchOverlay({
             value={value}
             onChangeText={onChangeText}
             onKeyPress={openOnWeb ? passKeyToDocument : undefined}
-            placeholder="Search programmes, universities, domains, roles or skills…"
+            placeholder={`Search programmes, ${universitiesHidden ? "" : "universities, "}domains, roles or skills…`}
             loading={loading}
             error={error}
             style={styles.overlaySearchBar}
@@ -630,7 +633,7 @@ export function SearchOverlay({
             </View>
           ) : (
             <ChipRow wrap={isDesktopWeb}>
-              {INTENT_OPTIONS.map((opt) => (
+              {INTENT_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "university_requirements").map((opt) => (
                 <ScopeChip key={opt.value} label={opt.label} onPress={() => onIntentChange?.(opt.value)} />
               ))}
             </ChipRow>
@@ -638,7 +641,7 @@ export function SearchOverlay({
         </View>
         {!intent ? (
           <ChipRow wrap={isDesktopWeb}>
-            {SCOPE_OPTIONS.map((opt) => (
+            {SCOPE_OPTIONS.filter((opt) => !universitiesHidden || opt.value !== "universities").map((opt) => (
               <ScopeChip key={opt.value} label={opt.label} active={scope === opt.value} onPress={() => onScopeChange?.(opt.value)} />
             ))}
           </ChipRow>
@@ -703,7 +706,7 @@ export function SearchOverlay({
               </View>
             )}
             {recentSearches.length === 0 && suggestions.length === 0 && (
-              <SearchEmptyState />
+              <SearchEmptyState universitiesHidden={universitiesHidden} />
             )}
           </>
         )}

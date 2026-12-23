@@ -12,7 +12,8 @@ import { careerData, type JambProgrammeSchool } from "@/lib/careerData";
 import { consideredFor, consideringId, consideringLabel } from "@/lib/jsUniversityStep";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
-import type { SavedItem } from "@/types/career";
+import type { DataState, SavedItem } from "@/types/career";
+import { a11yState } from "../onboarding/a11y";
 import { RouteButton } from "./RouteButton";
 import { SectionLabel } from "./RedesignPrimitives";
 
@@ -39,21 +40,26 @@ export function UniversityShortlistProvider({ userId, children }: { userId: stri
   const live = useRef(true);
   // A ref, not state: a second press can arrive before the next render.
   const working = useRef(false);
+  const changes = useRef(0);
   useEffect(() => {
     live.current = true;
     return () => { live.current = false; };
   }, []);
 
   const reload = useCallback(() => {
+    // A list read before a change began can be older than what is shown now.
+    const at = changes.current;
+    const show = (saved: DataState<SavedItem[]>) => {
+      if (!live.current || working.current || at !== changes.current) return;
+      const read = saved.status === "real";
+      setFailed(!read);
+      if (read) setItems((saved.data ?? []).filter((item) => item.entityType === "school"));
+    };
     void (async () => {
       try {
         // In a tab left open, the stored sign-in can be someone else's.
         await checkedWriteHeaders(userId);
-        const saved = await careerData.getSavedItems();
-        if (!live.current || working.current) return;
-        const read = saved.status === "real";
-        setFailed(!read);
-        if (read) setItems((saved.data ?? []).filter((item) => item.entityType === "school"));
+        show(await careerData.getSavedItems({ onLate: show }));
       } catch {
         if (live.current) setFailed(true);
       }
@@ -65,6 +71,7 @@ export function UniversityShortlistProvider({ userId, children }: { userId: stri
   const change = useCallback(async (id: string, run: () => Promise<{ status: string; meta?: { notice?: string } }>, apply: (now: SavedItem[]) => SavedItem[], done: string) => {
     if (working.current) return;
     working.current = true;
+    changes.current += 1;
     setBusy(id);
     setMessage(null);
     let text = "That was not saved. Try again.";
@@ -121,7 +128,7 @@ export function ConsideringToggle({ school, programmeId, programmeName, name }: 
       <TouchableOpacity
         accessibilityRole="checkbox"
         accessibilityLabel={`Considering this university: ${name}`}
-        accessibilityState={{ checked: Boolean(saved), busy: list.busy === id, disabled: list.busy !== null }}
+        {...a11yState({ checked: Boolean(saved), busy: list.busy === id, disabled: list.busy !== null })}
         disabled={list.busy !== null}
         onPress={() => (saved ? list.remove(saved) : list.add(id, consideringLabel(school, programmeName)))}
         style={[styles.check, { borderColor: saved ? colors.accentRole.success : colors.borderRole.control }]}

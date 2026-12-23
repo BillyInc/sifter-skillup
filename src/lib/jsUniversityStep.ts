@@ -8,9 +8,9 @@
  * the university in the guidance path.
  */
 import { resolveJsStage, type JsStage } from "./beforeYouChoose";
-import type { JambProgrammeSchool } from "./careerData";
-import { sanitizeRequirementText } from "./sanitizeRequirementText";
-import { ownRequirementText } from "./universityRequirement";
+import type { JambProgrammeRequirements, JambProgrammeSchool } from "./careerData";
+import { decodeRequirementEntities, sanitizeRequirementText } from "./sanitizeRequirementText";
+import { studentSafeUrl } from "./studentCareerBoundary";
 import type { SavedItem } from "@/types/career";
 import type { StartingPointProfile } from "@/types/onboarding";
 
@@ -34,42 +34,116 @@ export const UNIVERSITY_STEP: Record<JsStage, UniversityStepCopy> = {
   },
   js2: {
     door: "Where can I study this?",
-    doorBody: "Only if you want to. You can also see how subject requirements differ between universities, where that is recorded.",
+    doorBody: "Only if you want to. You can also see if a university has something of its own on record about subjects.",
     listBody: "You are only looking. Nothing here is saved, and there is nothing to choose.",
   },
   js3: {
     title: "Optional last step",
     door: "Check what universities ask for",
     doorBody: "You can skip this. Nothing else depends on it. If you look, you can mark universities you are considering for this programme, as many or as few as you like.",
-    listBody: "You can skip this step. Opening a university saves nothing. Tick the ones you are considering, if you want to keep them.",
+    listBody: "You can skip this step. Opening a university does not save it. Tick the ones you are considering, if you want to keep them.",
   },
 };
 
 export interface UniversityDifference {
   school: JambProgrammeSchool;
+  /** The university's own column in the record, where its text is not the general text. */
   olevel: string | null;
   utme: string | null;
-  note: string | null;
+  /** Notes on record for this university about school subjects, in their own words. */
+  notes: string[];
+  /** Web addresses recorded with those notes. */
+  sources: string[];
+  /** Something is on record, but too damaged to show. */
+  unreadable: boolean;
 }
 
-/** Text is on record, but too damaged to show. */
-const unreadable = (text?: string | null) => Boolean(text) && !sanitizeRequirementText(text ?? null).displayable;
+/** One rule written twice reads the same here: case, punctuation, "and" and "Maths" do not count. */
+const plain = (text?: string | null) => decodeRequirementEntities(text ?? "")
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, " ")
+  .replace(/\bmaths\b/g, "mathematics")
+  .replace(/\band\b/g, " ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+/** Ways in after secondary school (Direct Entry, A-level, a diploma or a degree). Never listed as a subject difference. */
+const LATER_ROUTE = /direct entry|\bD\.?\/?E\b|\b[`'\u2018\u2019]?A[`'\u2018\u2019]?[ -]?levels?\b|\badvanced?\b(?! math)|\b(?:ND|OND|HND|NCE|IJMB|JUPEB|HSC|NRN|TTC|ANTC|CGPA)\b|diploma|degree|graduate|remedial|polytechnic|\bB\.? ?(?:Sc|A|Ed)\b|\b[2-5]00[ -]?level|national technical|city and guild/i;
+const SCHOOL_SUBJECT = /subject|english|math|physics|chem|biolog|econom|geograph|govern|histor|litera|french|german|account|commerce|agric|music|arabic|islamic|\b[ci]r[ks]\b|science|\barts?\b|yoruba|igbo|hausa|computer|statistic|drawing|botany|zoology|(?:same as|as in)\b/i;
+/** Some notes add a sentence about disability. It is not about subjects, so it does not belong in this list. */
+const ABOUT_HEALTH = /[^.]*\b(?:physically challenged|disabilit(?:y|ies)|disabled)\b[^.]*\.?/gi;
+/** "O'level:", "UTME:", "UTME subjects:" and "DE:" start a new part of a note. */
+const PART_LABEL = String.raw`(?:DE|Direct Entry|O['\u2018\u2019]?[ -]?Level|UTME(?: subjects?)?)(?: \([^)]*\))?\s*:`;
+const NOTE_PART = new RegExp(String.raw`(?=\b${PART_LABEL})`, "i");
+const LEADING_LABEL = new RegExp(String.raw`^${PART_LABEL}\s*`, "i");
+const SCHOOL_LEAVER_PART = /^(?:O['\u2018\u2019]?[ -]?Level|UTME)/i;
 
 /**
- * The universities with a condition of their own on record. The rest have none
- * recorded, which is not the same as having none. A condition that cannot be
- * shown keeps its row with nothing in it, so the page can say so.
+ * The part of a note that is about school subjects. In a note that also covers
+ * a later route, only a part labelled O-level or UTME is certain to be; the
+ * rest can be a condition for that route, so it is left out.
  */
-export function universityDifferences(schools: JambProgrammeSchool[]): UniversityDifference[] {
+export function schoolSubjectNote(text?: string | null): string | null {
+  const whole = text?.trim();
+  if (!whole) return null;
+  const parts = LATER_ROUTE.test(whole)
+    ? whole.split(NOTE_PART).filter((part) => SCHOOL_LEAVER_PART.test(part) && !LATER_ROUTE.test(part))
+    : [whole];
+  // A part is kept whole: a sentence taken out of a list of subjects can turn its meaning round.
+  const kept = parts
+    .map((part) => part.trim().replace(ABOUT_HEALTH, "").trim())
+    .filter((part) => SCHOOL_SUBJECT.test(part.replace(LEADING_LABEL, "")));
+  return kept.join(" ") || null;
+}
+
+/** The web address in a note's source. The rest of that label is this project's own file names. */
+const noteSource = (label?: string | null) => studentSafeUrl(/https:\/\/[^\s|]+/.exec(label ?? "")?.[0]) ?? null;
+
+/** False when the general rule is not there to compare with. */
+export const canCompareUniversities = (general: JambProgrammeRequirements | null) =>
+  Boolean(plain(general?.utmeSubjects) || plain(general?.olevelRequirement));
+
+/**
+ * The universities whose record says something about school subjects that is not
+ * just the general rule again. Most university texts on record are copies of the
+ * general rule, and the API's exception flag counts those copies, so neither is
+ * proof of a difference. A field is compared only where its general rule is on
+ * record. A different text is not always a different requirement.
+ */
+export function universityDifferences(schools: JambProgrammeSchool[], general: JambProgrammeRequirements | null): UniversityDifference[] {
+  if (!canCompareUniversities(general)) return [];
+  const generalUtme = plain(general?.utmeSubjects);
+  const generalOlevel = plain(general?.olevelRequirement);
+  const own = (text: string | null | undefined, rule: string) => (rule && plain(text) && plain(text) !== rule ? sanitizeRequirementText(text ?? null) : null);
   return schools
-    .map((school) => ({
-      school,
-      olevel: unreadable(school.universityOlevelRequirement) ? null : ownRequirementText(school, "olevel_requirement"),
-      utme: unreadable(school.universityUtmeSubjects) ? null : ownRequirementText(school, "utme_subjects"),
-      note: school.universityNote?.trim() || null,
-    }))
-    .filter(({ school, olevel, utme, note }) => olevel || utme || note || school.hasUniversityException
-      || unreadable(school.universityOlevelRequirement) || unreadable(school.universityUtmeSubjects));
+    .map((school) => {
+      const utme = own(school.universityUtmeSubjects, generalUtme);
+      const olevel = own(school.universityOlevelRequirement, generalOlevel);
+      const rows = (school.universityRequirementExceptions ?? [])
+        .filter((row) => row.examType !== "direct_entry" && row.parseStatus !== "not_subject_rule")
+        .map((row) => ({ text: schoolSubjectNote(row.text), source: noteSource(row.sourceLabel) }))
+        .filter((row): row is { text: string; source: string | null } => row.text !== null && ![generalUtme, generalOlevel].includes(plain(row.text.replace(LEADING_LABEL, ""))));
+      const readNotes = [...new Set(rows.map((row) => row.text))].map(sanitizeRequirementText);
+      return {
+        school,
+        utme: utme?.displayable ? utme.cleaned : null,
+        olevel: olevel?.displayable ? olevel.cleaned : null,
+        notes: readNotes.filter((note) => note.displayable).map((note) => note.cleaned),
+        sources: [...new Set(rows.map((row) => row.source).filter((url): url is string => url !== null))],
+        unreadable: [utme, olevel, ...readNotes].some((text) => text !== null && !text.displayable),
+      };
+    })
+    .filter(({ olevel, utme, notes, unreadable }) => olevel || utme || notes.length || unreadable);
+}
+
+/** Universities with the same text on record, together, so one text is not repeated for each. */
+export function groupDifferences(rows: UniversityDifference[], alsoSame: (row: UniversityDifference) => string): UniversityDifference[][] {
+  const groups = new Map<string, UniversityDifference[]>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.utme, row.olevel, row.notes, row.sources, row.unreadable, alsoSame(row)]);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()];
 }
 
 /** "<programme>|<university>": the same university can be considered for two programmes. */

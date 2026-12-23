@@ -13,8 +13,6 @@
  * which pulls in the whole navigation and auth stack.
  */
 
-import { featureFlags } from "./featureFlags";
-import { isJsUserType } from "./juniorSecondary";
 import type {
   CareerSearchResult,
   SearchResult,
@@ -181,10 +179,9 @@ function opportunityRows(result: CareerSearchResult): SearchResult[] {
   }));
 }
 
-function programmeRows(result: CareerSearchResult): SearchResult[] {
+function programmeRows(result: CareerSearchResult, universitiesHidden: boolean): SearchResult[] {
   const graduate = result.userType === "graduate";
   const student = result.userType === "student";
-  const js = featureFlags.jsUserTypes && isJsUserType(result.userType);
   return (result.programmes ?? []).map((p) => ({
     id: p.id,
     type: "programme" as const,
@@ -196,7 +193,7 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
       ? "See the domains, roles and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
       : student
         ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
-        : js
+        : universitiesHidden
           ? "See what it covers, the fields it can lead to and the subjects it asks for."
           : "Start with the programme preview, then choose a university.",
     href: graduate
@@ -209,6 +206,19 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
 }
 
 /**
+ * A JS1 to JS3 student meets universities only from an opened programme, so
+ * search does not name them. The same while it is not known yet who searches.
+ */
+export function hidesUniversities({ jsUserTypes, signedIn, profileRead, jsStage }: {
+  jsUserTypes: boolean;
+  signedIn: boolean;
+  profileRead: boolean;
+  jsStage: string | null;
+}): boolean {
+  return jsUserTypes && signedIn && (!profileRead || Boolean(jsStage));
+}
+
+/**
  * Group the payload for display, honouring the overlay's scope control.
  * Empty groups are dropped so the overlay never renders a heading with nothing
  * under it.
@@ -217,6 +227,7 @@ export function toSearchGroups(
   result: CareerSearchResult | null | undefined,
   scope: SearchScope = "all",
   intent?: SearchIntent | null,
+  universitiesHidden = false,
 ): SearchGroup[] {
   if (!result) return [];
 
@@ -232,9 +243,9 @@ export function toSearchGroups(
     (scope === "all" || scope === s) && (!intent || intentScopes[intent].includes(s));
 
   if (wants("programmes")) {
-    groups.push({ label: "Programmes", items: programmeRows(result) });
+    groups.push({ label: "Programmes", items: programmeRows(result, universitiesHidden) });
   }
-  if (wants("universities")) {
+  if (wants("universities") && !universitiesHidden) {
     groups.push({ label: "Universities", items: universityRows(result) });
   }
   if (wants("domains")) {

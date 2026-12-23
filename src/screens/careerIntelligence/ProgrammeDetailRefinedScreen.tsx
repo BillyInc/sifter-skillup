@@ -327,6 +327,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   /** Not read, which is not the same as nothing on record. */
   const [schoolsUnread, setSchoolsUnread] = useState(false);
   const [requirementsUnread, setRequirementsUnread] = useState(false);
+  /** The JAMB identity this page looked up, when its address does not carry one. */
+  const [lookedUpJambId, setLookedUpJambId] = useState<string>();
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   // Selecting a university is the active guidance choice. Comparison is a
   // separate, explicitly opted-in action and must never be pre-populated by
@@ -417,6 +419,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       }
       setState(result);
       if (result.status !== "real" || !result.data) return;
+      setLookedUpJambId(undefined);
       const names = [result.data.studentName, result.data.name];
       const search = await careerData.searchJambProgrammes(result.data.name);
       const found = search.status === "real" ? search.data ?? [] : [];
@@ -427,6 +430,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const exact = found.find((row) => names.some((name) => sameName(name, row.studentName ?? row.jambName)));
       const first = exact ?? found[0];
       if (!first || !active) return;
+      setLookedUpJambId(first.jambProgrammeId);
       setOtherId(exact?.programmeId === programmeId ? exact.jambProgrammeId : undefined);
       const [detail, schoolRows] = await Promise.all([
         careerData.getJambProgramme(first.jambProgrammeId),
@@ -870,6 +874,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
              viewOnly={isViewOnly}
              showCareerGuidance={!universityOptionsOnly}
              jsStage={jsStage}
+             shortlistProgrammeId={jambProgrammeId ?? lookedUpJambId}
              jsReader={Boolean(jsReader)}
              schoolsUnread={schoolsUnread}
              requirementsUnread={requirementsUnread}
@@ -1023,6 +1028,7 @@ export function ProgrammeDetailBody({
   showCareerGuidance,
   guidedAdmissionJourney,
   jsStage = null,
+  shortlistProgrammeId,
   jsReader = false,
   schoolsUnread = false,
   requirementsUnread = false,
@@ -1069,6 +1075,8 @@ export function ProgrammeDetailBody({
   showCareerGuidance: boolean;
   guidedAdmissionJourney: boolean;
   jsStage?: JsStage | null;
+  /** The JAMB identity the shortlist is kept under, also when no university is left on record. */
+  shortlistProgrammeId?: string;
   jsReader?: boolean;
   schoolsUnread?: boolean;
   requirementsUnread?: boolean;
@@ -1156,7 +1164,7 @@ export function ProgrammeDetailBody({
               <Text style={[styles.contextLabel, { color: colors.textRole.muted }]}>{step ? "You are looking at" : "Programme at this university"}</Text>
               <Text style={[styles.contextName, { color: colors.textRole.primary }]}>{institutionLabel(selectedSchool)}</Text>
               {institutionLocation(selectedSchool) ? <Text style={[styles.contextAddress, { color: colors.textRole.secondary }]}>{institutionLocation(selectedSchool)}</Text> : null}
-              {step ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Opening this page saves nothing.</Text> : null}
+              {step ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Opening this page does not save this university.</Text> : null}
               <View style={styles.contextActions}>
                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.textRole.muted }]}>{step ? "See other universities" : "Change university"}</Text>
@@ -1173,7 +1181,7 @@ export function ProgrammeDetailBody({
                   <Text style={[styles.link, { color: colors.accentRole.action }]}>Compare selected universities</Text>
                 </TouchableOpacity> : null}
               </View>
-              <ConsideringToggle school={selectedSchool} programmeId={guidanceContext.jambProgrammeId} programmeName={programmeName} name={institutionLabel(selectedSchool)} />
+              <ConsideringToggle school={selectedSchool} programmeId={shortlistProgrammeId} programmeName={programmeName} name={institutionLabel(selectedSchool)} />
             </View>
           ) : null}
           {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
@@ -1245,7 +1253,7 @@ export function ProgrammeDetailBody({
                   <RouteButton label={step.door} onPress={onChooseSchool} style={styles.start} />
                 </View>
               ) : null}
-              <ConsideringList programmeId={guidanceContext.jambProgrammeId} schools={schools} nameOf={institutionLabel} onOpen={onSelectSchool} />
+              <ConsideringList programmeId={shortlistProgrammeId} schools={schools} nameOf={institutionLabel} onOpen={onSelectSchool} />
             </>
           ) : (
             <>
@@ -1470,7 +1478,7 @@ export function ProgrammeDetailBody({
                   <Text style={[styles.secondaryText, { color: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.primary }]}>{comparisonSchoolIds.includes(school.schoolId) ? "Selected for comparison" : "Add to comparison"}</Text>
                   </TouchableOpacity>}
                 </View>
-                <ConsideringToggle school={school} programmeId={guidanceContext.jambProgrammeId} programmeName={programmeName} name={institutionLabel(school)} />
+                <ConsideringToggle school={school} programmeId={shortlistProgrammeId} programmeName={programmeName} name={institutionLabel(school)} />
               </View>
             ))}
           </View>

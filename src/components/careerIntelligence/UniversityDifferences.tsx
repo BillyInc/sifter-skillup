@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { universityDifferences } from "@/lib/jsUniversityStep";
+import { canCompareUniversities, groupDifferences, universityDifferences } from "@/lib/jsUniversityStep";
 import { programmeTrust } from "@/lib/programmeTrust";
 import type { JambProgrammeRequirements, JambProgrammeSchool } from "@/lib/careerData";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
@@ -9,7 +9,7 @@ import { SectionLabel } from "./RedesignPrimitives";
 
 const FIRST = 5;
 
-/** How subject requirements differ between the universities that teach one programme, only where a university's own condition is recorded. */
+/** What is on record about school subjects for single universities, only where it is not the general rule again. */
 export function UniversityDifferences({ schools, requirements, nameOf }: {
   schools: JambProgrammeSchool[];
   requirements: JambProgrammeRequirements | null;
@@ -19,32 +19,44 @@ export function UniversityDifferences({ schools, requirements, nameOf }: {
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
   if (!schools.length) return null;
-  const rows = universityDifferences(schools);
-  const without = schools.length - rows.length;
   const text = [styles.body, { color: colors.textRole.secondary }];
   const meta = [styles.meta, { color: colors.textRole.muted }];
+  const box = [styles.box, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }];
+  if (!canCompareUniversities(requirements)) {
+    return (
+      <View style={box}>
+        <SectionLabel>How subject requirements can differ</SectionLabel>
+        <Text style={text}>We do not have the general subjects for this programme here, so we cannot say which universities differ from them.</Text>
+      </View>
+    );
+  }
+  const rows = universityDifferences(schools, requirements);
+  const statusOf = (school: JambProgrammeSchool) => programmeTrust(requirements, school).statusLabel;
+  const groups = groupDifferences(rows, (row) => statusOf(row.school));
   return (
-    <View style={[styles.box, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-      <SectionLabel>How subject requirements differ</SectionLabel>
+    <View style={box}>
+      <SectionLabel>How subject requirements can differ</SectionLabel>
       <Text style={text}>{rows.length
-        ? `${rows.length} of ${schools.length} ${schools.length === 1 ? "university" : "universities"} ${rows.length === 1 ? "has its own condition" : "have their own conditions"} on record, besides the general subjects.`
-        : "No university has a condition of its own on record for this programme."}</Text>
-      {without ? <Text style={meta}>Nothing recorded does not mean that there is no condition. It means we do not know of one.</Text> : null}
-      {rows.length ? <RouteButton label={open ? "Hide the differences" : "Show the differences"} expanded={open} onPress={() => setOpen(!open)} style={styles.start} /> : null}
-      {open ? (all ? rows : rows.slice(0, FIRST)).map(({ school, olevel, utme, note }) => {
-        const trust = programmeTrust(requirements, school);
+        ? `For ${rows.length} of ${schools.length} ${schools.length === 1 ? "university" : "universities"}, the record has something about subjects that is not worded like the general subjects.`
+        : "For these universities, we have nothing about subjects to show here except the general subjects."}</Text>
+      {rows.length ? <Text style={text}>It can ask for another subject, accept another subject, point to another programme, or say almost the same in other words. Check with the university.</Text> : null}
+      {rows.length < schools.length ? <Text style={meta}>{rows.length ? "A university that is not listed here can still have its own condition." : "A university can still have its own condition."}</Text> : null}
+      {rows.length ? <RouteButton label={open ? "Hide what is recorded" : "Show what is recorded"} expanded={open} onPress={() => setOpen(!open)} style={styles.start} /> : null}
+      {open ? (all ? groups : groups.slice(0, FIRST)).map((group) => {
+        const { school, olevel, utme, notes, sources, unreadable } = group[0];
         return (
           <View key={school.schoolId} style={[styles.row, { borderColor: colors.borderRole.subtle }]}>
-            <Text style={[styles.name, { color: colors.textRole.primary }]}>{nameOf(school)}</Text>
+            {group.length > 1 ? <Text style={text}>The same text is on record for these {group.length} universities:</Text> : null}
+            <Text style={[styles.name, { color: colors.textRole.primary }]}>{group.map((row) => nameOf(row.school)).join("; ")}</Text>
             {olevel ? <Text style={text}>O-level: {olevel}</Text> : null}
             {utme ? <Text style={text}>UTME: {utme}</Text> : null}
-            {note ? <Text style={text}>Note: {note}</Text> : null}
-            {!olevel && !utme && !note ? <Text style={text}>A condition is on record, but its details cannot be shown yet.</Text> : null}
-            <Text style={meta}>{[`Information status: ${trust.statusLabel}`, trust.sourceLabel ? `Source: ${trust.sourceLabel}` : null, trust.recordedOn ? `Record processed: ${trust.recordedOn}` : null].filter(Boolean).join(". ")}</Text>
+            {notes.map((note) => <Text key={note} style={text}>Note: {note}</Text>)}
+            {unreadable ? <Text style={text}>{olevel || utme || notes.length ? "Something else is on record, but it cannot be shown yet." : "Something is on record, but it cannot be shown yet."}</Text> : null}
+            <Text style={meta}>{`Information status: ${statusOf(school)}. ${sources.length ? `Source of the note: ${sources.join(", ")}` : "No web address is recorded for the source"}`}</Text>
           </View>
         );
       }) : null}
-      {open && !all && rows.length > FIRST ? <RouteButton label={`Show all ${rows.length}`} accessibilityLabel={`Show all ${rows.length} universities with their own condition`} variant="quiet" onPress={() => setAll(true)} style={styles.start} /> : null}
+      {open && !all && groups.length > FIRST ? <RouteButton label={`Show ${groups.length - FIRST} more`} accessibilityLabel={`Show ${groups.length - FIRST} more texts on record for universities`} variant="quiet" onPress={() => setAll(true)} style={styles.start} /> : null}
     </View>
   );
 }

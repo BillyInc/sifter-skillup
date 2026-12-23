@@ -58,6 +58,14 @@ function decodeNumericEntities(text: string): string {
   });
 }
 
+export function decodeRequirementEntities(text: string): string {
+  let cleaned = text;
+  for (const [pattern, replacement] of HTML_ENTITY_REPLACEMENTS) {
+    cleaned = cleaned.replace(pattern, replacement);
+  }
+  return decodeNumericEntities(cleaned);
+}
+
 const REQUIREMENT_FALLBACK_TEXT: Record<RequirementField, string> = {
   utme_subjects:
     "Check JAMB IBASS brochure for subject combinations for this programme.",
@@ -78,13 +86,7 @@ export function sanitizeRequirementText(
     return { displayable: false, cleaned: "", issue: "garbled" };
   }
 
-  let cleaned = text;
-  for (const [pattern, replacement] of HTML_ENTITY_REPLACEMENTS) {
-    cleaned = cleaned.replace(pattern, replacement);
-  }
-  cleaned = decodeNumericEntities(cleaned);
-
-  return { displayable: true, cleaned: cleaned.trim() };
+  return { displayable: true, cleaned: decodeRequirementEntities(text).trim() };
 }
 
 export function requirementFallbackText(field: RequirementField): string {

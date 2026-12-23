@@ -50,7 +50,7 @@ import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaim
 import { getStartingPoint } from "@/lib/startingPoint";
 import { browseByTypeLabels, openBrowseByType, openExploreEntry } from "@/lib/exploreEntry";
 import { PROFESSIONAL_EXPLORE_ENTRY } from "@/lib/typeSurfaces";
-import { graduateUniversityRow } from "@/lib/searchResults";
+import { graduateUniversityRow, hidesUniversities } from "@/lib/searchResults";
 import { BeforeYouChoosePanel } from "@/components/careerIntelligence/BeforeYouChoosePanel";
 import { exploreJsStage, resolveJsStage } from "@/lib/beforeYouChoose";
 import { featureFlags } from "@/lib/featureFlags";
@@ -170,10 +170,10 @@ export default function ExploreScreen({
       : null;
   }
   const [query, setQuery] = useState(initialQuery || restored.current?.query || "");
-  const [filter, setFilter] = useState<ResultFilter>(restored.current?.filter ?? "all");
+  const [chosenFilter, setFilter] = useState<ResultFilter>(restored.current?.filter ?? "all");
   useEffect(() => {
-    writeBrowseState(browseKey, { fields: { query, filter } });
-  }, [browseKey, filter, query]);
+    writeBrowseState(browseKey, { fields: { query, filter: chosenFilter } });
+  }, [browseKey, chosenFilter, query]);
   const browseScroll = useBrowseScroll(browseKey);
   const [loading, setLoading] = useState(false);
   // Starts EMPTY. This was seeded with ["Medicine", "Data analyst", "Law"] and
@@ -248,6 +248,17 @@ export default function ExploreScreen({
     };
   }, [hasSession, isGuest, query, searchSchoolId, searchUserType]);
 
+  // Stage-aware Before You Choose: only for a signed-in student whose saved
+  // starting point records a JS stage. Everyone else sees Explore unchanged.
+  const jsStage = exploreJsStage({ adminAudience, isGuest, startingPointResolved, startingPoint });
+  const universitiesHidden = hidesUniversities({ jsUserTypes: featureFlags.jsUserTypes, signedIn: !isGuest && !adminAudience, profileRead: startingPointResolved, jsStage });
+  // A filter from a link or an earlier visit can name what is not offered here.
+  const filter = universitiesHidden && chosenFilter === "universities" ? "all" : chosenFilter;
+  const shownResults = useMemo(
+    () => (universitiesHidden && results?.data ? { ...results, data: { ...results.data, universities: [] } } : results),
+    [results, universitiesHidden],
+  );
+
   const trimmed = query.trim();
   const searching = trimmed.length >= MIN_QUERY;
   const filters = useMemo(
@@ -262,8 +273,8 @@ export default function ExploreScreen({
       { value: "tools" as const, label: "Tools" },
       { value: "certifications" as const, label: "Credentials" },
       { value: "opportunities" as const, label: "Opportunities" },
-    ],
-    [],
+    ].filter((item) => !universitiesHidden || item.value !== "universities"),
+    [universitiesHidden],
   );
 
   const rememberSearch = () => {
@@ -271,10 +282,6 @@ export default function ExploreScreen({
     if (q.length < MIN_QUERY) return;
     setRecents((prev) => [q, ...prev.filter((item) => item.toLowerCase() !== q.toLowerCase())].slice(0, 5));
   };
-
-  // Stage-aware Before You Choose: only for a signed-in student whose saved
-  // starting point records a JS stage. Everyone else sees Explore unchanged.
-  const jsStage = exploreJsStage({ adminAudience, isGuest, startingPointResolved, startingPoint });
 
   const padH = responsive.isWide ? Spacing.xxl : responsive.isDesktop ? Spacing.xl : Spacing.lg;
   const showSkillMatcher = !adminAudience || (
@@ -310,7 +317,7 @@ export default function ExploreScreen({
         </Text>
       </View>
 
-      {!adminAudience ? <ExploreGuide isGuest={isGuest} /> : null}
+      {!adminAudience ? <ExploreGuide isGuest={isGuest} universitiesHidden={universitiesHidden} /> : null}
 
       {isGuest ? (
         <View
@@ -332,7 +339,7 @@ export default function ExploreScreen({
       {intro}
 
       {/* ── Search ────────────────────────────────────────────── */}
-      {!isGuest && !adminAudience ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the workspace header to find programmes, universities, domains, roles or skills. The filters below narrow the results shown here.</Text> : null}
+      {!isGuest && !adminAudience ? <Text style={[styles.stateLine, { color: colors.textRole.muted }]}>Use Search in the workspace header to find programmes, {universitiesHidden ? "" : "universities, "}domains, roles or skills. The filters below narrow the results shown here.</Text> : null}
 
       {!isGuest && !adminAudience ? <View style={styles.filterRow}>
         {filters.map((item) => (
@@ -401,7 +408,7 @@ export default function ExploreScreen({
           <Text style={[styles.guestExploreIntro, { color: colors.textRole.secondary }]}>Choose a catalogue area to explore. Opening a result is optional; you can browse without starting a guidance workflow.</Text>
           <View style={styles.filterRow}>
             <FilterChip label={browseByTypeLabels(startingPoint).programme} onPress={() => openBrowseByType(router, exploreNav as never, "programme", startingPoint)} />
-            <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />
+            {universitiesHidden ? null : <FilterChip label={browseByTypeLabels(startingPoint).school} onPress={() => openBrowseByType(router, exploreNav as never, "school", startingPoint)} />}
             <FilterChip label="Domains" onPress={() => exploreNav.domains(router)} />
             <FilterChip label="Areas of specialisation" onPress={() => launchSearch("", "subgroups")} />
             <FilterChip label="Roles" onPress={() => launchSearch("", "roles")} />
@@ -446,9 +453,9 @@ export default function ExploreScreen({
         <GuestLimitedSearch query={trimmed} />
       ) : loading ? (
         <SearchLoadingRows />
-      ) : searching && results ? (
+      ) : searching && shownResults ? (
         <DataStateView
-          state={results}
+          state={shownResults}
           empty={isEmptyResult}
           emptyTitle={`No matches for \u201c${trimmed}\u201d`}
           emptyBody="Try a broader term — a domain, a role title, or a programme."
