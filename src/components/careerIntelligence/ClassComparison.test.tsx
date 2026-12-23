@@ -275,6 +275,26 @@ describe("comparing (JS3)", () => {
     await flush();
     await press("button", school.CLASS_COPY.check);
     expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["nur"]);
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("law", "Law")] });
+    act(() => mockRefocus());
+    await flush();
+    expect(tick("Law")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: school.CLASS_COPY.check })).toBeNull();
+  });
+  it("a saved list that cannot be read again keeps what was shown", async () => {
+    await show("js3");
+    saves.mockResolvedValue({ status: "unavailable", data: null });
+    act(() => mockRefocus());
+    await flush();
+    expect(screen.getByText(school.CLASS_COPY.savedFailed)).toBeTruthy();
+    expect(tick("Medicine")).toBeTruthy();
+  });
+  it("a save without a name takes the JAMB name", async () => {
+    known = { mbbs: { jamb: "med", name: "Medicine and Surgery" } };
+    (careerData.getJambProgramme as jest.Mock).mockResolvedValue({ status: "unavailable", data: null });
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("mbbs", "")] });
+    await show("js3");
+    expect(tick("Medicine and Surgery")).toBeTruthy();
   });
   it("two saved programmes without a known name stay two", async () => {
     (careerData.getJambProgramme as jest.Mock).mockRejectedValue(new Error("offline"));
