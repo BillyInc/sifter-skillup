@@ -6,7 +6,9 @@ import {
   CONSIDERING_KEY,
   OPENED_KEY,
   allClassCopy,
+  checkedAsText,
   compareMyClasses,
+  identifyProgrammes,
   notOfferedText,
   readConsidering,
   readMyClasses,
@@ -63,6 +65,20 @@ describe("reading", () => {
     await compareMyClasses("u1", ["a", "b c"]);
     expect(harness.seen[0].path).toBe("/api/student/class-subjects/compare?programmeIds=a,b%20c");
   });
+  it("identifies every programme once, fifty at a time, and asks nothing for none", async () => {
+    answers([{ programmeId: "x", jambProgrammeId: "x", name: "X", reason: null }]);
+    expect(await identifyProgrammes("u1", [])).toEqual([]);
+    expect(harness.seen).toHaveLength(0);
+    const ids = Array.from({ length: 51 }, (_, i) => `p${i}`);
+    expect(await identifyProgrammes("u1", [...ids, "p0"])).toHaveLength(2);
+    expect(harness.seen.map((call) => call.path.split("=")[1].split(","))).toEqual([ids.slice(0, 50), ids.slice(50)]);
+  });
+  it("throws, never an empty answer, when the programmes could not be identified", async () => {
+    answers(null);
+    await expect(identifyProgrammes("u1", ["a"])).rejects.toThrow();
+    harness.token = jwt("u2");
+    await expect(identifyProgrammes("u1", ["a"])).rejects.toBeInstanceOf(SessionChangedError);
+  });
 });
 
 describe("words", () => {
@@ -72,17 +88,20 @@ describe("words", () => {
     [row({ missing: [{ kind: "choose", count: 1, from: ["Biology", "Geography"] }] }), "Art: not on your school's list: one of Biology, Geography."],
     [row({ missing: [{ kind: "choose", count: 2, from: Array(7).fill("X") }] }), "Art: not on your school's list: two subjects from a longer list (open the programme to see it)."],
     [row({ missing: [{ kind: "more", count: 1 }] }), "Art: not on your school's list: one more O-level subject."],
+    [row({ missing: [{ kind: "choose", count: 1, from: ["Biology"] }, { kind: "choose", count: 1, from: ["Biology", "Physics"], other: true }, { kind: "choose", count: 2, from: Array(7).fill("X"), other: true }] }),
+      "Art: not on your school's list: one of Biology; one other of Biology, Physics; two other subjects from a longer list (open the programme to see it)."],
     [row({ missing: [{ kind: "all" }] }), "Art: none of the subjects this programme asks for are on your school's list."],
     [row({ missing: [{ kind: "subject", name: "Physics" }], namesDiffer: true }), "Art: not on your school's list: Physics. Two subject names look alike but are not the same. Ask your school which one it teaches."],
     [row({ result: "needs_checking", reason: "list_not_finished" }), "Art: Needs checking. Your school has not finished this list."],
     // Never a claim when the answer does not carry one.
-    [row({ missing: [] }), "Art: Needs checking. Sifter has no checked record for this programme."],
+    [row({ missing: [] }), "Art: Needs checking. Sifter could not check this programme."],
   ])("%#", (value, text) => expect(resultText(value)).toBe(text));
 
-  it("gives every reason its own words and an unknown one the plainest", () => {
-    const reasons = ["no_record", "not_verified", "no_usable_rule", "list_not_finished", "names_differ"].map(reasonText);
-    expect(new Set(reasons).size).toBe(5);
-    expect(reasonText("new_reason")).toBe(reasons[0]);
+  it("gives every reason its own words and an unknown one claims nothing about the record", () => {
+    const reasons = ["no_record", "not_verified", "no_usable_rule", "list_not_finished", "names_differ", "several_programmes", "no_jamb_programme"].map(reasonText);
+    expect(new Set(reasons).size).toBe(7);
+    expect(reasonText("new_reason")).toBe(CLASS_COPY.notChecked);
+    expect(checkedAsText("Law")).toBe("Checked as Law, the JAMB programme Sifter has linked to it.");
   });
   it("names the school and the date, and the source or that there is none", () => {
     expect(updatedText("2026-12-23T10:00:00Z")).toBe("Your school, last updated 23 Dec 2026");
@@ -119,9 +138,9 @@ describe("kept on this device", () => {
   });
   it("survives nonsense in storage", async () => {
     await AsyncStorage.setItem(`${CONSIDERING_KEY}:u1`, "{not json");
-    await AsyncStorage.setItem(`${OPENED_KEY}:u1`, JSON.stringify([null, 3, { name: "x" }, { jambProgrammeId: "p", name: "P" }]));
+    await AsyncStorage.setItem(`${OPENED_KEY}:u1`, JSON.stringify([null, 3, { name: "x" }, { programmeId: "p", name: "P" }]));
     expect(await readConsidering("u1", "s1")).toEqual([]);
-    expect(await readOpenedProgrammes("u1")).toEqual([{ jambProgrammeId: "p", name: "P" }]);
+    expect(await readOpenedProgrammes("u1")).toEqual([{ programmeId: "p", name: "P" }]);
     await AsyncStorage.setItem(`${CONSIDERING_KEY}:u1`, JSON.stringify({ schoolId: "s1", classes: [null, { classKey: "music" }] }));
     expect(await readConsidering("u1", "s1")).toEqual([]);
   });
@@ -129,7 +148,7 @@ describe("kept on this device", () => {
     await setConsidering("u1", "s1", science, true);
     harness.token = jwt("u2");
     await expect(setConsidering("u1", "s1", science, false)).rejects.toBeInstanceOf(SessionChangedError);
-    await expect(recordOpenedProgramme("u1", { jambProgrammeId: "p", name: "P" })).rejects.toBeInstanceOf(SessionChangedError);
+    await expect(recordOpenedProgramme("u1", { programmeId: "p", name: "P" })).rejects.toBeInstanceOf(SessionChangedError);
     harness.token = jwt("u1");
     (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error("blocked"));
     await expect(setConsidering("u1", "s1", { ...science, classKey: "art" }, true)).rejects.toThrow("blocked");
@@ -137,7 +156,7 @@ describe("kept on this device", () => {
     expect(await readOpenedProgrammes("u1")).toEqual([]);
   });
   it("keeps the last five opened programmes, newest first, once each", async () => {
-    for (const n of [1, 2, 3, 4, 5, 6, 3]) await recordOpenedProgramme("u1", { jambProgrammeId: `p${n}`, name: `P${n}` });
-    expect((await readOpenedProgrammes("u1")).map((p) => p.jambProgrammeId)).toEqual(["p3", "p6", "p5", "p4", "p2"]);
+    for (const n of [1, 2, 3, 4, 5, 6, 3]) await recordOpenedProgramme("u1", { programmeId: `p${n}`, name: `P${n}` });
+    expect((await readOpenedProgrammes("u1")).map((p) => p.programmeId)).toEqual(["p3", "p6", "p5", "p4", "p2"]);
   });
 });

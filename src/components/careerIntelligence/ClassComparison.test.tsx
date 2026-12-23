@@ -19,6 +19,7 @@ jest.mock("@/lib/careerData", () => ({ careerData: { getSavedItems: jest.fn(), g
 jest.mock("@/lib/schoolClasses", () => ({
   ...jest.requireActual("@/lib/schoolClasses"),
   readMyClasses: jest.fn(), compareMyClasses: jest.fn(), readConsidering: jest.fn(), setConsidering: jest.fn(), readOpenedProgrammes: jest.fn(),
+  identifyProgrammes: jest.fn(),
 }));
 
 const mocked = school as jest.Mocked<typeof school>;
@@ -40,6 +41,9 @@ const medicine: ComparedProgramme = {
   ],
 };
 
+/** What the server knows about each id. An id not named here is a JAMB programme. */
+let known: Record<string, { jamb: string | null; name?: string | null; reason?: string }> = {};
+
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const openProgramme = jest.fn();
 const findProgramme = jest.fn();
@@ -59,6 +63,13 @@ beforeEach(() => {
   mocked.readConsidering.mockResolvedValue([]);
   mocked.readOpenedProgrammes.mockResolvedValue([]);
   mocked.compareMyClasses.mockResolvedValue({ kind: "ready", programmes: [medicine] });
+  known = {};
+  mocked.identifyProgrammes.mockImplementation(async (_user, ids) =>
+    [...new Set(ids)].map((programmeId) => {
+      const { jamb, name = null, reason = null } = known[programmeId] ?? { jamb: programmeId };
+      return { programmeId, jambProgrammeId: jamb, name, reason };
+    }),
+  );
   saves.mockResolvedValue({ status: "real", data: [savedProgramme("med", "Medicine")] });
 });
 
@@ -187,14 +198,83 @@ describe("comparing (JS3)", () => {
     expect(screen.queryByText(/^Source|No source page/)).toBeNull();
   });
   it("lists saved first, then opened, the same programme once under its JAMB id, and only programmes", async () => {
+    known = { "curriculum-law": { jamb: "jamb-law", name: "Law" } };
     saves.mockResolvedValue({ status: "real", data: [savedProgramme("curriculum-law", "Law"), savedProgramme("med", "Medicine"), { ...savedProgramme("r", "Lawyer"), entityType: "role" }] });
-    mocked.readOpenedProgrammes.mockResolvedValue([{ jambProgrammeId: "nur", name: "Nursing" }, { jambProgrammeId: "jamb-law", name: "LAW" }]);
+    mocked.readOpenedProgrammes.mockResolvedValue([{ programmeId: "nur", name: "Nursing" }, { programmeId: "jamb-law", name: "LAW" }]);
     await show("js3");
     const names = screen.getAllByRole("checkbox").map((box) => box.props.accessibilityLabel as string).slice(-3);
-    expect(names).toEqual(["LAW", "Medicine", "Nursing"]);
-    await press("checkbox", "LAW");
+    expect(names).toEqual(["Law", "Medicine", "Nursing"]);
+    await press("checkbox", "Law");
     await press("button", school.CLASS_COPY.check);
     expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["jamb-law"]);
+  });
+  it("a programme saved from the main search is checked as the one JAMB programme behind it, and says so", async () => {
+    known = { mbbs: { jamb: "med", name: "Medicine and Surgery" } };
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("mbbs", "MBBS")] });
+    mocked.readOpenedProgrammes.mockResolvedValue([{ programmeId: "mbbs", name: "Medicine and Surgery" }]);
+    await show("js3");
+    expect(screen.queryByRole("checkbox", { name: "Medicine and Surgery" })).toBeNull();
+    await press("checkbox", "MBBS");
+    await press("button", school.CLASS_COPY.check);
+    expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["med"]);
+    expect(screen.getByText(school.checkedAsText("Medicine and Surgery"))).toBeTruthy();
+    expect(screen.getByText(/^Science: the subjects/)).toBeTruthy();
+    await press("button", "Open programme: MBBS");
+    expect(openProgramme).toHaveBeenCalledWith("med");
+  });
+  it("one that is several JAMB programmes, or none, says why and how to go on, beside one that can be checked", async () => {
+    known = {
+      acc: { jamb: null, name: "Accounting", reason: "several_programmes" },
+      odd: { jamb: null, name: "Odd", reason: "no_jamb_programme" },
+    };
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("med", "Medicine"), savedProgramme("acc", "Accounting")] });
+    mocked.readOpenedProgrammes.mockResolvedValue([{ programmeId: "odd", name: "Odd" }]);
+    await show("js3");
+    await press("checkbox", "Accounting");
+    await press("checkbox", "Odd");
+    await press("button", school.CLASS_COPY.check);
+    // Nothing the server could compare, so it is not asked.
+    expect(mocked.compareMyClasses).not.toHaveBeenCalled();
+    expect(screen.getByText(`Needs checking. ${school.reasonText("several_programmes")}`)).toBeTruthy();
+    expect(screen.getByText(`Needs checking. ${school.reasonText("no_jamb_programme")}`)).toBeTruthy();
+    expect(screen.queryByText(/no checked record|^Checked as/)).toBeNull();
+    await press("button", "Find a programme instead of Accounting");
+    expect(findProgramme).toHaveBeenCalled();
+    await press("checkbox", "Medicine");
+    await press("button", school.CLASS_COPY.check);
+    expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["med"]);
+    expect(screen.getByText(/^Science: the subjects/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Find a programme instead of Medicine" })).toBeNull();
+  });
+  it("the exact programme, once opened, replaces the one of the same name that could not be told apart", async () => {
+    known = { acc: { jamb: null, name: "Accounting", reason: "several_programmes" } };
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("acc", "Accounting")] });
+    mocked.readOpenedProgrammes.mockResolvedValue([{ programmeId: "jamb-acc", name: "Accounting" }]);
+    await show("js3");
+    expect(screen.getAllByRole("checkbox", { name: "Accounting" })).toHaveLength(1);
+    await press("checkbox", "Accounting");
+    await press("button", school.CLASS_COPY.check);
+    expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["jamb-acc"]);
+  });
+  it("programmes that could not be looked up are not called empty or unlinked", async () => {
+    mocked.identifyProgrammes.mockRejectedValueOnce(new Error("offline"));
+    await show("js3");
+    expect(screen.getByText(school.CLASS_COPY.savedFailed)).toBeTruthy();
+    expect(screen.queryByText(school.CLASS_COPY.noProgrammes)).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Medicine" })).toBeNull();
+    await press("button", "Try again to load your saved programmes");
+    expect(tick("Medicine")).toBeTruthy();
+  });
+  it("a programme taken off the saved list is no longer ticked", async () => {
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("med", "Medicine"), savedProgramme("nur", "Nursing")] });
+    await show("js3");
+    await press("checkbox", "Medicine");
+    await press("checkbox", "Nursing");
+    saves.mockResolvedValue({ status: "real", data: [savedProgramme("nur", "Nursing")] });
+    act(() => mockRefocus());
+    await flush();
+    await press("button", school.CLASS_COPY.check);
+    expect(mocked.compareMyClasses).toHaveBeenCalledWith("u1", ["nur"]);
   });
   it("two saved programmes without a known name stay two", async () => {
     (careerData.getJambProgramme as jest.Mock).mockRejectedValue(new Error("offline"));
@@ -218,7 +298,7 @@ describe("comparing (JS3)", () => {
     expect(screen.getByText(school.CLASS_COPY.noProgrammes)).toBeTruthy();
     await press("button", "Find a programme");
     expect(findProgramme).toHaveBeenCalled();
-    mocked.readOpenedProgrammes.mockResolvedValue([{ jambProgrammeId: "nur", name: "Nursing" }]);
+    mocked.readOpenedProgrammes.mockResolvedValue([{ programmeId: "nur", name: "Nursing" }]);
     act(() => mockRefocus());
     await flush();
     expect(tick("Nursing")).toBeTruthy();

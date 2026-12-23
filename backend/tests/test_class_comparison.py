@@ -12,11 +12,14 @@ from auth import Auth
 from routes import class_subjects_routes as cs
 from routes import provisioning_routes as prov
 from routes import student_pipeline_routes as spr
+from services import class_comparison
 from services.class_comparison import _split_names, class_result
 
 URL = "/api/student/class-subjects/compare"
 pid = lambda n: f"00000000-0000-4000-8000-{n:012d}"  # noqa: E731
-MEDICINE, ACCOUNTING, FARMING, SHARED, OPEN, LAW, VARIES = (pid(n) for n in range(1, 8))
+MEDICINE, ACCOUNTING, FARMING, SHARED, OPEN, LAW, VARIES, LINKED = (
+    pid(n) for n in range(1, 9)
+)
 NAMES = {
     "ENG": "English Language",
     "MATH": "Mathematics",
@@ -123,6 +126,14 @@ class Db:
         self.rule(OPEN, "Open", ["ENG"], 1, matchable=False)
         self.rule(LAW, "Law", ["ENG", "LIT", "GOV"], 5)
         self.rule(VARIES, "Varies", ["ENG"], 1, parse="needs_review")
+        self.rule(
+            LINKED,
+            "Linked",
+            ["ENG", "CHEM"],
+            4,
+            groups=[(["BIO", "MATH"], 1), (["GEO", "PHY", "GOV", "MATH"], 1)],
+            linked="scope",
+        )
 
     def rule(
         self,
@@ -132,6 +143,7 @@ class Db:
         minimum,
         *,
         groups=(),
+        linked=None,
         status="exact",
         matchable=True,
         parse="parsed",
@@ -191,7 +203,13 @@ class Db:
         self.tables["programme_subject_option_items"] += [
             item(c, requirement_role="required") for c in required
         ] + [
-            item(c, requirement_role="one_of", group_key=f"g{i}", min_from_group=n)
+            item(
+                c,
+                requirement_role="one_of",
+                group_key=f"g{i}",
+                min_from_group=n,
+                distinct_group_key=linked,
+            )
             for i, (codes, n) in enumerate(groups)
             for c in codes
         ]
@@ -220,7 +238,7 @@ class Db:
 @pytest.fixture
 def db(monkeypatch):
     fake = Db()
-    for module in (cs, prov, spr):
+    for module in (cs, prov, spr, class_comparison):
         monkeypatch.setattr(module, "_svc", lambda: fake)
     cache = {}
     monkeypatch.setattr(spr, "get_json", cache.get)
@@ -329,6 +347,116 @@ def test_close_names_are_checked_with_the_school(db, compare):
     assert (classes["art"]["missing"], classes["art"]["namesDiffer"]) == (
         [{"kind": "subject", "name": "Mathematics"}],
         True,
+    )
+
+
+def test_two_programmes_in_one_request_each_get_their_own_answer(db, compare):
+    db.school_list("science", SCIENCE)
+    db.school_list("commercial", ["ENG", "MATH", "ACC"])
+    programmes = compare(ACCOUNTING, SHARED, MEDICINE)["programmes"]
+    assert [p["jambProgrammeId"] for p in programmes] == [ACCOUNTING, SHARED, MEDICINE]
+    accounting, shared, medicine = map(by_class, programmes)
+    assert shared == {}
+    assert (accounting["science"]["missing"], accounting["commercial"]["result"]) == (
+        [{"kind": "subject", "name": "Principles of Accounts"}],
+        "all_listed",
+    )
+    assert (medicine["science"]["result"], medicine["commercial"]["missing"]) == (
+        "all_listed",
+        [{"kind": "subject", "name": n} for n in ("Physics", "Chemistry", "Biology")],
+    )
+
+
+def one_of(*names, **kw):
+    return {"kind": "choose", "count": 1, "from": list(names), **kw}
+
+
+def test_linked_groups_offer_only_what_is_still_open(db, compare):
+    chemistry = {"kind": "subject", "name": "Chemistry"}
+    db.school_list("science", ["ENG", "GOV"])
+    db.school_list("art", ["ENG", "MATH"])
+    db.school_list("commercial", ["ENG", "CIV"])
+    classes = by_class(compare(LINKED)["programmes"][0])
+    # Government fills the second group, so only the first one is open.
+    assert classes["science"]["missing"] == [
+        chemistry,
+        one_of("Biology", "Mathematics"),
+    ]
+    # Mathematics can count for either group, so what is left can come from both.
+    assert classes["art"]["missing"] == [
+        chemistry,
+        one_of("Biology", "Geography", "Government", "Physics"),
+    ]
+    # Mathematics fills one group only: the second choice is another subject.
+    assert classes["commercial"]["missing"] == [
+        chemistry,
+        one_of("Biology", "Mathematics"),
+        one_of("Geography", "Government", "Mathematics", "Physics", other=True),
+    ]
+
+
+def test_linked_groups_that_cannot_be_told_apart_need_checking(db, compare):
+    # Three subjects short, and Mathematics may count for either group.
+    for item in db.tables["programme_subject_option_items"]:
+        if item["option_id"] == LINKED and item.get("group_key"):
+            item["min_from_group"] = 2
+    db.school_list("science", ["ENG", "MATH"])
+    entry = by_class(compare(LINKED)["programmes"][0])["science"]
+    assert (entry["result"], entry["reason"]) == ("needs_checking", "no_usable_rule")
+
+
+def test_linked_groups_that_disagree_with_the_matcher_need_checking(
+    db, compare, monkeypatch
+):
+    db.school_list("science", ["ENG", "GOV"])
+    monkeypatch.setattr(class_comparison, "_linked_groups", lambda _id: [])
+    entry = by_class(compare(LINKED)["programmes"][0])["science"]
+    assert (entry["result"], entry["reason"]) == ("needs_checking", "no_usable_rule")
+
+
+def test_a_close_name_in_a_linked_group(db, compare):
+    for item in db.tables["programme_subject_option_items"]:
+        if item["option_id"] == LINKED and item["subject_catalog"]["code"] == "BIO":
+            item["subject_catalog"] = {"code": "ACC", "name": NAMES["ACC"]}
+    db.school_list("science", ["ENG", "CHEM", "BOOKKEEP"])
+    db.school_list("art", ["ENG", "CHEM", "BOOKKEEP", "GEO"])
+    classes = by_class(compare(LINKED)["programmes"][0])
+    assert (classes["science"]["missing"], classes["science"]["namesDiffer"]) == (
+        [one_of("Geography", "Government", "Mathematics", "Physics")],
+        True,
+    )
+    assert classes["art"]["reason"] == "names_differ"
+
+
+def test_only_a_close_name_and_nothing_else_of_the_rule(db, compare):
+    db.rule(pid(20), "Books", ["ACC"], 1)
+    db.school_list("science", ["BOOKKEEP", "CIV"])
+    db.school_list("art", ["BOOKKEEP", "ACC", "CIV"])
+    classes = by_class(compare(pid(20))["programmes"][0])
+    assert (classes["science"]["result"], classes["science"]["reason"]) == (
+        "needs_checking",
+        "names_differ",
+    )
+    assert classes["art"]["result"] == "all_listed"
+
+
+def test_a_school_that_lists_both_close_names_has_nothing_to_ask(db, compare):
+    db.school_list("commercial", ["ENG", "BOOKKEEP", "ACC"])
+    entry = by_class(compare(ACCOUNTING)["programmes"][0])["commercial"]
+    assert (entry["missing"], entry["namesDiffer"]) == (
+        [{"kind": "subject", "name": "Mathematics"}],
+        False,
+    )
+
+
+@pytest.mark.parametrize("status", ["source_blank", "source_row_not_found"])
+def test_a_blank_or_missing_source_row_is_not_verified(db, compare, status):
+    db.school_list("science", SCIENCE)
+    db.rule(pid(21), "Blank", ["ENG"], 1, status=status)
+    [entry] = compare(pid(21))["programmes"]
+    assert (entry["requirementStatus"], entry["reason"]) == (
+        "source_missing",
+        "not_verified",
     )
 
 
@@ -524,9 +652,9 @@ def test_words_for_what_is_missing():
         "count": 2,
     }
     # A choice the class already lists is not offered again.
-    assert result(
-        ["2 distinct subjects from: English Language, Biology, Biology, Geography"]
-    )["missing"] == [{"kind": "choose", "count": 2, "from": ["Biology", "Geography"]}]
+    assert result(["2 from: English Language, Biology, Geography"])["missing"] == [
+        {"kind": "choose", "count": 2, "from": ["Biology", "Geography"]}
+    ]
     # Both names of a pair in one choice are two choices, not a close name.
     both = result(
         ["1 from: Book Keeping, Principles of Accounts, Biology"], ("Book Keeping",)

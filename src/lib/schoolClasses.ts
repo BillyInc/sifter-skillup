@@ -30,7 +30,8 @@ export type MyClassesRead =
 
 export type Missing =
   | { kind: "subject"; name: string }
-  | { kind: "choose"; count: number; from: string[] }
+  /** `other`: a subject already counted for the choice before it does not count again. */
+  | { kind: "choose"; count: number; from: string[]; other?: true }
   | { kind: "more"; count: number }
   | { kind: "all" };
 
@@ -50,6 +51,15 @@ export interface ComparedProgramme {
   /** Set when the programme could not be compared with any class. */
   reason: string | null;
   classes: ComparedClass[];
+}
+
+/** Which JAMB programme an id stands for. Only a JAMB programme has a subject rule. */
+export interface IdentifiedProgramme {
+  programmeId: string;
+  jambProgrammeId: string | null;
+  name: string | null;
+  /** Set when there is not exactly one. */
+  reason: string | null;
 }
 
 export type ComparisonRead =
@@ -92,6 +102,25 @@ export async function compareMyClasses(userId: string, programmeIds: readonly st
   }
 }
 
+/** The server takes this many ids at a time. */
+const IDENTIFY_BATCH = 50;
+
+/** Saves and pages opened from the main search hold a curriculum id, so the server says which JAMB programme each one is. Throws when it cannot. */
+export async function identifyProgrammes(userId: string, programmeIds: readonly string[]): Promise<IdentifiedProgramme[]> {
+  const ids = [...new Set(programmeIds)];
+  const out: IdentifiedProgramme[] = [];
+  for (let at = 0; at < ids.length; at += IDENTIFY_BATCH) {
+    const headers = await checkedWriteHeaders(userId);
+    const answer = await request<DataState<IdentifiedProgramme[]>>(
+      `${PATH}/programmes?programmeIds=${ids.slice(at, at + IDENTIFY_BATCH).map(encodeURIComponent).join(",")}`,
+      { cache: "no-store", ...(headers ? { headers } : {}) },
+    );
+    if (answer.status !== "real" || !answer.data) throw new Error("the programmes could not be identified");
+    out.push(...answer.data);
+  }
+  return out;
+}
+
 // ─── Words ───────────────────────────────────────────────────────
 
 const day = (iso: string | null) => {
@@ -126,20 +155,24 @@ export const CLASS_COPY = {
   allListed: "the subjects this programme asks for are on your school's list.",
   noneListed: "none of the subjects this programme asks for are on your school's list.",
   needsChecking: "Needs checking",
+  notChecked: "Sifter could not check this programme.",
   noSource: "No source page is recorded for this programme.",
   scope: "This covers O-level subjects only. It does not check grades or JAMB subjects, and some universities ask for something different. A class does not decide your career. Check with your school and the university.",
 } as const;
 
 const REASONS: Readonly<Record<string, string>> = {
   no_record: "Sifter has no checked record for this programme.",
+  several_programmes: "This name covers more than one JAMB programme, and they can ask for different subjects. Find the exact one, then save or open it.",
+  no_jamb_programme: "Sifter has not linked this one to a JAMB programme, so its subjects cannot be checked from here. Look for its JAMB name in Find a programme, then save or open it.",
   not_verified: "Sifter has a record for this programme, but it still has to be confirmed.",
   no_usable_rule: "Sifter could not read this programme's subjects clearly enough to compare them.",
   list_not_finished: "Your school has not finished this list.",
   names_differ: "Two subject names look alike but are not the same. Ask your school which one it teaches.",
 };
 
-/** Why something needs checking. An unknown reason gets the plainest one. */
-export const reasonText = (reason: string | null) => REASONS[reason ?? ""] ?? REASONS.no_record;
+/** Why something needs checking. An unknown reason claims nothing about the record. */
+export const reasonText = (reason: string | null) => REASONS[reason ?? ""] ?? CLASS_COPY.notChecked;
+export const checkedAsText = (jambName: string) => `Checked as ${jambName}, the JAMB programme Sifter has linked to it.`;
 
 export const updatedText = (iso: string | null) => (day(iso) ? `Your school, last updated ${day(iso)}` : "Your school");
 export const notOfferedText = (key: ClassKey) => `Your school says it does not have ${key === "art" ? "an" : "a"} ${CLASS_NAMES[key]} class.`;
@@ -153,10 +186,11 @@ function missingText(item: Missing): string {
   if (item.kind === "subject") return item.name;
   if (item.kind === "more") return `${countWord(item.count)} more O-level ${item.count === 1 ? "subject" : "subjects"}`;
   if (item.kind === "all") return "";
+  const howMany = `${countWord(item.count)}${item.other ? " other" : ""}`;
   if (item.from.length > MAX_NAMED_CHOICES) {
-    return `${countWord(item.count)} ${item.count === 1 ? "subject" : "subjects"} from a longer list (open the programme to see it)`;
+    return `${howMany} ${item.count === 1 ? "subject" : "subjects"} from a longer list (open the programme to see it)`;
   }
-  return `${countWord(item.count)} of ${item.from.join(", ")}`;
+  return `${howMany} of ${item.from.join(", ")}`;
 }
 
 /** One class against one programme, in words. Never a score or a verdict. */
@@ -181,6 +215,7 @@ export function allClassCopy(): string[] {
     ...Object.values(CLASS_COPY),
     ...Object.values(REASONS),
     updatedText(null),
+    checkedAsText("x"),
     ...keys.flatMap((key) => [notOfferedText(key), notFilledText(key), onlyOneText(key)]),
     resultText({ ...row, result: "some_missing", missing: [{ kind: "more", count: 2 }, { kind: "choose", count: 1, from: Array(9).fill("x") }] }),
   ];
@@ -200,7 +235,8 @@ export interface ConsideredClass {
 }
 
 export interface OpenedProgramme {
-  jambProgrammeId: string;
+  /** The id it was opened with: a JAMB id or a curriculum id. */
+  programmeId: string;
   name: string;
 }
 
@@ -233,13 +269,13 @@ export async function setConsidering(userId: string, schoolId: string, row: MyCl
 export async function readOpenedProgrammes(userId: string): Promise<OpenedProgramme[]> {
   const value = await readRecord(`${OPENED_KEY}:${userId}`);
   return Array.isArray(value)
-    ? value.filter((p): p is OpenedProgramme => typeof p?.jambProgrammeId === "string" && typeof p?.name === "string").slice(0, MAX_COMPARED)
+    ? value.filter((p): p is OpenedProgramme => typeof p?.programmeId === "string" && typeof p?.name === "string").slice(0, MAX_COMPARED)
     : [];
 }
 
 /** Remember the last five programmes opened, newest first. */
 export async function recordOpenedProgramme(userId: string, programme: OpenedProgramme): Promise<void> {
-  const kept = (await readOpenedProgrammes(userId)).filter((p) => p.jambProgrammeId !== programme.jambProgrammeId);
+  const kept = (await readOpenedProgrammes(userId)).filter((p) => p.programmeId !== programme.programmeId);
   await checkedWriteHeaders(userId);
   await AsyncStorage.setItem(`${OPENED_KEY}:${userId}`, JSON.stringify([programme, ...kept].slice(0, MAX_COMPARED)));
 }

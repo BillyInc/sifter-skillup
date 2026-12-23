@@ -33,6 +33,7 @@ const mockNavigation = {
   },
 };
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNavigation }));
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: false } }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 const mockRequest = jest.fn();
 jest.mock("@/lib/api", () => ({ API: { getToken: async () => null }, request: (...a: unknown[]) => mockRequest(...a) }));
@@ -40,6 +41,7 @@ const mockGetSubjects = jest.fn();
 jest.mock("@/lib/careerData", () => ({ careerData: { getSubjects: (...a: unknown[]) => mockGetSubjects(...a) } }));
 
 import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
+import { featureFlags } from "@/lib/featureFlags";
 import { ApiError } from "@/lib/errors";
 import { click, flush, key, mount, q, qa, type, type Mounted } from "../../components/onboarding/domTestHarness";
 import { ClassSubjectsScreen, NOT_FOR_THIS_ACCOUNT } from "./ClassSubjectsScreen";
@@ -84,6 +86,7 @@ async function show(profile: object | null = {}) {
 }
 
 beforeEach(async () => {
+  (featureFlags as { jsUserTypes: boolean }).jsUserTypes = false;
   jest.clearAllMocks();
   putAnswer = null;
   server = { schoolVerified: true, classes: ["science", "art", "commercial"].map(empty), catalogue };
@@ -142,10 +145,19 @@ describe("states", () => {
     expect(mockGetSubjects).not.toHaveBeenCalled();
   });
 
-  it("not switched on yet: says so, with no form and nothing to save", async () => {
+  it("with the JS pages on, says who can see a saved list and when", async () => {
+    (featureFlags as { jsUserTypes: boolean }).jsUserTypes = true;
+    await show();
+    expect(text()).toContain("Your JS2 and JS3 students can see each list you save here once your school is verified.");
+    expect(text()).not.toContain("cannot see");
+  });
+
+  it.each([true, false])("not switched on yet (JS pages on: %s): says so, with no form, nothing to save and nothing about students", async (on) => {
+    (featureFlags as { jsUserTypes: boolean }).jsUserTypes = on;
     mockRequest.mockResolvedValue({ status: "coming_soon", data: null, meta: { notice: "x" } });
     await show();
     expect(text()).toContain("Class subjects are not available yet.");
+    expect(text()).not.toMatch(/students/i);
     expect(qa(document, 'button, [role="button"]')).toHaveLength(0);
   });
 
@@ -387,5 +399,20 @@ describe("leaving with unsaved picks", () => {
     await show();
     expect(text()).not.toContain("Edit Science");
     expect(text()).toContain("Government");
+    const dropped = "Science was saved again while you were away, so your unsaved changes to it were dropped. This is the saved list.";
+    expect(live()).toContain(dropped);
+    expect(text()).toContain(dropped);
+    // Said once, and only because there were changes to lose.
+    ui!.unmount();
+    await show();
+    expect(text()).not.toContain("dropped");
+    ui!.unmount();
+
+    // The unsaved changes did reach the server: nothing was dropped.
+    await pick();
+    ui!.unmount();
+    server.classes[0] = stored("science", ["BIO", "PHY"], { version: 2 });
+    await show();
+    expect(text()).not.toMatch(/dropped|Edit Science/);
   });
 });

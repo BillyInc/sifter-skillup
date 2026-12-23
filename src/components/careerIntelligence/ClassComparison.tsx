@@ -19,7 +19,9 @@ import { neutralSavedName, useSavedItemNames } from "@/lib/savedItemNames";
 import {
   CLASS_COPY,
   MAX_COMPARED,
+  checkedAsText,
   compareMyClasses,
+  identifyProgrammes,
   notFilledText,
   notOfferedText,
   onlyOneText,
@@ -33,6 +35,7 @@ import {
   updatedText,
   type ComparedProgramme,
   type ConsideredClass,
+  type IdentifiedProgramme,
   type MyClass,
   type MyClassesRead,
   type OpenedProgramme,
@@ -177,19 +180,42 @@ function ClassLists({ userId, schoolId, classes }: { userId: string; schoolId: s
   );
 }
 
-/** Saved first, then opened. The same programme under both is listed once, by its JAMB id. */
-function programmeOptions(saved: SavedItem[], nameOf: (item: SavedItem) => string, opened: OpenedProgramme[]): { id: string; name: string }[] {
-  const out = new Map<string, { id: string; name: string }>();
-  const same = (name: string) => name.trim().toLowerCase();
-  for (const item of saved) {
-    const name = nameOf(item);
-    // Two programmes whose names are not known yet are not the same programme.
-    const key = name === neutralSavedName(item) ? item.entityId : same(name);
-    if (!out.has(key)) out.set(key, { id: item.entityId, name });
-  }
-  for (const item of opened) out.set(same(item.name), { id: item.jambProgrammeId, name: item.name });
-  return [...out.values()];
+/** One programme the student can tick. */
+interface Option {
+  /** Its JAMB id, or the id it was saved or opened with when there is not exactly one. */
+  id: string;
+  name: string;
+  /** The JAMB name, when the student knows it by another one. */
+  checkedAs: string | null;
+  /** Why it cannot be compared. */
+  reason: string | null;
 }
+
+/** Saved first, then opened. One JAMB programme is listed once, whichever ids it was saved and opened with. */
+function programmeOptions(saved: SavedItem[], nameOf: (item: SavedItem) => string, opened: OpenedProgramme[], identified: IdentifiedProgramme[]): Option[] {
+  const same = (name: string) => name.trim().toLowerCase();
+  const who = new Map(identified.map((row) => [row.programmeId, row]));
+  const out = new Map<string, Option>();
+  const add = (programmeId: string, ownName: string | null, unknown: string) => {
+    const row = who.get(programmeId);
+    if (!row) return;
+    const id = row.jambProgrammeId ?? programmeId;
+    if (out.has(id)) return;
+    const name = ownName ?? row.name ?? unknown;
+    out.set(id, { id, name, reason: row.reason, checkedAs: row.jambProgrammeId && row.name && same(row.name) !== same(name) ? row.name : null });
+  };
+  for (const item of saved) {
+    const [name, neutral] = [nameOf(item), neutralSavedName(item)];
+    add(item.entityId, name === neutral ? null : name, neutral);
+  }
+  for (const item of opened) add(item.programmeId, item.name, item.name);
+  // The exact programme, once found, replaces the one of the same name that could not be told apart.
+  const exact = new Set([...out.values()].filter((option) => !option.reason).map((option) => same(option.name)));
+  return [...out.values()].filter((option) => !option.reason || !exact.has(same(option.name)));
+}
+
+/** The programme could not be told apart, so there is nothing to ask the server. */
+const notComparable = ({ id, reason }: Option): ComparedProgramme => ({ jambProgrammeId: id, name: null, sourceLabel: null, recordedOn: null, reason, classes: [] });
 
 function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNotConfirmed }: {
   userId: string;
@@ -203,6 +229,7 @@ function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNot
   const [saved, setSaved] = useState<SavedItem[] | null>(null);
   const [savedFailed, setSavedFailed] = useState(false);
   const [opened, setOpened] = useState<OpenedProgramme[]>([]);
+  const [identified, setIdentified] = useState<IdentifiedProgramme[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -224,13 +251,19 @@ function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNot
 
   const load = useCallback(() => {
     let active = true;
-    void Promise.all([careerData.getSavedItems(), readOpenedProgrammes(userId).catch(() => [])]).then(([state, recent]) => {
+    void (async () => {
+      const [state, recent] = await Promise.all([careerData.getSavedItems(), readOpenedProgrammes(userId).catch(() => [])]);
+      const items = state.data?.filter((item) => item.entityType === "programme");
+      const ids = [...(items ?? []).map((item) => item.entityId), ...recent.map((item) => item.programmeId)];
+      const rows = await identifyProgrammes(userId, ids).catch(() => null);
       if (!active) return;
-      const items = state.data;
-      setSavedFailed(!items);
-      setSaved((before) => items?.filter((item) => item.entityType === "programme") ?? before ?? []);
+      setSavedFailed(!items || !rows);
+      setSaved((before) => (rows && items) || before || []);
+      if (!rows) return;
       setOpened(recent);
-    });
+      // A saved list that could not be read again keeps what was known about it.
+      setIdentified((before) => (items ? rows : [...before, ...rows]));
+    })();
     return () => {
       active = false;
     };
@@ -238,7 +271,7 @@ function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNot
   // Explore stays mounted under a programme page, so read again on the way back.
   useFocusEffect(load);
 
-  const options = programmeOptions(saved ?? [], nameOf, opened);
+  const options = programmeOptions(saved ?? [], nameOf, opened, identified);
   const ticked = picked.filter((id) => options.some((option) => option.id === id));
   const several = listed.length > 1;
   const enoughClasses = !several || keys.length > 1;
@@ -247,12 +280,16 @@ function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNot
   const check = async () => {
     setBusy(true);
     setProblem(null);
-    const answer = await compareMyClasses(userId, ticked);
+    const chosen = options.filter((option) => ticked.includes(option.id));
+    const ids = chosen.filter((option) => !option.reason).map((option) => option.id);
+    const answer = ids.length ? await compareMyClasses(userId, ids) : { kind: "ready" as const, programmes: [] };
     if (!mounted.current) return;
     setBusy(false);
     if (answer.kind === "not_confirmed") onNotConfirmed();
-    else if (answer.kind === "ready") setAnswers(Object.fromEntries(answer.programmes.map((row) => [row.jambProgrammeId, row])));
-    else setProblem(answer.kind === "session_changed" ? FINISH_ERROR_SESSION_CHANGED : CLASS_COPY.checkFailed);
+    else if (answer.kind === "ready") {
+      const rows = [...answer.programmes, ...chosen.filter((option) => option.reason).map(notComparable)];
+      setAnswers(Object.fromEntries(rows.map((row) => [row.jambProgrammeId, row])));
+    } else setProblem(answer.kind === "session_changed" ? FINISH_ERROR_SESSION_CHANGED : CLASS_COPY.checkFailed);
   };
 
   return (
@@ -320,17 +357,18 @@ function CompareProgrammes({ userId, listed, openProgramme, findProgramme, onNot
 
       {enoughClasses && ticked.some((id) => answers[id]) ? (
         <View ref={results} role="group" accessibilityLabel="Results" style={styles.stack}>
-          {ticked.filter((id) => answers[id]).map((id) => {
+          {options.filter((option) => ticked.includes(option.id) && answers[option.id]).map(({ id, name, checkedAs, reason }) => {
             const row = answers[id];
-            const name = row.name ?? options.find((option) => option.id === id)?.name ?? "This programme";
             const shown = row.classes.filter((entry) => keys.includes(entry.classKey) || !several);
             return (
               <View key={id} role="group" accessibilityLabel={name} style={[styles.card, { borderColor: colors.borderRole.subtle }]}>
                 <PlanText strong>{name}</PlanText>
+                {checkedAs ? <PlanText muted>{checkedAsText(checkedAs)}</PlanText> : null}
                 {row.reason ? <PlanText>{`${CLASS_COPY.needsChecking}. ${reasonText(row.reason)}`}</PlanText> : null}
                 {shown.map((entry) => <PlanText key={entry.classKey}>{resultText(entry)}</PlanText>)}
                 {row.reason ? null : <PlanText muted>{sourceText(row)}</PlanText>}
                 <PlanButton tone="link" label="Open programme" accessibilityLabel={`Open programme: ${name}`} onPress={() => openProgramme(id)} />
+                {reason ? <PlanButton tone="link" label="Find a programme" accessibilityLabel={`Find a programme instead of ${name}`} onPress={findProgramme} /> : null}
               </View>
             );
           })}
