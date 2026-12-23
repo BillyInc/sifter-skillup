@@ -144,7 +144,8 @@ test("builds a D078 My World resume URL at the saved domain, area, or role stop 
   const domainSelection = { ...areaSelection, areaId: undefined };
   const domainUrl = new URL(d078SavedRouteHref(makeSnapshot(domainSelection), options)!, "https://levelup.example");
   expect(domainUrl.pathname).toBe("/(tabs)/explore/domain/D078");
-  expect(domainUrl.searchParams.get("programme_id")).toBe("university-programme-uuid");
+  // The programme the version was saved under: the page saves under this one.
+  expect(domainUrl.searchParams.get("programme_id")).toBe(PROGRAMME_ID);
   expect(domainUrl.searchParams.get("jamb_programme_id")).toBe("jamb-sociology");
   expect(domainUrl.searchParams.get("school_id")).toBe("unilag");
 });
@@ -314,4 +315,75 @@ test("keeps task families only when a supported one is selected, so round trips 
   const withFamily = supportedD078Selection({ ...plain, taskFamilyIdsByArea: { [areaId]: [families[0], "removed:family"] } });
   expect(withFamily.taskFamilyIdsByArea).toEqual({ [areaId]: [families[0]] });
   expect(supportedD078Selection(withFamily)).toEqual(withFamily);
+});
+
+describe("a version whose routes were split between its programme and no programme", () => {
+  const SURVEYS = "domain-item:d078-survey-method";
+  const SOCIETY = "runtime-item:domain:d078:d078-society-and-social-world-knowledge";
+  const NONE = "programme-not-selected::D078";
+  const route = (methodIds: string[], addedItemIds: string[] = []): D078Selection => ({ methodIds, combinationIds: [], componentMethodIds: {}, addedItemIds });
+  const split = (own: Record<string, D078Selection>, without: Record<string, D078Selection>, extra: Record<string, unknown> = {}) => ({
+    snapshotId: "split", stacks: [], dataVersion: "guided-experience-d078-v1", d078RouteKey: NONE,
+    d078RouteStackIds: ["d078-route-1", ...Object.keys(without).filter(Boolean)], d078ActiveStackId: "d078-route-1",
+    d078SelectionsByRoute: Object.fromEntries([[ROUTE_KEY, own], [NONE, without]].flatMap(([key, routes]) =>
+      Object.entries(routes).map(([id, selection]) => [id ? `${key}::${id}` : key, selection]))),
+    ...extra,
+  });
+  const read = (snapshot: unknown, programmeId?: string) => d078RouteStacksFromSnapshot(snapshot, programmeId)?.stacks.map(({ id, selection }) => [id, selection.methodIds, selection.addedItemIds]);
+
+  test("reads one route when the later list has every choice of the earlier one", () => {
+    const snapshot = split({ "": route([SURVEYS]) }, { "": route([SURVEYS], [SOCIETY]) });
+    const before = JSON.stringify(snapshot);
+    expect(d078ProgrammeIdFromSnapshot(snapshot)).toBe(PROGRAMME_ID);
+    expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], [SOCIETY]]]);
+    expect(d078SelectionFromSnapshot(snapshot, PROGRAMME_ID)).toMatchObject(route([SURVEYS], [SOCIETY]));
+    expect(d078ShareInputForAllRoutesFromSnapshot(snapshot, PROGRAMME_ID)?.routeDetails.join(" ")).toContain("Surveys");
+    const url = new URL(d078SavedRouteHref(snapshot, { snapshotProgrammeId: PROGRAMME_ID, jambProgrammeId: "jamb-sociology" })!, "https://levelup.example");
+    expect(url.searchParams.get("programme_id")).toBe(PROGRAMME_ID);
+    expect(url.searchParams.get("jamb_programme_id")).toBe("jamb-sociology");
+    expect(JSON.parse(url.searchParams.get("d078_route_stacks")!).stacks).toHaveLength(1);
+    expect(JSON.stringify(snapshot)).toBe(before);
+  });
+
+  test("keeps both routes when each has a choice the other lacks, and opens at the later one", () => {
+    const snapshot = split({ "": route([INTERVIEWS]), "d078-route-2": route([INTERVIEWS], [SOCIETY]) }, { "": route([SURVEYS]) });
+    expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [INTERVIEWS], []], ["d078-route-2", [INTERVIEWS], [SOCIETY]], ["d078-route-3", [SURVEYS], []]]);
+    expect(d078RouteStacksFromSnapshot(snapshot, PROGRAMME_ID)?.activeStackId).toBe("d078-route-3");
+    expect(d078SelectionFromSnapshot(snapshot, PROGRAMME_ID)?.methodIds).toEqual([SURVEYS]);
+    expect(d078SelectionFromSnapshot(snapshot, PROGRAMME_ID, "d078-route-2")?.addedItemIds).toEqual([SOCIETY]);
+    expect(d078SelectionFromSnapshot(snapshot, PROGRAMME_ID, "no-such-route")).toBeNull();
+  });
+
+  test("keeps both routes when the later one has less, and adds nothing for an empty one", () => {
+    expect(read(split({ "": route([SURVEYS], [SOCIETY]) }, { "": route([SURVEYS]) }), PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], [SOCIETY]], ["d078-route-2", [SURVEYS], []]]);
+    expect(read(split({ "": route([SURVEYS]) }, { "": route([]) }), PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []]]);
+  });
+
+  test("two routes with the same choices replace one earlier route each at most", () => {
+    const snapshot = split({ "": route([SURVEYS]) }, { "": route([SURVEYS]), "d078-route-2": route([SURVEYS], [SOCIETY]) });
+    expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []], ["d078-route-2", [SURVEYS], [SOCIETY]]]);
+  });
+
+  test("joins a version that does not say which list was saved last", () => {
+    const snapshot = split({ "": route([SURVEYS]) }, { "": route([INTERVIEWS]) }, { d078RouteKey: undefined });
+    expect(d078ProgrammeIdFromSnapshot(snapshot)).toBe(PROGRAMME_ID);
+    expect(read(snapshot, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []], ["d078-route-2", [INTERVIEWS], []]]);
+  });
+
+  test("joins nothing once the programme's list was saved last, for a page without a programme, or between programmes", () => {
+    const lists = [{ "": route([SURVEYS]) }, { "": route([SURVEYS], [SOCIETY]) }] as const;
+    // A choice removed after joining must not come back from the list left behind.
+    expect(read(split(...lists, { d078RouteKey: ROUTE_KEY }), PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []]]);
+    expect(read(split(...lists))).toEqual([["d078-route-1", [SURVEYS], [SOCIETY]]]);
+    const three = split(...lists);
+    three.d078SelectionsByRoute["another-programme::D078"] = route([INTERVIEWS]);
+    expect(d078ProgrammeIdFromSnapshot(three)).toBe("programme-not-selected");
+    expect(read(three, PROGRAMME_ID)).toEqual([["d078-route-1", [SURVEYS], []]]);
+  });
+
+  test("a version saved without a programme still opens without one", () => {
+    const snapshot = { ...split({ "": route([SURVEYS]) }, {}), d078SelectionsByRoute: { [NONE]: route([SURVEYS]) } };
+    const url = new URL(d078SavedRouteHref(snapshot, { snapshotProgrammeId: d078ProgrammeIdFromSnapshot(snapshot) })!, "https://levelup.example");
+    expect(url.searchParams.has("programme_id")).toBe(false);
+  });
 });
