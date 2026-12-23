@@ -8,6 +8,7 @@ import {
   reconcileDeviceOwner,
 } from "../src/lib/localUserState";
 import { QUESTIONS_KEY, RESUME_KEY } from "../src/lib/beforeYouChoose";
+import { CONSIDERING_KEY, OPENED_KEY } from "../src/lib/schoolClasses";
 import { saveAdminResume, getAdminResume } from "../src/lib/adminResume";
 
 jest.mock("@react-native-community/netinfo", () => ({
@@ -58,7 +59,7 @@ describe("clearAllDeviceUserData", () => {
 });
 
 describe("Before You Choose data (a minor's free-text questions)", () => {
-  const keys = [`${QUESTIONS_KEY}:u1`, `${RESUME_KEY}:u1`, `${QUESTIONS_KEY}:u2`];
+  const keys = [`${QUESTIONS_KEY}:u1`, `${RESUME_KEY}:u1`, `${QUESTIONS_KEY}:u2`, `${CONSIDERING_KEY}:u1`, `${OPENED_KEY}:u1`];
   it("is covered by a declared key family", () => {
     for (const key of keys) expect(DEVICE_USER_DATA_PREFIXES.some((p) => key.startsWith(p))).toBe(true);
   });

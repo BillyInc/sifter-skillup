@@ -3,7 +3,7 @@
  * admission-first entry cards for JS1-JS3 only, and everything else is unchanged.
  */
 import React from "react";
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -37,7 +37,11 @@ jest.mock("@/components/careerIntelligence/SaveButton", () => ({ SaveButton: () 
 jest.mock("@/components/careerIntelligence/SkillDiscoveryPanel", () => ({ SkillDiscoveryPanel: () => null }));
 jest.mock("@/components/careerIntelligence/BeforeYouChoosePanel", () => {
   const { Text } = require("react-native");
-  return { BeforeYouChoosePanel: ({ stage }: { stage: string }) => <Text testID="byc-panel">{stage}</Text> };
+  return {
+    BeforeYouChoosePanel: ({ stage, schoolClasses, actions }: { stage: string; schoolClasses: boolean; actions: { openProgramme: (id: string) => void } }) => (
+      <Text testID="byc-panel" accessibilityHint={`classes:${schoolClasses}`} onPress={() => actions.openProgramme("p1")}>{stage}</Text>
+    ),
+  };
 });
 
 let mockUser: unknown = { id: "u1", auth_provider: "email" };
@@ -54,6 +58,7 @@ jest.mock("@/lib/careerData", () => ({
 }));
 
 import { ThemeProvider } from "@/theme";
+import { featureFlags } from "@/lib/featureFlags";
 import ExploreScreen from "./ExploreScreen";
 
 const mount = async (props: React.ComponentProps<typeof ExploreScreen> = {}) => {
@@ -71,6 +76,19 @@ beforeEach(() => {
 });
 
 describe("Explore Before You Choose gate", () => {
+  it.each([false, true])("reads the school's classes only with the JS switch on (%s)", async (on) => {
+    const flags = featureFlags as { jsUserTypes: boolean };
+    const before = flags.jsUserTypes;
+    flags.jsUserTypes = on;
+    mockStarting = { userType: "js3" };
+    await mount();
+    flags.jsUserTypes = before;
+    const panel = screen.getByTestId("byc-panel");
+    expect(panel.props.accessibilityHint).toBe(`classes:${on}`);
+    fireEvent.press(panel);
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/explore\/programme\/p1$/));
+  });
+
   it.each(["js1", "js2", "js3"])("%s: shows the panel and no admission-first prompts", async (ssClass) => {
     mockStarting = { userType: "senior_secondary", ssClass };
     await mount();

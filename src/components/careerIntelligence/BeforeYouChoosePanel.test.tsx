@@ -24,7 +24,7 @@ import { writeResume } from "@/lib/beforeYouChoose";
 
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); });
 const actions = (): BeforeYouChooseActions => ({
-  openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openProgrammeRequirements: jest.fn(),
+  openRoles: jest.fn(), openDomains: jest.fn(), openSkillsMatcher: jest.fn(), openProgrammeRequirements: jest.fn(), openProgramme: jest.fn(),
 });
 const open = async (stage: JsStage, a = actions(), userId = "u1") => {
   render(<ThemeProvider><BeforeYouChoosePanel stage={stage} userId={userId} actions={a} /></ThemeProvider>);
