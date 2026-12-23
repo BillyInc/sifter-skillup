@@ -26,6 +26,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
 import { getStartingPoint } from "@/lib/startingPoint";
+import { resolveJsStage } from "@/lib/beforeYouChoose";
+import { featureFlags } from "@/lib/featureFlags";
+import { jsStageOf } from "@/lib/jsUniversityStep";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
@@ -465,6 +468,14 @@ export default function AdmissionBrowseScreen() {
     })();
     return () => { alive = false; };
   }, [isAdminExplore, undergraduateContext, userId]);
+
+  // A JS student meets universities only on a programme's own page, so the
+  // search by university is not offered, whichever link opened this screen.
+  const jsReader = featureFlags.jsUserTypes && !isAdminExplore && !guidanceStudentId
+    && Boolean(jsStageOf(effectiveUserType, contextClass) ?? resolveJsStage(savedStartingPoint));
+  useEffect(() => {
+    if (jsReader && mode === "school") setMode("programme");
+  }, [jsReader, mode]);
 
   // Fill the pickers from the saved profile, once, when the subject step is on
   // screen. The UTME picker puts English in by itself, so a list that holds
@@ -1349,7 +1360,7 @@ export default function AdmissionBrowseScreen() {
       ) : null}
 
        {showAdmissionEditor && showModeSwitcher ? <View style={styles.modeRow}>
-         {showSchoolMode ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
+         {showSchoolMode && !jsReader ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
         <ModeButton label={undergraduateContext ? "Find a programme" : "Programme"} active={mode === "programme"} onPress={() => { markAdminGuidanceInProgress(); setMode("programme"); }} />
         {!undergraduateContext ? <ModeButton label="Subjects" active={mode === "subjects"} onPress={() => { markAdminGuidanceInProgress(); setMode("subjects"); }} /> : null}
       </View> : null}
