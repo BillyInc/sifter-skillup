@@ -32,6 +32,7 @@ OUT_OF_DATE = (
     "This saved path has changed since you opened it. Load it again before saving."
 )
 
+# careerData.staleReplay.test.ts reads these names from this file.
 _SINGLE_FIELDS = (
     "academicContext",
     "subjects",
@@ -41,7 +42,7 @@ _SINGLE_FIELDS = (
     "universityRequirements",
     "discoveryDoor",
     "notes",
-    CURRENT,
+    "learningPlanSnapshot",
 )
 _LIST_FIELDS = ("domains", "subgroups", "roles", "learningFocus")
 _BY_ROUTE_FIELDS = ("learningPlanRemovedIdsByRoute", "learningPlanOrderByRoute")
