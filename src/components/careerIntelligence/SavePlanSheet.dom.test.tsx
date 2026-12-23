@@ -401,6 +401,57 @@ describe("saving", () => {
     await press("Keep my version");
     expect(server.rows[0].plan.title).toBe("Edited since");
   });
+  /** Holds the next request. The answer comes when the returned function is called. */
+  const holdNext = (method: string, outcome: "saved" | "lost" | "refused") => {
+    let answer!: () => void;
+    server.fail[method] = () => {
+      const [path, init] = mockRequest.mock.calls[mockRequest.mock.calls.length - 1];
+      server.fail = {};
+      return new Promise((done, fail) => {
+        answer = async () => {
+          if (outcome === "refused") return fail(new ApiError("Try later.", 500));
+          const saved = await serve(path, init);
+          if (outcome === "saved") done(saved);
+          else fail(new TypeError("network"));
+        };
+      });
+    };
+    return () => answer();
+  };
+  it.each(["lost", "refused"] as const)("a late save whose answer is %s keeps the form, and saving it again clears it", async (outcome) => {
+    const answer = holdNext("POST", outcome);
+    await openForm();
+    type(input("Title"), "Typed");
+    await press("Save plan");
+    view.unmount();
+    answer();
+    await flush(50);
+    await openForm();
+    expect(input("Title").value).toBe("Typed");
+    await press("Save plan");
+    expect(posts()[1].id).toBe(posts()[0].id);
+    expect(server.rows.map((r) => r.plan.title)).toEqual(["Typed"]);
+    view.unmount();
+    await openForm();
+    expect(input("Title").value).toBe("Example Role");
+  });
+  it.each([["saved", "Example Role"], ["refused", "Second"]] as const)("a late Keep my version that is %s leaves %s in the form", async (outcome, title) => {
+    await openForm();
+    type(input("Title"), "First");
+    loseAnswer();
+    await press("Save plan");
+    type(input("Title"), "Second");
+    await press("Try again");
+    const answer = holdNext("PUT", outcome);
+    server.fail.PATCH = server.fail.PUT;
+    await press("Keep my version");
+    view.unmount();
+    answer();
+    await flush(50);
+    expect(server.rows[0].plan.title).toBe(outcome === "saved" ? "Second" : "First");
+    await openForm();
+    expect(input("Title").value).toBe(title);
+  });
   it("starts a new id for a new plan", async () => {
     await openForm();
     await press("Save plan");

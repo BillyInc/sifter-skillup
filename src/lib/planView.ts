@@ -3,6 +3,7 @@ import type { Router } from "expo-router";
 import type { CareerPlan, PlanStartingContext, PlanTarget, SavedPlan } from "../types/careerPlan";
 import { domainIdFromRoleKey } from "./backFallback";
 import { formatCareerLabel } from "./careerLabels";
+import { D078_AREA_NAMES } from "./d078AreaNames";
 import { exploreNav } from "./exploreNav";
 import { PLAN_STATE_LABEL, planUuid } from "./planModel";
 
@@ -40,21 +41,32 @@ export const NO_TARGET = "No target yet";
 const sameTarget = (a: PlanTarget | null, b: PlanTarget | null) =>
   a?.kind === b?.kind && a?.id === b?.id && (a?.areaId ?? null) === (b?.areaId ?? null);
 
+const KIND_NAME: Record<PlanTarget["kind"], string> = { domain: "field", subgroup: "area", role: "role" };
+const fieldOf = (target: PlanTarget) =>
+  target.kind === "domain" ? target.id : target.kind === "role" ? domainIdFromRoleKey(target.id) ?? target.domainId : target.domainId;
+/** A plan holds an area's id and not its name, so most areas cannot be named here. */
+const areaOf = ({ areaId }: PlanTarget) => {
+  if (!areaId) return "no area chosen";
+  const name = D078_AREA_NAMES.get(areaId);
+  return name ? `in ${name}` : "in an area of this field";
+};
+
 /**
- * The two targets in words. Areas can share a role, so two different targets
- * can have one name: then each says its area. Only Social Sciences area ids
- * hold readable words.
+ * The two targets in words. Two different targets can have one name, such as a
+ * role that is in two areas: then each also says what sets it apart.
  */
 function targetTexts(yours: PlanTarget | null, saved: PlanTarget | null): [string, string] {
   const name = (target: PlanTarget | null) => target?.label ?? (target ? "Saved target" : NO_TARGET);
   // The catalogue may word the same target differently from the page it was chosen on.
   if (sameTarget(yours, saved)) return [name(saved), name(saved)];
   const names: [string, string] = [name(yours), name(saved)];
-  if (formatCareerLabel(names[0]) !== formatCareerLabel(names[1])) return names;
-  const inArea = (target: PlanTarget | null) =>
-    target?.areaId?.startsWith("D078:") ? `${name(target)} (in ${formatCareerLabel(target.areaId.slice(5))})` : name(target);
-  const texts: [string, string] = [inArea(yours), inArea(saved)];
-  return texts[0] === texts[1] ? [`${texts[0]} (in a different field or area)`, texts[1]] : texts;
+  if (!yours || !saved || formatCareerLabel(names[0]) !== formatCareerLabel(names[1])) return names;
+  const add = (mine: string, theirs?: string): [string, string] => [`${names[0]} (${mine})`, theirs ? `${names[1]} (${theirs})` : names[1]];
+  if (yours.kind !== saved.kind) return add(KIND_NAME[yours.kind], KIND_NAME[saved.kind]);
+  if (fieldOf(yours) !== fieldOf(saved)) return add("in a different field");
+  if (yours.kind !== "role" || yours.id !== saved.id) return add(`a different ${KIND_NAME[yours.kind]}`);
+  const areas = [areaOf(yours), areaOf(saved)];
+  return areas[0] === areas[1] ? add("in a different area") : add(areas[0], areas[1]);
 }
 
 export interface VersionRow {

@@ -412,16 +412,25 @@ describe("choosing a target", () => {
     await press("Use this role: Area Role");
     expect(sent()).toEqual([{ target: { kind: "role", id: "D078|area role", label: "area role", domainId: "D078", areaId: "D078:example-area" } }]);
   });
-  it("finds a role typed with a space or a hyphen", async () => {
-    await choosing({}, "available", "Change target");
-    await press("Social Sciences");
-    await press("Reviewed Area");
-    for (const typed of ["Area Role", "area-role", " AREA  ro"]) {
-      type(input("Find a role"), typed);
-      expect(has("Use this role: Area Role")).toBe(true);
+  it("finds a hyphenated field or role typed with a space, and the other way round", async () => {
+    const field = { ...(DOMAINS.D001 as object), id: "D002", name: "Co-pilot training", subgroups: [], roles: [{ key: "D002|co-pilot", name: "co-pilot", subgroupId: null }, { key: "D002|flight planner", name: "flight planner", subgroupId: null }] };
+    server.fail.catalogue = () => real([{ cluster: "Example", domains: [{ id: "D002", name: "Co-pilot training" }, { id: "D001", name: "Example field" }] }]);
+    server.fail.field = () => real(field);
+    await choosing({ target: null }, "none", "Choose a target");
+    for (const typed of ["Co Pilot", "co-pilot", " CO  pi"]) {
+      type(input("Find a field"), typed);
+      expect(has("Co-pilot training")).toBe(true);
+      expect(has("Example field")).toBe(false);
     }
-    type(input("Find a role"), "arearole");
-    expect(text()).toContain("No role here has that in its name.");
+    await press("Co-pilot training");
+    for (const [typed, found, other] of [["Co Pilot", "Co Pilot", "Flight Planner"], ["co-pilot", "Co Pilot", "Flight Planner"], ["flight-planner", "Flight Planner", "Co Pilot"]]) {
+      type(input("Find a role"), typed);
+      expect(has(`Use this role: ${found}`)).toBe(true);
+      expect(has(`Use this role: ${other}`)).toBe(false);
+    }
+    type(input("Find a role"), "Co Pilot");
+    await press("Use this role: Co Pilot");
+    expect(sent()).toEqual([{ target: { kind: "role", id: "D002|co-pilot", label: "co-pilot", domainId: "D002", areaId: null } }]);
   });
   it("can be removed", async () => {
     await choosing({}, "unavailable", "Choose another target");
