@@ -1,0 +1,79 @@
+# Saving a guidance path
+
+One row per student (`guidance_report_paths.path`) holds the current route, the
+saved versions and the ids of removed ones. The rules are in
+`backend/services/guidance_path.py`; the student `PUT`, the admin `PUT` and the
+version `DELETE` all use them.
+
+**Deploy the backend before any client that sends the new fields.** An older
+backend ignores them and keeps no replaced routes. To undo, roll back the client
+first.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/student/guidance-path` | The path and its `updatedAt` |
+| `PUT /api/student/guidance-path` | Save it |
+| `DELETE /api/student/guidance-path/snapshots/{id}` | Remove a version, the current route, or both when they share the id |
+| `GET`, `PUT /api/provisioning/students/{userId}/guidance-path` | The same for an administrator (`updated_at`) |
+
+## Save
+
+```json
+{
+  "source": "explore",
+  "path": {
+    "programme": { "id": "p1", "name": "Sociology" },
+    "learningPlanSnapshot": { "snapshotId": "s3", "stacks": [] },
+    "learningPlanSnapshots": [
+      { "snapshotId": "s3", "stacks": [], "keptAs": { "snapshotId": "s3", "kind": "deliberate" } }
+    ]
+  },
+  "continuesSnapshotIds": ["s1", "s2"],
+  "expectedUpdatedAt": "2026-12-23T10:00:00.123456+00:00"
+}
+```
+
+All three new fields are optional.
+
+- **`keptAs`** marks a version the student pressed Save for. It counts only when
+  its `snapshotId` is the version's own, because clients copy whole snapshots.
+  Anything else is "unknown". Clients cannot set `automatic`.
+- **`continuesSnapshotIds`** (up to 200 ids of up to 180 characters): the route
+  the editor loaded, plus its own unsent saves. If the stored current route is
+  not listed, is not already a version and has different choices, the server
+  keeps a copy of it. Leaving this out means "continues nothing".
+- **`expectedUpdatedAt`**: the `updatedAt` last read. If it is out of date the
+  answer is `409` and nothing is written. Send it back exactly as received.
+
+A malformed value gets `422` and nothing is written. Use a new `snapshotId` for
+every save: the stored copy of an id always wins over a later one.
+
+## What a save keeps and clears
+
+| In `path` | Left out | To clear it |
+| --- | --- | --- |
+| Programme, university, subjects, fields, areas, roles and other ordinary fields | Cleared | Leave it out, or send it empty |
+| `learningPlanSnapshot` (current route) | **Kept** | `DELETE`, or an explicit `null` (a copy is kept) |
+| `learningPlanSnapshots` (versions) | **Kept** | `DELETE` |
+
+The exception is the administrator's autosave of unfinished guidance: a `PUT`
+whose `path` has a `resume` with status `in_progress` and otherwise only
+`academicContext`, `subjects` and `discoveryDoor` changes those fields alone. To
+clear anything else, an admin page sends that field empty or `null`.
+
+## Limits
+
+- 20 versions that are deliberate or unknown. The oldest unknown goes first.
+- 10 automatic copies, counted separately. The oldest goes first.
+- Pushed-out ids are remembered (last 500) and ignored when a stale device
+  resends them. That list is internal and never returned.
+
+## Answer
+
+`learningPlanSnapshots` holds only the student's own versions. Automatic copies
+are in `automaticLearningPlanSnapshots`, which is read-only and absent when there
+are none. They are stored together, automatic first; they are listed apart
+because the app before this change opens and prints the last version.
+
+If another save gets in between, the server reads again and rebuilds, up to three
+more times. After that it reports that the path could not be saved.

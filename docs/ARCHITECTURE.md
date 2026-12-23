@@ -577,6 +577,8 @@ retention should be no longer than the deletion promise made to users.
 - **Idempotency**: `Idempotency-Key` on retryable mutations.
 - **Versioning**: URL-based when breaking (`community_v2` is
   precedent).
+- **Concurrent saves**: the guidance path has its own save contract, see
+  [GUIDANCE_PATH_SAVING.md](GUIDANCE_PATH_SAVING.md).
 - **OpenAPI**: auto-generated at `/docs` (dev). Phase 8 (§25) codifies
   response models so the client consumes generated wrappers.
 

@@ -47,6 +47,7 @@ from services.report_gen import (
     build_report_html,
     build_login_card_html,
 )
+from services import guidance_path
 from services.guidance_report import resolve_guidance_report_context
 from services.provisioning_reconcile import (
     MergeInProgress,
@@ -167,56 +168,7 @@ def _guidance_path_snapshot(path: dict[str, Any]) -> dict[str, Any]:
     conversation without treating an unfinished checkpoint as a completed
     report or exposing it to the student-side report resolver.
     """
-    allowed_single = {
-        "academicContext", "subjects", "programme", "university", "requirements",
-        "discoveryDoor", "notes", "resume", "learningPlanSnapshot",
-    }
-    allowed_lists = {"domains", "subgroups", "roles", "learningFocus"}
-    out: dict[str, Any] = {}
-    for key in allowed_single:
-        value = path.get(key)
-        if value is not None:
-            out[key] = value
-    for key in allowed_lists:
-        value = path.get(key)
-        if isinstance(value, list):
-            out[key] = [item for item in value if isinstance(item, dict)]
-    history = path.get("learningPlanSnapshots")
-    if isinstance(history, list):
-        valid = [
-            item for item in history[-100:]
-            if isinstance(item, dict)
-            and isinstance(item.get("snapshotId"), str)
-            and item.get("snapshotId", "").strip()
-            and isinstance(item.get("stacks"), list)
-        ]
-        seen: set[str] = set()
-        normalized: list[dict[str, Any]] = []
-        for item in reversed(valid):
-            snapshot_id = item["snapshotId"].strip()
-            if snapshot_id in seen:
-                continue
-            seen.add(snapshot_id)
-            normalized.append(item)
-        out["learningPlanSnapshots"] = list(reversed(normalized))[-20:]
-    removed_ids = path.get("learningPlanRemovedIds")
-    if isinstance(removed_ids, list):
-        out["learningPlanRemovedIds"] = [str(item) for item in removed_ids if isinstance(item, str) and item.strip()]
-    removed_by_route = path.get("learningPlanRemovedIdsByRoute")
-    if isinstance(removed_by_route, dict):
-        out["learningPlanRemovedIdsByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in removed_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    order_by_route = path.get("learningPlanOrderByRoute")
-    if isinstance(order_by_route, dict):
-        out["learningPlanOrderByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in order_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    return out
+    return guidance_path.clean_path(path, full_resume=True)
 
 
 def _resolve_school_id(current_user: dict, requested_school_id: Optional[str] = None) -> Optional[str]:
@@ -2653,20 +2605,28 @@ async def save_student_guidance_path(
     if not path:
         raise HTTPException(status_code=400, detail="Choose a guidance path before saving it.")
     source = payload.get("source") if payload.get("source") in {"admin_guidance", "explore"} else "admin_guidance"
+    continues = guidance_path.read_continues(payload.get("continuesSnapshotIds"))
+    expected = guidance_path.read_expected(payload.get("expectedUpdatedAt"))
+
+    def build(stored: dict[str, Any]) -> dict[str, Any]:
+        if guidance_path.is_resume_checkpoint(raw_path):
+            return guidance_path.merge_checkpoint(stored, raw_path)
+        return guidance_path.merge_paths(stored, raw_path, full_resume=True, continues=continues)
+
     try:
-        now = _now()
-        _svc().table("guidance_report_paths").upsert({
-            "student_id": user_id,
-            "created_by": current_user["id"],
-            "source": source,
-            "path": path,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
+        row = guidance_path.write_path(
+            _svc(), user_id, current_user["id"], build, source=source, expected=expected,
+        )
         programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
         direction = {"programme_id": programme.get("id")} if programme.get("id") else None
         if direction:
             _users().update({"chosen_direction": direction}).eq("id", user_id).execute()
-        return ResponseModel(data={"student_id": user_id, "saved": True, "path": path})
+        return ResponseModel(data={
+            "student_id": user_id, "saved": True,
+            "path": guidance_path.path_for_client(row["path"]), "updated_at": row["updated_at"],
+        })
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: selected guidance path save failed", error=str(exc))
         raise HTTPException(status_code=500, detail="Could not save Student guidance yet.")
@@ -2685,7 +2645,7 @@ async def get_student_guidance_path(
                .eq("student_id", user_id).limit(1).execute().data or [None])[0]
         return ResponseModel(data={
             "student_id": user_id,
-            "path": (row or {}).get("path") or {},
+            "path": guidance_path.path_for_client((row or {}).get("path")),
             "source": (row or {}).get("source"),
             "updated_at": (row or {}).get("updated_at"),
         })
