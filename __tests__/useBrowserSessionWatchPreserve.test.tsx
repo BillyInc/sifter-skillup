@@ -20,6 +20,7 @@ import {
   completeSignIn,
   completeSignOut,
 } from "../src/lib/sessionLifecycle";
+import { keepNewPlan, keepPlanEdit, newPlanFor, planEditFor, type NewPlanDraft, type PlanEditDraft } from "../src/lib/planEditDraft";
 import { hasPreserveLocalState, hasExplicitLogout } from "../src/lib/logoutState";
 
 let mockToken: string | null = null;
@@ -305,5 +306,32 @@ describe("guest tab and the explicit sign-out flag", () => {
     expect(await hasPreserveLocalState()).toBe(false);
     await beginSignOut({ preserveLocalUserState: true });
     expect(await hasPreserveLocalState()).toBe(true);
+  });
+});
+
+describe("unsaved plan forms, kept in this tab's memory", () => {
+  const typeSome = () => {
+    keepNewPlan("a role", { userId: "dave", id: "plan-1" } as NewPlanDraft);
+    keepPlanEdit({ userId: "dave", title: "Typed" } as PlanEditDraft);
+  };
+  const left = () => [newPlanFor("dave", "a role"), planEditFor("dave")];
+  const show = (user: unknown) => <Watcher user={user} onSignedOut={jest.fn()} onForeignSession={jest.fn()} />;
+
+  it.each([
+    ["nobody", null],
+    ["a guest", { id: "guest_1", auth_provider: "guest" }],
+    ["another account", { id: "erin", auth_provider: "email" }],
+  ])("go when this tab changes from the account to %s", (_who, next) => {
+    const view = render(show({ id: "dave", auth_provider: "email" }));
+    typeSome();
+    view.rerender(show(next));
+    expect(left()).toEqual([null, null]);
+  });
+
+  it("stay when the same account's details are refreshed", () => {
+    const view = render(show({ id: "dave", auth_provider: "email" }));
+    typeSome();
+    view.rerender(show({ id: "dave", auth_provider: "email", first_name: "Dave" }));
+    expect(left()).toEqual([expect.objectContaining({ id: "plan-1" }), expect.objectContaining({ title: "Typed" })]);
   });
 });

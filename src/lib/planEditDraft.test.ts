@@ -1,4 +1,6 @@
 import { clearNewPlan, clearPlanEdit, keepNewPlan, keepPlanEdit, newPlanFor, planEditFor, type NewPlanDraft, type PlanEditDraft } from "./planEditDraft";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { endExpiredSessionOf } from "./expiredSession";
 import { beginSignOut, prepareSignIn } from "./sessionLifecycle";
 
 const draft = { userId: "u1", title: "Typed" } as PlanEditDraft;
@@ -23,6 +25,20 @@ it.each([false, true])("is dropped at sign-out (keep local data: %p)", async (pr
   await beginSignOut({ preserveLocalUserState });
   expect(planEditFor("u1")).toBeNull();
   expect(newPlanFor("u1", "a role")).toBeNull();
+});
+
+it.each(["email", "guest"])("is dropped when the session expires (%s)", async (auth_provider) => {
+  await endExpiredSessionOf({ id: "u1", auth_provider }, async () => undefined);
+  expect(planEditFor("u1")).toBeNull();
+  expect(newPlanFor("u1", "a role")).toBeNull();
+});
+
+it("is never written to storage", async () => {
+  await AsyncStorage.clear();
+  keepPlanEdit(draft);
+  keepNewPlan("a role", fresh);
+  await Promise.resolve();
+  expect(await AsyncStorage.getAllKeys()).toEqual([]);
 });
 
 it("is dropped at sign-in", async () => {

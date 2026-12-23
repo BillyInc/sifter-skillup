@@ -132,17 +132,6 @@ export function PlanAlert({ message, children }: { message: string; children?: R
 }
 
 /**
- * The Social Sciences learning tray is pinned above everything (10000), also
- * above a web Modal (9999), where it would cover this dialog's buttons.
- */
-function raiseAboveTray(inside: Text | null) {
-  if (Platform.OS !== "web") return;
-  let host = inside as unknown as HTMLElement | null;
-  while (host?.parentElement && host.parentElement !== document.body) host = host.parentElement;
-  if (host?.parentElement) Object.assign(host.style, { position: "relative", zIndex: "10001" });
-}
-
-/**
  * Dialog frame. Render it all the time and switch `visible`: react-native-web
  * paints a Modal only after a re-render. Its Modal keeps Tab inside, sends
  * Escape to `onClose` and gives focus back to what opened it. It is not
@@ -174,7 +163,6 @@ export function PlanDialog({
   // Runs after the Modal's own focus effect, which picks the first control.
   useEffect(() => {
     if (!visible) return;
-    raiseAboveTray(heading.current);
     focusOn(initialFocus?.current ?? heading.current);
   }, [visible, initialFocus, heading]);
 

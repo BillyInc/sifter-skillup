@@ -477,20 +477,25 @@ describe("saving", () => {
   });
 });
 
-it("opens above the Social Sciences learning tray, which is pinned over the page", async () => {
+it("Save can be reached while the Social Sciences learning tray is open", async () => {
+  const drawn = jest.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
   await start();
-  const tray = mount(<PersistentLearningPlanDockPortal dock={<span data-testid="tray" />}>{null}</PersistentLearningPlanDockPortal>);
+  const tray = mount(<PersistentLearningPlanDockPortal dock={<button>In the tray</button>}>{null}</PersistentLearningPlanDockPortal>);
   await press("Save as a plan: example role");
-  const top = (el: HTMLElement) => {
-    while (el.parentElement !== document.body) el = el.parentElement!;
-    return el;
+  await flush(50);
+  const layer = (el: HTMLElement | null) => {
+    while (el && !Number(getComputedStyle(el).zIndex)) el = el.parentElement;
+    return Number(el && getComputedStyle(el).zIndex);
   };
-  const trayLevel = Number(top(q(body(), "[data-testid='tray']")!).style.zIndex);
-  expect(trayLevel).toBeGreaterThan(9999);
-  const host = top(dialog()!);
-  expect(host.style.position).toBe("relative");
-  expect(Number(host.style.zIndex)).toBeGreaterThan(trayLevel);
+  const save = named("Save plan")!;
+  const inTray = named("In the tray")!;
+  expect(layer(save)).toBeGreaterThan(layer(inTray));
+  expect(save.closest("[inert]")).toBeNull();
+  expect(inTray.closest("[inert]")).not.toBeNull();
+  await press("Save plan");
+  expect(posts()).toHaveLength(1);
   tray.unmount();
+  drawn.mockRestore();
 });
 
 describe("leaving", () => {

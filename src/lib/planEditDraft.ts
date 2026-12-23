@@ -4,7 +4,8 @@
  * Browser Back removes the screen, and an open form with it. This holds what
  * was typed so the form opens again when the person returns. It is never
  * written to storage, belongs to one account, and is dropped when the form is
- * saved or left, and at every sign-in and sign-out.
+ * saved or left, at every sign-in and sign-out, and when this tab stops showing
+ * the account (useBrowserSessionWatch).
  */
 import type { PlanKind, SavedPlan } from "../types/careerPlan";
 import type { ListField, PlanLists } from "./planModel";
