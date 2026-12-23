@@ -24,7 +24,7 @@ from logger import log
 from models import ResponseModel
 from reference_cache import REFERENCE_TTL_SECONDS, SEARCH_TTL_SECONDS, clear_prefix, get_json, set_json
 from services.guidance_report import resolve_guidance_report_context
-from services import professional_stack
+from services import guidance_path, professional_stack
 from services.olevel_grades import MAX_GRADE_ENTRIES, grade_check as _olevel_grade_check, normalize_grade
 from services.report_gen import ReportContext, _d078_saved_route, build_report_docx, build_report_html
 
@@ -502,6 +502,9 @@ class GuidanceReportPathIn(BaseModel):
 
     source: str = "explore"
     path: dict[str, Any] = Field(default_factory=dict)
+    # Optional, checked in services/guidance_path.py. See docs/GUIDANCE_PATH_SAVING.md.
+    continuesSnapshotIds: Any = None
+    expectedUpdatedAt: Any = None
 
 
 class InstitutionRegisterIn(BaseModel):
@@ -798,138 +801,8 @@ def purge_professional_stack(user_id: str) -> None:
 
 
 def _path_snapshot(path: dict[str, Any]) -> dict[str, Any]:
-    """Keep report context plus the safe account-scoped resume checkpoint.
-
-    The guided selector writes its current stage beside the selected path so a
-    student can leave and return without losing their place. Only the small
-    checkpoint vocabulary is retained; arbitrary client payloads are dropped.
-    """
-    allowed_single = {
-        "academicContext", "subjects", "programme", "university", "requirements", "universityRequirements",
-        "discoveryDoor", "notes", "learningPlanSnapshot",
-    }
-    allowed_lists = {"domains", "subgroups", "roles", "learningFocus"}
-    out: dict[str, Any] = {}
-    for key in allowed_single:
-        value = path.get(key)
-        if value is not None:
-            out[key] = value
-    for key in allowed_lists:
-        value = path.get(key)
-        if isinstance(value, list):
-            out[key] = [item for item in value if isinstance(item, dict)]
-    history = path.get("learningPlanSnapshots")
-    if isinstance(history, list):
-        # Keep a bounded, newest-first history in the account-owned JSON path;
-        # ordinary saves preserve existing IDs, while drafts live separately
-        # in learningPlanSnapshot and do not create history.
-        valid = [
-            item for item in history[-100:]
-            if isinstance(item, dict)
-            and isinstance(item.get("snapshotId"), str)
-            and item.get("snapshotId", "").strip()
-            and isinstance(item.get("stacks"), list)
-        ]
-        seen: set[str] = set()
-        normalized: list[dict[str, Any]] = []
-        for item in reversed(valid):
-            snapshot_id = item["snapshotId"].strip()
-            if snapshot_id in seen:
-                continue
-            seen.add(snapshot_id)
-            normalized.append(item)
-        out["learningPlanSnapshots"] = list(reversed(normalized))[-20:]
-    deleted_ids = path.get("deletedLearningPlanSnapshotIds")
-    if isinstance(deleted_ids, list):
-        out["deletedLearningPlanSnapshotIds"] = list(dict.fromkeys(
-            value.strip() for value in deleted_ids
-            if isinstance(value, str) and value.strip()
-        ))[-500:]
-        deleted = set(out["deletedLearningPlanSnapshotIds"])
-        if isinstance(out.get("learningPlanSnapshots"), list):
-            out["learningPlanSnapshots"] = [
-                item for item in out["learningPlanSnapshots"]
-                if item.get("snapshotId") not in deleted
-            ]
-        current_snapshot = out.get("learningPlanSnapshot")
-        if isinstance(current_snapshot, dict) and current_snapshot.get("snapshotId") in deleted:
-            out.pop("learningPlanSnapshot", None)
-    removed_ids = path.get("learningPlanRemovedIds")
-    if isinstance(removed_ids, list):
-        out["learningPlanRemovedIds"] = [str(item) for item in removed_ids if isinstance(item, str) and item.strip()]
-    removed_by_route = path.get("learningPlanRemovedIdsByRoute")
-    if isinstance(removed_by_route, dict):
-        out["learningPlanRemovedIdsByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in removed_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    order_by_route = path.get("learningPlanOrderByRoute")
-    if isinstance(order_by_route, dict):
-        out["learningPlanOrderByRoute"] = {
-            str(route_key): [str(item) for item in values if isinstance(item, str) and item.strip()]
-            for route_key, values in order_by_route.items()
-            if isinstance(route_key, str) and route_key.strip() and isinstance(values, list)
-        }
-    resume = path.get("resume")
-    if isinstance(resume, dict):
-        checkpoint = {
-            key: resume[key]
-            for key in ("stage", "status", "mode")
-            if isinstance(resume.get(key), str) and resume[key].strip()
-        }
-        if checkpoint:
-            out["resume"] = checkpoint
-    return out
-
-
-def _merge_guidance_snapshot_history(existing_path: dict[str, Any], incoming_path: dict[str, Any]) -> dict[str, Any]:
-    """Preserve completed snapshots across ordinary client path saves.
-
-    Existing snapshot IDs win over client-supplied copies, so a client cannot
-    rewrite or silently delete a completed report through the general path
-    upsert. Explicit archive-management actions need their own owner-scoped API.
-    """
-    existing = _path_snapshot(existing_path)
-    incoming = _path_snapshot(incoming_path)
-    tombstones = list(dict.fromkeys([
-        *(existing.get("deletedLearningPlanSnapshotIds") or []),
-        *(incoming.get("deletedLearningPlanSnapshotIds") or []),
-    ]))[-500:]
-    incoming["deletedLearningPlanSnapshotIds"] = tombstones
-    deleted = set(tombstones)
-    merged: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for source in (existing.get("learningPlanSnapshots", []), incoming.get("learningPlanSnapshots", [])):
-        for snapshot in source:
-            snapshot_id = str(snapshot.get("snapshotId") or "").strip()
-            if snapshot_id and snapshot_id not in seen and snapshot_id not in deleted:
-                seen.add(snapshot_id)
-                merged.append(snapshot)
-    if merged:
-        incoming["learningPlanSnapshots"] = merged[-20:]
-    elif "learningPlanSnapshots" in existing:
-        incoming["learningPlanSnapshots"] = existing["learningPlanSnapshots"]
-    return incoming
-
-
-def _delete_learning_plan_snapshot(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
-    normalized = _path_snapshot(path)
-    history = normalized.get("learningPlanSnapshots", [])
-    if not any(item.get("snapshotId") == snapshot_id for item in history):
-        raise HTTPException(status_code=404, detail="That saved learning plan was not found.")
-    normalized["learningPlanSnapshots"] = [
-        item for item in history if item.get("snapshotId") != snapshot_id
-    ]
-    current = normalized.get("learningPlanSnapshot")
-    if isinstance(current, dict) and current.get("snapshotId") == snapshot_id:
-        if normalized["learningPlanSnapshots"]:
-            normalized["learningPlanSnapshot"] = normalized["learningPlanSnapshots"][-1]
-        else:
-            normalized.pop("learningPlanSnapshot", None)
-    tombstones = list(normalized.get("deletedLearningPlanSnapshotIds") or [])
-    normalized["deletedLearningPlanSnapshotIds"] = list(dict.fromkeys([*tombstones, snapshot_id]))[-500:]
-    return normalized
+    """Keep report context plus the safe account-scoped resume checkpoint."""
+    return guidance_path.clean_path(path)
 
 
 def _path_with_selected_learning_snapshot(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
@@ -971,7 +844,7 @@ async def get_guidance_path(current_user: dict = Depends(Auth.get_current_user))
             "id": row.get("id"),
             "studentId": row.get("student_id"),
             "source": row.get("source"),
-            "path": row.get("path") or {},
+            "path": guidance_path.path_for_client(row.get("path")),
             "updatedAt": row.get("updated_at"),
         }))
     except Exception as exc:  # noqa: BLE001
@@ -986,34 +859,32 @@ async def save_guidance_path(
 ):
     """Persist the selected branches used by the Student's eventual report."""
     source = payload.source if payload.source in {"self", "onboarding", "explore"} else "explore"
-    snapshot = _path_snapshot(payload.path)
-    if not snapshot:
+    if not _path_snapshot(payload.path):
         return ResponseModel(success=False, message="Choose a guidance path before saving.", data=None)
+    continues = guidance_path.read_continues(payload.continuesSnapshotIds)
+    expected = guidance_path.read_expected(payload.expectedUpdatedAt)
     try:
-        existing_rows = (_svc().table("guidance_report_paths").select("path")
-                         .eq("student_id", current_user["id"]).limit(1).execute().data or [])
-        existing_path = existing_rows[0].get("path") if existing_rows and isinstance(existing_rows[0], dict) else {}
-        if isinstance(existing_path, dict):
-            snapshot = _merge_guidance_snapshot_history(existing_path, snapshot)
-        now = _now()
-        res = _svc().table("guidance_report_paths").upsert({
-            "student_id": current_user["id"],
-            "created_by": current_user["id"],
-            "source": source,
-            "path": snapshot,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
-        row = (res.data or [{}])[0]
-        return ResponseModel(data=_real({
-            "id": row.get("id"),
-            "studentId": current_user["id"],
-            "source": source,
-            "path": snapshot,
-            "updatedAt": now,
-        }))
+        row = guidance_path.write_path(
+            _svc(), current_user["id"], current_user["id"],
+            lambda stored: guidance_path.merge_paths(stored, payload.path, continues=continues),
+            source=source, expected=expected,
+        )
+        return ResponseModel(data=_real(_saved_path_out(current_user["id"], row)))
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.error("student guidance path save failed", error=str(exc))
         return ResponseModel(success=False, message="Could not save this guidance path yet.", data=None)
+
+
+def _saved_path_out(student_id: str, row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row.get("id"),
+        "studentId": student_id,
+        "source": row["source"],
+        "path": guidance_path.path_for_client(row["path"]),
+        "updatedAt": row["updated_at"],
+    }
 
 
 @router.delete("/guidance-path/snapshots/{snapshot_id}", response_model=ResponseModel)
@@ -1021,26 +892,13 @@ async def delete_guidance_snapshot(
     snapshot_id: str,
     current_user: dict = Depends(Auth.get_current_user),
 ):
-    """Delete one completed snapshot from the authenticated student's archive."""
+    """Delete one saved version, or the current route, of the authenticated student."""
     try:
-        rows = (_svc().table("guidance_report_paths").select("path, source")
-                .eq("student_id", current_user["id"]).limit(1).execute().data or [])
-        if not rows or not isinstance(rows[0].get("path"), dict):
-            raise HTTPException(status_code=404, detail="That saved learning plan was not found.")
-        path = _delete_learning_plan_snapshot(rows[0]["path"], snapshot_id)
-        now = _now()
-        saved = _svc().table("guidance_report_paths").upsert({
-            "student_id": current_user["id"],
-            "created_by": current_user["id"],
-            "source": rows[0].get("source") or "explore",
-            "path": path,
-            "updated_at": now,
-        }, on_conflict="student_id").execute()
-        row = (saved.data or [{}])[0]
-        return ResponseModel(data=_real({
-            "id": row.get("id"), "studentId": current_user["id"],
-            "source": rows[0].get("source") or "explore", "path": path, "updatedAt": now,
-        }))
+        row = guidance_path.write_path(
+            _svc(), current_user["id"], current_user["id"],
+            lambda stored: guidance_path.delete_version(stored, snapshot_id),
+        )
+        return ResponseModel(data=_real(_saved_path_out(current_user["id"], row)))
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001

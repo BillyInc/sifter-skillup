@@ -202,5 +202,16 @@
     "file": "src/components/careerIntelligence/DetailScaffold.tsx",
     "contains": "label: string | undefined };",
     "why": "every detail page must pass the real name when saving, or My World shows an internal code"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "guidance_path.merge_checkpoint(",
+    "why": "the admin autosave of unfinished guidance must not wipe a student's saved route and versions"
+  },
+  {
+    "file": "backend/routes/student_pipeline_routes.py",
+    "contains": "guidance_path.write_path(",
+    "minCount": 2,
+    "why": "guidance path saves and deletes merge and check updated_at, so routes are not lost"
   }
 ]
