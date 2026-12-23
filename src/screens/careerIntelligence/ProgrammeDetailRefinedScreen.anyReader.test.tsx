@@ -12,24 +12,35 @@ let mockSavedItems: any[] = [];
 let mockBase = "/explore";
 let mockName = "Sociology";
 let mockUser: any = { id: "u1", auth_provider: "email" };
+let mockJsOn = false;
+let mockSchools: any[] = [];
+let mockSchoolsStatus = "real";
+let mockDomains: any[] = [];
+let mockRequirements: any = null;
+let mockCurriculum: any = null;
+let mockSaveAnswer: (real: any) => any = (answer) => answer;
+const mockOpenDomain = jest.fn();
+const mockSaved: any[][] = [];
 const mockOpenProgramme = jest.fn();
 const mockGetStartingPoint = jest.fn(async (..._a: unknown[]) => mockProfile);
 const mockScaffold = jest.fn();
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/x",
+  useFocusEffect: (effect: () => void) => jest.requireActual("react").useEffect(effect, [effect]),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
 }));
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
 jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
 jest.mock("@react-native-async-storage/async-storage", () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined } }));
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { return mockJsOn; } } }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false }) }));
 jest.mock("@/lib/startingPoint", () => ({ getStartingPoint: (...a: unknown[]) => mockGetStartingPoint(...a) }));
 jest.mock("@/lib/exploreNav", () => ({
   ADMIN_EXPLORE_BASE: "/(admin)/workspace-explore",
-  useExploreNav: () => ({ base: mockBase, domain: jest.fn(), programme: (...a: unknown[]) => mockOpenProgramme(...a) }),
+  useExploreNav: () => ({ base: mockBase, domain: (...a: unknown[]) => mockOpenDomain(...a), programme: (...a: unknown[]) => mockOpenProgramme(...a) }),
 }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 jest.mock("@/components/careerIntelligence", () => {
@@ -39,7 +50,6 @@ jest.mock("@/components/careerIntelligence", () => {
 });
 jest.mock("@/lib/careerData", () => {
   const actual = jest.requireActual("@/lib/careerData");
-  const school = { schoolId: "sch-1", officialName: "Test University", schoolName: "Test University", jambName: "Sociology", studentName: "Sociology" };
   const real = (data: unknown) => ({ status: "real", data, meta: {} });
   return {
     ...actual,
@@ -48,14 +58,21 @@ jest.mock("@/lib/careerData", () => {
       getGuidancePath: async () => real(mockRow.read()),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? real(mockRow.read()) : { status: "error", data: null, outOfDate: true }),
       getSavedItems: async () => real(mockSavedItems),
+      saveItem: async (entityType: string, entityId: string, label: string) => {
+        mockSaved.push([entityType, entityId, label]);
+        const answer = await mockSaveAnswer(real({ id: `row-${mockSaved.length}`, entityType, entityId, label, createdAt: "2026-12-01" }));
+        if (answer.data) mockSavedItems = [...mockSavedItems, answer.data];
+        return answer;
+      },
+      removeSavedItem: async (id: string) => { mockSavedItems = mockSavedItems.filter((item) => item.id !== id); return real(null); },
       getProgrammeForStudent: async (id: string) => real({ id, name: mockName, domains: [] }),
       searchJambProgrammes: async () => real([
         { jambProgrammeId: "jamb-other", jambName: "Sociology and Anthropology", programmeId: "prog-1" },
         { jambProgrammeId: "jamb-1", jambName: "Sociology", programmeId: "prog-1" },
       ]),
-      getJambProgramme: async () => real({ jambName: "Sociology", studentName: "Sociology", programmeId: "prog-1", requirements: null }),
-      getJambProgrammeDomains: async () => real({ domains: [] }),
-      getJambProgrammeSchools: async () => real([school]),
+      getJambProgramme: async () => real({ jambName: "Sociology", studentName: "Sociology", programmeId: "prog-1", requirements: mockRequirements, curriculumContract: mockCurriculum }),
+      getJambProgrammeDomains: async () => real({ domains: mockDomains }),
+      getJambProgrammeSchools: async () => ({ status: mockSchoolsStatus, data: mockSchoolsStatus === "real" ? mockSchools : null, meta: {} }),
     },
   };
 });
@@ -76,8 +93,19 @@ const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEve
 const asksForUniversity = () => screen.queryAllByText(/choose a university/i).length > 0;
 const lastSave = () => mockScaffold.mock.calls.at(-1)![0].save;
 
+const TEST_SCHOOL = { schoolId: "sch-1", officialName: "Test University", schoolName: "Test University", jambName: "Sociology", studentName: "Sociology" };
+
 beforeEach(() => {
   mockParams = {};
+  mockJsOn = false;
+  mockSchools = [TEST_SCHOOL];
+  mockSchoolsStatus = "real";
+  mockDomains = [];
+  mockRequirements = null;
+  mockCurriculum = null;
+  mockSaveAnswer = (answer) => answer;
+  mockSaved.length = 0;
+  mockOpenDomain.mockClear();
   mockProfile = null;
   mockRow = guidanceRow({});
   mockSavedItems = [];
@@ -195,4 +223,305 @@ describe("one programme, two ids", () => {
     expect(mockRow.stored.programmes ?? []).toHaveLength(0);
     expect(mockRow.stored.programme).toBeUndefined();
   });
+});
+
+describe("who is not the reader", () => {
+  it("a guest sees the preview and is never asked for, or shown, a university", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
+    mockProfile = { userType: "jamb" };
+    mockParams = { resume: "university_offerings" };
+    await show("jamb-1");
+    expect(asksForUniversity()).toBe(false);
+    expect(screen.queryByText("Test University")).toBeNull();
+    expect(mockGetStartingPoint).not.toHaveBeenCalled();
+    expect(mockRow.writes).toBe(0);
+  });
+
+  it("an administrator gets the ordinary page, whatever their own saved profile says", async () => {
+    mockJsOn = true;
+    mockBase = "/(admin)/workspace-explore";
+    mockProfile = { userType: "graduate" };
+    await show("jamb-1");
+    expect(mockGetStartingPoint).not.toHaveBeenCalled();
+    await press(screen.getByRole("button", { name: "View universities" }));
+    expect(mockOpenProgramme.mock.calls[0][2].userType).toBeUndefined();
+  });
+
+  it("an administrator guiding a JS student keeps the university step they had", async () => {
+    mockJsOn = true;
+    mockBase = "/(admin)/workspace-explore";
+    mockParams = { user_type: "js3" };
+    await show("jamb-1");
+    expect(screen.getByRole("button", { name: "View universities" })).toBeTruthy();
+    expect(screen.queryByText("Check what universities ask for")).toBeNull();
+  });
+
+  it("a previous account's profile is not used while the next one is read, nor when that fails", async () => {
+    mockProfile = { userType: "graduate" };
+    const page = <ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" /></ThemeProvider>;
+    const view = render(page);
+    await flush();
+    expect(screen.queryByText("View universities")).toBeNull();
+    let fail: (reason: Error) => void = () => undefined;
+    mockGetStartingPoint.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));
+    mockUser = { id: "u2", auth_provider: "email" };
+    resetHarness(jwt("u2"));
+    view.rerender(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" /></ThemeProvider>);
+    await flush();
+    expect(screen.queryByText("What this programme covers")).toBeNull();
+    expect(screen.queryByText("View universities")).toBeNull();
+    await act(async () => fail(new Error("offline")));
+    await flush();
+    expect(screen.getByText("View universities")).toBeTruthy();
+  });
+
+  it("a late answer about the previous account is ignored", async () => {
+    let answer: (profile: unknown) => void = () => undefined;
+    mockGetStartingPoint.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const view = render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" /></ThemeProvider>);
+    await flush();
+    mockUser = { id: "u2", auth_provider: "email" };
+    mockProfile = { userType: "jamb" };
+    resetHarness(jwt("u2"));
+    view.rerender(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" /></ThemeProvider>);
+    await flush();
+    await act(async () => answer({ userType: "graduate" }));
+    await flush();
+    expect(screen.getByText("View universities")).toBeTruthy();
+  });
+});
+
+describe("the optional university step for JS students", () => {
+  const FIELD = { domainId: "D001", domainName: "Test Field", matchType: "direct" };
+  const OWN = { ...TEST_SCHOOL, schoolId: "sch-2", officialName: "Own Rules University", shortName: "ORU", schoolName: "Own Rules University", universityUtmeSubjects: "Economics is required.", universityRequirementStatus: "review_only" };
+  const list = { resume: "university_offerings" };
+  const onePage = { resume: "university_context" };
+  const DOOR: Record<string, string> = { js1: "Where can I study this?", js2: "Where can I study this?", js3: "Check what universities ask for" };
+  const showSchool = async (schoolId: string) => {
+    render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" initialSchoolId={schoolId} /></ThemeProvider>);
+    await flush();
+  };
+  const considering = (name = "Test University") => screen.getByRole("checkbox", { name: `Considering this university: ${name}` });
+  const isChecked = (name?: string) => considering(name).props.accessibilityState.checked;
+
+  beforeEach(() => {
+    mockJsOn = true;
+    mockSchools = [TEST_SCHOOL, OWN];
+    mockDomains = [FIELD];
+    mockRequirements = { utmeSubjects: "General UTME text.", olevelRequirement: "General O-level text.", parseStatus: "parsed", requirementStatus: "complete", parsedAt: "2026-09-11T00:00:00Z", sourceEvidence: [{ layer: "utme", sourceLabel: "Test brochure" }] };
+  });
+
+  it.each(["js1", "js2", "js3"])("%s reads the programme, its fields and its subjects without a university", async (userType) => {
+    mockProfile = { userType };
+    await show("jamb-1");
+    expect(asksForUniversity()).toBe(false);
+    expect(screen.queryByText("View universities")).toBeNull();
+    expect(screen.queryByText("Test University")).toBeNull();
+    for (const text of ["General UTME text.", "General O-level text.", "Verified", "Source: Test brochure", "Record processed: 2026-09-11"]) expect(screen.getByText(text)).toBeTruthy();
+    await press(screen.getByRole("button", { name: "Open Test Field" }));
+    expect(mockOpenDomain.mock.calls[0][1]).toBe("D001");
+    await press(screen.getByRole("button", { name: DOOR[userType] }));
+    expect(mockOpenProgramme.mock.calls[0][2]).toMatchObject({ userType, resumeStage: "university_offerings", schoolId: undefined });
+  });
+
+  it("the whole learning explanation opens without a university", async () => {
+    mockProfile = { userType: "js1" };
+    mockCurriculum = { status: "available", outcomes: [], abilities: [{ abilityId: "a1", studentText: "Explain a test idea.", dataState: "source_backed" }] };
+    await show("jamb-1");
+    expect(asksForUniversity()).toBe(false);
+    await press(screen.getByRole("button", { name: "See more of what you will study" }));
+    expect(screen.getByText("What you will study")).toBeTruthy();
+    expect(screen.queryByText("A quick look at what you will study")).toBeNull();
+  });
+
+  it.each([["js1", false, false], ["js2", true, false], ["js3", true, true]])("on the list, %s sees differences: %s, and can keep one: %s", async (userType, differences, keeps) => {
+    mockProfile = { userType };
+    mockParams = list;
+    await show("jamb-1");
+    expect(screen.getByText("Test University")).toBeTruthy();
+    expect(screen.queryAllByText("How subject requirements differ")).toHaveLength(differences ? 1 : 0);
+    expect(screen.queryAllByText("Considering this university")).toHaveLength(keeps ? 2 : 0);
+    expect(screen.queryByText("Add to comparison")).toBeNull();
+  });
+
+  it.each(["js1", "js3"])("%s opens a university as its own page, so Back returns to the list", async (userType) => {
+    mockProfile = { userType };
+    mockParams = list;
+    await show("jamb-1");
+    await press(screen.getByRole("button", { name: "See this university's requirements: Test University" }));
+    expect(mockOpenProgramme.mock.calls[0][2]).toMatchObject({ schoolId: "sch-1", resumeStage: "university_context" });
+    expect(screen.getByText("Where you can study this (2)")).toBeTruthy();
+    expect(mockRow.writes).toBe(0);
+  });
+
+  it("differences show only what is recorded, with its status, source and date", async () => {
+    mockProfile = { userType: "js2" };
+    mockParams = list;
+    await show("jamb-1");
+    expect(screen.getByText(/^1 of 2 universities has its own condition on record/)).toBeTruthy();
+    expect(screen.getByText(/does not mean that there is no condition/)).toBeTruthy();
+    await press(screen.getByRole("button", { name: "Show the differences" }));
+    expect(screen.getByText("UTME: Economics is required.")).toBeTruthy();
+    expect(screen.queryByText(/^O-level:/)).toBeNull();
+    expect(screen.getByText("Information status: Needs confirmation. Source: Test brochure. Record processed: 2026-09-11")).toBeTruthy();
+  });
+
+  it.each(["js1", "js2", "js3"])("%s looks at a university and then adds the programme: the university goes nowhere", async (userType) => {
+    mockProfile = { userType };
+    mockParams = onePage;
+    await showSchool("sch-1");
+    expect(screen.getByText("Opening this page saves nothing.")).toBeTruthy();
+    await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    expect(mockRow.stored.programme.name).toBe("Sociology");
+    expect(JSON.stringify(mockRow.stored)).not.toMatch(/sch-1|Test University/);
+    await press(screen.getByRole("button", { name: "Open Test Field" }));
+    expect(mockOpenDomain.mock.calls[0][2].schoolId).toBeUndefined();
+  });
+
+  it("with the JS user types off, a JS account keeps the page it had, but the university it looked at is still not saved", async () => {
+    mockJsOn = false;
+    mockProfile = { userType: "js3" };
+    mockParams = onePage;
+    await showSchool("sch-1");
+    expect(screen.getByText("Change university")).toBeTruthy();
+    expect(screen.queryByText("Considering this university")).toBeNull();
+    await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+    expect(JSON.stringify(mockRow.stored)).not.toMatch(/sch-1|Test University/);
+  });
+
+  it.each([["senior_secondary", { ssClass: "ss1" }], ["ss3_secondary", {}], ["jamb", {}], ["professional", {}]])("a %s keeps the page they had", async (userType, more) => {
+    mockProfile = { userType, ...more };
+    await show("jamb-1");
+    expect(screen.getByRole("button", { name: "View universities" })).toBeTruthy();
+    screen.unmount();
+    mockParams = list;
+    await show("jamb-1");
+    expect(screen.getAllByText("Add to comparison")).toHaveLength(2);
+    expect(screen.queryByText("How subject requirements differ")).toBeNull();
+    expect(screen.queryByText("Considering this university")).toBeNull();
+  });
+
+  it("a list that could not be read is not called empty, and can be read again", async () => {
+    mockProfile = { userType: "js2" };
+    mockParams = list;
+    mockSchoolsStatus = "error";
+    await show("jamb-1");
+    expect(screen.queryByText(/No university is recorded/)).toBeNull();
+    expect(screen.getByText("The universities for this programme could not be loaded.")).toBeTruthy();
+    mockSchoolsStatus = "real";
+    await press(screen.getByRole("button", { name: "Try again" }));
+    expect(screen.getByText("Test University")).toBeTruthy();
+  });
+
+  describe("JS3 keeps the universities they are considering", () => {
+    beforeEach(() => { mockProfile = { userType: "js3" }; });
+
+    it("several of them, in their own saved items and not in the guidance path", async () => {
+      mockParams = list;
+      await show("jamb-1");
+      await press(considering());
+      await press(considering("Own Rules University (ORU)"));
+      expect(mockSaved).toEqual([
+        ["school", "jamb-1|sch-1", "Considering Test University for Sociology"],
+        ["school", "jamb-1|sch-2", "Considering ORU for Sociology"],
+      ]);
+      expect([isChecked(), isChecked("Own Rules University (ORU)")]).toEqual([true, true]);
+      expect(mockRow.writes).toBe(0);
+      screen.unmount();
+      mockParams = {};
+      await show("jamb-1");
+      expect(screen.getByText("Universities I am considering (2)")).toBeTruthy();
+      await press(screen.getByRole("button", { name: "Open Test University" }));
+      expect(mockOpenProgramme.mock.calls.at(-1)![2]).toMatchObject({ schoolId: "sch-1", resumeStage: "university_context" });
+    });
+
+    it("the same list on both addresses of the programme, and not another programme's", async () => {
+      mockSchools = [{ ...TEST_SCHOOL, jambProgrammeId: "jamb-1" }];
+      mockSavedItems = [
+        { id: "a", entityType: "school", entityId: "jamb-1|sch-1", label: "Considering Test University for Sociology" },
+        { id: "b", entityType: "school", entityId: "jamb-10|sch-1", label: "Considering Test University for Law" },
+      ];
+      await show();
+      expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+      screen.unmount();
+      await show("jamb-1");
+      expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+    });
+
+    it("removes one, also one the record no longer has", async () => {
+      mockSavedItems = [
+        { id: "a", entityType: "school", entityId: "jamb-1|sch-1", label: "Considering Test University for Sociology" },
+        { id: "b", entityType: "school", entityId: "jamb-1|gone", label: "Considering Old University for Sociology" },
+      ];
+      await show("jamb-1");
+      expect(screen.queryByRole("button", { name: "Open Considering Old University for Sociology" })).toBeNull();
+      await press(screen.getByRole("button", { name: "Remove Considering Old University for Sociology" }));
+      await press(screen.getByRole("button", { name: "Remove Test University" }));
+      expect(mockSavedItems).toEqual([]);
+      expect(screen.queryByText(/Universities I am considering/)).toBeNull();
+      expect(screen.getByText("Removed from the universities you are considering.")).toBeTruthy();
+    });
+
+    it("two quick presses save once, and a refused save says so and can be tried again", async () => {
+      mockParams = list;
+      await show("jamb-1");
+      mockSaveAnswer = () => ({ status: "error", data: null, meta: { notice: "Couldn't save that. Try again." } });
+      fireEvent.press(considering());
+      fireEvent.press(considering("Own Rules University (ORU)"));
+      await flush();
+      expect(mockSaved).toHaveLength(1);
+      expect(screen.getByText("Couldn't save that. Try again.")).toBeTruthy();
+      expect(isChecked()).toBe(false);
+      mockSaveAnswer = (answer) => answer;
+      await press(considering());
+      expect(isChecked()).toBe(true);
+    });
+
+    it("offline it is held on the device and can be taken away again", async () => {
+      mockParams = list;
+      await show("jamb-1");
+      mockSaveAnswer = () => ({ status: "pending", data: null, meta: { notice: "Saved on this device." } });
+      await press(considering());
+      expect(isChecked()).toBe(true);
+      expect(screen.getByText("Saved on this device.")).toBeTruthy();
+      await press(considering());
+      expect(isChecked()).toBe(false);
+    });
+
+    it("a tab left open for another account saves nothing", async () => {
+      mockParams = list;
+      await show("jamb-1");
+      resetHarness(jwt("u2"));
+      await press(considering());
+      expect(mockSaved).toHaveLength(0);
+      expect(isChecked()).toBe(false);
+    });
+
+    it("the next account does not see the previous one's list", async () => {
+      mockSavedItems = [{ id: "a", entityType: "school", entityId: "jamb-1|sch-1", label: "x" }];
+      const page = () => <ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" /></ThemeProvider>;
+      const view = render(page());
+      await flush();
+      expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+      mockSavedItems = [];
+      mockUser = { id: "u2", auth_provider: "email" };
+      resetHarness(jwt("u2"));
+      view.rerender(page());
+      await flush();
+      expect(screen.queryByText(/Universities I am considering/)).toBeNull();
+    });
+  });
+});
+
+it("the university's name has its own line, above its buttons", async () => {
+  mockProfile = { userType: "jamb" };
+  mockParams = { resume: "university_offerings" };
+  await show("jamb-1");
+  const { StyleSheet } = jest.requireActual("react-native");
+  const rows: string[] = [];
+  for (let node: any = screen.getByText("Test University").parent; node; node = node.parent) {
+    const style = StyleSheet.flatten(node.props?.style) ?? {};
+    if (style.borderWidth) { rows.push(style.flexDirection ?? "column"); expect(style.flex).toBeUndefined(); break; }
+  }
+  expect(rows).toEqual(["column"]);
 });

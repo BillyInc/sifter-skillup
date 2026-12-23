@@ -30,6 +30,8 @@ import { TEXT_MIN, controlMinHeight } from "../../theme/touchTarget";
 import { useEscapeToClose } from "../../hooks/useEscapeToClose";
 import { useResponsive } from "../../hooks/useResponsive";
 import { a11yToggle } from "../onboarding/a11y";
+import { featureFlags } from "../../lib/featureFlags";
+import { isJsUserType } from "../../lib/juniorSecondary";
 import { SearchBar } from "./RedesignPrimitives";
 import { SaveButton } from "./SaveButton";
 import { savedEntityTypeForResult } from "../../lib/searchResultSave";
@@ -534,7 +536,11 @@ export function SearchOverlay({
     : isGraduate && intent === "university_requirements"
       ? "See the programmes a university lists. Your completed programme is background, not an admission step."
       : undefined;
-  const selectedIntentDescription = graduateIntentDescription ?? searchContext?.guidance ?? (
+  // A JS student does not need a university.
+  const jsIntentDescription = featureFlags.jsUserTypes && isJsUserType(userType) && intent === "programme_guidance"
+    ? "See what a programme covers, the fields it can lead to and the subjects it asks for."
+    : undefined;
+  const selectedIntentDescription = graduateIntentDescription ?? jsIntentDescription ?? searchContext?.guidance ?? (
     isUndergraduate && intent === "programme_guidance"
       ? "Open your programme to see what it teaches, then follow it into domains, subgroups, roles, and what to learn next."
       : isUndergraduate && intent === "university_requirements"

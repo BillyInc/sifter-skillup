@@ -13,6 +13,8 @@
  * which pulls in the whole navigation and auth stack.
  */
 
+import { featureFlags } from "./featureFlags";
+import { isJsUserType } from "./juniorSecondary";
 import type {
   CareerSearchResult,
   SearchResult,
@@ -182,6 +184,7 @@ function opportunityRows(result: CareerSearchResult): SearchResult[] {
 function programmeRows(result: CareerSearchResult): SearchResult[] {
   const graduate = result.userType === "graduate";
   const student = result.userType === "student";
+  const js = featureFlags.jsUserTypes && isJsUserType(result.userType);
   return (result.programmes ?? []).map((p) => ({
     id: p.id,
     type: "programme" as const,
@@ -193,7 +196,9 @@ function programmeRows(result: CareerSearchResult): SearchResult[] {
       ? "See the domains, roles and skills this programme connects to. Connections are possible directions, not guaranteed outcomes."
       : student
         ? "Follow what your programme teaches into domains, subgroups, roles, and what to learn next."
-        : "Start with the programme preview, then choose a university.",
+        : js
+          ? "See what it covers, the fields it can lead to and the subjects it asks for."
+          : "Start with the programme preview, then choose a university.",
     href: graduate
       ? `/(tabs)/explore/programme/${encodeURIComponent(p.id)}?user_type=graduate`
       : student

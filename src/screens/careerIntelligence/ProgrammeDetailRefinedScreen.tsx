@@ -40,7 +40,13 @@ import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
 import { hasStudentDisplayableProgrammeLearning, programmePreviewExplanation, programmePreviewSections, programmePreviewUnavailableMessage } from "@/lib/programmePreview";
 import { programmeCurriculumForDisplay, programmeDomainsForDisplay } from "@/lib/sociologyCurriculumPreview";
-import { sanitizeRequirementText, type RequirementField } from "@/lib/sanitizeRequirementText";
+import type { RequirementField } from "@/lib/sanitizeRequirementText";
+import { displayRequirement, universityRequirementText } from "@/lib/universityRequirement";
+import { UNIVERSITY_STEP, jsStageOf } from "@/lib/jsUniversityStep";
+import type { JsStage } from "@/lib/beforeYouChoose";
+import { featureFlags } from "@/lib/featureFlags";
+import { UniversityDifferences } from "@/components/careerIntelligence/UniversityDifferences";
+import { ConsideringList, ConsideringToggle, UniversityShortlistProvider } from "@/components/careerIntelligence/UniversityShortlist";
 import { comingSoon, pending, real, type DataState, type DomainLink, type Programme } from "@/types/career";
 import type { StartingPointProfile } from "@/types/onboarding";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
@@ -73,40 +79,6 @@ const DOCK_CLEARANCE = 88;
 const NOTES_FAB_CLEARANCE = 64;
 
 type ProgrammeTab = "overview" | "requirements" | "schools";
-
-function displayRequirement(field: RequirementField, value?: string | null): string {
-  const result = sanitizeRequirementText(value ?? null);
-  if (result.displayable) return result.cleaned;
-  if (field === "utme_subjects") return "No verified subject requirement for the Unified Tertiary Matriculation Examination (UTME) is recorded for this programme yet.";
-  if (field === "olevel_requirement") return "No verified O-Level requirement is recorded for this programme yet.";
-  return "No verified Direct Entry requirement is recorded for this programme yet.";
-}
-
-function universityRequirementText(school: JambProgrammeSchool, field: RequirementField): string {
-  const direct = field === "utme_subjects"
-    ? school.universityUtmeSubjects
-    : school.universityOlevelRequirement;
-  if (direct) return displayRequirement(field, direct);
-  const examType = field === "utme_subjects" ? "utme" : "olevel";
-  const structured = (school.universityStructuredSubjectRules ?? [])
-    .filter((rule) => rule.examType === examType)
-    .map((rule) => rule.text || rule.conditionText || (rule.minimumRequired ? "At least " + rule.minimumRequired + " subject option(s)." : null))
-    .filter((text): text is string => Boolean(text));
-  if (structured.length) return structured.join(" ");
-  const exceptions = (school.universityRequirementExceptions ?? [])
-    .filter((row) => {
-      if (!row.text) return false;
-      if (row.examType === examType) return true;
-      if (row.examType !== "general") return false;
-      const text = row.text.toUpperCase();
-      return examType === "utme"
-        ? text.includes("UTME")
-        : text.includes("O LEVEL") || text.includes("O'LEVEL") || text.includes("SSCE");
-    })
-    .map((row) => row.text as string);
-  if (exceptions.length) return exceptions.join(" ");
-  return "No additional university-specific requirement is recorded.";
-}
 
 function universitySubjectPoolText(school: JambProgrammeSchool, examType: "utme" | "olevel"): string | null {
   const pools = (school.universityStructuredSubjectRules ?? [])
@@ -185,10 +157,12 @@ function connectionExplanation(matchType: DomainLink["matchType"]): string {
 function ProgrammeDomainTransition({
   domains,
   colors,
+  noUniversity = false,
   onOpenDomain,
 }: {
   domains: DomainLink[];
   colors: ColorPalette;
+  noUniversity?: boolean;
   onOpenDomain: (domain: DomainLink) => void;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -218,7 +192,7 @@ function ProgrammeDomainTransition({
         </View>
         {links.length > 3 ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`} accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [matchType]: !current[matchType] }))} style={[styles.moreButton, { borderColor: colors.borderRole.subtle }]}><Text style={[styles.moreButtonText, { color: colors.accentRole.action }]}>{isExpanded ? `Show fewer ${connectionGroupLabel(matchType)}` : `See all ${links.length} ${connectionGroupLabel(matchType)}`}</Text></TouchableOpacity> : null}
       </View>;
-    }) : <Text style={[styles.body, { color: colors.textRole.muted }]}>No reviewed field path is stored for this programme yet. You can still read this university&apos;s subject requirements.</Text>}
+    }) : <Text style={[styles.body, { color: colors.textRole.muted }]}>No reviewed field path is stored for this programme yet. {noUniversity ? "You can still read the subjects it asks for." : "You can still read this university's subject requirements."}</Text>}
   </View>;
 }
 
@@ -304,6 +278,11 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   // JS1 to JS3 look at programmes the way SS1 and SS2 do: nothing they open is a commitment.
   const earlySecondary = isJsUserType(activeUserType)
     || (activeUserType === "senior_secondary" && (!routeClassName || routeClassName === "ss1" || routeClassName === "ss2"));
+  // A JS student reading for themselves, never an administrator guiding one.
+  const jsReader = guidanceStudentId || activeGuidanceTarget || exploreNav.base === ADMIN_EXPLORE_BASE
+    ? null : jsStageOf(activeUserType, routeClassName);
+  // The optional university step ships with the JS user types.
+  const jsStage = featureFlags.jsUserTypes ? jsReader : null;
   const focusedGuidance = (Array.isArray(routeParams.focus) ? routeParams.focus[0] : routeParams.focus) === "guidance";
   const routeViewOnly = (Array.isArray(routeParams.view_only) ? routeParams.view_only[0] : routeParams.view_only) === "1";
   const isViewOnly = Boolean(viewOnly || routeViewOnly);
@@ -345,6 +324,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const [savedAsOther, setSavedAsOther] = useState(false);
   const [schools, setSchools] = useState<JambProgrammeSchool[]>([]);
   const [requirements, setRequirements] = useState<JambProgrammeRequirements | null>(null);
+  /** Not read, which is not the same as nothing on record. */
+  const [schoolsUnread, setSchoolsUnread] = useState(false);
+  const [requirementsUnread, setRequirementsUnread] = useState(false);
   const [selectedSchoolId, setSelectedSchoolId] = useState<string | null>(null);
   // Selecting a university is the active guidance choice. Comparison is a
   // separate, explicitly opted-in action and must never be pre-populated by
@@ -416,6 +398,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           ? schoolRows.data ?? []
           : [];
         setSchools(nextSchools);
+        setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
         if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
           setSelectedSchoolId(initialSchoolId);
         } else if (initialSchoolId) {
@@ -437,6 +420,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       const names = [result.data.studentName, result.data.name];
       const search = await careerData.searchJambProgrammes(result.data.name);
       const found = search.status === "real" ? search.data ?? [] : [];
+      if (active) {
+        setSchoolsUnread(search.status !== "real");
+        setRequirementsUnread(search.status !== "real");
+      }
       const exact = found.find((row) => names.some((name) => sameName(name, row.studentName ?? row.jambName)));
       const first = exact ?? found[0];
       if (!first || !active) return;
@@ -447,8 +434,10 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       ]);
       if (!active) return;
       setRequirements(detail.status === "real" ? detail.data?.requirements ?? null : null);
+      setRequirementsUnread(detail.status !== "real");
       const nextSchools = schoolRows.status === "real" || schoolRows.status === "fallback" ? schoolRows.data ?? [] : [];
       setSchools(nextSchools);
+      setSchoolsUnread(schoolRows.status !== "real" && schoolRows.status !== "fallback");
       if (initialSchoolId && nextSchools.some((school) => school.schoolId === initialSchoolId)) {
         setSelectedSchoolId(initialSchoolId);
       } else if (initialSchoolId) {
@@ -490,14 +479,16 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       .some((value) => String(value).toLowerCase().includes(query)));
   }, [universityQuery, visibleSchools]);
   const selectedSchool = universitySelectionAllowed ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null : null;
-  const traySelectedSchool = selectedSchoolId
+  // A university a JS student looks at is not theirs: it does not go into the
+  // learning plan, the saved guidance (which a school can see) or the next page.
+  const traySelectedSchool = jsReader ? null : selectedSchoolId
     ? visibleSchools.find((school) => school.schoolId === selectedSchoolId) ?? null
     : selectedSchool;
   const comparisonSchools = visibleSchools.filter((school) => comparisonSchoolIds.includes(school.schoolId));
   const guidanceContext: GuidanceRouteContext = {
     programmeId: activeProgrammeId,
     jambProgrammeId,
-    schoolId: selectedSchoolId ?? undefined,
+    schoolId: jsReader ? undefined : selectedSchoolId ?? undefined,
     userType: activeUserType,
     className: routeClassName,
     stream: routeStream,
@@ -574,6 +565,8 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const selectSchool = async (school: JambProgrammeSchool) => {
     if (!programme || savingSchool) return;
+    // Looking only: this page stays the list, so Back returns to it.
+    if (jsStage) return openUniversityOverview(school.schoolId);
     unsavedSchool = null;
     // Trying again on the university's own page stays there.
     const stays = !guidedAdmissionJourney || (activeResumeStage === "university_context" && initialSchoolId === school.schoolId);
@@ -797,7 +790,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       onRemoveProgramme={toggleProgrammeSelection}
       statusMessage={trayStatusMessage(programmePlanNotice)}
       selectedSchool={traySelectedSchool}
-      comparisonSchools={comparisonSchools}
+      comparisonSchools={jsReader ? [] : comparisonSchools}
     /> : null}
     <DetailScaffold
       eyebrow="PROGRAMME"
@@ -827,7 +820,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       requiresAccountForDetails
       guestDescription={programme?.overview}
     >
-      {(data) => (<>
+      {(data) => <ShortlistFor stage={jsStage} userId={canSaveGuidance ? user?.id : undefined}>
         {clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
           {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
           {retrySave ? <>
@@ -876,11 +869,23 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
              focusedGuidance={focusedGuidance}
              viewOnly={isViewOnly}
              showCareerGuidance={!universityOptionsOnly}
+             jsStage={jsStage}
+             jsReader={Boolean(jsReader)}
+             schoolsUnread={schoolsUnread}
+             requirementsUnread={requirementsUnread}
+             onRetryRecord={loadProgramme}
            />
-      </>)}
+      </ShortlistFor>}
     </DetailScaffold>
     </>
   );
+}
+
+/** Only JS3 keeps universities, and only in an account. */
+function ShortlistFor({ stage, userId, children }: { stage: JsStage | null; userId?: string; children: React.ReactNode }) {
+  return stage === "js3" && userId
+    ? <UniversityShortlistProvider key={userId} userId={userId}>{children}</UniversityShortlistProvider>
+    : <>{children}</>;
 }
 
 function ProgrammePageLearningTray({
@@ -1017,6 +1022,11 @@ export function ProgrammeDetailBody({
   viewOnly,
   showCareerGuidance,
   guidedAdmissionJourney,
+  jsStage = null,
+  jsReader = false,
+  schoolsUnread = false,
+  requirementsUnread = false,
+  onRetryRecord,
 }: {
   data: Programme;
   tab: ProgrammeTab;
@@ -1058,11 +1068,18 @@ export function ProgrammeDetailBody({
   viewOnly: boolean;
   showCareerGuidance: boolean;
   guidedAdmissionJourney: boolean;
+  jsStage?: JsStage | null;
+  jsReader?: boolean;
+  schoolsUnread?: boolean;
+  requirementsUnread?: boolean;
+  onRetryRecord?: () => void;
 }) {
   const exploreNav = useExploreNav();
   const persistentDock = usePersistentLearningPlanDock();
   const resp = useResponsive();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [learningOpen, setLearningOpen] = useState(false);
+  const step = jsStage ? UNIVERSITY_STEP[jsStage] : null;
   const requirementCards = [
     { label: "UTME subjects", icon: "edit-3" as const, field: "utme_subjects" as RequirementField, value: requirements?.utmeSubjects },
     { label: "O-Level requirements", icon: "book" as const, field: "olevel_requirement" as RequirementField, value: requirements?.olevelRequirement },
@@ -1109,8 +1126,8 @@ export function ProgrammeDetailBody({
         onProgrammeTrayModeChange={onProgrammeTrayModeChange}
         onRemoveProgramme={onRemoveProgramme}
         statusMessage={trayStatusMessage(statusMessage)}
-        selectedSchool={trayInstitution ?? selectedSchool}
-        comparisonSchools={comparisonSchools}
+        selectedSchool={trayInstitution ?? (jsReader ? null : selectedSchool)}
+        comparisonSchools={jsReader ? [] : comparisonSchools}
       /> : null}
       {/* Shown on every tab: choosing a university switches to Overview, and the
           plan tray's own status line is only visible while the tray is open. */}
@@ -1127,6 +1144,8 @@ export function ProgrammeDetailBody({
                 ? renderProgrammeOverviewCopy(graduateContext
                   ? `The themes below explain what ${programmeName} covers. They describe the programme, not what any one graduate has mastered.`
                   : `The themes below explain what ${programmeName} studies and what you will learn.`)
+                : step
+                  ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start with what this programme covers and the fields it can lead to. Everything here works without a university.</Text>
                 : earlySecondary
                   ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Start by understanding what this programme covers. When you are ready, choose a university to see its requirements.</Text>
                   : <Text style={[styles.body, { color: colors.textRole.secondary }]}>This is the programme identity. Choose a university to see this programme at that university, what you will study, and its requirements.</Text>}
@@ -1134,33 +1153,40 @@ export function ProgrammeDetailBody({
           ) : null}
           {selectedSchool ? (
             <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-              <Text style={[styles.contextLabel, { color: colors.textRole.muted }]}>Programme at this university</Text>
+              <Text style={[styles.contextLabel, { color: colors.textRole.muted }]}>{step ? "You are looking at" : "Programme at this university"}</Text>
               <Text style={[styles.contextName, { color: colors.textRole.primary }]}>{institutionLabel(selectedSchool)}</Text>
               {institutionLocation(selectedSchool) ? <Text style={[styles.contextAddress, { color: colors.textRole.secondary }]}>{institutionLocation(selectedSchool)}</Text> : null}
+              {step ? <Text style={[styles.body, { color: colors.textRole.secondary }]}>Opening this page saves nothing.</Text> : null}
               <View style={styles.contextActions}>
                  <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={styles.inlineAction}>
-                  <Text style={[styles.link, { color: colors.textRole.muted }]}>Change university</Text>
+                  <Text style={[styles.link, { color: colors.textRole.muted }]}>{step ? "See other universities" : "Change university"}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                {step ? null : <TouchableOpacity
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: comparisonSchoolIds.includes(selectedSchool.schoolId) }}
                   onPress={() => onToggleComparison(selectedSchool.schoolId)}
                   style={styles.inlineAction}
                 >
                   <Text style={[styles.link, { color: colors.accentRole.action }]}>{comparisonSchoolIds.includes(selectedSchool.schoolId) ? "Selected for comparison" : "Select for comparison"}</Text>
-                </TouchableOpacity>
-                {comparisonSchoolIds.length > 1 ? <TouchableOpacity accessibilityRole="button" onPress={onOpenComparison} style={styles.inlineAction}>
+                </TouchableOpacity>}
+                {!step && comparisonSchoolIds.length > 1 ? <TouchableOpacity accessibilityRole="button" onPress={onOpenComparison} style={styles.inlineAction}>
                   <Text style={[styles.link, { color: colors.accentRole.action }]}>Compare selected universities</Text>
                 </TouchableOpacity> : null}
               </View>
+              <ConsideringToggle school={selectedSchool} programmeId={guidanceContext.jambProgrammeId} programmeName={programmeName} name={institutionLabel(selectedSchool)} />
             </View>
           ) : null}
           {showCareerGuidance ? <ProgrammeBooksLink resources={data.resources} completed={graduateContext} /> : null}
           {!selectedSchool ? (
             <>
               {undergraduateContext && !universitySelectionAllowed ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} completed={graduateContext} /> : null}
-              {secondaryUniversityFlow && hasProgrammeLearningPreview ? (
-                <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} variant={earlySecondary ? "teaser" : undefined} />
+              {secondaryUniversityFlow && hasProgrammeLearningPreview && !(step && learningOpen) ? (
+                <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} variant={earlySecondary ? "teaser" : undefined} universityHint={!step} />
+              ) : null}
+              {step && learningOpen && hasProgrammeLearningPreview ? <DegreeSkills curriculumContract={displayCurriculum} resources={data.resources} /> : null}
+              {step && learningOpen && data.contextItems?.length ? <ContextualItemList items={data.contextItems} resources={data.resources} title="What the programme capabilities mean" /> : null}
+              {step && (hasProgrammeLearningPreview || data.contextItems?.length) ? (
+                <RouteButton label={learningOpen ? "Show less about what you will study" : "See more of what you will study"} expanded={learningOpen} onPress={() => setLearningOpen(!learningOpen)} style={styles.start} />
               ) : null}
               {secondaryUniversityFlow && programmeOverviewSections?.length ? (
                 <View style={styles.block}>
@@ -1171,14 +1197,18 @@ export function ProgrammeDetailBody({
               {secondaryUniversityFlow && !programmePreviewExplanation(data, displayCurriculum) && !hasProgrammeLearningPreview && !data.contextItems?.length ? (
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
                   <SectionLabel>Programme learning preview unavailable</SectionLabel>
-                  <Text style={[styles.body, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(displayCurriculum?.status)}</Text>
+                  <Text style={[styles.body, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(displayCurriculum?.status, !step)}</Text>
                 </View>
               ) : null}
+              {step && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} noUniversity onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
               {secondaryUniversityFlow ? (
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
-                  <SectionLabel>Before you choose a university</SectionLabel>
+                  <SectionLabel>{step ? "Subjects this programme asks for" : "Before you choose a university"}</SectionLabel>
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>JAMB means the Joint Admissions and Matriculation Board. UTME means the Unified Tertiary Matriculation Examination. The subjects below are admission requirements; they are separate from what you study in the programme.</Text>
-                  {requirementCards.map((card) => (
+                  {step && requirementsUnread ? <>
+                    <Text style={[styles.body, { color: colors.textRole.primary }]}>The subjects for this programme could not be loaded.</Text>
+                    {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
+                  </> : requirementCards.map((card) => (
                     <View key={"preview-" + card.field} style={styles.requirementItem}>
                       <Text style={[styles.requirementLabel, { color: colors.textRole.muted }]}>
                         {card.field === "olevel_requirement" ? "General O-level requirements" : "General UTME subjects"}
@@ -1189,12 +1219,14 @@ export function ProgrammeDetailBody({
                   {guidanceContext.subjectMatchOlevel?.length || guidanceContext.subjectMatchUtme?.length ? (
                     <Text style={[styles.body, { color: colors.textRole.secondary }]}>Your subjects are kept. A university can add its own conditions.</Text>
                   ) : null}
+                  {step ? requirementsUnread ? null : <ProgrammeTrustPanel trust={programmeTrust(requirements, null)} programmeId={String(guidanceContext.jambProgrammeId ?? data.id)} programmeLabel={data.name} /> : <>
                   <Text style={[styles.body, { color: colors.textRole.secondary }]}>
                     Check the universities that offer this programme. Select one to see its O-level subjects, its UTME subjects, and what you can study after it. The general subjects above are not that university&apos;s full requirement.
                   </Text>
                   <TouchableOpacity accessibilityRole="button" onPress={onChooseSchool} style={[styles.primaryButton, { backgroundColor: colors.accentRole.action }]}>
                     <Text style={styles.primaryText}>View universities</Text>
                   </TouchableOpacity>
+                  </>}
                 </View>
               ) : universitySelectionAllowed ? (
                 <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
@@ -1206,6 +1238,14 @@ export function ProgrammeDetailBody({
                 </View>
               ) : null}
               {undergraduateContext && !universitySelectionAllowed && showCareerGuidance ? <ProgrammeDomainTransition domains={orderedDomains} colors={colors} onOpenDomain={(link) => exploreNav.domain(router, link.domainId, { ...guidanceContext, openedFrom: "programme" })} /> : null}
+              {step ? (
+                <View style={[styles.context, styles.door, { borderColor: colors.borderRole.subtle }]}>
+                  {step.title ? <SectionLabel>{step.title}</SectionLabel> : null}
+                  <Text style={[styles.body, { color: colors.textRole.secondary }]}>{step.doorBody}</Text>
+                  <RouteButton label={step.door} onPress={onChooseSchool} style={styles.start} />
+                </View>
+              ) : null}
+              <ConsideringList programmeId={guidanceContext.jambProgrammeId} schools={schools} nameOf={institutionLabel} onOpen={onSelectSchool} />
             </>
           ) : (
             <>
@@ -1391,8 +1431,9 @@ export function ProgrammeDetailBody({
 
       {tab === "schools" ? (
         <View style={styles.section}>
-          <SectionLabel>{`${earlySecondary ? "Explore universities with this programme" : "Universities with this programme"}${schools.length ? ` (${schools.length})` : ""}`}</SectionLabel>
-          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{subjectMatchScopeApplied ? "These university offerings passed the subject check you completed." : earlySecondary ? "Open one university to view its requirements. Add others to compare their requirements before you decide." : "Choose one university to keep its programme name, address and requirements in your guidance path."}</Text>
+          <SectionLabel>{`${step ? "Where you can study this" : earlySecondary ? "Explore universities with this programme" : "Universities with this programme"}${schools.length ? ` (${schools.length})` : ""}`}</SectionLabel>
+          <Text style={[styles.body, { color: colors.textRole.secondary }]}>{step ? step.listBody : subjectMatchScopeApplied ? "These university offerings passed the subject check you completed." : earlySecondary ? "Open one university to view its requirements. Add others to compare their requirements before you decide." : "Choose one university to keep its programme name, address and requirements in your guidance path."}</Text>
+          {jsStage === "js2" || jsStage === "js3" ? <UniversityDifferences schools={schools} requirements={requirements} nameOf={institutionLabel} /> : null}
           <View style={[styles.universitySearch, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
             <Feather name="search" size={16} color={colors.textRole.muted} />
             <TextInput
@@ -1406,29 +1447,30 @@ export function ProgrammeDetailBody({
           </View>
           <View style={resp.isDesktop ? styles.schoolGrid : styles.schoolList}>
             {universitySearchResults.map((school) => (
-              <View key={school.schoolId} style={[styles.school, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+              <View key={school.schoolId} style={[styles.school, resp.isDesktop && styles.schoolCell, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
                 <View style={styles.schoolCopy}>
                   <View style={styles.schoolHeading}>
                     <Feather name="home" size={17} color={colors.accentRole.action} />
-                    <Text style={[styles.schoolName, { color: colors.textRole.primary }]}>{institutionLabel(school)}</Text>
+                    <Text style={[styles.schoolName, styles.shrink, { color: colors.textRole.primary }]}>{institutionLabel(school)}</Text>
                   </View>
             {school.studentName || school.jambName ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{school.studentName ?? school.jambName}</Text> : null}
                   {awardLine(programmeName, data.qualification, data.durationYears) ? <Text style={[styles.meta, { color: colors.textRole.secondary }]}>{awardLine(programmeName, data.qualification, data.durationYears)}</Text> : null}
                   {institutionLocation(school) ? <View style={styles.locationLine}>
                     <Feather name="map-pin" size={13} color={colors.textRole.muted} />
-                    <Text style={[styles.meta, { color: colors.textRole.muted }]}>{institutionLocation(school)}</Text>
+                    <Text style={[styles.meta, styles.shrink, { color: colors.textRole.muted }]}>{institutionLocation(school)}</Text>
                   </View> : null}
                 </View>
                 <View style={styles.schoolActions}>
-                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: selectedSchoolId === school.schoolId }} onPress={() => onSelectSchool(school)} style={[styles.secondaryButton, { borderColor: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>
+                  {step ? <RouteButton label="See this university's requirements" accessibilityLabel={`See this university's requirements: ${institutionLabel(school)}`} labelStyle={styles.viewLabel} onPress={() => onSelectSchool(school)} /> : <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: selectedSchoolId === school.schoolId }} onPress={() => onSelectSchool(school)} style={[styles.secondaryButton, { borderColor: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>
                     <Feather name={selectedSchoolId === school.schoolId ? "check-circle" : "circle"} size={15} color={selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action} />
                     <Text style={[styles.secondaryText, { color: selectedSchoolId === school.schoolId ? colors.accentRole.success : colors.accentRole.action }]}>{savingSchool === school.schoolId ? "Opening..." : selectedSchoolId === school.schoolId ? "Selected" : "See this university's requirements"}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: comparisonSchoolIds.includes(school.schoolId) }} onPress={() => onToggleComparison(school.schoolId)} style={[styles.compareButton, { borderColor: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.borderRole.subtle }]}>
+                  </TouchableOpacity>}
+                  {step ? null : <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: comparisonSchoolIds.includes(school.schoolId) }} onPress={() => onToggleComparison(school.schoolId)} style={[styles.compareButton, { borderColor: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.borderRole.subtle }]}>
                     <Feather name={comparisonSchoolIds.includes(school.schoolId) ? "check-square" : "square"} size={15} color={comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.muted} />
                   <Text style={[styles.secondaryText, { color: comparisonSchoolIds.includes(school.schoolId) ? colors.accentRole.success : colors.textRole.primary }]}>{comparisonSchoolIds.includes(school.schoolId) ? "Selected for comparison" : "Add to comparison"}</Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                 </View>
+                <ConsideringToggle school={school} programmeId={guidanceContext.jambProgrammeId} programmeName={programmeName} name={institutionLabel(school)} />
               </View>
             ))}
           </View>
@@ -1443,8 +1485,11 @@ export function ProgrammeDetailBody({
               <Text style={styles.primaryText}>Compare selected universities ({comparisonSchoolIds.length})</Text>
             </TouchableOpacity>
           ) : null}
-          {!schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}
-          {notice && notice !== FINISH_ERROR_SESSION_CHANGED ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
+          {step && schoolsUnread && !schools.length ? <>
+            <Text style={[styles.body, { color: colors.textRole.secondary }]}>The universities for this programme could not be loaded.</Text>
+            {onRetryRecord ? <RouteButton label="Try again" onPress={onRetryRecord} style={styles.start} /> : null}
+          </> : !schools.length ? <Text style={[styles.body, { color: colors.textRole.muted }]}>No university is recorded for this programme yet.</Text> : null}
+          {!step && notice && notice !== FINISH_ERROR_SESSION_CHANGED ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.secondary }]}>{notice}</Text> : null}
         </View>
       ) : null}
 
@@ -1597,8 +1642,15 @@ const styles = StyleSheet.create({
   schoolGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   universitySearch: { minHeight: 44, borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   universitySearchInput: { flex: 1, minHeight: 42, fontSize: FontSize.sm },
-  school: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md, flex: 1, minWidth: 260 },
-  schoolCopy: { flex: 1, gap: 3 },
+  // Name above the buttons: side by side, the buttons covered the name.
+  school: { gap: Spacing.sm, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.md, padding: Spacing.md },
+  // Only in the grid: in the stacked list it gives every card one height and cuts the text.
+  schoolCell: { flex: 1, minWidth: 260 },
+  schoolCopy: { gap: 3 },
+  shrink: { flexShrink: 1 },
+  start: { alignSelf: "flex-start" },
+  door: { gap: Spacing.sm },
+  viewLabel: { fontSize: FontSize.sm },
   schoolHeading: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.xs },
   locationLine: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.xs },
   schoolName: { fontSize: FontSize.sm, ...CompassFonts.bodySemibold },
