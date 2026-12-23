@@ -1469,6 +1469,9 @@ describe("what a sign-out would delete from this device", () => {
     await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), resume: { stage: "roles" }, subgroups: [] }));
     expect(await pendingWrites()).toBe(1);
     expect(await unsentWork()).toBeNull();
+    // A finished review adds a version to My World, with the same choices.
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), learningPlanSnapshots: [route("two")] }));
+    expect(await unsentWork()).toMatchObject({ guidance: true });
     await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("three", { d078SelectionsByRoute: { r: { methodIds: ["m"] } } }) }));
     expect(await unsentWork()).toMatchObject({ guidance: true });
     await offlineDo(() => put(chosen));
