@@ -5662,11 +5662,21 @@ async def upsert_note(
             "entity_type": body.get("entityType") or body.get("entity_type"),
             "entity_id": body.get("entityId") or body.get("entity_id"),
             "body": note_body,
-            "category": body.get("category"),
+            "category": body.get("category") or None,
             "entity_label": body.get("entityLabel") or body.get("entity_label"),
             "updated_at": _now_iso(),
         }
         if note_id:
+            # An edit sends only what changed. What it leaves out stays, so the
+            # note does not lose the page it was written on.
+            for column, names in (
+                ("entity_type", ("entityType", "entity_type")),
+                ("entity_id", ("entityId", "entity_id")),
+                ("entity_label", ("entityLabel", "entity_label")),
+                ("category", ("category",)),
+            ):
+                if not any(name in body for name in names):
+                    del payload[column]
             _refuse_plan_row(current_user["id"], note_id)
             res = (
                 svc.table("user_notes")

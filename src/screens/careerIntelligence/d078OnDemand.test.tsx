@@ -52,6 +52,7 @@ jest.mock("@/lib/careerData", () => {
     careerData: new Proxy({}, {
       get: (_target, name) => ({
         getGuidancePath: async () => ({ status: "real", data: { path: mockPath } }),
+        getReportStatus: async () => ({ status: "real", data: { ready: true, institutionTypeLabel: "University", institutionName: "Test University" } }),
         getDomainClusters: async () => ({ status: "real", data: [{ domains: [{ id: "D078" }] }] }),
         getDomainV2ForStudent: async () => ({ status: "real", data: domain }),
       } as Record<string, unknown>)[String(name)] ?? never,

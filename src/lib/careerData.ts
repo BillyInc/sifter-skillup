@@ -86,6 +86,7 @@ import {
   takeTurn,
   waitingGuidancePath,
 } from "./careerCache";
+import { cleanNotes, cleanSavedItems } from "./personalRows";
 import type { StartingPointProfile } from "../types/onboarding";
 import {
   sanitizeStudentDataState,
@@ -216,6 +217,15 @@ export interface DomainClusterGroup {
       studentOrientation?: DomainStudentOrientation;
       eliteFlag?: boolean;
   }[];
+}
+
+export interface ReportStatus {
+  ready: boolean;
+  /** Why it cannot be printed, in words for the learner. */
+  reason?: string | null;
+  programmeName?: string | null;
+  institutionName?: string | null;
+  institutionTypeLabel?: string | null;
 }
 
 export interface GuidanceReportPath {
@@ -1016,6 +1026,20 @@ export const careerData = {
       : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
   },
 
+  /**
+   * Whether the report can be printed, answered by the server with the rule the
+   * report itself uses (it also reads the learner's profile and school).
+   */
+  async getReportStatus(snapshotId?: string | null): Promise<DataState<ReportStatus>> {
+    try {
+      return await request<DataState<ReportStatus>>(
+        `/api/student/report-status${snapshotId ? `?snapshot_id=${encodeURIComponent(snapshotId)}` : ""}`,
+      );
+    } catch {
+      return comingSoon<ReportStatus>("Your report is temporarily unavailable.");
+    }
+  },
+
   async deleteGuidanceSnapshot(snapshotId: string): Promise<DataState<GuidanceReportPath>> {
     // Deleting a version saves the account's path again. A path still waiting
     // here goes first: sent afterwards it would look out of date.
@@ -1234,12 +1258,12 @@ export const careerData = {
 
   // ─── User-owned (require an account; guests get `locked`) ────
   async getSavedItems(): Promise<DataState<SavedItem[]>> {
-    return readThrough(
+    return cleanSavedItems(await readThrough(
       "saved_items",
       () => request<DataState<SavedItem[]>>(`/api/career/saved`),
       "Saved items are temporarily unavailable.",
       DETAIL_TTL_MS,
-    );
+    ));
   },
 
   async saveItem(
@@ -1371,7 +1395,7 @@ export const careerData = {
    *  single entity's detail screen. */
   async getAllNotes(): Promise<DataState<Note[]>> {
     try {
-      return await request<DataState<Note[]>>(`/api/career/notes`);
+      return cleanNotes(await request<DataState<Note[]>>(`/api/career/notes`));
     } catch {
       return comingSoon<Note[]>("Notes are temporarily unavailable.");
     }

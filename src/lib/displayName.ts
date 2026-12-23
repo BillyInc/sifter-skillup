@@ -5,7 +5,7 @@
  * `username` (legacy; sign-up fills it from the legal name), then `first_name`.
  * Because `display_name` comes first, a minor who chose a name never sees their
  * legal full name. Generic placeholders written by the app itself
- * ("Student", "Guest") are never treated as a real name, so a real account
+ * ("Student", "Guest", "Guest_46ac3845") are never treated as a real name, so a real account
  * with a name on file never shows them.
  */
 export interface NameSource {
@@ -24,13 +24,15 @@ export function supportsDisplayName(user: object | null | undefined): boolean {
 }
 
 const PLACEHOLDER_NAMES = new Set(['student', 'guest', 'user']);
+/** The username the server gives a guest, for example "Guest_46ac3845". It is a code, not a name. */
+const GUEST_CODE = /^guest_[0-9a-f]+$/i;
 
 function clean(value: unknown): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
 }
 
 function isRealName(value: string): boolean {
-  return value.length > 0 && !PLACEHOLDER_NAMES.has(value.toLowerCase());
+  return value.length > 0 && !PLACEHOLDER_NAMES.has(value.toLowerCase()) && !GUEST_CODE.test(value);
 }
 
 /** The full name to show, or null when the account has no usable name. */

@@ -11,6 +11,7 @@
  * (validation, duplicate name) through `error().meta.notice`.
  */
 import { request } from "./api";
+import { cleanCollectionItems, cleanCollections } from "./personalRows";
 import {
   error,
   type Collection,
@@ -34,7 +35,8 @@ async function call<T>(path: string, init: RequestInit | undefined, fallback: st
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 
 export const collectionsData = {
-  list: () => call<Collection[]>(BASE, undefined, "Collections are temporarily unavailable."),
+  list: async () =>
+    cleanCollections(await call<Collection[]>(BASE, undefined, "Collections are temporarily unavailable.")),
 
   starters: () => call<CollectionStarter[]>(`${BASE}/starters`, undefined, "Suggestions are unavailable."),
 
@@ -48,8 +50,10 @@ export const collectionsData = {
   remove: (id: string) =>
     call<null>(`${BASE}/${enc(id)}`, { method: "DELETE" }, "Could not delete the collection."),
 
-  items: (id: string) =>
-    call<CollectionItem[]>(`${BASE}/${enc(id)}/items`, undefined, "Could not load this collection."),
+  items: async (id: string) =>
+    cleanCollectionItems(
+      await call<CollectionItem[]>(`${BASE}/${enc(id)}/items`, undefined, "Could not load this collection."),
+    ),
 
   addItems: (id: string, savedItemIds: string[]) =>
     call<{ added: number; alreadyPresent: number }>(

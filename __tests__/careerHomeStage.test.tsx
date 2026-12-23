@@ -35,13 +35,14 @@ let mockStarting: any = null;
 jest.mock("../src/lib/startingPoint", () => ({ getStartingPoint: jest.fn(() => Promise.resolve(mockStarting)) }));
 jest.mock("../src/lib/onboardingDraft", () => ({ getOnboardingDraft: jest.fn(() => Promise.resolve(null)) }));
 
+let mockSavedItems: any[] = [];
 let mockGuidance: any = { status: "real", data: null };
 let mockDomains: any = { status: "real", data: { jambName: "Sociology", domains: [] } };
 const mockGetDomains = jest.fn((_id: string) => Promise.resolve(mockDomains));
 jest.mock("../src/lib/careerData", () => ({
   careerData: {
     getJambProgrammeDomains: (id: string) => mockGetDomains(id),
-    getSavedItems: jest.fn(() => Promise.resolve({ status: "real", data: [] })),
+    getSavedItems: jest.fn(() => Promise.resolve({ status: "real", data: mockSavedItems })),
     getGuidancePath: jest.fn(() => Promise.resolve(mockGuidance)),
   },
 }));
@@ -62,6 +63,27 @@ beforeEach(() => {
   mockGuidance = { status: "real", data: null };
   mockDomains = { status: "real", data: { jambName: "Sociology", domains: [] } };
   mockGetDomains.mockClear();
+});
+
+it("shows icons, not words, beside saved items", async () => {
+  mockStarting = null;
+  mockSavedItems = [
+    { id: "a", entityType: "domain", entityId: "D001", label: "Software" },
+    { id: "b", entityType: "role", entityId: "D001|dev", label: "Developer" },
+  ];
+  renderHome();
+  await screen.findByText("Software");
+  expect(screen.queryByText("Map")).toBeNull();
+  expect(screen.getAllByText("Role")).toHaveLength(1); // the type line only
+  mockSavedItems = [];
+});
+
+it("does not greet a guest by the code the server gave them", async () => {
+  mockStarting = null;
+  mockUser = { id: "g1", username: "Guest_46ac3845", auth_provider: "guest" };
+  renderHome();
+  expect(await screen.findByText("Welcome to")).toBeTruthy();
+  expect(screen.queryByText(/Guest_/)).toBeNull();
 });
 
 describe("CareerHomeScreen stage-aware Home", () => {

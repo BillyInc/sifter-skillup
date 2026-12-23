@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { careerData } from "@/lib/careerData";
 import { formatCareerLabel } from "@/lib/careerLabels";
-import { ENTITY_META } from "@/screens/myworld/entityMeta";
+import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import type { SavedEntityType } from "@/types/career";
 
 /**
@@ -18,14 +18,14 @@ const keyOf = (item: NameableSavedItem) => `${item.entityType}\n${item.entityId}
 
 /** The stored name, unless it is missing or is only an internal code. */
 export function storedSavedName(item: NameableSavedItem): string | null {
-  const label = item.label?.trim();
+  const label = typeof item.label === "string" ? item.label.trim() : "";
   if (!label || label === item.entityId || UUID.test(label) || DOMAIN_CODE.test(label)) return null;
   return label;
 }
 
 /** Honest text for a row whose name is not known (yet). Never the raw id. */
 export function neutralSavedName(item: NameableSavedItem): string {
-  return `Saved ${(ENTITY_META[item.entityType]?.label ?? "item").toLowerCase()}`;
+  return `Saved ${savedItemMeta(item.entityType).label.toLowerCase()}`;
 }
 
 /** The name from existing catalogue data, or null when it cannot be found. */

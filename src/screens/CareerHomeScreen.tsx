@@ -48,6 +48,8 @@ import {
 } from "../types/career";
 import type { StartingPointProfile, UserType } from "../types/onboarding";
 import { getGreetingName } from "../lib/displayName";
+import { GlyphIcon } from "../components/icons/GlyphIcon";
+import { savedItemMeta } from "./myworld/entityMeta";
 import { exploreNav } from "../lib/exploreNav";
 import { BeforeYouChooseHomeCard } from "../components/careerIntelligence/BeforeYouChooseHomeCard";
 import { resolveJsStage } from "../lib/beforeYouChoose";
@@ -892,9 +894,7 @@ export default function CareerHomeScreen() {
                     { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
                   ]}
                 >
-                  <Text style={styles.rowIcon}>
-                    {it.entityType === "role" ? "Role" : "Map"}
-                  </Text>
+                  <GlyphIcon glyph={savedItemMeta(it.entityType).icon} size={20} color={colors.textRole.secondary} />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={[styles.rowTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}

@@ -544,8 +544,9 @@ export interface CollectionItem {
 
 export interface Note {
   id: string;
-  entityType: SavedEntityType;
-  entityId: string;
+  /** "global" for a quick note. Read it through `noteMeta`: it can be empty or unknown. */
+  entityType: NoteEntityType;
+  entityId?: string | null;
   body: string;
   /** User-assigned category for grouping in My World (e.g. "Admissions",
    *  "To research"). Optional; ungrouped notes fall under "Uncategorised". */
