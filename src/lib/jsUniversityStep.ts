@@ -149,6 +149,12 @@ export function groupDifferences(rows: UniversityDifference[], alsoSame: (row: U
 /** "<programme>|<university>": the same university can be considered for two programmes. */
 export const consideringId = (jambProgrammeId: string, schoolId: string) => `${jambProgrammeId}|${schoolId}`;
 
+/** The programme and university of a `consideringId`, or null for any other saved school. */
+export function readConsideringId(entityId: string): { jambProgrammeId: string; schoolId: string } | null {
+  const [, jambProgrammeId, schoolId] = /^([^|]+)\|(.+)$/.exec(entityId) ?? [];
+  return jambProgrammeId && schoolId ? { jambProgrammeId, schoolId } : null;
+}
+
 /** My World shows one line, so the short name comes first where there is one. */
 export const consideringLabel = (school: JambProgrammeSchool, programmeName: string) =>
   `Considering ${school.shortName?.trim() || school.officialName?.trim() || school.schoolName} for ${programmeName}`;

@@ -51,6 +51,11 @@ it.each([
   ["subgroup", "D078:economics", "/(tabs)/explore/subgroup/D078%3Aeconomics"],
   ["opportunity", "o-1", "/(tabs)/opportunities/opportunity/o-1"],
   ["organisation", "g-1", "/(tabs)/opportunities/organisation/g-1"],
+  // Considered for one programme: that programme, with that university open.
+  ["school", "jamb-soc|uni-1", "/(tabs)/explore/programme/jamb-soc?jamb_programme_id=jamb-soc&school_id=uni-1&resume=university_context"],
+  ["school", "uni-1", "/(tabs)/explore/admission"],
+  ["school", "jamb-soc|", "/(tabs)/explore/admission"],
+  ["school", "|uni-1", "/(tabs)/explore/admission"],
 ])("opens a saved %s (%s)", async (type, entityId, href) => {
   mockSaved = [item(type, entityId, "Its name")];
   await show();

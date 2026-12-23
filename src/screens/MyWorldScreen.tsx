@@ -45,6 +45,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
+import { readConsideringId } from "@/lib/jsUniversityStep";
 import { isOnlyOnDevice } from "@/lib/personalRows";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
@@ -1169,6 +1170,8 @@ function SavedItemRow({
   const onlyHere = isOnlyOnDevice(item);
   const canOpen = isSavedEntityType(item.entityType);
   const name = useSavedItemNames([item])(item);
+  /** A university a JS3 student is considering for one programme. */
+  const considering = item.entityType === "school" ? readConsideringId(item.entityId) : null;
 
   const open = () => {
     if (item.entityType === "domain") exploreNav.domain(router, encodeURIComponent(item.entityId));
@@ -1177,6 +1180,8 @@ function SavedItemRow({
       exploreNav.programme(router, item.entityId);
     else if (item.entityType === "elite_pathway")
       exploreNav.elitePathway(router, encodeURIComponent(item.entityId));
+    else if (item.entityType === "school" && considering)
+      exploreNav.programme(router, considering.jambProgrammeId, { ...considering, resumeStage: "university_context" });
     else if (item.entityType === "school")
       router.push("/(tabs)/explore/admission" as never);
     else if (item.entityType === "subgroup")
