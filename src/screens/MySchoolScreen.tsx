@@ -330,7 +330,8 @@ export default function MySchoolScreen() {
           </Text>
           <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
             If your school set up an account for you, enter the code from your
-            card to make it yours. You keep signing in the way you do now.
+            card to make it yours.{" "}
+            {isGuest ? "You will create an account first." : "You keep signing in the way you do now."}
           </Text>
           <ClearableInput
             value={claimCode}

@@ -240,3 +240,14 @@ it("asks for the claim code only, and shows the reason when it cannot be used ye
   expect(mockApi.claim.mock.calls).toEqual([[{ code: "HILL-SS2-1" }], [{ code: "HILL-SS2-1" }]]);
   expect(screen.getByText("Your account is now yours. You're all set.")).toBeTruthy();
 });
+
+it("tells a guest that an account comes first, and takes the code to sign-up", async () => {
+  mockUser = { id: "g1", auth_provider: "guest" };
+  await open();
+  expect(screen.getByText(/You will create an account first\./)).toBeTruthy();
+  expect(screen.queryByText(/You keep signing in/)).toBeNull();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "HILL-SS2-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(mockApi.claim).not.toHaveBeenCalled();
+  expect(mockRouter.replace).toHaveBeenCalledWith("/(auth)/signup?claim=HILL-SS2-1");
+});
