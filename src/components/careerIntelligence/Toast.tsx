@@ -59,7 +59,7 @@ type ToastItem = { msg: string; variant: ToastVariant; duration: number };
 const FADE_MS = 200;
 const MAX_QUEUED = 3;
 const MIN_TARGET = 44;
-/** OfflineBanner is pinned at the top of the screen; sit below it while it shows. */
+/** OfflineBanner takes the top row while it shows. Toasts float over the whole screen, so they leave room for it. */
 const OFFLINE_BANNER_OFFSET = 44;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {

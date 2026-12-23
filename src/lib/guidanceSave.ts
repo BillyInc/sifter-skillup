@@ -81,10 +81,35 @@ const PAGE_GROUPS: (keyof GuidancePath)[][] = [
   ["academicContext"], ["subjects"], ["discoveryDoor"], ["notes"], ["resume"],
 ];
 
-/** The same programme details and choices. A missing one and an empty one are the same. */
-export function sameChoices(first: GuidancePath, second: GuidancePath): boolean {
-  const value = (of: unknown) => JSON.stringify(of && Object.keys(of).length ? of : null);
-  return PAGE_GROUPS.slice(0, 2).flat().every((key) => value(first[key]) === value(second[key]));
+/** One learning item, whichever route it is on. */
+export const focusKey = (entry: NonNullable<GuidancePath["learningFocus"]>[number]) => [entry.contextLevel, entry.contextKey, entry.itemType, entry.itemKey].join(":");
+
+/**
+ * The learner chose the same in both: fields, the primary one, areas, roles and
+ * learning items. What a page adds by itself (numbering, match types, the
+ * step) is no choice. `ignored`: learning items the page took out by itself.
+ */
+export function sameChoices(first: GuidancePath, second: GuidancePath, ignored: ReadonlySet<string> = new Set()): boolean {
+  const focus = [first, second].map((path) => (path.learningFocus ?? []).filter((entry) => !ignored.has(focusKey(entry))));
+  const routes = [...new Set([first, second].flatMap((path) => Object.keys(path.learningPlanOrderByRoute ?? {})))].sort();
+  const [mine, other] = [first, second].map((path, index) => {
+    const ids = (entries: { id?: unknown }[] | undefined) => (entries ?? []).map((entry) => String(entry.id ?? ""));
+    const domains = path.domains ?? [];
+    return JSON.stringify([
+      ids(domains).sort(),
+      String((domains.find((entry) => entry.intent === "primary") ?? domains[0])?.id ?? ""),
+      ids(path.subgroups).sort(),
+      (path.roles ?? []).map((entry) => `${entry.id}@${entry.subgroupId ?? ""}`).sort(),
+      focus[index].map((entry) => `${focusKey(entry)}@${[...(entry.routeKeys ?? [])].sort()}`).sort(),
+      // An order the learner set. Without one, items are in the order they were added.
+      routes.map((route) => {
+        const chosen = focus[index].filter((entry) => !entry.routeKeys?.length || entry.routeKeys.includes(route))
+          .map((entry) => focusKey(entry).replace(/^subgroup:/, "area:"));
+        return [...new Set([...(path.learningPlanOrderByRoute?.[route] ?? []).filter((id) => chosen.includes(id)), ...chosen])];
+      }),
+    ]);
+  });
+  return mine === other;
 }
 
 type Entries = { id?: unknown }[];
@@ -220,7 +245,7 @@ export type GuidanceChange =
   | { status: "saved"; path: GuidancePath; cleared: string | null; notice?: undefined }
   | { status: "pending"; path: GuidancePath; cleared: string | null; notice?: string }
   /** Nothing was written. `error` is what the server answered, if it did. */
-  | { status: "failed"; notice: string; error?: unknown }
+  | { status: "failed"; notice: string; error?: unknown; /** The server said no, so this save cannot have arrived. */ refused?: boolean }
   /** The edit asked for nothing to be written. */
   | { status: "cancelled" };
 
@@ -331,7 +356,7 @@ export async function changeGuidancePath(options: {
         const saved = await provisioningData.saveGuidancePath(studentId, path as Record<string, unknown>, headers, onto);
         return { status: "saved", path: (saved?.path ?? next.path) as GuidancePath, cleared };
       } catch (error) {
-        if (error instanceof ApiError && error.status !== 409) return { status: "failed", notice: isSeatRefused(error) ? SEAT_REFUSED : SAVE_FAILED, error };
+        if (error instanceof ApiError && error.status !== 409) return { status: "failed", notice: isSeatRefused(error) ? SEAT_REFUSED : SAVE_FAILED, error, refused: !sent && error.status >= 400 && error.status < 500 && error.status !== 408 };
         if (!(error instanceof ApiError) && attempt > 0) noReply = error;
         sent = path; // changed elsewhere, or no reply: look at what is stored
       }
@@ -342,7 +367,7 @@ export async function changeGuidancePath(options: {
       : careerData.saveGuidancePath({ source, path, ...onto }));
     if (saved.status === "real") return { status: "saved", path: saved.data?.path ?? next.path, cleared };
     if (saved.status === "pending") return { status: "pending", path: next.path, cleared, notice: saved.meta?.notice };
-    if (!saved.outOfDate) return { status: "failed", notice: saved.meta?.notice ?? SAVE_FAILED };
+    if (!saved.outOfDate) return { status: "failed", notice: saved.meta?.notice ?? SAVE_FAILED, refused: !sent && saved.status === "locked" };
     sent = path;
   }
   return { status: "failed", notice: CHANGED };

@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
-import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
+import { changeGuidancePath, focusKey, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
@@ -28,7 +28,7 @@ import { useSetAsidePath } from "./useSetAsidePath";
 import { useWaitingSave } from "./useWaitingSave";
 import { serializeD078RouteStacks } from "@/lib/d078RouteStacks";
 import { contextItemsToLearningCandidates } from "@/lib/guidedLearningPlanAdapter";
-import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection } from "@/lib/guidedLearningPlan";
+import { addToLearningPlan, buildLearningPlanStackSet, createLearningPlanReportSnapshot, learningPlanRouteKey, multiRouteWarnings, reorderLearningPlan, replaceAlternativeChoice, type LearningPlanCandidate, type LearningPlanRoute, type LearningPlanRouteSelection, type LearningPlanSnapshot } from "@/lib/guidedLearningPlan";
 import type { LearningPlanShareCopy, LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { GuidedLearningTray } from "@/components/careerIntelligence/GuidedLearningTray";
 import { usePersistentLearningPlanDock } from "@/components/careerIntelligence/PersistentLearningPlanDock";
@@ -36,6 +36,8 @@ import { LearningPlanShareSheet } from "@/components/careerIntelligence/Learning
 import { comingSoon, pending, real, type DataState, type DomainMatchType, type DomainRoleSummary, type DomainRoleV2, type DomainV2, type GuidanceEvidence, type GuidanceEvidenceState } from "@/types/career";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme, type ColorPalette } from "@/theme";
 
+const SAVED_TO_MY_WORLD = "Saved to My World.";
+const SAVED_FOR_STUDENT = "Saved to this student’s guidance path.";
 const OPENING_SAVED_ROUTE = "Opening your saved Social Sciences route…";
 
 type Step = "domains" | "subgroups" | "roles" | "review";
@@ -156,7 +158,15 @@ export default function GuidedFieldSelectionScreen() {
   // What the last save said, if it did not go through. A later save that does
   // takes away only this, never a message about something else.
   const saveNotice = useRef<string | null>(null);
-  const saveWaits = useWaitingSave(setNotice);
+  const forgetFailedSave = () => {
+    const untrue = saveNotice.current;
+    saveNotice.current = null;
+    setNotice((current) => (current === untrue ? null : current));
+  };
+  const saveWaits = useWaitingSave(setNotice, (landed) => {
+    // The account has it now, so nothing from before it counts.
+    if (landed && heldRef.current) knownRef.current = knownRef.current.slice(knownRef.current.lastIndexOf(heldRef.current));
+  });
   const [setAside, setSetAside] = useState(false);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [shareInput, setShareInput] = useState<LearningPlanShareInput>({});
@@ -169,18 +179,39 @@ export default function GuidedFieldSelectionScreen() {
   const baseRef = useRef<GuidanceReportPath["path"]>({});
   /** What this page has sent since then without an answer that it arrived. */
   const unsureRef = useRef<GuidanceReportPath["path"][]>([]);
+  /**
+   * What the learner's choices are compared with, to say whether any is unsaved:
+   * the path the page opened with or last saved, then every one sent or held
+   * since that the account may have instead.
+   */
+  const knownRef = useRef<GuidanceReportPath["path"][]>([{}]);
+  /** Learning items the page took out by itself, because they are no longer offered. */
+  const notOfferedRef = useRef(new Set<string>());
+  /** The last save that waits on this device. */
+  const heldRef = useRef<GuidanceReportPath["path"] | null>(null);
+  const settled = (at: GuidanceReportPath["path"]) => {
+    knownRef.current = [at];
+    notOfferedRef.current = new Set();
+    heldRef.current = null;
+  };
   const routeIds = useRef<string[]>([]);
   const shownRef = useRef<GuidanceReportPath["path"]>({});
   const showPath = (shown: GuidanceReportPath["path"], stored = shown) => {
     baseRef.current = stored;
     unsureRef.current = [];
+    settled(shown);
+    // What an earlier save said, or still has to say, is about choices that are no longer here.
+    saveSequence.current += 1;
+    setSaving(false);
+    setRetrySave(null);
+    forgetFailedSave();
     pathRef.current = shown;
     shownRef.current = shown;
     routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
     setPath(shown);
   };
-  /** The choices on screen are not saved. Without `run`, trying again does not help. */
-  const [retrySave, setRetrySave] = useState<{ run?: () => void } | null>(null);
+  /** The choices on screen are not saved. Without `run`, trying again does not help. `review`: they are, but the review is not. */
+  const [retrySave, setRetrySave] = useState<{ run?: () => void; review?: boolean } | null>(null);
   const [cleared, setCleared] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ version: Snapshot; run: () => void } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -188,10 +219,7 @@ export default function GuidedFieldSelectionScreen() {
   const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
     setSetAside(waitingForChoice);
     if (!accountPath) return;
-    saveSequence.current += 1; // a save still under way has nothing more to say
     showPath(accountPath);
-    setSaving(false);
-    setRetrySave(null);
     persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
     setNotice(null);
   });
@@ -293,6 +321,11 @@ export default function GuidedFieldSelectionScreen() {
   }, [params.jamb_programme_id, params.snapshot_id, programmeId, targetStudentId, retryKey]);
 
   const domains = state.data ?? [];
+  /** Nothing the learner chose is missing from the account, as far as this page can know. */
+  const nothingUnsaved = (at: GuidanceReportPath["path"]) => {
+    const current = (of: GuidanceReportPath["path"]) => ({ ...of, roles: currentAreaRoleSelections(of.roles ?? [], domains) });
+    return knownRef.current.every((known) => sameChoices(current(known), current(at), notOfferedRef.current));
+  };
   useEffect(() => {
     let active = true;
     const selectedRoleEntries = currentAreaRoleSelections(path.roles ?? [], domains);
@@ -740,22 +773,33 @@ export default function GuidedFieldSelectionScreen() {
         removedIds: nextPath.learningPlanRemovedIdsByRoute?.[key] ?? selection.removedIds ?? [],
       };
     });
+    const takenAway = (id: string, from?: GuidanceReportPath["path"]) => domains.some((domain) => domain.id === id)
+      && !(nextPath.domains ?? []).some((entry) => String(entry.id ?? "") === id)
+      && (!from || (from.domains ?? []).some((entry) => String(entry.id ?? "") === id));
     // Without its last field the route is empty. Any other time there is nothing here to put in place of the stored one.
-    // The field can be one whose save seemed to fail, so those count too.
-    const emptied = Boolean(previous && !nextPath.domains?.length && [baseRef.current, ...unsureRef.current].some((path) => path.domains?.length));
-    if (!selections.length && !emptied) return previous;
+    // The field can be one whose save seemed to fail, so those count too, also when this device's copy has no route yet.
+    const emptied = previous
+      ? !nextPath.domains?.length && [baseRef.current, ...unsureRef.current].some((path) => path.domains?.length)
+      : unsureRef.current.some((path) => domains.some((domain) => takenAway(domain.id, path)));
+    // The account can also have fields this page does not list. Their part stays, without the fields taken away here.
+    const stacks = (Array.isArray(previous?.stacks) ? previous.stacks : []) as LearningPlanSnapshot[];
+    const left = stacks.filter((stack) => !takenAway(String(stack.route?.domainId ?? "")));
+    if (!selections.length && !emptied && left.length === stacks.length) return previous;
+    const warnings = multiRouteWarnings(left.flatMap((stack) => (stack.route ? [stack.route] : [])));
+    const now = new Date().toISOString();
+    const snapshotId = newSnapshotId(`guided-${programmeId ?? "route"}`);
     // The Social Sciences pages keep their part of the route here.
     const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
       ? Object.fromEntries(["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"].filter((key) => previous[key] !== undefined).map((key) => [key, previous[key]]))
       : {};
     return markKept({
-      ...createLearningPlanReportSnapshot({
-        snapshotId: newSnapshotId(`guided-${programmeId ?? "route"}`),
+      ...(!selections.length && !emptied ? { ...previous, snapshotId, createdAt: now, updatedAt: now, stacks: left.map((stack) => ({ ...stack, routeWarnings: warnings })), routeWarnings: warnings } : createLearningPlanReportSnapshot({
+        snapshotId,
         selections,
         ordersByRoute: nextPath.learningPlanOrderByRoute,
         items: plan.candidates,
         dataVersion: "guided-experience-d078-v1",
-      }),
+      })),
       ...d078,
       reportPathContext: {
         academicContext: nextPath.academicContext,
@@ -789,6 +833,7 @@ export default function GuidedFieldSelectionScreen() {
     const { quiet = false, kept = false } = options;
     const sequence = ++saveSequence.current;
     const isLatest = () => sequence === saveSequence.current;
+    const madeOn = shownRef.current;
     const stillCurrent = beginChoice();
     setRetrySave(null);
     if (!quiet) {
@@ -797,8 +842,14 @@ export default function GuidedFieldSelectionScreen() {
       // Save only the items the tray can show: one that is no longer approved
       // must not reach a report because it was in an older draft.
       const shownIds = new Set(guidedPlan.stackSet.stacks.flatMap((stack) => stack.selectedIds));
-      if (guidedPlan.routeSelections.length) nextPath = { ...nextPath, learningFocus: (nextPath.learningFocus ?? []).filter((entry) => shownIds.has(learningFocusId(entry))) };
+      if (guidedPlan.routeSelections.length) {
+        const focus = nextPath.learningFocus ?? [];
+        focus.filter((entry) => !shownIds.has(learningFocusId(entry))).forEach((entry) => notOfferedRef.current.add(focusKey(entry)));
+        nextPath = { ...nextPath, learningFocus: focus.filter((entry) => shownIds.has(learningFocusId(entry))) };
+      }
     }
+    // It was about the choices before this one.
+    if (quiet) setNotice((current) => (current === SAVED_TO_MY_WORLD || current === SAVED_FOR_STUDENT ? null : current));
     pathRef.current = nextPath;
     setPath(nextPath);
     // A review that is not saved is not complete: printing would give the older route.
@@ -811,27 +862,27 @@ export default function GuidedFieldSelectionScreen() {
       saveNotice.current = message;
       setNotice(message);
     };
-    const forgetFailedSave = () => {
-      const untrue = saveNotice.current;
-      saveNotice.current = null;
-      setNotice((current) => (current === untrue ? null : current));
-    };
-    const failed = (message: string) => {
-      // The choice was taken back before any save of it was sent, so nothing is unsaved.
-      if (quiet && !unsureRef.current.length && sameChoices(nextPath, baseRef.current)) return forgetFailedSave();
+    const failed = (message: string, canRetry = true) => {
+      // Only the step was not saved, or the choice was taken back before a save of it could arrive.
+      if (!kept && nothingUnsaved(nextPath)) return forgetFailedSave();
       reviewStays();
       saveDidNotGo(message);
-      if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options) });
+      const review = kept && nothingUnsaved(nextPath);
+      if (!canRetry) setRetrySave({ review });
+      else if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options), review });
     };
+    // Without a choice on the page there is none to call saved.
+    const chosen = (saved: GuidanceReportPath["path"], message: string) => (kept || selectionsOf(saved).selectedDomains.length ? message : null);
     // One at a time, so an older save cannot follow a newer one.
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
       try {
         if (sessionOnlyGuidance) {
-          if (isLatest()) setNotice("Held for this guidance session.");
+          if (isLatest()) setNotice(chosen(nextPath, "Held for this guidance session."));
           return;
         }
         if (!targetStudentId && !(await stillCurrent())) return;
         let replaces: Snapshot | null = null;
+        let sentNow = false;
         const result = await changeGuidancePath({
           userId: user?.id,
           studentId: targetStudentId,
@@ -846,7 +897,11 @@ export default function GuidedFieldSelectionScreen() {
             const route = await routeToSave(merged, previous, kept);
             const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
             if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
-            if (unsureRef.current.at(-1) !== nextPath) unsureRef.current = [...unsureRef.current, nextPath];
+            if (unsureRef.current.at(-1) !== nextPath) {
+              sentNow = true;
+              unsureRef.current = [...unsureRef.current, nextPath];
+              knownRef.current = [...knownRef.current, nextPath];
+            }
             return {
               continues,
               path: {
@@ -857,6 +912,7 @@ export default function GuidedFieldSelectionScreen() {
             };
           },
         });
+        if (shownRef.current !== madeOn) return; // the page has another path now
         if (result.status === "saved" || result.status === "pending") {
           baseRef.current = isLatest() ? result.path : nextPath;
           unsureRef.current = [];
@@ -866,23 +922,25 @@ export default function GuidedFieldSelectionScreen() {
             const routeId = result.path.learningPlanSnapshot?.snapshotId;
             if (typeof routeId === "string" && !routeIds.current.includes(routeId)) routeIds.current.push(routeId);
           }
+          if (result.status === "saved") settled(baseRef.current);
+          else heldRef.current = nextPath;
           if (result.cleared) setCleared(result.cleared);
+        } else if (result.status === "failed" && result.refused && sentNow) {
+          unsureRef.current = unsureRef.current.filter((sent) => sent !== nextPath);
+          knownRef.current = knownRef.current.filter((sent) => sent !== nextPath);
         }
         if (!isLatest()) return;
         if (result.status === "saved") {
           saveWaits(null);
           forgetFailedSave();
-          if (!quiet) setNotice(targetStudentId ? "Saved to this student’s guidance path." : "Saved to My World.");
+          if (!quiet) setNotice(chosen(result.path, targetStudentId ? SAVED_FOR_STUDENT : SAVED_TO_MY_WORLD));
         } else if (result.status === "pending") {
           const said = (!quiet && result.notice) || "Held on this device. It will save when you are online.";
-          saveDidNotGo(said);
-          saveWaits({ said, then: quiet ? null : "Saved to My World." });
+          if (!kept && nothingUnsaved(nextPath)) forgetFailedSave();
+          else saveDidNotGo(said);
+          saveWaits({ said, then: quiet ? null : chosen(result.path, SAVED_TO_MY_WORLD) });
         } else if (result.status === "failed") {
-          if (result.notice === SEAT_REFUSED) {
-            reviewStays();
-            saveDidNotGo(result.notice);
-            setRetrySave({});
-          } else failed(result.notice);
+          failed(result.notice, result.notice !== SEAT_REFUSED);
         } else if (replaces) {
           const version = replaces as Snapshot;
           reviewStays();
@@ -1151,9 +1209,8 @@ export default function GuidedFieldSelectionScreen() {
   // The line above the steps already says it.
   const shownNotice = setAside && notice === PATH_SET_ASIDE_NOTICE ? null : notice;
   const trayStatus = trayStatusMessage(shownNotice);
-  // With nothing chosen there is a plan only to say that taking the last choice away is not saved.
-  const nothingChosen = selectedDomainIds.size === 0;
-  const learningTray = guidedPlan.stackSet.stacks.length || (nothingChosen && unsaved) ? <GuidedLearningTray
+  // Without a choice on the page there is a plan only to say that taking one away is not saved.
+  const learningTray = guidedPlan.stackSet.stacks.length || (state.status === "real" && unsaved && !retrySave?.review) ? <GuidedLearningTray
     stackSet={guidedPlan.stackSet}
     initialMode={trayMode}
     dropKey={guidedPlan.selectedIds.join("|")}
@@ -1184,15 +1241,23 @@ export default function GuidedFieldSelectionScreen() {
   // The dock draws the tray again only when it is given a new function.
   const renderLearningTray = useCallback(
     () => learningTrayRef.current ? <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View> : null,
-    [unsaved, trayStatus, trayActivationKey],
+    [unsaved, trayStatus, trayActivationKey, Boolean(learningTray)],
   );
-  const docked = useRef(false);
+  const docked = useRef<{ render: typeof renderLearningTray; plan: boolean } | null>(null);
+  const ownPathname = useRef(pathname);
+  const inFront = pathname === ownPathname.current;
+  const loading = state.status === "pending";
   useLayoutEffect(() => {
-    // Without a choice, only take down this page's own tray, never another page's.
-    if (!persistentDock || (!learningTray && !(docked.current && nothingChosen))) return;
-    docked.current = Boolean(learningTray);
+    const last = docked.current;
+    if (!persistentDock || last?.render === renderLearningTray) return;
+    const replaced = Boolean(last && !persistentDock.holds(last.render));
+    // Without a choice on the page, only take down the tray it put there.
+    if (!learningTray && (!last || loading || (!last.plan && replaced))) return;
+    // Another page is in front and has put its own tray there: wait until this one is in front again.
+    if (replaced && !inFront) return;
+    docked.current = { render: renderLearningTray, plan: Boolean(learningTray) };
     persistentDock.register(renderLearningTray, `guided-field:${trayActivationKey}`);
-  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray), nothingChosen]);
+  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray), loading, inFront]);
 
   return (
     <DetailScaffold
@@ -1215,7 +1280,7 @@ export default function GuidedFieldSelectionScreen() {
            {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
            {setAside ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{PATH_SET_ASIDE_NOTICE}</Text> : null}
            {retrySave?.run ? <>
-             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>Your last choices are not saved yet.</Text>
+             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{retrySave.review ? "Your review is not saved yet." : "Your last choices are not saved yet."}</Text>
              <RouteButton label="Try again" accessibilityLabel="Try saving your choices again" variant="secondary" onPress={retrySave.run} />
            </> : null}
            <LearningPlanShareSheet
