@@ -100,6 +100,8 @@ describe("failed finish", () => {
     ["500", new ApiError("boom <html>internal</html>", 500), FINISH_ERROR_SERVER],
     ["401", new ApiError("Unauthorized", 401), FINISH_ERROR_SESSION],
     ["403", new ApiError("Forbidden", 403), FINISH_ERROR_FORBIDDEN],
+    // An organisation's account cannot become a student account: the server's own words.
+    ["409", new ApiError("This account belongs to an organisation workspace.", 409), "This account belongs to an organisation workspace."],
   ])("%s: shows an announced error and does not navigate", async (_n, error, copy) => {
     mockComplete.mockRejectedValueOnce(error);
     await flush();
@@ -114,6 +116,17 @@ describe("failed finish", () => {
     expect(mockSetPending).not.toHaveBeenCalled();
     expect(screen.queryByText("Opening your guidance")).toBeNull(); // locked overlay released
     expect(screen.getByTestId("continue")).toBeTruthy(); // still on the form
+  });
+
+  it("a refusal offers the way back to the workspace instead of a Retry that cannot work", async () => {
+    mockComplete.mockRejectedValueOnce(new ApiError("This account belongs to an organisation workspace.", 409));
+    await flush();
+    await press();
+    expect(screen.queryByText("Retry")).toBeNull();
+    fireEvent.press(screen.getByRole("button", { name: "Back to my workspace" }));
+    await flush();
+    expect(mockComplete.mock.calls.map(([body]) => body.account_type)).toEqual(["student", "institution_admin"]);
+    expect(mockReplace.mock.calls).toEqual([["/(admin)/guidance"]]);
   });
 
   it("keeps the entered data and the saved draft", async () => {

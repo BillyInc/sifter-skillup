@@ -640,7 +640,7 @@ describe("the programme on a saved route", () => {
     expect(programme(undefined, {})).toBeUndefined();
   });
 
-  it("reopens a route saved without a programme as itself, next to the old one", async () => {
+  it("reopens a route saved without a programme under the programme, together with the old one", async () => {
     const withSurvey = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-survey-method");
     await saveD078Selection(withInterviews, context, "Sociology");
     await saveD078Selection(withSurvey, { domainId: "D078" });
@@ -649,8 +649,8 @@ describe("the programme on a saved route", () => {
     expect(saved.d078SelectionsByRoute["prog-soc::D078"].methodIds).toEqual([INTERVIEWS]);
     const href = decodeURIComponent(d078SavedRouteHref(saved, { snapshotProgrammeId: d078ProgrammeIdFromSnapshot(saved) })!);
     expect(href).toContain("domain-item:d078-survey-method");
-    expect(href).not.toContain(INTERVIEWS);
-    expect(href).not.toContain("programme_id=");
+    expect(href).toContain("programme_id=prog-soc");
+    expect(d078RouteStacksFromSnapshot(saved, "prog-soc")!.stacks.map((stack) => stack.selection.methodIds)).toEqual([[INTERVIEWS], ["domain-item:d078-survey-method"]]);
   });
 
   it("is not guessed when two programmes fit an older route equally well", () => {

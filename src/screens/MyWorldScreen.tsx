@@ -74,7 +74,8 @@ import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { PlansSection } from "@/screens/myworld/PlansSection";
-import { d078ProgrammeIdFromSnapshot, isD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
+import { d078ProgrammeIdFromSnapshot, isD078Snapshot, isSplitD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
+import { sameProgramme } from "@/lib/guidanceSave";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
@@ -95,6 +96,12 @@ const ROW_UNAVAILABLE = "This one can't be shown right now.";
 const SECTION_UNAVAILABLE = "This part of the page can't be shown right now.";
 
 const UNCATEGORISED = "Uncategorised";
+
+/** The programme a saved version names, if it names one. */
+function programmeOfVersion(version?: Record<string, unknown>): Record<string, unknown> | null {
+  const programme = (version?.reportPathContext as Record<string, unknown> | undefined)?.programme as Record<string, unknown> | undefined;
+  return typeof programme?.name === "string" && programme.name ? programme : null;
+}
 
 /** Read-model returned by the personal-data hook, plus a manual refetch. */
 interface PersonalData {
@@ -614,10 +621,18 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const currentRoute = path?.learningPlanSnapshot && typeof path.learningPlanSnapshot === "object" ? path.learningPlanSnapshot as Record<string, unknown> : null;
   const listedSnapshots = [...automaticSnapshots, ...savedSnapshots];
   const d078 = useD078Runtime([currentRoute, ...listedSnapshots].some(isD078Snapshot));
+  const ofAnotherProgramme = (version?: Record<string, unknown>) => {
+    const named = programmeOfVersion(version);
+    return named && path?.programme?.name && !sameProgramme(named, path.programme) ? named : null;
+  };
+  // Without a stored current route, the last version stands in for it, unless
+  // the learner has changed to another programme since.
+  const lastSaved = savedSnapshots[savedSnapshots.length - 1];
+  const currentVersion = currentRoute ?? (lastSaved && !ofAnotherProgramme(lastSaved) ? lastSaved : null);
   // The current route is the one shown until another is chosen.
   const selectedSavedSnapshot = selectSavedSnapshot({
     learningPlanSnapshots: [...listedSnapshots, ...withId([currentRoute])],
-    learningPlanSnapshot: currentRoute ?? savedSnapshots[savedSnapshots.length - 1] ?? null,
+    learningPlanSnapshot: currentVersion,
   }, selectedSnapshotId);
   const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
   const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
@@ -699,6 +714,9 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const d078Missing = !d078.runtime && isD078Snapshot(learningPlanSnapshot);
   const d078Selection = d078.runtime?.d078SelectionFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? null;
   const d078RouteStacks = d078.runtime?.d078RouteStacksFromSnapshot(learningPlanSnapshot, d078ProgrammeId);
+  // Which of the two lists the server prints depends on ids this page may not have,
+  // so the notice shows for every split version (see isSplitD078Snapshot).
+  const savedInTwoParts = Boolean(d078RouteStacks) && isSplitD078Snapshot(learningPlanSnapshot);
   const d078Label = (id: unknown) => typeof id === "string" ? d078.runtime?.d078Node(id)?.label ?? id : "";
   const d078RouteSummaries = (d078RouteStacks?.stacks ?? []).map((stack, index) => {
     const selection = stack.selection;
@@ -908,16 +926,22 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : "The editable copy is unavailable right now. Try again when you are online.");
   };
 
+  /** Choices for the current programme that have no learning plan yet. */
+  const currentWithoutPlan = !currentVersion && typeof programme?.name === "string" && programme.name !== "";
+  const currentWithoutPlanShown = currentWithoutPlan && !learningPlanSnapshot && !selectedSnapshotUnavailable;
+  const currentChoices = [programme, ...(path.domains ?? []), ...(path.subgroups ?? []), ...(path.roles ?? [])]
+    .map((entry) => entry?.name).filter((name): name is string => typeof name === "string" && Boolean(name));
   const isCurrent = (snapshot: Record<string, unknown>) => snapshot.snapshotId === currentRoute?.snapshotId;
   const versionRow = (snapshot: Record<string, unknown>, index: number, deletable = true) => {
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
     const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
     const isSelected = snapshot.snapshotId === activeSnapshotId;
+    const otherProgramme = ofAnotherProgramme(snapshot);
     return <View key={String(snapshot.snapshotId)} style={[styles.reportRouteRow, { borderColor: isSelected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : "transparent" }]}>
       <TouchableOpacity onPress={() => setSelectedSnapshotId(String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
         <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
-        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{deletable && isCurrent(snapshot) ? "Current route · " : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{deletable && isCurrent(snapshot) ? "Current route · " : ""}{otherProgramme ? `${otherProgramme.name} · ` : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
       </TouchableOpacity>
       {deletable ? <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>
@@ -944,8 +968,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             : "Your saved guidance is not complete enough to create a report yet."}
       </Text>}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Focused learning plan saved</Text>
-        {d078Missing ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{currentWithoutPlanShown ? "No learning plan for this route yet" : "Focused learning plan saved"}</Text>
+        {d078Missing || currentWithoutPlanShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
         </Text>}
         {hasD078Snapshot ? d078RouteSummaries.map((route) => <View key={route.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
@@ -954,6 +978,17 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             {route.methods.length ? route.methods.join(" · ") : "No method or design selected yet"}{route.items.length ? `\nAdded: ${route.items.join(" · ")}` : "\nNo extra items added"}
           </Text>
         </View>) : null}
+        {savedInTwoParts ? <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+          These choices were saved in two parts, shown together here. The printed report may leave some out. To print all of them, open them below and press Save first.
+        </Text> : null}
+        {currentWithoutPlan ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
+          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>
+          <TouchableOpacity onPress={() => setSelectedSnapshotId(null)} accessibilityRole="button" accessibilityState={{ selected: currentWithoutPlanShown }}
+            style={[styles.reportRouteRow, { borderColor: currentWithoutPlanShown ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: currentWithoutPlanShown ? colors.surface.raised : "transparent" }]}>
+            <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: currentWithoutPlanShown ? colors.accentRole.action : colors.textRole.primary }]}>{currentChoices.join(" · ")}</Text>
+            <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{currentWithoutPlanShown ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+          </TouchableOpacity>
+        </View> : null}
         {currentRoute && typeof currentRoute.snapshotId === "string" && !savedSnapshots.some(isCurrent) ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>
           {versionRow(currentRoute, 0, false)}
@@ -976,7 +1011,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           </View>)}
         </View>
         {d078Missing ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{learningPlanSnapshot && isCurrent(learningPlanSnapshot) ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{currentWithoutPlanShown || (learningPlanSnapshot && isCurrent(learningPlanSnapshot)) ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
         </TouchableOpacity>}
       </View> : null}
       {selectedSnapshotUnavailable || checkingReport ? null : ready ? (

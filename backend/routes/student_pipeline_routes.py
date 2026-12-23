@@ -64,13 +64,20 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _starting_point(data: Any) -> dict:
+def _starting_point(data: Any, school_record: Optional[dict] = None, kept: Optional[dict] = None) -> dict:
     """A starting-point answer that also says which optional fields this server stores.
 
     A client only offers "saved to your account" when it sees them listed; an
     older server does not send the list, so the client keeps its device-only note.
+    ``schoolRecord`` is sent only while a claimed account has not finished setup.
+    ``keptSubjects`` are saved lists the current starting point does not use.
     """
-    return {**_real(data), "meta": {"accountFields": list(professional_stack.FIELDS)}}
+    meta: dict[str, Any] = {"accountFields": list(professional_stack.FIELDS)}
+    if school_record:
+        meta["schoolRecord"] = school_record
+    if kept:
+        meta["keptSubjects"] = kept
+    return {**_real(data), "meta": meta}
 
 
 def _real(data: Any, notice: Optional[str] = None) -> dict:
@@ -409,6 +416,22 @@ def _resolve_subject_catalog(subjects: list[str]) -> dict[str, dict]:
         return {}
 
 
+def _split_subjects(user_type: Optional[str], rows: Optional[list[dict]]) -> tuple[dict, dict]:
+    """The saved subject lists as (used by this starting point, kept from another one)."""
+    used, kept = {"jambSubjects": [], "olevelSubjects": []}, {}
+    exam_year = user_type in ("ss3_secondary", "jamb")
+    for field, types, applies in (
+        ("jambSubjects", ("strongest", "utme", "preferred"), exam_year),
+        ("olevelSubjects", ("olevel",), exam_year or user_type == "senior_secondary"),
+    ):
+        names = [r.get("subject_name_snapshot") for r in (rows or []) if r.get("choice_type") in types]
+        if applies:
+            used[field] = names
+        elif names:
+            kept[field] = names
+    return used, kept
+
+
 def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
     """The signed-in user's OWN starting point. Never use it for another reader:
     it carries a professional's private stack and goal."""
@@ -438,16 +461,7 @@ def _profile_out(row: dict, subject_rows: Optional[list[dict]] = None) -> dict:
         "regions": row.get("work_regions") or [],
         "workTypes": row.get("work_types") or [],
         "notifications": row.get("notification_prefs") or {},
-        "jambSubjects": [
-            s.get("subject_name_snapshot")
-            for s in (subject_rows or [])
-            if s.get("choice_type") in ("strongest", "utme", "preferred")
-        ],
-        "olevelSubjects": [
-            s.get("subject_name_snapshot")
-            for s in (subject_rows or [])
-            if s.get("choice_type") == "olevel"
-        ],
+        **_split_subjects(row.get("user_type"), subject_rows)[0],
         "completedAt": row.get("completed_at"),
         **professional_stack.stored_fields(row),
     }
@@ -490,6 +504,9 @@ class StartingPointIn(BaseModel):
     # Omitted = keep what is stored (older clients); null = clear it.
     professionalStack: Optional[ProfessionalStackIn] = None
     professionalGoal: Optional[str] = None
+    # True when the form was filled from the saved answers, so a short subject
+    # list is the person's own choice. See ``_keeps_saved_subjects``. Not stored.
+    subjectsReviewed: bool = False
 
 
 class GuidanceReportPathIn(BaseModel):
@@ -614,6 +631,125 @@ def _record_admission_pathway_choice(svc, user_id: str, starting_id: str, payloa
         log.warning("student admission pathway choice skipped", error=str(exc))
 
 
+# The subject pickers add these for everyone, so on their own they are not an answer.
+_FIXED_SUBJECTS = frozenset({"english language", "mathematics"})
+
+
+def _keeps_saved_subjects(payload: StartingPointIn, field: str) -> bool:
+    """True when this save did not mean to change the saved list in ``field``.
+
+    A form that does not ask for these subjects leaves the field out. A form that
+    opened empty sends nothing, or only the subjects added for everyone ("I'll add
+    my subjects later"). Neither may remove what is saved. ``subjectsReviewed``
+    says the saved list was on screen, so a short list is a removal on purpose.
+    """
+    if field not in payload.model_fields_set:
+        return True
+    if payload.subjectsReviewed:
+        return False
+    names = {_normalise_subject(_canonical_subject_name(s)) for s in _clean_list(getattr(payload, field))}
+    return names <= _FIXED_SUBJECTS
+
+
+def _subject_rows(user_id: str, starting_id: str, subjects: list[str], choice_type: str, catalog: dict) -> list[dict]:
+    rows: list[dict] = []
+    for idx, subject in enumerate(_clean_list(subjects)):
+        canonical = _canonical_subject_name(subject)
+        if any(row["subject_name_snapshot"] == canonical for row in rows):
+            continue  # "Maths" and "Mathematics" are one subject
+        match = catalog.get(_normalise_subject(canonical))
+        rows.append({
+            "starting_point_id": starting_id,
+            "user_id": user_id,
+            "subject_id": match.get("id") if match else None,
+            "subject_name_snapshot": canonical,
+            "choice_type": choice_type,
+            "rank": idx + 1,
+            "self_reported": True,
+        })
+    return rows
+
+
+def _save_subjects(svc, user_id: str, starting_id: str, payload: StartingPointIn, *, existed: bool) -> list[dict]:
+    """Replace only the subject lists this save means to change; return all rows."""
+    stored = (
+        svc.table("student_subject_choices")
+        .select("subject_name_snapshot, choice_type, rank")
+        .eq("starting_point_id", starting_id)
+        .order("rank")
+        .execute()
+    ).data or [] if existed else []
+    catalog = _resolve_subject_catalog(payload.jambSubjects + payload.olevelSubjects)
+    result: list[dict] = []
+    for field, choice_type, types in (
+        ("jambSubjects", "utme", ("utme", "strongest", "preferred")),
+        ("olevelSubjects", "olevel", ("olevel",)),
+    ):
+        old = [row for row in stored if row.get("choice_type") in types]
+        if old and _keeps_saved_subjects(payload, field):
+            result += old
+            continue
+        new = _subject_rows(user_id, starting_id, getattr(payload, field), choice_type, catalog)
+        # Write first, then remove what was taken off: a failed write loses nothing.
+        if new:
+            svc.table("student_subject_choices").upsert(
+                new, on_conflict="starting_point_id,subject_name_snapshot,choice_type"
+            ).execute()
+        written = {(choice_type, row["subject_name_snapshot"]) for row in new}
+        for kind in types:
+            removed = [
+                row["subject_name_snapshot"] for row in old
+                if row["choice_type"] == kind and (kind, row["subject_name_snapshot"]) not in written
+            ]
+            if removed:
+                svc.table("student_subject_choices").delete().eq(
+                    "starting_point_id", starting_id
+                ).eq("choice_type", kind).in_("subject_name_snapshot", removed).execute()
+        result += new
+    return result
+
+
+def _claimed_school_record(user_id: str) -> Optional[dict]:
+    """What a school already recorded for a student who claimed its card.
+
+    Read only before setup is finished, so the student can check it instead of
+    typing it again. None when there is no such school, or it cannot be read.
+    """
+    try:
+        from routes import provisioning_routes as prov
+
+        link = (
+            _svc().table("student_affiliations").select("school_id")
+            .eq("student_id", user_id).eq("source", "provisioned").limit(1).execute()
+        ).data
+        if not link:
+            return None
+        user = ((_users().select("student_class, stream, claim_state").eq("id", user_id).limit(1).execute()).data or [{}])[0]
+        if user.get("claim_state") == "unclaimed":
+            return None
+        school = ((
+            _svc().table("schools").select("id, name, institution_type")
+            .eq("id", link[0]["school_id"]).limit(1).execute()
+        ).data or [None])[0]
+        if not school:
+            return None
+        stage = prov._class_stage_label(user.get("student_class"))
+        if stage not in {"js1", "js2", "js3", "ss1", "ss2", "ss3"} or (
+            _is_js(stage) and not _school_is_secondary(school["id"])
+        ):
+            stage = None
+        return {
+            "schoolId": school["id"],
+            "schoolName": school.get("name"),
+            "institutionType": school.get("institution_type"),
+            "stage": stage,
+            "stream": None if _is_js(stage) else _normalise_stream(user.get("stream")),
+        }
+    except Exception as exc:  # noqa: BLE001
+        log.warning("student school record lookup failed", error=type(exc).__name__)
+        return None
+
+
 @router.get("/starting-point", response_model=ResponseModel)
 async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)):
     try:
@@ -626,7 +762,7 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .execute()
         )
         if not res.data:
-            return ResponseModel(data=_starting_point(None))
+            return ResponseModel(data=_starting_point(None, _claimed_school_record(current_user["id"])))
         row = res.data[0]
         subjects = (
             _svc()
@@ -636,7 +772,8 @@ async def get_starting_point(current_user: dict = Depends(Auth.get_current_user)
             .order("rank")
             .execute()
         )
-        return ResponseModel(data=_starting_point(_profile_out(row, subjects.data or [])))
+        kept = _split_subjects(row.get("user_type"), subjects.data)[1]
+        return ResponseModel(data=_starting_point(_profile_out(row, subjects.data or []), kept=kept))
     except Exception as exc:  # noqa: BLE001
         log.error("student starting-point get failed", error=str(exc))
         return ResponseModel(data=_coming_soon("Starting point is temporarily unavailable."))
@@ -691,7 +828,7 @@ async def save_starting_point(
             "work_types": _clean_list(payload.workTypes),
             "notification_prefs": payload.notifications or {},
             "raw_profile": {
-                **payload.model_dump(exclude=set(professional_stack.FIELDS)),
+                **payload.model_dump(exclude={*professional_stack.FIELDS, "subjectsReviewed"}),
                 **({"ssClass": None} if _is_js(payload.userType) else {}),
             },
             # Starting-point setup is onboarding. Programme/university
@@ -711,6 +848,13 @@ async def save_starting_point(
             # Any other type simply drops them: switching type clears the stack.
             kept = professional_stack.stored_fields(existing.data[0]) if existing.data else {}
             profile_payload["raw_profile"].update({**kept, **professional})
+        if existing.data and _is_js(payload.userType) and not (
+            {"secondarySchoolId", "secondarySchoolName"} & payload.model_fields_set
+        ):
+            # The school is optional for JS: a form that never showed it keeps it.
+            old_raw = existing.data[0].get("raw_profile") or {}
+            for field in ("secondarySchoolId", "secondarySchoolName"):
+                profile_payload["raw_profile"][field] = old_raw.get(field)
         if existing.data:
             starting_id = existing.data[0]["id"]
             res = (
@@ -719,9 +863,6 @@ async def save_starting_point(
                 .eq("id", starting_id)
                 .execute()
             )
-            svc.table("student_subject_choices").delete().eq(
-                "starting_point_id", starting_id
-            ).execute()
         else:
             starting_id = str(uuid.uuid4())
             res = (
@@ -730,34 +871,7 @@ async def save_starting_point(
                 .execute()
             )
 
-        catalog = _resolve_subject_catalog(payload.jambSubjects + payload.olevelSubjects)
-        subject_rows = []
-        for idx, subject in enumerate(_clean_list(payload.jambSubjects)):
-            canonical = _canonical_subject_name(subject)
-            match = catalog.get(_normalise_subject(canonical))
-            subject_rows.append({
-                "starting_point_id": starting_id,
-                "user_id": user_id,
-                "subject_id": match.get("id") if match else None,
-                "subject_name_snapshot": canonical,
-                "choice_type": "utme",
-                "rank": idx + 1,
-                "self_reported": True,
-            })
-        for idx, subject in enumerate(_clean_list(payload.olevelSubjects)):
-            canonical = _canonical_subject_name(subject)
-            match = catalog.get(_normalise_subject(canonical))
-            subject_rows.append({
-                "starting_point_id": starting_id,
-                "user_id": user_id,
-                "subject_id": match.get("id") if match else None,
-                "subject_name_snapshot": canonical,
-                "choice_type": "olevel",
-                "rank": idx + 1,
-                "self_reported": True,
-            })
-        if subject_rows:
-            svc.table("student_subject_choices").insert(subject_rows).execute()
+        subject_rows = _save_subjects(svc, user_id, starting_id, payload, existed=bool(existing.data))
 
         _upsert_secondary_school_affiliation(svc, user_id, payload)
         admission_complete = _admission_resolution_complete(payload)

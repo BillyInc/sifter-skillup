@@ -531,7 +531,7 @@ export function DegreeSkills({ curriculumContract, resources, variant = "full", 
     return (
       <View style={variant === "teaser" ? styles.teaserCard : styles.block}>
         <View style={styles.headingLine}><Feather name="book-open" size={17} color={colors.accentRole.action} /><Text accessibilityRole="header" style={[styles.sectionHeading, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{studyHeading}</Text></View>
-        <Text style={[styles.empty, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(curriculumContract?.status)}</Text>
+        <Text style={[styles.empty, { color: colors.textRole.muted }]}>{programmePreviewUnavailableMessage(curriculumContract?.status, false)}</Text>
       </View>
     );
   }

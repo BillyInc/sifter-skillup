@@ -3,7 +3,9 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
 import { AdminOrganizationPage, AdminOrganizationProvider } from "@/components/admin/AdminOrganizationGate";
+import { OpenSharedLink } from "@/components/navigation/OpenSharedLink";
 import { useAuth } from "@/hooks/useAuth";
+import { useSharedLink } from "@/lib/sharedLink";
 import { adminRouteDecision, useEffectiveAccountType } from "../../src/lib/accountType";
 import { Colors } from "../../src/theme";
 
@@ -16,6 +18,7 @@ export default function AdminStack() {
   const { user, loading } = useAuth();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
   const decision = adminRouteDecision({ user, loading, hydrated, accountType });
+  const sharedLink = useSharedLink();
   const redirectHref = decision.kind === "redirect" ? decision.href : null;
 
   useEffect(() => {
@@ -30,6 +33,8 @@ export default function AdminStack() {
       </View>
     );
   }
+
+  if (sharedLink) return <OpenSharedLink key={sharedLink} href={sharedLink} />;
 
   return (
     <ScreenErrorBoundary
