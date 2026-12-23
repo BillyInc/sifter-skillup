@@ -1494,6 +1494,9 @@ app.include_router(feedback_router)
 from routes.learning_analytics_routes import router as learning_analytics_router
 app.include_router(learning_analytics_router)
 
+from routes.class_subjects_routes import router as class_subjects_router
+app.include_router(class_subjects_router)
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=settings.DEBUG)
