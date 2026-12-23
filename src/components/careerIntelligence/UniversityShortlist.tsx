@@ -5,7 +5,7 @@
  * else that is saved. They are never the university in the guidance path.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { careerData, type JambProgrammeSchool } from "@/lib/careerData";
@@ -13,7 +13,7 @@ import { consideredFor, consideringId, consideringLabel } from "@/lib/jsUniversi
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import type { DataState, SavedItem } from "@/types/career";
-import { a11yState } from "../onboarding/a11y";
+import { SpacePressable, a11yState } from "../onboarding/a11y";
 import { RouteButton } from "./RouteButton";
 import { SectionLabel } from "./RedesignPrimitives";
 
@@ -125,7 +125,7 @@ export function ConsideringToggle({ school, programmeId, programmeName, name }: 
   const tone = saved ? colors.accentRole.success : colors.textRole.primary;
   return (
     <View style={styles.toggle}>
-      <TouchableOpacity
+      <SpacePressable
         accessibilityRole="checkbox"
         accessibilityLabel={`Considering this university: ${name}`}
         {...a11yState({ checked: Boolean(saved), busy: list.busy === id, disabled: list.busy !== null })}
@@ -135,7 +135,7 @@ export function ConsideringToggle({ school, programmeId, programmeName, name }: 
       >
         <Feather name={saved ? "check-square" : "square"} size={16} color={tone} />
         <Text style={[styles.checkText, { color: tone }]}>{list.busy === id ? "Updating..." : "Considering this university"}</Text>
-      </TouchableOpacity>
+      </SpacePressable>
       {list.message?.id === id ? <Text accessibilityLiveRegion="polite" style={[styles.meta, { color: colors.textRole.secondary }]}>{list.message.text}</Text> : null}
     </View>
   );

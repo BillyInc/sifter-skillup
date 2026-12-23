@@ -91,7 +91,7 @@ export function schoolSubjectNote(text?: string | null): string | null {
     : [whole];
   // A part is kept whole: a sentence taken out of a list of subjects can turn its meaning round.
   const kept = parts
-    .map((part) => part.trim().replace(ABOUT_HEALTH, "").trim())
+    .map((part) => part.replace(ABOUT_HEALTH, "").replace(/[\s|]+$/, "").trim())
     .filter((part) => SCHOOL_SUBJECT.test(part.replace(LEADING_LABEL, "")));
   return kept.join(" ") || null;
 }

@@ -251,25 +251,32 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const guidanceEntry = readParam(params.guidance_entry);
 
   useEffect(() => {
-    let active = true;
     if (!user?.id || isGuest) {
       setSearchUserType(null);
       setSearchSchoolId(null);
-      return () => { active = false; };
+      return;
     }
     // Account type identifies the student shell, while the starting-point
     // profile distinguishes an undergraduate from JAMB and secondary users.
     setSearchUserType(user.account_type === 'student' ? 'student' : null);
     setSearchSchoolId(null);
+  }, [isGuest, user?.account_type, user?.id]);
+
+  // Read again each time search opens: the student can have changed class since.
+  const profileReadFor = useRef<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (!user?.id || isGuest || (!overlayVisible && profileReadFor.current === user.id)) return undefined;
     void getStartingPoint(user.id).then((profile) => {
       if (active) {
+        profileReadFor.current = user.id;
         setSearchUserType(profile?.userType ?? (user.account_type === 'student' ? 'student' : null));
         setSearchSchoolId(profile?.preferredSchoolId ?? null);
         setSearchReader({ userId: user.id, jsStage: jsStageOf(profile?.userType, profile?.ssClass) });
       }
     });
     return () => { active = false; };
-  }, [isGuest, user?.account_type, user?.id]);
+  }, [isGuest, overlayVisible, user?.account_type, user?.id]);
 
   // Load the user's real search history when the overlay opens. Empty until
   // they have actually searched -- the overlay hides the section in that case.

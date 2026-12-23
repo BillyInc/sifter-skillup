@@ -24,6 +24,7 @@ const mockSaved: any[][] = [];
 const mockOpenProgramme = jest.fn();
 const mockGetStartingPoint = jest.fn(async (..._a: unknown[]) => mockProfile);
 const mockScaffold = jest.fn();
+let mockReadHook: ((onLate: (saved: unknown) => void) => void) | null = null;
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/programme/x",
@@ -57,7 +58,7 @@ jest.mock("@/lib/careerData", () => {
       ...actual.careerData,
       getGuidancePath: async () => real(mockRow.read()),
       saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? real(mockRow.read()) : { status: "error", data: null, outOfDate: true }),
-      getSavedItems: async () => real(mockSavedItems),
+      getSavedItems: async (options?: { onLate?: (saved: unknown) => void }) => { if (options?.onLate) mockReadHook?.(options.onLate); return real(mockSavedItems); },
       saveItem: async (entityType: string, entityId: string, label: string) => {
         mockSaved.push([entityType, entityId, label]);
         const answer = await mockSaveAnswer(real({ id: `row-${mockSaved.length}`, entityType, entityId, label, createdAt: "2026-12-01" }));
@@ -97,6 +98,7 @@ const TEST_SCHOOL = { schoolId: "sch-1", officialName: "Test University", school
 
 beforeEach(() => {
   mockParams = {};
+  mockReadHook = null;
   mockJsOn = false;
   mockSchools = [TEST_SCHOOL];
   mockSchoolsStatus = "real";
@@ -339,7 +341,7 @@ describe("the optional university step for JS students", () => {
     mockParams = list;
     await show("jamb-1");
     expect(screen.getByText("Test University")).toBeTruthy();
-    expect(screen.queryAllByText("How subject requirements differ")).toHaveLength(differences ? 1 : 0);
+    expect(screen.queryAllByText("How subject requirements can differ")).toHaveLength(differences ? 1 : 0);
     expect(screen.queryAllByText("Considering this university")).toHaveLength(keeps ? 2 : 0);
     expect(screen.queryByText("Add to comparison")).toBeNull();
   });
@@ -354,23 +356,44 @@ describe("the optional university step for JS students", () => {
     expect(mockRow.writes).toBe(0);
   });
 
-  it("differences show only what is recorded, with its status, source and date", async () => {
+  // Rows as the API sends them: most texts are the general rule again, and the flag counts those too.
+  const COPY = { ...TEST_SCHOOL, schoolId: "sch-3", schoolName: "Copy University", officialName: "Copy University", universityUtmeSubjects: "GENERAL UTME TEXT", universityOlevelRequirement: "General O-level text.", hasUniversityException: true, universityNote: "DE: Two A level passes." };
+
+  it("differences leave out copies of the general subjects, and say what a different text can mean", async () => {
     mockProfile = { userType: "js2" };
     mockParams = list;
+    mockSchools = [TEST_SCHOOL, OWN, COPY];
     await show("jamb-1");
-    expect(screen.getByText(/^1 of 2 universities has its own condition on record/)).toBeTruthy();
-    expect(screen.getByText(/does not mean that there is no condition/)).toBeTruthy();
-    await press(screen.getByRole("button", { name: "Show the differences" }));
+    expect(screen.getByText("For 1 of 3 universities, the record has something about subjects that is not worded like the general subjects.")).toBeTruthy();
+    expect(screen.getByText(/or say almost the same in other words\. Check with the university\.$/)).toBeTruthy();
+    expect(screen.getByText("A university that is not listed here can still have its own condition.")).toBeTruthy();
+    await press(screen.getByRole("button", { name: "Show what is recorded" }));
     expect(screen.getByText("UTME: Economics is required.")).toBeTruthy();
     expect(screen.queryByText(/^O-level:/)).toBeNull();
-    expect(screen.getByText("Information status: Needs confirmation. Source: Test brochure. Record processed: 2026-09-11")).toBeTruthy();
+    expect(screen.queryByText(/A level passes/)).toBeNull();
+    // The general rule's source is not the university's.
+    expect(screen.getByText("Information status: Needs confirmation. No web address is recorded for the source")).toBeTruthy();
+  });
+
+  it.each([
+    ["only copies", { utmeSubjects: "General UTME text.", olevelRequirement: "General O-level text." }, /nothing about subjects to show here except the general subjects/],
+    ["no general subjects to compare with", null, /we cannot say which universities differ from them/],
+  ])("with %s, no university is said to differ", async (_name, general, text) => {
+    mockProfile = { userType: "js2" };
+    mockParams = list;
+    mockSchools = general ? [TEST_SCHOOL, COPY] : [OWN, COPY];
+    mockRequirements = general;
+    await show("jamb-1");
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(/^For \d+ of/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show what is recorded" })).toBeNull();
   });
 
   it.each(["js1", "js2", "js3"])("%s looks at a university and then adds the programme: the university goes nowhere", async (userType) => {
     mockProfile = { userType };
     mockParams = onePage;
     await showSchool("sch-1");
-    expect(screen.getByText("Opening this page saves nothing.")).toBeTruthy();
+    expect(screen.getByText("Opening this page does not save this university.")).toBeTruthy();
     await press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
     expect(mockRow.stored.programme.name).toBe("Sociology");
     expect(JSON.stringify(mockRow.stored)).not.toMatch(/sch-1|Test University/);
@@ -397,7 +420,7 @@ describe("the optional university step for JS students", () => {
     mockParams = list;
     await show("jamb-1");
     expect(screen.getAllByText("Add to comparison")).toHaveLength(2);
-    expect(screen.queryByText("How subject requirements differ")).toBeNull();
+    expect(screen.queryByText("How subject requirements can differ")).toBeNull();
     expect(screen.queryByText("Considering this university")).toBeNull();
   });
 
@@ -446,6 +469,27 @@ describe("the optional university step for JS students", () => {
       screen.unmount();
       await show("jamb-1");
       expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+    });
+
+    it("also when the programme has no university on record any more, on both addresses", async () => {
+      mockSchools = [];
+      mockSavedItems = [{ id: "a", entityType: "school", entityId: "jamb-1|sch-1", label: "Considering Test University for Sociology" }];
+      await show();
+      expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+      screen.unmount();
+      await show("jamb-1");
+      expect(screen.getByText("Universities I am considering (1)")).toBeTruthy();
+    });
+
+    it("a list read before a change does not undo it", async () => {
+      mockParams = list;
+      let late: (saved: unknown) => void = () => undefined;
+      mockReadHook = (onLate) => { late = onLate; };
+      await show("jamb-1");
+      await press(considering());
+      expect(isChecked()).toBe(true);
+      await act(async () => late({ status: "real", data: [], meta: {} }));
+      expect(isChecked()).toBe(true);
     });
 
     it("removes one, also one the record no longer has", async () => {
