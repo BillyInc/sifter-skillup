@@ -1,12 +1,14 @@
 /**
- * The plan edit in progress, kept in memory only.
+ * The plan edit in progress and the new plans not saved yet, kept in memory only.
  *
- * Browser Back removes the My World screen, and an open edit with it. This
- * holds what was typed so the edit opens again when the person returns. It is
- * never written to storage, belongs to one account, and is dropped when the
- * edit is saved or left, and at every sign-in and sign-out.
+ * Browser Back removes the screen, and an open form with it. This holds what
+ * was typed so the form opens again when the person returns. It is never
+ * written to storage, belongs to one account, and is dropped when the form is
+ * saved or left, at every sign-in and sign-out, and when this tab stops showing
+ * the account (useBrowserSessionWatch).
  */
-import type { SavedPlan } from "../types/careerPlan";
+import type { PlanKind, SavedPlan } from "../types/careerPlan";
+import type { ListField, PlanLists } from "./planModel";
 
 export interface PlanEditDraft {
   userId: string;
@@ -35,4 +37,43 @@ export function clearPlanEdit(): void {
 export function planEditFor(userId: string): PlanEditDraft | null {
   if (draft && draft.userId !== userId) draft = null;
   return draft;
+}
+
+/** A new plan that is not saved yet. */
+export interface NewPlanDraft {
+  userId: string;
+  /** The plan's id. Kept so that saving again after an unclear answer cannot make a second plan. */
+  id: string;
+  kind: PlanKind;
+  title: string;
+  currentRole: string;
+  withSchool: boolean;
+  withTarget: boolean;
+  lists: PlanLists;
+  typed: Record<ListField, string>;
+  /** A save may have got through. */
+  unsure: boolean;
+}
+
+/** One per place it was started from: the target, or Home. */
+const newPlans = new Map<string, NewPlanDraft>();
+
+export function keepNewPlan(place: string, next: NewPlanDraft): void {
+  newPlans.set(place, next);
+}
+
+export function clearNewPlan(place: string): void {
+  newPlans.delete(place);
+}
+
+export function newPlanFor(userId: string, place: string): NewPlanDraft | null {
+  const found = newPlans.get(place);
+  if (found && found.userId !== userId) newPlans.clear();
+  return newPlans.get(place) ?? null;
+}
+
+/** At every sign-in and sign-out. */
+export function clearPlanDrafts(): void {
+  clearPlanEdit();
+  newPlans.clear();
 }

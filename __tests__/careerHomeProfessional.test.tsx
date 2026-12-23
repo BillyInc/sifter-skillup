@@ -15,6 +15,11 @@ jest.mock("../src/components/animations/StaggerReveal", () => {
   return { StaggerReveal: ({ children }: any) => <View>{children}</View> };
 });
 
+jest.mock("../src/components/careerIntelligence/SavePlanSheet", () => {
+  const { Text } = require("react-native");
+  return { SavePlanButton: ({ target }: any) => <Text testID="save-plan">{JSON.stringify(target)}</Text> };
+});
+
 let mockUser: any = { id: "u1", username: "Ada Obi", auth_provider: "email" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 
@@ -65,6 +70,8 @@ describe("professional Home (its own user type)", () => {
     expect(screen.getByTestId("professional-goal").props.children.join("")).toContain("Grow in my current role");
     // No admission tile for a professional; the other quick actions remain.
     expect(screen.queryByText("Explore programmes")).toBeNull();
+    // Home has no one role or field, so a plan started here has no target yet.
+    expect(screen.getByTestId("save-plan").props.children).toBe("null");
     expect(mockGetDomains).not.toHaveBeenCalled();
   });
 

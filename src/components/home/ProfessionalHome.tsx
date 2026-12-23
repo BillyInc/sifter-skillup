@@ -8,7 +8,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, CompassFonts, FontSize } from "../../theme";
-import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
+import { GOAL_COPY, SEARCH_DISCLOSURE, STACK_CONTEXT_NOTE, STACK_DEVICE_NOTE, STACK_UPDATE_HINT, STACK_OUTCOME_NOTE, withPlanCopyNote, type ProfessionalGoal, type ProfessionalStack } from "../../lib/professionalStack";
 import {
   PROFESSIONAL_COMPARE_NOTE,
   PROFESSIONAL_EMPTY_NOTE,
@@ -32,6 +32,8 @@ export interface ProfessionalHomeProps {
   onBrowseFields: () => void;
   onOpenSkillsMatcher: () => void;
   onOpenSaved: () => void;
+  /** "Save as a plan", beside the goal. */
+  savePlan?: React.ReactNode;
 }
 
 export function ProfessionalHome(props: ProfessionalHomeProps) {
@@ -72,6 +74,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         <Text style={[styles.body, { color: colors.textRole.secondary }, CompassFonts.body]}>
           {STACK_OUTCOME_NOTE}
         </Text>
+        {props.savePlan}
       </View>
 
       <View style={[styles.primary, card]} testID="professional-stack">
@@ -108,7 +111,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         ) : null}
         {props.storageNote !== null ? (
           <Text style={[styles.body, { color: colors.textRole.muted, fontSize: FontSize.md, lineHeight: FontSize.md * 1.5 }, CompassFonts.body]} testID="professional-device-note">
-            {props.storageNote ?? STACK_DEVICE_NOTE}
+            {props.storageNote ?? withPlanCopyNote(STACK_DEVICE_NOTE)}
           </Text>
         ) : null}
         {props.onUseAccountVersion ? (

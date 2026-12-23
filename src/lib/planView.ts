@@ -1,8 +1,9 @@
 /** Saved plans: what the My plans screens show, as plain values (no UI, no network). */
 import type { Router } from "expo-router";
-import type { CareerPlan, PlanStartingContext, SavedPlan } from "../types/careerPlan";
+import type { CareerPlan, PlanStartingContext, PlanTarget, SavedPlan } from "../types/careerPlan";
+import { domainIdFromRoleKey } from "./backFallback";
 import { exploreNav } from "./exploreNav";
-import { PLAN_STATE_LABEL } from "./planModel";
+import { PLAN_STATE_LABEL, planUuid } from "./planModel";
 
 type Nav = Pick<Router, "push" | "replace" | "back">;
 
@@ -33,6 +34,11 @@ export function contextLines(context: PlanStartingContext): { label: string; val
   ];
 }
 
+export const NO_TARGET = "No target yet";
+
+const sameTarget = (a: PlanTarget | null, b: PlanTarget | null) =>
+  a?.kind === b?.kind && a?.id === b?.id && (a?.areaId ?? null) === (b?.areaId ?? null);
+
 export interface VersionRow {
   label: string;
   yours: string;
@@ -47,6 +53,8 @@ export function versionRows(yours: CareerPlan, saved: CareerPlan): VersionRow[] 
     ["Programme", plan.startingContext.programme?.name ?? "None"],
     ["School", plan.startingContext.programme?.schoolName ?? "None"],
     ["Current role", plan.startingContext.currentRole ?? "None"],
+    // The catalogue may word the same target differently from the page it was chosen on.
+    ["Target", (sameTarget(plan.target, saved.target) ? saved : plan).target?.label ?? (plan.target ? "Saved target" : NO_TARGET)],
     [LIST_LABEL.capabilities, listed(plan.startingContext.capabilities)],
     [LIST_LABEL.toExplore, listed(plan.toExplore)],
   ];
@@ -82,4 +90,32 @@ export function openParentField(entry: SavedPlan, router: Nav): (() => void) | n
   if (target?.kind !== "subgroup" || !target.domainId || entry.targetStatus.status !== "unavailable") return null;
   const id = encodeURIComponent(target.domainId);
   return () => exploreNav.domain(router, id);
+}
+
+// ─── A target from the page or list it was chosen on ─────────────
+
+export function fieldTarget(id: string, label: string): PlanTarget {
+  return { kind: "domain", id, label, domainId: id, areaId: null };
+}
+
+/** Old links hold the D078 graph's own name for an area. */
+const d078Area = (id: string) => id.replace(/^area:d078-/, "D078:");
+
+export function areaTarget(domainId: string, id: string, label: string): PlanTarget {
+  return { kind: "subgroup", id: domainId === "D078" ? d078Area(id) : id, label, domainId, areaId: null };
+}
+
+/**
+ * A D078 role is only reviewed inside an area, so it always takes the one it
+ * was opened from; without it there is no target to save. Any other role takes
+ * its own area, never one that only came from the page's address.
+ */
+export function roleTarget(
+  role: { key: string; name: string; subgroupId?: string | null },
+  openedFromArea?: string | null,
+): PlanTarget | null {
+  const isD078 = role.key.startsWith("D078|");
+  if (isD078 && !openedFromArea) return null;
+  const areaId = isD078 ? d078Area(openedFromArea as string) : openedFromArea && openedFromArea === role.subgroupId ? planUuid(role.subgroupId) : null;
+  return { kind: "role", id: role.key, label: role.name, domainId: domainIdFromRoleKey(role.key), areaId };
 }

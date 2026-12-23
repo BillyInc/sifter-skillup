@@ -18,7 +18,7 @@ import {
   contextDifferences,
   planProblemMessage,
 } from "@/lib/planModel";
-import { LIST_LABEL, contextLines, openParentField, openTarget, planDate } from "@/lib/planView";
+import { LIST_LABEL, NO_TARGET, contextLines, openParentField, openTarget, planDate } from "@/lib/planView";
 import type { PlanChanges, PlanStartingContext, PlanState, SavedPlan, UnreadablePlan } from "@/types/careerPlan";
 import { ConflictChoice } from "./PlanDialogs";
 import { PlanAlert, PlanButton, PlanText, headingLevel, planStyles } from "./planUi";
@@ -49,6 +49,7 @@ export interface PlanCardProps {
   onDelete: () => void;
   onState: (state: PlanState) => void;
   onCheckTarget: () => void;
+  onChooseTarget: () => void;
   onUseCurrentDetails: (context: PlanStartingContext) => void;
   /** Leave the saved details as they are and stop showing the note for now. */
   onKeepDetails: () => void;
@@ -141,11 +142,21 @@ function Part({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-function Target({ entry, checking, onCheckTarget }: PlanCardProps) {
+function Target({ entry, access, busy, problem, checking, onCheckTarget, onChooseTarget }: PlanCardProps) {
   const router = useRouter();
   const { target } = entry.plan;
   const { status, currentLabel } = entry.targetStatus;
-  if (!target) return <Part title="Target"><PlanText>No target yet</PlanText></Part>;
+  const canChoose = access === "full" && entry.plan.state !== "closed" && problem?.kind !== "conflict";
+  const choose = (label: string) =>
+    canChoose ? <PlanButton label={label} accessibilityLabel={`${label}: ${entry.plan.title}`} tone="link" busy={busy} onPress={onChooseTarget} /> : null;
+  if (!target) {
+    return (
+      <Part title="Target">
+        <PlanText>{NO_TARGET}</PlanText>
+        {choose(PLAN_TARGET_NOTE.none)}
+      </Part>
+    );
+  }
   const savedName = target.label ?? "Saved target";
   const name = currentLabel ?? savedName;
   const open = openTarget(entry, router);
@@ -160,6 +171,7 @@ function Target({ entry, checking, onCheckTarget }: PlanCardProps) {
       {status === "unknown" ? (
         <PlanButton label="Check again" accessibilityLabel={`Check again: ${name}`} tone="link" busy={checking} onPress={onCheckTarget} />
       ) : null}
+      {choose(status === "unavailable" ? "Choose another target" : "Change target")}
     </Part>
   );
 }

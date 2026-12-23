@@ -39,10 +39,10 @@ import {
 } from "@/lib/onboardingDraft";
 import { readProfessional, stackReplaceNotice } from "@/lib/professionalStack";
 import { checkProfessionalAccount } from "@/lib/professionalAccount";
-import { savedPlansNotice } from "@/lib/plansNotice";
+import { savedPlansNotice, type PlansNotice } from "@/lib/plansNotice";
 import { featureFlags } from "@/lib/featureFlags";
 import { STAGE_CARD_COPY, STAGE_COPY } from "@/lib/beforeYouChoose";
-import { JS_USER_TYPES, type JsUserType } from "@/lib/juniorSecondary";
+import { JS_USER_TYPES, isJsUserType, type JsUserType } from "@/lib/juniorSecondary";
 
 type Choice =
   | JsUserType
@@ -191,7 +191,7 @@ export default function AccountTypeGate() {
     };
   }, [user?.id]);
   // Saved plans are kept when the type changes: say so (only with the plans flag on).
-  const [plansNotice, setPlansNotice] = useState<string | null>(null);
+  const [plansNotice, setPlansNotice] = useState<PlansNotice | null>(null);
   useEffect(() => {
     let live = true;
     setPlansNotice(null);
@@ -401,14 +401,14 @@ export default function AccountTypeGate() {
             {replaceNotice}
           </Text>
         ) : null}
-        {plansNotice && choice && choice !== "professional" && choice !== "graduate" ? (
+        {plansNotice && choice && (plansNotice.forJsOnly ? isJsUserType(choice) : choice !== "professional" && choice !== "graduate") ? (
           <Text
             role="status"
             accessibilityLiveRegion="polite"
             style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}
             testID="plans-stay-notice"
           >
-            {plansNotice}
+            {plansNotice.text}
           </Text>
         ) : null}
 

@@ -139,3 +139,13 @@ it("says where the stack is kept, and offers the account version only when it di
   expect(text(tid(none.container, "professional-empty")!)).toBe("Nothing saved.");
   none.unmount();
 });
+
+it("a hidden Save as a plan button leaves Home exactly as it was", () => {
+  const Hidden = () => null;
+  const without = mount(<ProfessionalHome {...props()} />);
+  const before = without.container.innerHTML;
+  without.unmount();
+  const m = mount(<ProfessionalHome {...props({ savePlan: <Hidden /> })} />);
+  expect(m.container.innerHTML).toBe(before);
+  m.unmount();
+});

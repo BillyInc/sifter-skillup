@@ -12,6 +12,7 @@ import { getSavedSessionProfile } from '../lib/sessionProfile';
 import { completeSignOut, endExpiredSession } from '../lib/sessionLifecycle';
 import { setCareerCacheIdentity } from '../lib/careerCache';
 import { cancelPendingOnboardingDraft } from '../lib/onboardingDraft';
+import { clearPlanDrafts } from '../lib/planEditDraft';
 
 type WatchedUser = { id: string; auth_provider?: string | null };
 
@@ -43,6 +44,11 @@ export function useBrowserSessionWatch(
     },
     [],
   );
+
+  // Unsaved plan forms are kept in this tab's memory only. However this account
+  // stops being shown (another tab's sign-out, a guest, an expiry), they go.
+  const userId = user?.id;
+  useEffect(() => (userId === undefined ? undefined : clearPlanDrafts), [userId]);
 
   // The token this tab's user signed in under. Needed when a token's subject
   // cannot be read (opaque token): then a different stored token string is the
