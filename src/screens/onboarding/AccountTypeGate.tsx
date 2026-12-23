@@ -172,7 +172,7 @@ export default function AccountTypeGate() {
   const { colors } = useTheme();
   const resp = useResponsive();
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ restart?: string }>();
+  const params = useLocalSearchParams<{ restart?: string; claim?: string | string[] }>();
   const [choice, setChoice] = useState<Choice | null>(null);
   // A saved professional stack is removed when another type is saved: say so.
   const [replaceNotice, setReplaceNotice] = useState<string | null>(null);
@@ -326,6 +326,7 @@ export default function AccountTypeGate() {
         initialPersona={(persona?.userType ?? flowChoice) as UserType}
         initialProfile={selectedProfile ?? persona?.preset}
         onBackToChoices={backToChoices}
+        claimCode={params.claim}
       />
     );
   }

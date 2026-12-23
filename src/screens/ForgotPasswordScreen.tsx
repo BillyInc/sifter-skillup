@@ -1,14 +1,17 @@
 /** Email/code/password reset flow for the login screen. */
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme, Spacing, FontSize, Brand, CompassFonts } from "@/theme";
 import { SifterButton } from "@/components/ui";
 import { API } from "@/lib/api";
+import { withClaimCode } from "@/lib/claimLink";
 import { AuthScaffold, AuthField, ErrorNote } from "./auth/authShared";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const { claim } = useLocalSearchParams<{ claim?: string | string[] }>();
+  const signInHref = withClaimCode("/(auth)/sign-in", claim) as any;
   const { colors } = useTheme();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -62,7 +65,7 @@ export default function ForgotPasswordScreen() {
     setBusy(true);
     try {
       await API.confirmPasswordReset(email.trim(), code.trim(), password);
-      router.replace("/(auth)/sign-in");
+      router.replace(signInHref);
     } catch (e: any) {
       const message = String(e?.message || "");
       setError(/invalid reset code/i.test(message) ? "That code is not correct. Check it and try again." : message || "Could not reset your password.");
@@ -73,7 +76,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthScaffold showLogo={!sent}>
-      <TouchableOpacity style={styles.back} onPress={() => router.replace("/(auth)/sign-in")} hitSlop={8}>
+      <TouchableOpacity style={styles.back} onPress={() => router.replace(signInHref)} hitSlop={8}>
         <Text style={[styles.backText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Back</Text>
       </TouchableOpacity>
 
@@ -100,7 +103,7 @@ export default function ForgotPasswordScreen() {
       )}
 
       {sent ? (
-        <TouchableOpacity style={styles.row} onPress={() => router.replace("/(auth)/sign-in")} hitSlop={8}>
+        <TouchableOpacity style={styles.row} onPress={() => router.replace(signInHref)} hitSlop={8}>
           <Text style={[styles.link, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>Back to sign in</Text>
         </TouchableOpacity>
       ) : null}

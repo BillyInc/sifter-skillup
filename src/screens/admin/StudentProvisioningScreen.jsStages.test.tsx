@@ -189,6 +189,40 @@ describe("creating JS students (secondary school)", () => {
   });
 });
 
+describe("the class is asked for and kept, never assumed", () => {
+  const addNamed = async (stage?: string) => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1" });
+    await openReviewGrid();
+    fireEvent.changeText(screen.getByPlaceholderText("Student name"), "Ada");
+    if (stage) fireEvent.press(screen.getByText(stage));
+    if (stage?.startsWith("SS")) fireEvent.press(screen.getByText("Science"));
+    fireEvent.press(screen.getByText(/^Create 1 account/));
+  };
+
+  it("a new row has no class chosen and no stream yet, and nothing is sent without one", async () => {
+    await addNamed();
+    await waitFor(() => expect(screen.getByText("Choose a class for each selected student.")).toBeTruthy());
+    expect(screen.getByText("Choose a class")).toBeTruthy();
+    expect(screen.queryByText("Science")).toBeNull();
+    expect(mockCreateDrafts).not.toHaveBeenCalled();
+    expect(mockGenerate).not.toHaveBeenCalled();
+  });
+
+  it.each([["SS2", "ss2"], ["JS1", "js1"]])("%s stays %s when the server's reply has no stage", async (label, stage) => {
+    mockCreateDrafts.mockImplementation(async ({ manualRows }) =>
+      manualRows.map((r: Record<string, unknown>, i: number) => ({
+        id: `server-${i}`, fullName: r.fullName, studentClass: r.studentClass, stream: r.stream ?? null,
+        studentType: null, needsReview: false, guardianConsent: false, status: "draft",
+      })),
+    );
+    await addNamed(label);
+    await waitFor(() => expect(mockGenerate).toHaveBeenCalled());
+    expect(mockCreateDrafts.mock.calls[0][0].manualRows[0].studentType).toBe(stage);
+    expect(mockGenerate.mock.calls[0][0][0].studentType).toBe(stage);
+    for (const call of mockUpdateDraft.mock.calls) expect(call[1].studentType).toBe(stage);
+  });
+});
+
 describe("roster by organisation type", () => {
   const rows = [rosterRow("a", "JS1", "js1"), rosterRow("b", "SS2", "ss2"), rosterRow("c", null, "js3")];
 

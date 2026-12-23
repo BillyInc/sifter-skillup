@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams, usePathname, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 
 import { useAuth } from "@/hooks/useAuth";
 import { Colors } from "../../src/theme";
+import { NoteClaimCode } from "../../src/components/navigation/NoteClaimCode";
+import { withClaimCode } from "../../src/lib/claimLink";
 import { WebMainRegion } from "../../src/components/shell/WebPageRegions";
 import { consumePendingPostAuthRedirect } from "../../src/lib/postAuthRedirect";
 import { useEffectiveAccountType, isAdminAccount, needsLegacyTypeSelection } from "../../src/lib/accountType";
@@ -14,6 +16,21 @@ import { hasExplicitLogout } from "../../src/lib/logoutState";
 export const unstable_settings = {
   initialRouteName: "sign-in",
 };
+
+/**
+ * Puts a claim code back on the setup page after a refresh (see NoteClaimCode).
+ * On a cold load the router first leaves for another page of this group, and
+ * the redirect back to setup mounts this layout again: hence both the code on
+ * that redirect and this second step.
+ */
+function RestoreClaimCode({ code, onDone }: { code: string; onDone: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.setParams({ claim: code });
+    onDone();
+  }, [code, onDone, router]);
+  return null;
+}
 
 export default function AuthLayout() {
   const { user, loading } = useAuth();
@@ -27,6 +44,8 @@ export default function AuthLayout() {
   const { ready: landingReady, adminHref } = useAdminLanding(user?.id);
   const [explicitLogoutHydrated, setExplicitLogoutHydrated] = useState(false);
   const [explicitLogout, setExplicitLogout] = useState(false);
+  const [notedClaim, setNotedClaim] = useState("");
+  const forgetClaim = useCallback(() => setNotedClaim(""), []);
 
   useEffect(() => {
     let active = true;
@@ -75,6 +94,9 @@ export default function AuthLayout() {
       ? consumePendingPostAuthRedirect(user.id)
       : null;
 
+  // Nobody is signed in: the code belonged to someone else's setup.
+  if (authReady && !user && notedClaim) forgetClaim();
+
   let redirectHref: string | null = null;
   if (
     authReady &&
@@ -93,14 +115,14 @@ export default function AuthLayout() {
     // creates an account or signs in. Signing in replaces the guest session.
     redirectHref = isExplicitAuthRoute ? null : "/(tabs)/explore";
   } else if (authReady && user && needsLegacyTypeSelection(user) && !isOnboardingRoute) {
-    redirectHref = "/(auth)/onboarding?restart=1";
+    redirectHref = withClaimCode("/(auth)/onboarding?restart=1", notedClaim);
   } else if (
     authReady &&
     user &&
     (!user.onboarding_completed || accountType === "pending") &&
     !isOnboardingRoute
   ) {
-    redirectHref = "/(auth)/onboarding";
+    redirectHref = withClaimCode("/(auth)/onboarding", notedClaim);
   } else if (
     authReady &&
     user &&
@@ -122,6 +144,7 @@ export default function AuthLayout() {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={Colors.accent} size="large" />
+        {authReady ? null : <NoteClaimCode path="/onboarding" onNote={setNotedClaim} />}
       </View>
     );
   }
@@ -134,6 +157,7 @@ export default function AuthLayout() {
         <Stack.Screen name="forgot-password" />
         <Stack.Screen name="onboarding" />
       </Stack>
+      {notedClaim && user && isOnboardingRoute ? <RestoreClaimCode code={notedClaim} onDone={forgetClaim} /> : null}
     </WebMainRegion>
   );
 }
