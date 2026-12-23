@@ -72,12 +72,13 @@ def test_reset_all_is_unverified_and_drops_the_stale_search_path():
             f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
         )
         (table,) = [o for o in ops if o.effect.type == "table"]
-        assert table.effect.schema == "skillup_dev", reset
+        # not "other" (stale); a creator record under the caller's schema, never checked
+        assert (table.effect.schema, table.check) == ("skillup_dev", False), reset
         assert (
             pf.count_data_statements(
                 f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
             )
-            == 1
+            == 3  # the reset, the unattributed table and its column
         ), reset
 
 
@@ -470,20 +471,21 @@ def test_creating_a_foreign_table_is_counted_unverified_not_modelled():
 
 
 @pytest.mark.parametrize(
-    "reset,schema",
+    "reset,schema,checked,unverified",
     [
-        ("SET LOCAL search_path TO DEFAULT", "skillup_dev"),
-        ("SET SESSION search_path = DEFAULT", "skillup_dev"),
-        ("SET SCHEMA DEFAULT", "other"),  # not valid SQL: the server would reject it
+        ("SET LOCAL search_path TO DEFAULT", "skillup_dev", False, 3),
+        ("SET SESSION search_path = DEFAULT", "skillup_dev", False, 3),
+        # not valid SQL: the server would reject it
+        ("SET SCHEMA DEFAULT", "other", True, 1),
     ],
 )
 def test_set_schema_and_search_path_default_forms_are_never_verified_silently(
-    reset, schema
+    reset, schema, checked, unverified
 ):
     sql = f"SET search_path TO other; {reset}; CREATE TABLE t (x int);"
     (table,) = [o for o in pf.extract_ops(sql) if o.effect.type == "table"]
-    assert table.effect.schema == schema
-    assert pf.count_data_statements(sql) == 1  # the reset form is itself unverified
+    assert (table.effect.schema, table.check) == (schema, checked)
+    assert pf.count_data_statements(sql) == unverified  # the reset form itself counts
 
 
 def test_a_savepoint_never_outlives_its_check_even_when_the_query_fails(tmp_path):
@@ -736,3 +738,120 @@ def test_offline_baseline_accepts_utf16_free_form_evidence(tmp_path, capsys):
         capsys.readouterr().err
     )
     assert out.exists()
+
+
+# ------------------------------------------------------------ review of d8e1b844
+
+_A_SQL = b"CREATE TABLE skillup_dev.a (x int);\n"
+_A_CAT = dict(relations={"skillup_dev.a"}, columns={"skillup_dev.a.x"})
+
+
+def _truncated_gz(sql: bytes) -> bytes:
+    return gzip.compress(sql * 2000)[
+        :-200
+    ]  # header and data intact, end missing -> EOFError
+
+
+def _two_entry_manifest(b_path):
+    return mf.parse_manifest(
+        {
+            "entry": [
+                {"id": "a", "kind": "schema", "path": "a.sql"},
+                {"id": "b", "kind": "schema", "path": b_path, "requires": ["a"]},
+            ]
+        }
+    )
+
+
+def test_an_input_unreadable_throughout_still_makes_no_entry_present(tmp_path):
+    """Truncated in both checksum passes, so it never looks unstable: it is still unsafe."""
+    (tmp_path / "a.sql").write_bytes(_A_SQL)
+    # b would be a competing creator of skillup_dev.a (making a's evidence weak) if readable
+    (tmp_path / "b.sql.gz").write_bytes(_truncated_gz(_A_SQL))
+    manifest = _two_entry_manifest("b.sql.gz")
+    report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
+    got = {e["id"]: e for e in report.document["entries"]}
+    assert got["b"]["checksum"] is None
+    assert got["a"]["verdict"] == pf.UNKNOWN, got["a"]
+    assert "unreadable input b" in got["a"]["reason"]
+
+
+def test_a_readable_report_without_competitors_is_still_present(tmp_path):
+    (tmp_path / "a.sql").write_bytes(_A_SQL)
+    (tmp_path / "b.sql").write_bytes(b"CREATE TABLE skillup_dev.other (y int);\n")
+    manifest = _two_entry_manifest("b.sql")
+    report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
+    assert report.verdicts()["a"] == pf.PRESENT
+
+
+def test_an_a_b_a_edit_of_another_entry_during_the_analysis_makes_no_entry_present(
+    tmp_path, monkeypatch
+):
+    """Before and after agree (A), but the analysis read B: the snapshot is inconsistent."""
+    (tmp_path / "a.sql").write_bytes(_A_SQL)
+    (tmp_path / "b.sql").write_bytes(_A_SQL)  # A: competes with entry a
+    manifest = _two_entry_manifest("b.sql")
+    b_path = tmp_path / "b.sql"
+    real = pf.sqlio.read_capped
+
+    def read_b_without_the_competitor(p, max_bytes):
+        if p == b_path:
+            return b"SELECT 1;\n"  # B: no creator of skillup_dev.a, so a looks strong
+        return real(p, max_bytes)
+
+    monkeypatch.setattr(pf.sqlio, "read_capped", read_b_without_the_competitor)
+    report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
+    got = {e["id"]: e for e in report.document["entries"]}
+    assert got["a"]["verdict"] == pf.UNKNOWN, got["a"]
+    assert "inconsistent read of b" in got["a"]["reason"]
+
+
+def test_a_corrupt_copy_in_a_sql_and_gz_pair_is_an_unreadable_entry_not_a_crash(
+    tmp_path,
+):
+    """resolve_source hashes both copies; a corrupt .gz raises there, before the read."""
+    (tmp_path / "a.sql").write_bytes(_A_SQL)
+    (tmp_path / "b.sql").write_bytes(b"CREATE TABLE skillup_dev.other (y int);\n")
+    (tmp_path / "b.sql.gz").write_bytes(
+        _truncated_gz(b"CREATE TABLE skillup_dev.other (y int);\n")
+    )
+    manifest = _two_entry_manifest("b.sql")
+    analyses = {r.id: r for r in pf.analyse_manifest(manifest, tmp_path)}
+    assert analyses["b"].unparsed and analyses["b"].note == pf.UNREADABLE_NOTE
+    report = pf.build_report(manifest, tmp_path, FakeCatalog(**_A_CAT))
+    got = {e["id"]: e for e in report.document["entries"]}
+    assert got["b"]["checksum"] is None
+    assert got["a"]["verdict"] == pf.UNKNOWN
+
+
+@pytest.mark.parametrize(
+    "reset",
+    [
+        "RESET ALL",
+        "RESET search_path",
+        "SET search_path TO DEFAULT",
+        "SET LOCAL search_path TO DEFAULT",
+        "SET SESSION search_path = DEFAULT",
+    ],
+)
+def test_an_unqualified_object_after_a_search_path_reset_is_never_checked(reset):
+    """The server default is not visible to the file: the caller's schema is only a guess."""
+    sql = (
+        f"SET search_path TO other; {reset}; CREATE TABLE t (x int); "
+        "CREATE TABLE skillup_dev.q (y int);"
+    )
+    ops = pf.extract_ops(sql)
+    t = [o for o in ops if o.effect.type == "table" and o.effect.name == "t"]
+    q = [o for o in ops if o.effect.type == "table" and o.effect.name == "q"]
+    # t stays a creator record under the caller's schema (a competitor still weakens)...
+    assert [(o.effect.schema, o.check) for o in t] == [("skillup_dev", False)]
+    assert all(o.effect.schema != pf._RESET_SCHEMA for o in ops)
+    # ...but is never a checked effect; the qualified table still is
+    assert [o.check for o in q] == [True]
+    assert pf.count_data_statements(sql) >= 3  # the reset, the table, its column
+
+
+def test_a_recognised_search_path_after_a_reset_establishes_the_schema_again():
+    sql = "RESET search_path; SET search_path TO skillup_dev; CREATE TABLE t (x int);"
+    (t,) = [o for o in pf.extract_ops(sql) if o.effect.type == "table"]
+    assert (t.effect.schema, t.check) == ("skillup_dev", True)

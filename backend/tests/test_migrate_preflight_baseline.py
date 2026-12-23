@@ -3013,3 +3013,13 @@ def test_a_failed_leave_one_out_shard_turns_the_coverage_gate_red_not_skipped(wf
     first = steps_of(gate)[0]
     assert "needs.leave-one-out.result" in json.dumps(first)
     assert '= "success" ]' in first["run"]
+
+
+def test_the_migrations_aggregate_fails_when_the_oracle_gate_does(wf):
+    """The oracle is deselected from the test groups: the aggregate check must carry it."""
+    job = wf["jobs"]["migrations"]
+    assert "leave-one-out-gate" in job["needs"]
+    assert job["if"] == "always()"
+    step = steps_of(job)[0]
+    assert "needs.leave-one-out-gate.result" in json.dumps(step)
+    assert '"$ORACLE_RESULT" != "success"' in step["run"]

@@ -234,17 +234,22 @@ jobs:
     name: Migration lint, plan and tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [migrations-static, migrations-tests]
+    # The leave-one-out oracle is deselected from the test groups and runs in shards; its
+    # gate is part of this aggregate so a red oracle can never sit behind a green check.
+    needs: [migrations-static, migrations-tests, leave-one-out-gate]
     if: always()
     steps:
-      - name: Require the static job and every test group to have succeeded
+      - name: Require the static job, every test group and the oracle gate to have succeeded
         env:
           STATIC_RESULT: ${{ needs.migrations-static.result }}
           TESTS_RESULT: ${{ needs.migrations-tests.result }}
+          ORACLE_RESULT: ${{ needs.leave-one-out-gate.result }}
         run: |
           echo "static: $STATIC_RESULT"
           echo "tests:  $TESTS_RESULT"
-          if [ "$STATIC_RESULT" != "success" ] || [ "$TESTS_RESULT" != "success" ]; then
+          echo "oracle: $ORACLE_RESULT"
+          if [ "$STATIC_RESULT" != "success" ] || [ "$TESTS_RESULT" != "success" ] \
+            || [ "$ORACLE_RESULT" != "success" ]; then
             exit 1
           fi
 

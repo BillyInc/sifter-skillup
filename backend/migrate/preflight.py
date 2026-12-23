@@ -204,6 +204,11 @@ def _split_top_level(text: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+# The schema an unqualified name lands in after ``RESET search_path`` / ``... DEFAULT``: not a
+# valid identifier, so it can never collide with a real schema; ``_analyse`` resolves it.
+_RESET_SCHEMA = "\x00reset"
+
+
 def _qualify(name: str, schema: str) -> tuple[str, str]:
     """``(schema, name)``, folded to lower case and clipped to 63 bytes like the server does."""
     if "." in name:
@@ -325,9 +330,11 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
             if re.match(r"RESET\b", stmt, re.I) or re.search(
                 r"\bTO\s+DEFAULT\b|=\s*DEFAULT\b", stmt, re.I
             ):
-                # the path is back at the server default: the attributed schema from an
-                # earlier SET is stale, so fall back to the caller's default
-                schema = default_schema
+                # the path is back at the server's default, which this file cannot see: the
+                # schema from an earlier SET is stale and the caller's schema is only a guess.
+                # Unqualified objects from here on are attributed by the sentinel and demoted
+                # below, until a recognised ``SET search_path`` establishes a schema again.
+                schema = _RESET_SCHEMA
             # quoted / DEFAULT / FROM CURRENT / list / RESET forms: the schema later statements
             # land in is no longer known, so the statement is counted, never guessed
             unverified += 1
@@ -478,7 +485,20 @@ def _analyse(text: str, default_schema: str = "skillup_dev") -> tuple[list[_Op],
         for op in ops
         if op.action == "drop" and (op.rename or _norm_key(op.effect) not in created)
     )
-    return ops, unverified
+    # An unqualified name after a search_path reset lives in a schema the file cannot
+    # name. Keep it as a creator record under the caller's schema (a competing creator still
+    # weakens), but never check it there: a match would be evidence from a guessed schema.
+    resolved: list[_Op] = []
+    for op in ops:
+        if op.effect.schema == _RESET_SCHEMA:
+            effect = replace(op.effect, schema=default_schema)
+            if op.action == "create" and op.check:
+                unverified += 1
+                op = replace(op, effect=effect, check=False)
+            else:
+                op = replace(op, effect=effect)
+        resolved.append(op)
+    return resolved, unverified
 
 
 _TABLE_LEVEL = re.compile(
@@ -908,6 +928,9 @@ class EntryEffects:
     content_sha256: str | None = None
 
 
+UNREADABLE_NOTE = "file unreadable: not parsed"
+
+
 def _norm_key(effect: Effect) -> tuple[str, ...]:
     if effect.type == "index":
         return ("index", effect.schema, "", effect.name)
@@ -923,7 +946,13 @@ def analyse_manifest(
     """Effects of every ordered entry and every single-file ``[[unordered]]`` item."""
     items: list[tuple[str, str, Path | None, tuple[mf.RowCheck, ...], str]] = []
     for entry in manifest.entries:
-        files = mf.entry_files(entry, root)
+        try:
+            files = mf.entry_files(entry, root)
+        except (OSError, EOFError, zlib.error):
+            # resolve_source hashes both copies of a .sql/.sql.gz pair: a corrupt one raises
+            # here. Same note as the read path, so build_report treats it the same way.
+            items.append((entry.id, entry.kind, None, entry.verify_rows, UNREADABLE_NOTE))
+            continue
         single = files[0] if (not entry.is_group and len(files) == 1) else None
         note = ""
         if entry.is_group:
@@ -949,7 +978,7 @@ def analyse_manifest(
                 raw = sqlio.read_capped(path, max_bytes)
             except (OSError, EOFError, zlib.error):  # EOFError: truncated, zlib.error: corrupt .gz
                 raw = None
-                result.note = "file unreadable: not parsed"
+                result.note = UNREADABLE_NOTE
             if raw is None:
                 result.unparsed = True
                 result.note = (
@@ -991,7 +1020,7 @@ def analyse_manifest(
 
     schema_dropped = {
         key[1]
-        for result, ops in per_entry
+        for _, ops in per_entry
         for op in ops
         if op.action == "drop" and (key := _norm_key(op.effect))[0] == "schema"
     }
@@ -1393,11 +1422,23 @@ def build_report(
         | {
             a.id
             for a in analyses
-            if a.note == "file unreadable: not parsed" and after.get(a.id) is not None
+            if a.note == UNREADABLE_NOTE and after.get(a.id) is not None
+        }
+        # A->B->A on ANY entry: before and after agree, but the analysis read B
+        | {
+            k
+            for k, sha in analysed_sha.items()
+            if after.get(k) is not None and sha != after[k]
         }
     )
     if unstable:
         _HASH_CACHE.clear()  # a stale memo must not make the rerun unstable as well
+    # An input the analysis could not read (truncated or corrupt .gz) supplied no creator
+    # records, so another entry's object can look strong when it is shared: no present
+    # verdict until the transport is repaired, even if the file stays unreadable throughout.
+    unreadable = sorted(
+        a.id for a in analyses if a.note == UNREADABLE_NOTE and a.id not in unstable
+    )
     for analysed in analyses:
         checked: list[tuple[Effect, str]] = []
         details: list[dict[str, Any]] = []
@@ -1424,6 +1465,12 @@ def build_report(
             verdict, reason = (
                 UNKNOWN,
                 "inconsistent read of " + ", ".join(unstable) + ": rerun preflight",
+            )
+        elif verdict == PRESENT and unreadable:
+            verdict, reason = (
+                UNKNOWN,
+                "unreadable input " + ", ".join(unreadable)
+                + ": repair it and rerun preflight",
             )
         if verdict == UNKNOWN and analysed.note and not checked:
             reason = analysed.note
