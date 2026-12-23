@@ -107,3 +107,12 @@ it.each([[1280, 420, 32], [740, 360, 98]])("without a phone shell the tray stays
   expect(bottomOf()).toBe(bottom);
   expect(bottom + trayPx("maxHeight")).toBeLessThanOrEqual(h - 8);
 });
+
+it.each(["icon", "compact"] as const)("only the %s tray takes presses, not the empty boxes that place it", (mode) => {
+  show([390, 844], mode);
+  const box = anchor().firstElementChild!;
+  const layer = box.firstElementChild!;
+  const takesPresses = (el: Element) => getComputedStyle(el).pointerEvents;
+  expect([anchor(), box, layer].map(takesPresses)).not.toContain("auto");
+  expect(takesPresses(layer.firstElementChild!)).toBe("auto");
+});

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PersistentLearningPlanDockPortal } from "@/components/careerIntelligence/PersistentLearningPlanDockPortal";
-import { DockRoomContext, PhoneDockContext } from "@/components/careerIntelligence/floatingClearance";
+import { DockRoomContext, ShellDockContext } from "@/components/careerIntelligence/floatingClearance";
 
 /** `bottom` of the fixed wrapper in PersistentLearningPlanDockPortal.web.tsx. */
 const WEB_ANCHOR_BOTTOM = 16;
@@ -25,7 +25,7 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  */
 export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0 }: {
   children: ReactNode;
-  /** Distance from the bottom of the viewport, for a phone shell that knows what else sits there. */
+  /** Distance from the bottom of the viewport, for a shell that knows what else sits there. */
   viewportBottom?: number;
   /** The same while the tray is open. It may cover the notes button, which the collapsed dock sits above. */
   openViewportBottom?: number;
@@ -69,9 +69,9 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
         { bottom },
       ]}><DockRoomContext.Provider value={room}>{renderer()}</DockRoomContext.Provider></View> : null;
   return <PersistentLearningPlanDockContext.Provider value={value}>
-    <PhoneDockContext.Provider value={!!dock && viewportBottom !== undefined}>
+    <ShellDockContext.Provider value={!!dock && viewportBottom !== undefined}>
       <PersistentLearningPlanDockPortal dock={dock}>{children}</PersistentLearningPlanDockPortal>
-    </PhoneDockContext.Provider>
+    </ShellDockContext.Provider>
   </PersistentLearningPlanDockContext.Provider>;
 }
 

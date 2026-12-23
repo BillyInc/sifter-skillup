@@ -3,7 +3,7 @@
  *
  * The app shell on web: the selected tab is in the DOM for a screen reader, and
  * the desktop search field does not reopen the overlay it was just closed from,
- * and the learning-plan dock's phone offsets do not reach desktop.
+ * and the learning-plan dock clears the notes button on phones and desktop.
  */
 import React, { act } from "react";
 
@@ -13,10 +13,11 @@ jest.mock("react-native", () => {
   return jest.requireActual("react-native-web");
 });
 let mockWidth = 390;
+let mockPath = "/explore";
 jest.mock("react-native-web/dist/cjs/exports/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
-  usePathname: () => "/explore",
+  usePathname: () => mockPath,
   useLocalSearchParams: () => ({}),
   useGlobalSearchParams: () => ({}),
 }));
@@ -45,7 +46,10 @@ const show = async (width: number, page: React.ReactNode = null) => {
   await act(async () => undefined);
   return m.container;
 };
-afterEach(() => m.unmount());
+afterEach(() => {
+  m.unmount();
+  mockPath = "/explore";
+});
 const dialog = () => q(document.body, '[role="dialog"][aria-label="Search"]');
 const escape = () => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
 
@@ -101,18 +105,30 @@ const dockBottom = () => {
   return parseFloat(anchor.style.bottom) + parseFloat(getComputedStyle(anchor.firstElementChild!.firstElementChild!).bottom);
 };
 
-it("puts an open tray just above the phone tab bar, over the notes button", async () => {
-  await show(390, <DockPage open />);
-  expect(dockBottom()).toBe(6 + 44 + 6 + DOCK_GAP);
+it.each([
+  ["just above the phone tab bar", 390, 6 + 44 + 6 + DOCK_GAP],
+  ["near the bottom of a wide window", 1280, 32],
+])("puts an open tray %s, over the notes button", async (_name, width, bottom) => {
+  await show(width, <DockPage open />);
+  expect(dockBottom()).toBe(bottom);
 });
 
 it.each([
   ["a phone", 390, 6 + 44 + 6 + NOTES_FAB_SPACE, NOTES_FAB_SPACE + 64],
-  ["desktop, unchanged", 1280, 32, 0],
+  ["desktop", 1280, NOTES_FAB_SPACE, 0],
 ])("on %s the dock's distance from the bottom counts its web anchor once, and the page leaves room to match", async (_name, width, bottom, room) => {
   const c = await show(width, <DockPage />);
   expect(dockBottom()).toBe(bottom);
   let line = qa(c, "*").find((el) => !el.children.length && /^Career guidance is indicative/.test(el.textContent!))!;
   while (parseFloat(getComputedStyle(line).borderTopWidth) !== 1) line = line.parentElement!;
   expect(parseFloat(getComputedStyle(line).marginBottom) || 0).toBe(room);
+});
+
+it.each([
+  ["a phone", 390, 6 + 44 + 6 + DOCK_GAP],
+  ["desktop", 1280, 32],
+])("on %s the collapsed dock sits low on a page without the notes button", async (_name, width, bottom) => {
+  mockPath = "/myworld";
+  await show(width, <DockPage />);
+  expect(dockBottom()).toBe(bottom);
 });

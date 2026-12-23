@@ -23,7 +23,7 @@ import Avatar from '@/components/account/Avatar';
 import { resolveTrackContext, type TrackContext } from '@/lib/trackContext';
 import { SearchOverlay, SearchBar } from '@/components/careerIntelligence';
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
-import { DOCK_GAP, NOTES_FAB_SPACE } from '@/components/careerIntelligence/floatingClearance';
+import { DOCK_GAP, NOTES_FAB_SPACE, WIDE_DOCK_BOTTOM } from '@/components/careerIntelligence/floatingClearance';
 import { Spring, useReducedMotion } from '@/theme/motion';
 import { careerData } from '@/lib/careerData';
 // The fourth destination names itself the same way everywhere; see worldNav.
@@ -336,8 +336,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const notesButtonShown = !focusedGuidance && activeMobileId === 'explore';
   // Open, the learning-plan tray needs the height more than the notes button does.
   const tabbarHeight = Spacing.sm + TOUCH_TARGET_MIN + tabbarPad;
-  const dockBottom = isWide ? undefined : tabbarHeight + (notesButtonShown ? NOTES_FAB_SPACE : DOCK_GAP);
-  const openTrayBottom = isWide ? undefined : tabbarHeight + DOCK_GAP;
+  const openTrayBottom = isWide ? WIDE_DOCK_BOTTOM : tabbarHeight + DOCK_GAP;
+  const dockBottom = notesButtonShown ? (isWide ? 0 : tabbarHeight) + NOTES_FAB_SPACE : openTrayBottom;
   const narrowTabs = width < TAB_LABEL_FULL_WIDTH;
   const narrowTitle = !isWide && width < 360;
 
