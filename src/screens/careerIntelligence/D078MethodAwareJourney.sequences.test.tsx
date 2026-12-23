@@ -89,7 +89,8 @@ const address = (selection?: D078Selection) => {
   return `/explore${page}?${query}`;
 };
 /** Each page's own part of the router, as expo-router gives it. */
-const navigation = { isFocused: () => true, setParams: mockRouter.setParams } as never;
+let mockFocused = true;
+const navigation = { isFocused: () => mockFocused, setParams: mockRouter.setParams } as never;
 const app = () => <NavigationContext.Provider value={navigation}><ThemeProvider><PersistentLearningPlanDockProvider><Pages /></PersistentLearningPlanDockProvider></ThemeProvider></NavigationContext.Provider>;
 const start = async (at = address()) => {
   mockServer.row = jest.requireActual("@/lib/testing/guidanceServer").guidanceRow();
@@ -291,6 +292,38 @@ it("a reload shows and prints what this page saved, and an older version still o
   await reload();
   expect(removable()).toEqual([]);
   expect(mockServer.row.writes).toBe(writes);
+});
+
+const ADD = /^Add .+ to your learning$/;
+const pressFirst = (which: RegExp) => press(controls().map(nameOf).find((name) => which.test(name))!);
+const automatic = () => (mockServer.row.read().path.learningPlanSnapshots ?? []).filter((version: any) => version.keptAs?.kind === "automatic").length;
+
+it("the change after a reload goes on from the route that was reloaded, with all of its parts", async () => {
+  await openArea();
+  await pressFirst(ADD);
+  await pressPlan("Save");
+  await press("Build a separate route");
+  await pressFirst(/^Select work focus/);
+  const [parts, copies] = [storedStacks().length, automatic()];
+  expect(parts).toBe(2);
+  await reload();
+  await pressFirst(ADD);
+  expect(storedStacks()).toHaveLength(parts);
+  expect(automatic()).toBe(copies);
+});
+
+it("a save changes only the address of the page that is shown, and only when it names choices", async () => {
+  await start();
+  await press("Select Interviews");
+  expect(active().methodIds).toHaveLength(1);
+  expect(mockRouter.entries.at(-1)!.params.d078_selection).toBeUndefined();
+  await openArea();
+  const before = { ...mockRouter.entries.at(-1)!.params };
+  mockFocused = false;
+  await pressFirst(ADD);
+  mockFocused = true;
+  expect(active().addedItemIds).toHaveLength(1);
+  expect(mockRouter.entries.at(-1)!.params).toEqual(before);
 });
 
 it("every area and role route shows again every tool and item that can be added on it", () => {
