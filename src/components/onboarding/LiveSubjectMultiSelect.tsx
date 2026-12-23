@@ -40,6 +40,12 @@ function ChipGlyph({ name, color }: { name: "check" | "x"; color: string }) {
   );
 }
 
+/** Names the subjects a stream change took off the list. */
+function removedByStream(before: string[], after: string[]): string {
+  const gone = before.filter((subject) => !after.includes(subject));
+  return `Removed because ${gone.length === 1 ? "it is" : "they are"} not in this stream: ${gone.join(", ")}. You can add ${gone.length === 1 ? "it" : "them"} again from the full subject list.`;
+}
+
 /**
  * Chip surface. A chosen chip is a light tint with a thicker accent border and a
  * check mark rather than a solid orange block, so a full grid stays calm and the
@@ -204,7 +210,10 @@ export function LiveSubjectMultiSelect({
           ? tags.some((tag) => normalizeSubjectStream(tag) === nextTag)
           : !catalogueLoaded;
       });
-      if (nextSelection.length !== selected.length) onChange(nextSelection);
+      if (nextSelection.length !== selected.length) {
+        setSelectionNotice(removedByStream(selected, nextSelection));
+        onChange(nextSelection);
+      }
       pendingStreamValidation.current = !catalogueLoaded && selected.some((subject) =>
         !fixedSet.has(subject.toLocaleLowerCase())
         && streamTagsByName.current[subject.toLocaleLowerCase()] === undefined,
@@ -222,7 +231,10 @@ export function LiveSubjectMultiSelect({
       return Boolean(nextTag && tags.some((tag) => normalizeSubjectStream(tag) === nextTag));
     });
     pendingStreamValidation.current = undefined;
-    if (nextSelection.length !== selected.length) onChange(nextSelection);
+    if (nextSelection.length !== selected.length) {
+      setSelectionNotice(removedByStream(selected, nextSelection));
+      onChange(nextSelection);
+    }
   }, [catalogueLoaded, fixedSet, onChange, selected, stream, streamScoped, subjects]);
 
   useEffect(() => {

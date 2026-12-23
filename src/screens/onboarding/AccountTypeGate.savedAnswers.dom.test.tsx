@@ -1,0 +1,261 @@
+/**
+ * @jest-environment jsdom
+ */
+/** Update and class changes open the form with the saved answers; a claim is confirmed and not asked again. */
+import React, { act } from "react";
+
+jest.mock("react-native", () => jest.requireActual("react-native-web"));
+jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+const mockParams: { restart?: string } = {};
+jest.mock("expo-router", () => ({ useLocalSearchParams: () => mockParams }));
+jest.mock("@/hooks/useResponsive", () => ({
+  useResponsive: () => ({ isDesktop: false }),
+}));
+const mockAuth: { user: { id: string; onboarding_completed?: boolean } } = {
+  user: { id: "u1" },
+};
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => mockAuth }));
+jest.mock("@/components/onboarding/OnboardingBackGuard", () => ({
+  OnboardingBackGuard: () => null,
+}));
+const mockFlow = jest.fn();
+jest.mock("@/screens/OnboardingFlow", () => {
+  const { SavedAnswersNotice } = jest.requireActual(
+    "@/components/onboarding/SavedAnswersNotice",
+  );
+  const R = jest.requireActual("react");
+  return {
+    __esModule: true,
+    default: (props: any) => {
+      mockFlow(props);
+      return R.createElement(
+        R.Fragment,
+        null,
+        R.createElement(SavedAnswersNotice),
+        R.createElement("button", { onClick: props.onBackToChoices }, "back"),
+      );
+    },
+    onboardingDraftChoiceKey: () => null,
+  };
+});
+jest.mock("@/screens/admin/EducatorOnboarding", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+const mockSaveDraft = jest.fn(async (_d: any) => undefined);
+jest.mock("@/lib/onboardingDraft", () => ({
+  clearOnboardingDraft: jest.fn(),
+  getOnboardingDraft: jest.fn(async () => null),
+  saveOnboardingDraft: (d: any) => mockSaveDraft(d),
+}));
+jest.mock("@/lib/professionalAccount", () => ({
+  checkProfessionalAccount: jest.fn(async () => undefined),
+}));
+jest.mock("@/lib/plansNotice", () => ({
+  savedPlansNotice: jest.fn(async () => null),
+}));
+jest.mock("@/lib/featureFlags", () => ({
+  featureFlags: { jsUserTypes: false },
+}));
+const mockLoad = jest.fn();
+jest.mock("@/lib/savedAnswers", () => ({
+  ...jest.requireActual("@/lib/savedAnswers"),
+  loadSavedAnswers: (...a: unknown[]) => mockLoad(...a),
+}));
+
+import AccountTypeGate from "./AccountTypeGate";
+import { SAVED_FILLED_NOTE, SAVED_UNREADABLE_NOTE } from "@/lib/savedAnswers";
+import {
+  click,
+  flush,
+  mount,
+  q,
+  qa,
+  type Mounted,
+} from "@/components/onboarding/domTestHarness";
+
+const profile = {
+  userType: "ss3_secondary",
+  ssClass: "ss3",
+  stream: "science",
+  olevelSubjects: ["Biology"],
+  jambSubjects: ["Physics"],
+  secondarySchoolId: "s1",
+  secondarySchoolName: "Testville Secondary School",
+};
+const chooserNote = (c: HTMLElement) =>
+  q(c, '[data-testid="saved-answers-chooser-notice"]')?.textContent ?? "";
+const statusNote = (c: HTMLElement) =>
+  q(c, '[data-testid="saved-answers-status"]')?.textContent ?? "";
+const formNote = (c: HTMLElement) =>
+  q(c, '[data-testid="saved-answers-notice"]')?.textContent ?? "";
+const pick = (c: HTMLElement, name: string) =>
+  click(
+    qa(c, '[role="radio"]').find((r) => r.getAttribute("aria-label") === name)!,
+  );
+const press = (c: HTMLElement, text: string) =>
+  click(qa(c, '[role="button"], button').find((b) => b.textContent === text)!);
+const opened = () => mockFlow.mock.calls.at(-1)?.[0].initialProfile;
+
+let m: Mounted;
+beforeEach(() => {
+  mockFlow.mockClear();
+  mockSaveDraft.mockClear();
+  mockLoad.mockReset();
+  mockAuth.user = { id: "u1", onboarding_completed: true };
+  mockParams.restart = "1";
+});
+afterEach(() => m.unmount());
+
+it("opens the form, and the draft, filled with the saved answers for the chosen class", async () => {
+  mockLoad.mockResolvedValue({ source: "account", profile });
+  m = mount(<AccountTypeGate />);
+  await flush();
+  pick(m.container, "SS2 Student");
+  expect(chooserNote(m.container)).toContain(
+    "Your UTME subjects stay in your account",
+  );
+  press(m.container, "Continue");
+  const expected = {
+    userType: "senior_secondary",
+    ssClass: "ss2",
+    stream: "science",
+    olevelSubjects: ["Biology"],
+    subjectsReviewed: true,
+    secondarySchoolId: "s1",
+    secondarySchoolName: "Testville Secondary School",
+  };
+  expect(opened()).toEqual(expected);
+  expect(mockSaveDraft.mock.calls[0][0]).toMatchObject({
+    choice: "ss2_secondary",
+    studentProfile: expected,
+  });
+  expect(formNote(m.container)).toContain(SAVED_FILLED_NOTE);
+});
+
+it("waits for the saved answers instead of opening blank, and opens once", async () => {
+  let answer!: (v: unknown) => void;
+  mockLoad.mockReturnValue(
+    new Promise((r) => {
+      answer = r;
+    }),
+  );
+  m = mount(<AccountTypeGate />);
+  await flush();
+  pick(m.container, "SS3 Student");
+  press(m.container, "Continue");
+  expect(mockFlow).not.toHaveBeenCalled();
+  await act(async () => answer({ source: "account", profile }));
+  await flush();
+  expect(opened()).toMatchObject({
+    olevelSubjects: ["Biology"],
+    jambSubjects: ["Physics"],
+  });
+  expect(mockSaveDraft).toHaveBeenCalledTimes(1);
+});
+
+it("says when the saved answers could not be read, and reads them again on request", async () => {
+  mockLoad
+    .mockResolvedValueOnce({ source: "unreadable", profile: null })
+    .mockResolvedValue({ source: "account", profile });
+  m = mount(<AccountTypeGate />);
+  await flush();
+  expect(statusNote(m.container)).toBe(SAVED_UNREADABLE_NOTE);
+  press(m.container, "Try reading my answers again");
+  await flush();
+  expect(statusNote(m.container)).toBe("");
+  pick(m.container, "SS3 Student");
+  press(m.container, "Continue");
+  expect(opened()).toMatchObject({ secondarySchoolId: "s1" });
+});
+
+it("shows the same message in a form that opens without the saved answers", async () => {
+  mockLoad.mockResolvedValue({ source: "unreadable", profile: null });
+  m = mount(<AccountTypeGate />);
+  await flush();
+  pick(m.container, "SS3 Student");
+  press(m.container, "Continue");
+  expect(opened()).toEqual({ userType: "ss3_secondary", ssClass: "ss3" });
+  expect(formNote(m.container)).toBe(SAVED_UNREADABLE_NOTE);
+});
+
+it("someone new does not wait and sees no message about saved answers", async () => {
+  mockAuth.user = { id: "u1", onboarding_completed: false };
+  mockParams.restart = undefined;
+  mockLoad.mockReturnValue(new Promise(() => {}));
+  m = mount(<AccountTypeGate />);
+  await flush();
+  pick(m.container, "SS1 Student");
+  press(m.container, "Continue");
+  expect(opened()).toEqual({ userType: "senior_secondary", ssClass: "ss1" });
+  expect(formNote(m.container)).toBe("");
+});
+
+describe("after claiming a card", () => {
+  const school = {
+    schoolId: "s1",
+    schoolName: "Testville Secondary School",
+    institutionType: "secondary_school",
+    stage: "ss1",
+    stream: "science",
+  };
+  beforeEach(() => {
+    mockAuth.user = { id: "u1", onboarding_completed: false };
+    mockParams.restart = undefined;
+  });
+
+  it("confirms the claim and opens the recorded class with the school filled in", async () => {
+    mockLoad.mockResolvedValue({ source: "account", profile: null, school });
+    m = mount(<AccountTypeGate />);
+    await flush(50);
+    expect(opened()).toEqual({
+      userType: "senior_secondary",
+      ssClass: "ss1",
+      stream: "science",
+      secondarySchoolId: "s1",
+      secondarySchoolName: "Testville Secondary School",
+    });
+    expect(formNote(m.container)).toContain("Your claim worked");
+    // Going back leaves the choice open; it does not jump into the form again.
+    press(m.container, "back");
+    await flush(50);
+    expect(qa(m.container, '[role="radio"]').length).toBeGreaterThan(0);
+    expect(statusNote(m.container)).toContain("Your claim worked");
+  });
+
+  it("asks only for the class when the school did not record one this app can offer here", async () => {
+    mockLoad.mockResolvedValue({
+      source: "account",
+      profile: null,
+      school: { ...school, stage: "js1", stream: null },
+    });
+    m = mount(<AccountTypeGate />);
+    await flush(50);
+    expect(mockFlow).not.toHaveBeenCalled();
+    expect(statusNote(m.container)).toContain("Testville Secondary School");
+  });
+});
+
+it("never opens the next user's form with the previous user's answers", async () => {
+  let first!: (v: unknown) => void;
+  mockLoad
+    .mockReturnValueOnce(
+      new Promise((r) => {
+        first = r;
+      }),
+    )
+    .mockResolvedValue({ source: "account", profile: null });
+  m = mount(<AccountTypeGate />);
+  await flush();
+  pick(m.container, "SS3 Student");
+  press(m.container, "Continue");
+  mockAuth.user = { id: "u2", onboarding_completed: true };
+  m.rerender(<AccountTypeGate />);
+  await flush();
+  await act(async () => first({ source: "account", profile }));
+  await flush();
+  expect(mockFlow).not.toHaveBeenCalled();
+  pick(m.container, "SS3 Student");
+  press(m.container, "Continue");
+  expect(opened()).toEqual({ userType: "ss3_secondary", ssClass: "ss3" });
+});

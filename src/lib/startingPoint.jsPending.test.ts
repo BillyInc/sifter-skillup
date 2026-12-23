@@ -29,7 +29,7 @@ jest.mock("./onboardingDraft", () => ({
   checkedWriteHeaders: (u?: string | null) => mockChecked(u),
 }));
 
-import { clearStartingPoint, getStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
+import { clearStartingPoint, getStartingPoint, readStartingPoint, PENDING_JS_RETRY_MIN_MS, resetPendingJsRetries, saveStartingPoint } from "./startingPoint";
 import { JS_INTERESTS_KEY, JS_PENDING_KEY, readInterests, readPendingJsChoice, readPendingJsMarker, subscribePendingJsChange } from "./juniorSecondary";
 import { clearAllDeviceUserData, DEVICE_USER_DATA_PREFIXES } from "./localUserState";
 import type { StartingPointProfile } from "../types/onboarding";
@@ -47,6 +47,18 @@ beforeEach(() => {
   mockChecked.mockReset();
   mockChecked.mockResolvedValue({ Authorization: "Bearer t" });
   resetPendingJsRetries();
+});
+
+describe("subjects kept from another starting point", () => {
+  it("are handed on, and also when a waiting JS choice stands in for the account's older one", async () => {
+    mockGet.mockResolvedValue({ status: "real", data: { userType: "js1" }, meta: { keptSubjects: { olevelSubjects: ["Biology"] } } });
+    expect((await readStartingPoint("u1")).keptSubjects).toEqual({ olevelSubjects: ["Biology"] });
+    mockSave.mockResolvedValue(fail);
+    await saveStartingPoint(js(), "u1");
+    const read = await readStartingPoint("u1");
+    expect(read.profile?.userType).toBe("js2");
+    expect(read.keptSubjects).toEqual({ olevelSubjects: ["Biology"] });
+  });
 });
 
 describe("saving a JS choice", () => {

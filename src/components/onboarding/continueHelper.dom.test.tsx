@@ -290,30 +290,42 @@ describe("I\u2019ll add my subjects later (DOM)", () => {
     m.unmount();
   });
 
-  it("leaving the unsure door clears its subjects and grades; same-door press and entering it do not", () => {
+  it("changing door keeps the subjects, grades and programme; pressing the same door changes nothing", () => {
     const onChange = jest.fn();
+    const programme = { intendedProgramme: "Computer Science", intendedJambProgrammeId: "p1", preferredSchool: "Testville University", preferredSchoolId: "u9" };
     const base = { userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", olevelSubjects: ["English Language", "Mathematics", "Biology"], olevelGrades: { Biology: "B3" }, jambSubjects: ["x"] };
+    const form = (value: object) => <JambSetupForm value={{ ...base, ...value } as never} onChange={onChange} onContinue={noop} />;
     const door = (m: ReturnType<typeof mount>, title: string) => qa(m.container, '[role="radio"], [role="button"]').find((el) => el.textContent?.includes(title))!;
-    const m = mount(<JambSetupForm value={{ ...base, ssDoor: "unsure" } as never} onChange={onChange} onContinue={noop} />);
+    const last = () => onChange.mock.calls.at(-1)![0];
+    const m = mount(form({ ssDoor: "know_where", ...programme }));
+    onChange.mockClear();
+    click(door(m, "I know the programme and the university")); // already selected
+    expect(onChange).not.toHaveBeenCalled();
     click(door(m, "I know the programme, not the university"));
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ ssDoor: "know_what", jambSubjects: [], olevelSubjects: [], olevelGrades: undefined }));
-    onChange.mockClear();
-    click(door(m, "I don\u2019t know the programme yet")); // already selected
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
-    m.rerender(<JambSetupForm value={{ ...base, ssDoor: "know_what" } as never} onChange={onChange} onContinue={noop} />);
-    onChange.mockClear();
-    click(door(m, "I know the programme and the university")); // between the programme doors
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelGrades");
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("jambSubjects");
-    onChange.mockClear();
-    click(door(m, "I don\u2019t know the programme yet")); // entering unsure: its pickers are visible
-    expect(onChange.mock.calls[0][0]).not.toHaveProperty("olevelSubjects");
+    expect(last()).toEqual({ ssDoor: "know_what", intendedProgramme: "Computer Science", intendedJambProgrammeId: "p1", preferredSchool: undefined, preferredSchoolId: undefined });
+    // The unsure door sets the programme aside, says so, and gives it back.
+    click(door(m, "I don\u2019t know the programme yet"));
+    expect(last()).toMatchObject({ ssDoor: "unsure", intendedProgramme: undefined, preferredSchool: undefined });
+    m.rerender(form({ ssDoor: "unsure" }));
+    expect(m.container.textContent).toContain("Computer Science at Testville University will no longer be saved in your plan");
+    click(door(m, "I know the programme and the university"));
+    expect(last()).toEqual({ ssDoor: "know_where", ...programme });
+    const doorPatches = onChange.mock.calls.map(([patch]) => patch).filter((patch) => "ssDoor" in patch);
+    for (const patch of doorPatches) {
+      expect(Object.keys(patch)).not.toEqual(expect.arrayContaining([expect.stringMatching(/Subjects|Grades/)]));
+    }
     m.unmount();
   });
 
-  it("the optional subject check stays open when moving between the two programme doors, and closes on leaving the unsure door", () => {
+  it("keeps the subject check open on leaving the unsure door while it holds subjects", () => {
+    const form = (ssDoor: string) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", ssDoor, olevelSubjects: ["English Language", "Mathematics", "Biology"] } as never} onChange={noop} onContinue={noop} />;
+    const m = mount(form("unsure"));
+    m.rerender(form("know_what"));
+    expect(m.container.textContent).toContain("Hide optional subject check");
+    m.unmount();
+  });
+
+  it("the optional subject check stays open when moving between the two programme doors, and closes on leaving the unsure door without subjects", () => {
     const form = (ssDoor: string) => <JambSetupForm value={{ userType: "ss3_secondary", ssClass: "ss3", secondarySchoolId: "s", stream: "science", ssDoor } as never} onChange={noop} onContinue={noop} />;
     const hasSubjectCheck = (m: ReturnType<typeof mount>) => /Hide optional subject check/.test(m.container.textContent ?? "");
     const m = mount(form("know_what"));
