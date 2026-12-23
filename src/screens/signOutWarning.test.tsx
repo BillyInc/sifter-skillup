@@ -41,6 +41,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import LegalAcceptanceGate from "@/components/LegalAcceptanceGate";
 import { signOutWarning } from "@/hooks/useSignOutWarning";
+import * as careerCache from "@/lib/careerCache";
 import { queueNote, queueWrite, setCareerCacheIdentity } from "@/lib/careerCache";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { ThemeProvider } from "@/theme";
@@ -149,6 +150,15 @@ it("a guest, who cannot save, just signs out", async () => {
   mockUser = { id: "g1", auth_provider: "guest" };
   await show(<CareerProfileScreen />);
   await press("End guest session");
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+});
+
+it("still signs out when the device cannot say what waits", async () => {
+  const read = jest.spyOn(careerCache, "unsentWork").mockRejectedValue(new Error("storage"));
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  await press("Sign out");
+  read.mockRestore();
   expect(mockSignOut).toHaveBeenCalledTimes(1);
 });
 

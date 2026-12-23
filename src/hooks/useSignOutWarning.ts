@@ -19,6 +19,9 @@ export function signOutWarning(work: UnsentWork | null): string | null {
   return `Not confirmed on your account yet: ${list}. If you sign out now, this device deletes these changes and cannot send them later.`;
 }
 
+/** Leaving stays possible when this device cannot say what waits. */
+const readWarning = () => unsentWork().then(signOutWarning).catch(() => null);
+
 /**
  * `warning` is what the dialog says while it is `open`. Call `mayLeave` just
  * before signing out: false means that the learner has not read the present
@@ -38,7 +41,7 @@ export function useSignOutWarning(open: boolean): { warning: string | null; mayL
       return undefined;
     }
     let active = true;
-    const look = () => void unsentWork().then((work) => { if (active) show(signOutWarning(work)); });
+    const look = () => void readWarning().then((next) => { if (active) show(next); });
     look();
     // With a connection it can still be sent, and then there is nothing to warn about.
     const stop = onQueueFlushed(look);
@@ -51,7 +54,7 @@ export function useSignOutWarning(open: boolean): { warning: string | null; mayL
 
   const mayLeave = useCallback(async () => {
     const read = shown.current;
-    const now = signOutWarning(await unsentWork());
+    const now = await readWarning();
     if (now && now !== read) show(now);
     return !now || now === read;
   }, [show]);
