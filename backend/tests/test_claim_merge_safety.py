@@ -802,8 +802,8 @@ def test_a_claim_never_changes_a_path_the_student_has(db):
     versions = row["path"][guidance_path.VERSIONS]
     assert {**row["path"], guidance_path.VERSIONS: own[guidance_path.VERSIONS]} == own
     assert all(v in versions for v in own[guidance_path.VERSIONS])
-    assert _ids(row["path"]) == ["school-v1", "v0", "v1"]  # the student's own stay last
-    assert _automatic(row["path"]) == ["school-auto", "school-now", "a0"]
+    assert _ids(row["path"]) == ["v0", "v1"]  # only the student's own are versions
+    assert _automatic(row["path"]) == ["a0", "school-auto", "school-v1", "school-now"]
     assert row["source"] == "self"
     # A report of the school's copy never mixes in the student's programme or fields.
     shown = _path_with_selected_learning_snapshot(
@@ -823,18 +823,98 @@ def test_the_copy_shows_what_the_schools_path_showed_last(db):
     assert (shown["programme"], shown["roles"]) == (school["programme"], school["roles"])
 
 
-@pytest.mark.parametrize("own_count, automatic_count, own_added, automatic_added", [
-    (20, 9, [], ["school-now"]),
-    (19, 10, ["school-now"], []),
-    (20, 10, [], []),
-])
-def test_the_schools_versions_only_use_free_places(db, own_count, automatic_count, own_added, automatic_added):
-    mine = [*_versions(automatic_count, "automatic", "a"), *_versions(own_count, "unknown")]
-    _give(db, own=_own_path(learningPlanSnapshots=mine))
+def _my_world_states(path):
+    """MyWorldScreen: the current route, else the last version, else the path's own choices (None)."""
+    shown = guidance_path.path_for_client(path)
+    return shown.get(guidance_path.CURRENT) or (shown.get(guidance_path.VERSIONS) or [None])[-1]
+
+
+OWN_CHOICES = {
+    "programme only": {"programme": LAW["programme"]},
+    "programme and university": {"programme": LAW["programme"], "university": {"id": "u9", "name": "Own University"}},
+    "choices without a programme": {"domains": LAW["domains"], "notes": ["mine"]},
+    "a cleared route": {**LAW, "learningPlanSnapshot": None, "learningPlanSnapshots": []},
+    "ten automatic copies": {**LAW, "learningPlanSnapshots": _versions(10, "automatic", "a")},
+}
+SCHOOL_PATHS = {
+    "current route kept as a version": {
+        **SCHOOL_PATH, "learningPlanSnapshot": SCHOOL_VERSION,
+        "learningPlanSnapshots": [*_versions(2, "deliberate", "s"), SCHOOL_VERSION, *_versions(1, "deliberate", "later")]},
+    "versions of unknown kind, no current route": {
+        "programme": SCHOOL_PATH["programme"], "university": SCHOOL_PATH["university"],
+        "learningPlanSnapshots": _versions(1, "unknown", "school-u")},
+    "a current route, no version": {k: v for k, v in SCHOOL_PATH.items() if k != "learningPlanSnapshots"},
+    "choices only": {"programme": SCHOOL_PATH["programme"], "university": SCHOOL_PATH["university"]},
+}
+SCHOOL_NOW = ["school-v1", "school-row-prov-1", "school-now", "school-row-prov-1"]
+
+
+@pytest.mark.parametrize("own", OWN_CHOICES.values(), ids=OWN_CHOICES)
+@pytest.mark.parametrize("school, school_now", list(zip(SCHOOL_PATHS.values(), SCHOOL_NOW, strict=True)), ids=SCHOOL_PATHS)
+def test_the_schools_route_is_never_stated_as_the_students_choice(db, own, school, school_now):
+    _give(db, school=school, own=own)
     _redeem()
     path = _row(db)["path"]
-    assert _ids(path) == [*own_added, *(f"v{i}" for i in range(own_count))]
-    assert _automatic(path) == [*automatic_added, *(f"a{i}" for i in range(automatic_count))]
+    assert _my_world_states(path) is None and _ids(path) == []
+    for name in ("programme", "university", "domains", "notes"):  # what is stated and printed instead
+        assert path.get(name) == own.get(name)
+    # The school's route is still there, last, and opens and prints as the school's.
+    assert _automatic(path)[-1] == school_now and len(_automatic(path)) <= 10
+    shown = _path_with_selected_learning_snapshot(path, school_now)
+    assert (shown["programme"], shown["university"]) == (SCHOOL_PATH["programme"], SCHOOL_PATH["university"])
+    assert not shown["domains"] and not shown["notes"]
+
+
+def test_the_schools_route_is_not_stated_after_a_later_change_either(db):
+    """The student's own route goes away after the claim: a new programme, or the version is deleted."""
+    mine = {"snapshotId": "mine", "stacks": []}
+    kept = {**mine, "keptAs": {"snapshotId": "mine", "kind": "deliberate"}}
+    _give(db, own=_own_path())
+    _redeem()
+    changed = guidance_path.merge_paths(
+        _row(db)["path"], {"programme": {"id": "med", "name": "Medicine"}, "learningPlanSnapshot": None})
+    assert _my_world_states(changed) is None and "school-now" in _automatic(changed)
+
+    own = _own_path(learningPlanSnapshot=kept, learningPlanSnapshots=[kept])
+    deleted = guidance_path.delete_version(rec.with_school_path(own, _path("prov-1", SCHOOL_PATH)), "mine")
+    assert _my_world_states(deleted) is None and "school-now" in _automatic(deleted)
+
+
+@pytest.mark.parametrize("mine, expected", [
+    (6, [*(f"a{i}" for i in range(6)), "s1", "s2", "s3", "school-now"]),
+    (9, [*(f"a{i}" for i in range(9)), "school-now"]),
+    (10, [*(f"a{i}" for i in range(1, 10)), "school-now"]),  # the oldest copy makes way
+])
+def test_when_room_is_short_the_schools_current_route_is_the_one_kept(db, mine, expected):
+    school = {**SCHOOL_PATH, "learningPlanSnapshots": _versions(4, "deliberate", "s")}
+    own = _own_path(learningPlanSnapshots=[*_versions(mine, "automatic", "a"), *_versions(20, "unknown")])
+    _give(db, school=school, own=own)
+    assert rec._move_school_path("prov-1", "guest-1")
+    path = copy.deepcopy(_row(db)["path"])
+    assert _automatic(path) == expected and _ids(path) == [f"v{i}" for i in range(20)]
+    # The copy that made way is remembered, so a stale device cannot bring it back.
+    assert path.get(guidance_path.EVICTED, []) == (["a0"] if mine == 10 else [])
+    # Trying the claim again takes no second place.
+    assert rec._move_school_path("prov-1", "guest-1") is None and _row(db)["path"] == path
+
+
+def test_a_school_route_kept_twice_is_added_once_as_the_school_saved_it(db):
+    saved = {**SCHOOL_VERSION, "reportPathContext": {"programme": {"id": "saved", "name": "As saved"}}}
+    for versions in ([saved], _versions(1, "automatic", "school-now")):
+        current = versions[0]
+        _give(db, school={**SCHOOL_PATH, "learningPlanSnapshot": current, "learningPlanSnapshots": versions}, own=_own_path())
+        assert rec._move_school_path("prov-1", "guest-1")
+        path = _row(db)["path"]
+        assert _automatic(path) == [current["snapshotId"]]
+        if versions == [saved]:
+            assert _path_with_selected_learning_snapshot(path, "school-v1")["programme"]["name"] == "As saved"
+
+
+def test_the_same_choices_as_the_school_add_nothing(db):
+    own = {**SCHOOL_PATHS["choices only"], "learningPlanSnapshots": _versions(10, "automatic", "a")}
+    _give(db, school=SCHOOL_PATHS["choices only"], own=own)
+    _redeem()
+    assert _row(db)["path"] == own
 
 
 @pytest.mark.parametrize("school", [None, {}, {"subjects": {"utme": ["Biology"]}, "resume": {"status": "in_progress"}}])
@@ -862,7 +942,7 @@ def test_a_second_claim_adds_the_second_schools_path_and_keeps_the_first_school(
     _redeem("B")
     path = _row(db)["path"]
     assert path["programme"] == first["programme"] and path["learningPlanSnapshot"] == first["learningPlanSnapshot"]
-    assert _automatic(path) == ["second", "school-auto"] and _ids(path) == ["school-v1"]
+    assert _automatic(path) == ["school-auto", "second"] and _ids(path) == ["school-v1"]
     guest = _users(db)["guest-1"]
     assert (guest["provisioning_school_id"], guest["claim_state"]) == ("school-1", "claimed")
     assert guest["chosen_direction"] == {"programme_id": "soc"}

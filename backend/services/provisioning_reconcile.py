@@ -362,10 +362,10 @@ def with_school_path(own: dict, school_row: dict) -> dict:
     """The student's path (``own``) with the one their school saved added to it.
 
     A student without a route gets the school's as it is, keeping their own
-    answers. A student who has one keeps all of it: the school's route becomes an
-    automatic copy and its versions stay versions, only where there is room, so
-    nothing of the student's is pushed out. Adding the same path twice changes
-    nothing, so a claim can be tried again.
+    answers. A student who has made any choice keeps all of it, and everything of
+    the school's becomes an automatic copy. Never a version: when a student has no
+    current route, the app states and prints the last version as their own choice.
+    Adding the same path twice changes nothing, so a claim can be tried again.
     """
     # Not full_resume: an administrator's unfinished conversation stays behind.
     school = guidance_path.clean_path(_as_dict(school_row.get("path")))
@@ -380,8 +380,6 @@ def with_school_path(own: dict, school_row: dict) -> dict:
         return own
 
     mine, theirs = guidance_path.path_for_client(own), guidance_path.path_for_client(school)
-    versions = theirs.get(guidance_path.VERSIONS, [])
-    automatic = theirs.get(guidance_path.AUTOMATIC_VIEW, [])
     # Without this, a report of the school's route would fill its gaps from the student's.
     around = {
         **{key: school.get(key) for key in _REPORT_FIELDS},
@@ -391,7 +389,8 @@ def with_school_path(own: dict, school_row: dict) -> dict:
     def whole(snapshot: dict) -> dict:
         return {**snapshot, "reportPathContext": {**around, **_as_dict(snapshot.get("reportPathContext"))}}
 
-    versions, automatic = [whole(v) for v in versions], [whole(v) for v in automatic]
+    versions = [whole(v) for v in theirs.get(guidance_path.VERSIONS, [])]
+    copies = [*(whole(v) for v in theirs.get(guidance_path.AUTOMATIC_VIEW, [])), *versions]
     already_theirs = all(
         own_route.get(key) == value for key, value in school_route.items() if key != guidance_path.VERSIONS
     )
@@ -400,30 +399,39 @@ def with_school_path(own: dict, school_row: dict) -> dict:
         copy = whole({"createdAt": school_row.get("updated_at"), "stacks": [], **current})
         copy["reportPathContext"].update({k: v for k, v in around.items() if v})
         copy["snapshotId"] = current.get("snapshotId") or f"school-{school_row.get('id')}"
-        if all(v["snapshotId"] != copy["snapshotId"] for v in versions):
-            automatic.append(copy)
+        copy = next((v for v in versions if v["snapshotId"] == copy["snapshotId"]), copy)
+        # The school's current route goes last: the last ones are kept when room is short.
+        copies = [*(v for v in copies if v["snapshotId"] != copy["snapshotId"]), copy]
+    if not copies:
+        return own
 
     my_versions = mine.get(guidance_path.VERSIONS, [])
     my_automatic = mine.get(guidance_path.AUTOMATIC_VIEW, [])
+    evicted = own.get(guidance_path.EVICTED) or []
     known = {
         _as_dict(own.get(guidance_path.CURRENT)).get("snapshotId"),
         *(v.get("snapshotId") for v in [*my_versions, *my_automatic]),
-        *(own.get(guidance_path.DELETED) or []), *(own.get(guidance_path.EVICTED) or []),
+        *(own.get(guidance_path.DELETED) or []), *evicted,
     }
-    versions = [v for v in versions if v["snapshotId"] not in known]
-    automatic = [v for v in automatic if v["snapshotId"] not in known]
-    room = max(0, guidance_path.MAX_STUDENT_VERSIONS - len(my_versions))
-    automatic_room = max(0, guidance_path.MAX_AUTOMATIC_VERSIONS - len(my_automatic))
-    if automatic and not automatic_room:
-        versions.append({k: v for k, v in automatic.pop().items() if k != "keptAs"})
-    versions, automatic = versions[-room:] if room else [], automatic[-automatic_room:] if automatic_room else []
-    if not versions and not automatic:
+    room = max(0, guidance_path.MAX_AUTOMATIC_VERSIONS - len(my_automatic))
+    if not room and copies[-1]["snapshotId"] not in known:
+        # The claim deletes the school's own row, so one always gets in. As with
+        # any replaced route, the oldest automatic copy makes way for it.
+        room = 1
+        evicted = [*evicted, my_automatic[0].get("snapshotId")][-guidance_path.MAX_REMEMBERED_IDS:]
+        my_automatic = my_automatic[1:]
+    copies = [v for v in copies if v["snapshotId"] not in known][-room:] if room else []
+    if not copies:
         return own
-    # The student's own come last: the app opens and prints the last version.
-    return {**own, guidance_path.VERSIONS: [
-        *({**v, "keptAs": {"snapshotId": v["snapshotId"], "kind": "automatic"}} for v in automatic),
-        *my_automatic, *versions, *my_versions,
-    ]}
+    return {
+        **own,
+        guidance_path.VERSIONS: [
+            *my_automatic,
+            *({**v, "keptAs": {"snapshotId": v["snapshotId"], "kind": "automatic"}} for v in copies),
+            *my_versions,
+        ],
+        **({guidance_path.EVICTED: evicted} if evicted else {}),
+    }
 
 
 def _move_school_path(provisioned_student_id: str, real_student_id: str) -> Optional[dict]:
