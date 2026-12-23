@@ -16,6 +16,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useFocusEffect: (run: () => void) => require("react").useEffect(run, [run]),
 }));
+jest.mock("expo-image-picker", () => ({}));
 jest.mock("@/components/account/Avatar", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/lib/startingPoint", () => ({ ...jest.requireActual("@/lib/startingPoint"), getStartingPoint: jest.fn(async () => null) }));
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
@@ -47,6 +48,7 @@ import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 import { ThemeProvider } from "@/theme";
 import CareerProfileScreen from "./CareerProfileScreen";
 import ProfileScreen from "./ProfileScreen";
+import SettingsScreen from "./SettingsScreen";
 
 let status = 0; // 0: no connection
 const handle = async () => {
@@ -55,7 +57,7 @@ const handle = async () => {
   return { ok: status < 400, status, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body } as unknown as Response;
 };
 const settle = () => act(async () => { for (let i = 0; i < 14; i += 1) await new Promise((r) => setTimeout(r, 0)); });
-const press = async (text: string) => { fireEvent.press(screen.getAllByText(text).at(-1)!); await settle(); };
+const press = async (text: string) => { fireEvent.press(screen.getAllByText(new RegExp(`^${text}$`, "i")).at(-1)!); await settle(); };
 const show = async (node: React.ReactElement) => { const view = render(<ThemeProvider>{node}</ThemeProvider>); await settle(); return view; };
 const saveOffline = (entityId: string) => queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityType: "programme", entityId } });
 const said = () => screen.queryByTestId("sign-out-warning")?.props.children ?? null;
@@ -72,7 +74,7 @@ beforeEach(async () => {
   mockUser = { id: "u1", auth_provider: "email", account_type: "student", settings: {} };
 });
 
-describe.each([["the profile tab", CareerProfileScreen], ["the profile page of the web shell", ProfileScreen]])("%s", (_name, Screen) => {
+describe.each([["the profile tab", CareerProfileScreen], ["the profile page of the web shell", ProfileScreen], ["Settings", SettingsScreen]])("%s", (_name, Screen) => {
   it("with nothing waiting, says nothing more and signs out", async () => {
     await show(<Screen />);
     await press("Sign out");
