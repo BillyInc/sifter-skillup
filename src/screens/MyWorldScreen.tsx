@@ -74,8 +74,8 @@ import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
 import { PlansSection } from "@/screens/myworld/PlansSection";
-import { d078ProgrammeIdFromSnapshot, isD078Snapshot, isSplitD078Snapshot, selectSavedSnapshot } from "@/lib/d078SnapshotShape";
-import { sameProgramme } from "@/lib/guidanceSave";
+import { d078ProgrammeIdFromSnapshot, isD078Snapshot, isSplitD078Snapshot } from "@/lib/d078SnapshotShape";
+import { currentRecord, fitsChoices, otherProgramme, savedRecord, type GuidanceRecord } from "@/lib/guidanceRecords";
 
 /** Plural section titles for the saved-items groups (order = display order). */
 const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
@@ -96,12 +96,6 @@ const ROW_UNAVAILABLE = "This one can't be shown right now.";
 const SECTION_UNAVAILABLE = "This part of the page can't be shown right now.";
 
 const UNCATEGORISED = "Uncategorised";
-
-/** The programme a saved version names, if it names one. */
-function programmeOfVersion(version?: Record<string, unknown>): Record<string, unknown> | null {
-  const programme = (version?.reportPathContext as Record<string, unknown> | undefined)?.programme as Record<string, unknown> | undefined;
-  return typeof programme?.name === "string" && programme.name ? programme : null;
-}
 
 /** Read-model returned by the personal-data hook, plus a manual refetch. */
 interface PersonalData {
@@ -618,68 +612,51 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && typeof entry.snapshotId === "string"));
   const savedSnapshots = withId(path?.learningPlanSnapshots);
   const automaticSnapshots = withId(path?.automaticLearningPlanSnapshots);
-  const currentRoute = path?.learningPlanSnapshot && typeof path.learningPlanSnapshot === "object" ? path.learningPlanSnapshot as Record<string, unknown> : null;
-  const listedSnapshots = [...automaticSnapshots, ...savedSnapshots];
+  const keptSnapshots = [...automaticSnapshots, ...savedSnapshots];
+  const storedRoute = path?.learningPlanSnapshot && typeof path.learningPlanSnapshot === "object" ? path.learningPlanSnapshot as Record<string, unknown> : null;
+  // An older app could change the programme and leave the other one's route in
+  // place. That route is listed on its own; it is not the current choices' route.
+  const currentRoute = storedRoute && path && !otherProgramme(storedRoute, path) ? storedRoute : null;
+  const earlierRoutes = currentRoute ? [] : withId([storedRoute]).filter((entry) => !keptSnapshots.some((kept) => kept.snapshotId === entry.snapshotId));
+  const listedSnapshots = [...keptSnapshots, ...earlierRoutes];
   const d078 = useD078Runtime([currentRoute, ...listedSnapshots].some(isD078Snapshot));
-  const ofAnotherProgramme = (version?: Record<string, unknown>) => {
-    const named = programmeOfVersion(version);
-    return named && path?.programme?.name && !sameProgramme(named, path.programme) ? named : null;
-  };
-  // Without a stored current route, the last version stands in for it, unless
-  // the learner has changed to another programme since.
-  const lastSaved = savedSnapshots[savedSnapshots.length - 1];
-  const currentVersion = currentRoute ?? (lastSaved && !ofAnotherProgramme(lastSaved) ? lastSaved : null);
-  // The current route is the one shown until another is chosen.
-  const selectedSavedSnapshot = selectSavedSnapshot({
-    learningPlanSnapshots: [...listedSnapshots, ...withId([currentRoute])],
-    learningPlanSnapshot: currentVersion,
-  }, selectedSnapshotId);
-  const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
-  const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
-  // The server finds a report's version by its id only among the kept ones.
-  // Without an id it prints the current route.
-  const reportSnapshotId = listedSnapshots.some((entry) => entry.snapshotId === activeSnapshotId) ? activeSnapshotId : null;
+  // The current choices, unless a listed route was selected. Their route can also
+  // be one of the versions: then that one row stands for both.
+  const currentVersion = currentRoute && path && fitsChoices(currentRoute, path)
+    ? listedSnapshots.find((entry) => entry.snapshotId === currentRoute.snapshotId) ?? null : null;
+  const selectedVersion = selectedSnapshotId ? listedSnapshots.find((entry) => entry.snapshotId === selectedSnapshotId) ?? null : currentVersion;
+  const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedVersion);
+  // Every sentence, label, link and report below comes from this one record.
+  const record: GuidanceRecord | null = !path || selectedSnapshotUnavailable ? null
+    : selectedVersion && (selectedVersion !== currentVersion || !path.programme?.name) ? savedRecord(selectedVersion) : currentRecord(path, currentRoute);
+  const activeSnapshotId = typeof record?.snapshot?.snapshotId === "string" ? record.snapshot.snapshotId : null;
+  // The server prints a listed route by its id, and the current choices without one.
+  const reportSnapshotId = selectedVersion ? activeSnapshotId : null;
   const onDeviceOnly = state?.meta?.verification === "pending";
   // The server decides what can be printed: it also reads the profile and the
   // school. "unknown" means it could not be asked, for example when offline.
-  const [reportStatus, setReportStatus] = useState<ReportStatus | "unknown" | null>(null);
-  useEffect(() => setReportStatus(null), [path]);
-  // Switching to another saved version keeps the last answer until the new one
-  // arrives, so the buttons do not flicker. The server still checks each print.
+  // An answer is about one record, so it is never used for another one.
+  const [lastAnswer, setLastAnswer] = useState<{ path: unknown; id: string | null; status: ReportStatus | "unknown" } | null>(null);
+  const reportStatus = lastAnswer?.path === path && lastAnswer?.id === reportSnapshotId ? lastAnswer.status : null;
   useEffect(() => {
     if (!path || onDeviceOnly) return undefined;
     let active = true;
     void careerData.getReportStatus(reportSnapshotId).then((next) => {
-      if (active) setReportStatus(next.status === "real" && typeof next.data?.ready === "boolean" ? next.data : "unknown");
+      if (active) setLastAnswer({ path, id: reportSnapshotId, status: next.status === "real" && typeof next.data?.ready === "boolean" ? next.data : "unknown" });
     });
     return () => { active = false; };
   }, [path, reportSnapshotId, onDeviceOnly]);
   if (!path) return null;
 
-  const programme = path.programme;
-  const university = path.university;
-  const programmeName = typeof programme?.name === "string" ? programme.name : "your selected programme";
-  const reportPath = path as typeof path & {
-    attachedInstitution?: Record<string, unknown>;
-    institution?: Record<string, unknown>;
-    academicContext?: Record<string, unknown>;
-  };
-  const currentSnapshot = path.learningPlanSnapshot && typeof path.learningPlanSnapshot === "object"
-    ? path.learningPlanSnapshot as Record<string, unknown>
-    : {};
-  const reportPathContext = currentSnapshot.reportPathContext && typeof currentSnapshot.reportPathContext === "object"
-    ? currentSnapshot.reportPathContext as Record<string, unknown>
-    : {};
-  const savedInstitution = reportPathContext.attachedInstitution ?? reportPathContext.institution ?? reportPathContext.university;
-  const academicContext = reportPath.academicContext ?? {};
-  const institutionCandidate = [savedInstitution, reportPath.attachedInstitution, reportPath.institution, university]
-    .find((candidate) => candidate && typeof candidate === "object") as Record<string, unknown> | undefined;
+  const programme = record?.programme;
+  const university = record?.university;
+  const academicContext = record?.academicContext ?? {};
   const institutionType = String(
-    institutionCandidate?.institutionType ?? institutionCandidate?.institution_type ?? institutionCandidate?.type
-      ?? academicContext.institutionType ?? (university?.name ? "university" : ""),
+    university?.institutionType ?? university?.institution_type ?? university?.type
+      ?? (university?.name ? "university" : academicContext.institutionType) ?? "",
   ).trim().toLowerCase().replace(/[ -]+/g, "_");
   const institutionName = String(
-    institutionCandidate?.name ?? institutionCandidate?.schoolName
+    university?.name ?? university?.schoolName
       ?? (institutionType === "tutorial_centre" || institutionType === "tutorial_center"
         ? academicContext.tutorialCentreName
         : academicContext.schoolName) ?? "",
@@ -694,6 +671,9 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const pathInstitutionLabel = institutionLabels[institutionType];
   const answered = reportStatus && reportStatus !== "unknown" ? reportStatus : null;
   const checkingReport = !onDeviceOnly && reportStatus === null;
+  // While another record is being checked the buttons stay, so they do not
+  // flicker. They print the record on screen, and the server checks each print.
+  const lastReady = lastAnswer?.path === path && lastAnswer?.status !== "unknown" && Boolean(lastAnswer?.status.ready);
   const ready = answered ? answered.ready
     : reportStatus === "unknown" && Boolean(programme?.name && institutionName && pathInstitutionLabel);
   const notReadyReason = onDeviceOnly
@@ -703,8 +683,9 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const reportInstitution = answered?.institutionName
     ? `${answered.institutionTypeLabel}: ${answered.institutionName}`
     : `${pathInstitutionLabel}: ${institutionName}`;
+  const programmeName = answered?.programmeName || (typeof programme?.name === "string" && programme.name ? programme.name : "your selected programme");
   const resumeInProgress = path.resume?.status === "in_progress";
-  const learningPlanSnapshot = selectedSavedSnapshot;
+  const learningPlanSnapshot = record?.snapshot ?? null;
   const d078ProgrammeId = d078ProgrammeIdFromSnapshot(learningPlanSnapshot)
     ?? (typeof programme?.id === "string" ? programme.id : undefined);
   // Web only: the D078 data is still downloading or could not be loaded, so the
@@ -731,10 +712,6 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     return { key: stack.id, number: index + 1, methods: methodLabels, area, role, items };
   });
   const hasD078Snapshot = isD078Snapshot(learningPlanSnapshot) && Boolean(d078Selection);
-  const savedReportContext = selectedSavedSnapshot?.reportPathContext
-    && typeof selectedSavedSnapshot.reportPathContext === "object"
-    ? selectedSavedSnapshot.reportPathContext as Record<string, unknown>
-    : {};
   const learningPlanStacks = learningPlanSnapshot && Array.isArray(learningPlanSnapshot.stacks)
     ? learningPlanSnapshot.stacks
     : [];
@@ -745,36 +722,24 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : 0)
   ), 0);
   const learningPlanRouteSummaries = learningPlanStacks.map((stack, index) => {
-    const record = stack && typeof stack === "object" ? stack as {
+    const saved = stack && typeof stack === "object" ? stack as {
       route?: Record<string, unknown>;
       selectedIds?: unknown[];
       order?: unknown[];
       removedIds?: unknown[];
     } : {};
-    const route = record.route ?? {};
-    const findName = (entries: Record<string, unknown>[] | undefined, id: unknown) => {
-      if (!Array.isArray(entries) || !id) return undefined;
+    const route = saved.route ?? {};
+    const findName = (entries: Record<string, unknown>[], id: unknown) => {
+      if (!id) return undefined;
       const match = entries.find((entry) => String(entry.id ?? "") === String(id));
       return typeof match?.name === "string" ? match.name : undefined;
     };
-    const domainName = findName(
-      Array.isArray(savedReportContext.domains) ? savedReportContext.domains as Record<string, unknown>[] : path.domains,
-      route.domainId,
-    );
-    const areaName = findName(
-      Array.isArray(savedReportContext.subgroups) ? savedReportContext.subgroups as Record<string, unknown>[] : path.subgroups,
-      route.areaId,
-    );
-    const roleName = findName(
-      Array.isArray(savedReportContext.roles) ? savedReportContext.roles as Record<string, unknown>[] : path.roles,
-      route.roleId,
-    );
-    const savedProgramme = savedReportContext.programme && typeof savedReportContext.programme === "object"
-      ? savedReportContext.programme as Record<string, unknown>
-      : null;
-    const savedProgrammeName = typeof savedProgramme?.name === "string" ? savedProgramme.name : programmeName;
+    const names = learningPlanSnapshot ? savedRecord(learningPlanSnapshot) : null;
+    const domainName = findName([...(record?.domains ?? []), ...(names?.domains ?? [])], route.domainId);
+    const areaName = findName([...(record?.subgroups ?? []), ...(names?.subgroups ?? [])], route.areaId);
+    const roleName = findName([...(record?.roles ?? []), ...(names?.roles ?? [])], route.roleId);
     const routeLabel = [
-      typeof savedProgrammeName === "string" ? savedProgrammeName : undefined,
+      typeof programme?.name === "string" ? programme.name : undefined,
       domainName ?? (typeof route.domainId === "string" ? route.domainId : undefined),
       areaName ?? (typeof route.areaId === "string" ? route.areaId : undefined),
       roleName ?? (typeof route.roleId === "string" ? route.roleId : undefined),
@@ -782,24 +747,18 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     return {
       key: `${String(route.domainId ?? "route")}-${String(route.areaId ?? "all")}-${String(route.roleId ?? "all")}-${index}`,
       label: routeLabel,
-      selected: Array.isArray(record.selectedIds) ? record.selectedIds.length : 0,
-      ordered: Array.isArray(record.order) ? record.order.length : 0,
-      removed: Array.isArray(record.removedIds) ? record.removedIds.length : 0,
+      selected: Array.isArray(saved.selectedIds) ? saved.selectedIds.length : 0,
+      ordered: Array.isArray(saved.order) ? saved.order.length : 0,
+      removed: Array.isArray(saved.removedIds) ? saved.removedIds.length : 0,
     };
   });
-  const savedReportProgramme = savedReportContext.programme && typeof savedReportContext.programme === "object"
-    ? savedReportContext.programme as Record<string, unknown>
-    : programme;
-  const savedReportUniversity = savedReportContext.university && typeof savedReportContext.university === "object"
-    ? savedReportContext.university as Record<string, unknown>
-    : university;
-  const savedJambProgrammeId = typeof savedReportProgramme?.jambProgrammeId === "string"
-    ? savedReportProgramme.jambProgrammeId
-    : typeof savedReportProgramme?.jamb_programme_id === "string"
-      ? savedReportProgramme.jamb_programme_id
+  const savedJambProgrammeId = typeof programme?.jambProgrammeId === "string"
+    ? programme.jambProgrammeId
+    : typeof programme?.jamb_programme_id === "string"
+      ? programme.jamb_programme_id
       : "";
-  const savedProgrammeId = typeof savedReportProgramme?.id === "string" && !savedJambProgrammeId ? savedReportProgramme.id : "";
-  const savedUniversityId = typeof savedReportUniversity?.id === "string" ? savedReportUniversity.id : "";
+  const savedProgrammeId = typeof programme?.id === "string" && !savedJambProgrammeId ? programme.id : "";
+  const savedUniversityId = typeof university?.id === "string" ? university.id : "";
   const editLearningPlan = () => {
     if (selectedSnapshotUnavailable) return;
     if (hasD078Snapshot && learningPlanSnapshot) {
@@ -843,7 +802,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     });
     const fallbackRoute = [
       programmeName,
-      ...(path.domains ?? []).map((domain) => typeof domain.name === "string" ? domain.name : ""),
+      ...(record?.domains ?? []).map((domain) => typeof domain.name === "string" ? domain.name : ""),
     ].filter(Boolean).join(" / ");
     setShareInput(hasD078Snapshot
       ? d078.runtime?.d078ShareInputForAllRoutesFromSnapshot(learningPlanSnapshot, d078ProgrammeId) ?? {}
@@ -899,15 +858,19 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const reportDocument = async (file: "html" | "docx"): Promise<string | null> => {
     setDownloadNotice(null);
     const address = (id: string | null) => `/api/student/report.${file}${id ? `?snapshot_id=${encodeURIComponent(id)}` : ""}`;
-    if (reportSnapshotId || !activeSnapshotId) return address(reportSnapshotId);
+    if (reportSnapshotId) return address(reportSnapshotId);
     const now = await careerData.getGuidancePath({ fresh: true });
     if (now.status !== "real" || now.meta?.verification === "pending") {
       setDownloadNotice("Your saved route could not be checked, so nothing was printed. Try again when you are online.");
       return null;
     }
     const latest = now.data?.path;
-    if (latest?.learningPlanSnapshot?.snapshotId === activeSnapshotId) return address(null);
-    if (withId([...(latest?.automaticLearningPlanSnapshots ?? []), ...(latest?.learningPlanSnapshots ?? [])]).some((entry) => entry.snapshotId === activeSnapshotId)) return address(activeSnapshotId);
+    const choices = (from?: GuidanceReportPath["path"]) => JSON.stringify([
+      from?.learningPlanSnapshot?.snapshotId ?? null, from?.programme?.name, from?.university?.name,
+      ...[from?.domains, from?.subgroups, from?.roles].map((list) => (list ?? []).map((entry) => entry.id)),
+    ]);
+    if (choices(latest) === choices(path)) return address(null);
+    if (activeSnapshotId && withId([...(latest?.automaticLearningPlanSnapshots ?? []), ...(latest?.learningPlanSnapshots ?? [])]).some((entry) => entry.snapshotId === activeSnapshotId)) return address(activeSnapshotId);
     setSelectedSnapshotId(null);
     setState(now);
     setDownloadNotice("Your current route was changed somewhere else. It is shown here now. Check it, then print it.");
@@ -926,22 +889,25 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       : "The editable copy is unavailable right now. Try again when you are online.");
   };
 
-  /** Choices for the current programme that have no learning plan yet. */
-  const currentWithoutPlan = !currentVersion && typeof programme?.name === "string" && programme.name !== "";
-  const currentWithoutPlanShown = currentWithoutPlan && !learningPlanSnapshot && !selectedSnapshotUnavailable;
-  const currentChoices = [programme, ...(path.domains ?? []), ...(path.subgroups ?? []), ...(path.roles ?? [])]
+  const currentSelected = !selectedVersion && !selectedSnapshotUnavailable;
+  const currentChoices = [path.programme, ...(path.domains ?? []), ...(path.subgroups ?? []), ...(path.roles ?? [])]
     .map((entry) => entry?.name).filter((name): name is string => typeof name === "string" && Boolean(name));
-  const isCurrent = (snapshot: Record<string, unknown>) => snapshot.snapshotId === currentRoute?.snapshotId;
-  const versionRow = (snapshot: Record<string, unknown>, index: number, deletable = true) => {
+  /** Current choices that have no learning plan yet. */
+  const currentWithoutPlan = !currentRoute && currentChoices.length > 0;
+  const currentWithoutPlanShown = currentWithoutPlan && currentSelected;
+  /** Nothing is chosen now; there are only saved routes to select from. */
+  const nothingCurrentShown = !currentRoute && !currentWithoutPlan && currentSelected;
+  const versionRow = (snapshot: Record<string, unknown>, index: number, { ownRow = false, deletable = true }: { ownRow?: boolean; deletable?: boolean } = {}) => {
+    // `ownRow`: the current route on a row of its own, not a listed version.
     const createdAt = typeof snapshot.createdAt === "string" ? new Date(snapshot.createdAt) : null;
     const dateLabel = createdAt && !Number.isNaN(createdAt.getTime()) ? createdAt.toLocaleString() : `Saved version ${index + 1}`;
-    const isSelected = snapshot.snapshotId === activeSnapshotId;
-    const otherProgramme = ofAnotherProgramme(snapshot);
+    const isSelected = ownRow ? currentSelected : snapshot === selectedVersion;
+    const ofProgramme = ownRow ? null : otherProgramme(snapshot, path);
     return <View key={String(snapshot.snapshotId)} style={[styles.reportRouteRow, { borderColor: isSelected ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: isSelected ? colors.surface.raised : "transparent" }]}>
-      <TouchableOpacity onPress={() => setSelectedSnapshotId(String(snapshot.snapshotId))}
+      <TouchableOpacity onPress={() => setSelectedSnapshotId(ownRow ? null : String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityState={{ selected: isSelected }} style={styles.savedVersionSelect}>
         <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: isSelected ? colors.accentRole.action : colors.textRole.primary }]}>{dateLabel}</Text>
-        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{deletable && isCurrent(snapshot) ? "Current route · " : ""}{otherProgramme ? `${otherProgramme.name} · ` : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
+        <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{!ownRow && snapshot === currentVersion ? "Current route · " : ""}{ofProgramme ? `${ofProgramme.name} · ` : ""}{isSelected ? "Selected for preview and export" : "Tap to preview and export"}</Text>
       </TouchableOpacity>
       {deletable ? <TouchableOpacity onPress={() => confirmDeleteSnapshot(String(snapshot.snapshotId))}
         accessibilityRole="button" accessibilityLabel={`Delete saved version ${dateLabel}`} style={styles.deleteVersionButton}>
@@ -959,17 +925,19 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           ? `Your saved route for ${programmeName}. Checking whether it can be printed.`
           : hasD078Snapshot
           ? ready
-            ? `Your saved Sociology route is ready to print with ${reportInstitution}. University-specific admission requirements are included only when a university is selected.`
+            ? `Your saved ${answered?.programmeName ?? programme?.name ?? "Sociology"} route is ready to print with ${reportInstitution}. University-specific admission requirements are included only when a university is selected.`
             : "Your saved Sociology route can be reopened, but it cannot be printed yet."
           : ready
           ? `Your saved route connects ${programmeName} with ${reportInstitution}. Open the report when you are ready to print, save or share it.`
+          : !currentSelected && selectedVersion !== currentVersion
+            ? "This saved route is not complete enough to create a report."
           : resumeInProgress
             ? "Your choices are saved, but they cannot be printed yet."
             : "Your saved guidance is not complete enough to create a report yet."}
       </Text>}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
-        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{currentWithoutPlanShown ? "No learning plan for this route yet" : "Focused learning plan saved"}</Text>
-        {d078Missing || currentWithoutPlanShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
+        <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>{nothingCurrentShown ? "No current route. Select a saved one below." : currentWithoutPlanShown ? "No learning plan for this route yet" : "Focused learning plan saved"}</Text>
+        {d078Missing || currentWithoutPlanShown || nothingCurrentShown ? null : <Text style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {hasD078Snapshot ? `${d078RouteSummaries.length} separate Sociology · Social Sciences route${d078RouteSummaries.length === 1 ? "" : "s"}. Each route keeps its own methods, area, role and added learning choices in the report.` : `${learningPlanStacks.length} route${learningPlanStacks.length === 1 ? "" : "s"} · ${learningPlanItemCount} selected learning item${learningPlanItemCount === 1 ? "" : "s"}. Routes remain separate in the report.`}
         </Text>}
         {hasD078Snapshot ? d078RouteSummaries.map((route) => <View key={route.key} style={[styles.reportRouteRow, { borderColor: colors.borderRole.subtle }]}>
@@ -989,9 +957,13 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             <Text style={[styles.reportRouteMeta, CompassFonts.body, { color: colors.textRole.muted }]}>{currentWithoutPlanShown ? "Selected for preview and export" : "Tap to preview and export"}</Text>
           </TouchableOpacity>
         </View> : null}
-        {currentRoute && typeof currentRoute.snapshotId === "string" && !savedSnapshots.some(isCurrent) ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
+        {currentRoute && typeof currentRoute.snapshotId === "string" && !currentVersion ? <View style={styles.reportRouteList} accessibilityLabel="Current route">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Current route</Text>
-          {versionRow(currentRoute, 0, false)}
+          {versionRow(currentRoute, 0, { ownRow: true, deletable: false })}
+        </View> : null}
+        {earlierRoutes.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Earlier route">
+          <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Earlier route</Text>
+          {earlierRoutes.map((snapshot, index) => versionRow(snapshot, index, { deletable: false }))}
         </View> : null}
         {savedSnapshots.length > 0 ? <View style={styles.reportRouteList} accessibilityLabel="Saved learning plan versions">
           <Text style={[styles.reportRouteLabel, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Saved versions</Text>
@@ -1010,11 +982,11 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             </Text>
           </View>)}
         </View>
-        {d078Missing ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
-          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{currentWithoutPlanShown || (learningPlanSnapshot && isCurrent(learningPlanSnapshot)) ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
+        {d078Missing || nothingCurrentShown ? null : <TouchableOpacity onPress={editLearningPlan} disabled={selectedSnapshotUnavailable} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityState={{ disabled: selectedSnapshotUnavailable }} accessibilityLabel="Edit saved learning plan">
+          <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>{currentSelected || selectedVersion === currentVersion ? "Open this route to keep editing" : "Open this version as an editable copy"}</Text>
         </TouchableOpacity>}
       </View> : null}
-      {selectedSnapshotUnavailable || checkingReport ? null : ready ? (
+      {selectedSnapshotUnavailable || (checkingReport && !lastReady) ? null : ready || checkingReport ? (
         <View style={styles.reportActions}>
           <PdfExportButton title="Print / save report" documentPath={() => reportDocument("html")} />
           {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
@@ -1024,7 +996,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Download editable copy</Text>
           </TouchableOpacity>
         </View>
-      ) : (
+      ) : !currentSelected && selectedVersion !== currentVersion ? null : (
         <TouchableOpacity onPress={() => router.push("/(tabs)/explore/admission" as never)} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]}>
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>

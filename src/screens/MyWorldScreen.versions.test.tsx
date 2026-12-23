@@ -143,17 +143,52 @@ describe("after a change of programme", () => {
     expect(await download()).toBe("/api/student/report.docx");
   });
 
-  it("still shows the last version when it is of the same programme and there is no current route", async () => {
-    await show2({ programme });
-    expect(screen.queryByText("Current route")).toBeNull();
-    expect(screen.getByRole("button", { selected: true, name: new RegExp(at(2)) })).toBeTruthy();
-    expect(screen.queryByText(/Sociology · /)).toBeNull();
+  it("states the current choices, not the last version, also when both are of one programme", async () => {
+    await show2({ programme, university: { id: "u2", name: "Chosen University" }, domains: undefined });
+    expect(screen.getByText("Current route")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Sociology/ }).props.accessibilityState).toEqual({ selected: true });
+    expect(await download()).toBe("/api/student/report.docx");
+    await press(screen.getByLabelText("Edit saved learning plan"));
+    expect(mockPush.mock.lastCall![0]).toContain("school_id=u2");
+    // The version did not record a university, so none is passed on with it.
+    await press(screen.getByText(at(2)));
+    await press(screen.getByLabelText("Edit saved learning plan"));
+    expect(mockPush.mock.lastCall![0]).not.toContain("school_id");
   });
 
   it("does not take the same programme under another id for another programme", async () => {
     await show2({ programme: { id: "soc-university", jambProgrammeId: "soc-jamb", name: "Sociology" } });
-    expect(screen.queryByText("Current route")).toBeNull();
-    expect(screen.getByRole("button", { selected: true, name: new RegExp(at(2)) })).toBeTruthy();
-    expect(screen.queryByText(/Sociology · /)).toBeNull();
+    expect(screen.queryByText(/Sociology · Tap/)).toBeNull();
   });
+
+  it("asks for a selection when nothing is chosen now", async () => {
+    await show2({ programme: undefined, university: undefined, domains: undefined });
+    expect(screen.getByText("No current route. Select a saved one below.")).toBeTruthy();
+    expect(screen.queryByLabelText("Edit saved learning plan")).toBeNull();
+    expect(screen.queryByText(/Selected for preview/)).toBeNull();
+    await press(screen.getByText(at(2)));
+    expect(await download()).toBe("/api/student/report.docx?snapshot_id=v2");
+  });
+
+  it("prints nothing when other choices were made elsewhere meanwhile", async () => {
+    await show2({});
+    mockPath = { status: "real", data: { path: { ...path, ...computing, university: { id: "u3", name: "Elsewhere University" } } } };
+    await press(screen.getByText("Download editable copy"));
+    expect(mockOpenDocument).not.toHaveBeenCalled();
+    expect(screen.getByText(/was changed somewhere else/)).toBeTruthy();
+  });
+});
+
+it("never words a record with the answer about another one", async () => {
+  let answer: (value: unknown) => void = () => {};
+  await show();
+  expect(screen.getByText(/connects .* with University: Test University/)).toBeTruthy();
+  mockStatus = new Promise((resolve) => { answer = resolve; });
+  await press(screen.getByText(at(1)));
+  // Still being checked: the buttons stay, and print this version.
+  expect(screen.queryByText(/Test University/)).toBeNull();
+  expect(screen.getByText("Your saved route for Sociology. Checking whether it can be printed.")).toBeTruthy();
+  expect(await download()).toBe("/api/student/report.docx?snapshot_id=v1");
+  await act(async () => { answer({ status: "real", data: { ready: true, programmeName: "Sociology", institutionTypeLabel: "University", institutionName: "Its Own University" } }); });
+  expect(screen.getByText(/connects Sociology with University: Its Own University/)).toBeTruthy();
 });

@@ -246,7 +246,7 @@ function withOwnRoute(stored: GuidancePath, next: GuidanceEdit): GuidanceEdit {
         updatedAt: now,
         reportPathContext: {
           ...(route.reportPathContext as Snapshot | undefined),
-          ...Object.fromEntries(changed.map((key) => [key, next.path[key]])),
+          ...Object.fromEntries(changed.map((key) => [key, next.path[key] ?? null])),
         },
       }, false),
     },

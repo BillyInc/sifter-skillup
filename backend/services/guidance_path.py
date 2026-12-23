@@ -53,6 +53,30 @@ _CHECKPOINT_FIELDS = frozenset(
 _NOT_CHOICES = frozenset({"snapshotId", "createdAt", "updatedAt", "keptAs", "share"})
 
 
+# What a report reads from a saved route's ``reportPathContext``.
+_ABOUT_THE_STUDENT = ("academicContext", "subjects")
+_CONTEXT_LISTS = (
+    "programmes",
+    "domains",
+    "subgroups",
+    "roles",
+    "learningFocus",
+    "notes",
+    "learningPlanRemovedIds",
+)
+_CONTEXT_FIELDS = (
+    *_ABOUT_THE_STUDENT,
+    "programme",
+    "university",
+    "requirements",
+    "universityRequirements",
+    "subjectMatch",
+    *_BY_ROUTE_FIELDS,
+    *_CONTEXT_LISTS,
+)
+_ADMISSION_FIELDS = ("university", "requirements", "universityRequirements")
+
+
 def _unique(values: list[str]) -> list[str]:
     return list(dict.fromkeys(values))
 
@@ -91,6 +115,117 @@ def _same_choices(first: dict[str, Any], second: Any) -> bool:
         first.get(key) == second.get(key)
         for key in (first.keys() | second.keys()) - _NOT_CHOICES
     )
+
+
+def _as_recorded_in(stored: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+    """``stored`` without the context an automatic copy was given when it was made."""
+    context, sent = _dict(stored.get("reportPathContext")), item.get("reportPathContext")
+    recorded = {key: value for key, value in context.items() if key in _dict(sent)}
+    return {**stored, "reportPathContext": recorded if sent is not None else None}
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _same_entry(first: Any, second: Any) -> bool:
+    """The same programme or university: known by one of its ids, or by its name."""
+
+    def known_by(entry: dict[str, Any], *keys: str) -> set[str]:
+        return {str(entry[key]).strip().casefold() for key in keys if entry.get(key)}
+
+    a, b = _dict(first), _dict(second)
+    ids = ("id", "jambProgrammeId", "jamb_programme_id")
+    return bool(
+        known_by(a, *ids) & known_by(b, *ids)
+        or known_by(a, "name") & known_by(b, "name")
+    )
+
+
+def _named(entry: Any) -> bool:
+    return bool(_dict(entry).get("id") or _dict(entry).get("name"))
+
+
+def of_another_programme(snapshot: Any, path: dict[str, Any]) -> bool:
+    """This saved route names a programme, and it is not the one chosen now."""
+    named = _dict(_dict(snapshot).get("reportPathContext")).get("programme")
+    chosen = path.get("programme")
+    return (
+        bool(_dict(named).get("name"))
+        and _named(chosen)
+        and not _same_entry(named, chosen)
+    )
+
+
+def fits_choices(
+    snapshot: Any, path: dict[str, Any], *, exactly: bool = False
+) -> bool:
+    """Nothing this saved route records differs from the choices in ``path``.
+
+    ``exactly``: what it left out was not chosen, so it must be missing there too.
+    """
+    if of_another_programme(snapshot, path):
+        return False
+    if not _named(path.get("programme")):
+        return True  # the path names no programme of its own
+    context = _dict(_dict(snapshot).get("reportPathContext"))
+    social_sciences = bool(_dict(snapshot).get("d078SelectionsByRoute"))
+    if social_sciences or not context:
+        exactly = False  # it leaves out what it does not know
+    if "university" in context or exactly:
+        saved, chosen = context.get("university"), path.get("university")
+        if _named(saved) != _named(chosen) or (
+            _named(saved) and not _same_entry(saved, chosen)
+        ):
+            return False
+
+    def ids(value: Any) -> set[str]:
+        entries = value if isinstance(value, list) else []
+        found = {str(item.get("id")) for item in entries if isinstance(item, dict)}
+        # A Social Sciences route names its own field, which is not always in the path.
+        return found - {"D078"} if social_sciences else found
+
+    return all(
+        ids(context.get(key)) == ids(path.get(key))
+        for key in ("domains", "subgroups", "roles")
+        if key in context or exactly
+    )
+
+
+def context_from(
+    path: dict[str, Any], fields: tuple[str, ...] = _CONTEXT_FIELDS
+) -> dict[str, Any]:
+    """The choices of ``path`` as a route's context; other than ``fields`` stays empty."""
+    empty = {key: [] if key in _CONTEXT_LISTS else None for key in _CONTEXT_FIELDS}
+    return {
+        **empty,
+        **{key: path[key] for key in fields if path.get(key) is not None},
+    }
+
+
+def own_context(snapshot: dict[str, Any], path: dict[str, Any]) -> dict[str, Any]:
+    """Everything a report of this one saved route reads, with every field present.
+
+    A field the route did not record is empty, never what the student chose later.
+    Taken from ``path`` are only: the student's class and subjects; everything, when
+    this is the current route and ``path`` holds its choices; and the university of a
+    Social Sciences route of the same programme, which older apps left out of it.
+    """
+    context = _dict(snapshot.get("reportPathContext"))
+    current = snapshot is path.get(CURRENT) or (
+        bool(_id(snapshot)) and _id(snapshot) == _id(path.get(CURRENT))
+    )
+    if current and fits_choices(snapshot, path):
+        gaps: tuple[str, ...] = _CONTEXT_FIELDS
+    elif (
+        snapshot.get("d078SelectionsByRoute")
+        and "university" not in context
+        and _same_entry(context.get("programme"), path.get("programme"))
+    ):
+        gaps = (*_ABOUT_THE_STUDENT, *_ADMISSION_FIELDS)
+    else:
+        gaps = _ABOUT_THE_STUDENT
+    return {**context_from(path, gaps), **context}
 
 
 def _versions(history: Any) -> list[dict[str, Any]]:
@@ -237,7 +372,7 @@ def merge_paths(
             if (
                 deliberate
                 and _kind(stored) != "deliberate"
-                and _same_choices(stored, item)
+                and _same_choices(_as_recorded_in(stored, item), item)
             ):
                 del versions[snapshot_id]
                 versions[snapshot_id] = _marked(stored, "deliberate")
@@ -275,6 +410,8 @@ def merge_paths(
             **current,
             "snapshotId": current_id or f"kept-{uuid.uuid4()}",
             "stacks": stacks if isinstance(stacks, list) else [],
+            # The choices around it are replaced too, so the copy takes its own along.
+            "reportPathContext": own_context(current, existing),
         }
         kept, more = _limit([*kept, _marked(copy, "automatic")])
         dropped += more
@@ -317,8 +454,13 @@ def delete_version(path: dict[str, Any], snapshot_id: str) -> dict[str, Any]:
         )
     result[VERSIONS] = [item for item in history if _id(item) != snapshot_id]
     if is_current:
-        # An automatic copy is a route the student already moved on from.
-        own = [item for item in result[VERSIONS] if _kind(item) != "automatic"]
+        # An automatic copy is a route the student already moved on from. A version
+        # with other choices than the current ones is not the current route either.
+        own = [
+            item
+            for item in result[VERSIONS]
+            if _kind(item) != "automatic" and fits_choices(item, result, exactly=True)
+        ]
         if own:
             result[CURRENT] = own[-1]
         else:

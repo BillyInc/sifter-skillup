@@ -777,7 +777,8 @@ def test_a_claim_gives_a_student_without_a_path_the_schools(db):
     assert (row["source"], row["created_by"]) == ("admin_guidance", "guest-1")
     assert row["path"]["programme"] == SCHOOL_PATH["programme"]
     assert row["path"]["learningPlanSnapshot"]["snapshotId"] == "school-now"
-    assert _ids(row["path"]) == ["school-v1"] and _automatic(row["path"]) == ["school-auto"]
+    # The school's versions are copies: the student did not press Save for them.
+    assert _ids(row["path"]) == [] and _automatic(row["path"]) == ["school-auto", "school-v1"]
     assert row["path"]["resume"] == {"stage": "review", "status": "complete"}
     assert PRIVATE not in str(row)  # the administrator's unfinished conversation stays behind
     assert "prov-1" not in _users(db) and _row(db, "prov-1") is None
@@ -824,9 +825,8 @@ def test_the_copy_shows_what_the_schools_path_showed_last(db):
 
 
 def _my_world_states(path):
-    """MyWorldScreen: the current route, else the last version, else the path's own choices (None)."""
-    shown = guidance_path.path_for_client(path)
-    return shown.get(guidance_path.CURRENT) or (shown.get(guidance_path.VERSIONS) or [None])[-1]
+    """MyWorldScreen: the current route, else the path's own choices (None). Never a version."""
+    return guidance_path.path_for_client(path).get(guidance_path.CURRENT)
 
 
 OWN_CHOICES = {
@@ -899,15 +899,81 @@ def test_when_room_is_short_the_schools_current_route_is_the_one_kept(db, mine, 
 
 
 def test_a_school_route_kept_twice_is_added_once_as_the_school_saved_it(db):
-    saved = {**SCHOOL_VERSION, "reportPathContext": {"programme": {"id": "saved", "name": "As saved"}}}
-    for versions in ([saved], _versions(1, "automatic", "school-now")):
+    for versions in ([{**SCHOOL_VERSION, "choice": "as saved"}], _versions(1, "automatic", "school-now")):
         current = versions[0]
         _give(db, school={**SCHOOL_PATH, "learningPlanSnapshot": current, "learningPlanSnapshots": versions}, own=_own_path())
         assert rec._move_school_path("prov-1", "guest-1")
         path = _row(db)["path"]
         assert _automatic(path) == [current["snapshotId"]]
-        if versions == [saved]:
-            assert _path_with_selected_learning_snapshot(path, "school-v1")["programme"]["name"] == "As saved"
+        shown = _path_with_selected_learning_snapshot(path, current["snapshotId"])
+        assert shown["programme"] == SCHOOL_PATH["programme"]
+        assert shown["learningPlanSnapshot"].get("choice") == current.get("choice")
+
+
+@pytest.mark.parametrize("own", [None, _own_path()])
+@pytest.mark.parametrize("also_a_version", [True, False])
+def test_a_route_an_older_app_left_beside_other_choices_stays_apart_from_them(db, own, also_a_version):
+    left = {**SCHOOL_VERSION, "reportPathContext": {"programme": {"id": "saved", "name": "As saved"}}}
+    school = {**SCHOOL_PATH, "learningPlanSnapshot": left, "learningPlanSnapshots": [left] if also_a_version else []}
+    _give(db, school=school, own=own)
+    assert rec._move_school_path("prov-1", "guest-1")
+    path = _row(db)["path"]
+    shown = _path_with_selected_learning_snapshot(path, "school-v1")
+    assert shown["programme"]["name"] == "As saved" and not shown["university"]
+    if own is None:
+        assert (path["programme"], path["university"]) == (SCHOOL_PATH["programme"], SCHOOL_PATH["university"])
+    else:
+        assert _automatic(path) == ["school-v1", "school-row-prov-1"]
+        shown = _path_with_selected_learning_snapshot(path, "school-row-prov-1")
+        assert (shown["programme"], shown["university"]) == (SCHOOL_PATH["programme"], SCHOOL_PATH["university"])
+        assert shown["learningPlanSnapshot"]["stacks"] == []
+
+
+def test_a_student_without_a_route_gets_the_current_route_once(db):
+    """The school's current route is usually also its last version."""
+    now = {**SCHOOL_VERSION, "reportPathContext": {"programme": SCHOOL_PATH["programme"]}}
+    older = {"snapshotId": "older", "stacks": [], "reportPathContext": {"programme": LAW["programme"]}}
+    _give(db, school={**SCHOOL_PATH, "learningPlanSnapshot": now, "learningPlanSnapshots": [older, now]})
+    _redeem()
+    path = _row(db)["path"]
+    assert path["learningPlanSnapshot"] == now
+    assert _ids(path) == [] and _automatic(path) == ["older"]
+    # The version did not record a university: the current route's is not put in.
+    shown = _path_with_selected_learning_snapshot(path, "older")
+    assert shown["programme"] == LAW["programme"] and not shown["university"]
+    # The student picks another programme: the school's route is still there, whole, and only as itself.
+    path = guidance_path.merge_paths(path, {"programme": LAW["programme"], "learningPlanSnapshot": None})
+    assert _my_world_states(path) is None and _automatic(path) == ["older", "school-v1"]
+    shown = _path_with_selected_learning_snapshot(path, "school-v1")
+    assert (shown["programme"], shown["university"]) == (SCHOOL_PATH["programme"], SCHOOL_PATH["university"])
+
+
+@pytest.mark.parametrize("current", [None, {"snapshotId": "bare"}, {"choice": "no id"}, {"snapshotId": ["not text"]}])
+def test_the_schools_copy_is_always_usable_and_survives_a_later_save(db, current):
+    """A route without its own list of stacks would be dropped by the next save."""
+    school = {k: v for k, v in SCHOOL_PATH.items() if not k.startswith("learningPlan")}
+    _give(db, school={**school, **({"learningPlanSnapshot": current} if current else {})}, own=_own_path())
+    _redeem()
+    path = _row(db)["path"]
+    copy_id = "bare" if current == {"snapshotId": "bare"} else "school-row-prov-1"
+    assert _automatic(path) == [copy_id]
+    copied = path[guidance_path.VERSIONS][0]
+    assert copied["stacks"] == [] and copied["createdAt"]
+    path = guidance_path.merge_paths(path, {**LAW, "notes": ["saved later"]})
+    assert _automatic(path) == [copy_id]
+    assert _path_with_selected_learning_snapshot(path, copy_id)["programme"] == SCHOOL_PATH["programme"]
+
+
+@pytest.mark.parametrize("own", [_own_path(), {"subjects": {"utme": ["Biology"]}}])
+def test_a_copy_that_was_already_pushed_out_does_not_come_back(db, own):
+    _give(db, own={**own, guidance_path.EVICTED: ["school-v1"]})
+    _redeem()
+    path = _row(db)["path"]
+    assert "school-v1" not in _automatic(path) and "school-auto" in _automatic(path)
+    assert path[guidance_path.EVICTED] == ["school-v1"]
+    # Nor from a stale device afterwards.
+    path = guidance_path.merge_paths(path, {**LAW, "learningPlanSnapshots": [SCHOOL_VERSION]})
+    assert "school-v1" not in [*_ids(path), *_automatic(path)]
 
 
 def test_the_same_choices_as_the_school_add_nothing(db):
@@ -942,7 +1008,7 @@ def test_a_second_claim_adds_the_second_schools_path_and_keeps_the_first_school(
     _redeem("B")
     path = _row(db)["path"]
     assert path["programme"] == first["programme"] and path["learningPlanSnapshot"] == first["learningPlanSnapshot"]
-    assert _automatic(path) == ["school-auto", "second"] and _ids(path) == ["school-v1"]
+    assert _automatic(path) == ["school-auto", "school-v1", "second"] and _ids(path) == []
     guest = _users(db)["guest-1"]
     assert (guest["provisioning_school_id"], guest["claim_state"]) == ("school-1", "claimed")
     assert guest["chosen_direction"] == {"programme_id": "soc"}

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from services.guidance_path import of_another_programme
+
 
 def _labels(value: Any) -> list[str]:
     if not isinstance(value, list):
@@ -145,6 +147,11 @@ def resolve_guidance_report_context(
 ) -> dict:
     """Build report data from the user's starting point and selected path."""
     path = (path_row or {}).get("path") or {}
+    # An older app could change the programme and leave the other one's route in
+    # place. A report never puts the two together.
+    plan = path.get("learningPlanSnapshot")
+    if not isinstance(plan, dict) or of_another_programme(plan, path):
+        plan = None
     academic = path.get("academicContext") if isinstance(path.get("academicContext"), dict) else {}
     subjects = path.get("subjects") if isinstance(path.get("subjects"), dict) else {}
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
@@ -412,7 +419,7 @@ def resolve_guidance_report_context(
         "requirements": requirements,
         "subjectMatch": path.get("subjectMatch") if isinstance(path.get("subjectMatch"), dict) else {"status": "not_checked"},
         "learningFocus": path.get("learningFocus") if isinstance(path.get("learningFocus"), list) else [],
-        "learningPlanSnapshot": path.get("learningPlanSnapshot") if isinstance(path.get("learningPlanSnapshot"), dict) else None,
+        "learningPlanSnapshot": plan,
         "accessCode": access_code,
         "domains": domains,
         "universityRequirements": path.get("universityRequirements") if isinstance(path.get("universityRequirements"), dict) else {},
