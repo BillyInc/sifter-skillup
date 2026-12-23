@@ -20,7 +20,7 @@ import { API } from "@/lib/api";
 import { ApiError } from "@/lib/errors";
 import { saveStartingPoint } from "@/lib/startingPoint";
 import { careerData } from "@/lib/careerData";
-import { pruneGrades } from "@/lib/olevelGrades";
+import { gradesToSave, pruneGrades } from "@/lib/olevelGrades";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
@@ -494,11 +494,14 @@ export default function OnboardingFlow({
     completedAtRef.current ??= new Date().toISOString();
     // A JS student is never sent a stream, subjects, programme or grades, even
     // if a stale draft carried them.
+    const { gradesShown, ...answers } = profile;
     const full: StartingPointProfile = sanitiseJuniorProfile({
       userType: profile.userType ?? initialPersona ?? "student",
-      ...profile,
+      ...answers,
       completedAt: completedAtRef.current,
     });
+    const grades = gradesToSave(full.olevelGrades, full.olevelSubjects ?? [], gradesShown === true);
+    if (full.olevelGrades) full.olevelGrades = pruneGrades(full.olevelGrades, full.olevelSubjects ?? []);
     try {
       // Every write below is checked against THIS form's user and sent with
       // exactly the token that was checked: a stale tab whose stored token now
@@ -506,13 +509,7 @@ export default function OnboardingFlow({
       await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
       // Optional self-reported O-level grades go to the versioned grade store
       // (a new version; earlier versions are kept). Best effort: never blocks.
-      const gradeSubjects = full.olevelSubjects ?? [];
-      const grades = pruneGrades(full.olevelGrades, gradeSubjects);
-      if (
-        (full.userType === "jamb" || full.userType === "ss3_secondary") &&
-        // Clearing every grade that was shown is saved too.
-        (Object.keys(grades).length || full.gradesShown)
-      ) {
+      if (grades && (full.userType === "jamb" || full.userType === "ss3_secondary")) {
         const gradeHeaders = await checkedWriteHeaders(user?.id);
         const saved = gradeHeaders
           ? careerData.saveSubjectGrades(full.olevelExamBody ?? "waec", grades, gradeHeaders)

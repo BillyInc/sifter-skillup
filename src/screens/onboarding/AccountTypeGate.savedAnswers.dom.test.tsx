@@ -40,12 +40,16 @@ jest.mock("@/screens/OnboardingFlow", () => {
 });
 jest.mock("@/screens/admin/EducatorOnboarding", () => ({
   __esModule: true,
-  default: () => "organisation setup",
+  default: ({ onBackToChoices }: { onBackToChoices: () => void }) => {
+    const R = jest.requireActual("react");
+    return ["organisation setup", R.createElement("button", { key: "back", onClick: onBackToChoices }, "back")];
+  },
 }));
 const mockSaveDraft = jest.fn(async (_d: any) => undefined);
+const mockGetDraft = jest.fn(async (): Promise<any> => null);
 jest.mock("@/lib/onboardingDraft", () => ({
   clearOnboardingDraft: jest.fn(),
-  getOnboardingDraft: jest.fn(async () => null),
+  getOnboardingDraft: () => mockGetDraft(),
   saveOnboardingDraft: (d: any) => mockSaveDraft(d),
 }));
 jest.mock("@/lib/professionalAccount", () => ({
@@ -72,7 +76,7 @@ jest.mock("@/components/home/WorkspaceReturnCard", () => ({
   },
 }));
 
-import AccountTypeGate, { ADMIN_NO_STARTING_POINT } from "./AccountTypeGate";
+import AccountTypeGate, { ADMIN_NO_STARTING_POINT, ANOTHER_ORGANISATION_LABEL } from "./AccountTypeGate";
 import { SAVED_DEVICE_NOTE, SAVED_FILLED_NOTE, SAVED_GRADES_NOTE, SAVED_UNREADABLE_NOTE } from "@/lib/savedAnswers";
 import {
   click,
@@ -321,6 +325,42 @@ describe("an administrator", () => {
     mockAuth.user = { id: "a1", onboarding_completed: true, account_type: "institution_admin" };
     m.rerender(<AccountTypeGate />);
     await flush();
-    expect(m.container.textContent).toBe("organisation setup");
+    expect(m.container.textContent).toBe("organisation setupback");
+  });
+
+  it("with a place can still join or set up another organisation, and come back", async () => {
+    mockSeat.mockResolvedValue({ organizationType: "secondary_school" });
+    await open();
+    press(m.container, ANOTHER_ORGANISATION_LABEL);
+    expect(m.container.textContent).toBe("organisation setupback");
+    expect(mockSaveDraft).toHaveBeenLastCalledWith(expect.objectContaining({ userId: "a1", mode: "educator", choice: "educator" }));
+    press(m.container, "back");
+    expect(m.container.textContent).toContain(ADMIN_NO_STARTING_POINT);
+    press(m.container, ANOTHER_ORGANISATION_LABEL);
+    expect(m.container.textContent).toBe("organisation setupback");
+  });
+
+  it("stays in the organisation setup when an older student draft arrives late", async () => {
+    mockParams.restart = "0";
+    let arrive: (d: unknown) => void = () => undefined;
+    mockGetDraft.mockReturnValueOnce(new Promise((r) => { arrive = r; }));
+    mockSeat.mockResolvedValue({ organizationType: "secondary_school" });
+    await open();
+    press(m.container, ANOTHER_ORGANISATION_LABEL);
+    arrive({ mode: "student", choice: "jamb", studentProfile: { userType: "jamb" } });
+    await flush();
+    expect(m.container.textContent).toBe("organisation setupback");
+  });
+
+  it("is refused although the account signed in before had no place", async () => {
+    mockSeat.mockResolvedValue(null);
+    await open();
+    expect(cards()).toBeGreaterThan(0);
+    mockSeat.mockReturnValue(new Promise(() => undefined)); // the next account's answer is still on its way
+    mockAuth.user = { id: "a2", onboarding_completed: true, account_type: "institution_admin" };
+    m.rerender(<AccountTypeGate />);
+    await flush();
+    expect(cards()).toBe(0);
+    expect(m.container.textContent).toContain(ADMIN_NO_STARTING_POINT);
   });
 });

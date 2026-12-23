@@ -11,7 +11,7 @@ import {
   readInterests,
   sanitiseJuniorProfile,
 } from "./juniorSecondary";
-import { isOlevelGrade, pruneGrades } from "./olevelGrades";
+import { isOlevelGrade } from "./olevelGrades";
 import { checkedWriteHeaders } from "./onboardingDraft";
 import { readStartingPoint, type SchoolRecord } from "./startingPoint";
 
@@ -205,11 +205,8 @@ export function prefill(preset: Profile, saved: SavedAnswers | null): Profile {
       if (!isEmpty(profile[field]))
         (out as Record<string, unknown>)[field] = profile[field];
     }
-    if (out.olevelGrades)
-      out.olevelGrades = pruneGrades(
-        out.olevelGrades,
-        out.olevelSubjects ?? [],
-      );
+    // All of them, also for subjects that are not chosen: the form shows those
+    // when the subject is chosen, and names them before they would be removed.
     if (!isEmpty(out.olevelGrades)) out.gradesShown = true;
     // The form shows the saved subjects, so what it sends is meant.
     if (saved?.source === "account") out.subjectsReviewed = true;

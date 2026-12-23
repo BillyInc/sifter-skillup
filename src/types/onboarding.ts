@@ -108,9 +108,10 @@ export interface StartingPointProfile {
    */
   subjectsReviewed?: boolean;
   /**
-   * The form opened with saved grades on screen, so sending none is a removal on
-   * purpose. Without it an empty set is never sent: the form may have opened
-   * without grades that the account holds. Used on this device only.
+   * The form opened with the saved grades, so clearing them can be saved.
+   * Without it an empty set is never sent: the form may have opened without
+   * grades that the account holds. Kept in the setup draft with the grades, so a
+   * resumed form knows it too; never part of the saved starting point.
    */
   gradesShown?: boolean;
 

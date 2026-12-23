@@ -29,7 +29,7 @@ import type {
   SsDoor,
 } from "../../types/onboarding";
 import { OlevelGradePicker } from "./OlevelGradePicker";
-import { UTME_SCORE_COPY, pruneGrades } from "../../lib/olevelGrades";
+import { UTME_SCORE_COPY, mergeGrades, removedGradesNotice } from "../../lib/olevelGrades";
 import LocalLegalNotice from "../LocalLegalNotice";
 import {
   CONTINUE_HELPER_ID,
@@ -124,6 +124,7 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
     if (!subjectsShort) setSubjectsLater(false);
   }, [subjectsShort]);
   const deferred = subjectsLater && subjectsShort;
+  const gradesNotice = removedGradesNotice(value.olevelGrades, selectedOlevelSubjects, value.gradesShown === true);
   const missing = jambMissing(value, { subjectsLater: deferred });
 
   return (
@@ -263,11 +264,9 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
           examType="olevel"
           value={value.olevelSubjects}
           onChange={(v) =>
-            onChange({
-              olevelSubjects: v as string[],
-              // Removing a subject removes its grade.
-              olevelGrades: pruneGrades(value.olevelGrades, v as string[]),
-            })
+            // Grades stay in the form, so choosing a subject again brings its
+            // grade back. The ones Continue would remove are named below.
+            onChange({ olevelSubjects: v as string[] })
           }
           minSelected={5}
           maxSelected={MAX_OLEVEL_SUBJECTS}
@@ -283,7 +282,9 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
           subjects={selectedOlevelSubjects}
           grades={value.olevelGrades}
           examBody={value.olevelExamBody}
-          onChange={({ grades, examBody }) => onChange({ olevelGrades: grades, olevelExamBody: examBody })}
+          onChange={({ grades, examBody }) =>
+            onChange({ olevelGrades: mergeGrades(value.olevelGrades, grades, selectedOlevelSubjects), olevelExamBody: examBody })
+          }
         />
       ) : null}
 
@@ -376,6 +377,9 @@ export function JambSetupForm({ value, onChange, onContinue, userId }: SetupForm
       ) : null}
 
       <View style={{ gap: Spacing.sm }}>
+        <View role="status" accessibilityLiveRegion="polite" testID="removed-grades-notice">
+          {gradesNotice ? <Text style={[styles.note, { color: colors.text }]}>{gradesNotice}</Text> : null}
+        </View>
         <ContinueHelper
           missing={missing}
           canDefer={subjectsShort && !deferred}

@@ -185,11 +185,13 @@ function resolveDraftChoice(
 export const ADMIN_NO_STARTING_POINT_TITLE = "Starting points are for students";
 export const ADMIN_NO_STARTING_POINT =
   "This account belongs to an organisation workspace, so it cannot have a starting point. To use LevelUp as a student, create a separate account with another email address.";
+/** The gate is the only way into the organisation flow, so this page keeps it. */
+export const ANOTHER_ORGANISATION_LABEL = "Join or set up another organisation";
 
 /** True when an opened form holds more than the choice of starting point. */
 function prefillShown(profile: Partial<StartingPointProfile> | null): boolean {
   return Object.keys(profile ?? {}).some(
-    (key) => !["userType", "ssClass", "institutionType", "subjectsReviewed", "gradesShown"].includes(key),
+    (key) => !["userType", "ssClass", "institutionType", "subjectsReviewed"].includes(key),
   );
 }
 
@@ -416,6 +418,13 @@ export default function AccountTypeGate() {
     }).catch(() => {});
   };
 
+  const openOrganisationFlow = () => {
+    choiceRef.current = "educator";
+    continueLockRef.current = true; // a student draft that arrives late must not take its place
+    setChoice("educator");
+    open("educator");
+  };
+
   const backToChoices = () => {
     choiceRef.current = null;
     continueLockRef.current = false;
@@ -447,6 +456,10 @@ export default function AccountTypeGate() {
           </Text>
           <Text style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>{ADMIN_NO_STARTING_POINT}</Text>
           <WorkspaceReturnButton />
+          <Text style={[styles.sub, { color: colors.textRole.secondary }, CompassFonts.body]}>
+            Do you also work with another organisation? You can add it to this account.
+          </Text>
+          <SifterButton label={ANOTHER_ORGANISATION_LABEL} onPress={openOrganisationFlow} variant="secondary" />
         </View>
       </ScrollView>
     );

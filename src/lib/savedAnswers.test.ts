@@ -148,20 +148,18 @@ describe("prefill", () => {
     });
   });
 
-  it("remembers that saved grades were on screen, so clearing them can be saved", () => {
+  it("remembers that the form has the saved grades, so clearing them can be saved", () => {
     const to = { userType: "ss3_secondary", ssClass: "ss3" } as const;
     const graded = { ...SS1.profile, olevelGrades: { Biology: "B3" } };
     expect(prefill(to, account(graded))).toHaveProperty("gradesShown", true);
-    // Nothing saved, or saved only for a subject that is no longer chosen: nothing was shown.
-    const none: (Record<string, string> | undefined)[] = [
-      undefined,
-      {},
-      { Music: "B3" },
-    ];
-    for (const olevelGrades of none)
+    for (const olevelGrades of [undefined, {}])
       expect(
         prefill(to, account({ ...SS1.profile, olevelGrades })),
       ).not.toHaveProperty("gradesShown");
+    // Also for a subject that is not chosen now: choosing it shows the grade.
+    expect(
+      prefill(to, account({ ...SS1.profile, olevelGrades: { Music: "B3" } })),
+    ).toMatchObject({ olevelGrades: { Music: "B3" }, gradesShown: true });
   });
 
   it("a JS form never receives subjects, a stream or a programme", () => {
