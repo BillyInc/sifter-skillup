@@ -337,7 +337,7 @@ function uniqueRouteValues(routes: LearningPlanRoute[], key: keyof LearningPlanR
   return [...new Set(routes.map((route) => route[key]).filter((value): value is string => Boolean(value)))];
 }
 
-function multiRouteWarnings(routes: LearningPlanRoute[]): LearningPlanRouteWarning[] {
+export function multiRouteWarnings(routes: LearningPlanRoute[]): LearningPlanRouteWarning[] {
   const routeKeys = routes.map(learningPlanRouteKey);
   const warnings: LearningPlanRouteWarning[] = [];
   if (routes.length > 1) warnings.push({

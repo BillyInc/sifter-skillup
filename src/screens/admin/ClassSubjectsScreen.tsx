@@ -28,6 +28,7 @@ import {
   type ClassSubjectsRead,
   type SchoolClass,
 } from "@/lib/classSubjects";
+import { featureFlags } from "@/lib/featureFlags";
 import { canSeeJsStageCounts } from "@/lib/jsStageIntelligence";
 import { PlanAlert, PlanButton, PlanDialog, PlanText, focusAfterDialogs, focusOn, headingLevel, planStyles } from "@/screens/myworld/planUi";
 import { useAskBeforeUnload } from "@/screens/myworld/planForm";
@@ -36,6 +37,10 @@ import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { AdminShell } from "./AdminShell";
 
 export const NOT_FOR_THIS_ACCOUNT = "Class subjects are for secondary school accounts that manage students.";
+
+const STUDENTS_CAN_SEE = "Your JS2 and JS3 students can see each list you save here once your school is verified.";
+const STUDENTS_CANNOT_SEE =
+  "Students cannot see these lists yet. When class lists open for students, your JS2 and JS3 students will see yours if your school is verified.";
 
 export function ClassSubjectsScreen() {
   const { user } = useAuth();
@@ -70,7 +75,8 @@ const sameDraft = (a: Draft, b: Draft) =>
 /**
  * Unsaved picks while the app is open. The browser's Back button closes the
  * page without asking (the router reports it too late to hold), so the picks
- * are put back when the same person returns to the same, unchanged class.
+ * are put back when the same person returns to the same, unchanged class. If
+ * the class was saved in between, the saved list stands and the page says so.
  * Memory only: a reload asks first and then drops them.
  */
 let kept: { owner: string; classKey: ClassKey; version: number; draft: Draft } | null = null;
@@ -138,14 +144,20 @@ function ClassSubjectsForm({ userId, owner, data, onData, onOpenVerification }: 
 }) {
   const { colors } = useTheme();
   const navigation = useNavigation();
-  const [back] = useState(() =>
-    kept?.owner === owner && data.classes.some((row) => row.classKey === kept?.classKey && row.version === kept.version) ? kept : null,
-  );
+  const [mine] = useState(() => (kept?.owner === owner ? kept : null));
+  const [back] = useState(() => (mine && data.classes.some((row) => row.classKey === mine.classKey && row.version === mine.version) ? mine : null));
   const [editing, setEditing] = useState<ClassKey | null>(back?.classKey ?? null);
   const [draft, setDraft] = useState<Draft | null>(back?.draft ?? null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ message: string; changed: boolean } | null>(null);
-  const [status, setStatus] = useState(back ? `Your unsaved ${CLASS_NAMES[back.classKey]} changes are still here.` : "");
+  const [status, setStatus] = useState(() => {
+    // A save whose answer never arrived may have gone through: nothing was lost.
+    if (!mine || (!back && data.classes.some((row) => row.classKey === mine.classKey && sameDraft(mine.draft, draftOf(row))))) return "";
+    const name = CLASS_NAMES[mine.classKey];
+    return back
+      ? `Your unsaved ${name} changes are still here.`
+      : `${name} was saved again while you were away, so your unsaved changes to it were dropped. This is the saved list.`;
+  });
   /** What to do once the person agrees to drop their changes. */
   const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
   const sending = useRef(false);
@@ -252,7 +264,8 @@ function ClassSubjectsForm({ userId, owner, data, onData, onOpenVerification }: 
       <View style={planStyles.stack}>
         <PlanText>Pick the subjects your school teaches in each senior secondary class.</PlanText>
         <PlanText>
-          Students cannot see these lists yet. When class lists open for students, your JS2 and JS3 students will see yours if your school is verified. A list shows what a class covers. It does not decide a student&apos;s career.
+          {/* The student pages have the same switch, so this is what students really get. */}
+          {featureFlags.jsUserTypes ? STUDENTS_CAN_SEE : STUDENTS_CANNOT_SEE} A list shows what a class covers. It does not decide a student&apos;s career.
         </PlanText>
       </View>
 

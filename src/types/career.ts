@@ -51,6 +51,8 @@ export interface DataMeta {
   sources?: string[];
   /** Editorial release gates passed for source-backed elite pathway content. */
   verificationChecks?: EliteVerificationCheckKey[];
+  /** All or part of this comes from this device, not from the account. `notice` says so. */
+  fromDevice?: boolean;
   /** Human-readable note for fallback/pending/coming_soon states. */
   notice?: string;
 }
@@ -506,6 +508,8 @@ export interface SavedItem {
   entityId: string;
   label?: string;
   createdAt: string;
+  /** On its way to the account: not stored there or on this device yet. */
+  sending?: boolean;
 }
 
 /** A named collection of the student's saved items (My World). Items are

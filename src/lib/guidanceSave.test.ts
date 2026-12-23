@@ -14,7 +14,7 @@ const mockAdmin = { getGuidancePath: jest.fn(), saveGuidancePath: jest.fn() };
 jest.mock("./provisioningData", () => ({ provisioningData: { getGuidancePath: (...a: unknown[]) => mockAdmin.getGuidancePath(...a), saveGuidancePath: (...a: unknown[]) => mockAdmin.saveGuidancePath(...a) } }));
 
 import { ApiError } from "./errors";
-import { changeGuidancePath, clearedNotice, forProgramme, markKept, newSnapshotId, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
+import { changeGuidancePath, clearedNotice, forProgramme, markKept, newSnapshotId, sameChoices, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
 import { SessionChangedError } from "./onboardingDraft";
 
 const law = { id: "law", name: "Law" };
@@ -225,4 +225,49 @@ describe("versions", () => {
   it("never uses an id twice", () => {
     expect(new Set(Array.from({ length: 50 }, () => newSnapshotId("x"))).size).toBe(50);
   });
+});
+
+describe("a refused save", () => {
+  const save = (options = {}) => change((stored) => ({ ...stored, notes: ["a"] }), options);
+
+  it("cannot have arrived, unless an earlier send of it had no clear answer", async () => {
+    mockSave.mockResolvedValue({ status: "locked", data: null });
+    expect(await save()).toMatchObject({ status: "failed", refused: true });
+    mockSave.mockResolvedValueOnce({ status: "error", data: null, outOfDate: true });
+    expect(await save()).toMatchObject({ status: "failed", refused: false });
+    mockSave.mockResolvedValue({ status: "error", data: null });
+    expect(await save()).toMatchObject({ status: "failed", refused: false });
+  });
+
+  it.each([[403, true], [422, true], [408, false], [503, false]])("for a student: %s", async (status, refused) => {
+    mockAdmin.saveGuidancePath.mockRejectedValue(new ApiError("No", status));
+    expect(await save({ studentId: "s" })).toMatchObject({ status: "failed", refused });
+    mockAdmin.saveGuidancePath.mockRejectedValueOnce(new Error("no reply"));
+    expect(await save({ studentId: "s" })).toMatchObject({ status: "failed", refused: false });
+  });
+});
+
+describe("sameChoices", () => {
+  const domains = (...ids: string[]) => ids.map((id, index) => ({ id, name: id, intent: index ? "secondary" as const : "primary" as const, sequence: index + 1 }));
+  const tool = (itemKey: string, routeKeys?: string[]) => ({ id: itemKey, name: itemKey, contextLevel: "subgroup" as const, contextKey: "a1", itemType: "tool" as const, itemKey, ...(routeKeys ? { routeKeys } : {}) });
+  const same = (first: unknown, second: unknown, ignored?: Set<string>) => sameChoices(first as GuidancePath, second as GuidancePath, ignored);
+
+  it("looks past what a page adds by itself", () => {
+    expect(same({ domains: [{ id: "A", name: "A" }] }, { domains: domains("A"), subgroups: [], roles: [], resume: { stage: "roles" }, learningPlanRemovedIds: ["x"] })).toBe(true);
+    expect(same({}, { programme: law, domains: [] })).toBe(true);
+    expect(same({ domains: domains("A", "B", "C") }, { domains: domains("A", "C", "B") })).toBe(true);
+    expect(same({ learningFocus: [tool("x"), tool("y")] }, { learningFocus: [tool("y"), tool("x")] })).toBe(true);
+    expect(same({ learningFocus: [tool("x"), tool("y")] }, { learningFocus: [tool("x"), tool("y")], learningPlanOrderByRoute: { r: ["area:a1:tool:x", "gone", "area:a1:tool:y"] } })).toBe(true);
+    expect(same({ learningFocus: [tool("x")] }, {}, new Set(["subgroup:a1:tool:x"]))).toBe(true);
+  });
+
+  it.each([
+    ["a field", { domains: domains("A") }, { domains: domains("A", "B") }],
+    ["the primary field", { domains: domains("A", "B") }, { domains: domains("B", "A") }],
+    ["an area", { subgroups: [{ id: "a1" }] }, {}],
+    ["a role's area", { roles: [{ id: "r", subgroupId: "a1" }] }, { roles: [{ id: "r", subgroupId: "a2" }] }],
+    ["a learning item", { learningFocus: [tool("x")] }, {}],
+    ["the route of an item", { learningFocus: [tool("x", ["r1"])] }, { learningFocus: [tool("x", ["r1", "r2"])] }],
+    ["an order the learner set", { learningFocus: [tool("x"), tool("y")] }, { learningFocus: [tool("x"), tool("y")], learningPlanOrderByRoute: { r: ["area:a1:tool:y", "area:a1:tool:x"] } }],
+  ])("sees a change of %s", (_what, first, second) => expect(same(first, second)).toBe(false));
 });

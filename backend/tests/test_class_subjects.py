@@ -204,7 +204,7 @@ def test_an_unreadable_seat_or_type_is_refused(db, client, table):
 
 
 def test_signed_out_callers_are_refused(client):
-    for res in (client.get(OWNER_URL), put(client), client.get(STUDENT_URL)):
+    for res in (client.get(OWNER_URL), put(client), client.get(STUDENT_URL), client.get(f"{STUDENT_URL}/programmes?programmeIds=a")):
         assert res.status_code in (401, 403)
 
 
@@ -350,6 +350,33 @@ def test_a_save_that_was_not_confirmed_is_not_reported_as_saved(db, client):
     assert (res.status_code, res.json()["detail"]) == (503, cs.SAVE_FAILED)
 
 
+def test_a_save_changes_only_this_school_and_only_this_class(db, client):
+    """Every other row is at the same version, so the version alone cannot
+    tell them apart."""
+    store(db, school="sec2", codes=("GOV",))
+    store(db, school="sec2", key="art", codes=("GOV",))
+    store(db, key="art", codes=("GOV",))
+    store(db, key="commercial", codes=("GOV",))
+    store(db, codes=("PHY",))
+    others = json.dumps(db.tables[TABLE][:4])
+    assert put(client, codes=("CHEM",), version=1).status_code == 200
+    assert json.dumps(db.tables[TABLE][:4]) == others
+    mine = db.tables[TABLE][4]
+    assert (mine["school_id"], mine["class_key"], mine["subject_codes"], mine["version"]) == ("sec", "science", ["CHEM"], 2)
+    # A class this school has not saved is not found through another school's row.
+    db.tables[TABLE] = [row for row in db.tables[TABLE] if (row["school_id"], row["class_key"]) != ("sec", "art")]
+    assert put(client, key="art", codes=("CHEM",), version=1).status_code == 409
+
+
+def test_an_admin_who_owes_a_security_code_gets_nothing(db, client, monkeypatch):
+    del main.app.dependency_overrides[Auth.require_admin]
+    monkeypatch.setattr(Auth, "admin_mfa_status", staticmethod(lambda _user_id: "enabled"))
+    refused(client, db, status=428)
+    monkeypatch.setattr(Auth, "admin_mfa_status", staticmethod(lambda _user_id: "not_set_up"))
+    assert client.get(OWNER_URL).status_code == 200
+    assert put(client).status_code == 200
+
+
 # ── the student's read ──────────────────────────────────────────────────────
 
 
@@ -396,6 +423,18 @@ def test_unlinked_unverified_silent_and_unapplied_all_read_the_same(db, client):
     assert student(client) == NOT_CONFIRMED
 
 
+def test_another_students_school_is_never_used(db, client):
+    link(db, "sec")
+    store(db)
+    store(db, school="sec2", codes=("GOV",))
+    db.tables["student_affiliations"].append({"student_id": "u2", "school_id": "sec2", "created_at": "2026-06-01"})
+    data = student(client)
+    assert (data["schoolId"], data["classes"][0]["subjects"]) == ("sec", [{"code": "PHY", "name": "Physics"}])
+    # Nor does one reach a student who has no link of their own.
+    db.tables["student_affiliations"] = db.tables["student_affiliations"][1:]
+    assert student(client) == NOT_CONFIRMED
+
+
 def test_the_school_cannot_be_asked_for(db, client):
     link(db, "sec")
     store(db, school="sec2", codes=("GOV",))
@@ -421,6 +460,69 @@ def test_a_failed_student_read_says_try_again_not_unconfirmed(db, client, table)
     store(db)
     db.broken.add(table)
     assert client.get(STUDENT_URL).status_code == 503
+
+
+# ── which JAMB programme an id is ───────────────────────────────────────────
+
+IDENTIFY_URL = f"{STUDENT_URL}/programmes"
+uid = lambda n: f"00000000-0000-4000-8000-{n:012d}"  # noqa: E731
+JAMB_MED, JAMB_ACC, JAMB_ACC_ED, CUR_MED, CUR_ACC, CUR_NONE, CUR_LOST = (uid(n) for n in range(1, 8))
+
+
+@pytest.fixture
+def identify(db, client):
+    db.tables |= {
+        "jamb_programmes": [
+            {"id": JAMB_MED, "jamb_name": "Medicine and Surgery"},
+            {"id": JAMB_ACC, "jamb_name": "Accounting"},
+            {"id": JAMB_ACC_ED, "jamb_name": "Accounting Education"},
+        ],
+        "programmes": [
+            {"id": CUR_MED, "name": "MBBS"}, {"id": CUR_ACC, "name": "B.Sc Accounting"}, {"id": CUR_NONE, "name": "Unlinked"},
+        ],
+        "programme_mapping": [
+            {"programme_id": CUR_MED, "jamb_programme_id": JAMB_MED},
+            {"programme_id": CUR_MED, "jamb_programme_id": JAMB_MED},  # the same link twice is still one programme
+            {"programme_id": CUR_ACC, "jamb_programme_id": JAMB_ACC},
+            {"programme_id": CUR_ACC, "jamb_programme_id": JAMB_ACC_ED},
+            {"programme_id": CUR_LOST, "jamb_programme_id": uid(99)},  # a link to a programme that is gone
+        ],
+    }
+
+    def ask(*ids):
+        res = client.get(IDENTIFY_URL, params={"programmeIds": ",".join(ids)})
+        assert res.status_code == 200, res.text
+        return [(p["programmeId"], p["jambProgrammeId"], p["name"], p["reason"]) for p in res.json()["data"]["data"]]
+
+    return ask
+
+
+def test_only_a_programme_with_one_jamb_programme_is_identified(db, identify):
+    assert identify(CUR_MED, JAMB_ACC, CUR_ACC, CUR_NONE, CUR_LOST, uid(50), "BSC-SOC", CUR_MED) == [
+        (CUR_MED, JAMB_MED, "Medicine and Surgery", None),
+        (JAMB_ACC, JAMB_ACC, "Accounting", None),
+        (CUR_ACC, None, "B.Sc Accounting", "several_programmes"),
+        (CUR_NONE, None, "Unlinked", "no_jamb_programme"),
+        (CUR_LOST, None, None, "no_jamb_programme"),
+        (uid(50), None, None, "no_jamb_programme"),
+        ("BSC-SOC", None, None, "no_jamb_programme"),
+    ]
+
+
+def test_an_id_that_is_not_a_database_id_asks_the_database_nothing(db, identify):
+    assert identify("BSC-SOC")[0][3] == "no_jamb_programme"
+    assert not {"programme_mapping", "jamb_programmes", "programmes"} & {name for name, _ in db.log}
+
+
+@pytest.mark.parametrize("ids", ["", "a b", "a;drop", "a,", ",".join(str(n) for n in range(51))])
+def test_bad_programme_ids_are_refused(db, client, ids):
+    assert client.get(IDENTIFY_URL, params={"programmeIds": ids}).status_code == 422
+
+
+@pytest.mark.parametrize("table", ["programme_mapping", "jamb_programmes", "programmes"])
+def test_a_failed_lookup_is_an_error_not_an_unlinked_programme(db, client, identify, table):
+    db.broken.add(table)
+    assert client.get(IDENTIFY_URL, params={"programmeIds": CUR_MED}).status_code == 503
 
 
 # ── the proposed migration ──────────────────────────────────────────────────

@@ -170,3 +170,12 @@ describe("SaveButton quick-save", () => {
     expect(screen.getByText(/Create an account/)).toBeTruthy();
   });
 });
+
+it("corrects the mark when a slow account answers after this device's copy was used", async () => {
+  mockGetSavedItems.mockResolvedValue({ status: "real", data: [], meta: { fromDevice: true } });
+  setup();
+  await screen.findByRole("button", { name: "Sociology, save" });
+  const { onLate } = mockGetSavedItems.mock.calls[0][0];
+  await act(async () => onLate({ status: "real", data: [{ id: "s1", entityType: "programme", entityId: "p-1" }] }));
+  expect(screen.getByRole("button", { name: "Sociology, saved" })).toBeTruthy();
+});

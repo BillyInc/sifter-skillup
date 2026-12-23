@@ -1,8 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useContext, useEffect } from "react";
 import { Text, TouchableOpacity } from "react-native";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider, usePersistentLearningPlanDock } from "./PersistentLearningPlanDock";
+import { ShellDockContext } from "./floatingClearance";
 
 function RoutePage({ route }: { route: string }) {
   const dock = usePersistentLearningPlanDock();
@@ -30,5 +31,20 @@ describe("PersistentLearningPlanDock", () => {
     expect(screen.queryByText("Plan for domain")).toBeNull();
     rerender(<ThemeProvider><PersistentLearningPlanDockProvider><RoutePage route="area" /></PersistentLearningPlanDockProvider></ThemeProvider>);
     expect(screen.getByText("Plan for area")).toBeTruthy();
+  });
+
+  it("draws nothing and keeps no room when the page has no plan left, and shows the next one", () => {
+    let dock: ReturnType<typeof usePersistentLearningPlanDock>;
+    function Page() {
+      dock = usePersistentLearningPlanDock();
+      return <Text>{`Room kept: ${useContext(ShellDockContext)}`}</Text>;
+    }
+    render(<ThemeProvider><PersistentLearningPlanDockProvider viewportBottom={0}><Page /></PersistentLearningPlanDockProvider></ThemeProvider>);
+    act(() => dock!.register(() => <Text>Plan</Text>, "one"));
+    expect(screen.getByText("Room kept: true")).toBeTruthy();
+    act(() => dock!.register(() => null, "none"));
+    expect(screen.getByText("Room kept: false")).toBeTruthy();
+    act(() => dock!.register(() => <Text>Plan</Text>, "one"));
+    expect(screen.getByText("Plan")).toBeTruthy();
   });
 });

@@ -33,6 +33,7 @@ jest.mock("@/lib/careerData", () => {
     ...actual,
     careerData: {
       ...actual.careerData,
+      getSavedItems: async () => ({ status: "real", data: [] }), // the save marks would use up mockCheck's answers
       getGuidancePath: async () => {
         await mockServer.reading;
         if (mockServer.unread) return { status: "error", data: null, meta: { notice: "Could not read your saved path." } };
