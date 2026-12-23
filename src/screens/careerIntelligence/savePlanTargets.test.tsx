@@ -42,3 +42,12 @@ it.each([
   expect(await targets(Screen as React.ComponentType, params as never, data)).toMatchObject(expected);
   expect(await targets(Screen as React.ComponentType, params as never, null)).toBeUndefined();
 });
+
+/** Save sends this name, so the saved list does not show an id. */
+it.each([
+  ["field", DomainDetailScreen, { id: "D001" }, { entityType: "domain", entityId: "D001", label: "example field" }],
+  ["area", SubgroupDetailScreen, { id: "D001", subgroupId: AREA }, { entityType: "subgroup", entityId: AREA, label: "Example Area" }],
+] as const)("%s page: Save carries the name", async (_name, Screen, params, expected) => {
+  await targets(Screen as React.ComponentType, params as never, domain("D001", AREA));
+  expect(mockScaffold.mock.calls.at(-1)![0].save).toMatchObject(expected);
+});

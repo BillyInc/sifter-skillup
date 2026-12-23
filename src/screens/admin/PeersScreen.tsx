@@ -39,7 +39,7 @@ export function PeersScreen() {
     (async () => {
       const [p, profile] = await Promise.all([
         adminData.getPeerComparison(),
-        getEducatorProfile(user?.id),
+        getEducatorProfile(user?.id).catch(() => null),
       ]);
       if (!active) return;
       setPeers(p);

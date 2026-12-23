@@ -44,6 +44,7 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
+import { canManageStudents, seatRoleLabel } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { canSeeJsStageCounts, withoutJsStageRows } from "@/lib/jsStageIntelligence";
@@ -105,7 +106,7 @@ export function SchoolGuidanceDashboardScreen() {
     let active = true;
     getEducatorProfile(user?.id).then((p) => {
       if (active) setProfile(p);
-    });
+    }).catch(() => undefined);
     return () => {
       active = false;
     };
@@ -150,8 +151,8 @@ export function SchoolGuidanceDashboardScreen() {
 
   const learnerState: DataState<StudentIntelligenceSummary> = students;
 
-  // Stage counts come from the response already loaded above. The saved profile
-  // is device-local, so it can only hide JS rows, never add them: the table also
+  // Stage counts come from the response already loaded above. The confirmed
+  // profile can only hide JS rows, never add them: the table also
   // needs the server to have returned one.
   const showJsStages = !providerOnly && canSeeJsStageCounts(profile);
   const stageRows =
@@ -199,7 +200,7 @@ export function SchoolGuidanceDashboardScreen() {
           >
             {[
               profile?.organizationType?.replace(/_/g, " "),
-              profile?.role ? `Admin: ${profile.role}` : null,
+              profile?.role ? `${canManageStudents(profile) ? "Admin" : "Your role"}: ${seatRoleLabel(profile.role)}` : null,
             ]
               .filter(Boolean)
               .join("  ·  ")}
@@ -212,7 +213,7 @@ export function SchoolGuidanceDashboardScreen() {
 
         {/* ── Aggregate student stats ── */}
         <View style={styles.guidanceActions}>
-          <TouchableOpacity
+          {canManageStudents(profile) ? <TouchableOpacity
             onPress={() =>
               providerOnly
                 ? adminNav.jambAccounts(router as Nav)
@@ -229,7 +230,7 @@ export function SchoolGuidanceDashboardScreen() {
                 ? "Add O-level and UTME students and print claim cards."
                 : "Add students and print claim cards."}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity> : null}
           <TouchableOpacity
             onPress={() =>
               providerOnly

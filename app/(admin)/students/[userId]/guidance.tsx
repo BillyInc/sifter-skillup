@@ -6,6 +6,7 @@ import { AdminShell } from "../../../../src/screens/admin/AdminShell";
 import { CompassFonts, FontSize, Spacing, useTheme, webContainer } from "../../../../src/theme";
 import { SifterButton } from "../../../../src/components/ui";
 import LocalLegalNotice from "../../../../src/components/LocalLegalNotice";
+import { canGuideStudents } from "../../../../src/lib/adminSeat";
 import { getEducatorProfile } from "../../../../src/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { provisioningData } from "../../../../src/lib/provisioningData";
@@ -16,6 +17,7 @@ export default function AdminStudentGuidancePage() {
   const router = useRouter();
   const { user } = useAuth();
   const [adminType, setAdminType] = useState("");
+  const [canGuide, setCanGuide] = useState(true);
   const [resumeState, setResumeState] = useState<"new" | "resume" | "review">("new");
   const params = useLocalSearchParams<{
     userId?: string | string[];
@@ -40,8 +42,10 @@ export default function AdminStudentGuidancePage() {
   useEffect(() => {
     let active = true;
     getEducatorProfile(user?.id).then((profile) => {
-      if (active) setAdminType(profile?.organizationType ?? "");
-    });
+      if (!active) return;
+      setAdminType(profile?.organizationType ?? "");
+      setCanGuide(canGuideStudents(profile));
+    }).catch(() => undefined);
     return () => { active = false; };
   }, [user?.id]);
 
@@ -101,7 +105,7 @@ export default function AdminStudentGuidancePage() {
           {contextClass || stream ? <Text style={[styles.contextMeta, CompassFonts.data, { color: colors.textMuted }]}>{[contextClass, stream].filter(Boolean).join(" · ")}</Text> : null}
         </View>
         <LocalLegalNotice audience="institution" />
-        <SifterButton
+        {canGuide ? <SifterButton
           label={resumeState === "review" ? "Review student guidance" : resumeState === "resume" ? "Resume student guidance" : "Start student guidance"}
           onPress={startGuidance}
           disabled={!userId || !adminType}
@@ -109,7 +113,7 @@ export default function AdminStudentGuidancePage() {
           color={colors.accentRole.action}
           size="lg"
           fullWidth
-        />
+        /> : <Text style={[styles.body, { color: colors.textMuted }]}>Your seat can view students but cannot save guidance for them. Ask the organisation owner if you need to guide this student.</Text>}
       </ScrollView>
     </AdminShell>
   );

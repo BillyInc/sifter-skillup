@@ -98,3 +98,39 @@ it("compares targets by what they are, not by how a page words them", () => {
   expect(versionRows({ ...plan, target: { ...plan.target!, label: "a role" } }, plan)).toEqual([]);
   expect(versionRows({ ...plan, target: null }, plan)).toEqual([{ label: "Target", yours: "No target yet", saved: "A role" }]);
 });
+
+const targetRow = (yours: Partial<PlanTarget>, theirs: Partial<PlanTarget>) => {
+  const plan = saved({ label: "A role", ...theirs }).plan;
+  const rows = versionRows({ ...plan, target: { ...plan.target!, ...yours } }, plan);
+  expect(rows.map((row) => row.label)).toEqual(["Target"]);
+  return [rows[0].yours, rows[0].saved];
+};
+
+describe("two different targets with one name", () => {
+  const D078 = { id: "D078|a", domainId: "D078" };
+  it("name their Social Sciences areas as the catalogue does", () => {
+    expect(targetRow({ label: "a role", areaId: "D078:psychology-social-behaviour" }, { ...D078, areaId: "D078:sociology-social-anthropology" })).toEqual([
+      "a role (in Social Behaviour and Interaction)",
+      "A role (in Sociology and Social Anthropology)",
+    ]);
+  });
+  it("do not turn the id of an unknown area into a name", () => {
+    expect(targetRow({ areaId: "D078:new-area" }, { ...D078, areaId: "D078:sociology-social-anthropology" })).toEqual([
+      "A role (in an area of this field)",
+      "A role (in Sociology and Social Anthropology)",
+    ]);
+    expect(targetRow({ areaId: "D078:new-area" }, { ...D078, areaId: "D078:newer-area" })).toEqual(["A role (in a different area)", "A role"]);
+  });
+  it("say when only one has an area, and do not call that another field", () => {
+    expect(targetRow({ areaId: null }, { id: "D001|a", areaId: AREA })).toEqual(["A role (no area chosen)", "A role (in an area of this field)"]);
+    expect(targetRow({ areaId: AREA }, { id: "D001|a", areaId: null })).toEqual(["A role (in an area of this field)", "A role (no area chosen)"]);
+  });
+  it("say when the field, the kind or the entry itself differs", () => {
+    expect(targetRow({ id: "D002|a" }, { id: "D001|a" })).toEqual(["A role (in a different field)", "A role"]);
+    expect(targetRow({ id: "D001|A Role" }, { id: "D001|a role" })).toEqual(["A role (a different role)", "A role"]);
+    expect(targetRow({ kind: "domain", id: "D001" }, { id: "D001|a" })).toEqual(["A role (field)", "A role (role)"]);
+  });
+  it("leave names that already differ alone", () => {
+    expect(targetRow({ label: "B role", areaId: "D078:psychology-social-behaviour" }, { ...D078, areaId: "D078:sociology-social-anthropology" })).toEqual(["B role", "A role"]);
+  });
+});

@@ -416,7 +416,7 @@ export function SkillsGapScreen() {
     let active = true;
     getEducatorProfile(user?.id).then((profile) => {
       if (active) setAudience(adminWorkspaceAudienceForProfile(profile));
-    });
+    }).catch(() => undefined);
     return () => { active = false; };
   }, [user?.id]);
 

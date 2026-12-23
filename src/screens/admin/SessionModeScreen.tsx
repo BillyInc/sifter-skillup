@@ -88,7 +88,7 @@ export function SessionModeScreen() {
 
   useEffect(() => {
     let active = true;
-    getEducatorProfile(user?.id).then((p) => {
+    getEducatorProfile(user?.id).catch(() => null).then((p) => {
       if (!active) return;
       setProfile(p);
       setLoaded(true);

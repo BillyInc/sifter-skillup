@@ -24,8 +24,12 @@ class _MfaLookupFails(FakeService):
         super().__init__(tables)
         self._exc = exc
 
+    def schema(self, _name):
+        return self  # the endpoint's own lookups work; only the MFA one fails
+
     def table(self, name):
         q = super().table(name)
+        q.in_ = lambda *_a, **_k: q
         if name == "user_mfa_settings":
             exc = self._exc
 

@@ -40,6 +40,7 @@ export type OrgRole =
   | "dean"
   | "admissions_officer"
   | "provisioning_manager"
+  | "educator" // the server's name for a seat with no other role
   | "data_viewer";
 
 /** Tiered identity assurance. Real verification logic lands with data/ops. */
@@ -130,7 +131,8 @@ export interface EducatorProfile {
   organizationCountry?: string;
   /** Set once an org record exists; before that the claim is free-text. */
   organizationId?: string;
-  role: OrgRole;
+  /** Absent when the server could not say. */
+  role?: OrgRole;
   workEmail?: string;
   /** Registry anchor entered at onboarding (JAMB/NUC/MoE/CAC, per org type). */
   registryCode?: string;

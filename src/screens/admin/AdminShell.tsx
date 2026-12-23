@@ -12,7 +12,7 @@
  * and routes to the consent-gated /(admin)/students page, which adminData
  * returns as `locked` (never coming_soon). Chrome uses theme tokens only.
  */
-import React, { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -45,6 +45,8 @@ import {
   type AdminNavItem,
 } from "@/lib/adminNav";
 import { getEducatorProfile } from "@/lib/educatorProfile";
+import { AdminOrganizationContext } from "@/hooks/useAdminOrganization";
+import { useGuidancePathNames } from "@/lib/guidancePathNames";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscapeToClose } from "@/hooks/useEscapeToClose";
 import {
@@ -110,18 +112,24 @@ type Nav = Parameters<(typeof adminNav)["dashboard"]>[0];
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the
  * single source of truth for admin navigation: groups (Home / Manage /
  * Intelligence / Explore / Settings), their order, and which rows an audience
- * sees. Nothing here adds, hides or reorders rows.
+ * sees. Nothing here adds or reorders rows. Without a confirmed organisation
+ * only the rows that are the same for every type are kept.
  */
-function navGroupsFor(
+const TYPE_FREE_ROWS = ["learning-interest", "market-intelligence", "explore", "profile", "verify", "feedback"];
+export function navGroupsFor(
   profile: EducatorProfile | null,
   isInternalStaff: boolean,
 ): AdminNavGroup[] {
-  return getAdminNavGroups({
+  const groups = getAdminNavGroups({
     organizationType: profile?.organizationType,
     providerSessionOnly: profile?.providerSessionOnly,
     role: profile?.role,
     isInternalStaff,
   });
+  if (profile || isInternalStaff) return groups;
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => TYPE_FREE_ROWS.includes(item.key)) }))
+    .filter((group) => group.items.length > 0);
 }
 
 export interface AdminShellProps {
@@ -153,7 +161,7 @@ export function AdminShell({
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams<Record<string, string | string[]>>();
   const { user, signOut } = useAuth();
-  const [profile, setProfile] = useState<EducatorProfile | null>(null);
+  const [profile, setProfile] = useState<EducatorProfile | null>(useContext(AdminOrganizationContext));
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [adminSearch, setAdminSearch] = useState("");
@@ -169,16 +177,14 @@ export function AdminShell({
     || readParam(searchParams?.focus) === "guidance"
     || readParam(searchParams?.journey) === "guided_subject_discovery"
     || readParam(searchParams?.journey_mode) === "guided_subject_discovery";
-  const guidancePathLabel = [
-    readParam(searchParams?.programme_id) ? `Programme ID: ${readParam(searchParams?.programme_id)}` : null,
-    readParam(searchParams?.jamb_programme_id) ? `JAMB programme ID: ${readParam(searchParams?.jamb_programme_id)}` : null,
-    readParam(searchParams?.school_id) ? `University context ID: ${readParam(searchParams?.school_id)}` : null,
-    readParam(searchParams?.domain_id) ? `Domain ID: ${readParam(searchParams?.domain_id)}` : null,
-    readParam(searchParams?.subgroup_id) ? `Subgroup ID: ${readParam(searchParams?.subgroup_id)}` : null,
-    (readParam(searchParams?.role_id) || readParam(searchParams?.role_key))
-      ? `Role ID: ${readParam(searchParams?.role_id) || readParam(searchParams?.role_key)}`
-      : null,
-  ].filter(Boolean).join(" → ");
+  const guidancePathLabel = useGuidancePathNames({
+    programmeId: readParam(searchParams?.programme_id),
+    jambProgrammeId: readParam(searchParams?.jamb_programme_id),
+    schoolId: readParam(searchParams?.school_id),
+    domainId: readParam(searchParams?.domain_id),
+    subgroupId: readParam(searchParams?.subgroup_id),
+    roleId: readParam(searchParams?.role_id) || readParam(searchParams?.role_key),
+  }, focusedGuidance);
   const guidanceEntry = readParam(searchParams?.guidance_entry);
   const resumeQuery = useMemo(
     () => Object.entries(searchParams ?? {})
@@ -266,6 +272,7 @@ export function AdminShell({
     <NavList
       activeKey={activeKey}
       audience={audience}
+      known={profile !== null}
       groups={navGroups}
       onNavigate={navigate}
       onClose={() => setDrawerOpen(false)}
@@ -493,7 +500,7 @@ export function WebAdminShell({
   onAdminSearchChange: (value: string) => void;
   onAdminSearchSubmit: () => void;
 }) {
-  const workspaceName = profile?.organizationName || adminAudienceLabel(audience);
+  const workspaceName = profile ? profile.organizationName || adminAudienceLabel(audience) : "Administrator";
   const drawerRef = useRef<HTMLElement | null>(null);
   // A ref, not getElementById: the Expo web stack keeps earlier screens mounted
   // but hidden, so several shells (and several #main-content) can be in the DOM.
@@ -583,7 +590,7 @@ export function WebAdminShell({
         {idPrefix === "drawer" ? <button className="web-admin-close" onClick={onDrawerClose} aria-label="Close navigation">×</button> : null}
       </div>
       <AdminWebNav groups={groups} activeKey={activeKey} idPrefix={idPrefix} onNavigate={onNavigate} label={idPrefix === "drawer" ? "Administrator navigation menu" : "Administrator navigation"} />
-      {audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
+      {profile && audience === "school" ? <p className="web-admin-privacy-note">Student data stays private. Individual access requires verified consent.</p> : null}
       <div className="web-admin-account">
         <button onClick={onSignOut}>Sign out</button>
       </div>
@@ -617,7 +624,7 @@ export function WebAdminShell({
           ) : null}
           {actions ? <div className="web-admin-actions">{actions}</div> : null}
         </header>
-        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `Route context: ${guidancePathLabel}. ` : ""}Navigation is collapsed while you work. Your target and resume context remain attached to this route.</span></div> : null}
+        {focusedGuidance ? <div className="web-admin-context" role="status"><strong>Focused guidance workspace</strong><span>{guidancePathLabel ? `${guidancePathLabel}. ` : ""}Use Exit guidance to leave.</span></div> : null}
         <main className="web-admin-content" id="main-content" tabIndex={-1} ref={mainRef}>{children}</main>
       </section>
       {signOutOpen ? <div className="web-admin-modal-backdrop" role="presentation"><section className="web-admin-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="web-admin-action-title"><h2 id="web-admin-action-title">Sign out?</h2><p>You will need to sign in again to continue.</p><div><button className="secondary" onClick={onCancelAction} disabled={actionBusy}>Cancel</button><button className="danger-button" onClick={onRunAction} disabled={actionBusy}>Sign out</button></div></section></div> : null}
@@ -639,7 +646,7 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
         <Text style={[styles.guidanceContextTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{studentTarget === "student" ? "This workspace is scoped to the selected student" : "This workspace is not attached to a student record"}</Text>
         <Text style={[styles.guidanceContextBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{studentTarget === "student" ? "Selections use this student&apos;s authorised guidance path. Access and consent checks remain enforced." : "Use this for your own or a walk-in-style exploration without identifying or inspecting a student."}</Text>
       </View>
-      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>Route context (record IDs): {pathLabel}</Text> : null}
+      {pathLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{pathLabel}</Text> : null}
       {context || journeyLabel ? <Text style={[styles.guidanceContextMeta, CompassFonts.data, { color: colors.textRole.muted }]}>{[context, journeyLabel].filter(Boolean).join(" · ")}</Text> : null}
     </View>
   );
@@ -649,6 +656,7 @@ function GuidanceContextBanner({ studentClass, stream, journey, pathLabel, stude
 function NavList({
   activeKey,
   audience,
+  known,
   groups,
   onNavigate,
   onClose,
@@ -657,6 +665,8 @@ function NavList({
 }: {
   activeKey: string | null;
   audience: AdminAudience;
+  /** False while the organisation is not confirmed. */
+  known: boolean;
   groups: AdminNavGroup[];
   onNavigate: (item: AdminNavItem) => void;
   onClose: () => void;
@@ -678,7 +688,7 @@ function NavList({
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.brandName, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>
-            {adminAudienceLabel(audience)}
+            {known ? adminAudienceLabel(audience) : "Administrator"}
           </Text>
           <Text style={[styles.brandSub, CompassFonts.bodySemibold, { color: colors.textRole.muted }]}>
             Workspace
@@ -736,7 +746,7 @@ function NavList({
           </View>
         ))}
 
-        {audience === "school" ? (
+        {known && audience === "school" ? (
           <Text style={[styles.privacyNote, { color: colors.textMuted }]}>
             Student data stays private. Individual access requires verified
             consent.

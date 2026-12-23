@@ -20,6 +20,9 @@ import { PlanAlert, PlanButton, PlanDialog, PlanText, focusOn, headingLevel, pla
 
 const LIST_FAILED = "We could not load the catalogue. Try again.";
 
+/** "Co Pilot" and "co-pilot" are the same search. */
+const searchText = (text: string) => text.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+
 type Field = { id: string; name: string };
 type Loaded<T> = { is: "loading" } | { is: "failed" } | { is: "ready"; data: T };
 
@@ -80,8 +83,8 @@ export function TargetDialog({
   if (!entry) return <PlanDialog visible={false} title="Choose a target" onClose={onClose}>{null}</PlanDialog>;
 
   const choose = (target: PlanTarget | null) => target && onChoose(entry, target);
-  const wanted = find.trim().toLowerCase();
-  const matches = (name: string) => name.toLowerCase().includes(wanted);
+  const wanted = searchText(find);
+  const matches = (name: string) => searchText(name).includes(wanted);
   const saved = entry.plan.target;
 
   const domain = field && detail.is === "ready" ? detail.data : null;
