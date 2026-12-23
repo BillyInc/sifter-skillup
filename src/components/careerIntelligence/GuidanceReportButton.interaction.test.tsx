@@ -187,6 +187,17 @@ describe("GuidanceReportButton learning-focus interaction", () => {
     expect(removedFromResearch.learningFocus?.[0]?.routeKeys).toEqual(["sociology|D078|A02|D078|policy-analyst"]);
   });
 
+  it("an item left out of this route shows as not chosen here, and one press adds it back", async () => {
+    const id = "domain:D078:tool:spss";
+    savedPaths.student = { learningFocus: [{ id, name: "SPSS" }], learningPlanRemovedIdsByRoute: { here: [id] } };
+    render(<ThemeProvider><GuidanceReportButton selection={{ kind: "learningFocus", id, name: "SPSS", routeKey: "here" }} /></ThemeProvider>);
+    fireEvent.press(await screen.findByRole("button", { name: "Add to my focus" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove from my focus" })).toBeTruthy());
+    expect((savedPaths.student as { learningPlanRemovedIdsByRoute?: unknown }).learningPlanRemovedIdsByRoute).toBeUndefined();
+    fireEvent.press(screen.getByRole("button", { name: "Remove from my focus" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to my focus" })).toBeTruthy());
+  });
+
   it("removes a legacy global focus item from only the active route", () => {
     const routeKey = "sociology|D078|A01|D078|sociologist";
     const otherRouteKey = "sociology|D078|A02|D078|policy-analyst";

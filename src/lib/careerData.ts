@@ -74,6 +74,7 @@ import {
   keepGuidanceRead,
   lastKnownGuidance,
   mergeVersions,
+  newestVersions,
   onQueueFlushed,
   queueGuidancePath,
   queueNote,
@@ -213,7 +214,7 @@ async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null>
   // A save leaves out the versions the account already has.
   const known = (await lastKnownGuidance())?.data?.path as GuidanceReportPath["path"] | undefined;
   const { source, path } = waiting.input;
-  const versions = mergeVersions(known?.learningPlanSnapshots ?? [], (path as GuidanceReportPath["path"]).learningPlanSnapshots ?? []);
+  const versions = newestVersions(mergeVersions(known?.learningPlanSnapshots ?? [], (path as GuidanceReportPath["path"]).learningPlanSnapshots ?? []));
   return {
     status: "real",
     data: {
@@ -1082,7 +1083,7 @@ export const careerData = {
     stop();
     if (sent) {
       const stored = (await lastKnownGuidance())?.data;
-      return { status: "real", data: { source: input.source, path: input.path, ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}) } };
+      return { status: "real", data: { source: input.source, path: stored?.path ?? input.path, ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}) } };
     }
     return setAside
       ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)

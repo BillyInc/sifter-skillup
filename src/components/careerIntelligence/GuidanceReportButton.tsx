@@ -168,6 +168,8 @@ export interface GuidanceReportSelection {
 
 /** Is this choice in the path (and, for a focus item, in this route)? */
 function isSelected(path: GuidancePathRecord, selection: GuidanceReportSelection): boolean {
+  const removedHere = selection.kind === "learningFocus" && selection.routeKey ? asRecord(path.learningPlanRemovedIdsByRoute)?.[selection.routeKey] : null;
+  if (Array.isArray(removedHere) && removedHere.includes(selection.id)) return false;
   return guidanceItems(path, selection.kind).some((entry) => selectionId(entry, selection.kind) === selection.id
     && (selection.kind !== "learningFocus" || !selection.routeKey || !Array.isArray(entry.routeKeys) || entry.routeKeys.includes(selection.routeKey)));
 }

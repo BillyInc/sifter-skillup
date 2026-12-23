@@ -356,8 +356,13 @@ export default function GuidedFieldSelectionScreen() {
     );
   };
   const primaryDomainId = String(path.domains?.find((entry) => entry.intent === "primary")?.id ?? path.domains?.[0]?.id ?? "");
-  const selectedDomains = domains.filter((domain) => selectedDomainIds.has(domain.id));
-  const selectedSubgroups = selectedDomains.flatMap((domain) => studentDomainAreas(domain).filter((subgroup) => selectedSubgroupIds.has(subgroup.id)).map((subgroup) => ({ domain, subgroup })));
+  const selectionsOf = (of: GuidanceReportPath["path"]) => {
+    const has = (entries: { id?: unknown }[] | undefined, id: string) => (entries ?? []).some((entry) => String(entry.id ?? "") === id);
+    const selectedDomains = domains.filter((domain) => has(of.domains, domain.id));
+    const selectedSubgroups = selectedDomains.flatMap((domain) => studentDomainAreas(domain).filter((subgroup) => has(of.subgroups, subgroup.id)).map((subgroup) => ({ domain, subgroup })));
+    return { selectedDomains, selectedSubgroups, selectedRoleSelections: currentAreaRoleSelections(of.roles ?? [], domains) };
+  };
+  const { selectedDomains, selectedSubgroups } = selectionsOf(path);
   const directRoleDomains = selectedDomains.filter((domain) => domain.id !== "D078" && domain.roles.some((role) =>
     role.guidanceAvailable !== false && (domain.id === "D078" ? !(role.areaIds?.length) : !role.subgroupId)
   ));
@@ -386,7 +391,8 @@ export default function GuidedFieldSelectionScreen() {
    * stack; the tray may still show area names as advisory options at the
    * domain stop point.
    */
-  const guidedPlan = useMemo(() => {
+  const planFor = (path: GuidanceReportPath["path"], roleDetails: Record<string, DomainRoleV2>) => {
+    const { selectedDomains, selectedSubgroups, selectedRoleSelections } = selectionsOf(path);
     const contextItems = [
       ...selectedDomains.flatMap((domain) => domain.contextItems ?? []),
       ...selectedSubgroups.flatMap(({ subgroup }) => subgroup.contextItems ?? []),
@@ -458,7 +464,9 @@ export default function GuidedFieldSelectionScreen() {
         return source ? [[candidate.id, source] as const] : [];
       })),
     };
-  }, [path.learningFocus, path.learningPlanOrderByRoute, path.learningPlanRemovedIdsByRoute, path.programme, path.roles, programmeId, roleDetails, selectedDomains, selectedRoleSelections, selectedSubgroups]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- planFor reads only these
+  const guidedPlan = useMemo(() => planFor(path, roleDetails), [path, domains, programmeId, roleDetails]);
 
   const analyticsRouteLabel = (routeKey: string) => {
     const route = guidedPlan.routeLabels[routeKey];
@@ -690,12 +698,23 @@ export default function GuidedFieldSelectionScreen() {
     setNotice("Updated the order for this route. Prerequisites remain first.");
   };
 
-  const planRef = useRef(guidedPlan);
-  planRef.current = guidedPlan;
+  /** The plan for exactly these choices, which can include some from another device. */
+  const planOf = async (saving: GuidanceReportPath["path"]) => {
+    const details = { ...roleDetails };
+    await Promise.all(currentAreaRoleSelections(saving.roles ?? [], domains).map(async (entry) => {
+      const id = String(entry.id ?? "");
+      if (!id || details[id]) return;
+      const loaded = await careerData.getRoleV2ForStudent(id, programmeId, entry.subgroupId ? String(entry.subgroupId) : undefined).catch(() => null);
+      if (loaded?.status === "real" && loaded.data) details[id] = loaded.data;
+    }));
+    return planFor(saving, details);
+  };
+  const planOfRef = useRef(planOf);
+  planOfRef.current = planOf;
 
   /** The route as it is saved: what the tray shows, with the choices it belongs to. */
-  const routeToSave = (nextPath: GuidanceReportPath["path"], previous: Snapshot | null | undefined, kept: boolean): Snapshot | null | undefined => {
-    const plan = planRef.current;
+  const routeToSave = async (nextPath: GuidanceReportPath["path"], previous: Snapshot | null | undefined, kept: boolean): Promise<Snapshot | null | undefined> => {
+    const plan = await planOfRef.current(nextPath);
     const stackByRoute = new Map(plan.stackSet.stacks.map((stack) => [learningPlanRouteKey(stack.route), stack]));
     const selections = plan.routeSelections.map((selection) => {
       const key = learningPlanRouteKey(selection.route);
@@ -788,14 +807,14 @@ export default function GuidedFieldSelectionScreen() {
         const result = await changeGuidancePath({
           userId: user?.id,
           studentId: targetStudentId,
-          edit: (stored) => {
+          edit: async (stored) => {
             replaces = kept ? versionToReplace(stored) : null;
             if (replaces && replaces.snapshotId !== options.replacing) return null;
             const merged = withPageChanges(stored, baseRef.current, nextPath);
             // Another page may have saved this route since, unless an older version is open here.
             const opened = nextPath.learningPlanSnapshot;
             const previous = opened?.snapshotId === baseRef.current.learningPlanSnapshot?.snapshotId ? merged.learningPlanSnapshot : opened;
-            const route = routeToSave(merged, previous, kept);
+            const route = await routeToSave(merged, previous, kept);
             const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
             if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
             return {

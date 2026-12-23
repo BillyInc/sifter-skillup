@@ -113,15 +113,22 @@ it("sends the subjects once some are entered", async () => {
 it("saves nothing after the student's guidance could not be loaded, until it is", async () => {
   const real = global.fetch;
   let down = true;
+  let slow = Promise.resolve();
   global.fetch = (async (url: string, init?: RequestInit) => {
     if (down && String(url).includes(PATH) && (init?.method ?? "GET") === "GET") throw new TypeError("Network request failed");
+    if (String(url).includes(PATH) && (init?.method ?? "GET") === "GET") await slow;
     return real(url as never, init as never);
   }) as typeof fetch;
   await open({ path: { subjects: { olevel: ["Biology"] } } });
   expect(sent()).toEqual([]);
   expect(screen.getByText(/could not load this student's saved guidance/)).toBeTruthy();
   down = false;
+  let answer = () => {};
+  slow = new Promise((resolve) => { answer = resolve; });
   fireEvent.press(screen.getByRole("button", { name: "Load this student's saved guidance again" }));
+  await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+  expect(sent()).toEqual([]); // still waiting for the student's own guidance
+  answer();
   await settle();
   await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
   expect(screen.queryByText(/could not load this student's saved guidance/)).toBeNull();

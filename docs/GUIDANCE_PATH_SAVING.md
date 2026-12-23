@@ -84,7 +84,10 @@ more times. After that it reports that the path could not be saved.
 route. It reads the account without any cache, applies the page's change to that,
 and saves it with `expectedUpdatedAt` and `continuesSnapshotIds`. On a 409 it
 reads again and repeats, up to three times. If the read fails it saves nothing;
-the page keeps the choices on screen and offers a retry.
+the page keeps the choices on screen and offers a retry. Without a connection it
+goes on from the last copy this device read from the account: the save then waits
+on the device, or, if the connection comes back, `expectedUpdatedAt` stops it from
+replacing anything newer.
 
 - Every save has a new `snapshotId`. Only a deliberate Save (or Complete review)
   adds a version, with its own `keptAs`.

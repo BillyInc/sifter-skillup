@@ -83,6 +83,21 @@ describe("changeGuidancePath", () => {
     expect(mockRow.writes).toBe(1);
   });
 
+  it("a second save that arrived without a reply is found, and nothing is sent after it", async () => {
+    mockRow = guidanceRow({ notes: ["old"] });
+    const saves = mockAdmin.saveGuidancePath;
+    saves.mockImplementationOnce(async () => { throw new ApiError("Changed", 409); });
+    saves.mockImplementationOnce(async (_id, path, _headers, save) => { mockRow.save(path as never, save as never); throw new TypeError("no reply"); });
+    expect((await change((stored) => ({ ...stored, notes: ["new"] }), { studentId: "stu-1" })).status).toBe("saved");
+    expect(saves).toHaveBeenCalledTimes(2);
+  });
+
+  it("a second save that never arrived is reported, and not sent again", async () => {
+    const saves = mockAdmin.saveGuidancePath.mockImplementation(async () => { throw new TypeError("offline"); });
+    expect((await change((stored) => ({ ...stored, notes: ["new"] }), { studentId: "stu-1" })).status).toBe("failed");
+    expect(saves).toHaveBeenCalledTimes(2);
+  });
+
   it("hands on what the server answered, so a refused seat can be told", async () => {
     mockAdmin.saveGuidancePath.mockRejectedValue(new ApiError("Not allowed", 403));
     expect(await change((stored) => stored, { studentId: "stu-1" })).toMatchObject({ status: "failed", error: { status: 403 } });
@@ -167,6 +182,15 @@ describe("a page that holds the whole path", () => {
 
   it("keeps both sides when both changed the choices", () => {
     expect(withPageChanges({ ...base, domains: entries("a", "b", "c") }, base, { ...base, domains: entries("b", "d") }).domains).toEqual(entries("b", "c", "d"));
+  });
+
+  it("changes entries both sides had, field by field, when another device added one", () => {
+    const pair = (a: string, b: string): GuidancePath => ({ ...base, domains: [{ id: "a", name: "a", intent: a }, { id: "b", name: "b", intent: b }] as never });
+    const stored = pair("primary", "secondary");
+    stored.domains = [...stored.domains!, { id: "c", name: "c", intent: "secondary" }] as never;
+    expect(withPageChanges(stored, pair("primary", "secondary"), pair("secondary", "primary")).domains).toMatchObject([{ id: "a", intent: "secondary" }, { id: "b", intent: "primary" }, { id: "c" }]);
+    const focus = (...routeKeys: string[]): GuidancePath => ({ ...base, learningFocus: [{ id: "i", name: "i", routeKeys }] as never });
+    expect(withPageChanges(focus("r1", "r2", "theirs"), focus("r1", "r2"), focus("r2", "mine")).learningFocus).toMatchObject([{ routeKeys: ["r2", "theirs", "mine"] }]);
   });
 
   it("does not mix programmes: the page's own one brings its own choices", () => {

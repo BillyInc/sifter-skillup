@@ -242,6 +242,14 @@ describe("saved versions", () => {
       expect(methods(mockServer.path.learningPlanSnapshot)).toEqual([INTERVIEWS]);
     });
 
+    it("keeping the oldest leaves the current route the one to go on with", async () => {
+      await open();
+      await press("Keep the oldest version");
+      await press(`Select area ${area.label}`);
+      const query = new URLSearchParams(String(mockPush.mock.calls[0][0]).split("?")[1]);
+      expect(query.get("snapshot_id")).toBe(mockServer.path.learningPlanSnapshot.snapshotId);
+    });
+
     it("does not ask when an unmarked one would go instead", async () => {
       mockServer.path = { learningPlanSnapshots: [...fullOf(19), route("unmarked", withSurvey)] };
       await open();

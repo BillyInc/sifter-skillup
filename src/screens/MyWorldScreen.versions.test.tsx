@@ -79,6 +79,31 @@ it("marks a version that is also the current route instead of listing it twice",
   expect(await download()).toBe("/api/student/report.docx?snapshot_id=v2");
 });
 
+const changedElsewhere = (extra: object) => { mockPath = { status: "real", data: { path: { ...path, learningPlanSnapshot: version("theirs", 6), ...extra } } }; };
+
+it("still prints the route on screen when another device replaced it meanwhile", async () => {
+  await show();
+  changedElsewhere({ automaticLearningPlanSnapshots: [version("auto", 3), version("now", 5)] });
+  expect(await download()).toBe("/api/student/report.docx?snapshot_id=now");
+});
+
+it("prints nothing when that route is gone: it shows the new one and says so", async () => {
+  await show();
+  changedElsewhere({});
+  await press(screen.getByLabelText("Print / save report"));
+  expect(mockOpenDocument).not.toHaveBeenCalled();
+  expect(screen.getByText(/was changed somewhere else/)).toBeTruthy();
+  expect(screen.getByRole("button", { selected: true, name: new RegExp(at(6)) })).toBeTruthy();
+});
+
+it.each([{ status: "error", data: null }, { status: "real", data: { path }, meta: { verification: "pending" } }])("prints nothing when the current route cannot be checked", async (answer) => {
+  await show();
+  mockPath = answer;
+  await press(screen.getByText("Download editable copy"));
+  expect(mockOpenDocument).not.toHaveBeenCalled();
+  expect(screen.getByText(/could not be checked/)).toBeTruthy();
+});
+
 it("deletes one kept automatically, and goes back to the current route", async () => {
   mockDelete.mockResolvedValue({ status: "real", data: { path: { ...path, automaticLearningPlanSnapshots: undefined } } });
   await show();

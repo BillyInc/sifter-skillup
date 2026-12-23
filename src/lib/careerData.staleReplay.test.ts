@@ -476,6 +476,27 @@ describe("routes and versions in a save", () => {
     });
   });
 
+  it("offline: waiting versions count towards the 20, so the next question names the right one", async () => {
+    const kept = (n: number) => ({ ...route(`v${n}`), keptAs: { snapshotId: `v${n}`, kind: "deliberate" } });
+    server.path = { path: { learningPlanSnapshots: Array.from({ length: 20 }, (_, n) => kept(n)) }, updatedAt: "2026-12-01T10:00:00Z" };
+    await careerData.getGuidancePath({ fresh: true });
+    server.down = true;
+    await saveRoute("v20", ["loaded"], { learningPlanSnapshots: [kept(20)] });
+    const shown = (await careerData.getGuidancePath({ fresh: true })).data!.path.learningPlanSnapshots!;
+    expect(shown.map((entry) => entry.snapshotId)).toEqual(Array.from({ length: 20 }, (_, n) => `v${n + 1}`));
+  });
+
+  it("a save that goes through the queue at once answers with the whole path on the account", async () => {
+    let first = true;
+    server.intercept = (call) => {
+      if (call.method !== "PUT") return undefined;
+      if (first) { first = false; throw new TypeError("Network request failed"); }
+      server.path = { path: { ...call.body!.path, learningPlanSnapshots: [route("older")] }, updatedAt: "2026-12-02T10:00:00Z" };
+      return real(server.path);
+    };
+    expect(await saveRoute("a", [])).toMatchObject({ status: "real", data: { path: { learningPlanSnapshot: route("a"), learningPlanSnapshots: [route("older")] } } });
+  });
+
   it("offline: a waiting route that the next save does not continue goes along as a version", async () => {
     server.path = { path: {}, updatedAt: "2026-12-01T10:00:00Z" };
     await careerData.getGuidancePath({ fresh: true });

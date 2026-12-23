@@ -649,6 +649,8 @@ export default function AdmissionBrowseScreen() {
       return;
     }
     let active = true;
+    // On another try too: nothing is saved by itself until this answers.
+    setResumeHydrated(false);
     setSavedGuidanceFailed(false);
     provisioningData.getGuidancePath(guidanceStudentId).then((saved) => {
       if (!active) return;

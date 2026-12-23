@@ -617,6 +617,16 @@ export function mergeVersions(...lists: PathRecord[][]): PathRecord[] {
   return [...byId.values()];
 }
 
+/** The 20 of the learner's own versions the server would keep: unmarked ones go first, then the oldest. */
+export function newestVersions(own: PathRecord[]): PathRecord[] {
+  const deliberate = (entry: PathRecord) => {
+    const mark = entry.keptAs as PathRecord | undefined;
+    return mark?.kind === "deliberate" && mark.snapshotId === entry.snapshotId;
+  };
+  const dropped = new Set([...own.filter((entry) => !deliberate(entry)), ...own.filter(deliberate)].slice(0, Math.max(0, own.length - 20)));
+  return own.filter((entry) => !dropped.has(entry));
+}
+
 /** A newer save takes the place of a waiting one, and carries what the account has not had yet. */
 function withEarlierSave(next: GuidancePayload, earlier: GuidancePayload): GuidancePayload {
   const waiting = earlier.path.learningPlanSnapshot as PathRecord | null | undefined;

@@ -1337,7 +1337,7 @@ function D078JourneyTray({ routeIds, selection, setSelection, projection, contex
       <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{cleared}</Text>
       <RouteButton label="OK" accessibilityLabel="Close this message" variant="quiet" onPress={() => setCleared(null)} />
     </View> : null}
-    <ReplaceVersionPrompt version={replacing} onCancel={() => { setReplacing(null); setNotice("Not saved as a version. Your current route is still saved."); }} onReplace={() => { const id = replacing?.snapshotId; setReplacing(null); void onSave(id); }} />
+    <ReplaceVersionPrompt version={replacing} onCancel={() => { setReplacing(null); setNotice("Not saved as a version. No version was removed."); }} onReplace={() => { const id = replacing?.snapshotId; setReplacing(null); void onSave(id); }} />
     <GuidedLearningTray
       stackSet={buildLearningPlanStackSet({ routes: [] })}
       d078Routes={routeContexts}
@@ -1438,6 +1438,8 @@ export async function saveD078Selection(selection: D078Selection, context: Guida
   });
   if (result.status === "saved") return { snapshotId, cleared: result.cleared };
   if (result.status === "pending") return "pending";
+  // Never sent, so nothing can continue it.
+  if (result.status === "cancelled") routeIds.splice(routeIds.indexOf(snapshotId), 1);
   if (result.status === "cancelled") return replaces ? { replaces } : { notice: "Not saved. Try again." };
   if (result.error instanceof ApiError && result.error.status === 403) throw result.error;
   return { notice: result.notice };

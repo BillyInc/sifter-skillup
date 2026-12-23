@@ -102,6 +102,14 @@ it.each([undefined, "stu-1"])("choosing saves the current route under a new id e
   expect(stored().notes).toEqual(["mine"]);
 });
 
+it("the saved route has the choices of both devices", async () => {
+  await show();
+  mockRow.save({ ...mockRow.read().path, domains: [...lawPath.domains, { id: "D078", name: "Social Sciences", intent: "secondary", sequence: 2 }] }, {});
+  await add();
+  expect(domains().sort()).toEqual(["D001", "D002", "D078"]);
+  expect(stored().learningPlanSnapshot.stacks.map((stack: { route: { domainId: string } }) => stack.route.domainId).sort()).toEqual(["D001", "D002", "D078"]);
+});
+
 it("Complete review adds one version with its own mark, which the next choice does not copy", async () => {
   await show();
   await review();

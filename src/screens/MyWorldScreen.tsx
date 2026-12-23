@@ -874,10 +874,32 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     }
   };
 
+  /**
+   * The address of the report for the route on screen. The current route has no
+   * id the server can find, so check first that another device did not replace it.
+   */
+  const reportDocument = async (file: "html" | "docx"): Promise<string | null> => {
+    setDownloadNotice(null);
+    const address = (id: string | null) => `/api/student/report.${file}${id ? `?snapshot_id=${encodeURIComponent(id)}` : ""}`;
+    if (reportSnapshotId || !activeSnapshotId) return address(reportSnapshotId);
+    const now = await careerData.getGuidancePath({ fresh: true });
+    if (now.status !== "real" || now.meta?.verification === "pending") {
+      setDownloadNotice("Your saved route could not be checked, so nothing was printed. Try again when you are online.");
+      return null;
+    }
+    const latest = now.data?.path;
+    if (latest?.learningPlanSnapshot?.snapshotId === activeSnapshotId) return address(null);
+    if (withId([...(latest?.automaticLearningPlanSnapshots ?? []), ...(latest?.learningPlanSnapshots ?? [])]).some((entry) => entry.snapshotId === activeSnapshotId)) return address(activeSnapshotId);
+    setSelectedSnapshotId(null);
+    setState(now);
+    setDownloadNotice("Your current route was changed somewhere else. It is shown here now. Check it, then print it.");
+    return null;
+  };
+
   const downloadEditableCopy = async () => {
     if (selectedSnapshotUnavailable) return;
-    setDownloadNotice(null);
-    const reportPath = `/api/student/report.docx${reportSnapshotId ? `?snapshot_id=${encodeURIComponent(reportSnapshotId)}` : ""}`;
+    const reportPath = await reportDocument("docx");
+    if (!reportPath) return;
     const opened = await openStudentDocument(reportPath, {
       download: "sifter-guidance-report.docx",
     });
@@ -959,7 +981,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       </View> : null}
       {selectedSnapshotUnavailable || checkingReport ? null : ready ? (
         <View style={styles.reportActions}>
-          <PdfExportButton title="Print / save report" documentPath={`/api/student/report.html${reportSnapshotId ? `?snapshot_id=${encodeURIComponent(reportSnapshotId)}` : ""}`} />
+          <PdfExportButton title="Print / save report" documentPath={() => reportDocument("html")} />
           {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
             <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Share summary</Text>
           </TouchableOpacity>}

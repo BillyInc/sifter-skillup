@@ -89,7 +89,22 @@ function mergeEntries(stored: unknown, base: unknown, page: unknown): unknown {
   if (![stored, base, page].every((value) => value === undefined || isEntries(value))) return page;
   const [onAccount, before, now] = [stored, base, page].map((value) => (value ?? []) as Entries);
   const has = (list: Entries, entry: { id?: unknown }) => list.some((other) => other.id === entry.id);
-  const kept = onAccount.filter((entry) => !(has(before, entry) && !has(now, entry)));
+  const byId = (list: Entries, entry: { id?: unknown }) => list.find((other) => other.id === entry.id) as Snapshot | undefined;
+  const kept = onAccount.filter((entry) => !(has(before, entry) && !has(now, entry))).map((entry) => {
+    const [was, is] = [byId(before, entry), byId(now, entry)];
+    if (!was || !is) return entry;
+    // Only the fields the page changed, such as which field is the primary one.
+    const merged: Snapshot = { ...entry };
+    [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((key) => JSON.stringify(was[key]) !== JSON.stringify(is[key])).forEach((key) => {
+      const lists = [merged[key], was[key], is[key]].map((value) => (Array.isArray(value) ? value as unknown[] : null));
+      const [there, old, mine] = lists;
+      merged[key] = there && old && mine
+        ? [...there.filter((value) => !old.includes(value) || mine.includes(value)), ...mine.filter((value) => !old.includes(value) && !there.includes(value))]
+        : is[key];
+      if (merged[key] === undefined) delete merged[key];
+    });
+    return merged as { id?: unknown };
+  });
   return [...kept, ...now.filter((entry) => !has(before, entry) && !has(kept, entry))];
 }
 
@@ -261,13 +276,15 @@ export async function changeGuidancePath(options: {
   const { userId, studentId, source = "explore", edit } = options;
   let sent: GuidancePath | undefined;
   let cleared: string | null = null;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+  let noReply: unknown; // a second save without a reply: only look whether it arrived
+  for (let attempt = 0; attempt < ATTEMPTS || noReply; attempt += 1) {
     const stored = await readStored(studentId, userId);
     if ("notice" in stored) return { status: "failed", ...stored };
     // The save before this one may have arrived with only its reply lost.
     if (sent && comparablePath(stored.path) === comparablePath(sent)) {
       return { status: "saved", path: stored.path, cleared };
     }
+    if (noReply) return { status: "failed", notice: SAVE_FAILED, error: noReply };
     const edited = await edit(stored.path);
     if (!edited) return { status: "cancelled" };
     const next = withOwnRoute(stored.path, edited);
@@ -286,7 +303,7 @@ export async function changeGuidancePath(options: {
         return { status: "saved", path: (saved?.path ?? next.path) as GuidancePath, cleared };
       } catch (error) {
         if (error instanceof ApiError && error.status !== 409) return { status: "failed", notice: SAVE_FAILED, error };
-        if (!(error instanceof ApiError) && attempt > 0) return { status: "failed", notice: SAVE_FAILED, error };
+        if (!(error instanceof ApiError) && attempt > 0) noReply = error;
         sent = path; // changed elsewhere, or no reply: look at what is stored
       }
       continue;
