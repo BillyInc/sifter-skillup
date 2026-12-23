@@ -61,7 +61,7 @@ import { ComingSoonPanel } from "./ComingSoonPanel";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
-import { STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
+import { SMALL_NUMBERS_NOTE, STUDENT_KPI_DEFINITIONS, studentKpis } from "@/lib/kpiDenominators";
 
 /**
  * The payload is the canonical `StudentIntelligenceSummary`. This screen used
@@ -373,13 +373,13 @@ export function SchoolGuidanceDashboardScreen() {
           }
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Totals only. Figures are exact, even when they are small. This does
-            not show which student chose which programme.
+            Totals only. {SMALL_NUMBERS_NOTE} This does not show which student
+            chose which field.
           </Text>
           <ComingSoonPanel
             state={learnerState}
             emptyTitle="No student interests yet"
-            emptyBody="Once students link their accounts, their aggregate domain mix appears here."
+            emptyBody="Once students link their accounts, the field mix can appear here."
           >
             {(data) => {
               const v = view<LearnerIntelligenceView>(data);
@@ -387,7 +387,7 @@ export function SchoolGuidanceDashboardScreen() {
               if (!top.length) {
                 return (
                   <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-                    No domain mix to show yet.
+                    No field mix to show yet.
                   </Text>
                 );
               }

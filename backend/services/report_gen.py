@@ -27,6 +27,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from services.class_stage import is_before_university
+
 
 def _clean_report_text(value: object) -> str:
     """Remove characters forbidden in HTML/XML text and retain ordinary Unicode."""
@@ -104,21 +106,24 @@ def _html_certs(certs: list) -> str:
     return "".join(items) or "<li>No certifications are recorded for this selection.</li>"
 
 
-_BEFORE_UNIVERSITY = {"js1", "js2", "js3", "senior_secondary", "ss3_secondary", "jamb"}
+_PREPARATION_SO_FAR = {
+    True: "You have not started a university programme yet, so this preparation is still ahead of you. ",
+    False: "You already have partial preparation from your programme and primary domain. ",
+    None: "",  # The record does not say, so neither do we.
+}
 
 
-def _guidance_focus(domain: dict, subgroups: list, roles: list, user_type: object = None) -> str:
+def _guidance_focus(domain: dict, subgroups: list, roles: list, academic: Optional[dict] = None) -> str:
     """Render the staged learning explanation without inventing a ranking."""
     match_type = str(domain.get("matchType") or "").lower()
     incomplete = domain.get("dataState") in {"partial", "unsourced"} or domain.get("sourceConfidence") in {"low", "unsourced"}
     if match_type in {"functional", "adjacent"}:
         bridge = "This is a possible pivot. Your current foundation helps, but you " + ("may need" if incomplete else "need") + " this bridge before specializing."
     else:
-        before_university = str(user_type or "").lower() in _BEFORE_UNIVERSITY
-        bridge = (
-            "You have not started a university programme yet, so this preparation is still ahead of you. "
-            if before_university else "You already have partial preparation from your programme and primary domain. "
-        ) + "These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
+        learner = academic or {}
+        bridge = _PREPARATION_SO_FAR[is_before_university(
+            learner.get("userType"), learner.get("class"), learner.get("recordedStage"),
+        )] + "These are the " + ("additional skills you may need." if incomplete else "additional skills you need.")
     subgroup_names = [str(item.get("name")) for item in subgroups if item.get("name")]
     role_names = [str(item.get("name")) for item in roles if item.get("name")]
     subgroup_text = ", ".join(subgroup_names) if subgroup_names else "the selected subgroup"
@@ -1012,7 +1017,7 @@ def build_full_guidance_report_html(ctx: ReportContext) -> str:
             <div class='entity-kicker'>{e('Primary route' if domain.get('intent') == 'primary' else str(domain.get('matchType') or 'Selected domain'))}</div>
             <h3>{e(str(domain.get('name') or 'Selected domain'))}</h3>
             <p>{e(str(domain.get('description') or ''))}</p>
-            {_guidance_focus(domain, domain_sg, domain_roles, academic.get("userType"))}
+            {_guidance_focus(domain, domain_sg, domain_roles, academic)}
             <h4>Domain competencies</h4><ul>{_html_list(domain.get('skills'))}</ul>
             <h4>Domain tools</h4><ul>{_html_tools(domain.get('tools'))}</ul>
             <h4>Domain certifications</h4><ul>{_html_certs(domain.get('certifications'))}</ul>

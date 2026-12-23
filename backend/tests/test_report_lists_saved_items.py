@@ -222,17 +222,29 @@ def test_malformed_saved_values_do_not_break_the_report():
     assert (saved["in_plan"], saved["work_focus"], saved["added_groups"]) == ([], [], [])
 
 
-@pytest.mark.parametrize("user_type, started", [
-    ("js1", False), ("js3", False), ("senior_secondary", False), ("ss3_secondary", False), ("jamb", False),
-    ("student", True), ("graduate", True), ("professional", True),
+STARTED = "You already have partial preparation from your programme"
+NOT_STARTED = "You have not started a university programme yet"
+
+
+@pytest.mark.parametrize("academic, said", [
+    *(({"userType": t}, NOT_STARTED) for t in ("js1", "js3", "senior_secondary", "ss3_secondary", "jamb", "SS2")),
+    *(({"userType": t}, STARTED) for t in ("student", "graduate", "professional")),
+    # Guidance started by a school stores no user type: the class answers.
+    *(({"class": c}, NOT_STARTED) for c in ("SS1", "ss2", "SSS 3 Gold", "JSS 1A", "Basic 8", "JAMB")),
+    ({"class": None, "recordedStage": "jamb"}, NOT_STARTED),
+    ({"class": "Gold", "recordedStage": "ss3"}, NOT_STARTED),
+    ({"recordedStage": "undergraduate"}, STARTED),
+    # What the learner says about themselves beats an old class.
+    ({"userType": "student", "class": "SS3", "recordedStage": "ss3"}, STARTED),
+    # Nothing recorded: the report claims neither.
+    ({}, None), ({"class": "Gold"}, None), ({"class": 2}, None),
 ])
-def test_only_someone_who_started_a_programme_is_told_it_prepared_them(user_type, started):
+def test_only_someone_who_started_a_programme_is_told_it_prepared_them(academic, said):
     html = build_report_html(ReportContext(student_name="Ada", full_path={
-        "academicContext": {"userType": user_type}, "programme": {"name": "Nursing"},
+        "academicContext": academic, "programme": {"name": "Nursing"},
         "domains": [{"name": "Nursing and Midwifery", "intent": "primary"}],
     }))
-    assert ("You already have partial preparation from your programme" in html) is started
-    assert ("You have not started a university programme yet" in html) is not started
+    assert [text for text in (STARTED, NOT_STARTED) if text in html] == ([said] if said else [])
     assert "These are the additional skills you need." in html
 
 

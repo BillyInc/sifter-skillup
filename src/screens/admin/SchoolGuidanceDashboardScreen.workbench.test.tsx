@@ -69,6 +69,17 @@ describe("SchoolGuidanceDashboardScreen workbench", () => {
     expect(mockPush).toHaveBeenCalledWith("/(admin)/verify");
   });
 
+  it("says why a small school sees its counts but no field mix", async () => {
+    (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({
+      status: "real", data: { ...students, totalAffiliated: 3, topDomains: [], belowThreshold: true },
+    });
+    render(<ThemeProvider><SchoolGuidanceDashboardScreen /></ThemeProvider>);
+    expect(await screen.findByText("No field mix to show yet.")).toBeTruthy();
+    expect(screen.getByText(
+      "Totals only. Counts are exact, even when they are small. The field mix appears once at least 5 students are linked and a field has been chosen. This does not show which student chose which field.",
+    )).toBeTruthy();
+  });
+
   it("shows no attention module while the student payload is unavailable", async () => {
     (adminData.getStudentIntelligenceSummary as jest.Mock).mockResolvedValue({ status: "coming_soon", data: null });
     render(

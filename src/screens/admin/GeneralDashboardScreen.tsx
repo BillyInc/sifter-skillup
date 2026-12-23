@@ -69,6 +69,7 @@ import {
   useMetricDefinition,
 } from "@/components/admin/MetricDefinition";
 import {
+  SMALL_NUMBERS_NOTE,
   STUDENT_KPI_DEFINITIONS,
   studentKpis,
   type MetricDefinitionText,
@@ -464,8 +465,7 @@ export function GeneralDashboardScreen() {
           title="Student intelligence"
         >
           <Text style={[styles.panelNote, { color: colors.textMuted }]}>
-            Totals only. Figures are exact, even when they are small. No
-            individual record is shown here.
+            Totals only. {SMALL_NUMBERS_NOTE} No individual record is shown here.
           </Text>
           <ComingSoonPanel
             state={students}
@@ -526,7 +526,7 @@ export function GeneralDashboardScreen() {
                     <Text
                       style={[styles.panelNote, { color: colors.textSoft }]}
                     >
-                      Top domains among your students:{" "}
+                      Field mix among your students:{" "}
                       {top
                         .slice(0, 3)
                         .map(

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { SMALL_NUMBERS_NOTE } from "../src/lib/kpiDenominators";
 
 const read = (rel: string) => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
 
@@ -28,10 +29,16 @@ describe("admin and settings UI consistency", () => {
 
 describe("dashboard privacy notes", () => {
   it.each(["SchoolGuidanceDashboardScreen", "GeneralDashboardScreen", "StudentManagementScreen"])(
-    "%s says totals are exact, as they are, and does not claim they are k-anonymised", (name) => {
+    "%s says which figures are exact and when the field mix appears", (name) => {
       const screen = read(`src/screens/admin/${name}.tsx`).replace(/\s+/g, " ");
-      expect(screen).toContain("Figures are exact, even when they are small.");
-      expect(screen).not.toMatch(/k-anonym/i);
+      expect(screen).toMatch(/otals only\. \$?\{SMALL_NUMBERS_NOTE\}/);
+      expect(screen).not.toMatch(/k-anonym|Figures are exact/i);
     },
   );
+
+  it("names the same number of students as the server's own limit", () => {
+    const limit = read("backend/routes/institutions_routes.py").match(/^_K_ANON_THRESHOLD = (\d+)/m)?.[1];
+    expect(SMALL_NUMBERS_NOTE).toContain(`The field mix appears once at least ${limit} students are linked`);
+    expect(SMALL_NUMBERS_NOTE).toMatch(/^Counts are exact, even when they are small\./);
+  });
 });

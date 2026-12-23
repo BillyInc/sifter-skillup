@@ -177,6 +177,14 @@ export const STUDENT_KPI_DEFINITIONS = {
   },
 } as const satisfies Record<string, MetricDefinitionText>;
 
+/**
+ * What the dashboards may say about small numbers. The server never hides the
+ * counts, but sends no field mix below 5 linked students (_K_ANON_THRESHOLD in
+ * institutions_routes.py).
+ */
+export const SMALL_NUMBERS_NOTE =
+  "Counts are exact, even when they are small. The field mix appears once at least 5 students are linked and a field has been chosen.";
+
 export const definitionText = (d: MetricDefinitionText) => `${d.counts} ${d.notes}`;
 
 export interface StudentKpiInput {
