@@ -14,8 +14,9 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 let mockPathname = "/explore/guided";
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   usePathname: () => mockPathname,
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
@@ -44,6 +45,7 @@ jest.mock("expo-crypto", () => {
 jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").Buffer }));
 
 import React from "react";
+import { NavigationContext } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
@@ -110,6 +112,7 @@ beforeAll(() => { global.fetch = handle as typeof fetch; });
 afterAll(() => { global.fetch = realFetch; });
 afterEach(() => { jest.restoreAllMocks(); });
 beforeEach(async () => {
+  mockParams = {};
   mockWidth = 1280;
   mockPathname = "/explore/guided";
   down = false;
@@ -212,6 +215,20 @@ describe("the Social Sciences plan", () => {
     await online();
     expect(row.stored.learningPlanSnapshot.d078SelectionsByRoute["prog-soc::D078"].methodIds).toHaveLength(1);
     expect(screen.queryByText("Not saved yet")).toBeNull();
+  });
+
+  it("the address gets a choice made offline once it has been saved, and not before", async () => {
+    mockParams = { d078_selection: "{}" };
+    const setParams = jest.fn();
+    await show(<NavigationContext.Provider value={{ isFocused: () => true, setParams } as never}>{field}</NavigationContext.Provider>);
+    down = true;
+    await press(button("Select Interviews"));
+    expect(setParams).not.toHaveBeenCalled();
+    await online();
+    const { snapshotId, d078SelectionsByRoute } = row.stored.learningPlanSnapshot;
+    const [saved] = setParams.mock.lastCall!;
+    expect(saved.snapshot_id).toBe(snapshotId);
+    expect(JSON.parse(saved.d078_selection).methodIds).toEqual(d078SelectionsByRoute["prog-soc::D078"].methodIds);
   });
 
   it("goes on saying it when the path was set aside instead", async () => {
