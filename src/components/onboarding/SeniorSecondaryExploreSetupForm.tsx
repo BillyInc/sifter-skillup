@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTheme, Spacing, FontSize, Brand } from "../../theme";
 import { SifterButton } from "../ui";
+import { SavedAnswersNotice } from "./SavedAnswersNotice";
 import { LiveAdmissionSearchField } from "./LiveAdmissionSearchField";
 import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "./LiveSubjectMultiSelect";
 import { SelectField } from "./primitives";
@@ -50,6 +51,7 @@ export function SeniorSecondaryExploreSetupForm({
 
   return (
     <View style={{ gap: Spacing.xl }}>
+      <SavedAnswersNotice />
       <View style={{ gap: Spacing.xs }}>
         <Text style={[styles.heading, { color: colors.text }]}>
           Plan your {classLabel} subjects
