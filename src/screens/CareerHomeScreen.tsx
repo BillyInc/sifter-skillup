@@ -33,6 +33,8 @@ import { LevelUpLogo } from "../components/brand/LevelUpLogo";
 import { DataStateView } from "../components/careerIntelligence";
 import { StaggerReveal } from "../components/animations/StaggerReveal";
 import { careerData } from "../lib/careerData";
+import { isAdminAccount } from "../lib/accountType";
+import { WorkspaceReturnCard } from "../components/home/WorkspaceReturnCard";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
@@ -323,6 +325,9 @@ export default function CareerHomeScreen() {
   const { user } = useAuth();
   const { isMobile } = useResponsive();
   const isGuest = user?.auth_provider === "guest";
+  // Someone who works in an organisation can open student pages, but has no
+  // starting point here and is never offered the student setup.
+  const isAdmin = isAdminAccount(user?.account_type as never);
   const name = getGreetingName(user);
 
   const [starting, setStarting] = useState<StartingPointProfile | null>(null);
@@ -368,11 +373,12 @@ export default function CareerHomeScreen() {
         active = false;
       };
     }
+    if (isAdmin) setStarting(null);
     // Start every Home request together, but reveal the starting point as soon
     // as its own endpoint responds. A slow onboarding-draft or saved-guidance
     // request must not hold the first orientation card hostage.
-    const startingPromise = getStartingPoint(user?.id);
-    const draftPromise = getOnboardingDraft(user?.id);
+    const startingPromise = isAdmin ? Promise.resolve(null) : getStartingPoint(user?.id);
+    const draftPromise = isAdmin ? Promise.resolve(null) : getOnboardingDraft(user?.id);
     let startingResolved = false;
     void startingPromise.then((sp) => {
       startingResolved = true;
@@ -411,19 +417,18 @@ export default function CareerHomeScreen() {
     return () => {
       active = false;
     };
-  }, [isGuest, user?.id]);
+  }, [isAdmin, isGuest, user?.id]);
 
   useEffect(() => loadCareerHome(), [loadCareerHome]);
 
-  const savedNameOf = useSavedItemNames(saved.data?.filter((it) => it.entityType === "domain" || it.entityType === "role") ?? []);
-  // Only saved domains & roles belong in "Your domains".
-  const filterDomainsRoles = (items: SavedItem[]): DataState<SavedItem[]> => ({
-    ...saved,
-    data:
-      items.filter(
-        (it) => it.entityType === "domain" || it.entityType === "role",
-      ) ?? null,
-  });
+  const savedNameOf = useSavedItemNames(saved.data ?? []);
+  const openSaved = (it: SavedItem) => {
+    if (it.entityType === "programme") exploreNav.programme(router, it.entityId);
+    else if (it.entityType === "role" || it.entityType === "domain")
+      router.push(`/(tabs)/explore/${it.entityType}/${encodeURIComponent(it.entityId)}?focus=guidance` as never);
+    // My World opens every other kind.
+    else router.push("/(tabs)/myworld");
+  };
   const earlySecondary = starting?.userType === "senior_secondary" &&
     (starting.ssClass === "ss1" || starting.ssClass === "ss2");
   const activeProgrammes = realGuidance?.path.programmes?.length
@@ -650,6 +655,8 @@ export default function CareerHomeScreen() {
         </View>
       ) : null}
 
+      {isGuest ? null : <WorkspaceReturnCard key={user?.id} />}
+
       {jsStage ? (
         <BeforeYouChooseHomeCard
           stage={jsStage}
@@ -749,6 +756,8 @@ export default function CareerHomeScreen() {
       {contextCardEl}
 
       {/* Your starting point */}
+      {isAdmin ? null : (
+      <>
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
         {isGuest ? "Build your starting point" : "Your starting point"}
       </Text>
@@ -832,6 +841,8 @@ export default function CareerHomeScreen() {
           </Text>
         </TouchableOpacity>
       )}
+      </>
+      )}
         </>
       )}
 
@@ -870,7 +881,7 @@ export default function CareerHomeScreen() {
         Saved in My World
       </Text>
       <DataStateView
-        state={saved.data ? filterDomainsRoles(saved.data) : saved}
+        state={saved}
         empty={(rows) => rows.length === 0}
         emptyTitle="Nothing saved yet"
         emptyBody="Save programmes, domains or roles and they are kept in My World."
@@ -882,13 +893,7 @@ export default function CareerHomeScreen() {
               <StaggerReveal key={it.id} index={i}>
                 <TouchableOpacity
                   activeOpacity={0.82}
-                  onPress={() => {
-                    const id = encodeURIComponent(it.entityId);
-                    const href = it.entityType === "role"
-                      ? `/(tabs)/explore/role/${id}?focus=guidance`
-                      : `/(tabs)/explore/domain/${id}?focus=guidance`;
-                    router.push(href as never);
-                  }}
+                  onPress={() => openSaved(it)}
                   style={[
                     styles.row,
                     { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
@@ -906,7 +911,7 @@ export default function CareerHomeScreen() {
                       style={[styles.rowMeta, { color: colors.textRole.muted }, CompassFonts.body]}
                       numberOfLines={1}
                     >
-                      {it.entityType === "role" ? "Role" : "Domain"}
+                      {savedItemMeta(it.entityType).label}
                     </Text>
                   </View>
                 </TouchableOpacity>

@@ -179,7 +179,8 @@ export default function GuidedFieldSelectionScreen() {
     routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
     setPath(shown);
   };
-  const [retrySave, setRetrySave] = useState<{ run: () => void } | null>(null);
+  /** The choices on screen are not saved. Without `run`, trying again does not help. */
+  const [retrySave, setRetrySave] = useState<{ run?: () => void } | null>(null);
   const [cleared, setCleared] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ version: Snapshot; run: () => void } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
@@ -740,7 +741,8 @@ export default function GuidedFieldSelectionScreen() {
       };
     });
     // Without its last field the route is empty. Any other time there is nothing here to put in place of the stored one.
-    const emptied = Boolean(previous && baseRef.current.domains?.length && !nextPath.domains?.length);
+    // The field can be one whose save seemed to fail, so those count too.
+    const emptied = Boolean(previous && !nextPath.domains?.length && [baseRef.current, ...unsureRef.current].some((path) => path.domains?.length));
     if (!selections.length && !emptied) return previous;
     // The Social Sciences pages keep their part of the route here.
     const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
@@ -874,6 +876,7 @@ export default function GuidedFieldSelectionScreen() {
           if (result.notice === SEAT_REFUSED) {
             reviewStays();
             saveDidNotGo(result.notice);
+            setRetrySave({});
           } else failed(result.notice);
         } else if (replaces) {
           const version = replaces as Snapshot;
@@ -1198,7 +1201,7 @@ export default function GuidedFieldSelectionScreen() {
            {!persistentDock ? learningTray : null}
            {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
            {setAside ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{PATH_SET_ASIDE_NOTICE}</Text> : null}
-           {retrySave ? <>
+           {retrySave?.run ? <>
              <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>Your last choices are not saved yet.</Text>
              <RouteButton label="Try again" accessibilityLabel="Try saving your choices again" variant="secondary" onPress={retrySave.run} />
            </> : null}

@@ -193,6 +193,16 @@ describe("a page that holds the whole path", () => {
     expect(withPageChanges(focus("r1", "r2", "theirs"), focus("r1", "r2"), focus("r2", "mine")).learningFocus).toMatchObject([{ routeKeys: ["r2", "theirs", "mine"] }]);
   });
 
+  it("the plan's order and removed items keep what another device changed", () => {
+    const plan = (order: object | undefined, removed: string[], byRoute: object = {}): GuidancePath => ({ ...base, learningPlanOrderByRoute: order as never, learningPlanRemovedIds: removed, learningPlanRemovedIdsByRoute: byRoute as never });
+    const before = plan(undefined, ["x"], { r1: ["x"] });
+    const theirs = plan({ r1: ["b", "a"] }, ["x", "y"], { r1: ["x", "y"], r2: ["z"] });
+    expect(withPageChanges(theirs, before, { ...before, domains: entries("a", "b", "c") })).toMatchObject({ ...theirs, domains: entries("a", "b", "c") });
+    expect(withPageChanges(theirs, before, plan({ r3: ["c"] }, ["mine"], { r1: ["mine"] }))).toMatchObject(plan({ r1: ["b", "a"], r3: ["c"] }, ["y", "mine"], { r1: ["y", "mine"], r2: ["z"] }));
+    // Nothing changed elsewhere: exactly what the page has, also what it took away.
+    expect(withPageChanges(theirs, theirs, before)).toEqual(JSON.parse(JSON.stringify(before)));
+  });
+
   it("does not mix programmes: the page's own one brings its own choices", () => {
     const stored: GuidancePath = { programme: sociology, university: { id: "u", name: "U" }, domains: entries("c"), notes: ["old"] };
     expect(withPageChanges(stored, base, base)).toMatchObject({ programme: law, domains: entries("a", "b"), notes: ["old"] });

@@ -4,7 +4,7 @@
  * the right one in its place. A message about anything else stays.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { careerAccount, heldGuidancePath, isCurrentAccount, onQueueFlushed, waitingGuidancePath } from "@/lib/careerCache";
+import { careerAccount, heldGuidancePath, isCurrentAccount, lastQueuedGuidance, onQueueFlushed, waitingGuidancePath } from "@/lib/careerCache";
 import { PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
 
 export interface WaitingSave {
@@ -30,18 +30,21 @@ export function useWaitingSave(setNotice: SetNotice, onSettled?: (landed: boolea
     if (!waiting) return;
     let active = true;
     const account = careerAccount();
-    const heldId = () => heldGuidancePath().then((held) => held?.id);
-    const before = heldId().catch(() => undefined);
-    const stop = onQueueFlushed(() => {
+    const queued = lastQueuedGuidance();
+    const check = () => {
       void (async () => {
         if (await waitingGuidancePath()) return;
-        const landed = (await heldId()) === (await before);
+        const held = await heldGuidancePath();
+        const landed = !held || held.id === queued?.heldBefore;
         if (!active || !isCurrentAccount(account)) return;
+        active = false;
         setNotice((current) => (current !== waiting.said ? current : landed ? waiting.then : PATH_SET_ASIDE_NOTICE));
         settled.current?.(landed);
         setWaiting(null);
       })().catch(() => undefined);
-    });
+    };
+    const stop = onQueueFlushed(check);
+    if (queued) check(); // it may have been sent before this page began to listen
     return () => {
       active = false;
       stop();

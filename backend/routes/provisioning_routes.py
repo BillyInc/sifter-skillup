@@ -2573,7 +2573,7 @@ def _resolve_report_context(
     )
 
 
-def _load_school_student(user_id: str, school_id: str) -> dict:
+def _load_school_student(user_id: str, school_id: str, *, for_claim_card: bool = False) -> dict:
     """Fetch an individually visible, in-scope student; 404 otherwise.
 
     Roster filtering is not enough protection because a caller can manually
@@ -2581,6 +2581,9 @@ def _load_school_student(user_id: str, school_id: str) -> dict:
     guidance-path boundary: an unclaimed provisioned account is operable by
     its school, while a claimed/self-affiliated account requires active
     progress/full consent for this school.
+
+    ``for_claim_card``: JS1-JS3 students have no guidance yet, but a secondary
+    school still hands them a claim card, so the card alone also accepts them.
     """
     user_fields = (
         "id, username, student_class, stream, chosen_direction, "
@@ -2614,7 +2617,8 @@ def _load_school_student(user_id: str, school_id: str) -> dict:
         raise HTTPException(status_code=404, detail="School not found.")
     organisation_type = _normalise_org_type(school_rows[0].get("institution_type")) or ""
     provisioned_type = _stored_provisioned_type(u)
-    if not _guidance_context_is_allowed(
+    js_card = for_claim_card and _org_allows_js_stages(organisation_type) and _user_holds_js_stage(u)
+    if not js_card and not _guidance_context_is_allowed(
         organisation_type,
         provisioned_type,
         u.get("student_class"),
@@ -2844,7 +2848,7 @@ async def get_login_card(
 ):
     """The detachable login card carrying the live claim code (unclaimed only)."""
     school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
-    u = _load_school_student(user_id, school_id)
+    u = _load_school_student(user_id, school_id, for_claim_card=True)
     cres = _svc().table("claim_codes").select("code").eq(
         "student_id", user_id
     ).is_("redeemed_at", "null").is_("revoked_at", "null").order(

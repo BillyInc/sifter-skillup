@@ -1075,14 +1075,16 @@ export const careerData = {
     }
     let sent = false;
     let setAside = false;
-    const stop = onQueueFlushed((sentIds, refusedIds) => {
+    // From the answer itself: this device's copy of the path may be an older one.
+    let stored: { path?: Record<string, unknown>; updatedAt?: string } | null | undefined;
+    const stop = onQueueFlushed((sentIds, refusedIds, paths) => {
       if (sentIds.has(queuedId)) sent = true;
       if (refusedIds.has(queuedId)) setAside = true;
+      stored = paths.get(queuedId)?.data ?? stored;
     });
     await flushQueue().catch(() => 0);
     stop();
     if (sent) {
-      const stored = (await lastKnownGuidance())?.data;
       return { status: "real", data: { source: input.source, path: stored?.path ?? input.path, ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}) } };
     }
     return setAside

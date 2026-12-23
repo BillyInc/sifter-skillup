@@ -18,6 +18,8 @@ import {
   AuthScaffold,
   AuthField,
   LegalFooter,
+  NOT_A_TAB_STOP,
+  submitOnEnter,
   ErrorNote,
   TermsModal,
   PrivacyModal,
@@ -326,6 +328,10 @@ export default function SignUpScreen() {
     }
   };
 
+  const submit = () => {
+    if (!busy) void (codeSent ? handleCreate() : handleSendCode());
+  };
+
   return (
     <AuthScaffold>
       <TouchableOpacity
@@ -381,6 +387,7 @@ export default function SignUpScreen() {
             value={firstName}
             onChangeText={setFirstName}
             autoFocus
+            onSubmit={submit}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -388,6 +395,7 @@ export default function SignUpScreen() {
             label="Last name"
             value={lastName}
             onChangeText={setLastName}
+            onSubmit={submit}
           />
         </View>
       </View>
@@ -396,12 +404,14 @@ export default function SignUpScreen() {
         label="Middle name (optional)"
         value={middleName}
         onChangeText={setMiddleName}
+        onSubmit={submit}
       />
 
       <AuthField
         label="Name to show (optional)"
         value={displayName}
         onChangeText={setDisplayName}
+        onSubmit={submit}
       />
       <Text style={{ color: colors.textRole.muted, fontSize: FontSize.xs, lineHeight: 17 }}>
         This is the name you will see in the app. It is not your legal name, so you can use a nickname or just your first name. Do not use an email address or phone number. You can skip this and change it later in Settings.
@@ -417,6 +427,7 @@ export default function SignUpScreen() {
               placeholder="DD/MM/YYYY"
               placeholderTextColor={colors.textRole.placeholder}
               keyboardType="numbers-and-punctuation"
+              {...submitOnEnter(submit)}
               style={[styles.dateInput, { color: colors.textRole.primary, backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }, CompassFonts.body]}
             />
             {dateOfBirth ? (
@@ -425,6 +436,7 @@ export default function SignUpScreen() {
                 style={styles.dateClearButton}
                 accessibilityRole="button"
                 accessibilityLabel="Clear date of birth"
+                {...NOT_A_TAB_STOP}
               >
                 <Text style={[styles.dateClearText, { color: colors.textRole.muted }]}>Clear</Text>
               </TouchableOpacity>
@@ -447,6 +459,7 @@ export default function SignUpScreen() {
         keyboardType="email-address"
         placeholder="you@example.com"
         autoComplete="off"
+        onSubmit={submit}
       />
       <AuthField
         label="Password"
@@ -456,6 +469,7 @@ export default function SignUpScreen() {
         placeholder="********"
         hint="At least 8 characters"
         autoComplete="new-password"
+        onSubmit={submit}
       />
       <AuthField
         label="Confirm password"
@@ -464,6 +478,7 @@ export default function SignUpScreen() {
         secure
         placeholder="********"
         autoComplete="new-password"
+        onSubmit={submit}
       />
       <AuthField
         label="School code (optional)"
@@ -471,6 +486,7 @@ export default function SignUpScreen() {
          onChangeText={(value) => setSchoolCode(value.toUpperCase())}
          placeholder="SCHOOL-XXXXXXXX"
          hint="You can also add this during onboarding."
+        onSubmit={submit}
       />
       <AuthField
         label="Student claim code (optional)"
@@ -478,6 +494,7 @@ export default function SignUpScreen() {
         onChangeText={handleClaimChange}
         placeholder="SCHOOL-SS1-XXXXXXXX"
         hint="Use this if your school already created your student account."
+        onSubmit={submit}
       />
       {passwordMismatch ? (
         <Text style={[styles.inlineError, { color: colors.accentRole.danger }, CompassFonts.bodyMedium]}>
@@ -492,13 +509,15 @@ export default function SignUpScreen() {
           onChangeText={setEmailCode}
           keyboardType="number-pad"
           placeholder="123456"
+          autoFocus
           hint={devCode ? `Development code: ${devCode} or 000000` : "Enter the 6-digit code sent to your email"}
+          onSubmit={submit}
         />
       ) : null}
 
       <SifterButton
         label={codeSent ? (isDevAccount ? "Use dev account ->" : "Verify & create account ->") : "Send email code ->"}
-        onPress={codeSent ? handleCreate : handleSendCode}
+        onPress={submit}
         loading={busy}
         variant="track"
         color={Brand.primary}

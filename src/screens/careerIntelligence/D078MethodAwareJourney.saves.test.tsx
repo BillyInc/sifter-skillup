@@ -452,6 +452,37 @@ describe("a change is always saved, and looking never is", () => {
     await press(REMOVE);
     expect(mockServer.writes).toBe(before);
     expect(saved().addedItemIds).toEqual([]);
+    // The next change goes on from the route that was found there, so no copy of it is kept.
+    const copies = automatic();
+    await press(ADD);
+    expect(saved().addedItemIds).toHaveLength(1);
+    expect(automatic()).toEqual(copies);
+  });
+
+  it("a slow save and the change after it arrive in order, and the first reply does not stand for both", async () => {
+    render(inShell(field));
+    await flush();
+    let answer = () => {};
+    mockServer.reading = new Promise<void>((resolve) => { answer = resolve; });
+    await press("Select Interviews");
+    mockServer.reading = undefined;
+    await press(ADD);
+    expect(mockServer.writes).toBe(0);
+    answer();
+    await flush();
+    expect(mockServer.writes).toBe(2);
+    expect(saved()).toMatchObject({ methodIds: [INTERVIEWS], addedItemIds: [expect.any(String)] });
+  });
+
+  it("goes on from the version its address changes to", async () => {
+    const { show } = await openOlder();
+    const { rerender } = show();
+    await flush();
+    mockParams = { snapshot_id: current().snapshotId };
+    rerender(inShell(<D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={context} initialSelection={withInterviews} />));
+    await flush();
+    await press(ADD);
+    expect(automatic()).toEqual([]);
   });
 
   it.each(["unread", "throws"] as const)("an older version stays only opened when its first check fails (%s)", async (how) => {
@@ -608,7 +639,7 @@ describe("the programme on a saved route", () => {
     expect(programme(undefined, {})).toBeUndefined();
   });
 
-  it("reopens a route saved without a programme as itself, next to the old one", async () => {
+  it("reopens a route saved without a programme under the programme, together with the old one", async () => {
     const withSurvey = toggleD078Method(INITIAL_D078_SELECTION, "domain-item:d078-survey-method");
     await saveD078Selection(withInterviews, context, "Sociology");
     await saveD078Selection(withSurvey, { domainId: "D078" });
@@ -617,8 +648,8 @@ describe("the programme on a saved route", () => {
     expect(saved.d078SelectionsByRoute["prog-soc::D078"].methodIds).toEqual([INTERVIEWS]);
     const href = decodeURIComponent(d078SavedRouteHref(saved, { snapshotProgrammeId: d078ProgrammeIdFromSnapshot(saved) })!);
     expect(href).toContain("domain-item:d078-survey-method");
-    expect(href).not.toContain(INTERVIEWS);
-    expect(href).not.toContain("programme_id=");
+    expect(href).toContain("programme_id=prog-soc");
+    expect(d078RouteStacksFromSnapshot(saved, "prog-soc")!.stacks.map((stack) => stack.selection.methodIds)).toEqual([[INTERVIEWS], ["domain-item:d078-survey-method"]]);
   });
 
   it("is not guessed when two programmes fit an older route equally well", () => {

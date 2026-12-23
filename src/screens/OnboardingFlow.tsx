@@ -42,6 +42,7 @@ import { ProfessionalSetupForm } from "@/components/onboarding/ProfessionalSetup
 import { JuniorSecondarySetupForm } from "@/components/onboarding/JuniorSecondarySetupForm";
 import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
+import { WorkspaceReturnButton } from "@/components/home/WorkspaceReturnCard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
 import { CLAIM_HREF, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
@@ -73,7 +74,8 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
     stream: profile.stream,
     subjectMatchOlevel: profile.olevelSubjects,
     subjectMatchUtme: profile.jambSubjects,
-    entryPath: "/onboarding",
+    // Setup is done by now: leaving guidance goes Home, not back to the form.
+    entryPath: "/(tabs)/home",
     focused: true,
   };
 
@@ -295,6 +297,8 @@ export function finishErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return FINISH_ERROR_SESSION;
     if (error.status === 403) return FINISH_ERROR_FORBIDDEN;
+    // The account cannot become a student account; the server says why.
+    if (error.status === 409 && error.message) return error.message;
     return FINISH_ERROR_SERVER;
   }
   // No server response at all: offline, DNS, or a request timeout.
@@ -350,7 +354,7 @@ export default function OnboardingFlow({
     ...(initialProfile ?? {}),
   });
   const [finishing, setFinishing] = useState(false);
-  const [finishError, setFinishError] = useState<{ message: string; retryLabel: string } | null>(null);
+  const [finishError, setFinishError] = useState<{ message: string; retryLabel: string; refused?: boolean } | null>(null);
   const retryRef = useRef<View | null>(null);
   // Set once the account is completed server-side so a Retry after a failed
   // navigation does not repeat the save.
@@ -525,7 +529,8 @@ export default function OnboardingFlow({
       // and let the user retry. Navigation happens only on success.
       finishInFlight.current = false;
       setFinishing(false);
-      setFinishError({ message: finishErrorMessage(error), retryLabel: "Retry saving your details" });
+      const refused = error instanceof ApiError && error.status === 409; // a retry could never succeed
+      setFinishError({ message: finishErrorMessage(error), retryLabel: "Retry saving your details", refused });
       return;
     }
     // The account is now completed server-side; nothing below may report a
@@ -706,6 +711,7 @@ export default function OnboardingFlow({
             >
               {finishError.message}
             </Text>
+            {finishError.refused ? <WorkspaceReturnButton buttonRef={retryRef} /> : (
             <TouchableOpacity
               ref={retryRef}
               onPress={finish}
@@ -716,6 +722,7 @@ export default function OnboardingFlow({
             >
               <Text style={[styles.finishRetryText, { color: colors.textRole.primary }]}>Retry</Text>
             </TouchableOpacity>
+            )}
           </View>
         ) : null}
       </ScrollView>

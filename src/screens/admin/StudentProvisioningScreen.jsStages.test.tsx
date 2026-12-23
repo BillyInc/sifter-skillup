@@ -19,6 +19,8 @@ const mockGenerate = jest.fn();
 const mockChecked = jest.fn();
 const mockPush = jest.fn();
 
+// JS stages are offered only with the JS user types flag on; off is covered in StudentProvisioningScreen.cards.test.tsx.
+jest.mock("@/lib/featureFlags", () => ({ featureFlags: { jsUserTypes: true } }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock("expo-image-picker", () => ({}));
 jest.mock("expo-clipboard", () => ({}));

@@ -73,6 +73,8 @@
 .web-admin-context span { color: #9a3412; }
 .web-admin-shell.is-focused .web-admin-main { margin-left: 0; }
 .web-admin-shell.is-focused .web-admin-content { max-width: 1180px; }
+/* No sidebar here at any width: the menu button opens the drawer. */
+@media screen { .web-admin-shell.is-focused .web-admin-menu { display: inline-flex; align-items: center; justify-content: center; } }
 .web-admin-global-search { display: flex; align-items: center; gap: 8px; width: min(420px, 36vw); }
 .web-admin-global-search input { width: 100%; min-height: 44px; padding: 0 11px; border: 1px solid var(--control-border); border-radius: 9px; color: #0f172a; background: #fff; font: inherit; font-size: 12px; }
 .web-admin-global-search button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 9px; color: #fff; background: #c2410c; font-size: 12px; font-weight: 800; cursor: pointer; }
@@ -120,8 +122,8 @@
 }
 /* === end admin selected state and focus === */
 
-/* The drawer exists only while the sidebar is hidden (<= 900px); never expose both navs. */
-@media (min-width: 901px) { .web-admin-drawer-layer { display: none; } }
+/* The drawer exists only while the sidebar is hidden (<= 900px, or focused guidance at any width); never expose both navs. */
+@media (min-width: 901px) { .web-admin-shell:not(.is-focused) .web-admin-drawer-layer { display: none; } }
 
 /* === KPI definition disclosure (admin metrics) ===
    The "i" trigger is a bordered circle, not a filled one, so it survives

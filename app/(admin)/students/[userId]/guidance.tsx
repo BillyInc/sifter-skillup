@@ -9,6 +9,7 @@ import LocalLegalNotice from "../../../../src/components/LocalLegalNotice";
 import { canGuideStudents } from "../../../../src/lib/adminSeat";
 import { getEducatorProfile } from "../../../../src/lib/educatorProfile";
 import { useAuth } from "@/hooks/useAuth";
+import { useVisibleStudentName } from "@/hooks/useVisibleStudentName";
 import { provisioningData } from "../../../../src/lib/provisioningData";
 import { guidanceContextQuery } from "../../../../src/lib/guidanceRouteContext";
 
@@ -27,6 +28,7 @@ export default function AdminStudentGuidancePage() {
     student_type?: string | string[];
   }>();
   const userId = Array.isArray(params.userId) ? params.userId[0] : params.userId;
+  const studentName = useVisibleStudentName(userId, user?.id);
   const studentClass = Array.isArray(params.student_class)
     ? params.student_class[0]
     : params.student_class ?? (Array.isArray(params.class_name) ? params.class_name[0] : params.class_name);
@@ -100,7 +102,7 @@ export default function AdminStudentGuidancePage() {
         </View>
         <View style={[styles.contextCard, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]} accessibilityRole="summary">
           <Text style={[styles.contextLabel, CompassFonts.bodySemibold, { color: colors.accentRole.action }]}>TARGET STUDENT</Text>
-          <Text style={[styles.contextTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Guidance is scoped to this student</Text>
+          <Text style={[styles.contextTitle, CompassFonts.bodySemibold, { color: colors.text }]}>{studentName || "Guidance is scoped to this student"}</Text>
           <Text style={[styles.contextBody, { color: colors.textMuted }]}>The student&apos;s path and report remain separate from your personal guidance. Access and consent checks are enforced before records are shown.</Text>
           {contextClass || stream ? <Text style={[styles.contextMeta, CompassFonts.data, { color: colors.textMuted }]}>{[contextClass, stream].filter(Boolean).join(" · ")}</Text> : null}
         </View>

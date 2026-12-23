@@ -17,12 +17,34 @@ export function isD078RouteKey(key: string): boolean {
   return /::D078(?:$|::[^:]+$)/.test(key);
 }
 
+/** The programme part of a route key for a route saved without a programme. */
+export const NO_PROGRAMME = "programme-not-selected";
+
+/**
+ * The learner's routes are in two lists: one under a programme, and one under
+ * none. My World used to open a route without its programme, so the changes made
+ * there went into the second list. Once the programme's list was saved last, it is
+ * the learner's route: a page that had both lists saves them together there, and
+ * the second list only stays behind in the stored version.
+ */
+export function isSplitD078Snapshot(snapshot: unknown): boolean {
+  if (!isD078Snapshot(snapshot) || (typeof snapshot.d078RouteKey === "string" && snapshot.d078RouteKey !== `${NO_PROGRAMME}::D078`)) return false;
+  const programmes = routeProgrammes(snapshot);
+  return programmes.length === 2 && programmes.includes(NO_PROGRAMME);
+}
+
+function routeProgrammes(snapshot: Record<string, unknown>): string[] {
+  const selections = snapshot.d078SelectionsByRoute && typeof snapshot.d078SelectionsByRoute === "object" ? snapshot.d078SelectionsByRoute : {};
+  return [...new Set(Object.keys(selections).filter(isD078RouteKey).map((key) => key.slice(0, key.lastIndexOf("::D078"))))];
+}
+
 /** The programme part of the routes this version was saved with ("programme-not-selected" when none). */
 function d078RouteProgrammeId(snapshot: Record<string, unknown>, contextId: string | undefined): string | undefined {
   const selections = snapshot.d078SelectionsByRoute && typeof snapshot.d078SelectionsByRoute === "object"
     ? snapshot.d078SelectionsByRoute as Record<string, unknown> : {};
   const keys = Object.keys(selections).filter(isD078RouteKey);
-  const programmes = [...new Set(keys.map((key) => key.slice(0, key.lastIndexOf("::D078"))))];
+  const programmes = routeProgrammes(snapshot);
+  if (isSplitD078Snapshot(snapshot)) return programmes.find((id) => id !== NO_PROGRAMME);
   const savedKey = typeof snapshot.d078RouteKey === "string" ? snapshot.d078RouteKey.replace(/::D078$/, "") : undefined;
   if (savedKey && programmes.includes(savedKey)) return savedKey;
   if (!keys.length || (contextId && programmes.includes(contextId))) return undefined;

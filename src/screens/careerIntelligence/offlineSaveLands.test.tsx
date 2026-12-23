@@ -14,8 +14,9 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 let mockPathname = "/explore/guided";
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   usePathname: () => mockPathname,
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
@@ -44,6 +45,7 @@ jest.mock("expo-crypto", () => {
 jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").Buffer }));
 
 import React from "react";
+import { NavigationContext } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
@@ -110,6 +112,7 @@ beforeAll(() => { global.fetch = handle as typeof fetch; });
 afterAll(() => { global.fetch = realFetch; });
 afterEach(() => { jest.restoreAllMocks(); });
 beforeEach(async () => {
+  mockParams = {};
   mockWidth = 1280;
   mockPathname = "/explore/guided";
   down = false;
@@ -121,6 +124,17 @@ beforeEach(async () => {
   await setCareerCacheIdentity(null);
   await AsyncStorage.clear();
   await setCareerCacheIdentity("u1");
+});
+
+it.each([["another", 0], ["this", 1]])("unticking after a failed read: this device last saw %s programme on the account", async (which, retries) => {
+  row = guidanceRow(which === "this" ? { programme: { id: "jamb-1", name: "Sociology" } } : start);
+  await show(<ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" />);
+  await careerData.getGuidancePath(); // as another page did before
+  unread = true;
+  const tick = () => press(screen.getByRole("checkbox", { name: "Select Sociology programme" }));
+  await tick();
+  await tick();
+  expect(screen.queryAllByRole("button", { name: "Try saving your choice again" })).toHaveLength(retries);
 });
 
 describe("field selection", () => {
@@ -203,6 +217,20 @@ describe("the Social Sciences plan", () => {
     expect(screen.queryByText("Not saved yet")).toBeNull();
   });
 
+  it("the address gets a choice made offline once it has been saved, and not before", async () => {
+    mockParams = { d078_selection: "{}" };
+    const setParams = jest.fn();
+    await show(<NavigationContext.Provider value={{ isFocused: () => true, setParams } as never}>{field}</NavigationContext.Provider>);
+    down = true;
+    await press(button("Select Interviews"));
+    expect(setParams).not.toHaveBeenCalled();
+    await online();
+    const { snapshotId, d078SelectionsByRoute } = row.stored.learningPlanSnapshot;
+    const [saved] = setParams.mock.lastCall!;
+    expect(saved.snapshot_id).toBe(snapshotId);
+    expect(JSON.parse(saved.d078_selection).methodIds).toEqual(d078SelectionsByRoute["prog-soc::D078"].methodIds);
+  });
+
   it("goes on saying it when the path was set aside instead", async () => {
     mockWidth = 390;
     await show(field);
@@ -259,6 +287,24 @@ it("a message about something else stays when the save arrives", async () => {
   await act(async () => { result.current.setNotice("Message copied."); });
   await online();
   expect(result.current.notice).toBe("Message copied.");
+});
+
+it.each([[false, "Saved."], [true, PATH_SET_ASIDE_NOTICE]])("hears of a save that was sent before the page listened (set aside: %s)", async (refused, said) => {
+  await careerData.getGuidancePath();
+  const settled = jest.fn();
+  const { result } = renderHook(() => {
+    const [notice, setNotice] = React.useState<string | null>("Held");
+    return { notice, waits: useWaitingSave(setNotice, settled) };
+  });
+  down = true;
+  await careerData.saveGuidancePath({ path: { programme: law, notes: ["mine"] } });
+  if (refused) elsewhere();
+  down = false;
+  await flushQueue();
+  await act(async () => { result.current.waits({ said: "Held", then: "Saved." }); });
+  await settle();
+  expect(result.current.notice).toBe(said);
+  expect(settled.mock.calls).toEqual([[!refused]]);
 });
 
 it("the programme page says that the programme is saved once it is", async () => {
