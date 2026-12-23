@@ -23,7 +23,7 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  * Screens can replace its current route content without tying the dock's
  * lifetime or viewport position to a particular detail page.
  */
-export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0 }: {
+export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false }: {
   children: ReactNode;
   /** Distance from the bottom of the viewport, for a shell that knows what else sits there. */
   viewportBottom?: number;
@@ -31,6 +31,8 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   openViewportBottom?: number;
   /** Height taken by the device's status bar or notch. */
   viewportTop?: number;
+  /** Another page is in front of the shell, which stays mounted behind it. */
+  hidden?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
   const [renderer, setRenderer] = useState<DockRenderer | null>(null);
@@ -63,7 +65,7 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   const bottom = shellBottom === undefined ? defaultBottom : shellBottom - anchor;
   const maxHeight = Math.max(0, height - (openViewportBottom ?? defaultBottom + anchor) - viewportTop - TRAY_TOP_GAP);
   const room = useMemo(() => ({ maxHeight, setOpen: setTrayOpen }), [maxHeight]);
-  const dock = visible && renderer ? <View pointerEvents="box-none" style={[
+  const dock = visible && renderer && !hidden ? <View pointerEvents="box-none" style={[
         styles.dockLayer,
         Platform.OS === "web" ? styles.dockLayerWeb : styles.dockLayerNative,
         { bottom },

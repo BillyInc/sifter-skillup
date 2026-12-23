@@ -13,7 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
+import { useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { FontSize, CompassFonts, Radius, Spacing, useTheme } from '@/theme';
@@ -199,6 +199,8 @@ const TAB_MARKER_H = 3;
 export function ReferenceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Sign-in, sign-up and setup open over this shell, which stays mounted.
+  const authPageInFront = useSegments()[0] === '(auth)';
   // This shell sits above the nested Explore stack. Use global params so a
   // focus marker added by a programme/domain/subgroup/role route reaches the
   // shell and hides the complete app navigation chrome, not only the current
@@ -348,7 +350,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
-    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top}>
+    <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
       {isWide && (

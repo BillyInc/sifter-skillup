@@ -163,6 +163,7 @@ jest.mock('@react-native-community/netinfo', () => ({
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   usePathname: () => '/',
+  useSegments: () => [],
   useLocalSearchParams: () => ({}),
   // ReferenceShell reads GLOBAL params, not local: it needs the track context
   // from wherever the user is in the tree, not just the current screen's own

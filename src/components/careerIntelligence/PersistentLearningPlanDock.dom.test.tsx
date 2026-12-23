@@ -114,5 +114,6 @@ it.each(["icon", "compact"] as const)("only the %s tray takes presses, not the e
   const layer = box.firstElementChild!;
   const takesPresses = (el: Element) => getComputedStyle(el).pointerEvents;
   expect([anchor(), box, layer].map(takesPresses)).not.toContain("auto");
-  expect(takesPresses(layer.firstElementChild!)).toBe("auto");
+  const drawn = tray() ?? q(document.body, '[aria-label="Close learning plan tray"]')!.parentElement!;
+  expect(takesPresses(drawn)).toBe("auto");
 });

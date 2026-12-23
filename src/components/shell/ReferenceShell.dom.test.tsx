@@ -14,10 +14,12 @@ jest.mock("react-native", () => {
 });
 let mockWidth = 390;
 let mockPath = "/explore";
+let mockSegments = ["(tabs)", "explore"];
 jest.mock("react-native-web/dist/cjs/exports/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
   usePathname: () => mockPath,
+  useSegments: () => mockSegments,
   useLocalSearchParams: () => ({}),
   useGlobalSearchParams: () => ({}),
 }));
@@ -49,6 +51,7 @@ const show = async (width: number, page: React.ReactNode = null) => {
 afterEach(() => {
   m.unmount();
   mockPath = "/explore";
+  mockSegments = ["(tabs)", "explore"];
 });
 const dialog = () => q(document.body, '[role="dialog"][aria-label="Search"]');
 const escape = () => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
@@ -131,4 +134,16 @@ it.each([
   mockPath = "/myworld";
   await show(width, <DockPage />);
   expect(dockBottom()).toBe(bottom);
+});
+
+it("hides the dock while sign-in or sign-up is open over the shell, and shows it again after", async () => {
+  await show(390, <DockPage />);
+  const docked = () => q(document.body, '[data-testid="persistent-learning-plan-dock-viewport-anchor"]');
+  expect(docked()).not.toBeNull();
+  mockSegments = ["(auth)", "sign-in"];
+  m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
+  expect(docked()).toBeNull();
+  mockSegments = ["(tabs)", "explore"];
+  m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
+  expect(docked()).not.toBeNull();
 });
