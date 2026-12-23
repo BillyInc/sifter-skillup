@@ -15,7 +15,8 @@
  *
  * The answer is kept in memory for the page's lifetime, never read from the
  * device. The device copy written at onboarding only supplies the registry code
- * typed there, for the same organisation.
+ * typed there, for the same organisation, and the name shown while a claim
+ * waits (typedOrganizationName). It never supplies a type, a role or access.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { EducatorProfile, Organization, OrganizationTeam, OrganizationType } from "../types/institution";
@@ -23,6 +24,11 @@ import { request } from "./api";
 import { checkedWriteHeaders } from "./onboardingDraft";
 
 const KEY = "@levelup_educator_profile_v1";
+/**
+ * Sign-in and every admin page wait for this answer, so it does not get the
+ * three minutes a catalogue read may take: past this, the page offers a retry.
+ */
+export const ORGANIZATION_TIMEOUT_MS = 15_000;
 /** The server returns at most this many members of a team. */
 const TEAM_PAGE = 200;
 const ORGANIZATION_TYPES: readonly OrganizationType[] = ["secondary_school", "university", "tutorial_centre", "jamb_cafe"];
@@ -34,23 +40,46 @@ function keyFor(userId?: string | null): string {
   return userId ? `${KEY}:${userId}` : KEY;
 }
 
+/** What this account typed at onboarding on this device; sign-out removes it. */
+async function typedAtOnboarding(userId: string): Promise<Partial<EducatorProfile> | null> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(`${KEY}:${userId}`)) ?? "null") as Partial<EducatorProfile> | null;
+  } catch {
+    return null;
+  }
+}
+
 /** The registry code typed at onboarding, if it was for this organisation. */
 async function typedRegistryCode(userId: string, organizationId: string): Promise<string | undefined> {
-  try {
-    const stored = JSON.parse((await AsyncStorage.getItem(keyFor(userId))) ?? "null") as EducatorProfile | null;
-    return stored?.organizationId === organizationId ? stored.registryCode : undefined;
-  } catch {
-    return undefined;
-  }
+  const typed = await typedAtOnboarding(userId);
+  return typed?.organizationId === organizationId ? typed.registryCode : undefined;
+}
+
+/**
+ * The organisation name this account typed on this device, or null. Only for
+ * the sentence that says a claim is waiting: it proves nothing about access.
+ */
+export async function typedOrganizationName(userId: string): Promise<string | null> {
+  const name = (await typedAtOnboarding(userId))?.organizationName;
+  return typeof name === "string" && name.trim() ? name.trim() : null;
+}
+
+/** The server wants this session's admin security code before it answers (428). */
+export function needsSecurityCode(error: unknown): boolean {
+  return (error as { status?: number } | null)?.status === 428;
 }
 
 async function fetchProfile(userId: string): Promise<EducatorProfile | null> {
   // Throws when this browser's session now belongs to someone else, so one
   // account never gets another account's organisation.
   const headers = await checkedWriteHeaders(userId);
-  const team = await request<OrganizationTeam | null>("/api/institutions/me/team", headers ? { headers } : {});
+  const team = await request<OrganizationTeam | null>("/api/institutions/me/team", { ...(headers ? { headers } : {}), timeoutMs: ORGANIZATION_TIMEOUT_MS });
   const organization: Organization | null = team?.organization ?? null;
-  if (!organization) return null;
+  if (!organization) {
+    // Members without their organisation: it exists but was not read.
+    if (team?.members?.length) throw new Error("Your organisation could not be read.");
+    return null;
+  }
   if (!ORGANIZATION_TYPES.includes(organization.type)) throw new Error("The organisation type is not known.");
   const members = team?.members ?? [];
   const seat = members.find((member) => member.userId === userId);

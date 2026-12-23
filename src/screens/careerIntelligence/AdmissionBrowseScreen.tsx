@@ -38,7 +38,7 @@ import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
 import { UTME_SCORE_COPY, pruneGrades, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
-import { adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
+import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
 import { CareerDisclaimer } from "@/components/careerIntelligence/CareerDisclaimer";
 import { SubjectNotice } from "@/components/home/SubjectNotice";
 import { subjectReadiness, subjectsEditorHref } from "@/lib/homeStage";
@@ -261,7 +261,10 @@ export default function AdmissionBrowseScreen() {
   const journeyMode = readParam(params.journey_mode) || readParam(params.journey);
   const isFocusedGuidance = readParam(params.focus) === "guidance" || journeyMode === "guided_subject_discovery";
   const undergraduateContext = effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext;
-  const learnerAudience: AdminLearnerAudience | null = adminLearnerAudienceForOrg(adminType);
+  // An organisation that is not confirmed yet sends no type: only anonymous
+  // guidance continues, for the stage the adviser named.
+  const learnerAudience: AdminLearnerAudience | null = adminLearnerAudienceForOrg(adminType)
+    ?? (!adminType && guidanceTarget === "self" && !guidanceStudentId ? UNCONFIRMED_AUDIENCE : null);
   const [contextClass, setContextClass] = useState(readParam(params.class_name));
   const [stream, setStream] = useState(readParam(params.stream));
   const [loading, setLoading] = useState(false);

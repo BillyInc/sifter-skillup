@@ -605,6 +605,42 @@ def _starting_point_js_ids(student_ids: List[str]) -> set:
     return found
 
 
+def _sees_js_students(current_user: dict, school_id: str) -> bool:
+    """JS1-JS3 students are shown only at a confirmed secondary school, and only
+    to a seat that manages students there. Fails closed when either is unknown."""
+    org_type = _school_org_type(school_id)
+    return (
+        _org_allows_js_stages(org_type, org_type is not None)
+        and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES
+    )
+
+
+def _without_js_candidates(rows: List[dict]) -> List[dict]:
+    """Merge candidates in which neither account holds a JS stage. The snapshot
+    keeps only the class, so the accounts themselves are read too. An account
+    that no longer exists is judged by its snapshot."""
+    pairs = {
+        row["id"]: [i for i in (row.get("provisioned_student_id"), row.get("real_student_id")) if i]
+        for row in rows
+    }
+    ids = sorted({i for pair in pairs.values() for i in pair})
+    if not ids:
+        js_ids = set()
+    else:
+        js_ids = _starting_point_js_ids(ids)
+        for i in range(0, len(ids), 500):
+            users = _users().select("id, student_class, settings").in_("id", ids[i:i + 500]).execute().data or []
+            js_ids |= {u["id"] for u in users if _user_holds_js_stage(u)}
+
+    def is_js(row: dict) -> bool:
+        snapshots = (row.get("provisioned_snapshot"), row.get("real_snapshot"))
+        return any(isinstance(snap, dict) and _user_holds_js_stage(snap) for snap in snapshots) or any(
+            i in js_ids for i in pairs[row["id"]]
+        )
+
+    return [row for row in rows if not is_js(row)]
+
+
 def _user_holds_js_stage(user: dict, starting_point_user_type: Optional[str] = None) -> bool:
     if _normalise_org_type(starting_point_user_type) in _JS_STAGES:
         return True
@@ -1639,11 +1675,7 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
         # students there: a read-only seat gets no JS row. No other organisation
         # type can create one, but a row must also never be emitted to one
         # (defence in depth); it then counts as aggregate-only, like any hidden row.
-        roster_org_type = _school_org_type(school_id)
-        js_allowed = (
-            _org_allows_js_stages(roster_org_type, roster_org_type is not None)
-            and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES
-        )
+        js_allowed = _sees_js_students(current_user, school_id)
         sp_js_ids = set() if js_allowed else _starting_point_js_ids(student_ids)
         for sid in student_ids:
             u = users_by_id.get(sid, {})
@@ -1714,6 +1746,8 @@ async def list_merge_candidates(
         if status != "all":
             query = query.eq("status", status)
         rows = query.order("created_at", desc=True).limit(500).execute().data or []
+        if rows and not _sees_js_students(current_user, school_id):
+            rows = _without_js_candidates(rows)
         return ResponseModel(data=[_merge_candidate_out(r) for r in rows])
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: list merge candidates failed", error=str(exc))

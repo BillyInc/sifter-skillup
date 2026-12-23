@@ -781,8 +781,69 @@ def test_http_read_only_roles_cannot_stage_create_or_see_js_but_can_view_the_ros
     assert [s["student_class"] for s in data["students"]] == ["SS2"]
     assert (data["total_affiliated"], data["aggregate_only"]) == (2, 1)
     _seed_draft(db, "secondary_school", student_class="JS1", draft_id="d-js")
+    # The stage staff chose is stored too (#445); the class may then be empty.
+    _seed_draft(db, "secondary_school", draft_id="d-js-stage")
+    db.tables["student_provision_drafts"][-1]["student_type"] = "js2"
     r = client.get("/api/provisioning/drafts", headers=_h("secondary_school"))
     assert [d["id"] for d in r.json()["data"]] == ["d1"]
+
+
+def _plant_merge_candidates(db, org, monkeypatch):
+    """One SS pair, and a JS pair per place a JS stage can be recorded."""
+    import routes.provisioning_routes as module
+
+    monkeypatch.setattr(module, "reconcile_school_merge_candidates", lambda *_a, **_k: {})
+    people = {
+        "ss": ({"student_class": "SS2"}, {}, None),
+        "js-class-in-snapshot": ({}, {"student_class": "JS1"}, None),
+        "js-class-on-account": ({"student_class": "JSS 2"}, {}, None),
+        "js-stage-in-settings": ({"settings": {"provisionedUserType": "js3"}}, {}, None),
+        "js-own-starting-point": ({}, {}, "js1"),
+    }
+    db.tables["student_starting_points"], db.tables["student_merge_candidates"] = [], []
+    for key, (account, snapshot, start) in people.items():
+        # The stage is recorded on the self-signed-up account of the pair.
+        db.tables["users"] += [{"id": f"p-{key}", "settings": None}, {"id": f"r-{key}", "settings": None, **account}]
+        if start:
+            db.tables["student_starting_points"].append({"user_id": f"r-{key}", "user_type": start})
+        db.tables["student_merge_candidates"].append({
+            "id": key, "school_id": ORGS[org], "status": "pending", "provisioned_student_id": f"p-{key}",
+            "real_student_id": f"r-{key}", "provisioned_snapshot": {"id": f"p-{key}"}, "real_snapshot": snapshot,
+        })
+    return list(people)
+
+
+def _candidate_ids(client, org):
+    r = client.get("/api/provisioning/merge-candidates", headers=_h(org))
+    assert r.status_code == 200, r.text
+    return [c["id"] for c in r.json()["data"]]
+
+
+@pytest.mark.parametrize("role", READ_ONLY)
+def test_http_read_only_roles_get_no_js_merge_candidate(http, role, monkeypatch):
+    client, db = http(role)
+    _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == ["ss"]
+
+
+@pytest.mark.parametrize("role", PROVISIONING_WRITE)
+def test_http_write_roles_keep_js_merge_candidates(http, role, monkeypatch):
+    client, db = http(role)
+    everyone = _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == everyone
+
+
+@pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])
+def test_http_other_org_types_get_no_js_merge_candidate(http, org, monkeypatch):
+    client, db = http("owner")
+    _plant_merge_candidates(db, org, monkeypatch)
+    assert _candidate_ids(client, org) == ["ss"]
+
+
+def test_http_a_school_without_a_recorded_type_gets_no_js_merge_candidate(http, monkeypatch):
+    client, db = http("owner", org_value=None, use_value=True)
+    _plant_merge_candidates(db, "secondary_school", monkeypatch)
+    assert _candidate_ids(client, "secondary_school") == ["ss"]
 
 
 @pytest.mark.parametrize("role", ["owner", "institution_admin", "admin", "educator", "provisioning_manager"])

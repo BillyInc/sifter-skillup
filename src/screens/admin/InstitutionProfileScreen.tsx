@@ -24,7 +24,8 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
-import { getEducatorProfile } from "@/lib/educatorProfile";
+import { getEducatorProfile, needsSecurityCode } from "@/lib/educatorProfile";
+import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
 import type {
@@ -70,6 +71,8 @@ export function InstitutionProfileScreen() {
     status: "pending",
     data: null,
   });
+  const [problem, setProblem] = useState<"code" | "error" | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<OrgRole>("counsellor");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -77,9 +80,14 @@ export function InstitutionProfileScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getEducatorProfile(user?.id).catch(() => null), adminData.getOrganizationTeam()]).then(
+    let failure: "code" | "error" | null = null;
+    Promise.all([
+      getEducatorProfile(user?.id).catch((error) => { failure = needsSecurityCode(error) ? "code" : "error"; return null; }),
+      adminData.getOrganizationTeam(),
+    ]).then(
       ([p, t]) => {
         if (!active) return;
+        setProblem(failure);
         setProfile(p);
         setTeam(t);
       },
@@ -87,7 +95,7 @@ export function InstitutionProfileScreen() {
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, attempt]);
 
   const canInvite = team.status === "real" ? Boolean(team.data?.canInvite) : false;
   const organization = team.status === "real" ? team.data?.organization ?? null : null;
@@ -96,7 +104,8 @@ export function InstitutionProfileScreen() {
       ? organization.officialName || organization.name
       : profile?.organizationName || "Organisation profile";
   const orgType = institutionTypeLabel(organization?.type || profile?.organizationType) || "Not set";
-  const verification = organization?.verificationStatus || profile?.verificationStatus || "unverified";
+  // No badge without an organisation: "unverified" would describe one that was not read.
+  const verification = organization?.verificationStatus || profile?.verificationStatus || null;
   const memberCount = team.status === "real" ? team.data?.members.length ?? 0 : 0;
   const pendingInviteCount =
     team.status === "real"
@@ -138,6 +147,7 @@ export function InstitutionProfileScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
+        {problem ? <OrganizationProblem needsCode={problem === "code"} onRetry={() => setAttempt((value) => value + 1)} /> : <>
         <View
           style={[
             styles.hero,
@@ -153,7 +163,7 @@ export function InstitutionProfileScreen() {
               <Text style={[styles.lede, { color: colors.textRole.secondary }]}>
                 {orgType}
               </Text>
-              <VerificationBadge status={verification} />
+              {verification ? <VerificationBadge status={verification} /> : null}
             </View>
           </View>
           <View style={styles.stats}>
@@ -333,6 +343,8 @@ export function InstitutionProfileScreen() {
             </View>
           </View>
         ) : null}
+
+        </>}
 
         <DeleteAccountSection />
       </ScrollView>

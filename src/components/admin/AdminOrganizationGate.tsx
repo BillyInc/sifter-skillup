@@ -2,9 +2,10 @@
  * Holds every admin page until the server has said which organisation, and
  * which seat, the admin works in. Nothing below it has to guess a type:
  *  - loading: a neutral spinner;
- *  - error: what happened, Try again, Sign out;
- *  - no active seat: the same, inside the admin shell, whose menu then lists
- *    only pages that do not depend on an organisation type;
+ *  - error, or a security code still to enter: what happened and the way on.
+ *    Pages that do not depend on an organisation type open all the same;
+ *  - no active seat: those pages and anonymous guidance open. The others say
+ *    whether a claim is waiting and lead to Verification;
  *  - ready: the page. The confirmed profile is also in AdminOrganizationContext
  *    so the shell paints the right menu on its first render.
  *
@@ -15,12 +16,16 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { usePathname, useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import { AdminOrganizationContext, useAdminOrganization } from "@/hooks/useAdminOrganization";
+import { adminData } from "@/lib/adminData";
+import { typedOrganizationName } from "@/lib/educatorProfile";
 import { adminAudienceForProfile, adminHomeForProfile, isAdminHomePath } from "@/lib/adminAudience";
 import { AdminShell } from "@/screens/admin/AdminShell";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
 /** Pages that are the same for every organisation type. */
 const TYPE_FREE_PAGES = ["workspace-explore", "explore", "market-intelligence", "analytics", "workspace-profile", "verify", "feedback"];
+/** Anonymous guidance asks for the student's stage itself, so a waiting claim can use it. */
+const NO_SEAT_PAGES = [...TYPE_FREE_PAGES, "guidance-start"];
 
 type Gate = ReturnType<typeof useAdminOrganization> & { staffWithoutSeat: boolean };
 const GateContext = createContext<Gate | null>(null);
@@ -64,18 +69,9 @@ export function AdminOrganizationPage({ children }: { children: ReactNode }) {
 
   if (gate?.staffWithoutSeat) return <>{children}</>;
   if (status === "loading" || wrongHome) return <Loading />;
-  if (status === "error") return <Failed retry={retry} />;
-  if (status === "ready" || TYPE_FREE_PAGES.includes(segments[0])) return <>{children}</>;
-  return (
-    <AdminShell title="Your organisation" eyebrow="Workspace">
-      <Notice
-        title="No active organisation on this account"
-        body="If you claimed a listed school, it opens here once the claim is approved. If you already have access, try again."
-        onRetry={retry}
-        action={{ label: "Open Verification", onPress: () => router.push("/(admin)/verify" as never) }}
-      />
-    </AdminShell>
-  );
+  if (status === "ready" || (status === "none" ? NO_SEAT_PAGES : TYPE_FREE_PAGES).includes(segments[0])) return <>{children}</>;
+  if (status === "none") return <AdminShell title="Your organisation" eyebrow="Workspace"><NoOrganization retry={retry} /></AdminShell>;
+  return <OrganizationProblem needsCode={status === "code"} onRetry={retry} signOut />;
 }
 
 /** Both steps, for a shell that has no navigator of its own (the Vite app). */
@@ -83,15 +79,67 @@ export function AdminOrganizationGate({ children }: { children: ReactNode }) {
   return <AdminOrganizationProvider><AdminOrganizationPage>{children}</AdminOrganizationPage></AdminOrganizationProvider>;
 }
 
-function Failed({ retry }: { retry: () => void }) {
+/** Why the organisation is not known, and what to do. Also shown by pages that open without it. */
+export function OrganizationProblem({ needsCode, onRetry, signOut = false }: { needsCode: boolean; onRetry: () => void; signOut?: boolean }) {
+  const router = useRouter();
+  if (!needsCode) {
+    return <Notice title="We could not load your organisation" body="Check your connection and try again." onRetry={onRetry} signOut={signOut} />;
+  }
   return (
     <Notice
-      title="We could not load your organisation"
-      body="Check your connection and try again."
-      onRetry={retry}
-      signOut
+      title="Enter your security code"
+      body="This account has extra security, so admin pages open after you enter a code. In Settings, choose “Send a new security code”, enter the code, then come back here and try again."
+      primary={{ label: "Open Settings", onPress: () => router.push("/settings" as never) }}
+      onRetry={onRetry}
+      signOut={signOut}
     />
   );
+}
+
+type Claim = Awaited<ReturnType<typeof adminData.getWaitingClaim>>;
+
+/** No active seat: a claim that waits, or no organisation at all. */
+function NoOrganization({ retry }: { retry: () => void }) {
+  const { user } = useAuth();
+  const router = useRouter();
+  const userId = user?.id;
+  const [held, setHeld] = useState<{ userId: string; claim: Claim; name: string | null } | null>(null);
+  useEffect(() => {
+    if (!userId) return undefined;
+    let active = true;
+    void Promise.all([adminData.getWaitingClaim(), typedOrganizationName(userId)]).then(([claim, name]) => {
+      if (active) setHeld({ userId, claim, name });
+    });
+    return () => { active = false; };
+  }, [userId]);
+  // Tagged with the account: another account never reads this one's name.
+  if (!held || held.userId !== userId) return <Loading />;
+  return (
+    <Notice
+      {...claimCopy(held.claim, held.name)}
+      primary={{ label: "Open Verification", onPress: () => router.push("/(admin)/verify" as never) }}
+      extra={{ label: "Start anonymous guidance", onPress: () => router.push("/(admin)/guidance-start" as never) }}
+      onRetry={retry}
+    />
+  );
+}
+
+function claimCopy(claim: Claim, name: string | null): { title: string; body: string } {
+  if (claim === "none" || claim === "unknown") {
+    return {
+      title: "No active organisation on this account",
+      body: "If you claimed an organisation, it opens here after we approve proof that you work there. You can send proof in Verification. If you already have access, try again.",
+    };
+  }
+  const closed = "Until then, student and team pages stay closed.";
+  return {
+    title: name ? `Your claim for ${name} is waiting` : "Your organisation claim is waiting",
+    body: claim === "proof-sent"
+      ? `We have your proof. The workspace opens after it is approved. ${closed}`
+      : claim === "proof-rejected"
+        ? `The proof you sent was not accepted. Send another document in Verification. The workspace opens after it is approved. ${closed}`
+        : `We need proof that you work there. Send an official document in Verification. The workspace opens after it is approved. ${closed}`,
+  };
 }
 
 function Loading() {
@@ -104,11 +152,15 @@ function Loading() {
   );
 }
 
-function Notice({ title, body, onRetry, action, signOut = false }: {
+type Action = { label: string; onPress: () => void };
+
+function Notice({ title, body, onRetry, primary, extra, signOut = false }: {
   title: string;
   body: string;
   onRetry: () => void;
-  action?: { label: string; onPress: () => void };
+  /** The main button, when it is not Try again. */
+  primary?: Action;
+  extra?: Action;
   /** Offered where the admin menu, which has its own Sign out, is not shown. */
   signOut?: boolean;
 }) {
@@ -126,7 +178,9 @@ function Notice({ title, body, onRetry, action, signOut = false }: {
       setLeaving(false);
     }
   };
-  const secondary = action ?? (signOut ? { label: "Sign out", onPress: () => void leave() } : null);
+  const again: Action = { label: "Try again", onPress: onRetry };
+  const [main, ...others] = [primary, extra, again, signOut ? { label: "Sign out", onPress: () => void leave() } : undefined]
+    .filter((item): item is Action => Boolean(item));
   return (
     <View style={[styles.center, { backgroundColor: colors.bg }]}>
       <View accessibilityRole="alert" style={styles.copy}>
@@ -134,14 +188,14 @@ function Notice({ title, body, onRetry, action, signOut = false }: {
         <Text style={[styles.body, { color: colors.textMuted }]}>{body}</Text>
       </View>
       <View style={styles.actions}>
-        <TouchableOpacity accessibilityRole="button" onPress={onRetry} style={[styles.button, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
-          <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>Try again</Text>
+        <TouchableOpacity accessibilityRole="button" onPress={main.onPress} style={[styles.button, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
+          <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>{main.label}</Text>
         </TouchableOpacity>
-        {secondary ? (
-          <TouchableOpacity accessibilityRole="button" disabled={leaving} onPress={secondary.onPress} style={[styles.button, { borderColor: colors.border, opacity: leaving ? 0.6 : 1 }]}>
-            <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.text }]}>{secondary.label}</Text>
+        {others.map((item) => (
+          <TouchableOpacity key={item.label} accessibilityRole="button" disabled={leaving} onPress={item.onPress} style={[styles.button, { borderColor: colors.border, opacity: leaving ? 0.6 : 1 }]}>
+            <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.text }]}>{item.label}</Text>
           </TouchableOpacity>
-        ) : null}
+        ))}
       </View>
     </View>
   );

@@ -32,7 +32,8 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import type { VerificationProofMeta } from "@/lib/adminData";
-import { getEducatorProfile } from "@/lib/educatorProfile";
+import { getEducatorProfile, needsSecurityCode } from "@/lib/educatorProfile";
+import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
 import type {
@@ -107,7 +108,7 @@ export function VerificationScreen() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<EducatorProfile | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"code" | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [, setOrg] = useState<DataState<Organization>>({
     status: "pending",
@@ -119,7 +120,7 @@ export function VerificationScreen() {
 
   useEffect(() => {
     let active = true;
-    setFailed(false);
+    setFailed(null);
     Promise.all([
       getEducatorProfile(user?.id),
       adminData.getMyOrganization(),
@@ -143,7 +144,7 @@ export function VerificationScreen() {
         setProof(latestProof);
         setLoaded(true);
       },
-      () => { if (active) setFailed(true); },
+      (error) => { if (active) setFailed(needsSecurityCode(error) ? "code" : "error"); },
     );
     return () => {
       active = false;
@@ -250,12 +251,7 @@ export function VerificationScreen() {
         showsVerticalScrollIndicator={false}
       >
         {failed ? (
-          <View style={styles.section} accessibilityRole="alert">
-            <Text style={[styles.lede, { color: colors.textMuted }]}>We could not load your organisation. Check your connection and try again.</Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={[styles.retry, { borderColor: colors.border }]}>
-              <Text style={[CompassFonts.bodyBold, { color: colors.text }]}>Try again</Text>
-            </TouchableOpacity>
-          </View>
+          <OrganizationProblem needsCode={failed === "code"} onRetry={() => setAttempt((value) => value + 1)} />
         ) : !loaded ? null : (
           <>
             {/* Status card */}
@@ -466,7 +462,6 @@ const styles = StyleSheet.create({
   outlookLabel: { fontSize: FontSize.xs, letterSpacing: 1 },
   outlookText: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   section: { gap: Spacing.md },
-  retry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.lg },
   sectionTitle: { fontSize: FontSize.lg },
   lede: {
     fontSize: FontSize.sm,

@@ -116,7 +116,7 @@ type Nav = Parameters<(typeof adminNav)["dashboard"]>[0];
  * only the rows that are the same for every type are kept.
  */
 const TYPE_FREE_ROWS = ["learning-interest", "market-intelligence", "explore", "profile", "verify", "feedback"];
-function navGroupsFor(
+export function navGroupsFor(
   profile: EducatorProfile | null,
   isInternalStaff: boolean,
 ): AdminNavGroup[] {

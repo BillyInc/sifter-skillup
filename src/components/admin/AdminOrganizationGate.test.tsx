@@ -15,7 +15,15 @@ let mockUser: Record<string, unknown> = { id: "a1" };
 const mockRouter = { replace: (href: string) => mockReplace(href), push: (href: string) => mockPush(href) };
 jest.mock("expo-router", () => ({ usePathname: () => mockPath, useRouter: () => mockRouter }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser, signOut: mockSignOut }) }));
-jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: (...args: unknown[]) => mockProfile(...args) }));
+const mockClaim = jest.fn();
+const mockTypedName = jest.fn();
+jest.mock("@/lib/adminData", () => ({ adminData: { getWaitingClaim: () => mockClaim() } }));
+jest.mock("@/lib/educatorProfile", () => ({
+  ...jest.requireActual("@/lib/educatorProfile"),
+  getEducatorProfile: (...args: unknown[]) => mockProfile(...args),
+  typedOrganizationName: (userId: string) => mockTypedName(userId),
+}));
+jest.mock("@/lib/api", () => ({ API: {}, request: jest.fn() }));
 jest.mock("@/screens/admin/AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
 function Page() {
@@ -27,6 +35,8 @@ const settle = () => act(async () => { for (let i = 0; i < 5; i++) await Promise
 beforeEach(() => {
   jest.clearAllMocks();
   mockProfile.mockReset();
+  mockClaim.mockReset().mockResolvedValue("none");
+  mockTypedName.mockReset().mockResolvedValue(null);
   mockPath = "/students";
   mockUser = { id: "a1" };
 });
@@ -69,13 +79,85 @@ it("without a seat, holds type-dependent pages and opens the ones every type sha
   for (const path of ["/students", "/guidance", "/dashboard", "/session", "/affiliation", "/students/s1/guidance", "/admin/students"]) {
     mockPath = path;
     view.rerender(tree());
+    await settle();
     expect(screen.getByText("No active organisation on this account")).toBeTruthy();
     expect(screen.queryByText(/page for/)).toBeNull();
   }
-  for (const path of ["/verify", "/workspace-explore/domain/D001", "/feedback", "/admin/verify"]) {
+  for (const path of ["/verify", "/workspace-explore/domain/D001", "/feedback", "/admin/verify", "/guidance-start"]) {
     mockPath = path;
     view.rerender(tree());
     expect(screen.getByText("page for nobody")).toBeTruthy();
+  }
+});
+
+const buttons = () => screen.getAllByRole("button").map((node) => node.props.accessibilityLabel ?? (node.findAllByType(Text)[0]?.props.children as string));
+
+it.each([
+  ["needs-proof", "My New School", "Your claim for My New School is waiting", /We need proof that you work there/],
+  ["needs-proof", null, "Your organisation claim is waiting", /We need proof that you work there/],
+  ["proof-sent", "My New School", "Your claim for My New School is waiting", /^We have your proof/],
+  ["proof-rejected", null, "Your organisation claim is waiting", /was not accepted/],
+  // No claim on the server: a name left on the device says nothing.
+  ["none", "My New School", "No active organisation on this account", /after we approve proof/],
+  ["unknown", "My New School", "No active organisation on this account", /after we approve proof/],
+])("says truthfully where a claim stands: %s, typed name %s", async (claim, name, title, body) => {
+  mockProfile.mockResolvedValue(null);
+  mockClaim.mockResolvedValue(claim);
+  mockTypedName.mockResolvedValue(name);
+  render(tree());
+  await settle();
+  expect(screen.getByText(title)).toBeTruthy();
+  expect(screen.getByText(body)).toBeTruthy();
+  expect(mockTypedName).toHaveBeenCalledWith("a1");
+  expect(screen.queryByText(/JS ?[123]/)).toBeNull();
+  expect(buttons()).toEqual(["Open Verification", "Start anonymous guidance", "Try again"]);
+  fireEvent.press(screen.getByText("Open Verification"));
+  fireEvent.press(screen.getByText("Start anonymous guidance"));
+  expect(mockPush.mock.calls).toEqual([["/(admin)/verify"], ["/(admin)/guidance-start"]]);
+});
+
+it("never shows one account's typed name to the next", async () => {
+  mockProfile.mockResolvedValue(null);
+  mockClaim.mockResolvedValue("needs-proof");
+  mockTypedName.mockImplementation((userId: string) => (userId === "a1" ? Promise.resolve("My New School") : new Promise(() => undefined)));
+  const view = render(tree());
+  await settle();
+  expect(screen.getByText(/My New School/)).toBeTruthy();
+  mockUser = { id: "a2" };
+  view.rerender(tree());
+  expect(screen.queryByText(/My New School/)).toBeNull();
+  await settle();
+  expect(screen.queryByText(/My New School/)).toBeNull();
+});
+
+const codeNeeded = () => Object.assign(new Error("Admin MFA verification required."), { status: 428 });
+
+it("asks for the security code instead of blaming the connection", async () => {
+  mockProfile.mockRejectedValue(codeNeeded());
+  render(tree());
+  await settle();
+  expect(screen.getByText("Enter your security code")).toBeTruthy();
+  expect(screen.queryByText(/Check your connection/)).toBeNull();
+  expect(screen.queryByText(/page for/)).toBeNull();
+  expect(buttons()).toEqual(["Open Settings", "Try again", "Sign out"]);
+  fireEvent.press(screen.getByText("Open Settings"));
+  expect(mockPush).toHaveBeenCalledWith("/settings");
+});
+
+it.each([["a failure", () => new Error("offline")], ["a missing security code", codeNeeded]])("opens only the pages every type shares after %s", async (_name, error) => {
+  mockProfile.mockRejectedValue(error());
+  mockPath = "/workspace-explore";
+  const view = render(tree());
+  await settle();
+  for (const path of ["/workspace-explore/domain/D001", "/market-intelligence", "/feedback", "/workspace-profile", "/verify"]) {
+    mockPath = path;
+    view.rerender(tree());
+    expect(screen.getByText("page for nobody")).toBeTruthy();
+  }
+  for (const path of ["/students", "/guidance", "/guidance-start", "/dashboard", "/session"]) {
+    mockPath = path;
+    view.rerender(tree());
+    expect(screen.queryByText(/page for/)).toBeNull();
   }
 });
 

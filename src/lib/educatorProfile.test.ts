@@ -1,7 +1,7 @@
 /** The organisation comes from the server; anything stored on the device loses. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { clearAllDeviceUserData } from "./localUserState";
-import { clearEducatorProfile, getEducatorProfile, saveEducatorProfile } from "./educatorProfile";
+import { ORGANIZATION_TIMEOUT_MS, clearEducatorProfile, getEducatorProfile, needsSecurityCode, saveEducatorProfile, typedOrganizationName } from "./educatorProfile";
 import { SessionChangedError } from "./onboardingDraft";
 import type { EducatorProfile } from "../types/institution";
 
@@ -37,7 +37,8 @@ it.each([
   expect(await getEducatorProfile("u1")).toMatchObject({
     organizationType: type, organizationId: `org-${type}`, organizationName: `Official ${type}`, role, accountType, providerSessionOnly, verificationStatus: "verified",
   });
-  expect(mockRequest).toHaveBeenCalledWith("/api/institutions/me/team", { headers: { Authorization: "Bearer checked" } });
+  expect(mockRequest).toHaveBeenCalledWith("/api/institutions/me/team", { headers: { Authorization: "Bearer checked" }, timeoutMs: ORGANIZATION_TIMEOUT_MS });
+  expect(ORGANIZATION_TIMEOUT_MS).toBeLessThanOrEqual(20_000);
 });
 
 it("lets the server win over a stored profile", async () => {
@@ -56,6 +57,7 @@ it.each([
   ["the request fails", () => mockRequest.mockRejectedValue(new Error("offline"))],
   ["the type is not one we know", () => mockRequest.mockResolvedValue(team("polytechnic"))],
   ["the type is missing", () => mockRequest.mockResolvedValue(team(undefined as never))],
+  ["there are members but no organisation", () => mockRequest.mockResolvedValue({ ...team("secondary_school"), organization: null })],
   ["the seat list could not be read", () => mockRequest.mockResolvedValue({ ...team("secondary_school"), members: [] })],
 ])("rejects, whatever is stored, when %s; then asks again", async (_name, fail) => {
   await AsyncStorage.setItem(KEY, JSON.stringify({ organizationType: "secondary_school", role: "owner" }));
@@ -118,6 +120,21 @@ it("forgets the answer at sign-out, and after onboarding saves a new organisatio
   await saveEducatorProfile({ organizationType: "secondary_school" } as EducatorProfile, "u1");
   mockRequest.mockResolvedValue(team("tutorial_centre"));
   expect((await getEducatorProfile("u1"))?.organizationType).toBe("tutorial_centre");
+});
+
+it("keeps the typed name for its own account only, until sign-out", async () => {
+  await saveEducatorProfile({ organizationType: "secondary_school", organizationName: " My New School " } as EducatorProfile, "u1");
+  await AsyncStorage.setItem("@levelup_educator_profile_v1", JSON.stringify({ organizationName: "Somebody else's" }));
+  expect(await typedOrganizationName("u1")).toBe("My New School");
+  expect(await typedOrganizationName("u2")).toBeNull();
+  expect(await typedOrganizationName("")).toBeNull();
+  await clearAllDeviceUserData("u1");
+  expect(await typedOrganizationName("u1")).toBeNull();
+});
+
+it("tells a missing security code from every other failure", () => {
+  expect(needsSecurityCode({ status: 428 })).toBe(true);
+  for (const other of [{ status: 401 }, { status: 503 }, new Error("offline"), null]) expect(needsSecurityCode(other)).toBe(false);
 });
 
 it("asks nothing for nobody", async () => {

@@ -11,7 +11,7 @@ import { useRouter } from "expo-router";
 
 import { SifterButton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
-import { adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
+import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
 import { canGuideStudents } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { provisioningData } from "@/lib/provisioningData";
@@ -63,6 +63,8 @@ const JOURNEYS: { value: JourneyMode; title: string; body: string; university?: 
     body: "Review programmes, addresses, requirements and notes without entering career guidance.",
   },
 ];
+
+const UNDERGRADUATE_JOURNEYS: JourneyMode[] = ["programme_to_role", "universities_only"];
 
 function normalizeLearnerType(value?: string | null): string {
   const raw = (value ?? "").trim().toLowerCase();
@@ -116,13 +118,16 @@ export function GuidanceStartScreen() {
   }, [user?.id, attempt]);
 
   const organizationType = profile?.organizationType ?? "";
+  // No active seat (a claim that waits for approval): anonymous guidance is
+  // still open, for the stage the adviser names. A failed read is an error.
+  const unconfirmed = !loading && !error && !profile;
   const audience: AdminLearnerAudience | null = useMemo(
-    () => adminLearnerAudienceForOrg(organizationType),
-    [organizationType],
+    () => (unconfirmed ? UNCONFIRMED_AUDIENCE : adminLearnerAudienceForOrg(organizationType)),
+    [organizationType, unconfirmed],
   );
   const providerOnly = Boolean(profile?.providerSessionOnly || organizationType === "tutorial_centre" || organizationType === "jamb_cafe");
   const hasRosterTargets = !providerOnly && canGuideStudents(profile) && roster.length > 0;
-  const needsStream = Boolean(audience?.streams.length);
+  const needsStream = Boolean(audience?.streams.length) && (!unconfirmed || learnerType.startsWith("ss"));
   const selectedStudent = roster.find((student) => student.userId === studentId) ?? null;
   const selectedLearnerType = target === "student"
     ? normalizeLearnerType(selectedStudent?.studentType ?? selectedStudent?.studentClass)
@@ -133,22 +138,25 @@ export function GuidanceStartScreen() {
     selectedLearnerType &&
     (!needsStream || selectedStream),
   );
+  const undergraduate = organizationType === "university" || (unconfirmed && learnerType === "undergraduate");
   const admissionLearner = selectedLearnerType === "ss3" || selectedLearnerType === "jamb";
 
   useEffect(() => {
     if (admissionLearner && !ADMISSION_DOORS.some((item) => item.value === journey)) setJourney("guided_subject_discovery");
-    if (!admissionLearner && ADMISSION_DOORS.some((item) => item.value === journey)) setJourney("full");
-  }, [admissionLearner, journey]);
+    if (undergraduate) {
+      if (!UNDERGRADUATE_JOURNEYS.includes(journey)) setJourney("programme_to_role");
+    } else if (!admissionLearner && ADMISSION_DOORS.some((item) => item.value === journey)) setJourney("full");
+  }, [admissionLearner, journey, undergraduate]);
 
   const start = () => {
-    if (!profile || !audience || !contextReady) return;
+    if ((!profile && !unconfirmed) || !audience || !contextReady) return;
     const learner = selectedLearnerType;
     const mode = journey === "full" || journey === "utme_only" || journey === "olevel_only" || journey === "guided_subject_discovery" ? "subjects" : "programme";
     const examType = journey === "utme_only" ? "utme" : journey === "olevel_only" ? "olevel" : journey === "full" || journey === "guided_subject_discovery" ? "combined" : "";
     const guidanceContext = guidanceContextQuery({
       className: learner,
       userType: userTypeForLearner(learner),
-      stream: selectedStream || undefined,
+      stream: (needsStream && selectedStream) || undefined,
       journeyMode: journey,
       guidanceTarget: target === "student" ? "authorised_student" : "self",
       guidanceStudentId: target === "student" ? selectedStudent?.userId : undefined,
@@ -159,7 +167,7 @@ export function GuidanceStartScreen() {
     const params = [
       `mode=${mode}`,
       "admin=1",
-      `admin_type=${encodeURIComponent(organizationType)}`,
+      organizationType ? `admin_type=${encodeURIComponent(organizationType)}` : "",
       `journey=${encodeURIComponent(journey)}`,
       examType ? `exam_type=${examType}` : "",
       target === "student" && selectedStudent ? `resume=1&student_type=${encodeURIComponent(selectedStudent.studentType ?? "")}` : "",
@@ -172,7 +180,7 @@ export function GuidanceStartScreen() {
     return <AdminShell title="Start guidance" eyebrow="Guidance setup"><View style={styles.center}><ActivityIndicator color={colors.text} /><Text style={[styles.body, { color: colors.textMuted }]}>Loading your guidance scope…</Text></View></AdminShell>;
   }
 
-  if (!providerOnly && (!profile || !audience)) {
+  if (!providerOnly && !audience) {
     return (
       <AdminShell title="Start guidance" eyebrow="Guidance setup">
         <View style={[styles.scroll, webContainer as object]} accessibilityRole="alert">
@@ -184,7 +192,7 @@ export function GuidanceStartScreen() {
     );
   }
 
-  if (!profile || !audience || providerOnly) {
+  if (!audience || providerOnly) {
     return (
       <AdminShell title="Start guidance" eyebrow="Guidance setup">
         <View style={[styles.scroll, webContainer as object]}>
@@ -203,7 +211,7 @@ export function GuidanceStartScreen() {
         <View style={styles.intro}>
           <Text style={[styles.eyebrow, { color: colors.textMuted }]}>GUIDANCE SETUP</Text>
           <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>Choose who and what you are guiding</Text>
-          <Text style={[styles.body, { color: colors.textMuted }]}>Start with yourself/an anonymous exploration, or choose a student already visible to your organisation. You cannot search for or inspect an arbitrary student from this flow.</Text>
+          <Text style={[styles.body, { color: colors.textMuted }]}>{unconfirmed ? "Your organisation is not confirmed yet, so guidance here is anonymous. No student record is opened or saved." : "Start with yourself/an anonymous exploration, or choose a student already visible to your organisation. You cannot search for or inspect an arbitrary student from this flow."}</Text>
         </View>
 
         {error ? (
@@ -239,7 +247,7 @@ export function GuidanceStartScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, CompassFonts.bodySemibold, { color: colors.text }]}>Journey mode</Text>
           <Text style={[styles.body, { color: colors.textMuted }]}>{admissionLearner ? "Use the same three starting questions the student sees. The answer controls whether the flow starts from a known university, a programme preview, or subject discovery." : "Choose the smallest useful check. You can return and run a fuller journey later."}</Text>
-          <View style={styles.optionRow}>{(admissionLearner ? ADMISSION_DOORS : JOURNEYS.filter((item) => organizationType === "university" ? item.value === "programme_to_role" || item.value === "universities_only" : true)).map((item) => <Choice key={item.value} title={item.title} body={item.body} active={journey === item.value} onPress={() => setJourney(item.value)} colors={colors} />)}</View>
+          <View style={styles.optionRow}>{(admissionLearner ? ADMISSION_DOORS : JOURNEYS.filter((item) => !undergraduate || UNDERGRADUATE_JOURNEYS.includes(item.value))).map((item) => <Choice key={item.value} title={item.title} body={item.body} active={journey === item.value} onPress={() => setJourney(item.value)} colors={colors} />)}</View>
         </View>
 
         <SifterButton label={target === "student" ? "Open student guidance" : "Start anonymous guidance"} onPress={start} disabled={!contextReady || (target === "student" && !selectedStudent)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />

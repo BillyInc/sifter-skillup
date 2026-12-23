@@ -203,7 +203,7 @@ describe("creating JS students (secondary school)", () => {
 
 describe("the class is asked for and kept, never assumed", () => {
   const addNamed = async (stage?: string) => {
-    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1" });
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1", role: "owner" });
     await openReviewGrid();
     fireEvent.changeText(screen.getByPlaceholderText("Student name"), "Ada");
     if (stage) fireEvent.press(screen.getByText(stage));

@@ -5,11 +5,11 @@ import { ThemeProvider } from "@/theme";
 import { VerificationScreen } from "./VerificationScreen";
 
 const mockProfile = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
+jest.mock("expo-router", () => ({ usePathname: () => "/verify", useRouter: () => ({ push: jest.fn(), replace: jest.fn() }), useLocalSearchParams: () => ({}) }));
 const mockPick = jest.fn().mockResolvedValue({ granted: false });
 jest.mock("expo-image-picker", () => ({ requestMediaLibraryPermissionsAsync: () => mockPick() }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "a1" } }) }));
-jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: () => mockProfile(), saveEducatorProfile: jest.fn() }));
+jest.mock("@/lib/educatorProfile", () => ({ needsSecurityCode: (error: { status?: number }) => error?.status === 428, getEducatorProfile: () => mockProfile(), saveEducatorProfile: jest.fn() }));
 jest.mock("./AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock("@/lib/adminData", () => ({ adminData: { getMyOrganization: () => Promise.resolve({ status: "coming_soon", data: null }), getVerificationProof: () => Promise.resolve(null) } }));
 
@@ -44,4 +44,11 @@ it("offers a retry when the organisation cannot be read", async () => {
   open();
   fireEvent.press(await screen.findByText("Try again"));
   expect(await screen.findByText("Claimed university")).toBeTruthy();
+});
+
+it("asks for the security code when the server wants one", async () => {
+  mockProfile.mockRejectedValue(Object.assign(new Error("Admin MFA verification required."), { status: 428 }));
+  open();
+  expect(await screen.findByText("Enter your security code")).toBeTruthy();
+  expect(screen.queryByText(/Check your connection/)).toBeNull();
 });

@@ -228,5 +228,25 @@
     "file": "backend/routes/provisioning_routes.py",
     "contains": "and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES",
     "why": "fix/admin-organisation-type: a read-only seat must not receive JS1-JS3 roster rows"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "member = _membership_for_user(current_user, strict=True)",
+    "why": "fix/admin-organisation-type: a failed read of the seat is a 503, never 'no organisation'"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "org = _org_from_school(school_id, strict=True)",
+    "why": "fix/admin-organisation-type: a failed read of the school is a 503, never 'no organisation'"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "rows = _without_js_candidates(rows)",
+    "why": "fix/admin-organisation-type: merge candidates follow the roster's JS1-JS3 rule"
+  },
+  {
+    "file": "src/components/admin/AdminOrganizationGate.tsx",
+    "contains": "Start anonymous guidance",
+    "why": "fix/admin-organisation-type: an owner whose claim is waiting can still run anonymous guidance"
   }
 ]
