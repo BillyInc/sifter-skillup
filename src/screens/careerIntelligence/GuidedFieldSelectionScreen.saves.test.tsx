@@ -371,8 +371,8 @@ it.each([[390, 0], [1280, 1]])("at %s wide, a choice leaves %s plans open", asyn
 });
 
 describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1"]])("the plan in the app's dock (%s)", (_name, id) => {
-  const dock = async () => {
-    mockWidth = 390;
+  const dock = async (width = 390) => {
+    mockWidth = width;
     mockParams = id ? { guidance_student_id: id } : {};
     mockRow = guidanceRow({ programme: law });
     render(<ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen /></PersistentLearningPlanDockProvider></ThemeProvider>);
@@ -410,6 +410,15 @@ describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1
     await press(screen.getByRole("button", { name: "Try saving your choices again" }));
     expect(domains()).toEqual([]);
     expect(plan()).toBeUndefined();
+  });
+
+  it("says so on a wide screen too, where the plan is open", async () => {
+    await dock(1280);
+    await choose();
+    mockUnread = true;
+    await remove();
+    expect(screen.getByText("Not saved yet. Your learning plan is empty")).toBeTruthy();
+    expect(plan()).toBe("Not saved yet. Open learning plan tray");
   });
 
   it("says nothing about saving when a choice that never left the page is taken back, even with the server still down", async () => {
