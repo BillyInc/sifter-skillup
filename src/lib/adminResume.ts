@@ -31,7 +31,7 @@ function validAdminHref(href: unknown): href is string {
 // The pages under app/(admin), and the web shell's own /admin prefix. The admin
 // shell stays mounted behind Settings and the student tabs, and records whatever
 // address is open, so an address alone does not mean it is an admin page.
-const ADMIN_PAGE = /^\/\(admin\)\/(admin|affiliation|analytics|dashboard|domain-reach|expert-dossier|feedback|guidance|guidance-start|market-intelligence|peers|session|skills-gap|students|verify|workspace-explore|workspace-profile)(?=[/?#]|$)/;
+const ADMIN_PAGE = /^\/\(admin\)\/(admin|affiliation|analytics|class-subjects|dashboard|domain-reach|expert-dossier|feedback|guidance|guidance-start|market-intelligence|peers|session|skills-gap|students|verify|workspace-explore|workspace-profile)(?=[/?#]|$)/;
 
 /**
  * A page an admin may be returned to. Focused guidance never is: it has no

@@ -20,6 +20,7 @@ export const GLYPH_TO_FEATHER: Record<string, FeatherName> = {
   "◉": "target",
   "🎯": "target",
   "🔗": "link",
+  "📚": "book-open",
   "✅": "check-circle",
   "⚙️": "settings",
   "USER": "user",

@@ -84,6 +84,8 @@ export function LiveSubjectMultiSelect({
   showSearch = true,
   fixedSubjects = [],
   streamScoped = false,
+  catalogue,
+  countOnly = false,
 }: {
   label: string;
   value: string[] | undefined;
@@ -97,6 +99,10 @@ export function LiveSubjectMultiSelect({
   fixedSubjects?: string[];
   /** Show only stream-tagged subjects until the learner opts into the full catalogue. */
   streamScoped?: boolean;
+  /** Subjects already read by the caller. Given these, nothing is fetched here. */
+  catalogue?: SubjectCatalogItem[];
+  /** Say how many are picked, for a list that has no target number. */
+  countOnly?: boolean;
 }) {
   const { colors } = useTheme();
   const selected = useMemo(() => {
@@ -157,10 +163,7 @@ export function LiveSubjectMultiSelect({
       : orderSubjectCatalogItems(filteredSubjects, stream, fixedSubjects);
   const requestQuery = streamScoped ? "" : showSearch ? query.trim() : "";
   const requestStream = streamScoped ? undefined : stream;
-  const countLabel =
-    maxSelected <= 4
-      ? `${selected.length}/${maxSelected}`
-      : `${selected.length}/${maxSelected}`;
+  const countLabel = countOnly ? `${selected.length} picked` : `${selected.length}/${maxSelected}`;
 
   const overLimit = selected.length > maxSelected;
   const shownSubjects = streamScoped && stream ? inStreamSubjects : visibleSubjects;
@@ -168,7 +171,10 @@ export function LiveSubjectMultiSelect({
   // Polite announcements. A limit notice replaces the running count so the
   // learner hears why the last choice did not register.
   const selectionStatus =
-    selectionNotice ?? `${selected.length} of ${maxSelected} subjects selected`;
+    selectionNotice ??
+    (countOnly
+      ? `${selected.length} ${selected.length === 1 ? "subject" : "subjects"} picked`
+      : `${selected.length} of ${maxSelected} subjects selected`);
   // The query text is deliberately not part of the message: the field already
   // holds it, and echoing it made every keystroke a new announcement. With only
   // the count in the text, an unchanged count leaves the region untouched.
@@ -238,6 +244,11 @@ export function LiveSubjectMultiSelect({
   }, [catalogueLoaded, fixedSet, onChange, selected, stream, streamScoped, subjects]);
 
   useEffect(() => {
+    if (catalogue) {
+      setSubjects(catalogue);
+      setCatalogueLoaded(true);
+      return undefined;
+    }
     let active = true;
     setLoading(true);
     const timer = setTimeout(async () => {
@@ -260,7 +271,7 @@ export function LiveSubjectMultiSelect({
       active = false;
       clearTimeout(timer);
     };
-  }, [examType, requestQuery, requestStream]);
+  }, [catalogue, examType, requestQuery, requestStream]);
 
   // After a chip is removed it unmounts and keyboard focus would fall to the
   // page. Move it to the next removable chip, else the previous one, else the

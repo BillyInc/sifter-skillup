@@ -147,3 +147,22 @@ it("hides the dock while sign-in or sign-up is open over the shell, and shows it
   m.rerender(<ReferenceShell><DockPage /></ReferenceShell>);
   expect(docked()).not.toBeNull();
 });
+
+it("tells the tray when the learner goes to another part of the app, not to another page of the same part", async () => {
+  function Section() { return <span id="section">{React.useContext(DockRoomContext)!.section}</span>; }
+  function Page() {
+    const dock = usePersistentLearningPlanDock();
+    React.useEffect(() => { dock?.register(() => <Section />, "k"); }, [dock]);
+    return null;
+  }
+  await show(390, <Page />);
+  const goTo = (path: string) => {
+    mockPath = path;
+    m.rerender(<ReferenceShell><Page /></ReferenceShell>);
+    return q(document.body, "#section")!.textContent;
+  };
+  const explore = goTo("/explore/domain/D001");
+  expect(explore).toBeTruthy();
+  expect(goTo("/explore/domain-guidance")).toBe(explore);
+  expect(goTo("/myworld")).not.toBe(explore);
+});

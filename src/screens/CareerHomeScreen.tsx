@@ -402,18 +402,12 @@ export default function CareerHomeScreen() {
         : null;
       if (draftProfile) setStarting(draftProfile);
     }).catch(() => undefined);
-    void Promise.all([
-      careerData.getSavedItems(),
-      careerData.getGuidancePath(),
-    ]).then(([items, path]) => {
-      if (!active) return;
-      setSaved(items);
-      setGuidance(path);
-    }).catch(() => {
-      if (!active) return;
-      setSaved(error<SavedItem[]>("Saved paths could not be loaded. Try again."));
-      setGuidance(error<GuidanceReportPath | null>("Saved guidance could not be loaded. Try again."));
-    });
+    const showSaved = (state: DataState<SavedItem[]>) => { if (active) setSaved(state); };
+    const showGuidance = (state: DataState<GuidanceReportPath | null>) => { if (active) setGuidance(state); };
+    void careerData.getSavedItems({ onLate: showSaved }).then(showSaved)
+      .catch(() => showSaved(error("Saved paths could not be loaded. Try again.")));
+    void careerData.getGuidancePath({ onLate: showGuidance }).then(showGuidance)
+      .catch(() => showGuidance(error("Saved guidance could not be loaded. Try again.")));
     return () => {
       active = false;
     };

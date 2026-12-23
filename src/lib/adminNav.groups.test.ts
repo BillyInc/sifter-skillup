@@ -45,7 +45,7 @@ describe("grouped admin navigation per audience", () => {
       "Manage: Students | Referrals",
       "Intelligence: Market intelligence | Learner interest",
       "Explore: Knowledge library",
-      "Settings: Profile + team | Verification | Feedback | Account settings",
+      "Settings: Profile + team | Class subjects | Verification | Feedback | Account settings",
     ]);
   });
 
@@ -102,6 +102,19 @@ describe("grouped admin navigation per audience", () => {
   it("the server's educator role, which manages students, has Home and Students", () => {
     const keys = getAdminNavGroups({ organizationType: "secondary_school", role: "educator" }).flatMap((g) => g.items.map((i) => i.key));
     expect(keys).toEqual(expect.arrayContaining(["guidance", "students"]));
+  });
+
+  it("lists Class subjects only for a student-managing seat of an explicit secondary school", () => {
+    const has = (ctx: AdminNavContext) => getAdminNavGroups(ctx).some((g) => g.items.some((i) => i.key === "class-subjects"));
+    for (const role of ["owner", "institution_admin", "admin", "educator", "provisioning_manager"] as const) {
+      expect(has({ organizationType: "secondary_school", role })).toBe(true);
+    }
+    for (const role of [undefined, "data_viewer", "counsellor", "hod", "dean", "course_advisor", "admissions_officer"] as const) {
+      expect(has({ organizationType: "secondary_school", role })).toBe(false);
+    }
+    for (const ctx of [tutorial, cafe, providerSession, university, staff, { role: "owner" } as AdminNavContext]) {
+      expect(has(ctx)).toBe(false);
+    }
   });
 
   it("a non-management role has no Verification row, and a role without learner scope has no student rows", () => {
@@ -167,11 +180,17 @@ describe("structure of every audience's tree", () => {
     expect(Object.keys(combos)).toHaveLength(all.length);
     for (const { id, ctx } of all) {
       const now = getAdminNavGroups(ctx).flatMap((g) => g.items.map((i) => i.key)).sort();
-      // Two changes since: every seat gets Account settings (two-step security is
-      // there), and a view-only seat gets the Home row it already lands on.
-      const before = [...sets[combos[id]], "account-settings"].sort();
+      // Added since: every seat gets Account settings (two-step security is there),
+      // and a view-only seat gets the Home row it already lands on.
+      const before = [...sets[combos[id]], "account-settings"];
       const addsHome = ctx.role === "data_viewer" && !before.includes("dashboard");
-      expect({ id, keys: now }).toEqual({ id, keys: addsHome ? [...before, "guidance"].sort() : before });
+      // Added since, for secondary schools only.
+      const addsClasses = ctx.organizationType === "secondary_school" && !ctx.providerSessionOnly
+        && ["owner", "admin", "institution_admin", "provisioning_manager"].includes(ctx.role ?? "");
+      expect({ id, keys: now }).toEqual({
+        id,
+        keys: [...before, ...(addsHome ? ["guidance"] : []), ...(addsClasses ? ["class-subjects"] : [])].sort(),
+      });
     }
   });
 });

@@ -643,18 +643,27 @@ export function GuidedLearningTray({
     onModeChange?.(next);
   };
 
+  // On a phone an open tray would cover the part of the app the learner went to.
+  const section = dockRoom?.section;
+  const previousSection = useRef(section);
+  useLayoutEffect(() => {
+    if (previousSection.current === section) return;
+    previousSection.current = section;
+    if (viewportWidth < 768 && displayMode !== "icon") changeMode("icon");
+  });
+
   if (!routeCount && displayMode !== "icon") {
     return (
       <View pointerEvents="box-none" style={[styles.emptyTrayWrap, style]}>
         <View style={[styles.emptyTrayShell, { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.strong }]}>
           <RouteButton
-            accessibilityLabel="Open learning plan tray"
+            accessibilityLabel={`${closedLabel ? `${closedLabel}. ` : ""}Open learning plan tray`}
             onPress={() => changeMode("mid")}
             variant="quiet"
             icon={<Feather name="folder" size={18} color={colors.accentRole.action} />}
             style={styles.emptyTray}
           >
-            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>Your learning plan is empty</Text>
+            <Text style={[styles.emptyTrayText, { color: colors.textRole.primary }]}>{closedLabel ? `${closedLabel}. ` : ""}Your learning plan is empty</Text>
           </RouteButton>
           {onDismiss ? <RouteButton accessibilityLabel="Close learning plan tray" onPress={onDismiss} variant="quiet" icon={<Feather name="x" size={17} color={colors.textRole.muted} />} style={styles.headerIconButton} /> : null}
         </View>
