@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { formatCareerLabel } from "@/lib/careerLabels";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { featureFlags } from "@/lib/featureFlags";
-import { clearNewPlan, keepNewPlan, newPlanFor } from "@/lib/planEditDraft";
+import { clearNewPlan, keepNewPlan, newPlanFor, type NewPlanDraft } from "@/lib/planEditDraft";
 import { MAX_PLAN_ROLE, MAX_PLAN_TITLE, PLAN_KIND_LABEL, PLAN_NOTE, addTypedItems, newPlan, planProblemMessage, type ListField } from "@/lib/planModel";
 import { readPlanOwner, serverHasPlans, type PlanOwner } from "@/lib/planOwner";
 import { LIST_LABEL, NO_TARGET, contextLines } from "@/lib/planView";
@@ -266,8 +266,14 @@ function SavePlanDialog({
   };
   const done = (plan: SavedPlan) => setStage({ is: "saved", plan });
 
-  /** One request at a time. Null when one is under way or the form has gone. */
-  const run = async <T,>(work: () => Promise<T>, saved: (result: T) => boolean): Promise<T | null> => {
+  /** As the draft of a save under way is kept. */
+  const draftOf = (sent: Fields, planId: string): NewPlanDraft => ({ ...sent, userId, id: planId, unsure: true });
+
+  /**
+   * One request at a time. Null when one is under way or the form has gone.
+   * `sent` is the draft that is no longer needed if the plan is saved after that.
+   */
+  const run = async <T extends object,>(work: () => Promise<T>, sent?: NewPlanDraft): Promise<T | null> => {
     if (sending.current) return null;
     sending.current = true;
     setBusy(true);
@@ -275,7 +281,7 @@ function SavePlanDialog({
     const result = await work();
     sending.current = false;
     if (!mounted.current) {
-      if (saved(result)) clearNewPlan(place);
+      if (sent && "ok" in result && result.ok) clearNewPlan(place, sent);
       return null;
     }
     setBusy(false);
@@ -290,7 +296,7 @@ function SavePlanDialog({
     if (Object.keys(pending.problems).length) return;
     const plan = newPlan(planOf(next, next.lists));
     if (!plan.ok) return setProblem({ message: planProblemMessage(plan.problem, plan.field), reason: null });
-    const result = await run(() => plansData.create(userId, planId, plan.plan), (r) => r.ok);
+    const result = await run(() => plansData.create(userId, planId, plan.plan), draftOf(next, planId));
     if (!result) return;
     if (result.ok) return done(result.entry);
     if (result.reason === "saved_differently") {
@@ -313,7 +319,7 @@ function SavePlanDialog({
   /** Put the person's version over the one an earlier try saved. */
   const replaceSaved = async (saved: SavedPlan, yours: PlanChanges) => {
     const changes = saved.plan.state === "closed" ? { ...yours, state: "active" as const } : yours;
-    const result = await run(() => plansData.update(userId, saved, changes), (r) => r.ok);
+    const result = await run(() => plansData.update(userId, saved, changes), draftOf(fields, id));
     if (!result) return;
     if (result.ok) return done(result.entry);
     if (result.reason === "conflict") {
@@ -331,7 +337,7 @@ function SavePlanDialog({
 
   /** The profile changed: start again from today's details, keeping what is not about them. */
   const reloadDetails = async () => {
-    const next = await run(() => readPlanOwner(userId), () => false);
+    const next = await run(() => readPlanOwner(userId));
     if (!next) return;
     if (next.kind === "unknown") return setProblem({ message: "We could not load your profile. Try again.", reason: "profile_changed" });
     if (next.kind !== "current") return end(PLAN_FAILURE_MESSAGE[next.kind === "session_changed" ? "session_changed" : "not_eligible"]);
