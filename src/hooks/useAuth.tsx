@@ -33,6 +33,7 @@ import { PRIVY_ENABLED } from '../lib/config';
 import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
 import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
 import { clearSignInNotice, setSignInNotice } from '../lib/signInNotice';
+import { setTabPerson } from '../lib/tabPerson';
 
 export interface UserProfile {
   id: string;
@@ -174,7 +175,12 @@ function StarknetBridgeStateSync({
 const GUEST_HITS_DECAY_MS = 10 * 60 * 1000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user, showUser] = useState<UserProfile | null>(null);
+  // Together, so that no page of the last person is shown to the next with what they typed.
+  const setUser = (next: UserProfile | null) => {
+    setTabPerson(next?.id ?? null);
+    showUser(next);
+  };
   const [loading, setLoading] = useState(true);
   const [starknetLoading, setStarknetLoading] = useState(false);
   const [bridgeState, setBridgeState] = useState<BridgeState>(EMPTY_BRIDGE_STATE);
@@ -195,6 +201,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void _tryLoadSavedSession();
+    // Once, when the app opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useCareerQueueFlush(user?.id);
@@ -219,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const epoch = sessionEpoch.current;
     const token = await API.getToken();
     if (!token) {
+      setTabPerson(null);
       setLoading(false);
       return;
     }
@@ -257,6 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // token another tab has replaced since is not this restore's to clear.
         const stale = await getSavedSessionProfile<UserProfile>();
         if ((await API.getToken()) === token && epoch === sessionEpoch.current) await endExpiredSessionOf(stale, () => API.clearToken());
+        if (epoch === sessionEpoch.current) setTabPerson(null);
       }
       // No saved session, expired token, or device session was transferred.
     } finally {
@@ -587,7 +597,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...(trackName ? { currentTrackName: trackName } : {}),
     };
 
-    setUser((prev) => (prev ? { ...prev, ...updates, ...mirrors } : prev));
+    showUser((prev) => (prev ? { ...prev, ...updates, ...mirrors } : prev));
 
     try {
       await (API as any).post('/api/users/active-field', updates);
