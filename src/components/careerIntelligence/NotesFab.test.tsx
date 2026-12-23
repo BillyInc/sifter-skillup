@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
-let mockUser: { id: string } | null = { id: "u1" };
+let mockUser: { id: string; auth_provider?: string } | null = { id: "u1" };
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: mockUser }) }));
 const mockUpsertNote = jest.fn();
 jest.mock("../../lib/careerData", () => ({
@@ -106,5 +106,17 @@ describe("NotesFab", () => {
     mockUser = { id: "u2" };
     await act(async () => { view.rerender(tree()); });
     expect(box().props.value).toBe("");
+  });
+
+  it("tells a guest, who cannot read notes later, to create an account, and keeps nothing", async () => {
+    mockUser = { id: "g1", auth_provider: "guest" };
+    await open();
+    expect(screen.getByText("Create an account to keep private notes.")).toBeTruthy();
+    expect(box().props.editable).toBe(false);
+    fireEvent.changeText(box(), "Idea");
+    await press(screen.getByText("Save note"));
+    expect(mockUpsertNote).not.toHaveBeenCalled();
+    expect(mockRefusedNote).not.toHaveBeenCalled();
+    expect(screen.queryByText("Note saved.")).toBeNull();
   });
 });

@@ -38,9 +38,11 @@ function Page({ mode, style }: { mode: GuidedLearningTrayMode; style?: object })
   return null;
 }
 let m: Mounted;
-const show = (size: [number, number], mode: GuidedLearningTrayMode, { style, phone = true, top = 0 }: { style?: object; phone?: boolean; top?: number } = {}) => {
+const show = (size: [number, number], mode: GuidedLearningTrayMode, { style, phone = true, top = 0, section }: { style?: object; phone?: boolean; top?: number; section?: string } = {}) => {
   mockSize = { width: size[0], height: size[1], scale: 2, fontScale: 1 };
-  m = mount(<PersistentLearningPlanDockProvider {...(phone ? { viewportBottom: COLLAPSED, openViewportBottom: OPEN, viewportTop: top } : {})}><Page mode={mode} style={style} /></PersistentLearningPlanDockProvider>);
+  const tree = (at?: string) => <PersistentLearningPlanDockProvider section={at} {...(phone ? { viewportBottom: COLLAPSED, openViewportBottom: OPEN, viewportTop: top } : {})}><Page mode={mode} style={style} /></PersistentLearningPlanDockProvider>;
+  m = mount(tree(section));
+  return (next: string) => m.rerender(tree(next));
 };
 afterEach(() => m.unmount());
 
@@ -116,4 +118,23 @@ it.each(["icon", "compact"] as const)("only the %s tray takes presses, not the e
   expect([anchor(), box, layer].map(takesPresses)).not.toContain("auto");
   const drawn = tray() ?? q(document.body, '[aria-label="Close learning plan tray"]')!.parentElement!;
   expect(takesPresses(drawn)).toBe("auto");
+});
+
+it("on a phone an open tray closes to its button when the learner goes to another part of the app", () => {
+  const goTo = show([390, 844], "mid", { section: "explore" });
+  goTo("explore");
+  expect(tray()).toBeTruthy();
+  goTo("myworld");
+  expect(tray()).toBeNull();
+  expect(bottomOf()).toBe(COLLAPSED);
+  // It can be opened there, and stays open until the learner moves again.
+  press(/^Open learning plan tray/);
+  goTo("myworld");
+  expect(tray()).toBeTruthy();
+});
+
+it("on a wide screen it stays open: it does not cover the page", () => {
+  const goTo = show([1280, 800], "mid", { section: "explore" });
+  goTo("myworld");
+  expect(tray()).toBeTruthy();
 });

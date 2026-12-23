@@ -21,7 +21,7 @@ const PersistentLearningPlanDockContext = createContext<PersistentLearningPlanDo
  * Screens can replace its current route content without tying the dock's
  * lifetime or viewport position to a particular detail page.
  */
-export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false }: {
+export function PersistentLearningPlanDockProvider({ children, viewportBottom, openViewportBottom = viewportBottom, viewportTop = 0, hidden = false, section }: {
   children: ReactNode;
   /** Distance from the bottom of the viewport, for a shell that knows what else sits there. */
   viewportBottom?: number;
@@ -31,6 +31,8 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   viewportTop?: number;
   /** Another page is in front of the shell, which stays mounted behind it. */
   hidden?: boolean;
+  /** The part of the app on screen, such as Explore or My World. */
+  section?: string;
 }) {
   const { width, height } = useWindowDimensions();
   const [renderer, setRenderer] = useState<DockRenderer | null>(null);
@@ -61,12 +63,14 @@ export function PersistentLearningPlanDockProvider({ children, viewportBottom, o
   const shellBottom = trayOpen ? openViewportBottom : viewportBottom;
   const bottom = shellBottom === undefined ? defaultBottom : shellBottom - anchor;
   const maxHeight = Math.max(0, height - (openViewportBottom ?? defaultBottom + anchor) - viewportTop - TRAY_TOP_GAP);
-  const room = useMemo(() => ({ maxHeight, setOpen: setTrayOpen }), [maxHeight]);
-  const dock = visible && renderer && !hidden ? <View pointerEvents="box-none" style={[
+  const room = useMemo(() => ({ maxHeight, setOpen: setTrayOpen, section }), [maxHeight, section]);
+  // Null when the page has no plan left to show.
+  const plan = visible && !hidden ? renderer?.() : null;
+  const dock = plan ? <View pointerEvents="box-none" style={[
         styles.dockLayer,
         Platform.OS === "web" ? styles.dockLayerWeb : styles.dockLayerNative,
         { bottom },
-      ]}><DockRoomContext.Provider value={room}>{renderer()}</DockRoomContext.Provider></View> : null;
+      ]}><DockRoomContext.Provider value={room}>{plan}</DockRoomContext.Provider></View> : null;
   return <PersistentLearningPlanDockContext.Provider value={value}>
     <ShellDockContext.Provider value={!!dock && viewportBottom !== undefined}>
       <PersistentLearningPlanDockPortal dock={dock}>{children}</PersistentLearningPlanDockPortal>

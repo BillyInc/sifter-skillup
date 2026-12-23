@@ -81,6 +81,12 @@ const PAGE_GROUPS: (keyof GuidancePath)[][] = [
   ["academicContext"], ["subjects"], ["discoveryDoor"], ["notes"], ["resume"],
 ];
 
+/** The same programme details and choices. A missing one and an empty one are the same. */
+export function sameChoices(first: GuidancePath, second: GuidancePath): boolean {
+  const value = (of: unknown) => JSON.stringify(of && Object.keys(of).length ? of : null);
+  return PAGE_GROUPS.slice(0, 2).flat().every((key) => value(first[key]) === value(second[key]));
+}
+
 type Entries = { id?: unknown }[];
 const isEntries = (value: unknown): value is Entries => Array.isArray(value);
 

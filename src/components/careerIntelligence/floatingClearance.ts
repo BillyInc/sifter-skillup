@@ -21,9 +21,10 @@ export const NotesFabContext = createContext(false);
 /**
  * What the dock's host tells the open learning-plan tray: how tall it may be so
  * that its Minimize, Expand and Close buttons stay on screen. The tray reports
- * back when it is open. Null when the tray is not in the dock.
+ * back when it is open. On a phone, where an open tray covers the page, it
+ * closes when `section` changes. Null when the tray is not in the dock.
  */
-export const DockRoomContext = createContext<{ maxHeight: number; setOpen: (open: boolean) => void } | null>(null);
+export const DockRoomContext = createContext<{ maxHeight: number; setOpen: (open: boolean) => void; section?: string } | null>(null);
 /** True while the shell shows the learning-plan dock. */
 export const ShellDockContext = createContext(false);
 

@@ -61,6 +61,7 @@ jest.mock("@/lib/provisioningData", () => {
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
+import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
 import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
@@ -367,4 +368,78 @@ it.each([[390, 0], [1280, 1]])("at %s wide, a choice leaves %s plans open", asyn
   await show();
   await add();
   expect(screen.queryAllByTestId("guided-learning-tray")).toHaveLength(open);
+});
+
+describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1"]])("the plan in the app's dock (%s)", (_name, id) => {
+  const dock = async () => {
+    mockWidth = 390;
+    mockParams = id ? { guidance_student_id: id } : {};
+    mockRow = guidanceRow({ programme: law });
+    render(<ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen /></PersistentLearningPlanDockProvider></ThemeProvider>);
+    await flush();
+    await flush();
+  };
+  const choose = () => press(screen.getAllByText(/^(Add secondary|Set as primary|Make primary|Choose as primary)/)[0]);
+  const remove = () => press(screen.getAllByText("Remove")[0]);
+  const plan = () => screen.queryByLabelText(/Open learning plan tray/)?.props.accessibilityLabel as string | undefined;
+
+  it("goes when the last choice is taken away and that is saved", async () => {
+    await dock();
+    mockUnread = true;
+    await choose();
+    expect(plan()).toMatch(/^Not saved yet\. .*with 1 selected/);
+    mockUnread = false;
+    await remove();
+    expect(domains()).toEqual([]);
+    expect(plan()).toBeUndefined();
+    expect(screen.queryByText(/Not saved|not saved|Nothing was saved|Could not/)).toBeNull();
+    await choose();
+    expect(plan()).toMatch(/^Open .*with 1 selected/);
+  });
+
+  it("still says so when taking the last choice away was not saved, without counting it", async () => {
+    await dock();
+    await choose();
+    expect(domains()).toHaveLength(1);
+    mockUnread = true;
+    await remove();
+    expect(plan()).toMatch(/^Not saved yet\./);
+    expect(plan()).not.toMatch(/selected/);
+    expect(screen.getByText("Your last choices are not saved yet.")).toBeTruthy();
+    mockUnread = false;
+    await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+    expect(domains()).toEqual([]);
+    expect(plan()).toBeUndefined();
+  });
+
+  it("says nothing about saving when a choice that never left the page is taken back, even with the server still down", async () => {
+    await dock();
+    mockUnread = true;
+    await choose();
+    expect(plan()).toMatch(/^Not saved yet/);
+    await remove();
+    expect(plan()).toBeUndefined();
+    expect(screen.queryByText(/Not saved|not saved|Nothing was saved|Could not/)).toBeNull();
+    expect(mockRow.writes).toBe(0);
+  });
+
+  it("still says so when the save of a choice that was taken back may have arrived", async () => {
+    await dock();
+    mockNoAnswer = true;
+    await choose();
+    expect(domains()).toHaveLength(1);
+    mockUnread = true;
+    await remove();
+    expect(plan()).toMatch(/^Not saved yet\./);
+    expect(screen.getByText("Your last choices are not saved yet.")).toBeTruthy();
+  });
+
+  it("counts every choice as it is made and taken away", async () => {
+    await dock();
+    await choose();
+    await add();
+    expect(plan()).toMatch(/with 2 selected/);
+    await remove();
+    expect(plan()).toMatch(/with 1 selected/);
+  });
 });

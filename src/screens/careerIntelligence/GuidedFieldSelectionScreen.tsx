@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
-import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
+import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameChoices, sameProgramme, savedRoute, SEAT_REFUSED, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
 import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
 import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
@@ -811,7 +811,14 @@ export default function GuidedFieldSelectionScreen() {
       saveNotice.current = message;
       setNotice(message);
     };
+    const forgetFailedSave = () => {
+      const untrue = saveNotice.current;
+      saveNotice.current = null;
+      setNotice((current) => (current === untrue ? null : current));
+    };
     const failed = (message: string) => {
+      // The choice was taken back before any save of it was sent, so nothing is unsaved.
+      if (quiet && !unsureRef.current.length && sameChoices(nextPath, baseRef.current)) return forgetFailedSave();
       reviewStays();
       saveDidNotGo(message);
       if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options) });
@@ -864,10 +871,8 @@ export default function GuidedFieldSelectionScreen() {
         if (!isLatest()) return;
         if (result.status === "saved") {
           saveWaits(null);
-          const untrue = saveNotice.current;
-          saveNotice.current = null;
+          forgetFailedSave();
           if (!quiet) setNotice(targetStudentId ? "Saved to this student’s guidance path." : "Saved to My World.");
-          else setNotice((current) => (current === untrue ? null : current));
         } else if (result.status === "pending") {
           const said = (!quiet && result.notice) || "Held on this device. It will save when you are online.";
           saveDidNotGo(said);
@@ -1146,7 +1151,9 @@ export default function GuidedFieldSelectionScreen() {
   // The line above the steps already says it.
   const shownNotice = setAside && notice === PATH_SET_ASIDE_NOTICE ? null : notice;
   const trayStatus = trayStatusMessage(shownNotice);
-  const learningTray = guidedPlan.stackSet.stacks.length ? <GuidedLearningTray
+  // With nothing chosen there is a plan only to say that taking the last choice away is not saved.
+  const nothingChosen = selectedDomainIds.size === 0;
+  const learningTray = guidedPlan.stackSet.stacks.length || (nothingChosen && unsaved) ? <GuidedLearningTray
     stackSet={guidedPlan.stackSet}
     initialMode={trayMode}
     dropKey={guidedPlan.selectedIds.join("|")}
@@ -1167,8 +1174,6 @@ export default function GuidedFieldSelectionScreen() {
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  // The dock draws the tray again only when it is given a new function.
-  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, [unsaved, trayStatus]);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
@@ -1176,10 +1181,18 @@ export default function GuidedFieldSelectionScreen() {
     [...selectedRoleIds].sort().join(","),
     guidedPlan.selectedIds.join(","),
   ].join("|");
+  // The dock draws the tray again only when it is given a new function.
+  const renderLearningTray = useCallback(
+    () => learningTrayRef.current ? <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View> : null,
+    [unsaved, trayStatus, trayActivationKey],
+  );
+  const docked = useRef(false);
   useLayoutEffect(() => {
-    if (!persistentDock || !learningTray) return;
+    // Without a choice, only take down this page's own tray, never another page's.
+    if (!persistentDock || (!learningTray && !(docked.current && nothingChosen))) return;
+    docked.current = Boolean(learningTray);
     persistentDock.register(renderLearningTray, `guided-field:${trayActivationKey}`);
-  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray)]);
+  }, [persistentDock?.register, renderLearningTray, trayActivationKey, Boolean(learningTray), nothingChosen]);
 
   return (
     <DetailScaffold
