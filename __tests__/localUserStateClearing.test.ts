@@ -79,7 +79,7 @@ describe("Before You Choose data (a minor's free-text questions)", () => {
 describe("reconcileDeviceOwner", () => {
   async function seedForUserA() {
     await AsyncStorage.setItem("sifter_cache_referral_stats", "{}");
-    await saveAdminResume({ href: "/(admin)/home", label: "Home" } as any, "user-a");
+    await saveAdminResume({ href: "/(admin)/dashboard", label: "Home" } as any, "user-a");
   }
 
   it("keeps the read cache and admin state when the same user returns", async () => {
