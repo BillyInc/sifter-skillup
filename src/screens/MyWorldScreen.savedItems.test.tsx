@@ -75,4 +75,35 @@ describe("Social Sciences route", () => {
     fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("/(tabs)/explore/domain/D078?programme_id=prog-soc&"));
   });
+
+  it("opens a route with the programme it was saved under, also when the programme has a JAMB id", async () => {
+    const programme = { id: "prog-soc", name: "Sociology", jambProgrammeId: "jamb-soc" };
+    mockPath = { programme, learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteKey: "prog-soc::D078", reportPathContext: { programme } }) };
+    await show();
+    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("D078?programme_id=prog-soc&jamb_programme_id=jamb-soc&"));
+    expect(screen.queryByText(/saved in two parts/)).toBeNull();
+  });
+
+  it("says nothing about two parts when the last one has every choice, because the report prints it", async () => {
+    const none = "programme-not-selected::D078";
+    mockPath = { learningPlanSnapshot: snapshot("v1", "prog-soc", { d078RouteKey: none, d078SelectionsByRoute: { "prog-soc::D078": route([INTERVIEWS]), [none]: { ...route([INTERVIEWS]), domainInPlan: true } } }) };
+    await show();
+    expect(screen.getByText(/^1 separate Sociology/)).toBeTruthy();
+    expect(screen.queryByText(/saved in two parts/)).toBeNull();
+  });
+
+  it("shows a split list as one, and opens it under its programme", async () => {
+    const none = "programme-not-selected::D078";
+    mockPath = { programme: { id: "prog-soc", name: "Sociology", jambProgrammeId: "jamb-soc" }, learningPlanSnapshot: snapshot("v1", "prog-soc", {
+      d078RouteKey: none, d078SelectionsByRoute: { "prog-soc::D078": route([INTERVIEWS]), [none]: route(["domain-item:d078-survey-method"]) },
+    }) };
+    await show();
+    expect(screen.getByText(/^2 separate Sociology/)).toBeTruthy();
+    expect(screen.getByText(/saved in two parts/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Edit saved learning plan" }));
+    const href = String(mockPush.mock.lastCall![0]);
+    expect(href).toContain("programme_id=prog-soc&");
+    expect(decodeURIComponent(href)).toMatch(/d078-interviews.*d078-survey-method/);
+  });
 });

@@ -114,3 +114,39 @@ it("deletes one kept automatically, and goes back to the current route", async (
   expect(screen.queryByText("Kept automatically")).toBeNull();
   expect(await download()).toBe("/api/student/report.docx");
 });
+
+describe("after a change of programme", () => {
+  const computing = { programme: { id: "cs", name: "Computer Science" }, domains: [{ id: "D001", name: "Software" }], learningPlanSnapshot: undefined };
+  const show2 = async (extra: object) => { mockPath = { status: "real", data: { path: { ...path, ...computing, ...extra } } }; await show(); };
+  const current = () => screen.getByRole("button", { name: /^Computer Science · Software/ });
+
+  it.each([["saved versions", {}], ["only a route kept automatically", { learningPlanSnapshots: undefined }]])("shows the new programme's choices as the current route, beside %s", async (_name, extra) => {
+    await show2(extra);
+    expect(screen.getByText("Current route")).toBeTruthy();
+    expect(current().props.accessibilityState).toEqual({ selected: true });
+    expect(screen.getByText("No learning plan for this route yet")).toBeTruthy();
+    expect(mockGetStatus).toHaveBeenLastCalledWith(null);
+    expect(await download()).toBe("/api/student/report.docx");
+    await press(screen.getByText("Open this route to keep editing"));
+    expect(mockPush.mock.lastCall![0]).toMatch(/programme_id=cs/);
+    expect(mockPush.mock.lastCall![0]).not.toContain("snapshot_id");
+  });
+
+  it("lists the older routes with their programme, and comes back from one to the current route", async () => {
+    await show2({});
+    expect(screen.getAllByText("Sociology · Tap to preview and export")).toHaveLength(3);
+    await press(screen.getByText(at(2)));
+    expect(current().props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByText("Open this version as an editable copy")).toBeTruthy();
+    expect(await download()).toBe("/api/student/report.docx?snapshot_id=v2");
+    await press(current());
+    expect(await download()).toBe("/api/student/report.docx");
+  });
+
+  it("still shows the last version when it is of the same programme and there is no current route", async () => {
+    await show2({ programme });
+    expect(screen.queryByText("Current route")).toBeNull();
+    expect(screen.getByRole("button", { selected: true, name: new RegExp(at(2)) })).toBeTruthy();
+    expect(screen.queryByText(/Sociology · /)).toBeNull();
+  });
+});
