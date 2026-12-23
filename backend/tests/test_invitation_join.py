@@ -182,11 +182,11 @@ def test_a_guest_or_wallet_account_without_an_address_gets_nothing(world, accoun
 
 
 def test_the_code_goes_to_the_accounts_own_address_only(world):
-    world.user["email"] = "attacker@home.test"
+    world.user["email"] = "other@home.test"
     world.invite()
     answer = world.post(f"{LIST}/code", {"email": INVITED})
     assert "devCode" not in answer.json()["data"]
-    assert set(world.sent) == {"attacker@home.test"}
+    assert set(world.sent) == {"other@home.test"}
 
 
 def test_someone_who_only_typed_the_invited_address_cannot_guess_the_code(world):
