@@ -45,6 +45,7 @@ jest.mock("@/lib/careerData", () => {
   } };
 });
 import React from "react";
+import { NavigationContext } from "@react-navigation/native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
@@ -87,18 +88,22 @@ const address = (selection?: D078Selection) => {
   const page = role ? `/role/${encodeURIComponent(`D078|${label(role) === role ? routes.find((entry) => entry.role.roleId === role)!.role.label : label(role)}`)}` : `/domain/D078${area ? `/subgroup/${encodeURIComponent(area)}` : ""}`;
   return `/explore${page}?${query}`;
 };
+/** Each page's own part of the router, as expo-router gives it. */
+let mockFocused = true;
+const navigation = { isFocused: () => mockFocused, setParams: mockRouter.setParams } as never;
+const app = () => <NavigationContext.Provider value={navigation}><ThemeProvider><PersistentLearningPlanDockProvider><Pages /></PersistentLearningPlanDockProvider></ThemeProvider></NavigationContext.Provider>;
 const start = async (at = address()) => {
   mockServer.row = jest.requireActual("@/lib/testing/guidanceServer").guidanceRow();
   mockRouter.entries = [];
   mockRouter.redraw = () => {};
   mockRouter.push(at);
-  render(<ThemeProvider><PersistentLearningPlanDockProvider><Pages /></PersistentLearningPlanDockProvider></ThemeProvider>);
+  render(app());
   await flush();
 };
 /** A reload keeps only the address and what is on the account. */
 const reload = async () => {
   screen.unmount();
-  render(<ThemeProvider><PersistentLearningPlanDockProvider><Pages /></PersistentLearningPlanDockProvider></ThemeProvider>);
+  render(app());
   await flush();
 };
 
@@ -151,6 +156,8 @@ it.each(seeds)("any order of choices, Back, reload, print and a second device (s
   const pick = <T,>(from: T[]): T => from[Math.floor(random() * from.length)];
   const past: string[] = [];
   let lastItem = "";
+  /** The last change was made on this page, so a reload has to show it. */
+  let own = false;
   await start();
   for (let step = 0; step < steps; step += 1) {
     const row = mockServer.row;
@@ -170,10 +177,11 @@ it.each(seeds)("any order of choices, Back, reload, print and a second device (s
     ].filter((list) => list.length);
     const action = pick(pick(kinds));
     past.push(action);
+    if (action === "Second device" || action.startsWith("Back")) own = false;
     const said = () => `seed ${seed}, step ${step}: ${past.slice(-8).join(" > ")}`;
     if (action === "Back") { if (mockRouter.canGoBack()) await act(async () => mockRouter.back()); await flush(); }
     else if (action.startsWith("Back to ")) await press(action);
-    else if (action === "Reload") await reload();
+    else if (action === "Reload") { await reload(); if (own) expect([said(), differences()]).toEqual([said(), []]); }
     else if (action === "More") { const more = controls().map(nameOf).filter((name) => /^(Show (more|other)|Add another|Change selected)/.test(name)); if (more.length) await press(pick(more)); }
     else if (action === "Print") { mockOpenDocument.mockClear(); await pressPlan("Print / download"); }
     else if (action === "Save") await pressPlan("Save");
@@ -190,6 +198,7 @@ it.each(seeds)("any order of choices, Back, reload, print and a second device (s
       // Only a route the account already has exactly as it is may be left as it is.
       expect([said(), row.writes > before.writes || had === comparable(storedStacks())]).toEqual([said(), true]);
       expect([said(), differences()]).toEqual([said(), []]);
+      own = true;
       continue;
     }
     if (action === "Save") {
@@ -218,6 +227,114 @@ it("the last method taken away on an area page can be undone once, and a reload 
   expect(controls().map(nameOf)).not.toContain("Undo route change");
   expect(differences()).toEqual([]);
   expect(mockServer.row.writes).toBe(writes);
+});
+
+/** Interviews, its first area, a work focus there and a role, each opened as the learner does. */
+const openArea = async () => {
+  await start();
+  await press("Select Interviews");
+  await press(controls().map(nameOf).find((name) => name.startsWith("Select area "))!);
+};
+const openRole = async () => {
+  await openArea();
+  const { area } = routes.find((route) => route.selection.areaId === active().areaId && route.selection.methodIds[0] === active().methodIds[0])!;
+  await press(`Select work focus: ${label(area.taskFamilyIds[0])}`);
+  await press(controls().map(nameOf).find((name) => name.startsWith("Select role "))!);
+};
+const removeInterviews = async () => {
+  for (let more; (more = controls().map(nameOf).find((name) => /pen learning plan tray|Expand learning plan tray/.test(name)));) await press(more);
+  await press("Delete Interviews from your selected approaches");
+  fireEvent.press(screen.getByRole("button", { name: "Delete selection" }));
+  await flush();
+};
+
+it("opening an area and a role is saved, and so is taking the last method away there and undoing that", async () => {
+  await openRole();
+  const opened = active();
+  expect(opened).toMatchObject({ methodIds: [expect.any(String)], areaId: expect.any(String), roleId: expect.any(String) });
+  await removeInterviews();
+  expect(active()).toMatchObject({ methodIds: [] });
+  await press("Undo route change");
+  expect(screen.queryByTestId("d078-full-screen-role-stage")).not.toBeNull();
+  expect(active()).toMatchObject({ methodIds: opened.methodIds, areaId: opened.areaId, roleId: opened.roleId });
+});
+
+it("undoing it on the way back to an area is saved too", async () => {
+  await openArea();
+  const opened = active();
+  await removeInterviews();
+  expect(active().methodIds).toEqual([]);
+  await press("Undo route change");
+  expect(screen.queryByTestId("d078-full-screen-area-stage")).not.toBeNull();
+  expect(active()).toMatchObject({ methodIds: opened.methodIds, areaId: opened.areaId });
+});
+
+it("a reload shows and prints what this page saved, and an older version still opens as itself", async () => {
+  const REMOVE = /^Remove .+ from your learning$/;
+  await openArea();
+  const older = mockServer.row.read().path.learningPlanSnapshot;
+  const link = `/explore/domain/D078/subgroup/${encodeURIComponent(older.d078SelectionsByRoute["prog-soc::D078"].areaId)}?${new URLSearchParams(mockRouter.entries.at(-1)!.params)}`;
+  const removable = () => controls().map(nameOf).filter((name) => REMOVE.test(name));
+  const add = controls().map(nameOf).find((name) => /^Add .+ to your learning$/.test(name))!;
+  await press(add);
+  await pressPlan("Save");
+  const { writes } = mockServer.row;
+  await reload();
+  expect(removable()).toHaveLength(1);
+  expect(differences()).toEqual([]);
+  await pressPlan("Print / download");
+  expect(mockOpenDocument.mock.calls.at(-1)![0]).toBe("/api/student/report.docx");
+  expect(screen.queryByText(/changed on another page or device/)).toBeNull();
+  // The address from before the change, as a version in My World or somebody else's link has it.
+  await act(async () => mockRouter.push(link));
+  await flush();
+  expect(removable()).toEqual([]);
+  await reload();
+  expect(removable()).toEqual([]);
+  expect(mockServer.row.writes).toBe(writes);
+});
+
+const ADD = /^Add .+ to your learning$/;
+const pressFirst = (which: RegExp) => press(controls().map(nameOf).find((name) => which.test(name))!);
+const automatic = () => (mockServer.row.read().path.learningPlanSnapshots ?? []).filter((version: any) => version.keptAs?.kind === "automatic").length;
+
+it("the change after a reload goes on from the route that was reloaded, with all of its parts", async () => {
+  await openArea();
+  await pressFirst(ADD);
+  await pressPlan("Save");
+  await press("Build a separate route");
+  await pressFirst(/^Select work focus/);
+  const [parts, copies] = [storedStacks().length, automatic()];
+  expect(parts).toBe(2);
+  await reload();
+  await pressFirst(ADD);
+  expect(storedStacks()).toHaveLength(parts);
+  expect(automatic()).toBe(copies);
+});
+
+it("after a reload, Print still prints this page's version when another device has gone on to a new one", async () => {
+  await openArea();
+  await pressFirst(ADD);
+  await reload();
+  const { path, updatedAt } = mockServer.row.read();
+  const mine = path.learningPlanSnapshot;
+  mockServer.row.save({ ...path, learningPlanSnapshots: [...(path.learningPlanSnapshots ?? []), mine], learningPlanSnapshot: { ...mine, snapshotId: "other", d078SelectionsByRoute: { "prog-soc::D078": routes[0].selection } } }, { expectedUpdatedAt: updatedAt });
+  await pressPlan("Print / download");
+  expect(mockOpenDocument.mock.calls.at(-1)![0]).toBe(`/api/student/report.docx?snapshot_id=${mine.snapshotId}`);
+});
+
+it("a save changes only the address of the page that is shown, and only when it names choices", async () => {
+  await start();
+  await press("Select Interviews");
+  expect(active().methodIds).toHaveLength(1);
+  expect(mockRouter.entries.at(-1)!.params.d078_selection).toBeUndefined();
+  await openArea();
+  const before = { ...mockRouter.entries.at(-1)!.params };
+  mockFocused = false;
+  await pressFirst(ADD);
+  mockFocused = true;
+  expect(active().addedItemIds).toHaveLength(1);
+  expect(mockRouter.entries.at(-1)!.params).toEqual(before);
 });
 
 it("every area and role route shows again every tool and item that can be added on it", () => {

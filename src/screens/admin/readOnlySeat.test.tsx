@@ -13,7 +13,7 @@ jest.mock("expo-router", () => ({
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "a1" } }) }));
 jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: () => mockProfile() }));
 jest.mock("@/lib/adminResume", () => ({ getAdminResume: jest.fn().mockResolvedValue(null), getAdminTask: jest.fn().mockResolvedValue(null) }));
-jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getGuidancePath: () => Promise.resolve(null) } }));
+jest.mock("@/lib/provisioningData", () => ({ provisioningData: { getRoster: jest.fn().mockResolvedValue({ students: [] }), getGuidancePath: () => Promise.resolve(null) } }));
 jest.mock("@/components/LocalLegalNotice", () => () => null);
 jest.mock("@/screens/admin/AdminShell", () => ({ AdminShell: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock("@/lib/adminData", () => {

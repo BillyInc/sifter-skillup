@@ -73,7 +73,8 @@ export function nextHrefForStartingPoint(profile: StartingPointProfile): string 
     stream: profile.stream,
     subjectMatchOlevel: profile.olevelSubjects,
     subjectMatchUtme: profile.jambSubjects,
-    entryPath: "/onboarding",
+    // Setup is done by now: leaving guidance goes Home, not back to the form.
+    entryPath: "/(tabs)/home",
     focused: true,
   };
 

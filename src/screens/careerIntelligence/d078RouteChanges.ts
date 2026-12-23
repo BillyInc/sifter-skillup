@@ -4,8 +4,10 @@
  * Loading, reopening, reloading, Back and printing never do, so none of them can
  * cause a save, whatever the page shows by comparison with the account.
  */
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useContext, useEffect, useRef, type MutableRefObject } from "react";
+import { NavigationContext } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
+import { serializeD078RouteStacks, type D078RouteStackState } from "@/lib/d078RouteStacks";
 import { newSnapshotId } from "@/lib/guidanceSave";
 
 export interface RouteChanges {
@@ -47,4 +49,24 @@ export function useRouteChanges(userId?: string): MutableRefObject<RouteChanges>
   }
   useEffect(() => { if (key) handedOver.delete(key); }, [key]);
   return changes;
+}
+
+/**
+ * Call with what a save stored. An address that names choices then names these,
+ * so a reload does not show the ones from before. An address without any shows
+ * the account's current route anyway. Changes only the address of this page,
+ * and only while it is the one shown.
+ */
+export function useSavedAddress(changes: MutableRefObject<RouteChanges>): (saved: D078RouteStackState) => void {
+  const navigation = useContext(NavigationContext);
+  const { d078_selection: named } = useLocalSearchParams<{ d078_selection?: string }>();
+  return (saved) => {
+    const selection = saved.stacks.find((stack) => stack.id === saved.activeStackId)?.selection;
+    if (!named || !selection || !navigation?.isFocused()) return;
+    navigation.setParams({
+      d078_selection: JSON.stringify(selection),
+      d078_route_stacks: serializeD078RouteStacks(saved),
+      snapshot_id: changes.current.ids.at(-1),
+    } as never);
+  };
 }

@@ -234,6 +234,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
   };
 
   const handleLogin = async () => {
+    if (emailLoading) return;
     setError("");
     setGuestReadyNote("");
     const normalizedEmail = email.trim();
@@ -589,6 +590,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 placeholder="you@example.com"
                 autoFocus
                 autoComplete="email"
+                onSubmit={handleLogin}
               />
 
               <AuthField
@@ -598,6 +600,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 secure
                 placeholder="Password"
                 autoComplete="current-password"
+                onSubmit={handleLogin}
               />
               <AuthField
                 label="School code (optional)"
@@ -605,6 +608,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 onChangeText={(value) => setSchoolCode(value.toUpperCase())}
                 placeholder="SCHOOL-XXXXXXXX"
                 hint="Link your account to your school after signing in."
+                onSubmit={handleLogin}
               />
               <AuthField
                 label="Student claim code (optional)"
@@ -612,6 +616,7 @@ export default function AuthScreen({ initialMode = "login" }: { initialMode?: Ex
                 onChangeText={handleClaimChange}
                 placeholder="SCHOOL-SS1-XXXXXXXX"
                 hint="Use this if your school already created your student account."
+                onSubmit={handleLogin}
               />
 
               <TouchableOpacity
