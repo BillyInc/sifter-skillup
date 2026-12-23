@@ -44,6 +44,7 @@ import { isJsUserType, sanitiseJuniorProfile } from "@/lib/juniorSecondary";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { studentAccountApi } from "@/lib/provisioningData";
 import { setPendingPostAuthRedirect } from "@/lib/postAuthRedirect";
+import { CLAIM_HREF, normaliseClaimCode, withClaimCode } from "@/lib/claimLink";
 import {
   guidanceContextQuery,
   type GuidanceRouteContext,
@@ -331,10 +332,13 @@ export default function OnboardingFlow({
   initialPersona,
   initialProfile,
   onBackToChoices,
+  claimCode,
 }: {
   initialPersona?: UserType;
   initialProfile?: Partial<StartingPointProfile>;
   onBackToChoices?: () => void;
+  /** A school claim code still to be used: setup then ends on My school. */
+  claimCode?: string | string[];
 }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -463,7 +467,8 @@ export default function OnboardingFlow({
 
   const openNextScreen = (full: StartingPointProfile) => {
     try {
-      router.replace(nextHrefForStartingPoint(full) as never);
+      const next = nextHrefForStartingPoint(full);
+      router.replace((normaliseClaimCode(claimCode) ? withClaimCode(CLAIM_HREF, claimCode) : next) as never);
     } catch {
       // The account is already completed: release the form and offer a retry
       // that only repeats the navigation.
@@ -532,6 +537,7 @@ export default function OnboardingFlow({
       // AuthLayout sees the completed account during refreshUser and may
       // redirect immediately. Queue the journey destination first so that
       // completing onboarding never falls back to generic Home.
+      // A claim code is never queued here: this is kept in browser storage.
       setPendingPostAuthRedirect(nextHrefForStartingPoint(full), user?.id);
     } catch {
       // Falls back to the direct navigation below.

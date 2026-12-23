@@ -1,17 +1,39 @@
 import { Tabs, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
+import { NoteClaimCode, useClaimInAddress } from "../../src/components/navigation/NoteClaimCode";
 import { ReferenceShell } from "../../src/components/shell/ReferenceShell";
 import { SkipToContent } from "../../src/components/shell/SkipToContent";
 import { TabPage } from "../../src/components/shell/WebPageRegions";
 import { useAuth } from "@/hooks/useAuth";
 import { useSidebarNav } from "@/hooks/useResponsive";
+import { CLAIM_PATH, withClaimCode } from "@/lib/claimLink";
 import { useEffectiveAccountType, needsLegacyTypeSelection } from "../../src/lib/accountType";
 
 export const unstable_settings = {
   initialRouteName: "explore",
 };
+
+/**
+ * Leaves the tabs. A claim link from a school's login card keeps its code (and
+ * nothing else from the address), so a signed-out student goes to create an
+ * account with the code instead of getting a separate, unconnected one.
+ * Rendered only while redirecting: the tabs do not follow every address change.
+ */
+function LeaveTabs({ href, keepClaim, notedClaim }: { href: string; keepClaim: boolean; notedClaim: string }) {
+  const router = useRouter();
+  const cardClaim = useClaimInAddress(CLAIM_PATH);
+  // Decided once: the address changes while the redirect is under way.
+  const [target] = useState(() => {
+    const claim = keepClaim ? cardClaim || notedClaim : "";
+    return withClaimCode(claim && href === "/(auth)/sign-in" ? "/(auth)/signup" : href, claim);
+  });
+  useEffect(() => {
+    router.replace(target as never);
+  }, [router, target]);
+  return null;
+}
 
 // Navigation chrome (web sidebar + mobile bottom bar) is owned by ReferenceShell,
 // so the expo-router Tabs bar is hidden on every platform and every screen is
@@ -23,6 +45,11 @@ export default function TabsLayout() {
   const { user, loading } = useAuth();
   const hasSidebar = useSidebarNav();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
+  // Someone who was signed in here has left: a code still in the address was
+  // theirs, and the next person on this device must not be handed it.
+  const [hadUser, setHadUser] = useState(false);
+  if (user && !hadUser) setHadUser(true);
+  const [notedClaim, setNotedClaim] = useState("");
   const redirectHref = loading || (user && !hydrated)
     ? null
       : !user
@@ -33,13 +60,16 @@ export default function TabsLayout() {
         ? "/(auth)/onboarding"
         : null;
 
-  useEffect(() => {
-    if (!redirectHref) return;
-    router.replace(redirectHref as never);
-  }, [redirectHref, router]);
+  // Once the tabs are open My school has the code itself: forget the note.
+  const checking = loading || Boolean(user && !hydrated);
+  if (!checking && !redirectHref && notedClaim) setNotedClaim("");
 
-  if (loading || (user && !hydrated) || redirectHref) {
-    return null;
+  if (checking) {
+    return <NoteClaimCode path={CLAIM_PATH} onNote={setNotedClaim} />;
+  }
+
+  if (redirectHref) {
+    return <LeaveTabs key={redirectHref} href={redirectHref} keepClaim={Boolean(user) || !hadUser} notedClaim={notedClaim} />;
   }
 
   return (
