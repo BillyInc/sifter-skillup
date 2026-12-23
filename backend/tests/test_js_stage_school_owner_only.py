@@ -383,11 +383,11 @@ def test_roster_fails_closed_when_the_organisation_lookup_raises(routes, monkeyp
 # Review follow-up: label normalisation, org-type resolution, write roles,
 # image import, streams, and HTTP-level (TestClient) enforcement.
 #
-# Role scope (deliberately unchanged, product decision pending): JS1-JS3 is
+# Role scope: JS1-JS3 is seen and
 # manageable by every PROVISIONING_WRITE_ROLES seat (owner, institution_admin,
 # admin, educator, provisioning_manager) in an explicit secondary_school, not
-# by the literal `owner` role only. Read-only seats in a secondary school MAY
-# view JS rows on GET /roster (same as SS rows); they can never create/change.
+# by the literal `owner` role only. Read-only seats in a secondary school get
+# the SS rows on GET /roster and GET /drafts, never a JS row.
 # ═══════════════════════════════════════════════════════════════════════════
 
 JS_LABELS_TO_STAGE = [
@@ -764,7 +764,7 @@ def test_http_every_write_role_in_a_secondary_school_can_stage_and_create_js(htt
 
 
 @pytest.mark.parametrize("role", READ_ONLY)
-def test_http_read_only_roles_cannot_stage_or_create_js_but_can_view_the_roster(http, role):
+def test_http_read_only_roles_cannot_stage_create_or_see_js_but_can_view_the_roster(http, role):
     client, db = http(role)
     _plant_js_student(db, "secondary_school")
     r = client.post("/api/provisioning/drafts", headers=_h("secondary_school"), json={
@@ -775,10 +775,25 @@ def test_http_read_only_roles_cannot_stage_or_create_js_but_can_view_the_roster(
         "items": [{"draft_id": "d1", "student_type": "js1"}]})
     assert r.status_code == 403
     assert len([u for u in db.tables["users"]]) == 2  # only the two planted rows
-    # Documented decision: read-only seats of a secondary school may VIEW JS rows.
     r = client.get("/api/provisioning/roster", headers=_h("secondary_school"))
     assert r.status_code == 200
+    data = r.json()["data"]
+    assert [s["student_class"] for s in data["students"]] == ["SS2"]
+    assert (data["total_affiliated"], data["aggregate_only"]) == (2, 1)
+    _seed_draft(db, "secondary_school", student_class="JS1", draft_id="d-js")
+    r = client.get("/api/provisioning/drafts", headers=_h("secondary_school"))
+    assert [d["id"] for d in r.json()["data"]] == ["d1"]
+
+
+@pytest.mark.parametrize("role", ["owner", "institution_admin", "admin", "educator", "provisioning_manager"])
+def test_http_write_roles_see_js_rows_and_drafts(http, role):
+    client, db = http(role)
+    _plant_js_student(db, "secondary_school")
+    _seed_draft(db, "secondary_school", student_class="JS1", draft_id="d-js")
+    r = client.get("/api/provisioning/roster", headers=_h("secondary_school"))
     assert {s["student_class"] for s in r.json()["data"]["students"]} == {"JS1", "SS2"}
+    r = client.get("/api/provisioning/drafts", headers=_h("secondary_school"))
+    assert [d["id"] for d in r.json()["data"]] == ["d-js"]
 
 
 @pytest.mark.parametrize("org", ["tutorial_centre", "jamb_cafe", "university"])

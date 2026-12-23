@@ -886,7 +886,13 @@ async def list_drafts(
         ).eq("school_id", school_id).eq("status", "draft").order(
             "created_at", desc=False
         ).limit(2000).execute()
-        return ResponseModel(data=[DraftRow(**d).model_dump() for d in (res.data or [])])
+        rows = res.data or []
+        if any(_row_is_js(None, row.get("student_class")) for row in rows) and (
+            _member_role(current_user, school_id) not in PROVISIONING_WRITE_ROLES
+        ):
+            # JS1-JS3 rows are for the seats that manage students.
+            rows = [row for row in rows if not _row_is_js(None, row.get("student_class"))]
+        return ResponseModel(data=[DraftRow(**d).model_dump() for d in rows])
     except Exception as exc:  # noqa: BLE001
         log.error("provisioning: list drafts failed", error=str(exc))
         return ResponseModel(data=[])
@@ -1547,11 +1553,15 @@ async def get_roster(current_user: dict = Depends(Auth.require_admin)):
 
         students: List[RosterStudent] = []
         shared = 0
-        # JS1-JS3 belong to secondary schools only. No other organisation type
-        # can create one, but a row must also never be emitted to one (defence
-        # in depth); it then counts as aggregate-only, like any hidden row.
+        # JS1-JS3 belong to secondary schools only, and to the seats that manage
+        # students there: a read-only seat gets no JS row. No other organisation
+        # type can create one, but a row must also never be emitted to one
+        # (defence in depth); it then counts as aggregate-only, like any hidden row.
         roster_org_type = _school_org_type(school_id)
-        js_allowed = _org_allows_js_stages(roster_org_type, roster_org_type is not None)
+        js_allowed = (
+            _org_allows_js_stages(roster_org_type, roster_org_type is not None)
+            and _member_role(current_user, school_id) in PROVISIONING_WRITE_ROLES
+        )
         sp_js_ids = set() if js_allowed else _starting_point_js_ids(student_ids)
         for sid in student_ids:
             u = users_by_id.get(sid, {})

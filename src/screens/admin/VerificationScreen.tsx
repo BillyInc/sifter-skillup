@@ -1,9 +1,10 @@
 /**
  * VerificationScreen — institution identity assurance.
  *
- * Reads the local educator profile (getEducatorProfile) for the current
- * verification status, claimed organisation name and registry code, and reads
- * adminData.getMyOrganization() for the (future) server-side record. Explains
+ * Reads the confirmed organisation (getEducatorProfile) and refreshes its
+ * verification status from adminData.getMyOrganization(). Without an active
+ * seat no organisation type or status is claimed; proof can still be sent,
+ * because the server accepts it for a claim that awaits approval. Explains
  * the tiers (T0 limited access → T2 verified institution dashboard). The
  * "Resubmit / update verification" CTA calls adminData.submitVerification(),
  * which returns `coming_soon` — we surface that as an inline "review coming
@@ -43,6 +44,7 @@ import { AdminShell } from "./AdminShell";
 import { StaggerReveal } from "@/components/animations/StaggerReveal";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 import { ADMIN_NAV_LABELS } from "@/lib/adminNav";
+import { seatRoleLabel } from "@/lib/adminSeat";
 
 const STATUS_META: Record<
   VerificationStatus,
@@ -56,9 +58,10 @@ const STATUS_META: Record<
 };
 
 function tiersFor(profile: EducatorProfile | null) {
-  const type = profile?.organizationType;
+  if (!profile) return [];
+  const type = profile.organizationType;
   const role = profile?.role;
-  const roleLabel = role ? role.replace(/_/g, " ") : "organisation member";
+  const roleLabel = seatRoleLabel(role) || "organisation member";
   if (type === "university") {
     return [
       { tier: "T1", title: "Claimed university", body: `The university workspace is linked for the ${roleLabel}. Proof has not yet been approved.` },
@@ -104,6 +107,8 @@ export function VerificationScreen() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<EducatorProfile | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [, setOrg] = useState<DataState<Organization>>({
     status: "pending",
     data: null,
@@ -114,6 +119,7 @@ export function VerificationScreen() {
 
   useEffect(() => {
     let active = true;
+    setFailed(false);
     Promise.all([
       getEducatorProfile(user?.id),
       adminData.getMyOrganization(),
@@ -137,11 +143,12 @@ export function VerificationScreen() {
         setProof(latestProof);
         setLoaded(true);
       },
+      () => { if (active) setFailed(true); },
     );
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, attempt]);
 
   // Contact details and registry anchors do not equal proof submission. Only
   // an explicit proof-submission timestamp may put the account under review.
@@ -149,11 +156,15 @@ export function VerificationScreen() {
     profile?.verificationStatus === "pending" && !profile?.verificationProofSubmittedAt
       ? "claimed"
       : profile?.verificationStatus ?? "unverified";
-  const meta = STATUS_META[status];
+  // Without a confirmed organisation the only known fact is the proof this
+  // person sent; "Unverified" would describe a school that was never read.
+  const meta = profile ? STATUS_META[status] : { label: proof ? "Proof sent" : "Not confirmed yet", icon: "○", tint: "muted" as const };
   const tiers = tiersFor(profile);
-  const proofGuidance = profile?.organizationType === "university"
+  const proofGuidance = !profile
+    ? "Proof: an official document from the organisation you claimed."
+    : profile.organizationType === "university"
     ? "University proof: institutional email, JAMB/NUC anchor, or an official university document."
-    : profile?.organizationType === "secondary_school"
+    : profile.organizationType === "secondary_school"
       ? "Secondary-school proof: State MoE approval, school registry anchor, or an official school document."
       : "Provider proof: CAC record, provider registration, or an official tutorial-centre document.";
   const tintColor =
@@ -164,7 +175,7 @@ export function VerificationScreen() {
         : colors.textMuted;
 
   const uploadProof = async (file: Blob, fileName: string, contentType: string) => {
-    if (!profile || uploading) return;
+    if (uploading) return;
     setUploading(true);
     setFeedback(null);
     try {
@@ -172,7 +183,7 @@ export function VerificationScreen() {
         file,
         fileName,
         contentType,
-        verificationMethod: profile.verificationMethod ?? "document_upload",
+        verificationMethod: profile?.verificationMethod ?? "document_upload",
       });
       setProof(uploaded);
       setProfile((current) => current
@@ -184,7 +195,7 @@ export function VerificationScreen() {
           }
         : current,
       );
-      setFeedback("Proof submitted. Your organisation is now under review.");
+      setFeedback(profile ? "Proof submitted. Your organisation is now under review." : "Proof submitted. We will review it.");
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Could not submit verification proof.");
     } finally {
@@ -238,7 +249,14 @@ export function VerificationScreen() {
         contentContainerStyle={[styles.scroll, webContainer as object]}
         showsVerticalScrollIndicator={false}
       >
-        {!loaded ? null : (
+        {failed ? (
+          <View style={styles.section} accessibilityRole="alert">
+            <Text style={[styles.lede, { color: colors.textMuted }]}>We could not load your organisation. Check your connection and try again.</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={[styles.retry, { borderColor: colors.border }]}>
+              <Text style={[CompassFonts.bodyBold, { color: colors.text }]}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : !loaded ? null : (
           <>
             {/* Status card */}
             <View
@@ -268,7 +286,7 @@ export function VerificationScreen() {
 
               <Row
                 label="Organisation"
-                value={profile?.organizationName || "Not claimed yet"}
+                value={profile ? profile.organizationName || "Not provided" : "No active organisation"}
                 colors={colors}
               />
               <Row
@@ -278,7 +296,7 @@ export function VerificationScreen() {
               />
               <Row
                 label="Workspace role"
-                value={profile?.role ? profile.role.replace(/_/g, " ") : "Not selected"}
+                value={seatRoleLabel(profile?.role) || "Not confirmed"}
                 colors={colors}
               />
               <Row
@@ -304,7 +322,7 @@ export function VerificationScreen() {
             </View>
 
             {/* Tiers */}
-            <View style={styles.section}>
+            {tiers.length ? <View style={styles.section}>
               <Text style={[styles.sectionTitle, CompassFonts.displayBold, { color: colors.text }]}>
                 Verification tiers
               </Text>
@@ -339,19 +357,19 @@ export function VerificationScreen() {
                   </View>
                 </StaggerReveal>))}
               </View>
-            </View>
+            </View> : null}
 
             {/* Proof submission */}
             <View style={styles.section}>
               <TouchableOpacity
                 onPress={chooseProof}
                 activeOpacity={0.85}
-                disabled={!profile || uploading}
+                disabled={uploading}
                 style={[
                   styles.cta,
                   {
                     backgroundColor: colors.navy,
-                    opacity: !profile || uploading ? 0.6 : 1,
+                    opacity: uploading ? 0.6 : 1,
                   },
                 ]}
               >
@@ -448,6 +466,7 @@ const styles = StyleSheet.create({
   outlookLabel: { fontSize: FontSize.xs, letterSpacing: 1 },
   outlookText: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.5 },
   section: { gap: Spacing.md },
+  retry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", borderWidth: 1, borderRadius: Radius.md, paddingHorizontal: Spacing.lg },
   sectionTitle: { fontSize: FontSize.lg },
   lede: {
     fontSize: FontSize.sm,

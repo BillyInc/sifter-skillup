@@ -24,7 +24,7 @@ export default function AuthLayout() {
     user?.account_type,
     user?.id,
   );
-  const { ready: landingReady, adminHref } = useAdminLanding(user?.id);
+  const { ready: landingReady, adminHref } = useAdminLanding(isAdminAccount(accountType) ? user?.id : null);
   const [explicitLogoutHydrated, setExplicitLogoutHydrated] = useState(false);
   const [explicitLogout, setExplicitLogout] = useState(false);
 

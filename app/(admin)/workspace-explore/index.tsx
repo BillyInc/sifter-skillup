@@ -48,7 +48,7 @@ export default function AdminExploreRoute() {
     return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: Spacing.sm, padding: Spacing.lg }}>
       {profileStatus === "pending" ? <ActivityIndicator color={colors.accentRole.action} /> : null}
       <Text style={[CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>
-        {profileStatus === "pending" ? "Loading your organization workspace…" : "We couldn’t load your organization type."}
+        {profileStatus === "pending" ? "Loading your organisation…" : "We could not load your organisation."}
       </Text>
       {profileStatus === "error" ? <TouchableOpacity accessibilityRole="button" onPress={() => setProfileRetry((value) => value + 1)}>
         <Text style={{ color: colors.accentRole.action }}>Try again</Text>

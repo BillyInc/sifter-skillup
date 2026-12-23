@@ -2,6 +2,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { ScreenErrorBoundary } from "../../src/components/ScreenErrorBoundary";
+import { AdminOrganizationPage, AdminOrganizationProvider } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import { adminRouteDecision, useEffectiveAccountType } from "../../src/lib/accountType";
 import { Colors } from "../../src/theme";
@@ -30,13 +31,17 @@ export default function AdminStack() {
     );
   }
 
-
   return (
     <ScreenErrorBoundary
       screenName="Admin"
       onGoHome={() => router.replace("/(admin)/dashboard")}
     >
-      <Stack screenOptions={{ headerShown: false }} />
+      <AdminOrganizationProvider>
+        <Stack
+          screenOptions={{ headerShown: false }}
+          layout={({ children }) => <AdminOrganizationPage>{children}</AdminOrganizationPage>}
+        />
+      </AdminOrganizationProvider>
     </ScreenErrorBoundary>
   );
 }

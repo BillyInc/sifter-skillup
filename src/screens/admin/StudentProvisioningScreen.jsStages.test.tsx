@@ -60,7 +60,7 @@ const renderScreen = (initialTab: "add" | "roster") =>
   );
 
 const useOrg = (organizationType: string) =>
-  mockProfile.mockResolvedValue({ organizationType, organizationId: "org-1" });
+  mockProfile.mockResolvedValue({ organizationType, organizationId: "org-1", role: "owner" });
 
 const openReviewGrid = async () => {
   renderScreen("add");
@@ -122,6 +122,13 @@ describe("stage picker by organisation type", () => {
     for (const label of [...JS, "SS1", "SS2"]) expect(screen.queryByText(label)).toBeNull();
   });
 
+  it("a secondary school seat whose role is not known is offered SS1-SS3 only", async () => {
+    mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationId: "org-1" });
+    await openReviewGrid();
+    expect(screen.getByText("SS1")).toBeTruthy();
+    for (const label of JS) expect(screen.queryByText(label)).toBeNull();
+  });
+
   it("university: no account creation and no stage control at all", async () => {
     useOrg("university");
     renderScreen("add");
@@ -131,9 +138,14 @@ describe("stage picker by organisation type", () => {
   });
 
   it("an unknown organisation type never gets a JS option, even on the school route", async () => {
-    mockProfile.mockResolvedValue(null);
-    await openReviewGrid();
-    for (const label of JS) expect(screen.queryByText(label)).toBeNull();
+    mockProfile.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ organizationType: "tutorial_centre", organizationId: "org-1", role: "owner" });
+    render(<ThemeProvider><StudentProvisioningScreen /></ThemeProvider>);
+    fireEvent.press(await screen.findByText("Try again"));
+    expect(screen.queryByText("Create student account")).toBeNull();
+    // The answer, once it comes, decides the stages.
+    fireEvent.press(await screen.findByText("Create student account"));
+    await screen.findByPlaceholderText("Student name");
+    for (const label of [...JS, "SS1"]) expect(screen.queryByText(label)).toBeNull();
   });
 });
 

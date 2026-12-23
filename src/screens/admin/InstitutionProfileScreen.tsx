@@ -77,7 +77,7 @@ export function InstitutionProfileScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getEducatorProfile(user?.id), adminData.getOrganizationTeam()]).then(
+    Promise.all([getEducatorProfile(user?.id).catch(() => null), adminData.getOrganizationTeam()]).then(
       ([p, t]) => {
         if (!active) return;
         setProfile(p);

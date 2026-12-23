@@ -12,6 +12,7 @@ import { useRouter } from "expo-router";
 import { SifterButton } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
+import { canGuideStudents } from "@/lib/adminSeat";
 import { getEducatorProfile } from "@/lib/educatorProfile";
 import { provisioningData } from "@/lib/provisioningData";
 import { guidanceContextQuery } from "@/lib/guidanceRouteContext";
@@ -89,6 +90,7 @@ export function GuidanceStartScreen() {
   const [stream, setStream] = useState("");
   const [studentId, setStudentId] = useState("");
   const [journey, setJourney] = useState<JourneyMode>("full");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -111,7 +113,7 @@ export function GuidanceStartScreen() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [user?.id]);
+  }, [user?.id, attempt]);
 
   const organizationType = profile?.organizationType ?? "";
   const audience: AdminLearnerAudience | null = useMemo(
@@ -119,7 +121,7 @@ export function GuidanceStartScreen() {
     [organizationType],
   );
   const providerOnly = Boolean(profile?.providerSessionOnly || organizationType === "tutorial_centre" || organizationType === "jamb_cafe");
-  const hasRosterTargets = !providerOnly && roster.length > 0;
+  const hasRosterTargets = !providerOnly && canGuideStudents(profile) && roster.length > 0;
   const needsStream = Boolean(audience?.streams.length);
   const selectedStudent = roster.find((student) => student.userId === studentId) ?? null;
   const selectedLearnerType = target === "student"
@@ -168,6 +170,18 @@ export function GuidanceStartScreen() {
 
   if (loading) {
     return <AdminShell title="Start guidance" eyebrow="Guidance setup"><View style={styles.center}><ActivityIndicator color={colors.text} /><Text style={[styles.body, { color: colors.textMuted }]}>Loading your guidance scope…</Text></View></AdminShell>;
+  }
+
+  if (!providerOnly && (!profile || !audience)) {
+    return (
+      <AdminShell title="Start guidance" eyebrow="Guidance setup">
+        <View style={[styles.scroll, webContainer as object]} accessibilityRole="alert">
+          <Text style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>We could not confirm your organisation</Text>
+          <Text style={[styles.body, { color: colors.textMuted }]}>Guidance setup depends on the kind of organisation you work in. Try again.</Text>
+          <SifterButton label="Try again" onPress={() => setAttempt((value) => value + 1)} variant="track" color={colors.accentRole.action} size="lg" fullWidth />
+        </View>
+      </AdminShell>
+    );
   }
 
   if (!profile || !audience || providerOnly) {

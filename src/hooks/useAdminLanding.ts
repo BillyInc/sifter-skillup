@@ -1,7 +1,12 @@
 /**
- * What a signed-in admin's landing page depends on, read from this device: the
- * organisation profile and the last admin page. Shared by the two places that
- * send a signed-in person to their home (`/` and the auth layout).
+ * What a signed-in admin's landing page depends on: their organisation, asked
+ * from the server, and the last admin page on this device. Shared by the two
+ * places that send a signed-in person to their home (`/` and the auth layout),
+ * which pass no user id for anyone who is not an admin.
+ *
+ * When the organisation cannot be read the advisory Home is returned. That is
+ * not a guess shown to anyone: AdminOrganizationGate holds the page and corrects
+ * the address once the type is known.
  *
  * The result is tagged with the user it was read for. When the account changes
  * (signed out to signed in, or guest to account), `ready` is false on that very

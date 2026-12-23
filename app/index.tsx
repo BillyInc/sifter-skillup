@@ -26,7 +26,7 @@ export default function LandingPage() {
   const { colors } = useTheme();
   const { user, loading } = useAuth();
   const { accountType, hydrated } = useEffectiveAccountType(user?.account_type, user?.id);
-  const { ready: landingReady, adminHref } = useAdminLanding(user?.id);
+  const { ready: landingReady, adminHref } = useAdminLanding(isAdminAccount(accountType) ? user?.id : null);
   const [introState, setIntroState] = useState<"loading" | "show" | "done" | "logged_out">("loading");
 
   useEffect(() => {
