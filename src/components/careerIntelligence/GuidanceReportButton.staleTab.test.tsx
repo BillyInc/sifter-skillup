@@ -87,10 +87,21 @@ describe.each([
     expect(alert.props.accessibilityLiveRegion).toBe("assertive");
   });
 
-  it("sends exactly the token that was checked, even if the stored token changes right after", async () => {
+  it("sends nothing when the stored token changes right after the first check", async () => {
     await open(targetStudentId);
     harness.seen.length = 0;
     harness.swapAfterRead = jwt("u2");
+    await press();
+    expect(wrote(path)).toHaveLength(0);
+    expect(harness.seen.every((r) => r.auth === `Bearer ${jwt("u1")}`)).toBe(true); // the read
+    expect(screen.getByRole("alert").props.children).toBe(FINISH_ERROR_SESSION_CHANGED);
+  });
+
+  it("sends exactly the token that was checked before the save", async () => {
+    await open(targetStudentId);
+    harness.seen.length = 0;
+    // The read before the save is over; the next token read is the save's own check.
+    harness.onRequest = () => { harness.onRequest = null; harness.swapAfterRead = jwt("u2"); };
     await press();
     const sent = wrote(path);
     expect(sent).toHaveLength(1);

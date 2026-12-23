@@ -1,14 +1,14 @@
-/** Print / download in the Social Sciences plan prints the version it just saved, for the right person. */
+/** Print / download in the Social Sciences plan saves the route on screen and prints it, for the right person. */
 const mockSaves: any[] = [];
 const mockStudentSaves: any[] = [];
 let mockSaveError: Error | null = null;
 let mockSaveResult: any = null;
 const mockOpenDocument = jest.fn();
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => false, replace: jest.fn() }), usePathname: () => "/explore", useSegments: () => [] }));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("@/lib/onboardingDraft", () => ({ ...jest.requireActual("@/lib/onboardingDraft"), checkedWriteHeaders: async () => undefined }));
-jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }) }));
 jest.mock("react-native-safe-area-context", () => ({ ...jest.requireActual("react-native-safe-area-context"), useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock("@/lib/provisioningData", () => {
   const actual = jest.requireActual("@/lib/provisioningData");
@@ -17,11 +17,11 @@ jest.mock("@/lib/provisioningData", () => {
     openStudentDocument: (...a: unknown[]) => mockOpenDocument(...a),
     provisioningData: {
       ...actual.provisioningData,
-      getGuidancePath: async () => ({ status: "real", data: { path: mockStudentSaves.at(-1)?.path ?? {} } }),
+      getGuidancePath: async () => ({ path: mockStudentSaves.at(-1)?.path ?? {}, updatedAt: null }),
       saveGuidancePath: async (id: string, path: any) => {
         if (mockSaveError) throw mockSaveError;
         mockStudentSaves.push({ id, path });
-        return { status: "real", data: { path } };
+        return { path, updatedAt: null };
       },
     },
   };
@@ -59,18 +59,21 @@ beforeEach(() => {
   mockOpenDocument.mockReset().mockResolvedValue(true);
 });
 
-it("asks for exactly the version it saved", async () => {
+it("saves the route on screen as the current one, then asks for that one", async () => {
   await open();
   await press(PRINT);
   expect(savedId(mockSaves.at(-1))).toBeTruthy();
-  expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual([`/api/student/report.docx?snapshot_id=${encodeURIComponent(savedId(mockSaves.at(-1)))}`]);
+  expect(savedId(mockSaves.at(-1))).not.toBe(savedId(mockSaves.at(-2)));
+  // Not a version, so asking for it by its id would not find it.
+  expect(mockSaves.at(-1).path.learningPlanSnapshots).toBeUndefined();
+  expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual(["/api/student/report.docx"]);
 });
 
 it("prints the student's report, not the admin's, while guiding a student", async () => {
   await open("stu/1");
   await press(PRINT);
   expect(mockSaves).toHaveLength(0);
-  expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual([`/api/provisioning/students/stu%2F1/report.docx?snapshot_id=${encodeURIComponent(savedId(mockStudentSaves.at(-1)))}`]);
+  expect(mockOpenDocument.mock.calls.map(([path]) => path)).toEqual(["/api/provisioning/students/stu%2F1/report.docx"]);
   expect(screen.getByText("The student's Sociology learning-route report was downloaded.")).toBeTruthy();
 });
 

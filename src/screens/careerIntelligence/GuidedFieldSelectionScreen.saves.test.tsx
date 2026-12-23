@@ -1,0 +1,205 @@
+/** What the field selection page saves: the current route on every choice, a version only on Complete review. */
+import { guidanceRow } from "@/lib/testing/guidanceServer";
+let mockParams: Record<string, string> = {};
+let mockRow = guidanceRow();
+let mockUnread = false;
+let mockWidth = 1280;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }) }));
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
+  usePathname: () => "/explore/guided",
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+}));
+jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
+jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
+jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
+const mockStore = new Map<string, string>();
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => (mockStore.has(k) ? mockStore.get(k)! : null),
+    setItem: async (k: string, v: string) => void mockStore.set(k, v),
+    removeItem: async (k: string) => void mockStore.delete(k),
+  },
+}));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+jest.mock("@/lib/exploreNav", () => ({ useExploreNav: () => ({ base: "/explore", domain: jest.fn(), subgroup: jest.fn(), role: jest.fn(), programme: jest.fn() }) }));
+jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
+jest.mock("@/lib/careerData", () => {
+  const actual = jest.requireActual("@/lib/careerData");
+  const domain = (id: string) => ({
+    id, name: id === "D078" ? "Social Sciences" : `Field ${id}`, clusters: [], institutionType: [], eliteDomain: false, foundationSkills: [],
+    tools: { distinctive: [], common: [] }, gatewayCertifications: [], roleHintCertifications: [], subgroups: [], roles: [],
+  });
+  return {
+    ...actual,
+    careerData: {
+      ...actual.careerData,
+      getGuidancePath: async () => (mockUnread ? { status: "error", data: null, meta: { notice: "Could not read your saved path." } } : { status: "real", data: mockRow.read() }),
+      saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? { status: "real", data: mockRow.read() } : { status: "error", data: null, outOfDate: true }),
+      getProgrammeForStudent: async (id: string) => ({ status: "real", data: { id, name: id === "soc" ? "Sociology" : "Law", domains: ["D001", "D002", "D078"].map((domainId) => ({ domainId })) } }),
+      getDomainClusters: jest.fn(async () => ({ status: "real", data: [{ domains: ["D001", "D002", "D078"].map((id) => ({ id })) }] })),
+      getDomainV2ForStudent: jest.fn(async (id: string) => ({ status: "real", data: domain(id) })),
+    },
+  };
+});
+jest.mock("@/lib/provisioningData", () => {
+  const actual = jest.requireActual("@/lib/provisioningData");
+  return {
+    ...actual,
+    provisioningData: { ...actual.provisioningData, getGuidancePath: async () => { if (mockUnread) throw new Error("offline"); return mockRow.read(); },
+      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { mockRow.save(path, save); return mockRow.read(); },
+    },
+  };
+});
+
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { ThemeProvider } from "@/theme";
+import GuidedFieldSelectionScreen from "./GuidedFieldSelectionScreen";
+import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
+import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
+
+const flush = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+
+
+
+const law = { id: "law", name: "Law" };
+const university = { id: "u", name: "Test University" };
+const lawPath = { programme: law, university, requirements: { utme: ["x"] }, notes: ["mine"], domains: [{ id: "D001", name: "Field D001", intent: "primary", sequence: 1 }] };
+const route = (snapshotId: string, extra = {}) => ({ snapshotId, createdAt: "2026-12-01T10:00:00Z", stacks: [], reportPathContext: { programme: law }, ...extra });
+const kept = (n: number) => route(`v${n}`, { choice: n, keptAs: { snapshotId: `v${n}`, kind: "deliberate" } });
+const stored = () => mockRow.read().path;
+const versions = () => (stored().learningPlanSnapshots ?? []) as any[];
+const automatic = () => (stored().automaticLearningPlanSnapshots ?? []) as any[];
+const domains = () => (stored().domains ?? []).map((entry: { id: string }) => entry.id);
+const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); await flush(); };
+const add = () => press(screen.getAllByText("Add secondary")[0]);
+const show = async (params: Record<string, string> = {}) => { mockParams = params; const view = render(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>); await flush(); await flush(); return view; };
+/** The step button, not the label on the route line above it. */
+const step = (name: string) => screen.getAllByText(name)[1];
+const review = async () => { await press(step("Review")); await press(screen.getByText("Complete review")); };
+
+beforeEach(() => {
+  mockStore.clear();
+  mockRow = guidanceRow(lawPath);
+  mockUnread = false;
+  mockWidth = 1280;
+  cancelPendingOnboardingDraft();
+  resetHarness(jwt("u1"));
+});
+
+it.each([undefined, "stu-1"])("choosing saves the current route under a new id each time, and no version (student: %s)", async (id) => {
+  await show(id ? { guidance_student_id: id } : {});
+  await add();
+  const first = stored().learningPlanSnapshot.snapshotId;
+  await add();
+  expect(domains()).toEqual(["D001", "D002", "D078"]);
+  expect(stored().learningPlanSnapshot.snapshotId).not.toBe(first);
+  expect(stored().learningPlanSnapshot.stacks).toHaveLength(3);
+  expect([...versions(), ...automatic()]).toEqual([]);
+  expect(stored().notes).toEqual(["mine"]);
+});
+
+it("Complete review adds one version with its own mark, which the next choice does not copy", async () => {
+  await show();
+  await review();
+  expect(versions()).toHaveLength(1);
+  expect(versions()[0].keptAs).toEqual({ snapshotId: versions()[0].snapshotId, kind: "deliberate" });
+  await press(step("Domains"));
+  await add();
+  expect(versions()).toHaveLength(1);
+  expect(stored().learningPlanSnapshot.keptAs).toBeUndefined();
+});
+
+it("asks before replacing the oldest of 20, and replaces nothing on No", async () => {
+  mockRow = guidanceRow({ ...lawPath, learningPlanSnapshots: Array.from({ length: 20 }, (_, n) => kept(n)) });
+  await show();
+  await review();
+  expect(screen.getByText(/removes the oldest: Law, saved/)).toBeTruthy();
+  await press(screen.getByText("Keep the oldest version"));
+  expect(versions().map((entry) => entry.snapshotId)).toContain("v0");
+  await press(screen.getByText("Complete review"));
+  await press(screen.getByText("Replace it"));
+  expect(versions()).toHaveLength(20);
+  expect(versions().map((entry) => entry.snapshotId)).not.toContain("v0");
+});
+
+it("opening it for another programme changes nothing until a choice, then clears the old one's choices", async () => {
+  mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("law-route") });
+  await show({ programme_id: "soc" });
+  expect(mockRow.writes).toBe(0);
+  await press(screen.getAllByText(/^(Add secondary|Set as primary|Make primary|Choose as primary)/)[0]);
+  expect(stored().programme).toEqual({ id: "soc", name: "Sociology" });
+  expect([stored().university, stored().requirements]).toEqual([undefined, undefined]);
+  expect(domains()).toHaveLength(1);
+  expect(automatic().map((entry) => entry.snapshotId)).toEqual(["law-route"]);
+  expect(screen.getByText("Cleared, because they were chosen for Law: Test University and the entry requirements. The route for Law is still in My World.")).toBeTruthy();
+});
+
+it.each(["learningPlanSnapshots", "automaticLearningPlanSnapshots"])("an older route from %s opens as itself, and the current one is kept", async (list) => {
+  const older = route("older", { reportPathContext: { programme: law, university, domains: [{ id: "D002", name: "Field D002", intent: "primary" }] }, ...(list === "learningPlanSnapshots" ? {} : { keptAs: { snapshotId: "older", kind: "automatic" } }) });
+  mockRow = guidanceRow({ ...lawPath, learningPlanSnapshot: route("now", { choice: 1 }), learningPlanSnapshots: [older] });
+  await show({ snapshot_id: "older" });
+  await press(step("Domains"));
+  await add();
+  expect(domains()).toEqual(["D002", "D001"]);
+  expect(automatic().map((entry) => entry.snapshotId)).toContain("now");
+});
+
+it("keeps a Social Sciences route that belongs to the same path", async () => {
+  const d078 = { dataVersion: "guided-experience-d078-v1", d078SelectionsByRoute: { "law::D078": { methodIds: ["m"] } }, d078RouteStackIds: ["d078-route-1"], d078ActiveStackId: "d078-route-1", d078RouteKey: "law::D078" };
+  mockRow = guidanceRow({ ...lawPath, domains: [{ id: "D078", name: "Social Sciences", intent: "primary", sequence: 1 }], learningPlanSnapshot: route("soc-route", d078) });
+  await show();
+  await add();
+  expect(stored().learningPlanSnapshot).toMatchObject(d078);
+  expect(automatic()).toEqual([]);
+});
+
+it.each([undefined, "stu-1"])("does not open on an empty path when the saved one cannot be read (student: %s)", async (id) => {
+  mockUnread = true;
+  await show(id ? { guidance_student_id: id } : {});
+  expect(screen.queryByText("Add secondary")).toBeNull();
+  expect(mockRow.writes).toBe(0);
+});
+
+it("a failed save keeps the choice on screen, and Try again saves it", async () => {
+  await show();
+  mockUnread = true;
+  await add();
+  expect(mockRow.writes).toBe(0);
+  expect(screen.getAllByText("Could not read your saved path.").length).toBeGreaterThan(0);
+  expect(screen.getByText("Your last choices are not saved yet.")).toBeTruthy();
+  mockUnread = false;
+  await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+  expect(domains()).toEqual(["D001", "D002"]);
+  expect(screen.queryByRole("button", { name: "Try saving your choices again" })).toBeNull();
+});
+
+it("a review that could not be saved does not count as complete", async () => {
+  await show();
+  await press(step("Review"));
+  mockUnread = true;
+  await press(screen.getByText("Complete review"));
+  expect(screen.getByText("Complete review")).toBeTruthy();
+  mockUnread = false;
+  await press(screen.getByRole("button", { name: "Try saving your choices again" }));
+  expect(screen.getByText("Review complete")).toBeTruthy();
+  expect(versions()).toHaveLength(1);
+});
+
+it("on a phone the closed plan says that a choice is not saved", async () => {
+  mockWidth = 390;
+  await show();
+  mockUnread = true;
+  await add();
+  expect(screen.getByRole("button", { name: /^Not saved yet\. Open learning plan tray/ })).toBeTruthy();
+});
+
+it.each([[390, 0], [1280, 1]])("at %s wide, a choice leaves %s plans open", async (width, open) => {
+  mockWidth = width;
+  await show();
+  await add();
+  expect(screen.queryAllByTestId("guided-learning-tray")).toHaveLength(open);
+});

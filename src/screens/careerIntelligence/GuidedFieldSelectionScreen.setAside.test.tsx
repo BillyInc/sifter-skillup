@@ -4,6 +4,7 @@
  * choice does not overwrite what another device or a school admin saved there.
  * The real careerData, careerCache and request() run against a small fake server.
  */
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("@/theme/motion", () => ({ useReducedMotion: () => true }));
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 jest.mock("react-native-safe-area-context", () => ({
@@ -147,17 +148,17 @@ describe("field selection, when the waiting path is set aside", () => {
     expect(tray()).toBe(0);
   });
 
-  it("does not send a choice made on the old path just before it was set aside", async () => {
+  it("adds choices made before the change elsewhere was seen, and keeps that change", async () => {
     store({ domains: [{ id: "D001" }] });
     await open();
     elsewhere();
     server.failPuts = 1;
-    choose(); // fails, is queued and then set aside
-    choose(); // still built on the path that is set aside
+    choose(); // the first try is lost on the way
+    choose();
     await settle();
-    expect(server.puts).toEqual([]);
-    expect(ids(server.path?.path)).toBe("D003");
-    expect(asked()).toBe(true);
+    expect(ids(server.path?.path)).toBe("D003,D002");
+    expect(server.path?.path.notes).toBe("from a school admin");
+    expect(asked()).toBe(false);
   });
 
   it("shows the path the learner chose in My World on coming back", async () => {

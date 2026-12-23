@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Clipboard from "expo-clipboard";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { DetailScaffold, RouteLine } from "@/components/careerIntelligence";
@@ -9,7 +9,10 @@ import { careerData, PATH_SET_ASIDE_NOTICE, type GuidanceDomainSelection, type G
 import { useAuth } from "@/hooks/useAuth";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { changeGuidancePath, forProgramme, lookUpProgrammeName, markKept, newSnapshotId, sameProgramme, savedRoute, versionToReplace, withPageChanges } from "@/lib/guidanceSave";
+import { ReplaceVersionPrompt } from "@/components/careerIntelligence/ReplaceVersionPrompt";
+import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { learningInterestTypeForItem, recordLearningInterest, routeItemRemovalEvents } from "@/lib/learningInterest";
 import { openStudentDocument, provisioningData, shareTextSummary } from "@/lib/provisioningData";
 import { useExploreNav } from "@/lib/exploreNav";
@@ -147,6 +150,7 @@ export default function GuidedFieldSelectionScreen() {
   const [saving, setSaving] = useState(false);
   const [trayMode, setTrayMode] = useState<"icon" | "compact" | "mid" | "full">(params.open_tray === "1" ? "mid" : "icon");
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
   const [notice, setNotice] = useState<string | null>(null);
   const [shareSheetVisible, setShareSheetVisible] = useState(false);
   const [shareInput, setShareInput] = useState<LearningPlanShareInput>({});
@@ -154,13 +158,26 @@ export default function GuidedFieldSelectionScreen() {
   const [retryKey, setRetryKey] = useState(0);
   const saveSequence = useRef(0);
   const pathRef = useRef<GuidanceReportPath["path"]>({});
+  // The path this page's choices were made on, and the route's ids: the one it
+  // showed first and this page's own saves of it.
+  const baseRef = useRef<GuidanceReportPath["path"]>({});
+  const routeIds = useRef<string[]>([]);
+  const showPath = (shown: GuidanceReportPath["path"], stored = shown) => {
+    baseRef.current = stored;
+    pathRef.current = shown;
+    routeIds.current = typeof shown.learningPlanSnapshot?.snapshotId === "string" ? [shown.learningPlanSnapshot.snapshotId] : [];
+    setPath(shown);
+  };
+  const [retrySave, setRetrySave] = useState<{ run: () => void } | null>(null);
+  const [cleared, setCleared] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<{ version: Snapshot; run: () => void } | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pathname = usePathname();
   const beginChoice = useSetAsidePath(!targetStudentId && !sessionOnlyGuidance, user?.id, pathname, (accountPath, waitingForChoice) => {
     saveSequence.current += 1; // a save still under way has nothing more to say
-    pathRef.current = accountPath;
-    setPath(accountPath);
+    showPath(accountPath);
     setSaving(false);
+    setRetrySave(null);
     persistentDock?.dismiss(); // it shows the old path; a plan in the new one opens it again
     setNotice(waitingForChoice ? PATH_SET_ASIDE_NOTICE : null);
   });
@@ -171,29 +188,41 @@ export default function GuidedFieldSelectionScreen() {
     void (async () => {
        let savedPath: GuidanceReportPath["path"] = {};
        if (targetStudentId) {
-         const saved = await provisioningData.getGuidancePath(targetStudentId);
+         const saved = await provisioningData.getGuidancePath(targetStudentId).catch(() => null);
+         if (!saved) {
+           if (active) setState(comingSoon("This student’s saved guidance could not be loaded. Try again."));
+           return;
+         }
          savedPath = (saved?.path ?? {}) as GuidanceReportPath["path"];
        } else if (!sessionOnlyGuidance) {
          const saved = await careerData.getGuidancePath();
+         if (saved.status !== "real" && user && user.auth_provider !== "guest") {
+           // Not an empty path: choosing on one would replace what is saved.
+           if (active) setState(comingSoon(saved.meta?.notice ?? "Your saved guidance path is temporarily unavailable."));
+           return;
+         }
          savedPath = saved.status === "real" && saved.data ? saved.data.path : {};
        }
-      const requestedSnapshotId = params.snapshot_id ? String(params.snapshot_id) : "";
-      if (requestedSnapshotId && Array.isArray(savedPath.learningPlanSnapshots)) {
-        const selectedSnapshot = savedPath.learningPlanSnapshots.find((entry) => entry.snapshotId === requestedSnapshotId);
-        const savedContext = selectedSnapshot?.reportPathContext;
-        if (savedContext && typeof savedContext === "object") {
-          savedPath = {
-            ...savedPath,
-            ...(savedContext as Partial<GuidanceReportPath["path"]>),
-            learningPlanSnapshots: savedPath.learningPlanSnapshots,
-            learningPlanSnapshot: selectedSnapshot,
-            resume: { ...(savedPath.resume ?? {}), stage: "review", status: "in_progress", mode: "guided" },
-          };
-        }
+      const storedPath = savedPath;
+      const selectedSnapshot = savedRoute(savedPath, params.snapshot_id ? String(params.snapshot_id) : undefined);
+      const savedContext = selectedSnapshot?.reportPathContext;
+      if (savedContext && typeof savedContext === "object") {
+        savedPath = {
+          ...savedPath,
+          ...(savedContext as Partial<GuidanceReportPath["path"]>),
+          learningPlanSnapshot: selectedSnapshot,
+          resume: { ...(savedPath.resume ?? {}), stage: "review", status: "in_progress", mode: "guided" },
+        };
+      }
+      // This page is for another programme than the saved choices: it starts
+      // without them. Nothing changes on the account until a choice is made.
+      const pageProgramme = { id: params.programme_id, jambProgrammeId: params.jamb_programme_id };
+      if (programmeId && savedPath.programme && !sameProgramme(savedPath.programme, pageProgramme)) {
+        const name = await lookUpProgrammeName(programmeId, guidanceContext.jambProgrammeId);
+        if (name) savedPath = forProgramme(savedPath, { id: programmeId, name });
       }
       if (active) {
-        pathRef.current = savedPath;
-        setPath(savedPath);
+        showPath(savedPath, storedPath);
         const savedStage = String((savedPath.resume as Snapshot | undefined)?.stage ?? "");
         if (["domains", "subgroups", "roles", "review"].includes(savedStage)) setStep(savedStage as Step);
       }
@@ -295,6 +324,7 @@ export default function GuidedFieldSelectionScreen() {
     const query = [
       contextQuery,
       domain.id === "D078" && savedD078 ? `d078_selection=${encodeURIComponent(JSON.stringify(savedD078))}` : "",
+      domain.id === "D078" && routeIds.current.length ? `snapshot_id=${encodeURIComponent(routeIds.current.at(-1)!)}` : "",
       domain.id === "D078" && savedD078Stacks ? `d078_route_stacks=${encodeURIComponent(serializeD078RouteStacks(savedD078Stacks))}` : "",
     ]
       .filter(Boolean).join("&");
@@ -660,21 +690,14 @@ export default function GuidedFieldSelectionScreen() {
     setNotice("Updated the order for this route. Prerequisites remain first.");
   };
 
-  const persist = async (nextPath: GuidanceReportPath["path"], options: { completeSnapshot?: boolean } = {}) => {
-    const sequence = ++saveSequence.current;
-    const stillCurrent = beginChoice();
-    setSaving(true);
-    setNotice(options.completeSnapshot ? "Saving your guidance route to My World…" : null);
-    const stackByRoute = new Map(
-      guidedPlan.stackSet.stacks.map((stack) => [learningPlanRouteKey(stack.route), stack]),
-    );
-    // Persist only the same approved, route-matched items that the tray can
-    // actually display. A stale or newly unapproved focus record must not be
-    // copied into a saved report merely because it was present in an older
-    // resume payload.
-    const approvedFocusIds = new Set(guidedPlan.stackSet.stacks.flatMap((stack) => stack.selectedIds));
-    const sanitizedFocus = (nextPath.learningFocus ?? []).filter((entry) => approvedFocusIds.has(learningFocusId(entry)));
-    const approvedRouteSelections = guidedPlan.routeSelections.map((selection) => {
+  const planRef = useRef(guidedPlan);
+  planRef.current = guidedPlan;
+
+  /** The route as it is saved: what the tray shows, with the choices it belongs to. */
+  const routeToSave = (nextPath: GuidanceReportPath["path"], previous: Snapshot | null | undefined, kept: boolean): Snapshot | null | undefined => {
+    const plan = planRef.current;
+    const stackByRoute = new Map(plan.stackSet.stacks.map((stack) => [learningPlanRouteKey(stack.route), stack]));
+    const selections = plan.routeSelections.map((selection) => {
       const key = learningPlanRouteKey(selection.route);
       const stack = stackByRoute.get(key);
       return {
@@ -684,18 +707,20 @@ export default function GuidedFieldSelectionScreen() {
         removedIds: nextPath.learningPlanRemovedIdsByRoute?.[key] ?? selection.removedIds ?? [],
       };
     });
-    const snapshotId = `guided-${programmeId ?? "route"}-${Date.now()}`;
-    const reportSnapshot = approvedRouteSelections.length
-      ? createLearningPlanReportSnapshot({
-        snapshotId,
-        selections: approvedRouteSelections,
+    if (!selections.length) return previous;
+    // The Social Sciences pages keep their part of the route here.
+    const d078 = isD078Snapshot(previous) && !droppedD078(nextPath)
+      ? Object.fromEntries(["d078SelectionsByRoute", "d078RouteStackIds", "d078ActiveStackId", "d078RouteKey"].filter((key) => previous[key] !== undefined).map((key) => [key, previous[key]]))
+      : {};
+    return markKept({
+      ...createLearningPlanReportSnapshot({
+        snapshotId: newSnapshotId(`guided-${programmeId ?? "route"}`),
+        selections,
         ordersByRoute: nextPath.learningPlanOrderByRoute,
-        items: guidedPlan.candidates,
+        items: plan.candidates,
         dataVersion: "guided-experience-d078-v1",
-      }) as unknown as Record<string, unknown>
-      : undefined;
-    const reportWithContext = reportSnapshot ? {
-      ...reportSnapshot,
+      }),
+      ...d078,
       reportPathContext: {
         academicContext: nextPath.academicContext,
         subjects: nextPath.subjects,
@@ -703,111 +728,129 @@ export default function GuidedFieldSelectionScreen() {
         programmes: nextPath.programmes,
         university: nextPath.university,
         requirements: nextPath.requirements,
+        universityRequirements: nextPath.universityRequirements,
         subjectMatch: nextPath.subjectMatch,
         domains: nextPath.domains,
         subgroups: nextPath.subgroups,
         roles: nextPath.roles,
-        learningFocus: sanitizedFocus,
+        learningFocus: nextPath.learningFocus,
         learningPlanRemovedIds: nextPath.learningPlanRemovedIds,
         learningPlanRemovedIdsByRoute: nextPath.learningPlanRemovedIdsByRoute,
         learningPlanOrderByRoute: nextPath.learningPlanOrderByRoute,
         notes: nextPath.notes,
       },
-    } : undefined;
-    const history = Array.isArray(nextPath.learningPlanSnapshots) ? nextPath.learningPlanSnapshots : [];
-    const pathWithPlan = reportWithContext
-      ? {
-        ...nextPath,
-        learningFocus: sanitizedFocus,
-        // The latest editable draft is always available for resuming. Only an
-        // explicit Review completion creates an immutable report-history row.
-        learningPlanSnapshot: reportWithContext,
-        ...(options.completeSnapshot ? {
-          learningPlanSnapshots: [...history.filter((entry) => entry.snapshotId !== snapshotId), reportWithContext].slice(-20),
-        } : {}),
-      }
-      : nextPath;
-    pathRef.current = pathWithPlan;
-    setPath(pathWithPlan);
-    // Serialize draft writes so an older network response cannot overwrite a
-    // newer multi-selection made immediately afterwards.
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
-      try {
-      if (targetStudentId) {
-        // Checked against THIS screen's user when the write runs; the exact
-        // checked token is sent. Another account's token sends nothing.
-        const headers = await checkedWriteHeaders(user?.id);
-        await (headers
-          ? provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>, headers)
-          : provisioningData.saveGuidancePath(targetStudentId, pathWithPlan as Record<string, unknown>));
-        if (sequence === saveSequence.current) setNotice("Saved to this student’s guidance path.");
-      } else if (sessionOnlyGuidance) {
-        if (sequence === saveSequence.current) setNotice("Held for this guidance session.");
-      } else {
-        if (!(await stillCurrent())) return;
-        const headers = await checkedWriteHeaders(user?.id);
-        const saveInput = { source: "explore" as const, path: pathWithPlan };
-        const saved = await (headers
-          ? careerData.saveGuidancePath(saveInput, headers)
-          : careerData.saveGuidancePath(saveInput));
-        if (sequence !== saveSequence.current) return;
-        setNotice(saved.status === "real" ? "Saved to My World." : saved.meta?.notice ?? "Your choices are held here until you sign in.");
-      }
-    } catch (error) {
-      if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError
-        ? FINISH_ERROR_SESSION_CHANGED
-        : targetStudentId ? "Could not save this student’s guidance yet." : "Your choices are held here until saving is available.");
-    } finally {
-      if (sequence === saveSequence.current) setSaving(false);
-      }
-    });
+    } as Snapshot, kept);
   };
+  const hasD078 = (value: GuidanceReportPath["path"]) => (value.domains ?? []).some((entry) => String(entry.id ?? "") === "D078");
+  const droppedD078 = (nextPath: GuidanceReportPath["path"]) => hasD078(baseRef.current) && !hasD078(nextPath);
 
-  // Commit the visible draft first, then write it in the background. Selection
-  // never waits for the request and never shows a blocking spinner.
-  const persistQuietly = (nextPath: GuidanceReportPath["path"]) => {
+  /**
+   * Show the choices first, then save them in the background. `quiet`: a choice
+   * on the page, which never shows a spinner. `kept`: Complete review, which also
+   * adds a version to My World.
+   */
+  const save = (nextPath: GuidanceReportPath["path"], options: { quiet?: boolean; kept?: boolean; replacing?: unknown } = {}) => {
+    const { quiet = false, kept = false } = options;
     const sequence = ++saveSequence.current;
+    const isLatest = () => sequence === saveSequence.current;
     const stillCurrent = beginChoice();
+    setRetrySave(null);
+    if (!quiet) {
+      setSaving(true);
+      setNotice(kept ? "Saving your guidance route to My World…" : null);
+      // Save only the items the tray can show: one that is no longer approved
+      // must not reach a report because it was in an older draft.
+      const shownIds = new Set(guidedPlan.stackSet.stacks.flatMap((stack) => stack.selectedIds));
+      if (guidedPlan.routeSelections.length) nextPath = { ...nextPath, learningFocus: (nextPath.learningFocus ?? []).filter((entry) => shownIds.has(learningFocusId(entry))) };
+    }
     pathRef.current = nextPath;
     setPath(nextPath);
+    // A review that is not saved is not complete: printing would give the older route.
+    const reviewStays = () => {
+      if (!kept) return;
+      pathRef.current = { ...nextPath, resume: { ...(nextPath.resume ?? {}), status: "in_progress" } };
+      setPath(pathRef.current);
+    };
+    const failed = (message: string) => {
+      reviewStays();
+      setNotice(message);
+      if (user && user.auth_provider !== "guest") setRetrySave({ run: () => save(nextPath, options) });
+    };
+    // One at a time, so an older save cannot follow a newer one.
     saveQueue.current = saveQueue.current.catch(() => undefined).then(async () => {
       try {
-        if (targetStudentId) {
-          const headers = await checkedWriteHeaders(user?.id);
-          await (headers
-            ? provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>, headers)
-            : provisioningData.saveGuidancePath(targetStudentId, nextPath as Record<string, unknown>));
-        } else if (!sessionOnlyGuidance) {
-          if (!(await stillCurrent())) return;
-          const headers = await checkedWriteHeaders(user?.id);
-          const saveInput = { source: "explore" as const, path: nextPath };
-          const saved = await (headers
-            ? careerData.saveGuidancePath(saveInput, headers)
-            : careerData.saveGuidancePath(saveInput));
-          if (sequence === saveSequence.current && saved.status !== "real") {
-            // Only a pending path is sent again by itself.
-            setNotice(saved.status === "pending"
-              ? "Held on this device. It will save when you are online."
-              : saved.meta?.notice ?? "Could not save your choices. Try again.");
+        if (sessionOnlyGuidance) {
+          if (isLatest()) setNotice("Held for this guidance session.");
+          return;
+        }
+        if (!targetStudentId && !(await stillCurrent())) return;
+        let replaces: Snapshot | null = null;
+        const result = await changeGuidancePath({
+          userId: user?.id,
+          studentId: targetStudentId,
+          edit: (stored) => {
+            replaces = kept ? versionToReplace(stored) : null;
+            if (replaces && replaces.snapshotId !== options.replacing) return null;
+            const merged = withPageChanges(stored, baseRef.current, nextPath);
+            // Another page may have saved this route since, unless an older version is open here.
+            const opened = nextPath.learningPlanSnapshot;
+            const previous = opened?.snapshotId === baseRef.current.learningPlanSnapshot?.snapshotId ? merged.learningPlanSnapshot : opened;
+            const route = routeToSave(merged, previous, kept);
+            const continues = droppedD078(nextPath) ? [] : [...routeIds.current];
+            if (route && route !== previous) routeIds.current = [...routeIds.current, String(route.snapshotId)];
+            return {
+              continues,
+              path: {
+                ...merged,
+                ...(route === undefined ? {} : { learningPlanSnapshot: route }),
+                ...(kept && route ? { learningPlanSnapshots: [...(merged.learningPlanSnapshots ?? []), route] } : {}),
+              },
+            };
+          },
+        });
+        if (result.status === "saved" || result.status === "pending") {
+          baseRef.current = isLatest() ? result.path : nextPath;
+          if (isLatest()) {
+            pathRef.current = result.path;
+            setPath(result.path);
+            const routeId = result.path.learningPlanSnapshot?.snapshotId;
+            if (typeof routeId === "string" && !routeIds.current.includes(routeId)) routeIds.current.push(routeId);
           }
-        } else if (sequence === saveSequence.current) {
-          setNotice("Held on this device. It will save when you are online.");
+          if (result.cleared) setCleared(result.cleared);
+        }
+        if (!isLatest()) return;
+        if (result.status === "saved") {
+          if (!quiet) setNotice(targetStudentId ? "Saved to this student’s guidance path." : "Saved to My World.");
+        } else if (result.status === "pending") {
+          setNotice(quiet ? "Held on this device. It will save when you are online." : result.notice ?? "Held on this device. It will save when you are online.");
+        } else if (result.status === "failed") {
+          failed(result.notice);
+        } else if (replaces) {
+          const version = replaces as Snapshot;
+          reviewStays();
+          setNotice(null);
+          setReplacing({ version, run: () => save(nextPath, { ...options, replacing: version.snapshotId }) });
         }
       } catch (error) {
-        if (sequence === saveSequence.current) setNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
+        if (!isLatest()) return;
+        if (error instanceof SessionChangedError) setNotice(FINISH_ERROR_SESSION_CHANGED);
+        else failed(targetStudentId ? "Could not save this student’s guidance yet." : "Could not save your choices. Try again.");
+      } finally {
+        if (isLatest()) setSaving(false);
       }
     });
   };
 
   const updateDraft = (nextPath: GuidanceReportPath["path"]) => {
-    persistQuietly(nextPath);
-    setTrayMode("compact");
+    save(nextPath, { quiet: true });
+    // On a phone an open plan covers the choices, so only the learner opens it.
+    setTrayMode(width < 768 ? "icon" : "compact");
   };
 
   const updateStep = (next: Step) => {
     setStep(next);
     const currentPath = pathRef.current;
-    void persist({ ...currentPath, resume: { ...(currentPath.resume ?? {}), stage: next, status: "in_progress" } });
+    save({ ...currentPath, resume: { ...(currentPath.resume ?? {}), stage: next, status: "in_progress" } });
   };
 
   const toggleDomain = (domain: DomainV2) => {
@@ -988,11 +1031,11 @@ export default function GuidedFieldSelectionScreen() {
       return;
     }
     const currentPath = pathRef.current;
-    void persist({
+    save({
       ...currentPath,
       roles: currentAreaRoleSelections(currentPath.roles ?? [], domains),
       resume: { ...(currentPath.resume ?? {}), stage: "review", status: "complete" },
-    }, { completeSnapshot: true });
+    }, { kept: true });
   };
 
   const printLearningPlan = () => {
@@ -1043,10 +1086,12 @@ export default function GuidedFieldSelectionScreen() {
     });
   };
 
+  const unsaved = Boolean(retrySave);
   const learningTray = guidedPlan.stackSet.stacks.length ? <GuidedLearningTray
     stackSet={guidedPlan.stackSet}
     initialMode={trayMode}
     dropKey={guidedPlan.selectedIds.join("|")}
+    closedLabel={unsaved ? "Not saved yet" : undefined}
     pendingDropLabel={guidedPlan.selectedIds.length ? "Updated learning plan" : null}
     routeLabels={guidedPlan.routeLabels}
     advisoryAreaLabels={guidedPlan.advisoryAreaLabels}
@@ -1063,7 +1108,7 @@ export default function GuidedFieldSelectionScreen() {
   /> : null;
   const learningTrayRef = useRef(learningTray);
   learningTrayRef.current = learningTray;
-  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, []);
+  const renderLearningTray = useCallback(() => <View pointerEvents="box-none" style={styles.learningPlanDock}>{learningTrayRef.current}</View>, [unsaved]);
   const trayActivationKey = [
     programmeId ?? "no-programme",
     [...selectedDomainIds].sort().join(","),
@@ -1094,6 +1139,11 @@ export default function GuidedFieldSelectionScreen() {
            <RouteLine variant="spine" stations={showSubgroupStep ? [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "subgroups" ? "you" : displayedStep === "domains" ? "target" : "bridge", label: "Areas" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }] : [{ state: displayedStep === "domains" ? "you" : "bridge", label: "Domains" }, { state: displayedStep === "roles" ? "you" : displayedStep === "review" ? "bridge" : "target", label: "Roles" }, { state: displayedStep === "review" ? "you" : "target", label: "Review" }]} edges={showSubgroupStep ? ["solid", "dashed", "dashed"] : ["solid", "dashed"]} style={styles.route} />
            <View style={styles.steps}>{visibleSteps.map((name, index) => <TouchableOpacity key={name} accessibilityRole="button" accessibilityState={{ selected: displayedStep === name }} onPress={() => index === 0 || selectedDomainIds.size > 0 ? updateStep(name) : undefined} style={[styles.step, { borderColor: displayedStep === name ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: displayedStep === name ? colors.surface.subtle : colors.surface.raised }]}><Text style={[styles.stepNumber, { color: colors.accentRole.action }]}>{index + 1}</Text><Text style={[styles.stepText, { color: colors.textRole.primary }]}>{name === "domains" ? "Domains" : name === "subgroups" ? "Areas" : name === "roles" ? "Roles" : "Review"}</Text></TouchableOpacity>)}</View>
            {!persistentDock ? learningTray : null}
+           {cleared ? <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>{cleared}</Text> : null}
+           {retrySave ? <>
+             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: colors.textRole.primary }]}>Your last choices are not saved yet.</Text>
+             <RouteButton label="Try again" accessibilityLabel="Try saving your choices again" variant="secondary" onPress={retrySave.run} />
+           </> : null}
            <LearningPlanShareSheet
              visible={shareSheetVisible}
              input={shareInput}
@@ -1110,6 +1160,11 @@ export default function GuidedFieldSelectionScreen() {
               ? <SessionChangedAlert message={notice} />
               : <Text style={[styles.notice, { color: colors.textRole.muted }]}>{notice}</Text>)
             : null}
+          <ReplaceVersionPrompt
+            version={replacing?.version ?? null}
+            onCancel={() => { setReplacing(null); setNotice("Review not completed. Nothing was replaced."); }}
+            onReplace={() => { const again = replacing; setReplacing(null); again?.run(); }}
+          />
           {saving ? <ActivityIndicator size="small" color={colors.accentRole.action} /> : null}
         </View>
       )}

@@ -1,0 +1,144 @@
+/** Choosing a programme or a university: never two programmes in one path, and nothing saved over a path that could not be read. */
+import { guidanceRow } from "@/lib/testing/guidanceServer";
+let mockParams: Record<string, string> = {};
+let mockRow = guidanceRow();
+let mockUnread = false;
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
+  usePathname: () => "/explore/programme/jamb-1",
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false }),
+}));
+jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
+jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
+jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));
+const mockStore = new Map<string, string>();
+jest.mock("@react-native-async-storage/async-storage", () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => (mockStore.has(k) ? mockStore.get(k)! : null),
+    setItem: async (k: string, v: string) => void mockStore.set(k, v),
+    removeItem: async (k: string) => void mockStore.delete(k),
+  },
+}));
+jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
+jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false }) }));
+jest.mock("@/lib/exploreNav", () => ({
+  ADMIN_EXPLORE_BASE: "/(admin)/workspace-explore",
+  useExploreNav: () => ({ base: "/explore", domain: jest.fn(), programme: jest.fn() }),
+}));
+let mockWidth = 390;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: mockWidth, height: 844, scale: 1, fontScale: 1 }) }));
+jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
+jest.mock("@/lib/careerData", () => {
+  const actual = jest.requireActual("@/lib/careerData");
+  const school = { schoolId: "sch-1", officialName: "Test University", schoolName: "Test University", jambName: "Sociology", studentName: "Sociology" };
+  const real = (data: unknown) => ({ status: "real", data, meta: {} });
+  return {
+    ...actual,
+    careerData: {
+      ...actual.careerData,
+      getGuidancePath: async () => (mockUnread ? { status: "error", data: null, meta: { notice: "Could not read your saved path." } } : real(mockRow.read())),
+      saveGuidancePath: async ({ path, ...save }: { path: Record<string, any> }) => (mockRow.save(path, save) ? real(mockRow.read()) : { status: "error", data: null, outOfDate: true }),
+      getJambProgramme: jest.fn(async () => real({ jambName: "Sociology", studentName: "Sociology", requirements: null })),
+      getJambProgrammeDomains: jest.fn(async () => real({ domains: [] })),
+      getJambProgrammeSchools: jest.fn(async () => real([school])),
+    },
+  };
+});
+jest.mock("@/lib/provisioningData", () => {
+  const actual = jest.requireActual("@/lib/provisioningData");
+  return {
+    ...actual,
+    provisioningData: {
+      ...actual.provisioningData,
+      getGuidancePath: async () => { if (mockUnread) throw new Error("offline"); return mockRow.read(); },
+      saveGuidancePath: async (_id: string, path: Record<string, any>, _headers: unknown, save: object) => { mockRow.save(path, save); return mockRow.read(); },
+    },
+  };
+});
+
+import React from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { ThemeProvider } from "@/theme";
+import ProgrammeDetailRefinedScreen from "./ProgrammeDetailRefinedScreen";
+import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
+import { jwt, resetHarness } from "@/lib/testing/staleTabHarness";
+
+const flush = async () => { for (let i = 0; i < 4; i += 1) await act(async () => { await new Promise((r) => setTimeout(r, 0)); }); };
+
+
+const law = { id: "law", name: "Law" };
+const withLaw = {
+  programme: law, university: { id: "u9", name: "Old University" }, requirements: { utme: ["Literature"] }, universityRequirements: { note: "x" },
+  domains: [{ id: "D001", name: "Legal" }], roles: [{ id: "r1", name: "Lawyer" }], notes: ["mine"],
+  learningPlanSnapshot: { snapshotId: "law-route", stacks: [] },
+};
+const show = async (guidanceStudentId?: string) => {
+  render(<ThemeProvider><ProgrammeDetailRefinedScreen programmeId="jamb-1" jambProgrammeId="jamb-1" userType="jamb" guidanceStudentId={guidanceStudentId} /></ThemeProvider>);
+  await flush();
+};
+const press = async (target: Parameters<typeof fireEvent.press>[0]) => { fireEvent.press(target); await flush(); };
+const select = () => screen.getByRole("checkbox", { name: "Select Sociology programme" });
+const CLEARED = "Cleared, because they were chosen for Law: Old University, the entry requirements, 1 field and 1 role. The route for Law is still in My World.";
+
+beforeEach(() => {
+  mockStore.clear();
+  mockParams = { user_type: "jamb" };
+  mockWidth = 390;
+  mockUnread = false;
+  mockRow = guidanceRow(withLaw);
+  cancelPendingOnboardingDraft();
+  resetHarness(jwt("u1"));
+});
+
+describe.each([["the learner", undefined], ["an admin guiding a student", "stu-1"]])("%s", (_name, studentId) => {
+  it("a new programme does not keep the old one's university, requirements, fields and roles", async () => {
+    await show(studentId);
+    await press(select());
+    const { stored } = mockRow;
+    expect(stored.programme.name).toBe("Sociology");
+    for (const key of ["university", "requirements", "universityRequirements", "domains", "roles", "learningPlanSnapshot"]) expect(stored[key]).toBeUndefined();
+    expect(stored.notes).toEqual(["mine"]);
+    expect(mockRow.read().path.automaticLearningPlanSnapshots).toMatchObject([{ snapshotId: "law-route" }]);
+    expect(screen.getByText(CLEARED)).toBeTruthy();
+  });
+
+  it("the same with a university of the new programme", async () => {
+    mockParams = { resume: "university_offerings", user_type: "jamb" };
+    await show(studentId);
+    await press(screen.getByText("See this university's requirements"));
+    expect(mockRow.stored.university.name).toBe("Test University");
+    expect(mockRow.stored.domains).toBeUndefined();
+  });
+
+  it("saves nothing when the path cannot be read, keeps the choice, and Try again saves it", async () => {
+    await show(studentId);
+    mockUnread = true;
+    await press(select());
+    expect(mockRow.writes).toBe(0);
+    expect(select().props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText("Your last choice is not saved yet.")).toBeTruthy();
+    mockUnread = false;
+    await press(screen.getByRole("button", { name: "Try saving your choice again" }));
+    expect(mockRow.stored.programme.name).toBe("Sociology");
+    expect(mockRow.stored.notes).toEqual(["mine"]);
+    expect(screen.queryByText("Your last choice is not saved yet.")).toBeNull();
+  });
+});
+
+it("removing the programme removes what was chosen for it", async () => {
+  mockRow = guidanceRow({ ...withLaw, programme: { id: "jamb-1", name: "Sociology" } });
+  await show();
+  if (!select().props.accessibilityState.checked) await press(select());
+  await press(select());
+  expect(mockRow.stored.programme).toBeUndefined();
+  expect(mockRow.stored.university).toBeUndefined();
+  expect(mockRow.stored.notes).toEqual(["mine"]);
+});
+
+it.each([[390, false], [1280, true]])("at %s wide, choosing the programme opens the plan: %s", async (width, opens) => {
+  mockWidth = width;
+  await show();
+  await press(select());
+  expect(screen.queryAllByTestId("guided-learning-tray").length > 0).toBe(opens);
+});

@@ -189,7 +189,7 @@ describe("the saved plan card in My World", () => {
       copy: screen.queryByText("Download editable copy") !== null,
       versions: screen.queryAllByLabelText(/^Delete saved version/).length,
       share: screen.queryByText("Share summary") !== null,
-      edit: screen.queryByText("Open this version as an editable copy") !== null,
+      edit: screen.queryByLabelText("Edit saved learning plan") !== null,
     });
 
     it("stay when it cannot be loaded, beside Try again", async () => {

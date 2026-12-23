@@ -7,7 +7,8 @@ import { careerData } from "../../lib/careerData";
 import { onQueueFlushed } from "../../lib/careerCache";
 import { provisioningData } from "../../lib/provisioningData";
 import { useAuth } from "@/hooks/useAuth";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { changeGuidancePath, type GuidancePath } from "../../lib/guidanceSave";
 
 type BranchKind = "programmes" | "domains" | "subgroups" | "roles" | "learningFocus";
 type GuidanceListItem = {
@@ -131,14 +132,15 @@ function readGuidancePath(targetStudentId: string | undefined, ownerId: string):
   if (pending) return pending;
   const request: Promise<GuidancePathRecord> = (targetStudentId
     ? provisioningData.getGuidancePath(targetStudentId).then((value) => value?.path ?? {})
-    : careerData.getGuidancePath().then((value) => value.status === "real" && value.data ? value.data.path : {})
-  ).catch(() => ({} as GuidancePathRecord)).then((value) => {
+    : careerData.getGuidancePath().then((value) => value.status === "real" ? value.data?.path ?? {} : null)
+  ).catch(() => null).then((value) => {
     // Not if the caches were cleared meanwhile: this answer may be out of date.
     if (pathReads.get(key) === request) {
-      pathCache.set(key, value);
+      // A failed read is not an empty path, so it is not remembered as one.
+      if (value) pathCache.set(key, value);
       pathReads.delete(key);
     }
-    return value;
+    return value ?? {};
   });
   pathReads.set(key, request);
   return request;
@@ -305,41 +307,32 @@ export function GuidanceReportButton({
     setBusy(true);
     setNotice(null);
     let keepNotice = false;
+    const wanted = !selected;
     try {
       const key = pathCacheKey(targetStudentId, ownerId);
       const previous = pathWrites.get(key);
       const operation = (previous ?? Promise.resolve({ selected: false }))
         .catch(() => ({ selected: false }))
         .then(async (): Promise<SelectionWriteResult> => {
-          const path = await readGuidancePath(targetStudentId, ownerId);
-          const nextPath = toggleGuidanceSelectionPath(path, selection);
-          const nextSelected = isSelected(nextPath, selection);
-          // Checked against THIS button's user at write time; the exact checked
-          // token is sent. A stale tab whose stored token is another account's
-          // throws SessionChangedError and sends nothing.
-          const headers = await checkedWriteHeaders(user?.id);
-          if (targetStudentId) {
-            await (headers
-              ? provisioningData.saveGuidancePath(targetStudentId, nextPath, headers)
-              : provisioningData.saveGuidancePath(targetStudentId, nextPath));
-            pathCache.set(key, nextPath);
-            return { selected: nextSelected };
+          // The path is read again before it is saved: this button's copy can be
+          // out of date, or empty because an earlier read failed.
+          const saved = await changeGuidancePath({
+            userId: user?.id,
+            studentId: targetStudentId,
+            edit: (stored) => isSelected(stored, selection) === wanted
+              ? null
+              : { path: toggleGuidanceSelectionPath(stored, selection) as GuidancePath },
+          });
+          if (saved.status === "cancelled") {
+            pathCache.delete(key);
+            return { selected: wanted };
           }
-          const saveInput = { source: "explore" as const, path: nextPath };
-          const saved = await (headers
-            ? careerData.saveGuidancePath(saveInput, headers)
-            : careerData.saveGuidancePath(saveInput));
-          if (saved.status === "real" || saved.status === "pending") {
-            // A pending one is kept on this device: the next choice builds on it.
-            pathCache.set(key, nextPath);
-            return { selected: nextSelected, notice: saved.status === "pending" ? saved.meta?.notice : undefined };
+          if (saved.status === "failed") {
+            return { selected, notice: user ? saved.notice : "Create an account to save this report path.", unsaved: true };
           }
-          // The path on the account is still the one in use, so show what it has.
-          return {
-            selected: isSelected(await readGuidancePath(undefined, ownerId), selection),
-            notice: saved.meta?.notice ?? "Create an account to save this report path.",
-            unsaved: true,
-          };
+          // A pending one is kept on this device: the next choice builds on it.
+          pathCache.set(key, saved.path);
+          return { selected: isSelected(saved.path, selection), notice: saved.notice };
       });
       pathWrites.set(key, operation);
       try {

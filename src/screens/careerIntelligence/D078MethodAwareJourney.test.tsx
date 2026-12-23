@@ -163,6 +163,11 @@ function itemSeeAllResources() {
   return controls[controls.length - 1];
 }
 
+// The plan opens by itself only on a wide screen.
+const testWindow = Dimensions.get("window");
+beforeAll(() => Dimensions.set({ window: { ...testWindow, width: 1280 }, screen: { ...testWindow, width: 1280 } }));
+afterAll(() => Dimensions.set({ window: testWindow, screen: testWindow }));
+
 describe("D078 method-aware journey UI acceptance", () => {
   it("records removals with the resulting route context for current-interest analytics", () => {
     const before = toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS);
@@ -1037,6 +1042,8 @@ describe("D078 method-aware journey UI acceptance", () => {
     try {
       fireEvent.press(screen.getByRole("button", { name: "Select Interviews" }));
       expect(screen.getByText("Your selected method")).toBeTruthy();
+      expect(screen.queryByText("1 selected method/design · 0 added items")).toBeNull();
+      fireEvent.press(screen.getByRole("button", { name: /pen learning plan tray/ }));
       expect(screen.getAllByText("Interviews").length).toBeGreaterThan(1);
       expect(screen.getByText("1 selected method/design · 0 added items")).toBeTruthy();
     } finally {

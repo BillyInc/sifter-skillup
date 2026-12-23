@@ -23,13 +23,14 @@ import {
   ProgrammeTrustPanel,
 } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type JambProgrammeRequirements, type JambProgrammeSchool } from "@/lib/careerData";
-import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders } from "@/lib/onboardingDraft";
+import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError } from "@/lib/onboardingDraft";
+import { changeGuidancePath, forProgramme } from "@/lib/guidanceSave";
+import { RouteButton } from "@/components/careerIntelligence/RouteButton";
 import { isSessionChangedMessage, trayStatusMessage } from "@/lib/sessionChangedNotice";
 import { SessionChangedAlert } from "@/components/careerIntelligence/SessionChangedAlert";
 import { recordLearningInterest } from "@/lib/learningInterest";
 import { ADMIN_EXPLORE_BASE, useExploreNav } from "@/lib/exploreNav";
 import { filterUniversityOfferingsBySubjectMatch, type GuidanceRouteContext } from "@/lib/guidanceRouteContext";
-import { provisioningData } from "@/lib/provisioningData";
 import { useAuth } from "@/hooks/useAuth";
 import { programmeTrust } from "@/lib/programmeTrust";
 import { awardLine } from "@/lib/programmeAward";
@@ -218,14 +219,14 @@ function ProgrammeDomainTransition({
 
 function appendProgrammeChoice(
   path: GuidanceReportPath["path"],
-  selection: Partial<GuidanceReportPath["path"]>,
+  selection: Partial<GuidanceReportPath["path"]> & { programme: Record<string, unknown> },
 ): GuidanceReportPath["path"] {
   const previous = path.programmes?.length
     ? path.programmes
     : path.programme
       ? [{ programme: path.programme, university: path.university, requirements: path.requirements, universityRequirements: path.universityRequirements }]
       : [];
-  const programme = selection.programme ?? {};
+  const programme = selection.programme;
   const university = selection.university ?? {};
   const programmeId = String(programme.id ?? "");
   const universityId = String(university.id ?? "");
@@ -238,10 +239,18 @@ function appendProgrammeChoice(
     return !(sameProgramme && (sameUniversity || (savedIsPlaceholder && universityId)));
   });
   return {
-    ...path,
+    // Choices made for another programme do not come along.
+    ...forProgramme(path, programme),
     ...selection,
     programmes: [...next, { programme, university, requirements: selection.requirements ?? {}, universityRequirements: selection.universityRequirements ?? {} }],
   };
+}
+
+/** Its university, requirements and choices go with it. */
+function withoutProgramme(path: GuidanceReportPath["path"], programmeId: string): GuidanceReportPath["path"] {
+  const isIt = (programme: unknown) => String((programme as Record<string, unknown> | undefined)?.id ?? "") === programmeId;
+  const programmes = (path.programmes ?? []).filter((entry) => !isIt(entry.programme));
+  return { ...(isIt(path.programme) ? forProgramme(path, undefined) : path), programmes };
 }
 
 export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgrammeId: routeJambProgrammeId, initialSchoolId, userType, guidanceStudentId, guidanceTarget, guidanceEntry, viewOnly, journeyMode }: ProgrammeDetailRefinedScreenProps) {
@@ -290,6 +299,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const exploreNav = useExploreNav();
   const { colors } = useTheme();
   const { user } = useAuth();
+  const { width } = useWindowDimensions();
   const universitySelectionRoute = universitySelectionAllowed && activeResumeStage === "university_offerings";
   const [tab, setTab] = useState<ProgrammeTab>(universitySelectionRoute ? "schools" : "overview");
   const [state, setState] = useState<DataState<Programme>>(() => pending("Loading programme details..."));
@@ -309,6 +319,9 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
   const [programmeSelected, setProgrammeSelected] = useState(false);
   const [programmeTrayMode, setProgrammeTrayMode] = useState<GuidedLearningTrayMode>("icon");
   const [programmePlanNotice, setProgrammePlanNotice] = useState<string | null>(null);
+  const [clearedNotice, setClearedNotice] = useState<string | null>(null);
+  const [retrySave, setRetrySave] = useState<{ run: () => void } | null>(null);
+  const canSaveGuidance = Boolean(user && user.auth_provider !== "guest");
 
   useEffect(() => {
     if (universitySelectionRoute) setTab("schools");
@@ -505,6 +518,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
     if (!programme || savingSchool) return;
     setSavingSchool(school.schoolId);
     setNotice(null);
+    setRetrySave(null);
     // The university details came from the live offering response. Show them
     // immediately; saving a guidance checkpoint must never hide requirements
     // that the student has already selected to inspect.
@@ -521,14 +535,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       return;
     }
     try {
-      let existingPath: GuidanceReportPath["path"] = {};
-      if (guidanceStudentId) {
-        existingPath = (await provisioningData.getGuidancePath(guidanceStudentId))?.path ?? {};
-      } else {
-        const current = await careerData.getGuidancePath();
-        existingPath = current.status === "real" && current.data ? current.data.path : {};
-      }
-      const nextPath = appendProgrammeChoice(existingPath, {
+      const choice = {
         programme: { id: activeProgrammeId, name: school.studentName ?? school.jambName ?? programmeName, sourceName: school.jambName ?? programmeName },
         university: { id: school.schoolId, name: institutionLabel(school), address: institutionLocation(school) },
         requirements: (requirements ?? {}) as Record<string, unknown>,
@@ -538,27 +545,17 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
           note: school.universityNote ?? null,
           requiresReview: Boolean(school.hasUniversityException),
         },
+      };
+      // Session-only guidance writes nothing.
+      const result = sessionOnlyGuidance && !guidanceStudentId ? null : await changeGuidancePath({
+        userId: user?.id,
+        studentId: guidanceStudentId,
+        edit: (stored) => ({ path: appendProgrammeChoice(stored, choice) }),
       });
-      let saved = false;
-      let saveNotice: string | undefined;
-      // Checked against THIS screen's user just before each write; the exact
-      // checked token is sent. Another account's token sends nothing. Session-only
-      // guidance writes nothing, so it has nothing to check.
-      if (guidanceStudentId) {
-        const headers = await checkedWriteHeaders(user?.id);
-        await (headers
-          ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath, headers)
-          : provisioningData.saveGuidancePath(guidanceStudentId, nextPath));
-        saved = true;
-      } else if (!sessionOnlyGuidance) {
-        const headers = await checkedWriteHeaders(user?.id);
-        const saveInput = { source: "explore" as const, path: nextPath };
-        const response = await (headers
-          ? careerData.saveGuidancePath(saveInput, headers)
-          : careerData.saveGuidancePath(saveInput));
-        saved = response.status === "real";
-        saveNotice = response.meta?.notice;
-      }
+      const saved = result?.status === "saved";
+      const saveNotice = result && result.status !== "cancelled" ? result.notice : undefined;
+      if (result && "cleared" in result && result.cleared) setClearedNotice(result.cleared);
+      if (result?.status === "failed" && canSaveGuidance) setRetrySave({ run: () => void selectSchool(school) });
       if (saved) {
         invalidateGuidancePathCache();
         if (traySelectedSchool?.schoolId && traySelectedSchool.schoolId !== school.schoolId) {
@@ -599,6 +596,14 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
 
   const toggleProgrammeSelection = () => {
     const nextSelected = !programmeSelected;
+    recordProgrammeSelection(nextSelected);
+    setProgrammeSelected(nextSelected);
+    // On a phone an open plan covers the page, so only the learner opens it.
+    if (width >= 768) setProgrammeTrayMode("compact");
+    saveProgrammeSelection(nextSelected);
+  };
+
+  const recordProgrammeSelection = (nextSelected: boolean) => {
     if (!nextSelected && traySelectedSchool?.schoolId) {
       recordLearningInterest(user?.id, "selection_removed", "institution", traySelectedSchool.schoolId, institutionLabel(traySelectedSchool), {
         learner_stage: activeUserType,
@@ -615,62 +620,48 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       selection_scope_id: `programme:${activeProgrammeId}`,
       route_label: programmeName,
     });
-    setProgrammeSelected(nextSelected);
-    setProgrammeTrayMode("compact");
+  };
+
+  const saveProgrammeSelection = (nextSelected: boolean) => {
+    setRetrySave(null);
     setProgrammePlanNotice(nextSelected ? "Saving to My World…" : "Updating My World…");
     void (async () => {
       try {
-        let currentPath: GuidanceReportPath["path"] = {};
-        if (guidanceStudentId) {
-          const provisioned = await provisioningData.getGuidancePath(guidanceStudentId);
-          currentPath = (provisioned?.path ?? {}) as GuidanceReportPath["path"];
-        } else if (!sessionOnlyGuidance) {
-          const stored = await careerData.getGuidancePath();
-          if (stored.status === "real" && stored.data) currentPath = stored.data.path;
-        }
-        let nextPath: GuidanceReportPath["path"];
-        if (nextSelected) {
-          nextPath = appendProgrammeChoice(currentPath, {
-            programme: { id: activeProgrammeId, name: programmeName, sourceName: jambProgrammeId ?? programmeName },
-            ...(traySelectedSchool ? { university: { id: traySelectedSchool.schoolId, name: institutionLabel(traySelectedSchool), address: institutionLocation(traySelectedSchool) } } : {}),
-          });
-        } else {
-          const previous = currentPath.programmes?.length
-            ? currentPath.programmes
-            : currentPath.programme
-              ? [{ programme: currentPath.programme, university: currentPath.university, requirements: currentPath.requirements, universityRequirements: currentPath.universityRequirements }]
-              : [];
-          const remaining = previous.filter((entry: Record<string, unknown>) => String((entry.programme as Record<string, unknown> | undefined)?.id ?? "") !== activeProgrammeId);
-          nextPath = { ...currentPath, programmes: remaining };
-          if (String((currentPath.programme as Record<string, unknown> | undefined)?.id ?? "") === activeProgrammeId) {
-            delete nextPath.programme;
-            delete nextPath.university;
-            delete nextPath.requirements;
-            delete nextPath.universityRequirements;
-          }
-        }
-        if (sessionOnlyGuidance || (!guidanceStudentId && (!user || user.auth_provider === "guest"))) {
+        if (sessionOnlyGuidance || (!guidanceStudentId && !canSaveGuidance)) {
           setProgrammePlanNotice(nextSelected
             ? "Added to your learning plan on this device. It will sync when you are online."
             : "Removed from your learning plan on this device. It will sync when you are online.");
-        } else if (guidanceStudentId) {
-          const headers = await checkedWriteHeaders(user?.id);
-          await (headers
-            ? provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>, headers)
-            : provisioningData.saveGuidancePath(guidanceStudentId, nextPath as Record<string, unknown>));
-          setProgrammePlanNotice(nextSelected ? `${programmeName} saved to My World.` : `${programmeName} removed from My World.`);
-        } else {
-          const headers = await checkedWriteHeaders(user?.id);
-          const saveInput = { source: "explore" as const, path: nextPath };
-          const saved = await (headers
-            ? careerData.saveGuidancePath(saveInput, headers)
-            : careerData.saveGuidancePath(saveInput));
-          setProgrammePlanNotice(saved.status === "real"
-            ? `${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`
-            : saved.meta?.notice ?? "Held on this device. It will save when you are online.");
+          return;
         }
+        const result = await changeGuidancePath({
+          userId: user?.id,
+          studentId: guidanceStudentId,
+          edit: (stored) => ({
+            path: nextSelected
+              ? appendProgrammeChoice(stored, {
+                programme: { id: activeProgrammeId, name: programmeName, sourceName: jambProgrammeId ?? programmeName },
+                ...(traySelectedSchool ? { university: { id: traySelectedSchool.schoolId, name: institutionLabel(traySelectedSchool), address: institutionLocation(traySelectedSchool) } } : {}),
+              })
+              : withoutProgramme(stored, activeProgrammeId),
+          }),
+        });
+        if (result.status === "saved") {
+          invalidateGuidancePathCache();
+          setProgrammePlanNotice(`${programmeName} ${nextSelected ? "saved to" : "removed from"} My World.`);
+        } else if (result.status === "pending") {
+          setProgrammePlanNotice(result.notice ?? "Held on this device. It will save when you are online.");
+        } else if (result.status === "failed") {
+          setProgrammePlanNotice(result.notice);
+          setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
+        }
+        if ("cleared" in result && result.cleared) setClearedNotice(result.cleared);
       } catch (error) {
-        setProgrammePlanNotice(error instanceof SessionChangedError ? FINISH_ERROR_SESSION_CHANGED : "Held on this device. It will save when you are online.");
+        if (error instanceof SessionChangedError) {
+          setProgrammePlanNotice(FINISH_ERROR_SESSION_CHANGED);
+          return;
+        }
+        setProgrammePlanNotice("Could not save this programme. Try again.");
+        setRetrySave({ run: () => saveProgrammeSelection(nextSelected) });
       }
     })();
   };
@@ -728,7 +719,14 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
       requiresAccountForDetails
       guestDescription={programme?.overview}
     >
-      {(data) => (
+      {(data) => (<>
+        {clearedNotice || retrySave ? <View style={[styles.context, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.subtle }]}>
+          {clearedNotice ? <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>{clearedNotice}</Text> : null}
+          {retrySave ? <>
+            <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textRole.primary }]}>Your last choice is not saved yet.</Text>
+            <RouteButton label="Try again" accessibilityLabel="Try saving your choice again" variant="secondary" onPress={retrySave.run} />
+          </> : null}
+        </View> : null}
         <ProgrammeDetailBody
           data={data}
           tab={tab}
@@ -771,7 +769,7 @@ export default function ProgrammeDetailRefinedScreen({ programmeId, jambProgramm
              viewOnly={isViewOnly}
              showCareerGuidance={!universityOptionsOnly}
            />
-      )}
+      </>)}
     </DetailScaffold>
     </>
   );

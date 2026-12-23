@@ -9,6 +9,7 @@
  * the domain reads, fetch and the token store are faked.)
  */
 let mockParams: Record<string, string> = {};
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({ __esModule: true, default: () => ({ width: 1280, height: 900, scale: 1, fontScale: 1 }) }));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore/guided",
