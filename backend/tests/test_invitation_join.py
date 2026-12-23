@@ -518,8 +518,8 @@ def test_before_the_counter_exists_nobody_joins_and_nobody_is_told_they_can(worl
     assert "token_version" not in world.user
     # and the owner is not told to send a colleague here
     world.store["users"].append({"id": "owner", "account_type": "institution_admin"})
-    refused = _invite_as(world, "owner", email="ada@school.test").json()
-    assert refused["data"] is None and "not active" in refused["message"]
+    refused = _invite_as(world, "owner", email="ada@school.test")
+    assert refused.status_code == 503 and refused.json()["detail"] == ir.INVITING_NOT_READY
     assert world.store["institution_member_invites"] == [invitation]
 
 

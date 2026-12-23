@@ -598,6 +598,7 @@ def _void_invite(invite: dict) -> None:
 
 
 INVITATION_CLOSED = "This invitation is no longer open. Ask an owner or admin to invite you again."
+INVITING_NOT_READY = "Team invitations are not available yet, so nothing was saved. Please contact the Sifter team."
 JOINING_NOT_READY = (
     "Joining by invitation is not available yet, and nothing was changed. "
     "Please ask your organisation to contact the Sifter team."
@@ -2191,10 +2192,8 @@ async def invite_team_member(
 
     if not can_end_sessions(current_user):
         # The colleague could not accept it, so the inviter is told now.
-        return ResponseModel(
-            data=None,
-            message="Team invitations are not active until the account security update is applied.",
-        )
+        log.warning("institutions: invitations need migration_token_version_2026-11-21.sql")
+        raise HTTPException(status_code=503, detail=INVITING_NOT_READY)
 
     expires = datetime.now(timezone.utc) + timedelta(days=14)
     row = {
@@ -2236,10 +2235,7 @@ async def invite_team_member(
     except Exception as exc:
         if _is_missing_table_error(exc):
             log.warning("institutions: team invite table missing", error=type(exc).__name__)
-            return ResponseModel(
-                data=None,
-                message="Team invitations are not active until the institution team schema is applied.",
-            )
+            raise HTTPException(status_code=503, detail=INVITING_NOT_READY) from exc
         if _is_check_violation(exc):
             log.warning("institutions: team invite rejected by a constraint", error=type(exc).__name__)
             raise HTTPException(
