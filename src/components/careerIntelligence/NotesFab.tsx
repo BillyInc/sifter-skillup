@@ -10,6 +10,8 @@
  * Text that could not be saved stays in the box. A note sent later and refused
  * by the server has no page of its own to say so, so it comes back here.
  *
+ * A guest cannot open My World, where notes are read, so nothing is kept for one.
+ *
  * Self-contained: drop <NotesFab /> onto any screen. It carries its own modal
  * state and styling.
  */
@@ -20,10 +22,11 @@ import {
   StyleSheet,
   Pressable,
   Modal,
+  Platform,
   TextInput,
-  TouchableWithoutFeedback,
 } from "react-native";
 import { useTheme, Spacing, FontSize, Radius, Shadow, Brand } from "../../theme";
+import { TOUCH_TARGET_MIN } from "../../theme/touchTarget";
 import { careerData } from "../../lib/careerData";
 import { dropRefusedWrite, refusedNote } from "../../lib/careerCache";
 import type { NoteEntityType } from "../../types/career";
@@ -44,10 +47,19 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
 
   // The refused note shown in the box, if any.
   const refusedId = useRef<string | null>(null);
-  const userId = useAuth().user?.id;
+  const { user } = useAuth();
+  const userId = user?.id;
+  const isGuest = !user || user.auth_provider === "guest";
   const currentUser = useRef(userId);
   const typed = useRef("");
   typed.current = body;
+  const input = useRef<TextInput>(null);
+
+  // Not autoFocus on web: the Modal must see what had focus before, or it
+  // cannot give it back to the notes button on closing.
+  useEffect(() => {
+    if (open && !isGuest && Platform.OS === "web") input.current?.focus();
+  }, [open, isGuest]);
 
   // One account's text must not be offered to the next.
   useEffect(() => {
@@ -60,6 +72,7 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
 
   const onOpen = () => {
     setOpen(true);
+    if (isGuest) return;
     void refusedNote(entityType, entityId)
       .then((note) => {
         // Never replace text already typed.
@@ -125,85 +138,92 @@ export function NotesFab({ entityType = "global", entityId }: NotesFabProps) {
       <Modal
         visible={open}
         transparent
-        animationType="fade"
+        // The web Modal takes Escape and is a dialog only once its animation ends.
+        animationType={Platform.OS === "web" ? "none" : "fade"}
         onRequestClose={close}
+        {...(Platform.OS === "web" ? { "aria-label": "Quick note" } : null)}
       >
-        <TouchableWithoutFeedback onPress={close}>
-          <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-            <TouchableWithoutFeedback onPress={() => {}}>
-              <View
+        {/* Taps only: a Pressable here would be a Tab stop without a name. */}
+        <View
+          testID="quick-note-backdrop"
+          onStartShouldSetResponder={() => true}
+          onResponderRelease={close}
+          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+        >
+          <View
+            onStartShouldSetResponder={() => true}
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.cardElevated,
+                borderColor: colors.border,
+              },
+              Shadow.lg,
+            ]}
+          >
+            <Text style={[styles.title, { color: colors.text }]}>
+              📝 Quick note
+            </Text>
+            <View
+              style={[
+                styles.inputWrap,
+                {
+                  backgroundColor: colors.inputBg,
+                  borderColor: colors.inputBorder,
+                },
+              ]}
+            >
+              <TextInput
+                ref={input}
+                style={[styles.input, { color: colors.text }]}
+                value={body}
+                onChangeText={setBody}
+                accessibilityLabel="Your quick note"
+                placeholder="Jot something down…"
+                placeholderTextColor={colors.textMuted}
+                multiline
+                editable={!isGuest}
+                autoFocus={!isGuest && Platform.OS !== "web"}
+                textAlignVertical="top"
+              />
+            </View>
+
+            {/* Always there: a live region added with its text is not read out. */}
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[status || isGuest ? styles.status : styles.noStatus, { color: colors.textMuted }]}
+            >
+              {isGuest ? "Create an account to keep private notes." : status ?? ""}
+            </Text>
+
+            <View style={styles.actions}>
+              <Pressable onPress={close} accessibilityRole="button" style={styles.btn}>
+                <Text style={[styles.btnText, { color: colors.textMuted }]}>
+                  Close
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={onSave}
+                accessibilityRole="button"
+                disabled={isGuest || busy || body.trim().length === 0}
                 style={[
-                  styles.sheet,
+                  styles.btn,
+                  styles.saveBtn,
                   {
-                    backgroundColor: colors.cardElevated,
-                    borderColor: colors.border,
+                    backgroundColor: colors.accent,
+                    opacity: body.trim().length === 0 || busy ? 0.5 : 1,
                   },
-                  Shadow.lg,
                 ]}
               >
-                <Text style={[styles.title, { color: colors.text }]}>
-                  📝 Quick note
-                </Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      backgroundColor: colors.inputBg,
-                      borderColor: colors.inputBorder,
-                    },
-                  ]}
-                >
-                  <TextInput
-                    style={[styles.input, { color: colors.text }]}
-                    value={body}
-                    onChangeText={setBody}
-                    accessibilityLabel="Your quick note"
-                    placeholder="Jot something down…"
-                    placeholderTextColor={colors.textMuted}
-                    multiline
-                    autoFocus
-                    textAlignVertical="top"
-                  />
-                </View>
-
-                {/* Always there: a live region added with its text is not read out. */}
                 <Text
-                  accessibilityLiveRegion="polite"
-                  style={[status ? styles.status : styles.noStatus, { color: colors.textMuted }]}
+                  style={[styles.btnText, { color: colors.textInverse }]}
                 >
-                  {status ?? ""}
+                  {busy ? "Saving…" : "Save note"}
                 </Text>
-
-                <View style={styles.actions}>
-                  <Pressable onPress={close} hitSlop={8} style={styles.btn}>
-                    <Text style={[styles.btnText, { color: colors.textMuted }]}>
-                      Close
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={onSave}
-                    hitSlop={8}
-                    disabled={busy || body.trim().length === 0}
-                    style={[
-                      styles.btn,
-                      styles.saveBtn,
-                      {
-                        backgroundColor: colors.accent,
-                        opacity: body.trim().length === 0 || busy ? 0.5 : 1,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[styles.btnText, { color: colors.textInverse }]}
-                    >
-                      {busy ? "Saving…" : "Save note"}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            </TouchableWithoutFeedback>
+              </Pressable>
+            </View>
           </View>
-        </TouchableWithoutFeedback>
+        </View>
       </Modal>
     </>
   );
@@ -255,6 +275,8 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
   },
   btn: {
+    minHeight: TOUCH_TARGET_MIN,
+    justifyContent: "center",
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.lg,
     borderRadius: Radius.lg,
