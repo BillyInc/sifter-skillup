@@ -13,6 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from auth import Auth
 from config import settings
 from database import db
+from earlier_sign_ins import ending_update, forget_devices
 from logger import log
 from models import ResponseModel, StarknetAuthRequest, StarknetRPCRequest
 from user_sanitize import sanitize_user_row
@@ -402,11 +403,23 @@ def _refuse_soft_deleted(row: dict | None) -> None:
         raise HTTPException(401, "User not found")
 
 
+def _ending_for_confirmed_address(user_row: dict) -> dict:
+    """What to write when only the confirmed address opened this account.
+
+    Without a password nobody had confirmed the address here before, so, as at
+    sign-up, every earlier session and linked sign-in ends.
+    """
+    if user_row.get("password_hash"):
+        return {}
+    return {**ending_update(user_row), "auth_provider": "privy_starknet"}
+
+
 @starknet_router.post("/auth/email", response_model=ResponseModel)
 async def starknet_auth_email(
     body: StarknetAuthRequest,
     background_tasks: BackgroundTasks,
     existing_user: Optional[dict] = Depends(_optional_current_user),
+    x_device_id: Optional[str] = Header(default=None, alias="X-Device-Id"),
 ):
 
     privy_token = body.privy_token or ""
@@ -453,6 +466,7 @@ async def starknet_auth_email(
     service = db.get_service_client()
     user_row: Optional[dict] = existing_user
     matched_by_did = False
+    ending: dict = {}
     is_new_user = False
 
     if user_row is None:
@@ -477,6 +491,7 @@ async def starknet_auth_email(
         )
         if email_lookup.data:
             user_row = email_lookup.data[0]
+            ending = _ending_for_confirmed_address(user_row)
 
     if user_row is None:
         wallet_lookup = (
@@ -544,6 +559,7 @@ async def starknet_auth_email(
                 )
                 if fallback.data:
                     fallback_row = fallback.data[0]
+                    ending = _ending_for_confirmed_address(fallback_row)
 
             if fallback_row is None and wallet.get("address"):
                 fallback = (
@@ -562,10 +578,13 @@ async def starknet_auth_email(
             user_row = fallback_row
             is_new_user = False
             _refuse_soft_deleted(user_row)
+            if ending:
+                service.table("users").update(ending).eq("id", user_row["id"]).execute()
 
         _update_user_wallet_fields(service, user_row["id"], wallet, email, privy_did=privy_did)
     else:
         update_fields = {
+            **ending,
             "last_login": datetime.now().isoformat(),
         }
         current_provider = user_row.get("auth_provider")
@@ -587,6 +606,9 @@ async def starknet_auth_email(
             service.table("users").update(update_fields).eq("id", user_row["id"]).execute()
 
         _update_user_wallet_fields(service, user_row["id"], wallet, email, privy_did=privy_did)
+
+    if ending:
+        forget_devices(service, user_row["id"], keep_device=x_device_id)
 
     fresh = (
         service.table("users")

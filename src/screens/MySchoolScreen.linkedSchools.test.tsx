@@ -225,3 +225,18 @@ it("a guest is not asked for linked schools", async () => {
   expect(mockAffiliations).not.toHaveBeenCalled();
   expect(within(screen.getByText("Link your school").parent!.parent!).queryByText(/Linked to/)).toBeNull();
 });
+
+it("asks for the claim code only, and shows the reason when it cannot be used yet", async () => {
+  await open();
+  expect(screen.queryByPlaceholderText(/phone/i)).toBeNull();
+  expect(screen.queryByPlaceholderText(/email/i)).toBeNull();
+  expect(screen.getByText(/You keep signing in the way you do now\./)).toBeTruthy();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), " HILL-SS2-1 ");
+  mockApi.claim.mockRejectedValueOnce(new Error("Create an account with your email first."));
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(screen.getByText("Create an account with your email first.")).toBeTruthy();
+  expect(screen.getByPlaceholderText("Claim code").props.value).toBe(" HILL-SS2-1 ");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(mockApi.claim.mock.calls).toEqual([[{ code: "HILL-SS2-1" }], [{ code: "HILL-SS2-1" }]]);
+  expect(screen.getByText("Your account is now yours. You're all set.")).toBeTruthy();
+});

@@ -569,11 +569,11 @@ def merge_provisioned_into_student(
     provisioned_student_id: str,
     real_student_id: str,
     school_id: str,
-    phone: Optional[str] = None,
-    email: Optional[str] = None,
     own_claim_code_id: Optional[str] = None,
 ) -> dict:
     """Move useful provisioned data to the real student, then retire the shell.
+
+    The student keeps their own sign-in, email address and phone number.
 
     Ordering (no SQL RPC/transaction is available without a migration):
 
@@ -597,7 +597,7 @@ def merge_provisioned_into_student(
     _require_no_redeem_in_progress(provisioned_student_id, own_claim_code_id)
 
     prior_res = _users().select(
-        ", ".join(_MERGE_FIELDS + _ORIGIN_FIELDS + ("phone", "email", "last_login"))
+        ", ".join(_MERGE_FIELDS + _ORIGIN_FIELDS + ("last_login",))
     ).eq("id", real_student_id).limit(1).execute()
     prior_user = (prior_res.data or [{}])[0] or {}
     aff_res = _svc().table("student_affiliations").select(
@@ -613,10 +613,6 @@ def merge_provisioned_into_student(
     for field in _MERGE_FIELDS:
         if provisioned.get(field):
             updates[field] = provisioned[field]
-    if phone:
-        updates["phone"] = phone.strip()
-    if email:
-        updates["email"] = email.strip().lower()
     # What the school's administrator is told: what the school's own card held,
     # and nothing about what the student already had.
     transferred = sorted(k for k in updates if k != "last_login")

@@ -102,7 +102,7 @@ def as_user(fake):
                 raise main.HTTPException(status_code=403, detail="Admin access required")
             return {"id": user_id}
 
-        main.app.dependency_overrides[Auth.get_current_user] = lambda: {"id": user_id}
+        main.app.dependency_overrides[Auth.get_current_user] = lambda: {"id": user_id, "email": f"{user_id}@example.com"}
         main.app.dependency_overrides[Auth.require_admin] = admin
         return TestClient(main.app)
 

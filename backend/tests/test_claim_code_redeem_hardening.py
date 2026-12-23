@@ -119,7 +119,7 @@ def env(monkeypatch):
 
 
 def _call(code, user_id="guest-1", user=None, request=None, **extra):
-    user = user or {"id": user_id}
+    user = {"email": f"{user_id}@example.com", "id": user_id} if user is None else {"email": "me@example.com", **user}
     return asyncio.run(claim_account(
         payload=ClaimRequest(code=code, **extra), request=request, current_user=user))
 
@@ -140,13 +140,40 @@ def test_guest_merge_redeems_once_and_marks_code_used(env):
     assert len(env.merges) == 1
 
 
-def test_provisioned_account_claim_needs_identity_and_does_not_burn_code(env):
-    err = _status("ACME-SS1-ABCDEF12", user_id="prov-1")
-    assert err.status_code == 400
+@pytest.mark.parametrize("uid", ["prov-1", "guest-1"])
+@pytest.mark.parametrize("sent", [{}, {"phone": "0800", "email": "typed@example.com"}])
+def test_an_account_that_cannot_sign_in_again_is_told_to_create_one_and_keeps_its_code(env, uid, sent):
+    user = {"id": uid, "email": None, "phone": "0700", "privy_did": None}
+    err = _status("ACME-SS1-ABCDEF12", user=user, **sent)
+    assert (err.status_code, err.detail) == (400, pr._CLAIM_NEEDS_SIGN_IN)
     assert env.store.tables["claim_codes"][0]["redeemed_at"] is None
-    res = _call("ACME-SS1-ABCDEF12", user_id="prov-1", phone="0800")
-    assert res.data["claimed"] is True
+    assert not env.user_updates and not env.merges
+    # The code then works from the account they create.
+    assert _call("ACME-SS1-ABCDEF12", user_id="new").data["claimed"] is True
+
+
+def test_a_wrong_code_gets_the_same_answer_with_or_without_a_sign_in(env):
+    for user in ({"id": "g", "email": None}, {"id": "s"}):
+        err = _status("ACME-SS1-WRONG", user=user)
+        assert (err.status_code, err.detail) == (404, pr._CLAIM_REJECTED)
+
+
+@pytest.mark.parametrize("sign_in", [
+    {"email": "a@example.com"}, {"telegram_id": 7}, {"wallet_address": "0x1"},
+    {"privy_did": "did:privy:a"}, {"starknet_address": "0x2"},
+])
+def test_any_way_to_sign_in_is_enough_to_claim(env, sign_in):
+    assert _call("ACME-SS1-ABCDEF12", user={"id": "prov-1", "email": None, **sign_in}).data["claimed"] is True
     assert env.user_updates[0]["claim_state"] == "claimed"
+
+
+@pytest.mark.parametrize("uid", ["prov-1", "student"])
+def test_an_address_or_phone_sent_with_the_code_is_accepted_and_not_used(env, uid):
+    res = _call("ACME-SS1-ABCDEF12", user_id=uid, phone="0801", email="typed@example.com")
+    assert res.data == {"claimed": True, "school_id": "school-1"}
+    written = env.user_updates + env.merges
+    assert len(written) == 1
+    assert not {"phone", "email"} & set(written[0])
 
 
 def test_two_concurrent_redeemers_cannot_both_succeed(env):
