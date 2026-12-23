@@ -94,6 +94,24 @@ it("stores only the account and two numbers, and works when storage is blocked",
   blocked.mockRestore();
 });
 
+it("does not go by the person before when storage is full", () => {
+  tab({ person: "ada", visit: 0, from: 0 });
+  const app = load({ id: "a", visit: 0 }, "/explore?q=typed");
+  const full = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+  app.setTabPerson("ben");
+  full.mockRestore();
+  expect(app.tabPerson()).toBe("ben");
+  // Back to an entry of the last person.
+  History.prototype.replaceState.call(window.history, { id: "a", visit: 0 }, "", "/explore?q=typed");
+  window.dispatchEvent(new Event("popstate"));
+  expect(address()).toBe("/explore");
+  // Once it can be written again, storage counts.
+  app.setTabPerson("cai");
+  expect(JSON.parse(sessionStorage.getItem(KEY)!)).toMatchObject({ person: "cai" });
+  tab({ person: "dan", visit: 9, from: 9 });
+  expect(app.tabPerson()).toBe("dan");
+});
+
 describe("withoutParams", () => {
   const { withoutParams } = load(null, "/");
   const from = (...routes: any[]) => ({ index: routes.length - 1, routes });

@@ -31,8 +31,11 @@ interface Tab {
 
 const KEY = "sifter_tab_person";
 let memory: Tab = { visit: 0, from: 0 };
+/** Storage refused the last write (it is full): what it still holds is the person before. */
+let unsaved = false;
 
 function read(): Tab {
+  if (unsaved) return memory;
   try {
     const saved = JSON.parse(globalThis.sessionStorage.getItem(KEY) ?? "null") as Tab | null;
     if (typeof saved?.visit === "number" && typeof saved.from === "number") return saved;
@@ -44,7 +47,10 @@ function save(tab: Tab): void {
   memory = tab;
   try {
     globalThis.sessionStorage.setItem(KEY, JSON.stringify(tab));
-  } catch { /* as above */ }
+    unsaved = false;
+  } catch {
+    unsaved = true;
+  }
 }
 
 /** The account that is, or was last, signed in in this tab. */
