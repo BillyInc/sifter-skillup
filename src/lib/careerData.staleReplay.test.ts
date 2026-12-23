@@ -25,7 +25,7 @@ jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").B
 import { readFileSync } from "fs";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { careerData } from "./careerData";
-import { dropRefusedWrite, flushQueue, getCachedStale, heldGuidancePath, pendingWrites, queueWrite, setCareerCacheIdentity } from "./careerCache";
+import { dropRefusedWrite, flushQueue, getCachedStale, heldGuidancePath, pendingWrites, queueNote, queueWrite, setCached, setCareerCacheIdentity, unsentWork } from "./careerCache";
 import { harness, jwt } from "@/lib/testing/staleTabHarness";
 
 const QUEUE_KEY = "@sifter_career_write_queue_v2_u1_device-1";
@@ -947,10 +947,10 @@ describe("what the account holds now", () => {
     expect(state.meta?.notice).toMatch(/only on this device/);
     expect(await pendingWrites()).toBe(2);
     expect(await kept()).toEqual(["b", "mine"]);
-    // Once per page view: one read, and one try that a busy server ends.
+    // Once per page view: one read, and one try of each.
     server.calls = [];
     await list();
-    expect(server.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+    expect(server.calls.map((c) => c.method)).toEqual(["GET", "POST", "DELETE"]);
   });
 
   it("a list read while something is saved here is read again", async () => {
@@ -1179,6 +1179,108 @@ describe("a save or removal the account does not accept", () => {
     expect(await careerData.getSavedItems()).toEqual({ status: "real", data: [expect.objectContaining({ entityId: "later" })] });
   });
 
+  it.each([500, 502, 503])("one item the server always answers %s for holds back nothing else", async (status) => {
+    onAccount("a");
+    await list();
+    await offlineDo(async () => {
+      await careerData.saveItem("resource", "broken");
+      await careerData.saveItem("role", "later");
+      await careerData.removeSavedItem("s-a");
+      await queueNote({ entityType: "role", entityId: "later", body: "mine" });
+    });
+    server.intercept = (call) => (call.body?.entityId === "broken" ? respond(null, status) : call.path === "/api/career/notes" ? real({ id: "n1" }) : undefined);
+    expect(await list()).toEqual(["later", "broken"]);
+    expect(held()).toEqual(["later"]);
+    expect(server.calls.filter((c) => c.body?.entityId === "broken")).toHaveLength(1);
+    expect(server.calls.filter((c) => c.path === "/api/career/notes")).toHaveLength(1);
+    expect(await unsentWork()).toEqual({ saves: 1, removals: 0, notes: 0, guidance: false });
+    server.intercept = null;
+    expect(await list()).toEqual(["later", "broken"]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("changed twice, and only the second try accepted: nothing more waits, and nothing is undone later", async () => {
+    onAccount("a");
+    await list();
+    await offlineDo(async () => {
+      await careerData.saveItem("role", "b");
+      await careerData.saveItem("domain", "b");
+      await careerData.saveItem("role", "b");
+      await careerData.removeSavedItem("s-a");
+      await careerData.removeSavedItem("s-a");
+    });
+    const tried = new Set<string>();
+    server.intercept = (call) => {
+      const key = JSON.stringify([call.method, call.path, call.body?.entityType]);
+      if (call.method === "GET" || tried.has(key)) return undefined;
+      tried.add(key);
+      return respond(null, 500);
+    };
+    await flushQueue();
+    // The field was tried once, so it still waits.
+    expect(await unsentWork()).toEqual({ saves: 1, removals: 0, notes: 0, guidance: false });
+    expect(await pendingWrites()).toBe(1);
+  });
+
+  it("a note or a path the server fails on waits, with newer notes, and holds back no saved item", async () => {
+    await offlineDo(async () => {
+      await queueNote({ entityType: "role", entityId: "a", body: "first" });
+      await queueNote({ entityType: "role", entityId: "b", body: "second" });
+      await save("NEW");
+      await careerData.saveItem("role", "mine");
+    });
+    refuse((call) => call.path !== SAVED, () => respond(null, 500));
+    await flushQueue();
+    expect(held()).toEqual(["mine"]);
+    expect(server.calls.filter((c) => c.path === "/api/career/notes").map((c) => c.body?.body)).toEqual(["first"]);
+    expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 2, guidance: true });
+  });
+
+  it("removed, then saved again while the server fails on the removal: it stays saved", async () => {
+    onAccount("a");
+    await list();
+    await offlineDo(async () => {
+      await careerData.removeSavedItem("s-a");
+      await careerData.saveItem("role", "a");
+    });
+    refuse((call) => call.method === "DELETE", () => respond(null, 500));
+    expect(await list()).toEqual(["a"]);
+    server.intercept = null;
+    expect(await list()).toEqual(["a"]);
+    expect(held()).toEqual(["a"]);
+  });
+
+  it("an accepted save forgets only the older removal of the same item", async () => {
+    onAccount("a", "b");
+    await list();
+    await offlineDo(async () => {
+      await careerData.removeSavedItem("s-a");
+      await careerData.removeSavedItem("s-b");
+      await careerData.saveItem("role", "a");
+    });
+    refuse((call) => call.method === "DELETE");
+    expect(await list()).toEqual(["a"]);
+    expect(await unsentWork()).toMatchObject({ saves: 0, removals: 1 });
+    server.intercept = null;
+    expect(await list()).toEqual(["a"]);
+    expect(held()).toEqual(["a"]);
+  });
+
+  it("only a removal is done when the account says the item is not there", async () => {
+    onAccount("a");
+    await list();
+    await offlineDo(async () => {
+      await careerData.saveItem("role", "mine");
+      await careerData.removeSavedItem("s-a");
+    });
+    refuse(() => true, () => respond(null, 422));
+    await flushQueue();
+    expect(await unsentWork()).toMatchObject({ saves: 1, removals: 1 });
+    refuse(() => true, () => respond(null, 404));
+    await flushQueue();
+    expect(await unsentWork()).toMatchObject({ saves: 1, removals: 0 });
+  });
+
   it("removed, then saved again: a removal that was not accepted does not delete it later", async () => {
     onAccount("a");
     await list();
@@ -1300,6 +1402,25 @@ describe("an account that is slow to answer", () => {
     expect(late[0].data!.some((item) => item.sending)).toBe(false);
   });
 
+  it("another account's save or removal without an answer is never in this account's copy", async () => {
+    onAccount("shared", "adas");
+    const release = hang((call) => call.who === "u1" && call.method !== "GET");
+    const writing = [careerData.saveItem("role", "adas-secret", "Ada's"), careerData.removeSavedItem("s-shared")];
+    await tick();
+    harness.token = jwt("u2");
+    await setCareerCacheIdentity("u2");
+    onAccount("shared");
+    // Ben has a copy of his own, with the same item in it, and then the account is slow.
+    await setCached("saved_items", { status: "real", data: [{ id: "s-shared", entityType: "role", entityId: "shared", createdAt: "" }] }, HOUR);
+    const copy = await careerData.getSavedItems({ onLate: jest.fn() });
+    expect(copy.meta?.fromDevice).toBe(true);
+    expect(ids(copy)).toEqual(["shared"]);
+    expect(await unsentWork()).toBeNull();
+    release();
+    await Promise.all(writing);
+    expect(await unsentWork()).toBeNull();
+  });
+
   it("an item removed while its save is on its way stays removed", async () => {
     onAccount("a");
     await careerData.getSavedItems();
@@ -1336,5 +1457,65 @@ describe("an account that is slow to answer", () => {
     releaseAgain();
     await new Promise((r) => setTimeout(r, 20));
     expect(late).not.toHaveBeenCalled();
+  });
+});
+
+describe("what a sign-out would delete from this device", () => {
+  const offlineDo = async (work: () => Promise<unknown>) => { server.down = true; await work(); server.down = false; };
+  const route = (id: string, more: Record<string, unknown> = {}) => ({
+    snapshotId: id, createdAt: id, updatedAt: id, share: { visibility: "private" },
+    stacks: [{ snapshotId: `${id}:D001`, createdAt: id, updatedAt: id, route: { domainId: "D001" }, selectedIds: [] }], ...more,
+  });
+  const chosen = { programme: { name: "Law" }, domains: [{ id: "D001" }] };
+  const put = (path: Record<string, unknown>) => careerData.saveGuidancePath({ source: "explore", path } as never);
+
+  it("is nothing for an account that has everything", async () => {
+    await careerData.saveItem("role", "a");
+    await put(chosen);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("counts an item once, however often it was changed offline", async () => {
+    await offlineDo(async () => {
+      await careerData.saveItem("role", "a");
+      await careerData.saveItem("role", "a");
+      await careerData.saveItem("domain", "a");
+      await careerData.removeSavedItem("s-1");
+      await careerData.removeSavedItem("s-1");
+    });
+    expect(await unsentWork()).toEqual({ saves: 2, removals: 1, notes: 0, guidance: false });
+  });
+
+  it("counts guidance choices, not the step the learner is on or the marks of a save", async () => {
+    server.path = { path: { ...chosen, learningPlanSnapshot: route("one"), resume: { stage: "domains" }, roles: [] }, updatedAt: new Date(now()).toISOString() };
+    await careerData.getGuidancePath();
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), resume: { stage: "roles" }, subgroups: [] }));
+    expect(await pendingWrites()).toBe(1);
+    expect(await unsentWork()).toBeNull();
+    // Versions the account has already are nothing new.
+    server.path = { path: { ...chosen, learningPlanSnapshot: route("one"), learningPlanSnapshots: [route("old")] }, updatedAt: new Date(now()).toISOString() };
+    await careerData.getGuidancePath({ fresh: true });
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), learningPlanSnapshots: [route("old")] }));
+    expect(await pendingWrites()).toBe(1);
+    expect(await unsentWork()).toBeNull();
+    // A finished review adds a version to My World, with the same choices.
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("two"), learningPlanSnapshots: [route("two")] }));
+    expect(await unsentWork()).toMatchObject({ guidance: true });
+    await offlineDo(() => put({ ...chosen, learningPlanSnapshot: route("three", { d078SelectionsByRoute: { r: { methodIds: ["m"] } } }) }));
+    expect(await unsentWork()).toMatchObject({ guidance: true });
+    await offlineDo(() => put(chosen));
+    expect(await unsentWork()).toMatchObject({ guidance: true }); // it takes the account's route away
+  });
+
+  it("counts a path or note that was set aside, and nothing of another account", async () => {
+    await offline("MINE");
+    elsewhere("THEIRS");
+    await offlineDo(() => queueNote({ entityType: "role", entityId: "a", body: "text" }));
+    server.intercept = (call) => (call.path === "/api/career/notes" ? respond(null, 422) : undefined);
+    await flushQueue();
+    server.intercept = null;
+    expect(await held()).toBe("MINE");
+    await queueWrite({ endpoint: SAVED, method: "POST", body: { entityType: "role", entityId: "theirs" }, ownerUserId: "u2" });
+    expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 1, guidance: true });
   });
 });

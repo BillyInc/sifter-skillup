@@ -403,6 +403,48 @@ export async function waitingSavedWrites(): Promise<WriteOp[]> {
   return queue.filter((op) => isSavedItemWrite(op) && (op.ownerUserId ?? activeUserId) === activeUserId);
 }
 
+/** What this account would lose if this device forgot it: nothing here is confirmed on the account. */
+export interface UnsentWork {
+  saves: number;
+  removals: number;
+  notes: number;
+  /** Choices, not only the step the learner is on. */
+  guidance: boolean;
+}
+
+const SAVE_MARKS = ["resume", "snapshotId", "createdAt", "updatedAt", "keptAs", "reportPathContext"];
+
+/** What the learner chose in a path, without the step they are on and the marks of each save. */
+function guidanceChoices(path: PathRecord | undefined): string {
+  const choices = JSON.parse(JSON.stringify(path ?? {}, (key, value) => (SAVE_MARKS.includes(key) ? undefined : value))) as PathRecord;
+  const isEmpty = (value: unknown) => !value || (typeof value === "object" && !Object.keys(value).length);
+  return comparable(PATH_KEYS.map((key) => (isEmpty(choices[key]) ? null : choices[key])));
+}
+
+/** The same for two writes that save, or that remove, one item. */
+function savedItemKey(op: WriteOp): string {
+  const body = op.body as { entityType?: string; entityId?: string } | undefined;
+  return op.method === "DELETE" ? op.endpoint : JSON.stringify([body?.entityType, body?.entityId]);
+}
+
+/** Counts it, including what was set aside for the learner. Null when there is none. */
+export async function unsentWork(): Promise<UnsentWork | null> {
+  const own = (await withQueueMutationLock(() => loadQueue())).filter((op) => (op.ownerUserId ?? activeUserId) === activeUserId);
+  const saved = own.filter(isSavedItemWrite);
+  // Saving or removing one item twice is still one item.
+  const items = (method: WriteOp["method"]) => new Set(saved.filter((op) => op.method === method).map(savedItemKey)).size;
+  const paths = own.filter(isGuidancePut).map((op) => (op.body as GuidancePayload).path);
+  const known = paths.length ? (await lastKnownGuidance())?.data?.path : undefined;
+  const knownVersions = new Set(versionsOf(known ?? {}).map((entry) => entry.snapshotId));
+  const work = {
+    saves: items("POST"),
+    removals: items("DELETE"),
+    notes: own.filter((op) => endpointFamily(op.endpoint) === NOTES_ENDPOINT).length,
+    guidance: paths.some((path) => versionsOf(path).some((entry) => !knownVersions.has(entry.snapshotId)) || guidanceChoices(path) !== guidanceChoices(known)),
+  };
+  return Object.values(work).some(Boolean) ? work : null;
+}
+
 /** Cancel an optimistic save before it has reached the server. */
 export async function cancelQueuedSave(entityType: string, entityId: string): Promise<void> {
   await withQueueMutationLock(async () => {
@@ -1006,10 +1048,12 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           // One that was not accepted holds back no other.
           if (!savedItemSettled(op, res.status, reply)) continue;
           // An item saved again has its old id back, so an older removal that
-          // was not accepted must not run after this.
+          // was not accepted must not run after this. Neither must an older copy of this change.
           const id = op.method === "POST" ? (reply?.data?.data as { id?: string } | null | undefined)?.id : undefined;
           queue.slice(0, index)
-            .filter((older) => id && older.method === "DELETE" && older.endpoint === `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`)
+            .filter((older) => isSavedItemWrite(older) && older.ownerUserId === op.ownerUserId && (older.method === op.method
+              ? savedItemKey(older) === savedItemKey(op)
+              : id && older.endpoint === `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`))
             .forEach((older) => consumedIds.add(older.id));
         }
         const stored = res.ok && wasStored(reply);
@@ -1036,8 +1080,10 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
           }
         } else if (res.status === 401 || res.status === 403) {
           break;
-        } else {
-          break;
+        } else if (!isSaved) {
+          // The server failed on this one. Newer writes of its kind wait for it;
+          // the rest go. Saved items do not even wait for each other.
+          held.add(holdKey);
         }
       } catch {
         break;

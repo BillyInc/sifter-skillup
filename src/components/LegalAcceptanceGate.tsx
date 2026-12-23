@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useTheme, Brand, CompassFonts, FontSize, Radius, Spacing } from "../theme";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { API } from "../lib/api";
 import { isCurrentLegalAcceptance, PRIVACY_VERSION, TERMS_VERSION } from "../lib/legal";
 import { SifterButton } from "./ui";
@@ -20,9 +21,12 @@ export default function LegalAcceptanceGate() {
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState(false);
+  const { warning, mayLeave } = useSignOutWarning(visible && asked);
   const [page, setPage] = useState<"terms" | "privacy" | null>(null);
 
   useEffect(() => {
+    setAsked(false);
     const shouldCheck = Boolean(user?.id && user.auth_provider !== "guest");
     if (!shouldCheck) {
       setVisible(false);
@@ -66,6 +70,10 @@ export default function LegalAcceptanceGate() {
     setLeaving(true);
     setError(null);
     try {
+      if (!options?.preserveLocalUserState) {
+        setAsked(true);
+        if (!(await mayLeave())) return;
+      }
       // This is the only safe dismissal: the account remains protected, but
       // the user can always return to sign-in instead of being trapped behind
       // a non-dismissible modal.
@@ -132,6 +140,7 @@ export default function LegalAcceptanceGate() {
             ) : null}
             {error ? <Text style={[styles.copy, { color: colors.accentRole.danger }, CompassFonts.body]}>{error}</Text> : null}
             <SifterButton label={busy ? "Saving..." : "Accept and continue"} onPress={accept} disabled={!checked || !documentsRead || busy || leaving} loading={busy} variant="track" color={Brand.primary} size="lg" fullWidth />
+            {warning ? <Text testID="sign-out-warning" accessibilityRole="alert" style={[styles.copy, { color: colors.accentRole.danger }, CompassFonts.body]}>{warning}</Text> : null}
             <Pressable
               onPress={() => void leave()}
               // Signing out must remain available even if the acceptance

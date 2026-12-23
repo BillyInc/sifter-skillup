@@ -6,6 +6,7 @@ import { CompassFonts, FontSize, Radius, Shadow, Spacing, useTheme, webContainer
 import { TEXT_MIN, TOUCH_TARGET_MIN } from '@/theme/touchTarget';
 import { useAdminLanding } from '@/hooks/useAdminLanding';
 import { useAuth } from '@/hooks/useAuth';
+import { useSignOutWarning } from '@/hooks/useSignOutWarning';
 import { AccountActionError } from "@/components/account/AccountActionError";
 import { deleteAccountFailureMessage, isSessionExpiredError } from "@/lib/accountDeletion";
 import { API } from '@/lib/api';
@@ -68,6 +69,7 @@ export default function SettingsScreen() {
   // Administrators come here from their workspace menu, so Back returns there.
   const hasWorkspace = isAdmin || user?.is_internal_staff === true;
   const { ready: backReady, adminHref } = useAdminLanding(hasWorkspace ? user?.id : null);
+  const { warning, mayLeave } = useSignOutWarning(accountAction === 'sign-out');
   // Opening, cancelling or closing the dialog starts a fresh deletion attempt.
   useEffect(() => { setActionError(null); clearDeleteAttempt(); }, [accountAction, clearDeleteAttempt]);
   useEffect(() => {
@@ -80,8 +82,9 @@ export default function SettingsScreen() {
     setActionBusy(true);
     setActionError(null);
     try {
-      if (accountAction === 'sign-out') await signOut();
-      else await deleteAccount();
+      if (accountAction === 'delete') await deleteAccount();
+      else if (!(await mayLeave())) return;
+      else await signOut();
       setAccountAction(null);
       router.replace('/(auth)/sign-in');
     } catch (error) {
@@ -338,13 +341,14 @@ export default function SettingsScreen() {
                 ? 'Your account will be marked for deletion. A 24-hour recovery cooldown starts immediately, so another account cannot be created from this device until it ends.'
                 : 'You will need to log in again to continue.'}
             </Text>
+            {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
             {actionError ? <AccountActionError message={actionError} /> : null}
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
-                <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Cancel</Text>
+                <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{warning ? 'Stay signed in' : 'Cancel'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={handleAccountAction} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.accentRole.danger, backgroundColor: colors.accentRole.danger, flex: 1, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.linkBtnText, { color: '#fff' }, CompassFonts.bodyBold]}>{accountAction === 'delete' ? (actionError ? 'Try again' : 'Delete account') : 'Sign out'}</Text>
+                <Text style={[styles.linkBtnText, { color: '#fff' }, CompassFonts.bodyBold]}>{accountAction === 'delete' ? (actionError ? 'Try again' : 'Delete account') : warning ? 'Sign out anyway' : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
           </View>

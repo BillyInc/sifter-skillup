@@ -49,7 +49,7 @@ import { NavigationContext } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
-import { flushQueue, heldGuidancePath, setCareerCacheIdentity } from "@/lib/careerCache";
+import { flushQueue, heldGuidancePath, setCareerCacheIdentity, unsentWork, waitingGuidancePath } from "@/lib/careerCache";
 import { careerData, PATH_SET_ASIDE_NOTICE } from "@/lib/careerData";
 import { PersistentLearningPlanDockProvider } from "@/components/careerIntelligence/PersistentLearningPlanDock";
 import { cancelPendingOnboardingDraft } from "@/lib/onboardingDraft";
@@ -159,6 +159,20 @@ describe("field selection", () => {
     await online();
     expect(row.stored.domains).toHaveLength(2);
     expect(waits()).toBe(0);
+  });
+
+  it("signing out would delete a choice that waits, but a step that waits is no choice", async () => {
+    await show(<GuidedFieldSelectionScreen />);
+    await add();
+    down = true;
+    await press(screen.getAllByText("Review")[1]);
+    expect(await waitingGuidancePath()).not.toBeNull();
+    expect(await unsentWork()).toBeNull();
+    await press(screen.getAllByText("Domains")[1]);
+    await add();
+    expect(await unsentWork()).toEqual({ saves: 0, removals: 0, notes: 0, guidance: true });
+    await online();
+    expect(await unsentWork()).toBeNull();
   });
 
   it("a review that waited says that it is saved", async () => {

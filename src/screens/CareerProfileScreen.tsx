@@ -48,6 +48,8 @@ import type {
 } from "../types/onboarding";
 import { TEXT_MIN } from "@/theme/touchTarget";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
+import { AccountActionError } from "@/components/account/AccountActionError";
 import { getDisplayName } from "@/lib/displayName";
 import { savedItemMeta } from "@/screens/myworld/entityMeta";
 import Avatar from "@/components/account/Avatar";
@@ -77,6 +79,7 @@ export default function CareerProfileScreen() {
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const isGuest = user?.auth_provider === "guest";
+  const { warning, mayLeave } = useSignOutWarning(signOutOpen);
 
   const [profile, setProfile] = useState<StartingPointProfile | null>(null);
   // Whose starting point has been read. Until it is this user's, the card says
@@ -137,13 +140,14 @@ export default function CareerProfileScreen() {
     if (actionBusy) return;
     setActionBusy(true);
     try {
+      if (!isGuest && !(await mayLeave())) return;
       await signOut();
       setSignOutOpen(false);
       router.replace("/(auth)/sign-in");
     } finally {
       setActionBusy(false);
     }
-  }, [actionBusy, router, signOut]);
+  }, [actionBusy, isGuest, mayLeave, router, signOut]);
 
   if (isGuest) return <GuestProfileView onSignOut={runSignOut} busy={actionBusy} />;
 
@@ -371,12 +375,13 @@ export default function CareerProfileScreen() {
             <Text style={[styles.modalBody, { color: colors.textRole.secondary }, CompassFonts.body]}>
               You will need to log in again to continue.
             </Text>
+            {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={() => setSignOutOpen(false)} disabled={actionBusy} style={[styles.modalButton, { borderColor: colors.borderRole.subtle }]}>
-                <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>Cancel</Text>
+                <Text style={[styles.modalButtonText, { color: colors.textRole.primary }]}>{warning ? 'Stay signed in' : 'Cancel'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={runSignOut} disabled={actionBusy} style={[styles.modalButton, { backgroundColor: colors.accentRole.danger, borderColor: colors.accentRole.danger, opacity: actionBusy ? 0.6 : 1 }]}>
-                <Text style={[styles.modalButtonText, { color: '#fff' }]}>Sign out</Text>
+                <Text style={[styles.modalButtonText, { color: '#fff' }]}>{warning ? 'Sign out anyway' : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
           </View>
