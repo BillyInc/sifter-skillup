@@ -40,6 +40,7 @@ from avatar_storage import UploadRateLimiter
 from database import db
 from logger import log
 from models import ResponseModel
+from routes.student_pipeline_routes import _path_with_selected_learning_snapshot
 from services.roster_extract import ImageInput, extract_rows
 from services.report_gen import (
     ReportContext,
@@ -2321,7 +2322,9 @@ async def respond_to_student_consent_request(
 # coming_soon), so every line is honest today.
 # ─────────────────────────────────────────────────────────────
 
-def _resolve_report_context(user: dict, school_name: Optional[str], generated_on: str) -> ReportContext:
+def _resolve_report_context(
+    user: dict, school_name: Optional[str], generated_on: str, snapshot_id: Optional[str] = None,
+) -> ReportContext:
     """Build a ReportContext from the student's chosen_direction + taxonomy.
 
     Reads the explicit domain-owned foundation table, domain description, its
@@ -2334,6 +2337,8 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
     try:
         path_row = (_svc().table("guidance_report_paths").select("path, source, updated_at")
                     .eq("student_id", user.get("id")).limit(1).execute().data or [None])[0]
+        if snapshot_id:
+            path_row = _report_version(path_row, snapshot_id)
         if path_row:
             full_path = resolve_guidance_report_context(_svc(), user, path_row, school_name)
             programme = full_path.get("programme") or {}
@@ -2347,8 +2352,13 @@ def _resolve_report_context(user: dict, school_name: Optional[str], generated_on
                 full_path=full_path,
                 generated_on=generated_on,
             )
+    except HTTPException:
+        raise
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: selected guidance path read partial", error=str(exc))
+        if snapshot_id:
+            # One saved version was asked for. The fallback below would print something else.
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
 
     direction = user.get("chosen_direction") or {}
     domain_key = direction.get("domain_key")
@@ -2523,7 +2533,15 @@ def _require_guided_student(user: dict) -> dict:
     return user
 
 
-def _require_confirmed_report_path(user_id: str) -> dict:
+def _report_version(row: Optional[dict], snapshot_id: str) -> dict:
+    """The Student's path row showing one saved version; 404 when it is not theirs."""
+    path = (row or {}).get("path")
+    if not isinstance(path, dict):
+        raise HTTPException(status_code=404, detail="That saved report was not found.")
+    return {**row, "path": _path_with_selected_learning_snapshot(path, snapshot_id)}
+
+
+def _require_confirmed_report_path(user_id: str, snapshot_id: Optional[str] = None) -> dict:
     """Reports require programme + university resolution, not just a direction."""
     try:
         row = (_svc().table("guidance_report_paths").select("path")
@@ -2531,6 +2549,10 @@ def _require_confirmed_report_path(user_id: str) -> dict:
     except Exception as exc:  # noqa: BLE001
         log.warning("provisioning: report path lookup failed", error=str(exc))
         row = None
+        if snapshot_id:
+            raise HTTPException(status_code=503, detail="This report is temporarily unavailable.")
+    if snapshot_id:
+        row = _report_version(row, snapshot_id)
     path = (row or {}).get("path") or {}
     programme = path.get("programme") if isinstance(path.get("programme"), dict) else {}
     university = path.get("university") if isinstance(path.get("university"), dict) else {}
@@ -2657,14 +2679,15 @@ async def get_student_guidance_path(
 @router.get("/students/{user_id}/report.docx")
 async def get_report_docx(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """Editable .docx career report — shareable to email/WhatsApp."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
     u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     data = build_report_docx(ctx)
     safe = (ctx.student_name or "student").replace(" ", "_")[:40]
     return Response(
@@ -2677,14 +2700,15 @@ async def get_report_docx(
 @router.get("/students/{user_id}/report.html")
 async def get_report_html(
     user_id: str,
+    snapshot_id: Optional[str] = Query(None, min_length=1, max_length=180),
     current_user: dict = Depends(Auth.require_admin),
 ):
     """HTML career report — print-to-PDF in any browser."""
     _require_career_report_exports_enabled()
     school_id = _require_school(current_user)
     u = _require_guided_student(_load_school_student(user_id, school_id))
-    _require_confirmed_report_path(user_id)
-    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10])
+    _require_confirmed_report_path(user_id, snapshot_id)
+    ctx = _resolve_report_context(u, _school_name(school_id), _now()[:10], snapshot_id)
     return Response(content=build_report_html(ctx), media_type="text/html")
 
 

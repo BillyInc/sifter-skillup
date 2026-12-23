@@ -44,7 +44,7 @@ import {
 } from "@/theme";
 import { Feather } from "@expo/vector-icons";
 import { DataStateView, LockedPill } from "@/components/careerIntelligence";
-import { careerData, type GuidanceReportPath } from "@/lib/careerData";
+import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
@@ -68,7 +68,8 @@ import { streakEngine, type StreakStatus } from "@/lib/StreakEngine";
 import { PdfExportButton } from "@/components/careerIntelligence";
 import { useD078Runtime } from "@/hooks/useD078Runtime";
 import { D078RuntimeStatus } from "@/components/careerIntelligence/D078RuntimeBoundary";
-import { ENTITY_META } from "@/screens/myworld/entityMeta";
+import { isSavedEntityType, noteMeta, savedItemMeta } from "@/screens/myworld/entityMeta";
+import { RowBoundary } from "@/components/RowBoundary";
 import { GlyphIcon } from "@/components/icons/GlyphIcon";
 import { CollectionsSection } from "@/screens/myworld/CollectionsSection";
 import { HeldPathNotice } from "@/screens/myworld/HeldPathNotice";
@@ -88,6 +89,10 @@ const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
   { type: "elite_pathway", title: "Pathways" },
   { type: "resource", title: "Saved learning" },
 ];
+
+/** One row that cannot be drawn; the rest of the page still shows. */
+const ROW_UNAVAILABLE = "This one can't be shown right now.";
+const SECTION_UNAVAILABLE = "This part of the page can't be shown right now.";
 
 const UNCATEGORISED = "Uncategorised";
 
@@ -154,9 +159,9 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
 
   return (
     <>
-      {featureFlags.savedPlans ? <PlansSection /> : null}
+      {featureFlags.savedPlans ? <RowBoundary message={SECTION_UNAVAILABLE}><PlansSection /></RowBoundary> : null}
       {/* ── Collections: named groups of saved items ──────────────── */}
-      <CollectionsSection saved={saved} />
+      <RowBoundary message={SECTION_UNAVAILABLE}><CollectionsSection saved={saved} /></RowBoundary>
 
       {/* ── Saved domains & roles (grouped by entity type) ────────── */}
       <Text style={[styles.section, CompassFonts.bodyBold, { color: colors.textRole.secondary }]}>
@@ -173,7 +178,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
           {(items) => (
             <View style={styles.savedGroups}>
               {groupSavedByType(items).map((group) => (
-                <View key={group.type} style={styles.savedGroup}>
+                <View key={group.title} style={styles.savedGroup}>
                   <Text
                     style={[styles.groupLabel, CompassFonts.bodyBold, { color: colors.textRole.muted }]}
                   >
@@ -181,11 +186,12 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                   </Text>
                   <View style={styles.list}>
                     {group.items.map((item) => (
-                      <SavedItemRow
-                        key={item.id}
-                        item={item}
-                        onRemoved={(label) => { refresh(); setActionNotice(`${label} removed from My World.`); }}
-                      />
+                      <RowBoundary key={item.id} message={ROW_UNAVAILABLE}>
+                        <SavedItemRow
+                          item={item}
+                          onRemoved={(label) => { refresh(); setActionNotice(`${label} removed from My World.`); }}
+                        />
+                      </RowBoundary>
                     ))}
                   </View>
                 </View>
@@ -298,7 +304,7 @@ function PersonalPage() {
 
       <HeldPathNotice key={user?.id} onChanged={() => setPathVersion((version) => version + 1)} />
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard pathVersion={pathVersion} />
+      <RowBoundary message={SECTION_UNAVAILABLE}><GuidanceReportCard pathVersion={pathVersion} /></RowBoundary>
 
       {/* ── LOCKED: Learning Tracks & Portfolio (single card) ─────── */}
     </ScrollView>
@@ -534,7 +540,7 @@ function LiveWorldHub() {
 
       {/* ── Personal career-mapping blocks (shared with OFF branch) ─ */}
       <PersonalCareerBlocks {...personal} />
-      <GuidanceReportCard pathVersion={pathVersion} />
+      <RowBoundary message={SECTION_UNAVAILABLE}><GuidanceReportCard pathVersion={pathVersion} /></RowBoundary>
 
       {/* ── More: the rest of the learning world ─────────────────── */}
       <Text style={[styles.section, { color: colors.textRole.secondary }]}>More</Text>
@@ -604,6 +610,31 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   const hasAnyD078Snapshot = isD078Snapshot(path?.learningPlanSnapshot)
     || (Array.isArray(path?.learningPlanSnapshots) && path.learningPlanSnapshots.some(isD078Snapshot));
   const d078 = useD078Runtime(hasAnyD078Snapshot);
+  const savedSnapshots = (Array.isArray(path?.learningPlanSnapshots) ? path.learningPlanSnapshots : [])
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && typeof entry.snapshotId === "string"));
+  const fallbackSnapshot = path?.learningPlanSnapshot;
+  const selectedSavedSnapshot = selectSavedSnapshot({
+    learningPlanSnapshots: savedSnapshots,
+    learningPlanSnapshot: savedSnapshots[savedSnapshots.length - 1]
+      ?? (fallbackSnapshot && typeof fallbackSnapshot === "object" ? fallbackSnapshot : null),
+  }, selectedSnapshotId);
+  const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
+  const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
+  const onDeviceOnly = state?.meta?.verification === "pending";
+  // The server decides what can be printed: it also reads the profile and the
+  // school. "unknown" means it could not be asked, for example when offline.
+  const [reportStatus, setReportStatus] = useState<ReportStatus | "unknown" | null>(null);
+  useEffect(() => setReportStatus(null), [path]);
+  // Switching to another saved version keeps the last answer until the new one
+  // arrives, so the buttons do not flicker. The server still checks each print.
+  useEffect(() => {
+    if (!path || onDeviceOnly) return undefined;
+    let active = true;
+    void careerData.getReportStatus(activeSnapshotId).then((next) => {
+      if (active) setReportStatus(next.status === "real" && typeof next.data?.ready === "boolean" ? next.data : "unknown");
+    });
+    return () => { active = false; };
+  }, [path, activeSnapshotId, onDeviceOnly]);
   if (!path) return null;
 
   const programme = path.programme;
@@ -641,20 +672,19 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
     tutorial_centre: "Tutorial centre",
     tutorial_center: "Tutorial centre",
   };
-  const reportInstitutionLabel = institutionLabels[institutionType];
-  const hasReportInstitution = Boolean(institutionName && reportInstitutionLabel);
-  const ready = Boolean(programme?.name && hasReportInstitution);
+  const pathInstitutionLabel = institutionLabels[institutionType];
+  const answered = reportStatus && reportStatus !== "unknown" ? reportStatus : null;
+  const checkingReport = !onDeviceOnly && reportStatus === null;
+  const ready = answered ? answered.ready
+    : reportStatus === "unknown" && Boolean(programme?.name && institutionName && pathInstitutionLabel);
+  const notReadyReason = onDeviceOnly
+    ? "This path is only on this device. You can print it once it has been saved to your account."
+    : answered?.reason
+      || "Printing is unavailable until a named university, secondary school, or tutorial centre is attached.";
+  const reportInstitution = answered?.institutionName
+    ? `${answered.institutionTypeLabel}: ${answered.institutionName}`
+    : `${pathInstitutionLabel}: ${institutionName}`;
   const resumeInProgress = path.resume?.status === "in_progress";
-  const savedSnapshots = (Array.isArray(path.learningPlanSnapshots) ? path.learningPlanSnapshots : [])
-    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && typeof entry.snapshotId === "string"));
-  const fallbackSnapshot = path.learningPlanSnapshot;
-  const selectedSavedSnapshot = selectSavedSnapshot({
-    learningPlanSnapshots: savedSnapshots,
-    learningPlanSnapshot: savedSnapshots[savedSnapshots.length - 1]
-      ?? (fallbackSnapshot && typeof fallbackSnapshot === "object" ? fallbackSnapshot : null),
-  }, selectedSnapshotId);
-  const selectedSnapshotUnavailable = Boolean(selectedSnapshotId && !selectedSavedSnapshot);
-  const activeSnapshotId = typeof selectedSavedSnapshot?.snapshotId === "string" ? selectedSavedSnapshot.snapshotId : null;
   const learningPlanSnapshot = selectedSavedSnapshot;
   const d078ProgrammeId = d078ProgrammeIdFromSnapshot(learningPlanSnapshot)
     ?? (typeof programme?.id === "string" ? programme.id : undefined);
@@ -857,15 +887,17 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       <Text style={[styles.reportEyebrow, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>YOUR GUIDANCE REPORT</Text>
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
       {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
-        {hasD078Snapshot
+        {checkingReport
+          ? `Your saved route for ${programmeName}. Checking whether it can be printed.`
+          : hasD078Snapshot
           ? ready
-            ? `Your saved Sociology route is ready to print with ${reportInstitutionLabel}: ${institutionName}. University-specific admission requirements are included only when a university is selected.`
-            : "Your saved Sociology route can be reopened, but printing requires a named university, secondary school, or tutorial centre to be attached."
+            ? `Your saved Sociology route is ready to print with ${reportInstitution}. University-specific admission requirements are included only when a university is selected.`
+            : "Your saved Sociology route can be reopened, but it cannot be printed yet."
           : ready
-          ? `Your saved route connects ${programmeName} with ${reportInstitutionLabel}: ${institutionName}. Open the report when you are ready to print, save or share it.`
+          ? `Your saved route connects ${programmeName} with ${reportInstitution}. Open the report when you are ready to print, save or share it.`
           : resumeInProgress
-            ? "Your choices are saved, but printing requires a programme and a named university, secondary school, or tutorial centre to be attached."
-            : "Your saved guidance is not complete enough to create a report yet. Add a programme and a named university, secondary school, or tutorial centre to print it."}
+            ? "Your choices are saved, but they cannot be printed yet."
+            : "Your saved guidance is not complete enough to create a report yet."}
       </Text>}
       {hasSavedPlan ? <View style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Focused learning plan saved</Text>
@@ -909,7 +941,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Open this version as an editable copy</Text>
         </TouchableOpacity>}
       </View> : null}
-      {selectedSnapshotUnavailable ? null : ready ? (
+      {selectedSnapshotUnavailable || checkingReport ? null : ready ? (
         <View style={styles.reportActions}>
           <PdfExportButton title="Print / save report" documentPath={`/api/student/report.html${activeSnapshotId ? `?snapshot_id=${encodeURIComponent(activeSnapshotId)}` : ""}`} />
           {d078Missing ? null : <TouchableOpacity onPress={openLearningPlanShare} style={[styles.reportLink, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button" accessibilityLabel="Share learning plan summary">
@@ -924,7 +956,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
           <Text style={[styles.reportLinkText, CompassFonts.bodyBold, { color: colors.accentRole.action }]}>Continue</Text>
         </TouchableOpacity>
       )}
-      {!ready && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>Printing is unavailable until a named university, secondary school, or tutorial centre is attached.</Text> : null}
+      {!ready && !checkingReport && !selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>That saved version is no longer available. Select another saved version to continue.</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
@@ -1042,12 +1074,12 @@ const LOCKED_BULLETS: { icon: string; title: string; body: string }[] = [
  *  are dropped so the list only shows types the user actually has. */
 function groupSavedByType(
   items: SavedItem[],
-): { type: SavedEntityType; title: string; items: SavedItem[] }[] {
-  return SAVED_GROUP_ORDER.map(({ type, title }) => ({
-    type,
-    title,
-    items: items.filter((i) => i.entityType === type),
-  })).filter((g) => g.items.length > 0);
+): { title: string; items: SavedItem[] }[] {
+  return [
+    ...SAVED_GROUP_ORDER.map(({ type, title }) => ({ title, items: items.filter((i) => i.entityType === type) })),
+    // A type this app does not know is still the learner's own: show it, so it can be removed.
+    { title: "Other saved items", items: items.filter((i) => !isSavedEntityType(i.entityType)) },
+  ].filter((g) => g.items.length > 0);
 }
 
 /** Group notes by their `category`; ungrouped notes fall under "Uncategorised".
@@ -1084,7 +1116,8 @@ function SavedItemRow({
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
-  const meta = ENTITY_META[item.entityType];
+  const meta = savedItemMeta(item.entityType);
+  const canOpen = isSavedEntityType(item.entityType);
   const name = useSavedItemNames([item])(item);
 
   const open = () => {
@@ -1132,9 +1165,10 @@ function SavedItemRow({
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={open}
+        disabled={!canOpen}
         style={styles.rowMain}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${name}`}
+        accessibilityRole={canOpen ? "button" : undefined}
+        accessibilityLabel={canOpen ? `Open ${name}` : name}
       >
         <GlyphIcon glyph={meta.icon} size={20} color={colors.textRole.secondary} fallbackStyle={styles.rowIcon} />
         <View style={{ flex: 1 }}>
@@ -1205,7 +1239,9 @@ function NoteFolder({
       {open ? (
         <View style={styles.folderNotes}>
           {notes.map((note) => (
-            <NoteCard key={note.id} note={note} onPress={() => onOpenNote(note)} />
+            <RowBoundary key={note.id} message={ROW_UNAVAILABLE}>
+              <NoteCard note={note} onPress={() => onOpenNote(note)} />
+            </RowBoundary>
           ))}
         </View>
       ) : null}
@@ -1216,7 +1252,8 @@ function NoteFolder({
 /** A single note card within a category folder — tap to edit. */
 function NoteCard({ note, onPress }: { note: Note; onPress: () => void }) {
   const { colors } = useTheme();
-  const label = note.entityLabel ?? ENTITY_META[note.entityType].label;
+  const meta = noteMeta(note.entityType);
+  const label = note.entityLabel || meta.label;
   return (
     <TouchableOpacity
       activeOpacity={0.7}
@@ -1226,11 +1263,12 @@ function NoteCard({ note, onPress }: { note: Note; onPress: () => void }) {
         { backgroundColor: colors.surface.raised, borderColor: colors.borderRole.subtle },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`Edit note on ${label}`}
+      // Quick notes all share one label, so their own words tell them apart.
+      accessibilityLabel={isSavedEntityType(note.entityType) ? `Edit note on ${label}` : `Edit ${label.toLowerCase()}: ${note.body.slice(0, 80)}`}
     >
       <View style={styles.noteHead}>
         <View style={styles.noteEntityRow}>
-          <GlyphIcon glyph={ENTITY_META[note.entityType].icon} size={12} color={colors.textRole.muted} />
+          <GlyphIcon glyph={meta.icon} size={12} color={colors.textRole.muted} />
           <Text style={[styles.noteEntity, { color: colors.textRole.muted }]} numberOfLines={1}>
             {label}
           </Text>
@@ -1285,7 +1323,8 @@ function NoteEditorSheet({
       const result = await careerData.updateNote(
         note.id,
         trimmedBody,
-        category.trim() || undefined,
+        // Sent even when blank: leaving it out keeps the old folder.
+        category.trim(),
       );
       if (result.status === "real") {
         onSaved("Note saved to My World.");
@@ -1317,7 +1356,7 @@ function NoteEditorSheet({
     }
   };
 
-  const label = note?.entityLabel ?? (note ? ENTITY_META[note.entityType].label : "");
+  const label = note ? note.entityLabel || noteMeta(note.entityType).label : "";
 
   return (
     <Modal
@@ -1344,7 +1383,7 @@ function NoteEditorSheet({
           <Text style={[styles.sheetTitle, { color: colors.textRole.primary }]}>Edit note</Text>
           {label ? (
             <View style={styles.noteEntityRow}>
-              {note ? <GlyphIcon glyph={ENTITY_META[note.entityType].icon} size={13} color={colors.textRole.muted} /> : null}
+              {note ? <GlyphIcon glyph={noteMeta(note.entityType).icon} size={13} color={colors.textRole.muted} /> : null}
               <Text style={[styles.sheetSubtitle, { color: colors.textRole.muted }]}>{label}</Text>
             </View>
           ) : null}
