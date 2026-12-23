@@ -134,3 +134,12 @@ it("opens another field as a new page and keeps the layouts around it", async ()
   expect(screen.getByText("field B")).toBeTruthy();
   expect(mounted).toMatchObject({ app: 1, tabs: 1, "field A": 1, "field B": 2 });
 });
+
+it("does nothing in the phone app", async () => {
+  Platform.OS = "ios";
+  await threeTabs();
+  await browser("back");
+  await browser("forward");
+  expect(address()).toBe("/profile");
+  expect(mounted.app).toBe(2);
+});

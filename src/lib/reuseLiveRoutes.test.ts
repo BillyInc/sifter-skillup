@@ -26,6 +26,25 @@ it("does not take one record's layout or page for another's", () => {
   expect(keys(reuseLiveRoutes({ routes: [{ name: "(admin)", state: { routes: [{ name: "dashboard" }] } }] }, stack(route("(tabs)", "t"))))).toEqual([undefined]);
 });
 
+it("tells layouts with a catch-all folder name apart by the whole path in it", () => {
+  const docs = (slug: string[]) => ({ name: "docs/[...slug]", params: { slug, tab: "notes" }, state: { routes: [{ name: "page" }] } });
+  const live = stack(route("docs/[...slug]", "d", { params: { slug: ["a", "b"] }, state: stack(route("page", "p")) }));
+  expect(keys(reuseLiveRoutes({ routes: [docs(["a", "b"])] }, live))).toEqual(["d"]);
+  expect(keys(reuseLiveRoutes({ routes: [docs(["a", "c"])] }, live))).toEqual([undefined]);
+});
+
+it("takes a parameter without a value for one that is not there", () => {
+  const live = stack(route("role", "r", { params: { id: "1", tab: undefined } }));
+  expect(keys(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1" } }] }, live))).toEqual(["r"]);
+  expect(keys(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1", from: undefined } }] }, live))).toEqual(["r"]);
+});
+
+it("keeps the address the page was opened with, which the router shows again", () => {
+  const live = stack(route("role", "r", { params: { id: "1" }, path: "/role/1?old=1" }));
+  expect(reuseLiveRoutes({ routes: [{ name: "role", params: { id: "1" }, path: "/role/1" }] }, live).routes)
+    .toEqual([{ name: "role", key: "r", params: { id: "1" }, path: "/role/1" }]);
+});
+
 it("leaves the other tabs alone and opens the one asked for with its new address", () => {
   const explore = route("explore", "e", { state: stack(route("index", "i")) });
   const live = { type: "tab", stale: false, index: 0, routes: [explore, route("profile", "p", { params: { from: "home" } })] };

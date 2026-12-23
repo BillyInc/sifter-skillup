@@ -218,5 +218,10 @@
     "file": "app/_layout.tsx",
     "contains": "<WebHistoryKeepsApp />",
     "why": "without it browser Forward, and Back or Forward after a refresh, mounts the whole website again and loses typed text and unsaved plan drafts"
+  },
+  {
+    "file": "app/_layout.tsx",
+    "contains": "<OnePersonsPages>{children}</OnePersonsPages>",
+    "why": "pages stay open through Back and Forward, so without it the next person who signs in in the same tab sees what the last one typed"
   }
 ]
