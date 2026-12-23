@@ -12,6 +12,7 @@ from typing import Optional
 
 from database import db
 from logger import log
+from services import guidance_path
 
 _SCHEMA = "skillup_dev"
 _CANDIDATE_STATUSES_TO_SKIP = {"confirmed", "dismissed"}
@@ -323,39 +324,184 @@ def _require_no_redeem_in_progress(
 
 
 _MERGE_FIELDS = ("student_class", "stream", "chosen_direction", "guardian_consent_at")
+_ORIGIN_FIELDS = ("provenance", "claim_state", "provisioning_school_id")
+
+
+# What a report of one saved version reads from it, else from the path around it.
+_REPORT_LISTS = (
+    "programmes", "domains", "subgroups", "roles", "learningFocus", "notes",
+    "learningPlanRemovedIds",
+)
+_REPORT_FIELDS = (
+    "academicContext", "subjects", "programme", "university", "requirements",
+    "universityRequirements", "learningPlanRemovedIdsByRoute", "learningPlanOrderByRoute",
+)
+# Answers and bookkeeping: a path holding only these has no route in it yet.
+_NOT_A_ROUTE = frozenset({
+    "academicContext", "subjects", "discoveryDoor", "resume",
+    guidance_path.DELETED, guidance_path.EVICTED,
+})
+
+
+def _as_dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _path_row(student_id: str) -> Optional[dict]:
+    rows = _svc().table("guidance_report_paths").select(
+        "id, path, source, created_by, updated_at"
+    ).eq("student_id", student_id).limit(1).execute().data
+    return rows[0] if rows else None
+
+
+def _route_fields(path: dict) -> dict:
+    return {k: v for k, v in path.items() if v and k not in _NOT_A_ROUTE}
+
+
+def with_school_path(own: dict, school_row: dict) -> dict:
+    """The student's path (``own``) with the one their school saved added to it.
+
+    A student without a route gets the school's as it is, keeping their own
+    answers. A student who has one keeps all of it: the school's route becomes an
+    automatic copy and its versions stay versions, only where there is room, so
+    nothing of the student's is pushed out. Adding the same path twice changes
+    nothing, so a claim can be tried again.
+    """
+    # Not full_resume: an administrator's unfinished conversation stays behind.
+    school = guidance_path.clean_path(_as_dict(school_row.get("path")))
+    own_route, school_route = _route_fields(own), _route_fields(school)
+    if not own_route:
+        answers = {k: own[k] for k in ("academicContext", "subjects", "discoveryDoor") if own.get(k)}
+        deleted = [*(school.get(guidance_path.DELETED) or []), *(own.get(guidance_path.DELETED) or [])]
+        return guidance_path.clean_path({
+            "resume": own.get("resume"), **school, **answers, guidance_path.DELETED: deleted,
+        })
+    if not school_route:
+        return own
+
+    mine, theirs = guidance_path.path_for_client(own), guidance_path.path_for_client(school)
+    versions = theirs.get(guidance_path.VERSIONS, [])
+    automatic = theirs.get(guidance_path.AUTOMATIC_VIEW, [])
+    # Without this, a report of the school's route would fill its gaps from the student's.
+    around = {
+        **{key: school.get(key) for key in _REPORT_FIELDS},
+        **{key: school.get(key) or [] for key in _REPORT_LISTS},
+    }
+
+    def whole(snapshot: dict) -> dict:
+        return {**snapshot, "reportPathContext": {**around, **_as_dict(snapshot.get("reportPathContext"))}}
+
+    versions, automatic = [whole(v) for v in versions], [whole(v) for v in automatic]
+    already_theirs = all(
+        own_route.get(key) == value for key, value in school_route.items() if key != guidance_path.VERSIONS
+    )
+    if not already_theirs:
+        current = _as_dict(school.get(guidance_path.CURRENT))
+        copy = whole({"createdAt": school_row.get("updated_at"), "stacks": [], **current})
+        copy["reportPathContext"].update({k: v for k, v in around.items() if v})
+        copy["snapshotId"] = current.get("snapshotId") or f"school-{school_row.get('id')}"
+        if all(v["snapshotId"] != copy["snapshotId"] for v in versions):
+            automatic.append(copy)
+
+    my_versions = mine.get(guidance_path.VERSIONS, [])
+    my_automatic = mine.get(guidance_path.AUTOMATIC_VIEW, [])
+    known = {
+        _as_dict(own.get(guidance_path.CURRENT)).get("snapshotId"),
+        *(v.get("snapshotId") for v in [*my_versions, *my_automatic]),
+        *(own.get(guidance_path.DELETED) or []), *(own.get(guidance_path.EVICTED) or []),
+    }
+    versions = [v for v in versions if v["snapshotId"] not in known]
+    automatic = [v for v in automatic if v["snapshotId"] not in known]
+    room = max(0, guidance_path.MAX_STUDENT_VERSIONS - len(my_versions))
+    automatic_room = max(0, guidance_path.MAX_AUTOMATIC_VERSIONS - len(my_automatic))
+    if automatic and not automatic_room:
+        versions.append({k: v for k, v in automatic.pop().items() if k != "keptAs"})
+    versions, automatic = versions[-room:] if room else [], automatic[-automatic_room:] if automatic_room else []
+    if not versions and not automatic:
+        return own
+    # The student's own come last: the app opens and prints the last version.
+    return {**own, guidance_path.VERSIONS: [
+        *({**v, "keptAs": {"snapshotId": v["snapshotId"], "kind": "automatic"}} for v in automatic),
+        *my_automatic, *versions, *my_versions,
+    ]}
+
+
+def _move_school_path(provisioned_student_id: str, real_student_id: str) -> Optional[dict]:
+    """Add the shell's saved path to the student's. Returns how to undo it, or None."""
+    school_row = _path_row(provisioned_student_id)
+    if not school_row or not school_row.get("path"):
+        return None
+    prior = _path_row(real_student_id) or {}
+    own = _as_dict(prior.get("path"))
+    if with_school_path(own, school_row) == own:
+        return None
+    before: dict = {}
+
+    def build(stored: dict) -> dict:
+        before["path"] = stored  # the row really replaced: the student may have saved since `prior`
+        return with_school_path(stored, school_row)
+
+    written = guidance_path.write_path(
+        _svc(), real_student_id, real_student_id, build,
+        source=None if _route_fields(own) else school_row.get("source"),
+    )
+    if prior:
+        before.update(source=prior.get("source"), created_by=prior.get("created_by"))
+    return {"before": before, "written_at": written["updated_at"]}
+
+
+def _undo_school_path(real_student_id: str, moved: dict) -> None:
+    """Put the student's own path back, unless they saved again since."""
+    before, table = moved["before"], _svc().table("guidance_report_paths")
+    query = table.update(before) if before["path"] or "source" in before else table.delete()
+    if not query.eq("student_id", real_student_id).eq("updated_at", moved["written_at"]).execute().data:
+        log.error("provisioning: school path not undone, the student saved since", real_student_id=real_student_id)
 
 
 def _rollback_merge_writes(
     *, real_student_id: str, school_id: str, prior_user: dict, updates: dict,
     affiliation_existed: bool, prior_affiliation: Optional[dict] = None,
+    moved_path: Optional[dict] = None,
 ) -> None:
-    """Best-effort undo of the real user's writes after the shell delete refused.
+    """Best-effort undo of the real user's writes when the shell was not retired.
 
-    Restores only the columns this merge changed to their previous values and
-    removes the affiliation row only if this merge created it (a pre-existing
-    row gets its previous source/self_reported back). Failures are
-    logged loudly; the caller still reports the merge as refused.
+    Restores only the columns this merge changed to their previous values, takes
+    the school's path out again and removes the affiliation row only if this
+    merge created it (a pre-existing row gets its previous source/self_reported
+    back). Each step runs even if another fails; failures are logged loudly and
+    the caller still reports the merge as failed.
     """
-    try:
-        restore = {k: prior_user.get(k) for k in updates}
-        if restore:
-            _users().update(restore).eq("id", real_student_id).execute()
+    def restore_affiliation() -> None:
         if affiliation_existed:
             # The upsert overwrote source/self_reported on a pre-existing row:
             # put its own values back.
-            if prior_affiliation:
-                _svc().table("student_affiliations").update(prior_affiliation).eq(
-                    "student_id", real_student_id
-                ).eq("school_id", school_id).execute()
+            _svc().table("student_affiliations").update(prior_affiliation).eq(
+                "student_id", real_student_id
+            ).eq("school_id", school_id).execute()
         else:
             _svc().table("student_affiliations").delete().eq(
                 "student_id", real_student_id
             ).eq("school_id", school_id).eq("source", "provisioned").execute()
-    except Exception as exc:  # noqa: BLE001
-        log.error(
-            "provisioning: merge refused after writes and rollback failed",
-            real_student_id=real_student_id, school_id=school_id, error=str(exc),
-        )
+
+    steps = [
+        lambda: _users().update({k: prior_user.get(k) for k in updates}).eq("id", real_student_id).execute(),
+        restore_affiliation,
+    ]
+    if moved_path:
+        steps.insert(0, lambda: _undo_school_path(real_student_id, moved_path))
+    for step in steps:
+        try:
+            step()
+        except Exception as exc:  # noqa: BLE001
+            log.error(
+                "provisioning: merge refused after writes and rollback failed",
+                real_student_id=real_student_id, school_id=school_id, error=str(exc),
+            )
+
+
+def _shell_was_deleted(provisioned_student_id: str) -> bool:
+    """After a delete that raised: the database may have applied it all the same."""
+    return not _users().select("id").eq("id", provisioned_student_id).limit(1).execute().data
 
 
 def merge_provisioned_into_student(
@@ -373,13 +519,15 @@ def merge_provisioned_into_student(
 
     1. Every read and check happens BEFORE any write (the shell must be
        unclaimed; the real user's prior values and affiliation are captured).
-    2. The real user's writes are idempotent (update, upsert), so a failed run
-       can simply be retried by the claim route.
+    2. The real user's writes are idempotent (update, upsert, adding the
+       school's guidance path), and are rolled back if one of them fails, so a
+       failed run can simply be retried by the claim route. The path goes last:
+       deleting the shell deletes its path with it (ON DELETE CASCADE).
     3. The destructive step is last and conditional on claim_state='unclaimed'.
        Its returned rows are inspected: zero rows means the shell was claimed
        or removed meanwhile, so the merge is refused AND the writes from step 2
        are rolled back (best effort, logged on failure) so the caller does not
-       keep half-merged class/stream/consent/affiliation data while being told
+       keep half-merged class/stream/consent/affiliation/path data while being told
        the claim failed. The shell's own affiliation and live codes are only
        touched after the shell was actually deleted.
     """
@@ -389,7 +537,7 @@ def merge_provisioned_into_student(
     _require_no_redeem_in_progress(provisioned_student_id, own_claim_code_id)
 
     prior_res = _users().select(
-        ", ".join(_MERGE_FIELDS + ("phone", "email", "last_login"))
+        ", ".join(_MERGE_FIELDS + _ORIGIN_FIELDS + ("phone", "email", "last_login"))
     ).eq("id", real_student_id).limit(1).execute()
     prior_user = (prior_res.data or [{}])[0] or {}
     aff_res = _svc().table("student_affiliations").select(
@@ -409,30 +557,56 @@ def merge_provisioned_into_student(
         updates["phone"] = phone.strip()
     if email:
         updates["email"] = email.strip().lower()
+    # What the school's administrator is told: what the school's own card held,
+    # and nothing about what the student already had.
+    transferred = sorted(k for k in updates if k != "last_login")
+    if prior_user.get("chosen_direction"):
+        updates.pop("chosen_direction", None)
+    if not prior_user.get("provisioning_school_id"):
+        # The same three values an account claimed in place has. "claimed" is what
+        # hides it from the school until the student consents.
+        updates.update(provenance="provisioned", claim_state="claimed", provisioning_school_id=school_id)
 
     # Re-read immediately before the first write: the student may have claimed
     # the shell since the first read.
     _require_unclaimed_shell(provisioned_student_id)
     _require_no_redeem_in_progress(provisioned_student_id, own_claim_code_id)
 
-    _users().update(updates).eq("id", real_student_id).execute()
-    _svc().table("student_affiliations").upsert({
-        "id": str(uuid.uuid4()),
-        "student_id": real_student_id,
-        "school_id": school_id,
-        "source": "provisioned",
-        "self_reported": False,
-    }, on_conflict="student_id,school_id").execute()
+    moved_path = None
 
-    deleted = _users().delete().eq("id", provisioned_student_id).eq(
-        "claim_state", "unclaimed"
-    ).execute()
-    if not (getattr(deleted, "data", None) or []):
+    def roll_back() -> None:
         _rollback_merge_writes(
             real_student_id=real_student_id, school_id=school_id,
             prior_user=prior_user, updates=updates, affiliation_existed=affiliation_existed,
-            prior_affiliation=prior_affiliation,
+            prior_affiliation=prior_affiliation, moved_path=moved_path,
         )
+
+    try:
+        _users().update(updates).eq("id", real_student_id).execute()
+        _svc().table("student_affiliations").upsert({
+            "id": str(uuid.uuid4()),
+            "student_id": real_student_id,
+            "school_id": school_id,
+            "source": "provisioned",
+            "self_reported": False,
+        }, on_conflict="student_id,school_id").execute()
+        moved_path = _move_school_path(provisioned_student_id, real_student_id)
+    except Exception:
+        roll_back()
+        raise
+
+    try:
+        deleted = bool(_users().delete().eq("id", provisioned_student_id).eq(
+            "claim_state", "unclaimed"
+        ).execute().data)
+    except Exception:
+        # If this read fails too, nothing is undone: the student's copy may be the only one left.
+        if not _shell_was_deleted(provisioned_student_id):
+            roll_back()
+            raise
+        deleted = True
+    if not deleted:
+        roll_back()
         raise MergeRefused("provisioned account was claimed or removed before it could be retired")
 
     # The shell is gone: now retire what belonged to it.
@@ -447,5 +621,5 @@ def merge_provisioned_into_student(
         "provisioned_student_id": provisioned_student_id,
         "real_student_id": real_student_id,
         "school_id": school_id,
-        "transferred_fields": sorted(k for k in updates if k != "last_login"),
+        "transferred_fields": transferred,
     }

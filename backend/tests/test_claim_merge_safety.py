@@ -1,6 +1,7 @@
 """Claim merge safety: a claimed account is never merged away, a mid-redeem
 account is never reissued a code, and a reopened code never sits next to a new one."""
 import asyncio
+import copy
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -10,6 +11,8 @@ from fastapi import HTTPException
 import routes.provisioning_routes as pr
 import services.provisioning_reconcile as rec
 from routes.provisioning_routes import ClaimRequest, claim_account
+from routes.student_pipeline_routes import _path_with_selected_learning_snapshot
+from services import guidance_path
 
 FUTURE = "2999-01-01T00:00:00+00:00"
 
@@ -97,6 +100,10 @@ class _Q:
                 r.update(self.values)
         elif self.op == "delete":
             self.db.tables[self.name] = [r for r in rows if r not in hit]
+            if self.name == "users":  # guidance_report_paths.student_id ON DELETE CASCADE
+                gone = {r["id"] for r in hit}
+                self.db.tables["guidance_report_paths"] = [
+                    r for r in self.db.tables.get("guidance_report_paths", []) if r["student_id"] not in gone]
         return SimpleNamespace(data=[dict(r) for r in hit])
 
 
@@ -706,3 +713,298 @@ def test_claim_merge_blocked_by_another_fresh_stamp_reopens_own_code_and_is_not_
     assert db.tables["claim_codes"][1]["redeemed_at"] is not None  # theirs untouched
     assert pr.claim_limiter._events == {}  # not a failed guess
     assert "prov-1" in _users(db)
+
+
+# -- the school's guidance path and the school's link --------------------------
+PRIVATE = "said by the administrator, not chosen"
+LAW = {"programme": {"id": "law", "name": "Law"}, "domains": [{"id": "D010", "name": "Law"}]}
+SCHOOL_VERSION = {"snapshotId": "school-v1", "stacks": [], "keptAs": {"snapshotId": "school-v1", "kind": "deliberate"}}
+SCHOOL_PATH = {
+    "programme": {"id": "soc", "name": "Sociology"},
+    "university": {"id": "u1", "name": "Testville University"},
+    "academicContext": {"class": "SS1"},
+    "resume": {"stage": "review", "status": "complete", "query": PRIVATE},
+    "learningPlanSnapshot": {"snapshotId": "school-now", "stacks": [], "choice": "interviews"},
+    "learningPlanSnapshots": [
+        {"snapshotId": "school-auto", "stacks": [], "keptAs": {"snapshotId": "school-auto", "kind": "automatic"}},
+        SCHOOL_VERSION,
+    ],
+}
+
+
+def _path(student_id, path, **over):
+    return {"id": f"row-{student_id}", "student_id": student_id, "path": path, "source": "admin_guidance",
+            "created_by": "admin", "updated_at": _ts(days=-1), **over}
+
+
+def _own_path(**over):
+    return {**LAW, "learningPlanSnapshot": {"snapshotId": "mine", "stacks": []}, **over}
+
+
+def _versions(n, kind, prefix="v"):
+    return [{"snapshotId": f"{prefix}{i}", "stacks": [], "keptAs": {"snapshotId": f"{prefix}{i}", "kind": kind}}
+            for i in range(n)]
+
+
+def _give(d, *, school=SCHOOL_PATH, own=None):
+    rows = [_path("prov-1", school)] if school is not None else []
+    if own is not None:
+        rows.append(_path("guest-1", own, source="self", created_by="guest-1"))
+    d.tables["guidance_report_paths"] = copy.deepcopy(rows)
+
+
+def _row(d, uid="guest-1"):
+    return next((r for r in d.tables["guidance_report_paths"] if r["student_id"] == uid), None)
+
+
+def _ids(path, name=guidance_path.VERSIONS):
+    return [v["snapshotId"] for v in guidance_path.path_for_client(path).get(name, [])]
+
+
+def _automatic(path):
+    return _ids(path, guidance_path.AUTOMATIC_VIEW)
+
+
+def _claim_in_place(d, table="users", op="delete"):
+    """Another account claims the shell while this merge is under way."""
+    d.hooks[(table, op)] = lambda _q: _users(d)["prov-1"].update(claim_state="claimed")
+
+
+def test_a_claim_gives_a_student_without_a_path_the_schools(db):
+    _give(db)
+    _redeem()
+    row = _row(db)
+    assert (row["source"], row["created_by"]) == ("admin_guidance", "guest-1")
+    assert row["path"]["programme"] == SCHOOL_PATH["programme"]
+    assert row["path"]["learningPlanSnapshot"]["snapshotId"] == "school-now"
+    assert _ids(row["path"]) == ["school-v1"] and _automatic(row["path"]) == ["school-auto"]
+    assert row["path"]["resume"] == {"stage": "review", "status": "complete"}
+    assert PRIVATE not in str(row)  # the administrator's unfinished conversation stays behind
+    assert "prov-1" not in _users(db) and _row(db, "prov-1") is None
+
+
+def test_a_claim_keeps_the_students_own_answers_when_they_have_no_route_yet(db):
+    own = {"academicContext": {"class": "SS2"}, "subjects": {"utme": ["Biology"]}, "domains": [],
+           "resume": {"stage": "programmes", "status": "in_progress"}}
+    _give(db, own=own)
+    _redeem()
+    path = _row(db)["path"]
+    assert (path["academicContext"], path["subjects"]) == (own["academicContext"], own["subjects"])
+    assert path["programme"] == SCHOOL_PATH["programme"]
+    assert path["resume"]["status"] == "complete"  # it belongs to the route that arrived
+
+
+def test_a_claim_never_changes_a_path_the_student_has(db):
+    own = _own_path(notes=["mine"], learningPlanSnapshots=[*_versions(1, "automatic", "a"), *_versions(2, "deliberate")])
+    _give(db, own=own)
+    _redeem()
+    row = _row(db)
+    versions = row["path"][guidance_path.VERSIONS]
+    assert {**row["path"], guidance_path.VERSIONS: own[guidance_path.VERSIONS]} == own
+    assert all(v in versions for v in own[guidance_path.VERSIONS])
+    assert _ids(row["path"]) == ["school-v1", "v0", "v1"]  # the student's own stay last
+    assert _automatic(row["path"]) == ["school-auto", "school-now", "a0"]
+    assert row["source"] == "self"
+    # A report of the school's copy never mixes in the student's programme or fields.
+    shown = _path_with_selected_learning_snapshot(
+        {**row["path"], "university": {"id": "u9"}, "requirements": {"x": 1}}, "school-now")
+    assert shown["programme"] == SCHOOL_PATH["programme"] and shown["university"] == SCHOOL_PATH["university"]
+    assert not shown["domains"] and not shown["requirements"]
+
+
+def test_the_copy_shows_what_the_schools_path_showed_last(db):
+    school = {"programme": SCHOOL_PATH["programme"], "learningPlanSnapshot": {"reportPathContext": {"roles": [{"id": "older"}]}}, "roles": [{"id": "r1", "name": "Researcher"}]}
+    _give(db, school=school, own=_own_path())
+    _redeem()
+    path = _row(db)["path"]
+    assert path["programme"] == LAW["programme"]
+    copy_id = _automatic(path)[0]
+    shown = _path_with_selected_learning_snapshot(path, copy_id)
+    assert (shown["programme"], shown["roles"]) == (school["programme"], school["roles"])
+
+
+@pytest.mark.parametrize("own_count, automatic_count, own_added, automatic_added", [
+    (20, 9, [], ["school-now"]),
+    (19, 10, ["school-now"], []),
+    (20, 10, [], []),
+])
+def test_the_schools_versions_only_use_free_places(db, own_count, automatic_count, own_added, automatic_added):
+    mine = [*_versions(automatic_count, "automatic", "a"), *_versions(own_count, "unknown")]
+    _give(db, own=_own_path(learningPlanSnapshots=mine))
+    _redeem()
+    path = _row(db)["path"]
+    assert _ids(path) == [*own_added, *(f"v{i}" for i in range(own_count))]
+    assert _automatic(path) == [*automatic_added, *(f"a{i}" for i in range(automatic_count))]
+
+
+@pytest.mark.parametrize("school", [None, {}, {"subjects": {"utme": ["Biology"]}, "resume": {"status": "in_progress"}}])
+def test_a_claim_without_a_school_route_leaves_the_students_row_untouched(db, school):
+    _give(db, school=school, own=_own_path())
+    before = copy.deepcopy(_row(db))
+    _redeem()
+    assert _row(db) == before
+
+
+def test_malformed_school_data_cannot_block_a_claim(db):
+    _give(db, school={"programme": "Law", "learningPlanSnapshot": "x", "learningPlanSnapshots": [{"snapshotId": "s", "stacks": [], "reportPathContext": 3}]}, own=_own_path())
+    _redeem()
+    assert "prov-1" not in _users(db) and _row(db)["path"]["programme"] == LAW["programme"]
+
+
+def test_a_second_claim_adds_the_second_schools_path_and_keeps_the_first_school(db):
+    _give(db)
+    _redeem()
+    first = copy.deepcopy(_row(db)["path"])
+    db.tables["users"].append(_user(id="prov-2", provisioning_school_id="school-2", chosen_direction={"programme_id": "law"}))
+    db.tables["claim_codes"].append(_code(id="cc-2", code="B", student_id="prov-2", school_id="school-2"))
+    db.tables["guidance_report_paths"].append(_path("prov-2", {**LAW, "learningPlanSnapshot": {"snapshotId": "second", "stacks": []}}))
+    _users(db)["guest-1"]["chosen_direction"] = {"programme_id": "soc"}
+    _redeem("B")
+    path = _row(db)["path"]
+    assert path["programme"] == first["programme"] and path["learningPlanSnapshot"] == first["learningPlanSnapshot"]
+    assert _automatic(path) == ["second", "school-auto"] and _ids(path) == ["school-v1"]
+    guest = _users(db)["guest-1"]
+    assert (guest["provisioning_school_id"], guest["claim_state"]) == ("school-1", "claimed")
+    assert guest["chosen_direction"] == {"programme_id": "soc"}
+    assert {a["school_id"] for a in db.tables["student_affiliations"]} == {"school-1", "school-2"}
+
+
+@pytest.mark.parametrize("own", [None, {"subjects": {"utme": ["Biology"]}}, _own_path(notes=["mine"])])
+@pytest.mark.parametrize("why", ["refused", "delete fails", "affiliation fails"])
+def test_a_claim_that_does_not_finish_undoes_everything_and_can_be_tried_again(db, own, why):
+    _give(db, own=own)
+    before = copy.deepcopy(db.tables)
+
+    def fails(_q):
+        raise RuntimeError("db down")
+
+    if why == "refused":
+        _claim_in_place(db)
+    else:
+        db.hooks[("users", "delete") if why == "delete fails" else ("student_affiliations", "upsert")] = fails
+    with pytest.raises(HTTPException):
+        _redeem()
+    db.hooks.clear()
+    for name in ("path", "source", "created_by"):
+        assert (_row(db) or {}).get(name) == next(
+            (r[name] for r in before["guidance_report_paths"] if r["student_id"] == "guest-1"), None)
+    guest = _users(db)["guest-1"]
+    assert all(not guest.get(k) for k in ("claim_state", "provenance", "provisioning_school_id", "student_class"))
+    assert _row(db, "prov-1")["path"] == SCHOOL_PATH  # the school's own is still there
+    assert db.tables["student_affiliations"] == []
+    if why != "refused":
+        _redeem()
+        assert "prov-1" not in _users(db)
+        assert "school-now" in str(_row(db)["path"])
+
+
+def test_a_failed_path_write_never_deletes_the_shell(db):
+    _give(db)
+
+    def fails(_q):
+        raise RuntimeError("db down")
+
+    db.hooks[("guidance_report_paths", "insert")] = fails
+    with pytest.raises(HTTPException) as err:
+        _redeem()
+    assert err.value.status_code == 500
+    assert "prov-1" in _users(db) and _row(db, "prov-1")
+    assert db.tables["claim_codes"][0]["redeemed_at"] is None
+    assert not _users(db)["guest-1"].get("claim_state")
+
+
+def test_a_failed_undo_step_does_not_stop_the_others(db):
+    _give(db)
+
+    def fails(_q):
+        raise RuntimeError("db down")
+
+    db.hooks[("guidance_report_paths", "delete")] = fails
+    _claim_in_place(db)
+    with pytest.raises(rec.MergeRefused):
+        rec.merge_provisioned_into_student(
+            provisioned_student_id="prov-1", real_student_id="guest-1", school_id="school-1")
+    assert _users(db)["guest-1"]["claim_state"] is None and db.tables["student_affiliations"] == []
+
+
+@pytest.mark.parametrize("own", [None, _own_path()])
+def test_repeating_a_move_that_could_not_be_undone_adds_nothing(db, own):
+    for school in (SCHOOL_PATH, {"programme": SCHOOL_PATH["programme"]}):
+        _give(db, school=school, own=own)
+        assert rec._move_school_path("prov-1", "guest-1")
+        once = copy.deepcopy(_row(db))
+        assert rec._move_school_path("prov-1", "guest-1") is None
+        assert _row(db) == once
+
+
+def test_a_copy_the_student_deleted_does_not_come_back(db):
+    _give(db, own=_own_path(deletedLearningPlanSnapshotIds=["school-now", "school-v1"]))
+    _redeem()
+    path = _row(db)["path"]
+    assert _ids(path) == [] and _automatic(path) == ["school-auto"]
+
+
+def test_undo_keeps_what_the_student_saved_during_the_claim(db):
+    _give(db, own=_own_path())
+    saved_since = {**LAW, "notes": ["saved a moment ago"]}
+
+    # Between our first read and our write: the undo must put this back, not the older path.
+    def student_saves(_q):
+        db.hooks.pop(("guidance_report_paths", "update"))
+        _row(db).update(path=saved_since, updated_at=_ts())
+
+    db.hooks[("guidance_report_paths", "update")] = student_saves
+    _claim_in_place(db)
+    with pytest.raises(rec.MergeRefused):
+        rec.merge_provisioned_into_student(
+            provisioned_student_id="prov-1", real_student_id="guest-1", school_id="school-1")
+    assert _row(db)["path"] == saved_since
+
+    # After our write: their save stands.
+    _users(db)["prov-1"]["claim_state"] = "unclaimed"
+
+    def saves_then_claimed(_q):
+        _row(db).update(path={**saved_since, "notes": ["even later"]}, updated_at="2999-01-01T00:00:00+00:00")
+        _users(db)["prov-1"]["claim_state"] = "claimed"
+
+    db.hooks[("users", "delete")] = saves_then_claimed
+    with pytest.raises(rec.MergeRefused):
+        rec.merge_provisioned_into_student(
+            provisioned_student_id="prov-1", real_student_id="guest-1", school_id="school-1")
+    assert _row(db)["path"]["notes"] == ["even later"]
+
+
+def test_a_delete_that_worked_but_did_not_answer_keeps_the_students_copy(db):
+    _give(db)
+
+    def applied_then_lost(_q):
+        db.hooks.clear()
+        db.table("users").delete().eq("id", "prov-1").execute()
+        raise RuntimeError("connection lost")
+
+    db.hooks[("users", "delete")] = applied_then_lost
+    assert _redeem().data["claimed"] is True
+    assert _row(db)["path"]["programme"] == SCHOOL_PATH["programme"]
+    assert _users(db)["guest-1"]["claim_state"] == "claimed"
+
+
+def _school_sees(d):
+    """What the school may open for guest-1 under the real visibility rule."""
+    user = _users(d)["guest-1"]
+    return pr._guidance_visibility_is_allowed(
+        user.get("provenance"), user.get("claim_state"), user.get("provisioning_school_id"), "school-1", False)
+
+
+def test_a_claimed_student_is_the_schools_but_not_visible_before_consent(db):
+    _users(db)["guest-1"].update(provenance="self", chosen_direction={"programme_id": "mine"})
+    _users(db)["prov-1"]["chosen_direction"] = {"programme_id": "soc"}
+    _give(db, own=_own_path())
+    result = rec.merge_provisioned_into_student(
+        provisioned_student_id="prov-1", real_student_id="guest-1", school_id="school-1")
+    guest = _users(db)["guest-1"]
+    assert (guest["provenance"], guest["claim_state"], guest["provisioning_school_id"]) == (
+        "provisioned", "claimed", "school-1")
+    assert guest["chosen_direction"] == {"programme_id": "mine"}
+    assert _school_sees(db) is False
+    # The administrator's answer names only what was on the school's own card.
+    assert result["transferred_fields"] == ["chosen_direction", "student_class"]
