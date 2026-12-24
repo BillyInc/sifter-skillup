@@ -5,8 +5,11 @@ const mockAnswers: ((ids: string[]) => void)[] = [];
 let mockAccount: { namespace: string } | null = { namespace: "u1" };
 const mockHere = jest.fn();
 let mockChanged: () => void = () => undefined;
+let mockWritten: (result: unknown) => void = () => undefined;
+const mockWrite = () => new Promise((resolve) => { mockWritten = resolve; });
 jest.mock("./careerCache", () => ({
   careerAccount: () => mockAccount,
+  isCurrentAccount: (account: { namespace: string } | null) => account?.namespace === mockAccount?.namespace,
   onWaitingChanged: () => () => undefined,
   onSavesChanged: (listener: () => void) => { mockChanged = listener; return () => undefined; },
 }));
@@ -16,10 +19,12 @@ jest.mock("./careerData", () => ({
       mockAnswers.push((ids) => resolve({ status: "real", data: ids.map((id) => ({ id, entityType: "role", entityId: id })) }));
     }),
     savedItemsHere: async () => mockHere(),
+    saveItem: () => mockWrite(),
+    removeSavedItem: () => mockWrite(),
   },
 }));
 
-import { askSavedItems, useSavedItems } from "./savedItems";
+import { askSavedItems, removeSavedItem, saveItem, useSavedItems } from "./savedItems";
 
 const answer = (index: number, ...ids: string[]) => act(async () => { mockAnswers[index](ids); });
 const open = () => {
@@ -81,4 +86,29 @@ it("asks the account again for an item that was sent", async () => {
   await act(async () => { mockChanged(); });
   await answer(1, "row-1");
   expect(ids()).toEqual(["row-1"]);
+});
+
+const row = { id: "a", entityType: "role" as const, entityId: "a", createdAt: "" };
+it.each([
+  ["save", { namespace: "u2" }], ["save", null], ["removal", { namespace: "u2" }], ["removal", null],
+])("a %s that is answered once %p is here changes nothing", async (kind, next) => {
+  const { ids } = open();
+  await answer(0);
+  for (const during of ["the request", "the look at this device"]) {
+    mockAccount = { namespace: "u1" };
+    await act(async () => { mockChanged(); });
+    const writing = kind === "save" ? saveItem("role", "a") : removeSavedItem(row);
+    const leave = async () => {
+      mockAccount = next;
+      mockChanged();
+      await Promise.resolve();
+      if (next) mockAnswers.at(-1)!([kind === "save" ? "other" : "a"]);
+    };
+    if (during === "the request") await act(leave);
+    mockHere.mockClear();
+    if (during !== "the request") mockHere.mockImplementationOnce(() => { void leave(); return null; });
+    await act(async () => { mockWritten({ status: "real", data: row }); await writing; });
+    expect(ids()).toEqual(next ? [kind === "save" ? "other" : "a"] : null);
+    if (during === "the request") expect(mockHere).not.toHaveBeenCalled();
+  }
 });

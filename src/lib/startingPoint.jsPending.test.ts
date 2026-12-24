@@ -458,3 +458,12 @@ describe("offline stage change, other-device rows, retry guard, marker timestamp
     expect(await readPendingJsChoice("u1")).toBeNull();
   });
 });
+
+it("a starting point is only read with this learner's own sign-in", async () => {
+  mockStore.set("@levelup_starting_point_v1:u1", JSON.stringify(ss1));
+  mockGet.mockResolvedValue({ status: "real", data: { userType: "undergraduate" } });
+  mockChecked.mockRejectedValue(new Error("another account's"));
+  expect(await readStartingPoint("u1")).toMatchObject({ profile: ss1, answered: false });
+  expect(mockGet).not.toHaveBeenCalled();
+  expect(cache("u1")).toEqual(ss1);
+});

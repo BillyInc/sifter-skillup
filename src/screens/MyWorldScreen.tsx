@@ -50,7 +50,8 @@ import { readConsideringId } from "@/lib/jsUniversityStep";
 import { REMOVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { isOnlyOnDevice, notSavedYet } from "@/lib/personalRows";
 import { useSent } from "@/hooks/useWaitingChanged";
-import { askSavedItems, removeSavedItem, useSavedItems } from "@/lib/savedItems";
+import { askSavedItems, findSaved, removeSavedItem, useSavedItems } from "@/lib/savedItems";
+import { waitingSavedWrites } from "@/lib/careerCache";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
@@ -165,9 +166,15 @@ function LoadingLine({ text }: { text: string }) {
 function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
   const { colors } = useTheme();
   const [editing, setEditing] = useState<Note | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  // What was removed only here has reached the account.
-  useSent("/api/career/saved", () => setActionNotice((now) => (now === REMOVED_ON_DEVICE ? null : now)));
+  const [done, setDone] = useState<{ text: string; removed?: SavedItem } | null>(null);
+  // Not once the item is back, for example from another tab.
+  const actionNotice = done?.removed && findSaved(saved, done.removed) ? null : done?.text;
+  // Everything that was removed only here has reached the account.
+  useSent("/api/career/saved", () => {
+    void waitingSavedWrites().then((left) => {
+      if (!left.some((op) => op.method === "DELETE")) setDone((now) => (now?.text === REMOVED_ON_DEVICE ? null : now));
+    });
+  });
 
   return (
     <>
@@ -202,7 +209,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
                       <RowBoundary key={item.id} message={ROW_UNAVAILABLE}>
                         <SavedItemRow
                           item={item}
-                          onRemoved={setActionNotice}
+                          onRemoved={(text) => setDone({ text, removed: item })}
                         />
                       </RowBoundary>
                     ))}
@@ -246,7 +253,7 @@ function PersonalCareerBlocks({ saved, notes, refresh }: PersonalData) {
         onSaved={(message) => {
           setEditing(null);
           refresh();
-          setActionNotice(message);
+          setDone({ text: message });
         }}
       />
     </>

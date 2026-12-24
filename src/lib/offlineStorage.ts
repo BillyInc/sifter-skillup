@@ -744,6 +744,8 @@ export async function onLoginSync(
     const progressRes = await fetch(`${apiBase}/api/users/progress`, { headers });
     if (progressRes.ok) {
       const payload = unwrapData(await parseJsonResponse(progressRes));
+      // Someone else may have signed in, or nobody, while it was read.
+      if (!(await checkedWriteHeaders(userId))) return;
       await restoreProgressFromServer(normaliseServerProgress(userId, payload));
     }
 

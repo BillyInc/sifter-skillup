@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
-import { dropRefusedWrite, heldGuidancePath, onWaitingChanged, type HeldGuidancePath } from "@/lib/careerCache";
+import { dropRefusedWrite, heldGuidancePath, lastKnownGuidance, onWaitingChanged, waitingGuidancePath, type HeldGuidancePath } from "@/lib/careerCache";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
@@ -37,7 +37,9 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
     const next = await heldGuidancePath().catch(() => null);
     if (next) {
       const account = await careerData.getGuidancePath({ fresh: true });
-      setAccountPath(account.data?.path ?? null);
+      // A newer path that still waits here is not the account's.
+      const known = (await waitingGuidancePath()) ? await lastKnownGuidance() : account;
+      setAccountPath((known?.data?.path as Path | undefined) ?? null);
       // Not known when the read failed: then nothing can be replaced yet.
       setAccountReadAt(account.status === "real" ? account.data?.updatedAt ?? null : undefined);
     }

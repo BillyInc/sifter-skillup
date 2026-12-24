@@ -864,7 +864,7 @@ function AddItemsSheet({
             const meta = savedItemMeta(s.entityType);
             // Without an id on the account it cannot be added yet.
             const pending = s.id.startsWith("local_");
-            const waiting = isOnlyOnDevice(s);
+            const why = isOnlyOnDevice(s) ? "waiting to sync" : pending ? "not ready to add yet" : "";
             const checked = picked.includes(s.id);
             return (
               <SpacePressable
@@ -872,7 +872,7 @@ function AddItemsSheet({
                 disabled={pending}
                 accessibilityRole="checkbox"
                 {...a11yState({ checked, disabled: pending })}
-                accessibilityLabel={`${nameOf(s)}, ${meta.label}${waiting ? ", waiting to sync" : ""}`}
+                accessibilityLabel={`${nameOf(s)}, ${meta.label}${why ? `, ${why}` : ""}`}
                 onPress={() => toggle(s.id)}
                 style={[
                   styles.pickRow,
@@ -883,7 +883,7 @@ function AddItemsSheet({
                 <View style={styles.cardText}>
                   <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{nameOf(s)}</Text>
                   <Text style={[styles.muted, { color: colors.textRole.muted }]}>
-                    {meta.label}{waiting ? " · waiting to sync" : ""}
+                    {meta.label}{why ? ` · ${why}` : ""}
                   </Text>
                 </View>
               </SpacePressable>

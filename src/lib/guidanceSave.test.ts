@@ -13,6 +13,9 @@ jest.mock("./careerData", () => ({ careerData: { getGuidancePath: (...a: unknown
 const mockAdmin = { getGuidancePath: jest.fn(), saveGuidancePath: jest.fn() };
 jest.mock("./provisioningData", () => ({ provisioningData: { getGuidancePath: (...a: unknown[]) => mockAdmin.getGuidancePath(...a), saveGuidancePath: (...a: unknown[]) => mockAdmin.saveGuidancePath(...a) } }));
 
+let mockHere: string | null = null;
+jest.mock("./careerCache", () => ({ ...jest.requireActual("./careerCache"), careerAccount: () => (mockHere ? { userId: mockHere } : null) }));
+
 import { ApiError } from "./errors";
 import { changeGuidancePath, clearedNotice, forProgramme, markKept, newSnapshotId, sameChoices, sameProgramme, versionToReplace, withPageChanges, type GuidancePath } from "./guidanceSave";
 import { SessionChangedError } from "./onboardingDraft";
@@ -43,6 +46,15 @@ describe("changeGuidancePath", () => {
     expect(mockRead).toHaveBeenCalledWith({ fresh: true, headers: { Authorization: "Bearer u1" } });
     expect(sentBody().expectedUpdatedAt).toBe("2026-12-01T10:00:00.000100+00:00");
     expect(mockRow.stored).toMatchObject({ notes: ["mine"], subjects: { utme: ["Biology"] } });
+  });
+
+  it("saves nothing once someone else is here, also when no sign-in is stored", async () => {
+    const saving = change((stored) => { mockHere = "guest_1"; return { ...stored, notes: ["mine"] }; });
+    await expect(saving).rejects.toThrow(SessionChangedError);
+    await expect(change((stored) => stored)).rejects.toThrow(SessionChangedError);
+    mockHere = null;
+    expect(mockRead).toHaveBeenCalledTimes(1);
+    expect(mockSave).not.toHaveBeenCalled();
   });
 
   it.each([undefined, "stu-1"])("saves nothing when the read fails (student: %s)", async (studentId) => {

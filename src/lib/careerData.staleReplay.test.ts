@@ -1404,7 +1404,9 @@ describe("an account that is slow to answer", () => {
 
   it("another account's save or removal without an answer is never in this account's copy", async () => {
     onAccount("shared", "adas");
-    const release = hang((call) => call.who === "u1" && call.method !== "GET");
+    // Ada's save does not hold up Ben's list, only his own slow account does.
+    let slow = false;
+    const release = hang((call) => (call.who === "u1" && call.method !== "GET") || (slow && call.who === "u2"));
     const writing = [careerData.saveItem("role", "adas-secret", "Ada's"), careerData.removeSavedItem("s-shared")];
     await tick();
     harness.token = jwt("u2");
@@ -1412,6 +1414,10 @@ describe("an account that is slow to answer", () => {
     onAccount("shared");
     // Ben has a copy of his own, with the same item in it, and then the account is slow.
     await setCached("saved_items", { status: "real", data: [{ id: "s-shared", entityType: "role", entityId: "shared", createdAt: "" }] }, HOUR);
+    const answer = await careerData.getSavedItems({ onLate: jest.fn() });
+    expect(answer.meta?.fromDevice).toBeUndefined();
+    expect(ids(answer)).toEqual(["shared"]);
+    slow = true;
     const copy = await careerData.getSavedItems({ onLate: jest.fn() });
     expect(copy.meta?.fromDevice).toBe(true);
     expect(ids(copy)).toEqual(["shared"]);

@@ -65,13 +65,15 @@ jest.mock("@/screens/TermsScreen", () => () => null);
 jest.mock("@/screens/PrivacyScreen", () => () => null);
 jest.mock("@/components/brand/LevelUpLogo", () => ({ LevelUpLogo: () => null }));
 
-import React, { act } from "react";
+import React, { act, Fragment } from "react";
 import { View } from "react-native";
 import { LearningResourcesBlock } from "@/components/careerIntelligence/LearningResourcesBlock";
 import { SaveButton } from "@/components/careerIntelligence/SaveButton";
+import { ToastProvider } from "@/components/careerIntelligence/Toast";
 import { ConsideringToggle, UniversityShortlistProvider } from "@/components/careerIntelligence/UniversityShortlist";
 import { click, flush, mount, qa, type Mounted } from "@/components/onboarding/domTestHarness";
 import { flushQueue, setCareerCacheIdentity } from "@/lib/careerCache";
+import { careerData } from "@/lib/careerData";
 import { jwt } from "@/lib/testing/staleTabHarness";
 import type { CareerLearningResource } from "@/types/career";
 import CareerHomeScreen from "./CareerHomeScreen";
@@ -86,7 +88,7 @@ let item: typeof BOOK | typeof UNIVERSITY = BOOK;
 const resource = { url: BOOK.url, targetName: BOOK.name, provider: "Open Press", resourceType: "programme_reading", ownershipScope: "programme", accessType: "free", reviewStatus: "approved_guidance_v1" } as unknown as CareerLearningResource;
 
 type Row = { id: string; entityType: string; entityId: string; label?: string };
-const server = { mode: "up" as "up" | "down" | "refuse", dropNext: 0, hold: null as Promise<void> | null, rows: {} as Record<string, Row[]>, ids: 0, posts: 0 };
+const server = { mode: "up" as "up" | "down" | "refuse", dropNext: 0, hold: null as Promise<void> | null, rows: {} as Record<string, Row[]>, ids: 0, posts: 0, reads: 0, listDown: false, refuseId: "" };
 const reply = (data: unknown, status = 200) => {
   const body = { success: status < 400, data };
   return { ok: status < 400, status, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body } as unknown as Response;
@@ -99,7 +101,8 @@ async function handle(url: string, init: RequestInit = {}): Promise<Response> {
   if (saves && method !== "GET") await server.hold;
   if (server.mode === "down") throw new TypeError("Network request failed");
   if (saves && method !== "GET" && server.dropNext) { server.dropNext -= 1; throw new TypeError("Network request failed"); }
-  if (saves && method !== "GET" && server.mode === "refuse") return reply(null, 500);
+  if (saves && method === "GET") server.reads += 1;
+  if (saves && (method === "GET" ? server.listDown : server.mode === "refuse" || (server.refuseId && path.endsWith(server.refuseId)))) return reply(null, 500);
   if (!saves) return reply({ status: "real", data: path === "/api/career/notes" ? [] : null });
   const who = JSON.parse(Buffer.from((init.headers as Record<string, string>).Authorization.split(".")[1], "base64").toString()).sub as string;
   const rows = (server.rows[who] ??= []);
@@ -180,7 +183,7 @@ const otherTab = async (run: (cache: typeof import("@/lib/careerCache"), data: t
 beforeEach(async () => {
   mockStore.clear();
   mockUser = { ...mockUser, id: "u1" };
-  Object.assign(server, { mode: "up", dropNext: 0, hold: null, rows: {}, ids: 0, posts: 0 });
+  Object.assign(server, { mode: "up", dropNext: 0, hold: null, rows: {}, ids: 0, posts: 0, reads: 0, listDown: false, refuseId: "" });
   localStorage.setItem("sifter_auth_token_v2", jwt("u1"));
   globalThis.fetch = handle as typeof fetch;
   await setCareerCacheIdentity("u1");
@@ -239,11 +242,19 @@ it.each([
   expect(all()).toEqual(HERE());
   expect(view("world").textContent).not.toMatch(COPY); // the account answered: it only refused the save
 
-  // Sent here, with the page open.
+  // Sent here, with the page open, while the list cannot be read. A reload then says the same.
   server.mode = "up";
+  server.listDown = true;
   await flushQueue();
   await settle();
   expect(server.rows.u1).toHaveLength(1);
+  expect(all()).toEqual(SAVED());
+  m.unmount();
+  await open();
+  expect(all()).toEqual(SAVED());
+  server.listDown = false;
+  m.unmount();
+  await open();
   expect(all()).toEqual(SAVED());
 
   // Removed in another tab, saved offline again, and sent by another tab.
@@ -298,4 +309,153 @@ it.each([
   m.rerender(page());
   await settle();
   expect(all()).toEqual(NONE());
+}, 60_000);
+
+/** As in the app: the pages belong to one person, and the toast above them does not. */
+const app = () => (
+  <ToastProvider>
+    <Fragment key={mockUser.id}>
+      {page()}
+      <View testID="icon"><SaveButton compact entityType={item.type} entityId={item.id} label={item.name} /></View>
+    </Fragment>
+  </ToastProvider>
+);
+const signIn = async (id: string, provider = "email") => {
+  localStorage.removeItem("sifter_auth_token_v2");
+  await setCareerCacheIdentity(null, { keepStored: true });
+  await settle();
+  if (provider === "email") localStorage.setItem("sifter_auth_token_v2", jwt(id));
+  await setCareerCacheIdentity(id);
+  mockUser = { ...mockUser, id, auth_provider: provider };
+  m.rerender(app());
+  await settle();
+};
+const lists = () => ["home", "profile", "world"].map((id) => view(id).textContent).join(" ");
+const MESSAGE = /to My World\.|from My World\.|on this device\.|the universities you are considering\./;
+
+it.each([
+  ["icon", BOOK, "u2"], ["icon", BOOK, "guest_1"], ["compact", BOOK, "guest_1"], ["shortlist", UNIVERSITY, "u2"],
+])("an answer to %s that comes after the learner has left changes nothing for the next", async (pressed, saves, next) => {
+  item = saves;
+  const provider = next === "u2" ? "email" : "guest";
+  const hers = { id: "row-u2", entityType: "role", entityId: "nurse", label: "Nurse" };
+  server.rows.u2 = [hers];
+  m = mount(app());
+  await settle();
+  // A resource is only removed in My World.
+  const button = (removing: boolean) => (pressed === "icon" ? qa(view("icon"), '[role="button"]')[0]
+    : removing && saves === BOOK ? qa(view("world"), `[aria-label="Remove ${item.name}"]`)[0] : saveControl(pressed));
+
+  for (const removing of [false, true]) {
+    let release!: () => void;
+    server.hold = new Promise((resolve) => { release = resolve; });
+    click(button(removing));
+    await settle();
+    await signIn(next, provider);
+    // The next learner does not wait for the first one's request.
+    if (next === "u2") expect(lists()).toContain("Nurse");
+    const before = lists();
+    expect(before).not.toContain(item.name);
+
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => { seen.push(m.container.textContent ?? ""); });
+    watch.observe(m.container, { subtree: true, childList: true, characterData: true });
+    const reads = server.reads;
+    server.hold = null;
+    release();
+    await settle();
+    watch.disconnect();
+    expect(server.rows.u1).toHaveLength(removing ? 0 : 1);
+    expect([m.container.textContent, ...seen].filter((text) => MESSAGE.test(text ?? ""))).toEqual([]);
+    expect(lists()).toBe(before);
+    expect(server.reads).toBe(reads);
+    expect(server.rows.u2).toEqual([hers]);
+
+    await signIn("u1");
+    if (removing) expect(lists()).not.toContain(item.name);
+    else expect(lists()).toContain(item.name);
+  }
+}, 60_000);
+
+it("a save or removal is never sent with the sign-in of another tab's learner", async () => {
+  item = BOOK;
+  await open();
+  localStorage.setItem("sifter_auth_token_v2", jwt("u2"));
+  await press("button");
+  expect(server.rows.u2 ?? []).toEqual([]);
+  expect(server.posts).toBe(0);
+  expect(all()).toEqual(HERE());
+  localStorage.setItem("sifter_auth_token_v2", jwt("u1"));
+  await flushQueue();
+  await settle();
+  expect(all()).toEqual(SAVED());
+
+  const row = server.rows.u1[0];
+  localStorage.setItem("sifter_auth_token_v2", jwt("u2"));
+  expect((await careerData.removeSavedItem(row.id)).status).toBe("pending");
+  expect(server.rows.u1).toEqual([row]);
+  localStorage.setItem("sifter_auth_token_v2", jwt("u1"));
+  await flushQueue();
+  await settle();
+  expect(server.rows.u1).toEqual([]);
+}, 60_000);
+
+it("a guidance path read while the learner leaves is not the next one's", async () => {
+  await open();
+  localStorage.setItem("sifter_auth_token_v2", jwt("u2"));
+  await setCareerCacheIdentity("u2");
+  server.mode = "down";
+  await careerData.saveGuidancePath({ path: { notes: ["theirs"] } as never });
+  localStorage.setItem("sifter_auth_token_v2", jwt("u1"));
+  await setCareerCacheIdentity(null, { keepStored: true });
+  await setCareerCacheIdentity("u1");
+  const reading = careerData.getGuidancePath();
+  await setCareerCacheIdentity("u2");
+  expect(JSON.stringify(await reading)).not.toContain("theirs");
+});
+
+it("a note or guidance path is never sent with the sign-in of another tab's learner", async () => {
+  await open();
+  const sent: string[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit = {}) => { if (init.method && init.method !== "GET") sent.push(url); return handle(url, init); }) as typeof fetch;
+  localStorage.setItem("sifter_auth_token_v2", jwt("u2"));
+  expect((await careerData.upsertNote("role", "nurse", "mine")).status).toBe("pending");
+  expect((await careerData.saveGuidancePath({ path: { notes: ["mine"] } as never })).status).toBe("pending");
+  expect((await careerData.deleteGuidanceSnapshot("s1")).status).toBe("coming_soon");
+  expect(sent).toEqual([]);
+});
+
+it("My World says what was removed only while that is true", async () => {
+  item = BOOK;
+  const [first, second] = [{ id: "row-a", entityType: "role", entityId: "a", label: "Nurse" }, { id: "row-b", entityType: "role", entityId: "b", label: "Baker" }];
+  server.rows.u1 = [first, second];
+  await open();
+  const remove = async (name: string) => { click(qa(view("world"), `[aria-label="Remove ${name}"]`)[0]); await settle(); };
+  const REMOVED = "Removed on this device.";
+  server.mode = "down";
+  await remove("Nurse");
+  await remove("Baker");
+  expect(view("world").textContent).toContain(REMOVED);
+  // The first is sent, the second not yet.
+  server.mode = "up";
+  server.refuseId = second.id;
+  await flushQueue();
+  await settle();
+  expect(server.rows.u1).toEqual([second]);
+  expect(view("world").textContent).toContain(REMOVED);
+  server.refuseId = "";
+  await flushQueue();
+  await settle();
+  expect(server.rows.u1).toEqual([]);
+  expect(view("world").textContent).not.toContain(REMOVED);
+
+  // Removed here, and saved again in another tab.
+  server.rows.u1 = [first];
+  m.unmount();
+  await open();
+  await remove("Nurse");
+  expect(view("world").textContent).toContain("Nurse removed from My World.");
+  await otherTab((_cache, data) => data.saveItem("role", "a", "Nurse"));
+  expect(view("world").textContent).toContain("Nurse");
+  expect(view("world").textContent).not.toContain("removed from My World.");
 }, 60_000);

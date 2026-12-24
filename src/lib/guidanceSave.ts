@@ -3,10 +3,10 @@
  * and send it back only onto the version that was read. The server's side is in
  * docs/GUIDANCE_PATH_SAVING.md.
  */
-import { comparablePath, continuesList } from "./careerCache";
+import { careerAccount, comparablePath, continuesList } from "./careerCache";
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
-import { checkedWriteHeaders } from "./onboardingDraft";
+import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { provisioningData } from "./provisioningData";
 
 export type GuidancePath = GuidanceReportPath["path"];
@@ -287,9 +287,17 @@ function withOwnRoute(stored: GuidancePath, next: GuidanceEdit): GuidanceEdit {
 
 type Stored = { path: GuidancePath; updatedAt?: string | null; onDevice?: boolean };
 
+/** Also when nobody's sign-in is stored: a guest without a connection may be here by now. */
+async function headersOf(userId: string | null | undefined): Promise<Record<string, string> | undefined> {
+  const headers = await checkedWriteHeaders(userId);
+  const here = careerAccount()?.userId;
+  if (userId && here && here !== userId) throw new SessionChangedError();
+  return headers;
+}
+
 async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown }> {
   // Before the read too: a stale tab must not show or store another account's path.
-  const headers = await checkedWriteHeaders(userId);
+  const headers = await headersOf(userId);
   if (studentId) {
     try {
       const answer = await (headers ? provisioningData.getGuidancePath(studentId, headers) : provisioningData.getGuidancePath(studentId));
@@ -350,7 +358,7 @@ export async function changeGuidancePath(options: {
       continuesSnapshotIds: switched ? [] : continuesList(next.continues ?? []),
       expectedUpdatedAt: stored.updatedAt ?? null,
     };
-    const headers = await checkedWriteHeaders(userId);
+    const headers = await headersOf(userId);
     if (studentId) {
       try {
         const saved = await provisioningData.saveGuidancePath(studentId, path as Record<string, unknown>, headers, onto);

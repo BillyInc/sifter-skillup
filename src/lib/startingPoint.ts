@@ -57,7 +57,8 @@ export async function readStartingPoint(
   let keptSubjects: KeptSubjects | undefined;
   const savesBefore = professionalSaveCount(userId);
   try {
-    const server = await (headers ? careerData.getStartingPoint(headers) : careerData.getStartingPoint());
+    const own = headers ?? (await checkedWriteHeaders(userId));
+    const server = await (own ? careerData.getStartingPoint(own) : careerData.getStartingPoint());
     if (server.status === "real") {
       answered = true;
       ({ schoolRecord, keptSubjects } = (server.meta ?? {}) as { schoolRecord?: SchoolRecord; keptSubjects?: KeptSubjects });

@@ -6,7 +6,7 @@
  * sign-out.
  */
 import { useCallback, useSyncExternalStore } from "react";
-import { careerAccount, onSavesChanged, onWaitingChanged } from "./careerCache";
+import { careerAccount, isCurrentAccount, onSavesChanged, onWaitingChanged } from "./careerCache";
 import { careerData } from "./careerData";
 import { localSavedId, notSavedYet } from "./personalRows";
 import { error, type DataState, type SavedEntityType, type SavedItem } from "../types/career";
@@ -118,14 +118,17 @@ const done = (result: DataState<unknown>) => result.status === "real" || result.
 
 /**
  * Save or remove. The list is up to date when this answers. If this device
- * could not keep a copy, the account's answer itself is what is known.
+ * could not keep a copy, the account's answer itself is what is known. An
+ * answer that comes once someone else is here, or nobody, changes nothing.
  */
 export async function saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
+  const account = careerAccount();
   const result = await careerData.saveItem(entityType, entityId, label);
+  if (!isCurrentAccount(account)) return result;
   if (done(result)) changes += 1;
   await look();
   const item = { entityType, entityId };
-  if (done(result) && !findSaved(shown, item)) {
+  if (isCurrentAccount(account) && done(result) && !findSaved(shown, item)) {
     const row: SavedItem = { id: localSavedId(item), ...item, label, createdAt: new Date().toISOString(), ...(result.status === "real" ? { sent: true } : {}), ...result.data };
     show({ ...shown, status: "real", data: [...(shown?.data ?? []), row] });
   }
@@ -133,10 +136,12 @@ export async function saveItem(entityType: SavedEntityType, entityId: string, la
 }
 
 export async function removeSavedItem(item: SavedItem): Promise<DataState<null>> {
+  const account = careerAccount();
   const result = await careerData.removeSavedItem(item.id);
+  if (!isCurrentAccount(account)) return result;
   if (done(result)) changes += 1;
   await look();
-  if (done(result) && shown?.data?.some((entry) => isSame(entry, item))) {
+  if (isCurrentAccount(account) && done(result) && shown?.data?.some((entry) => isSame(entry, item))) {
     show({ ...shown, data: shown.data.filter((entry) => !isSame(entry, item)) });
   }
   return result;

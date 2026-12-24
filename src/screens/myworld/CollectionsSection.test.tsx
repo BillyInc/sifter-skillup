@@ -115,6 +115,18 @@ describe("CollectionsSection", () => {
     await waitFor(() => expect(mockData.removeItem).toHaveBeenCalledWith("c1", "s1"));
   });
 
+  it("says why a bookmark cannot be added yet", async () => {
+    mockData.list.mockResolvedValue({ status: "real", data: [{ id: "c1", name: "Shortlist", kind: "custom", itemCount: 0 }] });
+    mockData.items.mockResolvedValue({ status: "real", data: [] });
+    // Sent, and the list has not been read since.
+    renderSection(savedState([{ ...analyst, id: "local_1", sent: true } as SavedItem, { ...sociology, id: "local_2" }]));
+    fireEvent.press(await screen.findByRole("button", { name: "Open collection Shortlist, 0 items" }));
+    fireEvent.press(await screen.findByRole("button", { name: "Add bookmarks" }));
+    expect((await screen.findByRole("checkbox", { name: /Data Analyst.*not ready to add yet/ })).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText(/· not ready to add yet/)).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /BSc Sociology.*waiting to sync/ })).toBeTruthy();
+  });
+
   it("cancel in the remove confirmation keeps the item", async () => {
     mockData.list.mockResolvedValue({ status: "real", data: [{ id: "c1", name: "Shortlist", kind: "custom", itemCount: 1 }] });
     mockData.items.mockResolvedValue({

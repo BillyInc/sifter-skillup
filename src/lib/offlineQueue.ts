@@ -737,8 +737,10 @@ export class OfflineQueueManager {
             // clear() (sign-out) may have run during the save: that account's
             // refusal must not reach the next one, and clear() already released
             // the watchers.
+            const present = refused && (await currentOwnerId()) === owner;
             if (refused && epoch === this.epoch) {
-              publishWriteRefusal({ id: item.id, endpoint: item.endpoint, status: res.status });
+              if (present) publishWriteRefusal({ id: item.id, endpoint: item.endpoint, status: res.status });
+              else publishWriteSettled(item.id, 'dropped');
             }
           } else {
             item.attempts++;

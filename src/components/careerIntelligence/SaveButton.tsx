@@ -5,6 +5,7 @@
  * that shows a save. Only the press itself, until it is answered, is its own.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { careerAccount, isCurrentAccount } from "@/lib/careerCache";
 import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
 import { askSavedItems, findSaved, removeSavedItem, saveItem, saveWord, useSavedItems } from "@/lib/savedItems";
 import {
@@ -103,6 +104,7 @@ export function SaveButton({
       return;
     }
     inFlight.current = true;
+    const account = careerAccount();
     pop();
     setHint(null);
     clearToast(toastSource);
@@ -115,6 +117,8 @@ export function SaveButton({
     };
     try {
       const result = item ? await removeSavedItem(item) : await saveItem(entityType, entityId, label);
+      // The toast outlives this page: an answer for someone who has left is not said to the next.
+      if (!isCurrentAccount(account)) return;
 
       if (result.status === "real" || result.status === "pending") {
         onChange?.(next);
@@ -129,7 +133,7 @@ export function SaveButton({
         sayFailed(result.meta?.notice ?? "Saving comes online soon", "warning");
       }
     } catch {
-      sayFailed("Couldn't save just now. Try again.", "error");
+      if (isCurrentAccount(account)) sayFailed("Couldn't save just now. Try again.", "error");
     } finally {
       inFlight.current = false;
       setAsked(null);

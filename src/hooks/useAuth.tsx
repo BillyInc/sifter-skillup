@@ -580,7 +580,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updates.current_track_name = trackName;
     }
 
+    const epoch = sessionEpoch.current;
     await API.updateMe(updates);
+    if (epoch !== sessionEpoch.current) return; // someone else may be here by now
 
     // _normalise emits BOTH key shapes for these fields — active_field_id and
     // activeFieldId, current_track_id and currentTrackId — and consumers read

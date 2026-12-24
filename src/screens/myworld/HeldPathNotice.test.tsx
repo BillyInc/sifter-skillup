@@ -10,9 +10,13 @@ jest.mock("@/lib/careerData", () => ({ careerData: {
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
+/** A newer path that waits here, and what the account last said. */
+let mockNewer: { waiting: unknown; known: unknown } = { waiting: null, known: null };
 let mockChanged: (() => void) | undefined;
 jest.mock("@/lib/careerCache", () => ({
   heldGuidancePath: () => mockHeld(),
+  waitingGuidancePath: async () => mockNewer.waiting,
+  lastKnownGuidance: async () => mockNewer.known,
   dropRefusedWrite: (id: string) => mockDrop(id),
   onWaitingChanged: (_endpoint: string, listener: () => void) => { mockChanged = listener; return () => undefined; },
 }));
@@ -85,6 +89,14 @@ describe("HeldPathNotice", () => {
     await press("Keep the one on my account");
     expect(mockSave).not.toHaveBeenCalled();
     expect(mockDrop).toHaveBeenCalledWith("w1");
+  });
+
+  it("does not call a newer path that still waits here the account's", async () => {
+    mockNewer = { waiting: { input: {} }, known: { data: { path: named("Known") } } };
+    await show(named("Waiting"));
+    mockNewer = { waiting: null, known: null };
+    expect(screen.getByText(/Known · Known role/)).toBeTruthy();
+    expect(screen.queryByText(/Waiting/)).toBeNull();
   });
 
   it("does not claim a second path when the account has none", async () => {
