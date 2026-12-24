@@ -4,6 +4,14 @@ Sifter's own staff review organisations at `/organisation-reviews` in the admin
 area (Manage, then Organisation reviews). The page and its API answer only
 accounts with `users.is_internal_staff = true`, which no screen or API sets.
 
+## Open the page
+
+Sign in on the web app, then open `/organisation-reviews` at the same address:
+`https://levelup.com.ng/organisation-reviews` for the live app. Keep it as a
+bookmark. After signing in, an account lands on the home of its own account
+type. For a student account that is the student Home, which has no link to this
+page, so use the address. Inside the admin area it is under Manage.
+
 ## Add or remove a member of the Sifter team
 
 A database administrator does this in the SQL editor, for an account that
@@ -29,21 +37,35 @@ decide on it.
 
 ## What a decision does
 
+**The rule:** the organisation's status follows the Sifter team's last
+decision, by the time it was made, on a document from someone who speaks for
+the organisation, whoever that is. A document that waits changes nothing until
+someone decides on it.
+
 | Decision | Document | Organisation | Reason |
 | --- | --- | --- | --- |
 | Approve | approved | verified | none |
-| Reject | rejected | rejected | required |
+| Reject | rejected | rejected, also when it was verified or another document waits | required |
 | Suspend | unchanged | suspended | required |
-| Lift suspension | unchanged | what its last document says: verified, rejected, under review, or unverified when it has none | none |
+| Lift suspension | unchanged | what the last decision says: verified or rejected. Without a decision: under review when a document waits, otherwise unverified | none |
 
-- A document from someone who only claimed an organisation that already has an
-  active owner or admin is marked, and the organisation keeps its status.
-- The organisation keeps its status when a document is rejected while another
-  person's document still waits, or when it is already verified.
+- The dialog says what the organisation becomes before anything is saved.
+- Sending a document starts a new review, as before: the status becomes under
+  review until the next decision. A document sent during a suspension does not.
+- Someone who only claimed an organisation that has an active owner or admin
+  does not speak for it, also after the claim ended. Their document is marked
+  and the organisation keeps its status. A colleague who left or changed role
+  still counts.
+- An approval can be made again on a document that was already decided on,
+  unless the organisation is verified by the last decision. To close a verified
+  organisation without a new document, suspend it.
 - Approving a document does not open a seat. That is a separate step.
 - Who, when and why are stored on the document (`reviewed_by`, `reviewed_at`,
-  `review_note`), and the latest decision replaces the one before it. The
+  `review_note`), and the latest decision replaces the one before it. A
+  suspension and its lifting are stored on the document that was decided on
+  last. Without a document they cannot be stored, and the dialog says so. The
   reason is sent to the organisation with its document, so it is not a place
   for internal notes.
-- If only half of a decision is saved, the page says which half. Decide again
-  to finish it.
+- If only half of a decision is saved, the page says which half. The same
+  decision stays on offer until both halves are saved.
+- One decision marks up to 100 waiting documents of one person.

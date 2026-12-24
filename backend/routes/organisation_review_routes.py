@@ -8,7 +8,8 @@
 # A decision is two writes, the document's mark and the organisation's status.
 # Each one only applies to what the reviewer saw. The first write is always the
 # one that leaves the organisation no more open than before, and the same
-# decision can be sent again to finish the second.
+# decision can be sent again until the second is saved too. What a decision
+# does is one rule, in services/organisation_review.py.
 #
 # review_note is sent to the organisation by GET /api/institutions/verification-proof,
 # so the reason is written for the organisation. There is no internal note.
@@ -17,8 +18,8 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timezone
-from typing import Literal, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Callable, Iterator, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -27,7 +28,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
-from services.organisation_review import SUSPENDED, Case, Review
+from services.organisation_review import SUSPENDED, Case, Review, decided_at
 
 
 async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> dict:
@@ -45,6 +46,8 @@ async def review_staff(current_user: dict = Depends(Auth.get_current_user)) -> d
 router = APIRouter(prefix="/staff/organisation-reviews", tags=["organisation-reviews"], include_in_schema=False)
 
 PAGE = 50
+READ_AT_ONCE = 1000  # rows of one answer
+IDS_AT_ONCE = 100  # ids in one address
 LINK_SECONDS = 60
 _BUCKET = "verification-proofs"
 _DOCUMENTS = "institution_verification_submissions"
@@ -83,6 +86,21 @@ def _rows(query) -> list:
     return query.execute().data or []
 
 
+def _all(query: Callable) -> list:
+    """Every row, read in parts. ``query`` makes a new, ordered query for each part."""
+    rows: list = []
+    while True:
+        part = _rows(query().range(len(rows), len(rows) + READ_AT_ONCE - 1))
+        rows += part
+        if len(part) < READ_AT_ONCE:
+            return rows
+
+
+def _in_parts(ids) -> Iterator[list]:
+    ids = sorted(ids)
+    return (ids[i : i + IDS_AT_ONCE] for i in range(0, len(ids), IDS_AT_ONCE))
+
+
 def _unavailable(what: str, exc: Exception) -> HTTPException:
     log.error(f"organisation reviews: {what} failed", error=type(exc).__name__)
     return HTTPException(status_code=503, detail=NOT_READ)
@@ -96,34 +114,47 @@ def _exactly(query, column: str, value):
 
 
 def _oldest_waiting(school_ids: Optional[list] = None) -> dict:
-    """School id -> when its longest-waiting document was sent, longest first."""
-    query = _svc().table(_DOCUMENTS).select("school_id, submitted_at").eq("status", "pending")
-    if school_ids is not None:
-        query = query.in_("school_id", school_ids)
+    """School id -> when its longest-waiting document was sent."""
+
+    def query():
+        found = _svc().table(_DOCUMENTS).select("school_id, submitted_at").eq("status", "pending")
+        if school_ids is not None:
+            found = found.in_("school_id", school_ids)
+        return found.order("submitted_at").order("id")
+
     since: dict = {}
-    for row in _rows(query.order("submitted_at").limit(1000)):
+    for row in _all(query):
         since.setdefault(row["school_id"], row["submitted_at"])
     return since
 
 
 def _list(status: str, search: str, page: int) -> dict:
-    query = _svc().table("schools").select(_LIST_COLUMNS)
-    if status == "waiting":
-        # An organisation under review, or a document nobody has decided on yet.
-        ids = ",".join(list(_oldest_waiting())[:200])
-        query = query.or_(f"verification_status.eq.pending,id.in.({ids})") if ids else query.eq(
-            "verification_status", "pending"
-        )
-        query = query.order("verification_proof_submitted_at")
-    elif status == "unverified":
-        query = query.or_("verification_status.is.null,verification_status.in.(unverified,claimed)")
-    elif status != "all":
-        query = query.eq("verification_status", status)
     # Anything the filter syntax could read as its own matches one character instead.
     words = re.sub(r"[^\w\s'&.-]", "_", search.strip())
-    if words:
-        query = query.or_(f'name.ilike."%{words}%",official_name.ilike."%{words}%"')
-    rows = _rows(query.order("name").order("id").range(page * PAGE, page * PAGE + PAGE))
+    start = page * PAGE
+
+    def schools():
+        query = _svc().table("schools").select(f"{_LIST_COLUMNS}, verification_proof_submitted_at")
+        if words:
+            query = query.or_(f'name.ilike."%{words}%",official_name.ilike."%{words}%"')
+        return query.order("name").order("id")
+
+    if status == "waiting":
+        # An organisation under review, or a document nobody has decided on yet.
+        found = _all(lambda: schools().eq("verification_status", "pending"))
+        for ids in _in_parts(_oldest_waiting()):
+            found += _rows(schools().in_("id", ids))
+        once = {row["id"]: row for row in found}.values()
+        rows = sorted(
+            once, key=lambda r: (r.get("verification_proof_submitted_at") or "9999", r["name"], r["id"])
+        )[start : start + PAGE + 1]
+    else:
+        query = schools()
+        if status == "unverified":
+            query = query.or_("verification_status.is.null,verification_status.in.(unverified,claimed)")
+        elif status != "all":
+            query = query.eq("verification_status", status)
+        rows = _rows(query.range(start, start + PAGE))
     shown = rows[:PAGE]
     since = _oldest_waiting([row["id"] for row in shown]) if shown else {}
     return {
@@ -150,20 +181,23 @@ def _review(organisation_id: str, reviewer: str) -> Review:
     schools = _rows(_svc().table("schools").select(_SCHOOL_COLUMNS).eq("id", school_id).limit(1))
     if not schools:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    documents = _svc().table(_DOCUMENTS).select(_DOCUMENT_COLUMNS).eq("school_id", school_id)
-    seats = _svc().table("institution_members").select("user_id, role, seat_status").eq("school_id", school_id)
-    return Review(
-        school=schools[0],
-        documents=_rows(documents.order("submitted_at", desc=True)),
-        seats=_rows(seats),
-        reviewer=reviewer,
+    documents = _all(
+        lambda: _svc().table(_DOCUMENTS).select(_DOCUMENT_COLUMNS).eq("school_id", school_id)
+        .order("submitted_at", desc=True).order("id", desc=True)
     )
+    seats = _all(
+        lambda: _svc().table("institution_members").select("user_id, role, seat_status").eq("school_id", school_id)
+        .order("user_id")
+    )
+    return Review(school=schools[0], documents=documents, seats=seats, reviewer=reviewer)
 
 
 def _names(user_ids: set) -> dict:
-    if not user_ids:
-        return {}
-    rows = _rows(_svc().table("users").select("id, first_name, last_name").in_("id", sorted(user_ids)))
+    rows = [
+        row
+        for ids in _in_parts(user_ids)
+        for row in _rows(_svc().table("users").select("id, first_name, last_name").in_("id", ids))
+    ]
     return {r["id"]: " ".join(n.strip() for n in (r.get("first_name"), r.get("last_name")) if n and n.strip()) for r in rows}
 
 
@@ -192,8 +226,10 @@ def _detail(review: Review) -> dict:
             "role": seat.get("role"),
             "seat": (seat.get("seat_status") or "active") if seat else None,
             "documents": [document(d) for d in item.documents],
-            "decideOn": item.documents[0]["id"],
-            "deciding": len(item.decided_on()),
+            "waits": item.waits,
+            "last": item.last,
+            "decideOn": item.marks[0]["id"],
+            "deciding": len(item.marks),
             "canApprove": item.approve,
             "canReject": item.reject,
             "afterApprove": item.after_approve,
@@ -217,7 +253,7 @@ def _detail(review: Review) -> dict:
         "canSuspend": decides and (review.status != SUSPENDED or review.record is not None),
         "canLift": decides and review.status == SUSPENDED,
         "afterLift": review.after_lift,
-        # Where who, when and why of a suspension go. Without a document there is no place for them.
+        # Where who, when and why of a suspension or its lifting go. Without a document there is no place for them.
         "canRecord": review.record is not None,
     }
 
@@ -323,11 +359,11 @@ def _first(write):
 
 def _decide_on_documents(review: Review, decision: Decision, trail: dict) -> str:
     approve = decision.action == "approve"
-    case = next((c for c in review.cases if c.documents[0]["id"] == decision.documentId), None)
+    case = next((c for c in review.cases if c.marks[0]["id"] == decision.documentId), None)
     if not case or not (case.approve if approve else case.reject):
         raise HTTPException(status_code=409, detail=NOT_OFFERED)
     mark, after = ("approved", case.after_approve) if approve else ("rejected", case.after_reject)
-    rows = case.decided_on()
+    rows = case.marks
     # The mark first. It is what two reviewers compete for, and alone it opens nothing.
     marked = _first(lambda: _mark(rows, {"status": mark, **trail}))
     if marked < len(rows):
@@ -351,7 +387,7 @@ def _suspend(review: Review, trail: dict) -> str:
         _first(lambda: _set_status(review, SUSPENDED))
     done = "The organisation is suspended."
     if not review.record:
-        return f"{done} It has no document, so your name and reason could not be stored."
+        return f"{done} There is no document to save them with, so your name and reason could not be stored."
     _second(lambda: _mark([review.record], trail), done=done, left="your name and reason")
     return f"{done} Your reason is saved."
 
@@ -374,7 +410,17 @@ def _lift(review: Review, trail: dict) -> str:
         )
     else:
         _first(lambda: _set_status(review, after))
-    return f"The suspension is lifted. The organisation is now {'under review' if after == 'pending' else after}."
+    unsaved = "" if record else " There is no document to save it with, so your name could not be stored."
+    return f"The suspension is lifted. The organisation is now {'under review' if after == 'pending' else after}.{unsaved}"
+
+
+def _now(review: Review) -> str:
+    """The time of this decision, later than every earlier one: the order of decisions counts."""
+    now = datetime.now(timezone.utc)
+    earlier = max(map(decided_at, review.documents), default="")
+    if earlier >= now.isoformat():
+        now = datetime.fromisoformat(earlier) + timedelta(microseconds=1)
+    return now.isoformat()
 
 
 async def _decision(request: Request, _: dict = Depends(review_staff)) -> Decision:
@@ -403,7 +449,7 @@ def decide_on_organisation(
     if review.version != decision.version:
         raise HTTPException(status_code=409, detail=CHANGED)
     trail = {
-        "reviewed_at": datetime.now(timezone.utc).isoformat(),
+        "reviewed_at": _now(review),
         "reviewed_by": current_user["id"],
         "review_note": reason or None,
     }

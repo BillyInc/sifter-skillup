@@ -25,7 +25,11 @@ type Asking = { action: Action; item?: ReviewCase };
 const VERBS: Readonly<Record<Action, string>> = { approve: "Approve", reject: "Reject", suspend: "Suspend", lift: "Lift the suspension of" };
 const MAX_REASON = 1000;
 
-const docs = (count: number) => (count === 1 ? "this document" : `these ${count} documents`);
+function docs(item: ReviewCase): string {
+  if (!item.waits) return decidedOn(item).fileName;
+  return item.deciding === 1 ? "this document" : `these ${item.deciding} documents`;
+}
+const decidedOn = (item: ReviewCase) => item.documents.find((row) => row.id === item.decideOn) ?? item.documents[0];
 
 /** What the organisation has afterwards, as the rest of the app treats the status. */
 function outcome(status: string): string {
@@ -125,6 +129,7 @@ export function OrganisationReviewDetail({ userId, id }: { userId: string; id: s
   }
   const box = [styles.box, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }];
   const after = asking?.action === "approve" ? asking.item!.afterApprove : asking?.action === "reject" ? asking.item!.afterReject : asking?.action === "suspend" ? "suspended" : data.afterLift;
+  const othersWait = data.cases.some((item) => item.waits && item !== asking?.item);
   const title = asking ? (asking.action === "suspend" && data.canLift ? `Save a new reason for ${data.name}?` : `${VERBS[asking.action]} ${data.name}?`) : "";
   return (
     <View style={styles.page}>
@@ -147,13 +152,16 @@ export function OrganisationReviewDetail({ userId, id }: { userId: string; id: s
 
       <Text accessibilityRole="header" {...headingLevel(2)} style={[styles.title, CompassFonts.displayBold, { color: colors.textRole.primary }]}>Documents</Text>
       {data.cases.length ? null : <PlanText>This organisation has not sent a document, so there is nothing to approve or reject.</PlanText>}
+      {data.cases.length > 1 ? <PlanText>The organisation&apos;s status follows the last decision, whoever sent the document.</PlanText> : null}
       {data.cases.map((item) => (
-        <CaseBox key={item.documents[0].id} item={item} box={box} userId={userId} id={id} onAsk={(action) => ask(action, item)} />
+        <CaseBox key={item.documents[0].id} item={item} box={box} status={data.status} userId={userId} id={id} onAsk={(action) => ask(action, item)} />
       ))}
 
       <PlanDialog visible={asking !== null} title={title} onClose={() => { if (!busy) setAsking(null); }} initialFocus={needsReason ? undefined : cancel}>
-        {asking?.item ? <PlanText>{`This marks ${docs(asking.item.deciding)} from ${asking.item.sender ?? "this person"} as ${asking.action === "approve" ? "approved" : "rejected"}.`}</PlanText> : null}
+        {asking?.item ? <PlanText>{`This marks ${docs(asking.item)} from ${asking.item.sender ?? "this person"} as ${asking.action === "approve" ? "approved" : "rejected"}.`}</PlanText> : null}
         <PlanText>{after === data.status ? `The organisation stays ${statusWords(after)}.` : outcome(after)}</PlanText>
+        {othersWait && (asking?.action === "reject" || asking?.action === "lift") ? <PlanText>Another document still waits. It changes nothing until someone decides on it.</PlanText> : null}
+        {asking?.action === "lift" && !data.canRecord ? <PlanText>There is no document to save this with, so your name and the time cannot be stored. Keep your own note.</PlanText> : null}
         {asking?.action === "approve" && asking.item?.seat === "invited" ? <PlanText>{CLAIM_NOTE}</PlanText> : null}
         {needsReason ? (
           <View style={planStyles.tight}>
@@ -169,7 +177,7 @@ export function OrganisationReviewDetail({ userId, id }: { userId: string; id: s
             />
             <PlanText muted>
               {asking?.action === "suspend" && !data.canRecord
-                ? "This organisation has no document, so your name and reason cannot be stored. Keep your own note."
+                ? "There is no document to save this with, so your name and reason cannot be stored. Keep your own note."
                 : "Saved with the document. The organisation may see it, so do not write internal notes here."}
             </PlanText>
             {missing ? <PlanAlert message="Write a reason first." /> : null}
@@ -200,19 +208,28 @@ function seatWords(item: ReviewCase): string {
   return `${role[0].toUpperCase()}${role.slice(1)}${item.seat === "suspended" ? ", seat paused" : ""}`;
 }
 
-function CaseBox({ item, box, userId, id, onAsk }: { item: ReviewCase; box: object[]; userId: string; id: string; onAsk: (action: Action) => void }) {
+function CaseBox({ item, box, status, userId, id, onAsk }: { item: ReviewCase; box: object[]; status: string; userId: string; id: string; onAsk: (action: Action) => void }) {
   const { colors } = useTheme();
   const sender = item.sender ?? "Name not given";
-  const what = item.deciding === 1 ? "" : ` ${item.deciding} documents`;
+  const { mark, fileName } = decidedOn(item);
+  const label = (action: "approve" | "reject") => {
+    if (item.waits) return `${VERBS[action]}${item.deciding === 1 ? "" : ` ${item.deciding} documents`}`;
+    return `${VERBS[action]} ${(mark === "approved") === (action === "approve") ? "again" : "instead"}`;
+  };
+  const from = item.waits ? `from ${sender}` : `${fileName} from ${sender}`;
+  const last = mark === "approved" ? "approve" : "reject";
   return (
-    <View role="group" accessibilityLabel={`Documents from ${sender}`} style={box}>
+    <View role="group" accessibilityLabel={`${item.waits ? "Documents" : "Decided documents"} from ${sender}`} style={box}>
       <Text accessibilityRole="header" {...headingLevel(3)} style={[styles.sender, CompassFonts.bodyBold, WRAP_LONG_WORDS, { color: colors.textRole.primary }]}>{sender}</Text>
       <PlanText>{seatWords(item)}</PlanText>
       {item.documents.map((row) => <DocumentRow key={row.id} row={row} userId={userId} id={id} />)}
+      {!item.waits && item.last && item.canReject ? (
+        <PlanText strong>{`The last decision was ${MARK_WORDS[mark]} and the organisation is ${statusWords(status)}. Choose ${label(last)} to make it ${statusWords(last === "approve" ? item.afterApprove : item.afterReject)}.`}</PlanText>
+      ) : null}
       {item.canApprove || item.canReject ? (
         <View style={planStyles.actions}>
-          {item.canApprove ? <PlanButton label={`Approve${what}`} accessibilityLabel={`Approve${what} from ${sender}`} tone="primary" onPress={() => onAsk("approve")} /> : null}
-          {item.canReject ? <PlanButton label={`Reject${what}`} accessibilityLabel={`Reject${what} from ${sender}`} tone="danger" onPress={() => onAsk("reject")} /> : null}
+          {item.canApprove ? <PlanButton label={label("approve")} accessibilityLabel={`${label("approve")} ${from}`} tone={item.waits ? "primary" : "outline"} onPress={() => onAsk("approve")} /> : null}
+          {item.canReject ? <PlanButton label={label("reject")} accessibilityLabel={`${label("reject")} ${from}`} tone={item.waits ? "danger" : "outline"} onPress={() => onAsk("reject")} /> : null}
         </View>
       ) : null}
     </View>

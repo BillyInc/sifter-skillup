@@ -14,6 +14,7 @@ import httpx
 from supabase import create_client
 from supabase.lib.client_options import SyncClientOptions
 
+MOST_ROWS = 1000  # of one answer, whatever is asked for
 NOT_FILTERS = {"select", "order", "limit", "offset", "columns"}
 
 
@@ -59,12 +60,14 @@ class ReviewDatabase:
         self.sent = []  # (method, table, body)
         self.links = []  # (path, seconds)
         self.no_storage = False
+        self.longest = 0  # characters of the longest address asked for
         http = httpx.Client(transport=httpx.MockTransport(self._answer))
         self.client = create_client(
             "http://database.invalid", "a.b.c", options=SyncClientOptions(schema="skillup_dev", httpx_client=http)
         )
 
     def _answer(self, request: httpx.Request) -> httpx.Response:
+        self.longest = max(self.longest, len(str(request.url)))
         area, _, rest = unquote(request.url.path).strip("/").partition("/v1/")
         if area == "storage":
             assert request.method == "POST" and rest.startswith("object/sign/"), rest
@@ -108,6 +111,6 @@ class ReviewDatabase:
             empty = [r for r in rows if r.get(column) is None]
             rows = empty + known if direction == "desc" else known + empty
         start = int(params.get("offset", 0))
-        rows = rows[start : start + int(params["limit"])] if "limit" in params else rows[start:]
+        rows = rows[start : start + min(int(params.get("limit", MOST_ROWS)), MOST_ROWS)]
         columns = [c.strip() for c in params.get("select", "*").split(",")]
         return rows if columns == ["*"] else [{c: row.get(c) for c in columns} for row in rows]

@@ -38,7 +38,7 @@ const document_ = (over = {}) => ({
   sentAt: "2026-12-01T10:00:00Z", decidedAt: null, decidedBy: null, reason: null, ...over,
 });
 const case_ = (over = {}) => ({
-  sender: "Ada Obi", role: "owner", seat: "active", documents: [document_()], decideOn: "d1", deciding: 1,
+  sender: "Ada Obi", role: "owner", seat: "active", documents: [document_()], waits: true, last: false, decideOn: "d1", deciding: 1,
   canApprove: true, canReject: true, afterApprove: "verified", afterReject: "rejected", ...over,
 });
 const review = (over = {}) => ({
@@ -263,6 +263,45 @@ describe("one organisation", () => {
     await press("Approve 2 documents from Ada Obi");
     expect(dialog()!.textContent).toContain("This marks these 2 documents from Ada Obi as approved.The organisation stays Verified.");
     expect(dialog()!.textContent).toContain("Approving the document does not open their access.");
+  });
+
+  const decided = (mark: string, over = {}) =>
+    case_({ waits: false, last: true, documents: [document_({ id: "d9", fileName: "newer.pdf", mark: "rejected" }), document_({ mark })], ...over });
+
+  it.each([
+    ["approved", "Approve again", "Reject instead", "Approved", "Verified"],
+    ["rejected", "Reject again", "Approve instead", "Rejected", "Rejected"],
+  ])("a last decision the status does not follow can be made again: %s", async (mark, again, instead, words, becomes) => {
+    detail = () => review({ cases: [case_({ sender: "Bisi Eze", decideOn: "d2", documents: [document_({ id: "d2" })] }), decided(mark)] });
+    await show("o1");
+    expect(page()).toContain("The organisation's status follows the last decision, whoever sent the document.");
+    const box = q(document, '[aria-label="Decided documents from Ada Obi"]')!;
+    expect(box.textContent).toContain(`The last decision was ${words} and the organisation is Under review. Choose ${again} to make it ${becomes}.`);
+    expect(named(`${instead} letter.pdf from Ada Obi`)).toBeDefined();
+    await press(`${again} letter.pdf from Ada Obi`);
+    expect(dialog()!.textContent).toContain(`This marks letter.pdf from Ada Obi as ${mark}.The organisation becomes ${becomes}.`);
+    if (mark === "rejected") {
+      expect(dialog()!.textContent).toContain("Another document still waits. It changes nothing until someone decides on it.");
+      write("Wrong name");
+    }
+    await press(mark === "approved" ? "Approve" : "Reject", dialog()!);
+    expect(sent()[0]).toMatchObject({ action: mark === "approved" ? "approve" : "reject", documentId: "d1" });
+  });
+
+  it("an earlier decision that still stands has no notice", async () => {
+    detail = () => review({ status: "rejected", cases: [decided("rejected", { canReject: false })] });
+    await show("o1");
+    expect(page()).not.toContain("The last decision was");
+    expect(page()).not.toContain("follows the last decision");
+    expect(named("Approve instead letter.pdf from Ada Obi")).toBeDefined();
+  });
+
+  it.each([true, false])("says before a suspension is lifted whether it can be recorded: %s", async (canRecord) => {
+    detail = () => review({ status: "suspended", canLift: true, canRecord, afterLift: "unverified", cases: canRecord ? [decided("approved")] : [] });
+    await show("o1");
+    await press("Lift suspension");
+    expect(dialog()!.textContent!.includes("There is no document to save this with, so your name and the time cannot be stored.")).toBe(!canRecord);
+    expect(dialog()!.textContent).not.toContain("Another document still waits");
   });
 
   it("shows the reviewer's own organisation without decisions", async () => {

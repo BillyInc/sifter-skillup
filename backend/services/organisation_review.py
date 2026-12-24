@@ -3,8 +3,14 @@
 No reads and no writes here: ``routes/organisation_review_routes.py`` does those.
 
 An organisation has one status (``schools.verification_status``) and each
-document its own mark (pending, approved or rejected). A decision is made on one
-person's documents and, where they speak for the organisation, sets its status.
+document its own mark (pending, approved or rejected).
+
+The rule: the status follows the last decision, by the time it was made, on a
+document from someone who speaks for the organisation, whoever that is.
+Approved is verified, rejected is rejected. A document that waits changes
+nothing. What is offered, what the page says a decision does, what is written
+and what lifting a suspension gives all come from this rule, so a decision of
+which only the mark was saved shows as one the status does not follow.
 """
 
 import hashlib
@@ -14,27 +20,45 @@ from typing import Optional
 
 SUSPENDED = "suspended"
 OWNER_LEVEL = frozenset({"owner", "institution_admin", "admin"})
+STATUS_AFTER = {"approved": "verified", "rejected": "rejected"}
+# The ids of the marked documents go into one address, so one decision marks this many at most.
+MOST_AT_ONCE = 100
 
 
 def _active(seat: dict) -> bool:
     return seat.get("seat_status") in (None, "active")
 
 
+def decided_at(document: dict) -> str:
+    return str(document.get("reviewed_at") or document.get("submitted_at") or "")
+
+
+def last_decided(documents: list) -> Optional[dict]:
+    """The document decided on last; of several marked together, the one sent last."""
+    return max(
+        (d for d in documents if d["status"] in STATUS_AFTER),
+        key=lambda d: (decided_at(d), str(d["submitted_at"]), str(d["id"])),
+        default=None,
+    )
+
+
 @dataclass(frozen=True)
 class Case:
-    """One person's documents, newest first, and what deciding on them would do."""
+    """One person's documents that wait, or the ones already decided, newest first."""
 
     sender: str
     documents: list
+    marks: list  # the documents a decision here marks: those that wait, or the one decided on last
     speaks: bool  # False: a claim from outside while the organisation has its own owner or administrator
-    approve: bool = False
-    reject: bool = False
-    after_approve: Optional[str] = None  # the organisation's status afterwards
-    after_reject: Optional[str] = None
+    last: bool  # holds the last decision, which the organisation's status follows
+    approve: bool
+    reject: bool
+    after_approve: str  # the organisation's status afterwards
+    after_reject: str
 
-    def decided_on(self) -> list:
-        """The documents one decision marks: all that wait, or else the last one."""
-        return [d for d in self.documents if d["status"] == "pending"] or self.documents[:1]
+    @property
+    def waits(self) -> bool:
+        return self.marks[0]["status"] == "pending"
 
 
 @dataclass(frozen=True)
@@ -54,11 +78,11 @@ class Review:
 
     @property
     def version(self) -> str:
-        """Changes when the status, a document or its mark does: what the reviewer saw."""
+        """Changes when the status, a document, its mark or its sender's say does: what the reviewer saw."""
         seen = [
             self.school.get("verification_status"),
             self.school.get("verification_proof_submitted_at"),
-            sorted([d["id"], d["status"], d.get("reviewed_at")] for d in self.documents),
+            sorted([d["id"], d["status"], d.get("reviewed_at"), self.speaks(d["submitted_by"])] for d in self.documents),
         ]
         return hashlib.sha256(json.dumps(seen, default=str).encode()).hexdigest()
 
@@ -70,48 +94,65 @@ class Review:
     def seat_of(self, user_id: str) -> dict:
         return next((s for s in self.seats if s.get("user_id") == user_id), {})
 
+    def speaks(self, sender: str) -> bool:
+        """Whether a decision on this person's documents is one on the organisation.
+
+        Not for a claim, waiting or ended, while the organisation has its own
+        owner or administrator. A colleague who left or has another role now
+        spoke for it when they sent the document.
+        """
+        if not any(_active(s) and s.get("role") in OWNER_LEVEL for s in self.seats):
+            return True
+        seat = self.seat_of(sender)
+        if seat.get("seat_status") == "invited":
+            return False
+        return not seat or _active(seat) or seat.get("role") in OWNER_LEVEL
+
+    @property
+    def last(self) -> Optional[dict]:
+        """The document with the last decision that counts for the organisation."""
+        return last_decided([d for d in self.documents if self.speaks(d["submitted_by"])])
+
     @property
     def record(self) -> Optional[dict]:
-        """The document that carries who suspended or restored the organisation, and why."""
-        return next((c.documents[0] for c in self.cases if c.speaks), None)
+        """The document that carries who suspended or restored the organisation, when and why.
+
+        The one decided on last, so that the new time leaves it the last one.
+        """
+        return self.last or next((d for d in self.documents if self.speaks(d["submitted_by"])), None)
 
     @property
     def after_lift(self) -> str:
-        """Lifting a suspension verifies nobody: the last document says where things stood."""
+        """Lifting a suspension verifies nobody: it returns to what the rule says."""
         if not self.record:
             return "unverified"
-        return {"approved": "verified", "rejected": "rejected"}.get(self.record["status"], "pending")
+        return STATUS_AFTER.get(self.record["status"], "pending")
 
     def _cases(self) -> list:
-        has_team = any(_active(s) and s.get("role") in OWNER_LEVEL for s in self.seats)
-        by_sender: dict = {}
+        last = self.last
+        follows = last is not None and STATUS_AFTER[last["status"]] == self.status
+        groups: dict = {}
         for document in self.documents:
-            by_sender.setdefault(document["submitted_by"], []).append(document)
-        speaks = {
-            sender: not has_team or self.seat_of(sender).get("seat_status") != "invited" for sender in by_sender
-        }
-        waiting = {s for s, docs in by_sender.items() if any(d["status"] == "pending" for d in docs)}
-        last = next((s for s in by_sender if speaks[s]), None)
+            groups.setdefault((document["submitted_by"], document["status"] == "pending"), []).append(document)
         cases = []
-        for sender, docs in by_sender.items():
-            open_now = self.status != SUSPENDED and not self.own_seat and sender != self.reviewer
-            others_wait = any(speaks[s] for s in waiting - {sender})
-            after_approve = "verified" if speaks[sender] else self.status
-            # A verified organisation is not closed over one document; that is what a suspension is for.
-            closes = speaks[sender] and self.status != "verified" and not others_wait
-            after_reject = "rejected" if closes else self.status
-            # Nothing waits: the last document can still be decided again while that changes something.
-            again = sender == last and not others_wait and self.status != "verified"
+        for (sender, waits), documents in groups.items():
+            speaks = self.speaks(sender)
+            marks = documents[:MOST_AT_ONCE] if waits else [last_decided(documents)]
+            holds_last = last is not None and marks[0]["id"] == last["id"]
+            may = self.status != SUSPENDED and not self.own_seat and sender != self.reviewer
+            # Decided already: approve again unless that stands, and decide the last one again while
+            # the status does not follow it. A verified organisation is closed by a suspension.
             cases.append(
                 Case(
                     sender=sender,
-                    documents=docs,
-                    speaks=speaks[sender],
-                    approve=open_now and (sender in waiting or again),
-                    reject=open_now
-                    and (sender in waiting or (again and (docs[0]["status"], self.status) != ("rejected", "rejected"))),
-                    after_approve=after_approve,
-                    after_reject=after_reject,
+                    documents=documents,
+                    marks=marks,
+                    speaks=speaks,
+                    last=holds_last,
+                    approve=may and (waits or (speaks and not (follows and self.status == "verified"))),
+                    reject=may and (waits or (holds_last and not follows)),
+                    after_approve=STATUS_AFTER["approved"] if speaks else self.status,
+                    after_reject=STATUS_AFTER["rejected"] if speaks else self.status,
                 )
             )
-        return cases
+        return sorted(cases, key=lambda c: not c.waits)

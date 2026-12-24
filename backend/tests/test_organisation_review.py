@@ -1,8 +1,11 @@
 """Organisation reviews by the Sifter team, through the real app and the installed database client."""
 
 import asyncio
+import itertools
+from unittest.mock import MagicMock
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import routes.class_subjects_routes as class_subjects
@@ -201,6 +204,37 @@ def test_pages(base):
     assert len({o["id"] for o in first["organisations"] + second["organisations"]}) == 60
 
 
+def test_any_number_of_waiting_documents_is_read_in_parts(base):
+    ids = [f"00000000-0000-4000-8000-{n:012}" for n in range(1, 1121)]
+    base.tables[SCHOOLS][:] = [{"id": i, "name": f"School {i[-4:]}", "verification_status": "verified"} for i in ids]
+    base.tables[SENT][:] = [_document(f"{i[-4:]}-{n}", day=1 + n, school=i) for i in ids for n in (0, 1)]
+    first, last = (http.get(f"{PATH}?page={page}", headers=_as("staff")).json()["data"] for page in (0, 22))
+    assert ([o["name"][-4:] for o in first["organisations"]], first["more"]) == ([i[-4:] for i in ids[:50]], True)
+    assert ([o["name"][-4:] for o in last["organisations"]], last["more"]) == ([i[-4:] for i in ids[1100:]], False)
+    assert {o["waitingSince"] for o in first["organisations"] + last["organisations"]} == {T[1]}
+    assert base.longest < 5000
+
+
+def test_any_number_of_documents_from_one_person_is_decided_on(base):
+    base.tables[SENT][:] = [
+        _document(f"00000000-0000-4000-8000-{n:012}", day=1, submitted_at=f"2026-12-01T10:00:00.{n:06}+00:00") for n in range(1, 1121)]
+    seen = _open()
+    assert (len(seen["cases"][0]["documents"]), seen["cases"][0]["deciding"]) == (1120, 100)
+    assert _decide("approve", seen, document=seen["cases"][0]["decideOn"]).status_code == 200
+    assert [d["status"] for d in base.tables[SENT]] == ["pending"] * 1020 + ["approved"] * 100
+    assert _school(base)["verification_status"] == "verified"
+    assert base.longest < 5000
+
+
+def test_any_number_of_people(base):
+    people = [f"p{n:04}" for n in range(1010)]
+    base.tables["users"] += [_person(p, first=p) for p in people]
+    base.tables["institution_members"][:0] = [_seat(p, "admin") for p in people]
+    base.tables[SENT][:] = [_document(p, p) for p in people]
+    seen = _open()
+    assert {c["sender"] for c in seen["cases"]} == {f"{p} Obi" for p in people} and seen["cases"][0]["role"] == "admin"
+
+
 def test_a_row_says_only_what_the_list_needs(base):
     (row,) = http.get(PATH, headers=_as("staff")).json()["data"]["organisations"]
     assert row == {"id": ACME, "name": "Acme College", "type": "secondary_school", "place": "Ikeja, Lagos",
@@ -230,10 +264,12 @@ def test_the_details_of_an_organisation(base):
     seen = _open()
     assert (seen["name"], seen["type"], seen["address"], seen["status"]) == (
         "Acme College", "secondary_school", "1 Road, Ikeja, Lagos, Nigeria", "pending")
-    (case,) = seen["cases"]
-    assert (case["sender"], case["role"], case["seat"], case["deciding"]) == ("Ada Obi", "owner", "active", 1)
-    assert [d["id"] for d in case["documents"]] == ["d2", "d1"]
-    earlier = case["documents"][1]
+    waits, decided = seen["cases"]  # what waits comes first
+    for case, document, waiting in ((waits, "d2", True), (decided, "d1", False)):
+        assert (case["sender"], case["role"], case["seat"], case["deciding"]) == ("Ada Obi", "owner", "active", 1)
+        assert [d["id"] for d in case["documents"]] == [case["decideOn"]] == [document]
+        assert (case["waits"], case["last"]) == (waiting, not waiting)
+    (earlier,) = decided["documents"]
     assert (earlier["mark"], earlier["decidedBy"], earlier["decidedAt"], earlier["reason"]) == ("rejected", "Tolu Ade", T[2], WHY)
     assert "example.test" not in str(seen) and "secret-hash" not in str(seen) and "storage" not in str(seen)
 
@@ -316,7 +352,7 @@ def test_suspend_without_a_document_says_what_is_not_stored(base):
     _put(base, "claimed")
     assert _open()["canRecord"] is False
     answer = _decide("suspend", document=None)
-    assert answer.json()["message"].endswith("It has no document, so your name and reason could not be stored.")
+    assert answer.json()["message"].endswith("There is no document to save them with, so your name and reason could not be stored.")
     assert _school(base)["verification_status"] == "suspended"
     assert _decide("suspend", document=None).status_code == 409  # nothing left to finish
 
@@ -335,7 +371,9 @@ def test_lift_returns_to_what_the_last_document_says(base, mark, after):
 
 def test_lift_without_a_document(base):
     _put(base, "suspended")
-    assert _decide("lift", document=None).status_code == 200
+    assert _open()["canRecord"] is False
+    assert _decide("lift", document=None).json()["message"].endswith(
+        "now unverified. There is no document to save it with, so your name could not be stored.")
     assert _school(base)["verification_status"] == "unverified"
 
 
@@ -415,18 +453,249 @@ def test_a_claim_on_an_organisation_nobody_runs_decides_its_status(base):
     assert base.tables["institution_members"][0]["seat_status"] == "invited"  # the seat is a separate step
 
 
-def test_a_verified_organisation_stays_verified_when_another_document_is_rejected(base):
-    _put(base, "verified", _document("d1", status="approved"), _document("d2", day=2))
-    assert _decide("reject", document="d2").json()["message"].endswith("The organisation's status did not change.")
+# ── The rule: the status follows the last decision ───────────────────────────
+
+SAYS = {"approved": "verified", "rejected": "rejected"}
+MARK = {"approve": "approved", "reject": "rejected"}
+
+
+def _two(base, status="pending", first="pending", second="pending", **more):
+    """Two people who speak for the organisation: d1 from the owner, d2 sent later by an administrator."""
+    _put(base, status, _document("d1", status=first, **more), _document("d2", "admin", 2, status=second),
+         seats=[_seat("owner"), _seat("admin", "admin")])
+
+
+def _on_offer(seen):
+    """Every decision the page offers, with the document it names and what it says the status becomes."""
+    offers = []
+    for case in seen["cases"]:
+        if case["canApprove"]:
+            offers.append(("approve", case["decideOn"], case["afterApprove"]))
+        if case["canReject"]:
+            offers.append(("reject", case["decideOn"], case["afterReject"]))
+    if seen["canSuspend"]:
+        offers.append(("suspend", None, "suspended"))
+    if seen["canLift"]:
+        offers.append(("lift", None, seen["afterLift"]))
+    return offers
+
+
+@pytest.mark.parametrize("last", ["approve", "reject"])
+@pytest.mark.parametrize("order", [("d1", "d2"), ("d2", "d1")])
+def test_the_last_decision_counts_whoever_sent_the_document(base, order, last):
+    first = "reject" if last == "approve" else "approve"
+    _two(base)
+    for action, document in zip((first, last), order):
+        (offered,) = [after for name, on, after in _on_offer(_open()) if (name, on) == (action, document)]
+        assert _decide(action, document=document).status_code == 200
+        assert _school(base)["verification_status"] == offered == SAYS[MARK[action]]
+    # A suspension and its lifting leave it there, however often.
+    for _ in range(2):
+        assert _decide("suspend").status_code == 200
+        assert _open()["afterLift"] == SAYS[MARK[last]]
+        assert _decide("lift").status_code == 200
+        assert _school(base)["verification_status"] == SAYS[MARK[last]]
+
+
+A1, R1, A2, R2 = ("approve", "d1"), ("reject", "d1"), ("approve", "d2"), ("reject", "d2")
+
+
+@pytest.mark.parametrize("status, first, second, offered", [
+    # The mark and the hour of each decision: d1 from the owner, d2 from an administrator.
+    ("verified", ("approved", 5), ("rejected", 4), []),
+    ("rejected", ("approved", 4), ("rejected", 5), [A2, A1]),
+    # The status does not follow the last decision: only that one can be rejected again.
+    ("verified", ("approved", 4), ("rejected", 5), [A2, R2, A1]),
+    ("rejected", ("approved", 5), ("rejected", 4), [A2, A1, R1]),
+    ("pending", ("rejected", 5), ("approved", 4), [A2, A1, R1]),
+    # What waits comes first and can always be decided on.
+    ("verified", ("pending", None), ("approved", 5), [A1, R1]),
+    ("pending", ("pending", None), ("approved", 5), [A1, R1, A2, R2]),
+    ("suspended", ("pending", None), ("approved", 5), []),
+])
+def test_what_can_be_decided(base, status, first, second, offered):
+    _two(base, status)
+    for document, (mark, hour) in (("d1", first), ("d2", second)):
+        _doc(base, document).update(status=mark, reviewed_at=hour and T[hour])
+    assert [(action, on) for action, on, _ in _on_offer(_open()) if action in MARK] == offered
+
+
+def test_a_decided_claim_from_outside_is_not_decided_again(base):
+    _put(base, "rejected", _document("d1", status="rejected", reviewed_at=T[3]), _document("c1", "claimant", 2, "rejected", reviewed_at=T[4]),
+         seats=[_seat("owner"), _seat("claimant", "educator", "invited")])
+    assert [on for _, on, _ in _on_offer(_open()) if on] == ["d1"]
+
+
+def test_a_mark_without_a_time_counts_from_the_day_the_document_was_sent(base):
+    _two(base, "suspended", first="rejected")
+    _doc(base, "d2")["status"] = "approved"
+    _doc(base)["reviewed_at"] = T[1]
+    assert _open()["afterLift"] == "verified"
+    _doc(base)["reviewed_at"] = T[3]
+    assert _open()["afterLift"] == "rejected"
+
+
+def test_an_approval_can_be_made_again_after_another_document_is_rejected(base):
+    _two(base)
+    _decide("approve")
+    _decide("reject", document="d2")
+    assert _school(base)["verification_status"] == "rejected"
+    assert _decide("approve").status_code == 200
     assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == ("verified", "rejected")
 
 
-def test_a_rejection_while_another_persons_document_waits_keeps_the_review_open(base):
-    _put(base, "pending", _document("d1"), _document("d2", "admin", 2), seats=[_seat("owner"), _seat("admin", "admin")])
-    assert _decide("reject", document="d2").json()["message"].endswith("The organisation's status did not change.")
-    assert _school(base)["verification_status"] == "pending"
-    _decide("reject")
-    assert _school(base)["verification_status"] == "rejected"
+@pytest.mark.parametrize("mark", ["approved", "rejected"])
+@pytest.mark.parametrize("status", ["pending", "suspended"])
+def test_a_document_that_waits_does_not_undo_the_last_decision(base, status, mark):
+    _two(base, status, first=mark, reviewed_at=T[1])
+    assert _open()["afterLift"] == SAYS[mark]
+    if status == "pending":  # a new review: the last decision can still be made again
+        assert _decide("approve" if mark == "approved" else "reject").status_code == 200
+    else:
+        assert _decide("lift").status_code == 200
+    assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == (SAYS[mark], "pending")
+    assert "d2" in [on for _, on, _ in _on_offer(_open())]
+
+
+@pytest.mark.parametrize("role, seat_status, speaks", [
+    ("admin", "active", True), ("admin", "revoked", True), ("admin", "suspended", True), ("counsellor", "active", True),
+    (None, None, True), ("educator", "invited", False), ("admin", "invited", False), ("educator", "revoked", False),
+])
+@pytest.mark.parametrize("last", ["approved", "rejected"])
+def test_who_speaks_for_an_organisation_with_an_owner(base, role, seat_status, speaks, last):
+    before = "rejected" if last == "approved" else "approved"
+    _put(base, "suspended", _document("d1", status=before, reviewed_at=T[3]), _document("d2", "admin", 2, status=last, reviewed_at=T[4]),
+         seats=[_seat("owner"), *([_seat("admin", role, seat_status)] if role else [])])
+    assert _open()["afterLift"] == SAYS[last if speaks else before]
+    _school(base)["verification_status"] = "pending"
+    _doc(base, "d2")["status"] = "pending"
+    ((_, _, after),) = [o for o in _on_offer(_open()) if o[:2] == ("reject", "d2")]
+    assert after == ("rejected" if speaks else "pending")
+
+
+def test_a_seat_that_changed_since_the_page_was_opened(base):
+    _put(base, "pending", _document("c1", "claimant"), seats=[_seat("claimant", "educator", "invited")])
+    seen = _open()
+    base.tables["institution_members"].append(_seat("owner"))
+    assert _decide("approve", seen, document="c1").json()["detail"] == reviews.CHANGED
+    assert base.sent == []
+
+
+def test_a_decision_is_always_later_than_the_one_before(base):
+    ahead = "2999-01-01T00:00:00.500001+00:00"  # stored by a clock that runs ahead
+    _two(base, "rejected", second="rejected")
+    _doc(base, "d2")["reviewed_at"] = ahead
+    assert _decide("approve").status_code == 200
+    assert _doc(base)["reviewed_at"] > ahead
+    assert [c["decideOn"] for c in _open()["cases"] if c["last"]] == ["d1"]
+
+
+@pytest.mark.parametrize("action, first, document", [("approve", None, "d1"), ("approve", None, "d2"), ("reject", None, "d2"),
+                                                     ("reject", "d2", "d1"), ("reject", "d1", "d2")])
+def test_a_half_saved_decision_is_repeated_whoever_else_sent_one(base, action, first, document):
+    _two(base)
+    if first:
+        _decide(action, document=first)
+        _school(base)["verification_status"] = "pending"  # a new document since
+    base.broken.add(("PATCH", SCHOOLS))
+    assert _decide(action, document=document).json()["detail"].endswith("decide again to finish.")
+    base.broken.clear()
+    (last,) = [c for c in _open()["cases"] if c["last"]]
+    assert (last["decideOn"], last["waits"]) == (document, False)
+    assert _decide(action, document=document).status_code == 200
+    assert _school(base)["verification_status"] == SAYS[MARK[action]]
+
+
+def test_a_half_saved_decision_is_repeated_after_the_same_person_sends_another(base):
+    base.broken.add(("PATCH", SCHOOLS))
+    _decide("approve")
+    base.broken.clear()
+    base.tables[SENT].append(_document("d2", day=4))
+    assert _decide("approve").status_code == 200
+    assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == ("verified", "pending")
+
+
+# ── The same rule over generated organisations ───────────────────────────────
+
+SENDERS = {"owner": _seat("owner"), "admin": _seat("admin", "admin"), "claimant": _seat("claimant", "educator", "invited")}
+
+
+def _follows(base, senders):
+    """The rule, written out again without the code under test."""
+    outsiders = {"claimant"} if {"owner", "admin"} & set(senders) else set()
+    ours = [d for d in base.tables[SENT] if d["submitted_by"] not in outsiders]
+    decided = sorted((d for d in ours if d["status"] != "pending"), key=lambda d: (d["reviewed_at"], d["submitted_at"]))
+    return SAYS[decided[-1]["status"]] if decided else "pending" if ours else "unverified"
+
+
+def _open_to(document, senders):
+    """Whether the sender of this document speaks for the organisation."""
+    return senders[int(document[1:])] != "claimant" or not {"owner", "admin"} & set(senders)
+
+
+def _generated():
+    for senders in itertools.combinations_with_replacement(SENDERS, 2):
+        for marks in itertools.product(["pending", "approved", "rejected"], repeat=2):
+            for times in ((T[4], T[5]), (T[5], T[4])) if "pending" not in marks else ((T[4], T[5]),):
+                for status in ("pending", "verified", "rejected", "suspended"):
+                    yield senders, marks, times, status
+
+
+@pytest.mark.parametrize("status", ["pending", "verified", "rejected", "suspended"])
+def test_every_decision_ends_where_the_rule_says_whatever_fails_on_the_way(base, monkeypatch, status):
+    monkeypatch.setattr(reviews, "log", MagicMock())
+    staff = {"id": "staff"}
+    checked = 0
+
+    def look():
+        return reviews.get_organisation(ACME, staff).data
+
+    def send(action, document, seen):
+        try:
+            decision = reviews.Decision(action=action, version=seen["version"], documentId=document, reason=WHY)
+            reviews.decide_on_organisation(ACME, staff, decision)
+            return True
+        except HTTPException:
+            return False
+
+    for senders, marks, times, start in _generated():
+        if start != status:
+            continue
+
+        def put():
+            base.sent.clear()
+            _put(base, status, *[
+                _document(f"d{n}", sender, n + 1, mark, reviewed_at=None if mark == "pending" else time)
+                for n, (sender, mark, time) in enumerate(zip(senders, marks, times))
+            ], seats=[SENDERS[s] for s in sorted(set(senders))])
+
+        def state():
+            return _school(base)["verification_status"], [d["status"] for d in base.tables[SENT]], _follows(base, senders)
+
+        put()
+        for action, document, after in _on_offer(look()):
+            put()
+            case = (senders, marks, times, status, action, document)
+            assert send(action, document, look()), case
+            steps, ends = _writes(base), state()
+            assert ends[0] == after, case
+            if action == "lift" or (action in MARK and _open_to(document, senders)):
+                assert after == ends[2], case
+            for step, way in itertools.product(steps, (base.broken, base.lost)):
+                put()
+                was = state()
+                way.add(step)
+                assert not send(action, document, look()), (case, step)
+                way.clear()
+                if action not in MARK:  # a suspension leaves the last decision the last one
+                    assert state()[1:] == was[1:], (case, step)
+                if state() != ends:
+                    seen = look()
+                    assert (action, document, after) in _on_offer(seen), (case, step)
+                    assert send(action, document, seen), (case, step)
+                assert state() == ends, (case, step)
+                checked += 1
+    assert checked > 200
 
 
 @pytest.mark.parametrize("seat_status", ["active", "invited", "suspended", None])
@@ -513,7 +782,8 @@ def test_a_document_in_the_same_moment_keeps_the_review_open(base):
     base.before[("PATCH", SCHOOLS)] = arrives
     assert _decide("approve").status_code == 409
     assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == ("pending", "pending")
-    assert _decide("reject", document="d2").status_code == 200
+    assert _decide("approve").status_code == 200  # the same decision again
+    assert (_school(base)["verification_status"], _doc(base, "d2")["status"]) == ("verified", "pending")
 
 
 @pytest.mark.parametrize("action", ["suspend", "lift"])

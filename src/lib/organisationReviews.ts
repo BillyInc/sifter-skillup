@@ -33,13 +33,17 @@ export interface ReviewDocument {
   reason: string | null;
 }
 
-/** One person's documents, newest first, and what a decision on them does. */
+/** One person's documents that wait, or the ones already decided, newest first, and what a decision on them does. */
 export interface ReviewCase {
   sender: string | null;
   role: string | null;
   /** Their seat now: active, invited (a claim that waits), suspended, revoked, or null for none. */
   seat: string | null;
   documents: ReviewDocument[];
+  waits: boolean;
+  /** Holds the last decision, which the organisation's status follows. */
+  last: boolean;
+  /** The document a decision names: the newest that waits, or the one decided on last. */
   decideOn: string;
   /** How many documents one decision marks. */
   deciding: number;
@@ -62,7 +66,7 @@ export interface OrganisationReview {
   canSuspend: boolean;
   canLift: boolean;
   afterLift: string;
-  /** Whether a suspension can be recorded: it is written on the last document. */
+  /** Whether a suspension and its lifting can be recorded: they are written on a document. */
   canRecord: boolean;
 }
 
