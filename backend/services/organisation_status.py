@@ -66,7 +66,7 @@ class RegistrationHold:
             return f"{name} is suspended, {UNTIL_CLEARED}. Message the Sifter team to ask what to do next."
         if self.status == "pending":
             return (
-                f"A document for {name} was not accepted, and the Sifter team has not verified the organisation since, "
+                f"The last document the Sifter team decided on for {name} was not accepted, and {name} is under review, "
                 f"{UNTIL_CLEARED}. You can message the Sifter team to ask about it."
             )
         following = (
@@ -133,5 +133,9 @@ def registration_hold(svc, user_id: str, *, apart_from: Optional[str] = None) ->
         ):
             name = (schools[school_id].get("official_name") or schools[school_id].get("name") or "").strip()
             holds.append(RegistrationHold(school_id, status, name, speaks_for_it=not claimant))
-    # Name the one that a new document cannot help first.
-    return min(holds, key=lambda h: ("suspended", "rejected", "pending").index(h.status), default=None)
+    # Name first the one a new document cannot help, and always the same one of several.
+    return min(
+        holds,
+        key=lambda h: (("suspended", "rejected", "pending").index(h.status), h.organisation, h.school_id),
+        default=None,
+    )

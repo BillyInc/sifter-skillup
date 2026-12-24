@@ -33,9 +33,12 @@ const errorText = (error: unknown, fallback: string) => {
 export function InvitationJoin({
   user,
   onJoined,
+  formBelow = true,
 }: {
   user: InvitedUser;
   onJoined: (joined: JoinedOrganization) => Promise<void>;
+  /** Whether the form for another organisation follows. */
+  formBelow?: boolean;
 }) {
   const { colors } = useTheme();
   const userId = user?.id;
@@ -178,7 +181,7 @@ export function InvitationJoin({
       <Text style={text}>
         Joining signs this account out on your other devices and removes any other way of signing in to it, such as a linked wallet.
       </Text>
-      <Text style={text}>Not what you want? Set up a different organisation below.</Text>
+      {formBelow ? <Text style={text}>Not what you want? Set up a different organisation below.</Text> : null}
     </>;
   }
 

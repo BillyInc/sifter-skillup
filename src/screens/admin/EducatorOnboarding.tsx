@@ -159,9 +159,11 @@ export default function EducatorOnboarding({
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
   const { hold, readAgain } = useRegistrationHold(user?.id);
+  const held = hold !== null;
   const finishErrorRef = useRef<Text | null>(null);
   const accessErrorRef = useRef<Text | null>(null);
-  // Announce and focus a failed finish so keyboard and screen-reader users land on it.
+  // Announce and focus a failed finish so keyboard and screen-reader users land
+  // on it, and on the notice when that takes the message's place.
   useEffect(() => {
     const node = finishErrorRef.current as unknown as { focus?: () => void } | null;
     if (!finishError || !node) return;
@@ -175,7 +177,7 @@ export default function EducatorOnboarding({
     } catch {
       // best effort
     }
-  }, [finishError]);
+  }, [finishError, held]);
   useEffect(() => {
     const node = accessErrorRef.current as unknown as { focus?: () => void } | null;
     if (!accessError || !node) return;
@@ -449,13 +451,14 @@ export default function EducatorOnboarding({
       profile.accountType = verification.data.accountType ?? accountType;
       await openAs(profile);
     } catch (e) {
-      // The answer may be that this account cannot set one up: offer the way on.
-      await readAgain();
       setFinishError(
         e instanceof SessionChangedError
           ? FINISH_ERROR_SESSION_CHANGED
           : ((e as Error)?.message ?? "Could not finish admin onboarding."),
       );
+      // The answer may be that this account cannot set one up: the notice with
+      // the way on takes the message's place when that read, which can be slow, is back.
+      void readAgain();
     } finally {
       setFinishing(false);
     }
@@ -491,7 +494,7 @@ export default function EducatorOnboarding({
       {/* Step 1: Your organisation */}
       {shownStep === 1 ? (
         <View style={{ gap: Spacing.md }}>
-          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} />
+          <InvitationJoin key={user?.id ?? "anonymous"} user={user} onJoined={openJoined} formBelow={!hold} />
           {holdNotice ?? <>
           <Text style={[styles.title, { color: colors.text }]}>
             Your organisation

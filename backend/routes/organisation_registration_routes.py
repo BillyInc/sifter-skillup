@@ -49,17 +49,23 @@ def _claimed_school(claim: "ir.VerificationClaim") -> Optional[str]:
 
 
 def _reason_against_claim(current_user: dict, claim: "ir.VerificationClaim") -> Optional[str]:
+    """Decided by the seat the caller would have afterwards: an open invitation sets it, even over an earlier one."""
     reason, _ = _hold(current_user)
     if not reason:
         return None
     school_id = _claimed_school(claim)
-    if school_id and _seat_in(current_user, school_id):
-        return None  # opening the caller's own seat again gives nothing new
-    invite = ir._invite_for_user(current_user, school_id, claim.email_proof) if school_id else None
-    return _reason_against_invite(current_user, invite) if invite else reason
+    if not school_id:
+        return reason
+    # Read directly, so that a read that fails is answered with 503 and nothing is saved.
+    invite = ir._pending_invite(ir._svc(), school_id, ir.confirmed_email(current_user, claim.email_proof))
+    if invite:
+        return _reason_against_invite(current_user, invite)
+    # Without an invitation an earlier seat stays exactly as it is; without a seat this is a new claim.
+    return None if _seat_in(current_user, school_id) else reason
 
 
 def _reason_against_invite(current_user: dict, invite: dict) -> Optional[str]:
+    """Why this open invitation may not be used now, or None when it makes nobody a new owner."""
     if invite.get("role") != "owner":
         return None
     seat = _seat_in(current_user, invite["school_id"])

@@ -3,7 +3,7 @@
  * the form, or on sending it, with what was typed kept.
  */
 import React from "react";
-import { Linking } from "react-native";
+import { Linking, Platform, Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import EducatorOnboarding from "./EducatorOnboarding";
@@ -36,15 +36,20 @@ let mockToken = "";
 let mockStep = 1;
 let mockAnswer: Answer | null = null;
 let mockVerify: () => object;
+let mockWait: Promise<void> | null = null;
 const mockSeen: { path: string; auth?: string }[] = [];
 jest.mock("@/lib/api", () => {
   const request = jest.fn(async (path: string, opts: { method?: string; headers?: Record<string, string> } = {}) => {
     mockSeen.push({ path, auth: opts.headers?.Authorization });
     if (path.endsWith("/me/registration")) {
+      await mockWait;
       if (!mockAnswer) throw new Error("offline");
       return mockAnswer;
     }
     if (path.endsWith("/institutions/verify")) return mockVerify();
+    if (path.endsWith("/invitations/open")) {
+      return { emailProof: "proof", invitations: [{ id: "i1", organizationName: "Hope College", organizationType: "secondary_school", role: "counsellor", expiresAt: null }] };
+    }
     if (path.includes("onboarding-draft") && (opts.method ?? "GET") === "GET") {
       return {
         mode: "educator", choice: "educator", step: mockStep, updatedAt: "2026-01-01T00:00:00.000Z",
@@ -81,6 +86,7 @@ beforeEach(async () => {
   await cancelPendingOnboardingDraft("u1");
   mockReplace.mockClear();
   mockAccount = ADMIN;
+  mockWait = null;
   mockSeen.length = 0;
   mockToken = jwt("u1");
   mockVerify = () => { mockAnswer = HELD; throw new Error(REASON); };
@@ -96,6 +102,15 @@ it.each([1, 2, 3])("says why before the form, whatever step was saved (%i)", asy
   await press("Open Verification");
   await press("Message the Sifter team");
   expect(mockReplace.mock.calls).toEqual([["/(admin)/verify"], ["/(admin)/feedback"]]);
+});
+
+it.each([[HELD, 0], [OPEN, 1]])("points from an invitation to the form below only when the form is there (%#)", async (answer, lines) => {
+  await open(1, answer);
+  await press("Email me a code");
+  fireEvent.changeText(screen.getByLabelText("Code from the email"), "123456");
+  await press("Show my invitations");
+  expect(button("Join Hope College")).toBeTruthy();
+  expect(screen.queryAllByText(/Set up a different organisation below/)).toHaveLength(lines);
 });
 
 it("offers Verification only where a document helps", async () => {
@@ -139,6 +154,48 @@ it("keeps what was typed when the answer comes on sending", async () => {
   await press("Check again");
   expect(screen.queryByText(REASON)).toBeNull();
   expect(button("Send my claim")).toBeTruthy();
+});
+
+it.each([REASON, "Could not reach the server. Please try again."])(
+  "shows what the server said at once, and the notice when the status has been read (%s)",
+  async (said) => {
+    await open(4, OPEN);
+    let arrive = () => {};
+    mockWait = new Promise((resolve) => { arrive = resolve; });
+    mockVerify = () => { throw new Error(said); };
+    await press("Send my claim");
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(screen.queryByTestId("registration-hold")).toBeNull();
+    expect(button("Send my claim")).toBeEnabled();
+    mockAnswer = HELD;
+    arrive();
+    await settle();
+    expect(screen.getByTestId("registration-hold")).toBeTruthy();
+    expect(screen.getAllByText(REASON)).toHaveLength(1);
+    expect(screen.getByText("Second School")).toBeTruthy();
+    expect(button("Send my claim")).toBeNull();
+  },
+);
+
+it("moves focus to the message, and to the notice that takes its place", async () => {
+  const os = Platform.OS;
+  Platform.OS = "web";
+  try {
+    const focused: string[] = [];
+    const focus = jest.spyOn(Text.prototype as unknown as { focus: () => void }, "focus")
+      .mockImplementation(function (this: { props: { children: string } }) { focused.push(this.props.children); });
+    await open(4, OPEN);
+    let arrive = () => {};
+    mockWait = new Promise((resolve) => { arrive = resolve; });
+    await press("Send my claim");
+    expect(focused).toEqual([REASON]);
+    arrive();
+    await settle();
+    expect(focused[focused.length - 1]).toBe("You cannot set up another organisation yet");
+    focus.mockRestore();
+  } finally {
+    Platform.OS = os;
+  }
 });
 
 it("leaves the form open when the answer cannot be read, and shows what the server said", async () => {

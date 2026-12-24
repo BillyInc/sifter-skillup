@@ -348,7 +348,17 @@ def test_the_setting_is_off_unless_it_is_turned_on(monkeypatch, value, expected)
     assert config.settings is settings
 
 
-PAYING_FUNCTIONS = {"increment_user_points", "try_award_offline_xp", "try_award_offline_xp_idem", "touch_user_streak"}
+PAYING_FUNCTIONS = {
+    "increment_user_points", "try_award_offline_xp", "try_award_offline_xp_idem", "try_award_social_xp",
+    "touch_user_streak",
+}
+
+
+def _is_points(target) -> bool:
+    """`row["points"]` or `row.points`."""
+    if isinstance(target, ast.Subscript):
+        return isinstance(target.slice, ast.Constant) and target.slice.value == "points"
+    return isinstance(target, ast.Attribute) and target.attr == "points"
 
 
 def _pays_itself(source: str) -> list[int]:
@@ -360,9 +370,18 @@ def _pays_itself(source: str) -> list[int]:
             keys = [(k.value, v) for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant)]
         elif isinstance(node, ast.Call):
             keys = [(k.arg, k.value) for k in node.keywords]
-        elif isinstance(node, ast.Assign):
-            keys = [(t.slice.value, node.value) for t in node.targets
-                    if isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant)]
+            called = getattr(node.func, "attr", getattr(node.func, "id", ""))
+            # row.setdefault("points", value) and setattr(row, "points", value)
+            given = {"setdefault": node.args, "setattr": node.args[1:], "__setattr__": node.args[-2:],
+                     "__setitem__": node.args[-2:]}.get(called, [])
+            if len(given) == 2 and isinstance(given[0], ast.Constant):
+                keys.append((given[0].value, given[1]))
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            each = [t for target in targets for t in (target.elts if isinstance(target, ast.Tuple) else [target])]
+            keys = [("points", node.value) for t in each if _is_points(t)]
+        elif isinstance(node, ast.AugAssign) and _is_points(node.target):
+            found.append(node.lineno)
         starts_at_0 = lambda v: isinstance(v, ast.Constant) and v.value == 0  # noqa: E731
         shared = lambda v: isinstance(v, ast.Call) and getattr(v.func, "id", "") == "starting_points"  # noqa: E731
         if any(key == "points" and not starts_at_0(value) and not shared(value) for key, value in keys):
@@ -384,7 +403,18 @@ def test_only_the_points_module_pays_points():
 
 @pytest.mark.parametrize("line", [
     'service.table("users").update({"points": balance + 5})', 'change["points"] = 5', "service.update(points=5)",
-    'service.rpc("increment_user_points", {})', 'x = settings.WELCOME_BONUS',
+    'service.rpc("increment_user_points", {})', 'service.rpc("try_award_social_xp", {})', 'x = settings.WELCOME_BONUS',
+    'user["points"] += 50', "user.points += 50", 'user["points"] -= -50', "user.points = 5",
+    'user["points"]: int = 5', 'user["points"], x = 5, 1',
+    'user.setdefault("points", 1000)', 'setattr(user, "points", 5)', 'user.__setitem__("points", 5)',
 ])
 def test_a_new_place_that_pays_points_is_noticed(line):
     assert _pays_itself(line) == [1]
+
+
+@pytest.mark.parametrize("line", [
+    'user["points"] = 0', 'user.setdefault("points", 0)', 'user.setdefault("points", starting_points())',
+    'user["score"] += 50', "points += 50", 'setattr(user, "score", 5)', 'shown = user["points"]',
+])
+def test_other_lines_are_left_alone(line):
+    assert _pays_itself(line) == []

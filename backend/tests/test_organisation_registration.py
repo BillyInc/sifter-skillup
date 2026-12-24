@@ -178,6 +178,35 @@ def test_only_the_organisation_verification_opens_is_offered_a_document(world):
     assert _registration(world)["canSendDocument"] is False
 
 
+def test_a_seat_without_a_status_counts_as_active(world):
+    _status(world, "rejected", seat_status=None)
+    _refused(world, lambda: _verify(world))
+
+
+@pytest.mark.parametrize("statuses, named", [
+    (("pending", "rejected", "suspended"), "Third School is suspended"),
+    (("suspended", "rejected", "pending"), "First School is suspended"),
+    (("pending", "rejected", "verified"), "The verification of Second School was not accepted"),
+    (("rejected", "verified", "rejected"), "The verification of First School was not accepted"),
+])
+def test_one_organisation_is_named_whatever_order_they_are_read_in(world, statuses, named):
+    names = ["First School", "Second School", "Third School"]
+    world.tables["schools"] = [_school(f"s{i}", names[i], status) for i, status in enumerate(statuses)]
+    world.tables[SEATS] = [_seat("u1", f"s{i}") for i in range(3)]
+    _sent(world, ("u1", "rejected"))
+    world.tables[SENT][0]["school_id"] = "s0"
+    for _ in range(2):
+        assert named in _refused(world, lambda: _verify(world))
+        world.tables["schools"].reverse()
+        world.tables[SEATS].reverse()
+
+
+def test_an_old_document_matters_only_while_the_organisation_is_under_review(world):
+    _status(world, "claimed")
+    _sent(world, ("u1", "rejected"))
+    assert _verify(world).json()["success"] is True
+
+
 def _sent(world, *rows):
     world.tables[SENT] = [
         {"id": f"d{i}", "school_id": "s1", "submitted_by": by, "status": status, "submitted_at": f"2026-01-0{i + 1}"}
@@ -208,7 +237,7 @@ def test_a_new_document_does_not_clear_a_rejection(world, rows, allowed):
     if allowed:
         assert _verify(world).json()["success"] is True
     else:
-        assert "has not verified the organisation since" in _refused(world, lambda: _verify(world))
+        assert "was not accepted, and First School is under review" in _refused(world, lambda: _verify(world))
         world.tables["schools"][0]["verification_status"] = "verified"
         assert _verify(world).json()["success"] is True
 
@@ -261,6 +290,19 @@ def test_an_unread_status_saves_nothing(world, table):
         org.registration_hold = real
 
 
+def test_an_unread_verification_target_saves_nothing(world, monkeypatch):
+    _status(world, "rejected")
+    real = org.registration_hold
+
+    def then_seats_go_down(*args, **kwargs):
+        hold = real(*args, **kwargs)
+        world.broken.add(("GET", SEATS))
+        return hold
+
+    monkeypatch.setattr(org, "registration_hold", then_seats_go_down)
+    assert _refused(world, lambda: _verify(world), 503) == REGISTRATION_NOT_CHECKED
+
+
 def test_an_organisation_that_is_not_there_counts_as_unread(world):
     world.tables["schools"].pop(0)
     assert _refused(world, lambda: _verify(world), 503) == REGISTRATION_NOT_CHECKED
@@ -277,42 +319,104 @@ JOINS = {
     "accept": lambda world: world.api.post(
         "/api/institutions/me/invitations/00000000-0000-4000-8000-000000000001/accept", json={"emailProof": "yes"}
     ),
-    "claim": lambda world: _verify(world, organizationId="good", emailProof="yes"),
+    "claim": lambda world: _verify(world, organizationId=_inviting(world), emailProof="yes"),
+    "claim by name": lambda world: _verify(
+        world, organizationName=next(s["name"] for s in world.tables["schools"] if s["id"] == _inviting(world)),
+        emailProof="yes",
+    ),
 }
+EARLIER = [
+    (None, None), ("educator", "active"), ("counsellor", "active"), ("admin", "active"), ("institution_admin", "active"),
+    ("educator", None), ("owner", "revoked"), ("educator", "revoked"), ("owner", "suspended"), ("admin", "suspended"),
+    ("educator", "invited"), ("owner", "invited"),
+]
+
+
+def _inviting(world):
+    return world.tables[INVITES][0]["school_id"]
+
+
+def _in_good_school(world):
+    return next(
+        ((s["role"], s["seat_status"]) for s in world.tables[SEATS] if (s["user_id"], s["school_id"]) == ("u1", "good")),
+        None,
+    )
 
 
 @pytest.mark.parametrize("join", JOINS.values(), ids=JOINS)
+@pytest.mark.parametrize("earlier", EARLIER, ids=str)
 @pytest.mark.parametrize("status", ["rejected", "suspended"])
-def test_an_invitation_to_own_another_organisation_waits(world, status, join):
+def test_an_invitation_to_own_another_organisation_waits(world, status, earlier, join):
+    """Whatever seat the person has or had there."""
     _status(world, status)
+    if earlier[0]:
+        world.tables[SEATS].append(_seat("u1", "good", *earlier))
     _invite(world, "owner")
     assert "become an owner of one" in _refused(world, lambda: join(world))
     world.tables["schools"][0]["verification_status"] = "verified"
     assert join(world).json()["success"] is True  # the invitation was kept
+    assert _in_good_school(world) == ("owner", "active")
 
 
 @pytest.mark.parametrize("join", JOINS.values(), ids=JOINS)
+@pytest.mark.parametrize("earlier", [None, "active", "revoked", "invited"])
 @pytest.mark.parametrize("role", ["institution_admin", "admin", *STAFF])
-def test_an_invitation_to_another_role_still_works(world, role, join):
+def test_an_invitation_to_another_role_still_works(world, role, earlier, join):
     _status(world, "rejected")
+    if earlier:
+        world.tables[SEATS].append(_seat("u1", "good", "data_viewer", earlier))
     _invite(world, role)
     assert join(world).json()["success"] is True
-    assert world.tables[SEATS][-1]["role"] == role
+    assert _in_good_school(world) == (role, "active")
 
 
-def test_owning_the_organisation_that_invites_is_not_another_one(world):
+@pytest.mark.parametrize("join", JOINS.values(), ids=JOINS)
+@pytest.mark.parametrize("earlier", EARLIER[1:], ids=str)
+def test_an_invitation_that_cannot_be_read_saves_nothing(world, earlier, join):
+    _status(world, "rejected")
+    world.tables[SEATS].append(_seat("u1", "good", *earlier))
+    _invite(world, "owner")
+    world.broken.add(("GET", INVITES))
+    assert _refused(world, lambda: join(world), 503) == REGISTRATION_NOT_CHECKED
+
+
+@pytest.mark.parametrize("invited", [None, "expired", "revoked", "no proof"])
+@pytest.mark.parametrize(
+    "earlier, code", [(("educator", "active"), 200), (("educator", "invited"), 409), (("owner", "revoked"), 409)]
+)
+def test_without_an_open_invitation_an_earlier_seat_stays_as_it_is(world, earlier, code, invited):
+    _status(world, "rejected")
+    world.tables[SEATS].append(_seat("u1", "good", *earlier))
+    if invited:
+        _invite(world, "owner")
+    if invited == "expired":
+        world.tables[INVITES][0]["expires_at"] = "2020-01-01T00:00:00+00:00"
+    if invited == "revoked":
+        world.tables[INVITES][0]["status"] = "revoked"
+    proof = {} if invited == "no proof" else {"emailProof": "yes"}
+    answer = _verify(world, organizationId="good", **proof)
+    assert answer.status_code == code
+    if code == 409:  # what the route tells anyone in that place
+        assert "already has administrators" in answer.json()["detail"]
+    assert _in_good_school(world) == earlier
+
+
+@pytest.mark.parametrize("join", JOINS.values(), ids=JOINS)
+def test_owning_the_organisation_that_invites_is_not_another_one(world, join):
     _status(world, "pending", "educator", "invited")
     _sent(world, ("u1", "rejected"))
     world.tables[SEATS].append(_seat("partner", "s1"))
     _invite(world, "owner", "s1", "partner")
-    assert JOINS["accept"](world).json()["success"] is True
+    assert join(world).json()["success"] is True
 
 
-def test_an_owner_who_is_invited_again_keeps_the_seat(world):
+@pytest.mark.parametrize("join", JOINS.values(), ids=JOINS)
+@pytest.mark.parametrize("seat_status", ["active", None])
+def test_an_owner_who_is_invited_again_keeps_the_seat(world, seat_status, join):
     _status(world, "rejected")
-    world.tables[SEATS].append(_seat("u1", "good"))
+    world.tables[SEATS].append(_seat("u1", "good", seat_status=seat_status))
     _invite(world, "owner")
-    assert JOINS["accept"](world).json()["success"] is True
+    assert join(world).json()["success"] is True
 
 
 def test_someone_elses_invitation_is_not_described(world):
@@ -366,6 +470,6 @@ def test_only_the_two_checked_routes_give_a_seat():
     }
     assert callers == {"_seat_from_invite", "submit_verification", "accept_invitation"}
     backend = Path(ir.__file__).parents[1]
-    writes = re.compile(r'table\("institution_members"\)\s*\.(insert|upsert)\(')
+    writes = re.compile(r'table\("institution_members"\)\s*\.(insert|upsert|update)\(')
     files = [p for folder in (backend, backend / "routes", backend / "services") for p in folder.glob("*.py")]
     assert [p.name for p in files if writes.search(p.read_text(encoding="utf-8"))] == ["institutions_routes.py"]
