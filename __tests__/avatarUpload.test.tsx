@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { API } from '../src/lib/api';
 import { avatarFileProblem, AVATAR_MAX_BYTES } from '../src/lib/avatarUpload';
 import { isUploadedAvatar } from '../src/lib/avatarPresets';
+import { CANNOT_REACH } from '../src/lib/networkFailure';
 import Avatar from '../src/components/account/Avatar';
 import AvatarPicker from '../src/components/account/AvatarPicker';
 import NameToShowField from '../src/components/account/NameToShowField';
@@ -169,4 +170,16 @@ describe('the question before a sign-out names it until the answer', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(await unsentWork()).toBeNull();
   });
+});
+
+it.each([
+  ['its own words when the connection dropped', new TypeError(CANNOT_REACH), 'Could not save your name. Check your connection and try again.'],
+  ["the server's reason", new Error('Please choose a different name.'), 'Please choose a different name.'],
+])('a name that was not saved gives %s', async (_name, cause, words) => {
+  api.updateMe.mockReset().mockRejectedValue(cause);
+  wrap(<NameToShowField user={{ username: 'ada', display_name: 'Ada' }} onSaved={jest.fn()} />);
+  fireEvent.press(screen.getByLabelText('Change name to show'));
+  fireEvent.changeText(screen.getByLabelText('Name to show'), 'Ada Obi');
+  fireEvent.press(screen.getByLabelText('Save name'));
+  expect(await screen.findByText(words)).toBeTruthy();
 });

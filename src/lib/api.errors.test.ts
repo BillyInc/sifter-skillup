@@ -12,6 +12,9 @@ jest.mock("./logger", () => ({
 
 import { request } from "./api";
 import { ApiError } from "./errors";
+import { friendlyLoginError } from "./authMessages";
+import { CANNOT_REACH, isNetworkFailure } from "./networkFailure";
+import { describeCodeRequestFailure, describeSignupFailure } from "./signupFeedback";
 
 function respond(status: number, body: unknown) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -55,6 +58,39 @@ describe("request() error typing", () => {
     const failure = (await request("/api/x").catch((e: unknown) => e)) as ApiError;
     expect(failure).not.toBeInstanceOf(ApiError);
     expect(failure).toBeInstanceOf(TypeError);
+  });
+
+  const failureOf = async (cause: unknown) => {
+    global.fetch = jest.fn().mockRejectedValue(cause) as typeof fetch;
+    return (await request("/api/x").catch((e: unknown) => e)) as Error;
+  };
+
+  it.each(["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource.", "Network request failed"])(
+    "says a dropped connection in the app's own words, not %s", async (words) => {
+      const failure = await failureOf(new TypeError(words));
+      expect(failure.message).toBe(CANNOT_REACH);
+      expect(isNetworkFailure(failure)).toBe(true);
+      expect((failure as { cause?: Error }).cause?.message).toBe(words); // kept for whoever looks into it
+      // The forms that have words of their own for this still know it.
+      expect(friendlyLoginError(failure)).toMatch(/could not reach the sign-in service/);
+      expect(describeSignupFailure(failure).message).toMatch(/could not reach the service/);
+      expect(describeCodeRequestFailure(failure)).toMatch(/could not reach the service/);
+    });
+
+  it("says so too when the connection drops in the middle of an answer", async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, text: async () => { throw new TypeError("network error"); } }) as typeof fetch;
+    await expect(request("/api/x")).rejects.toThrow(CANNOT_REACH);
+  });
+
+  it("keeps the words for a request that took too long, and any other failure as it is", async () => {
+    expect((await failureOf(Object.assign(new Error("aborted"), { name: "AbortError" }))).message).toBe("The request took too long. Please try again.");
+    const other = new Error("Storage is full.");
+    expect(await failureOf(other)).toBe(other);
+  });
+
+  it("keeps what the server says, even about a network", async () => {
+    respond(502, { detail: "The exam service timed out. Your answers are kept." });
+    await expect(request("/api/x")).rejects.toMatchObject({ status: 502, message: "The exam service timed out. Your answers are kept." });
   });
 
   it("returns data on success", async () => {
