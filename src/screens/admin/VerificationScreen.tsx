@@ -34,6 +34,7 @@ import { adminData } from "@/lib/adminData";
 import type { VerificationProofMeta } from "@/lib/adminData";
 import { CANNOT_REACH, isNetworkFailure } from "@/lib/networkFailure";
 import { getEducatorProfile, needsSecurityCode, typedOrganizationName } from "@/lib/educatorProfile";
+import { PROOF_ROLES } from "@/components/admin/ClosedOrganizationNotice";
 import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
 import type { DataState } from "../../types/career";
@@ -193,6 +194,10 @@ export function VerificationScreen() {
         ? colors.gold
         : colors.textMuted;
 
+  // A role that is not known keeps the button: the server decides. So does a
+  // waiting claim, which has no seat yet.
+  const maySendDocument = !profile?.role || PROOF_ROLES.includes(profile.role);
+
   const uploadProof = async (file: Blob, fileName: string, contentType: string) => {
     if (uploading) return;
     setUploading(true);
@@ -229,7 +234,7 @@ export function VerificationScreen() {
             ? "Proof submitted. Your organisation is now under review."
             : now.verificationStatus === "suspended"
               ? "Proof stored for the Sifter team. Your organisation is still suspended."
-              : "Proof stored for the Sifter team. Your organisation’s status has not changed.",
+              : "Proof stored for the Sifter team. Your organisation’s status is shown above.",
       );
     } catch (error) {
       setFeedback(isNetworkFailure(error) ? CANNOT_REACH : error instanceof Error ? error.message : "Could not submit verification proof.");
@@ -391,7 +396,7 @@ export function VerificationScreen() {
 
             {/* Proof submission */}
             <View style={styles.section}>
-              <TouchableOpacity
+              {maySendDocument ? <><TouchableOpacity
                 onPress={chooseProof}
                 activeOpacity={0.85}
                 disabled={uploading}
@@ -410,9 +415,17 @@ export function VerificationScreen() {
               <Text style={[styles.uploadHint, { color: colors.textMuted }]}>
                 Accepted formats: PDF, JPG, PNG, or WEBP; maximum 10 MB.{" "}
                 {profile
-                  ? NEXT_DOCUMENT[status] ?? "A successful upload starts a review."
+                  ? `${NEXT_DOCUMENT[status] ?? "A successful upload starts a review."}${
+                      status === "verified" && profile.organizationType === "secondary_school"
+                        ? ` ${ADMIN_NAV_LABELS.classSubjects} are unavailable to your students during the review.`
+                        : ""
+                    }`
                   : "A document you send is kept for the Sifter team to review."}
-              </Text>
+              </Text></> : (
+                <Text style={[styles.uploadHint, { color: colors.textMuted }]}>
+                  Your organisation’s owner or an administrator can send its proof document here.
+                </Text>
+              )}
               {feedback ? (
                 <View
                   style={[

@@ -19,7 +19,7 @@ from tests.client_over_http import Server
 ME = {"id": "u1"}
 SENT = "institution_verification_submissions"
 IN_REVIEW = "Proof submitted. Your organisation is now under review."
-KEPT = "Proof stored for the Sifter team. Your organisation's status has not changed."
+KEPT = "Proof stored for the Sifter team."
 
 
 @pytest.fixture
@@ -109,6 +109,40 @@ def test_a_failed_write_leaves_no_record_and_no_file(server, table):
     assert refused.value.status_code == 503
     assert school["verification_status"] == "rejected"
     assert not server.tables.get(SENT) and server.files == {}
+
+
+def test_a_status_update_whose_reply_is_lost_keeps_the_document(server):
+    school = _school(server, "verified")
+    server.unanswered = {("PATCH", "schools")}
+    answer = _send()
+    assert answer.message == IN_REVIEW
+    assert school["verification_proof_submitted_at"] == answer.data["submitted_at"]
+    assert len(server.tables[SENT]) == len(server.files) == 1
+
+
+def test_a_status_that_cannot_be_read_back_keeps_the_document(server, monkeypatch):
+    real = ir._start_review
+
+    def update(*args, **kwargs):
+        server.unanswered = {("PATCH", "schools")}
+        server.broken = {("GET", "schools")}
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(ir, "_start_review", update)
+    with pytest.raises(HTTPException) as unsure:
+        _send()
+    assert unsure.value.status_code == 503
+    assert "was stored" in unsure.value.detail
+    assert len(server.tables[SENT]) == len(server.files) == 1
+
+
+def test_an_earlier_document_does_not_stand_in_for_this_one(server):
+    school = _school(server, "pending")
+    school["verification_proof_submitted_at"] = "2026-01-02T03:04:05.1Z"
+    server.broken = {("PATCH", "schools")}
+    with pytest.raises(HTTPException):
+        _send()
+    assert not server.tables[SENT] and server.files == {}
 
 
 def test_a_record_that_cannot_be_removed_keeps_its_file(server):

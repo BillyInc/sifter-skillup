@@ -8,6 +8,7 @@ jest.mock("./careerCache", () => ({
   queueWrite: jest.fn(),
   cancelQueuedSave: jest.fn(),
   flushQueue: jest.fn(),
+  whileChanging: (_other: string, write: () => unknown) => write(),
 }));
 
 import { careerData } from "./careerData";

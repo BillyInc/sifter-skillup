@@ -69,7 +69,7 @@ def test_a_queued_streak_is_accepted_and_forgotten(client, auth_header, paused, 
     assert _mine(paused)[0] == before
 
 
-@pytest.mark.parametrize("event_type", ["streak", "streak_7", "daily_streak_bonus"])
+@pytest.mark.parametrize("event_type", ["streak", "streak_7", "daily_streak_bonus", "STREAK_7", "Daily_Streak"])
 def test_streak_points_sent_by_an_older_app_are_not_paid(client, auth_header, paused, monkeypatch, event_type):
     monkeypatch.setattr(offline_sync, "_already_applied", lambda *_: False)
     monkeypatch.setattr(offline_sync, "_mark_applied", lambda *_a, **_k: None)
@@ -81,6 +81,27 @@ def test_streak_points_sent_by_an_older_app_are_not_paid(client, auth_header, pa
     assert answer.json()["data"] == {"xp_earned": 0, "new_points": 100}
     assert _mine(paused)[0]["points"] == 100
     assert not {"xp_events", "user_badges", "transactions"} & set(paused)
+
+
+def test_paused_streak_points_leave_the_batch_allowance_to_the_rest(client, auth_header, paused, monkeypatch):
+    monkeypatch.setattr(offline_sync, "_already_applied", lambda *_: False)
+    monkeypatch.setattr(offline_sync, "_mark_applied", lambda *_a, **_k: None)
+
+    async def level(*_):
+        return {"xp_earned": 100}
+
+    monkeypatch.setitem(offline_sync._ENDPOINT_MAP, "/api/game/complete-level", level)
+    now = datetime.now(timezone.utc).isoformat()
+
+    def item(name, endpoint, body):
+        return {"id": name, "priority": "normal", "endpoint": endpoint, "method": "POST", "body": body,
+                "created_at": now, "attempts": 0, "device_id": "d"}
+
+    streaks = offline_sync.MAX_XP_PER_BATCH // offline_sync.MAX_XP_PER_ITEM + 1
+    items = [item(f"s{n}", "/api/game/xp-event", {"event_type": "streak_7", "xp_amount": offline_sync.MAX_XP_PER_ITEM})
+             for n in range(streaks)] + [item("level", "/api/game/complete-level", {"level_id": 1})]
+    answer = client.post("/api/sync/drain", headers=auth_header, json={"device_id": "d", "client_time": now, "items": items})
+    assert [r["status"] for r in answer.json()["results"]] == ["applied"] * (streaks + 1)
 
 
 def test_a_level_still_pays_but_gives_no_streak_badge(client, auth_header, paused):

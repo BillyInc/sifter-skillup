@@ -69,14 +69,15 @@ import {
   cancelQueuedSave,
   careerAccount,
   flushQueue,
+  flushUntilSettled,
   getCached,
   getCachedStale,
   isCurrentAccount,
   keepGuidanceRead,
   lastKnownGuidance,
   mergeVersions,
+  newWriteId,
   newestVersions,
-  onQueueFlushed,
   queueGuidancePath,
   queueNote,
   queueWrite,
@@ -92,6 +93,8 @@ import {
   type CareerAccount,
   waitingGuidancePath,
   waitingSavedWrites,
+  whileChanging,
+  whileUnanswered,
 } from "./careerCache";
 import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { cleanNotes, cleanSavedItems, isOnlyOnDevice, localSavedId } from "./personalRows";
@@ -363,10 +366,10 @@ interface UnansweredWrite { id: string; removes: boolean; account: CareerAccount
 let unanswered: UnansweredWrite[] = [];
 const unansweredOf = (account: CareerAccount | null) => unanswered.filter((entry) => entry.account?.namespace === account?.namespace);
 
-function savedWrite<T>(id: string, change: (items: SavedItem[]) => SavedItem[], write: () => Promise<T>, removes = false): Promise<T> {
+function savedWrite<T>(id: string, change: (items: SavedItem[]) => SavedItem[], op: Parameters<typeof whileUnanswered>[0], write: () => Promise<T>): Promise<T> {
   savedWrites += 1;
-  const result = write();
-  const entry = { id, removes, account: careerAccount(), change, done: Promise.allSettled([result]) };
+  const result = whileUnanswered(op, write);
+  const entry = { id, removes: op.method === "DELETE", account: careerAccount(), change, done: Promise.allSettled([result]) };
   unanswered.push(entry);
   savesChanged();
   return result.finally(() => {
@@ -859,26 +862,28 @@ export const careerData = {
     }
   },
 
-  async saveStartingPoint(
+  saveStartingPoint(
     profile: StartingPointProfile,
     headers?: Record<string, string>,
   ): Promise<DataState<StartingPointProfile>> {
-    try {
-      // Grades live only in the versioned grade-set store, never in the
-      // unversioned starting-point copy.
-      const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
-      // A JS student's interests are device-only: never part of the request. A
-      // professional's stack is included only for an explicit save to the account.
-      const body = startingPointBody(rest);
-      return await request<DataState<StartingPointProfile>>(
-        `/api/student/starting-point`,
-        { method: "POST", body: JSON.stringify(body), ...(headers ? { headers } : {}) },
-      );
-    } catch {
-      return comingSoon<StartingPointProfile>(
-        "Could not save starting point to the server.",
-      );
-    }
+    return whileChanging("profile", async () => {
+      try {
+        // Grades live only in the versioned grade-set store, never in the
+        // unversioned starting-point copy.
+        const { olevelGrades: _grades, olevelExamBody: _body, ...rest } = profile;
+        // A JS student's interests are device-only: never part of the request. A
+        // professional's stack is included only for an explicit save to the account.
+        const body = startingPointBody(rest);
+        return await request<DataState<StartingPointProfile>>(
+          `/api/student/starting-point`,
+          { method: "POST", body: JSON.stringify(body), ...(headers ? { headers } : {}) },
+        );
+      } catch {
+        return comingSoon<StartingPointProfile>(
+          "Could not save starting point to the server.",
+        );
+      }
+    });
   },
 
   async getSubjectGrades(headers?: Record<string, string>): Promise<DataState<SubjectGradesView>> {
@@ -893,20 +898,22 @@ export const careerData = {
   },
 
   /** Saves a NEW version of the grade set (older versions are kept). */
-  async saveSubjectGrades(
+  saveSubjectGrades(
     examBody: "waec" | "neco" | "other",
     grades: Record<string, string>,
     headers?: Record<string, string>,
   ): Promise<DataState<SubjectGradesView>> {
-    try {
-      return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`, {
-        method: "POST",
-        body: JSON.stringify({ exam_body: examBody, grades }),
-        ...(headers ? { headers } : {}),
-      });
-    } catch {
-      return comingSoon<SubjectGradesView>("Could not save your grades. Please try again.");
-    }
+    return whileChanging("grade", async () => {
+      try {
+        return await request<DataState<SubjectGradesView>>(`/api/student/subject-grades`, {
+          method: "POST",
+          body: JSON.stringify({ exam_body: examBody, grades }),
+          ...(headers ? { headers } : {}),
+        });
+      } catch {
+        return comingSoon<SubjectGradesView>("Could not save your grades. Please try again.");
+      }
+    });
   },
 
   async getSubjects(
@@ -1263,21 +1270,13 @@ export const careerData = {
     } catch {
       return comingSoon<GuidanceReportPath>("Could not save this guidance path yet.");
     }
-    let sent = false;
-    let setAside = false;
     // From the answer itself: this device's copy of the path may be an older one.
-    let stored: { path?: Record<string, unknown>; updatedAt?: string } | null | undefined;
-    const stop = onQueueFlushed((sentIds, refusedIds, paths) => {
-      if (sentIds.has(queuedId)) sent = true;
-      if (refusedIds.has(queuedId)) setAside = true;
-      stored = paths.get(queuedId)?.data ?? stored;
-    });
-    await flushQueue().catch(() => 0);
-    stop();
+    const { sent, refused, path } = await flushUntilSettled(queuedId);
     if (sent) {
+      const stored = path?.data;
       return { status: "real", data: { source: input.source, path: stored?.path ?? input.path, ...(stored?.updatedAt ? { updatedAt: stored.updatedAt } : {}) } };
     }
-    return setAside
+    return refused
       ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
       : pending<GuidanceReportPath>(SAVED_ON_DEVICE);
   },
@@ -1296,27 +1295,29 @@ export const careerData = {
     }
   },
 
-  async deleteGuidanceSnapshot(snapshotId: string): Promise<DataState<GuidanceReportPath>> {
-    // Deleting a version saves the account's path again. A path still waiting
-    // here goes first: sent afterwards it would look out of date.
-    const account = careerAccount();
-    try {
-      if (await waitingGuidancePath()) await flushQueue().catch(() => 0);
-      return await takeTurn(account, async () => {
-        if (await waitingGuidancePath()) {
-          return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
-        }
-        const result = await sendAs(account, (own) =>
-          request<DataState<GuidanceReportPath>>(
-            `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
-            { method: "DELETE", ...(own ? { headers: own } : {}) },
-          ));
-        if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
-        return result;
-      });
-    } catch {
-      return comingSoon<GuidanceReportPath>("Could not delete this version. Check your connection and try again.");
-    }
+  deleteGuidanceSnapshot(snapshotId: string): Promise<DataState<GuidanceReportPath>> {
+    return whileUnanswered({ endpoint: `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`, method: "DELETE" }, async () => {
+      // Deleting a version saves the account's path again. A path still waiting
+      // here goes first: sent afterwards it would look out of date.
+      const account = careerAccount();
+      try {
+        if (await waitingGuidancePath()) await flushQueue().catch(() => 0);
+        return await takeTurn(account, async () => {
+          if (await waitingGuidancePath()) {
+            return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
+          }
+          const result = await sendAs(account, (own) =>
+            request<DataState<GuidanceReportPath>>(
+              `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
+              { method: "DELETE", ...(own ? { headers: own } : {}) },
+            ));
+          if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
+          return result;
+        });
+      } catch {
+        return comingSoon<GuidanceReportPath>("Could not delete this version. Check your connection and try again.");
+      }
+    });
   },
 
   /** Reverse the career graph from known or intended skills/tools/certs. */
@@ -1529,7 +1530,16 @@ export const careerData = {
   saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
     const local: SavedItem = { id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() };
     const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, { ...local, sending: true }]);
-    return savedWrite(local.id, showLocal, async () => {
+    const op = { endpoint: SAVED_ENDPOINT, method: "POST" as const, body: { entityType, entityId, label }, createdAt: Date.now() };
+    const account = careerAccount();
+    const removing = unansweredOf(account).filter((entry) => entry.removes);
+    return savedWrite(local.id, showLocal, op, async () => {
+      if (removing.length) {
+        // A removal of it that is still on its way could land after the save.
+        const known = (await getCachedStale<DataState<SavedItem[]>>("saved_items"))?.data?.find((item) => isSameItem(item, local));
+        await Promise.all(removing.filter((entry) => [local.id, known?.id].includes(entry.id)).map((entry) => entry.done));
+        if (!isCurrentAccount(account)) return comingSoon<SavedItem>("Couldn't save that right now.");
+      }
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const keepCopy = (saved: SavedItem) =>
         changeSavedCopy(ticket.account, (items) => [...items.filter((item) => !isSameItem(item, local)), saved]);
@@ -1550,9 +1560,9 @@ export const careerData = {
         if (rejected) return rejected;
         if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
         try {
-          const { id } = await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
+          const { id } = await queueWrite(op, ticket.account);
           await keepCopy(local);
-          await flushQueue().catch(() => 0);
+          await flushUntilSettled(id);
           return await stillWaits(ticket.account, id)
             ? pending<SavedItem>(SAVED_ON_DEVICE)
             : { status: "real", data: { ...local, sent: true } };
@@ -1567,9 +1577,14 @@ export const careerData = {
     // A save of it that is still on its way could land after the removal.
     const saving = unanswered.filter((entry) => entry.id === savedItemId).map((entry) => entry.done);
     const without = (items: SavedItem[]) => items.filter((item) => item.id !== savedItemId);
-    return savedWrite(savedItemId, without, async () => {
+    const pathTo = (id: string) => `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`;
+    const op = { endpoint: pathTo(savedItemId), method: "DELETE" as const, item: isOnlyOnDevice({ id: savedItemId }) ? savedItemId : undefined, createdAt: Date.now() };
+    return savedWrite(savedItemId, without, op, async () => {
       const ticket = await beginWrite(SAVED_ENDPOINT);
       const { account } = ticket;
+      const known = (await getCachedStale<DataState<SavedItem[]>>("saved_items"))?.data?.find((item) => item.id === savedItemId);
+      // Once a removal waits, the item is no longer in the copy.
+      op.item ??= known ? localSavedId(known) : (await waitingSavedWrites()).find((waiting) => waiting.endpoint === op.endpoint)?.item;
       let id = savedItemId;
       if (isOnlyOnDevice({ id })) {
         await Promise.all(saving);
@@ -1580,7 +1595,7 @@ export const careerData = {
         id = local.idOnAccount;
       }
       const dropFromCopy = () => changeSavedCopy(account, (items) => items.filter((item) => item.id !== id));
-      const endpoint = `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`;
+      const endpoint = pathTo(id);
       try {
         const result = await sendInOrder(ticket, async (own) => {
           // Another device may have saved an item that also waits here. Sent later, that save would bring it back.
@@ -1600,15 +1615,15 @@ export const careerData = {
         if (rejected) return rejected;
         if (!isCurrentAccount(account)) return comingSoon<null>();
         try {
-          const queued = await queueWrite({ endpoint, method: "DELETE" }, account);
+          const queued = await queueWrite({ ...op, endpoint }, account);
           await dropFromCopy();
-          await flushQueue().catch(() => 0);
+          await flushUntilSettled(queued.id);
           return await stillWaits(account, queued.id) ? pending<null>(REMOVED_ON_DEVICE) : { status: "real", data: null };
         } catch {
           return comingSoon<null>();
         }
       }
-    }, true);
+    });
   },
 
   async getNotes(
@@ -1808,13 +1823,16 @@ export const careerData = {
    * A queued note the server refuses is an `error`, not `pending`: it is not
    * waiting for a connection and is not sent again until the next save.
    */
-  async upsertNote(
-    entityType: NoteEntityType,
-    entityId: string | undefined,
-    body: string,
-  ): Promise<DataState<Note>> {
-    const payload = { entityType, entityId, body };
+  upsertNote(entityType: NoteEntityType, entityId: string | undefined, body: string): Promise<DataState<Note>> {
+    // One id from the press on: two notes that belong to no item can have the same words.
+    const op = { id: newWriteId(), endpoint: "/api/career/notes", method: "POST" as const, body: { entityType, entityId, body } };
     const account = careerAccount();
+    return whileUnanswered(op, () => careerData.sendNote(account, op.body, op.id));
+  },
+
+  /** upsertNote's own steps: send it, or keep it here when that fails. */
+  async sendNote(account: CareerAccount | null, payload: { entityType: NoteEntityType; entityId?: string; body: string }, writeId: string): Promise<DataState<Note>> {
+    const { entityType, entityId } = payload;
     const waiting = entityId
       ? await queuedNote(entityType, entityId).catch(() => null)
       : null;
@@ -1831,17 +1849,11 @@ export const careerData = {
         if (rejected) return rejected;
       }
     }
-    const sent = new Set<string>();
-    const refused = new Set<string>();
-    const stop = onQueueFlushed((sentIds, refusedIds) => {
-      sentIds.forEach((id) => sent.add(id));
-      refusedIds.forEach((id) => refused.add(id));
-    });
     try {
-      const { id } = await queueNote(payload, account);
-      await flushQueue().catch(() => 0);
-      if (sent.has(id)) return { status: "real", data: null };
-      if (refused.has(id)) {
+      const { id } = await queueNote(payload, account, writeId);
+      const { sent, refused } = await flushUntilSettled(id);
+      if (sent) return { status: "real", data: null };
+      if (refused) {
         // General notes have no page of their own: the caller still has the text.
         if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
@@ -1849,41 +1861,43 @@ export const careerData = {
       return pending<Note>(HELD_ON_DEVICE);
     } catch {
       return comingSoon<Note>("Couldn't save that note right now.");
-    } finally {
-      stop();
     }
   },
 
-  async updateNote(
+  updateNote(
     noteId: string,
     body?: string,
     category?: string,
     entityLabel?: string,
   ): Promise<DataState<Note>> {
-    try {
-      const payload: Record<string, string> = { id: noteId };
-      if (body !== undefined) payload.body = body;
-      if (category !== undefined) payload.category = category;
-      if (entityLabel !== undefined) payload.entityLabel = entityLabel;
-      // Backend upserts on POST /notes when an `id` is present.
-      return await request<DataState<Note>>(`/api/career/notes`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      return comingSoon<Note>("Updating notes is temporarily unavailable.");
-    }
+    return whileUnanswered({ endpoint: "/api/career/notes", method: "POST", body: { id: noteId } }, async () => {
+      try {
+        const payload: Record<string, string> = { id: noteId };
+        if (body !== undefined) payload.body = body;
+        if (category !== undefined) payload.category = category;
+        if (entityLabel !== undefined) payload.entityLabel = entityLabel;
+        // Backend upserts on POST /notes when an `id` is present.
+        return await request<DataState<Note>>(`/api/career/notes`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        return comingSoon<Note>("Updating notes is temporarily unavailable.");
+      }
+    });
   },
 
-  async deleteNote(noteId: string): Promise<DataState<null>> {
-    try {
-      return await request<DataState<null>>(
-        `/api/career/notes/${encodeURIComponent(noteId)}`,
-        { method: "DELETE" },
-      );
-    } catch {
-      return comingSoon<null>("Deleting notes is temporarily unavailable.");
-    }
+  deleteNote(noteId: string): Promise<DataState<null>> {
+    return whileUnanswered({ endpoint: "/api/career/notes", method: "DELETE", item: noteId }, async () => {
+      try {
+        return await request<DataState<null>>(
+          `/api/career/notes/${encodeURIComponent(noteId)}`,
+          { method: "DELETE" },
+        );
+      } catch {
+        return comingSoon<null>("Deleting notes is temporarily unavailable.");
+      }
+    });
   },
 
   async getSubscriptions(): Promise<DataState<Subscription[]>> {
@@ -1898,29 +1912,33 @@ export const careerData = {
     }
   },
 
-  async subscribe(
+  subscribe(
     target: SubscriptionTarget,
     targetId: string,
   ): Promise<DataState<Subscription>> {
-    try {
-      return await request<DataState<Subscription>>(
-        `/api/career/subscriptions`,
-        { method: "POST", body: JSON.stringify({ target, targetId }) },
-      );
-    } catch {
-      return comingSoon<Subscription>("Couldn't subscribe right now.");
-    }
+    return whileChanging("subscription", async () => {
+      try {
+        return await request<DataState<Subscription>>(
+          `/api/career/subscriptions`,
+          { method: "POST", body: JSON.stringify({ target, targetId }) },
+        );
+      } catch {
+        return comingSoon<Subscription>("Couldn't subscribe right now.");
+      }
+    });
   },
 
-  async unsubscribe(subscriptionId: string): Promise<DataState<null>> {
-    try {
-      return await request<DataState<null>>(
-        `/api/career/subscriptions/${encodeURIComponent(subscriptionId)}`,
-        { method: "DELETE" },
-      );
-    } catch {
-      return comingSoon<null>();
-    }
+  unsubscribe(subscriptionId: string): Promise<DataState<null>> {
+    return whileChanging("subscription", async () => {
+      try {
+        return await request<DataState<null>>(
+          `/api/career/subscriptions/${encodeURIComponent(subscriptionId)}`,
+          { method: "DELETE" },
+        );
+      } catch {
+        return comingSoon<null>();
+      }
+    });
   },
 
   // ─── Phase 7: elite pathways · bridge · special flows ────────

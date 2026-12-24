@@ -25,6 +25,8 @@ jest.mock("./careerCache", () => ({
   beginWrite: async () => ({ account: null }),
   sendAs: (_account: unknown, send: () => unknown) => send(),
   takeTurn: async (_account: unknown, send: () => unknown) => send(),
+  newWriteId: () => "w_1",
+  whileUnanswered: (_change: object, write: () => unknown) => write(),
   sendInOrder: (_ticket: unknown, send: () => unknown) => send(),
   settleSavedItem: async () => undefined,
   waitingGuidancePath: async () => null,
@@ -32,9 +34,10 @@ jest.mock("./careerCache", () => ({
   queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),
   savesChanged: () => undefined,
   waitingSavedWrites: async () => mockWaiting,
-  onQueueFlushed: (listener: (ids: Set<string>, refused: Set<string>) => void) => {
-    mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds), new Set(mockRefusedIds)); return 0; });
-    return () => undefined;
+  whileChanging: (_other: string, write: () => unknown) => write(),
+  flushUntilSettled: async (id: string) => {
+    await mockFlushQueue();
+    return { sent: mockSentIds.includes(id), refused: mockRefusedIds.includes(id) };
   },
   cancelQueuedSave: jest.fn(),
   flushQueue: (...a: unknown[]) => mockFlushQueue(...a),
@@ -139,7 +142,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "hello");
     expect(result.status).toBe("pending");
     expect(mockQueueNote).toHaveBeenCalledTimes(1);
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" }, null);
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "hello" }, null, expect.any(String));
   });
 
   it("a queued note that is sent at once is reported as saved, another one is not", async () => {
@@ -164,7 +167,7 @@ describe("the same rule for notes and guidance paths", () => {
     const result = await careerData.upsertNote("programme", "p-1", "new");
     expect(result.status).toBe("real");
     expect(mockRequest).not.toHaveBeenCalled();
-    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null);
+    expect(mockQueueNote).toHaveBeenCalledWith({ entityType: "programme", entityId: "p-1", body: "new" }, null, expect.any(String));
   });
 
   it("says the note was not saved when this device cannot store it", async () => {

@@ -82,6 +82,29 @@ it("asks for the security code when the server wants one", async () => {
   expect(screen.queryByText(/Check your connection/)).toBeNull();
 });
 
+it.each([
+  ["owner", true], ["institution_admin", true], ["admin", true], [undefined, true],
+  ["counsellor", false], ["dean", false], ["data_viewer", false], ["provisioning_manager", false],
+])("offers the document button only to a seat that can send one (%s)", async (role, offered) => {
+  mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role, verificationStatus: "verified" });
+  open();
+  await screen.findByText("Test Org");
+  expect(Boolean(screen.queryByText("Upload proof document"))).toBe(offered);
+  expect(Boolean(screen.queryByText(/Accepted formats/))).toBe(offered);
+  expect(Boolean(screen.queryByText(/starts a new review/))).toBe(offered);
+  expect(Boolean(screen.queryByText(/owner or an administrator can send/))).toBe(!offered);
+});
+
+it.each([
+  ["secondary_school", "verified", true], ["secondary_school", "rejected", false],
+  ["tutorial_centre", "verified", false], ["university", "verified", false],
+])("names class subjects before a new review for a school that has them (%s, %s)", async (organizationType, verificationStatus, named) => {
+  mockProfile.mockResolvedValue({ organizationType, organizationName: "Test Org", role: "owner", verificationStatus });
+  open();
+  await screen.findByText("Test Org");
+  expect(Boolean(screen.queryByText(/Class subjects are unavailable to your students during the review/))).toBe(named);
+});
+
 describe("sending a document", () => {
   const STARTS = /A successful upload starts a review\./;
   const KEPT = "Proof stored for the Sifter team. Your organisation";
@@ -100,7 +123,7 @@ describe("sending a document", () => {
     ["pending", "pending", /already under review/, "Under review", REVIEW],
     ["verified", "pending", /reads Under review instead of Verified/, "Under review", REVIEW],
     ["suspended", "suspended", /does not lift the suspension/, "Suspended", `${KEPT} is still suspended.`],
-    ["claimed", "verified", STARTS, "Verified", `${KEPT}’s status has not changed.`],
+    ["claimed", "verified", STARTS, "Verified", `${KEPT}’s status is shown above.`],
   ])("a %s organisation that then reads %s is told so", async (before, after, hint, label, feedback) => {
     mockProfile.mockResolvedValue({ organizationType: "secondary_school", organizationName: "Test Org", role: "owner", verificationStatus: before, verificationProofSubmittedAt: "2026-12-01T10:00:00Z" });
     mockOrg.mockResolvedValueOnce(org(before)).mockResolvedValue(org(after));

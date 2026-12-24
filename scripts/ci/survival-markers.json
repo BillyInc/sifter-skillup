@@ -588,5 +588,33 @@
     "contains": "isCurrentAccount(account)",
     "minCount": 4,
     "why": "the list of saved items follows the account that pressed"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "def _require_open_organisation(",
+    "why": "adding students follows the organisation's status"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "def _start_review(",
+    "why": "a new document starts a review by one rule"
+  },
+  {
+    "file": "src/hooks/useAuth.tsx",
+    "contains": "if (streaksEnabled()) API.checkStreak()",
+    "minCount": 2,
+    "why": "signing in asks for a streak only when streaks are on"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "await removeConsumed();",
+    "minCount": 3,
+    "why": "a confirmed change leaves the queue at once, not when the whole queue was sent"
+  },
+  {
+    "file": "src/lib/careerData.ts",
+    "contains": "return whileUnanswered({ endpoint: \"/api/career/notes\"",
+    "minCount": 2,
+    "why": "sign-out names an edited or deleted note until the account has answered"
   }
 ]

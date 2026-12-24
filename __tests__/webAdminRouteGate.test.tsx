@@ -117,6 +117,11 @@ describe('WebApp wiring (source pins so a bulk-merge revert fails)', () => {
     expect(router).toMatch(/return <RoleGatedWebApp user=\{user\} path=\{path\} \/>/);
     expect(src.match(/<AuthenticatedWebApp\b/g)?.length).toBe(1); // only inside RoleGate
   });
+  it("uses the app's own page for the streaks address", () => {
+    expect(src).toContain('const StreaksRoute = lazy(() => import("../../app/(tabs)/streaks/index"))');
+    expect(src).toContain('if (path === "/streaks") return <StreaksRoute />;');
+    expect(src).not.toContain('screens/StreaksScreen"');
+  });
   it('mounts the shell only when the gate allows, and keys the gate by user', () => {
     expect(body('RoleGatedWebApp')).toMatch(/<RoleGate key=\{user\.id\} user=\{user\} path=\{path\} \/>/);
     const gate = body('RoleGate');

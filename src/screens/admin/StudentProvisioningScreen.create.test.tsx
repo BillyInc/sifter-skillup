@@ -326,3 +326,60 @@ it("says it could not check when the server's list cannot be read afterwards", a
   await press("Create 2 accounts");
   expect(screen.getByRole("alert")).toHaveTextContent("1 of these students was not created now, and we could not check why. Look in the Students tab before you try again.");
 });
+
+describe("when the organisation can no longer add students", () => {
+  const form = (closed?: "suspended" | "rejected", onRefused?: () => void) => (
+    <ThemeProvider><StudentProvisioningScreen initialTab="add" initialMode="jamb" closed={closed} role="owner" onRefused={onRefused} /></ThemeProvider>
+  );
+
+  it("keeps the rows, the ticks and a name that is being typed, and offers the buttons again later", async () => {
+    await typeRows("Ada", "Bola");
+    fireEvent.press(box("Bola"));
+    fireEvent.changeText(screen.getAllByPlaceholderText("Student name")[0], "Ada O"); // still in the field
+    screen.rerender(form("suspended"));
+    expect(screen.getByText("Your organisation is suspended")).toBeTruthy();
+    expect(screen.getByText(/^Your rows are kept/)).toBeTruthy();
+    expect(screen.getAllByPlaceholderText("Student name").map((input) => input.props.value)).toEqual(["Ada O", "Bola"]);
+    expect(box("Bola")).not.toBeChecked();
+    for (const label of [/^Create 1 account/, "+ Add another", /Upload/]) expect(screen.queryByRole("button", { name: label })).toBeNull();
+    type(0, "Ada Obi");
+    screen.rerender(form());
+    expect(screen.queryByTestId("closed-organization")).toBeNull();
+    await press("Create 1 account");
+    expect(accounts).toEqual(["Ada Obi"]);
+  });
+
+  it("puts away an open question about replacing the rows", async () => {
+    mockTyped = [{ id: "local-draft-1", fullName: "Ada", studentType: "jamb", status: "draft" }];
+    render(form());
+    fireEvent.press(await screen.findByText("Create student account"));
+    expect(screen.getByText("Discard and continue")).toBeTruthy();
+    screen.rerender(form("suspended"));
+    expect(screen.queryByText("Discard and continue")).toBeNull();
+    screen.rerender(form());
+    expect(screen.queryByText("Discard and continue")).toBeNull();
+  });
+
+  it("offers no way to start a list", async () => {
+    render(form("rejected"));
+    expect(await screen.findByText("Your organisation’s verification was not accepted")).toBeTruthy();
+    expect(screen.queryByText("Create student account")).toBeNull();
+    expect(screen.queryByText("Upload a class list or result")).toBeNull();
+  });
+
+  it.each([[409, 1], [503, 0]])("asks for the status again after a refusal (%s)", async (status, times) => {
+    const onRefused = jest.fn();
+    await typeRows("Ada");
+    screen.rerender(form(undefined, onRefused));
+    mockCreate.mockRejectedValueOnce(Object.assign(new Error("Not now."), { status }));
+    await press("Create 1 account");
+    expect(onRefused).toHaveBeenCalledTimes(times);
+    expect(screen.getAllByPlaceholderText("Student name")[0].props.value).toBe("Ada");
+    expect(screen.getByRole("alert")).toHaveTextContent("Not now.");
+    // The refusal stays where the button was, and goes once accounts can be made again.
+    screen.rerender(form("suspended", onRefused));
+    expect(screen.getByText("Not now.")).toBeTruthy();
+    screen.rerender(form(undefined, onRefused));
+    expect(screen.queryAllByText("Not now.")).toHaveLength(1 - times);
+  });
+});

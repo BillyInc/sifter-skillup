@@ -65,6 +65,10 @@ const start = { programme: law, university: { id: "u", name: "Test University" }
 let row = guidanceRow(start);
 let down = false;
 let unread = false;
+/** Set: each save of the path waits here until it is let go. */
+let held: (() => void)[] | null = null;
+const letGo = async () => { held!.shift()!(); await settle(); };
+const chosen = async () => (await unsentWork())?.guidance ?? false;
 
 async function handle(url: string, init: RequestInit = {}): Promise<Response> {
   const path = String(url).replace("https://example.invalid", "").split("?")[0];
@@ -72,6 +76,7 @@ async function handle(url: string, init: RequestInit = {}): Promise<Response> {
   if (path === PATH) {
     if (down) throw new TypeError("Network request failed");
     if (init.method === "PUT") {
+      if (held) await new Promise<void>((resolve) => held!.push(resolve));
       const { path: sent, ...save } = JSON.parse(String(init.body));
       if (!row.save(sent, save)) return { ok: false, status: 409, headers: { get: () => null }, text: async () => "{}", json: async () => ({}) } as unknown as Response;
     }
@@ -117,6 +122,7 @@ beforeEach(async () => {
   mockPathname = "/explore/guided";
   down = false;
   unread = false;
+  held = null;
   row = guidanceRow(start);
   cancelPendingOnboardingDraft();
   resetHarness(jwt("u1"));
@@ -175,6 +181,31 @@ describe("field selection", () => {
     expect(await unsentWork()).toBeNull();
   });
 
+  it("each choice is named to who signs out until it is saved, but a step is not", async () => {
+    await show(<GuidedFieldSelectionScreen />);
+    held = [];
+    await press(screen.getAllByText("Review")[1]);
+    expect(await chosen()).toBe(false);
+    await letGo();
+    await press(screen.getAllByText("Domains")[1]);
+    await add(); // behind the step
+    expect(await chosen()).toBe(true);
+    await add();
+    await letGo();
+    await letGo();
+    expect(held).toHaveLength(1); // the second one has begun
+    expect(await chosen()).toBe(true);
+    await letGo();
+    expect(await chosen()).toBe(false);
+    expect(row.stored.domains).toHaveLength(3);
+    await press(screen.getAllByText("Review")[1]);
+    await letGo();
+    await press(screen.getByText("Complete review"));
+    expect(await chosen()).toBe(true);
+    await letGo();
+    expect(await chosen()).toBe(false);
+  });
+
   it("a review that waited says that it is saved", async () => {
     await show(<GuidedFieldSelectionScreen />);
     await press(screen.getAllByText("Review")[1]);
@@ -219,6 +250,30 @@ describe("field selection", () => {
 
 describe("the Social Sciences plan", () => {
   const field = <D078MethodAwareJourney domainKey="D078" programmeName="Sociology" guidanceContext={{ domainId: "D078", programmeId: "prog-soc" }} />;
+
+  it("each choice is named to who signs out until it is saved, but printing is not", async () => {
+    await show(field);
+    held = [];
+    await press(button("Select Interviews"));
+    await press(button("Deselect Interviews"));
+    expect(await chosen()).toBe(true);
+    await letGo();
+    expect(held).toHaveLength(1);
+    expect(await chosen()).toBe(true);
+    await letGo();
+    expect(await chosen()).toBe(false);
+    held = null;
+    let answer!: () => void;
+    jest.spyOn(careerData, "getGuidancePath").mockReturnValueOnce(new Promise((resolve) => { answer = () => resolve({ status: "coming_soon", data: null }); }));
+    await press(button("Print / download"));
+    expect(answer).toBeTruthy();
+    expect(await chosen()).toBe(false);
+    await press(button("Select Interviews")); // behind it
+    expect(await chosen()).toBe(true);
+    answer();
+    await settle();
+    expect(await chosen()).toBe(false);
+  });
 
   it("on a phone, the closed plan stops saying Not saved yet when the save has arrived", async () => {
     mockWidth = 390;

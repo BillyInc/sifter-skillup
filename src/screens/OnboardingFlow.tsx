@@ -287,6 +287,9 @@ export { FINISH_ERROR_SESSION_CHANGED };
 // The account was completed but opening the next screen failed.
 export const FINISH_ERROR_NAVIGATION =
   "Your details were saved, but we couldn't open the next screen. Try again.";
+/** The same, when the account did not take the starting point. */
+export const FINISH_ERROR_NAVIGATION_ON_DEVICE =
+  "Your details are only on this device, not on your account, and we couldn't open the next screen. Try again.";
 
 /** Upper bound on the best-effort profile refresh after a successful finish. */
 export const REFRESH_USER_TIMEOUT_MS = 6000;
@@ -359,6 +362,8 @@ export default function OnboardingFlow({
   // Set once the account is completed server-side so a Retry after a failed
   // navigation does not repeat the save.
   const completedProfileRef = useRef<StartingPointProfile | null>(null);
+  // Whether the account took the starting point; false when only this device has it.
+  const onAccountRef = useRef<boolean | undefined>(undefined);
   // Synchronous in-flight guard: `finishing` state only updates after a render,
   // so two presses in the same tick would otherwise both start a request.
   const finishInFlight = useRef(false);
@@ -478,7 +483,7 @@ export default function OnboardingFlow({
       // that only repeats the navigation.
       finishInFlight.current = false;
       setFinishing(false);
-      setFinishError({ message: FINISH_ERROR_NAVIGATION, retryLabel: "Try opening the next screen again" });
+      setFinishError({ message: onAccountRef.current === false ? FINISH_ERROR_NAVIGATION_ON_DEVICE : FINISH_ERROR_NAVIGATION, retryLabel: "Try opening the next screen again" });
     }
   };
 
@@ -506,7 +511,7 @@ export default function OnboardingFlow({
       // Every write below is checked against THIS form's user and sent with
       // exactly the token that was checked: a stale tab whose stored token now
       // belongs to someone else sends nothing (SessionChangedError).
-      await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
+      onAccountRef.current = await saveStartingPoint(full, user?.id, await checkedWriteHeaders(user?.id));
       // Optional self-reported O-level grades go to the versioned grade store
       // (a new version; earlier versions are kept). Best effort: never blocks.
       if (grades && (full.userType === "jamb" || full.userType === "ss3_secondary")) {

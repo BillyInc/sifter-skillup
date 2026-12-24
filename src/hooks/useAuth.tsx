@@ -35,6 +35,7 @@ import { getLegalAcceptance, LEGAL_ACCEPTANCE_KEY } from '../lib/legal';
 import { isDeletedAccountError, isSessionExpiredError } from '../lib/accountDeletion';
 import { clearSignInNotice, setSignInNotice } from '../lib/signInNotice';
 import { setTabPerson } from '../lib/tabPerson';
+import { streaksEnabled } from '../lib/streaks';
 
 export interface UserProfile {
   id: string;
@@ -244,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await setCareerCacheIdentity(normalized.id);
       if (epoch !== sessionEpoch.current || !(await stillCurrent())) return;
       setUser(normalized);
-      API.checkStreak().catch(() => {});
+      if (streaksEnabled()) API.checkStreak().catch(() => {});
       onLoginSync(profile.id, API_BASE, () => Promise.resolve(token)).catch(() => {});
     } catch (e) {
       if (epoch !== sessionEpoch.current) return;
@@ -292,7 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile.id,
     );
     setUser(profile);
-    API.checkStreak().catch(() => {});
+    if (streaksEnabled()) API.checkStreak().catch(() => {});
 
     const deviceId = await getOrCreateDeviceId();
     API.updateMe({ device_id: deviceId }).catch(() => {});

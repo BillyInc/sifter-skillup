@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
-import { dropRefusedWrite, heldGuidancePath, lastKnownGuidance, onWaitingChanged, waitingGuidancePath, type HeldGuidancePath } from "@/lib/careerCache";
+import { dropRefusedWrite, heldGuidancePath, lastKnownGuidance, onWaitingChanged, type HeldGuidancePath } from "@/lib/careerCache";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
@@ -30,18 +30,27 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
   const [accountReadAt, setAccountReadAt] = useState<string | null | undefined>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const latestLoad = useRef(0);
   const changed = useRef(onChanged);
   changed.current = onChanged;
 
   const load = useCallback(async () => {
+    const look = ++latestLoad.current;
     const next = await heldGuidancePath().catch(() => null);
+    let account: Awaited<ReturnType<typeof careerData.getGuidancePath | typeof lastKnownGuidance>> = null;
     if (next) {
-      const account = await careerData.getGuidancePath({ fresh: true });
-      // A newer path that still waits here is not the account's.
-      const known = (await waitingGuidancePath()) ? await lastKnownGuidance() : account;
-      setAccountPath((known?.data?.path as Path | undefined) ?? null);
+      const answer = await careerData.getGuidancePath({ fresh: true });
+      // Pending: a newer path that still waits here, which is not the account's.
+      // Only what the account last said is shown then.
+      account = answer.meta?.verification === "pending" ? await lastKnownGuidance() : answer;
+    }
+    // A later look has newer answers.
+    if (look !== latestLoad.current) return;
+    if (next) {
+      // The path and its version come from one answer, so what is replaced is what was shown.
+      setAccountPath((account?.data?.path as Path | undefined) ?? null);
       // Not known when the read failed: then nothing can be replaced yet.
-      setAccountReadAt(account.status === "real" ? account.data?.updatedAt ?? null : undefined);
+      setAccountReadAt(account?.status !== "real" ? undefined : account.data ? account.data.updatedAt : null);
     }
     setHeld(next);
   }, []);
