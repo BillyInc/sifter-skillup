@@ -157,7 +157,7 @@ it("a guest, who cannot save, just signs out", async () => {
 });
 
 it("still signs out when the device cannot say what waits", async () => {
-  const read = jest.spyOn(careerCache, "unsentWork").mockRejectedValue(new Error("storage"));
+  const read = jest.spyOn(careerCache, "signOutWork").mockRejectedValue(new Error("storage"));
   await show(<CareerProfileScreen />);
   await press("Sign out");
   await press("Sign out");
@@ -167,14 +167,15 @@ it("still signs out when the device cannot say what waits", async () => {
 
 it("an older look that ends last does not bring back what was sent since", async () => {
   await show(<CareerProfileScreen />);
-  let first = (_work: careerCache.UnsentWork | null) => undefined as void;
-  const read = jest.spyOn(careerCache, "unsentWork").mockResolvedValue(null)
+  const none = { waits: null, onItsWay: null, kept: [] };
+  let first = (_work: Awaited<ReturnType<typeof careerCache.signOutWork>>) => undefined as void;
+  const read = jest.spyOn(careerCache, "signOutWork").mockResolvedValue(none)
     .mockImplementationOnce(() => new Promise((done) => { first = done; }));
   await saveOffline("p-1");
   status = 200;
   await press("Sign out"); // the flush makes it look again
   expect(read.mock.calls.length).toBeGreaterThan(1);
-  await act(async () => first({ saves: 1, removals: 0, notes: 0, guidance: false }));
+  await act(async () => first({ ...none, waits: { saves: 1, removals: 0, notes: 0, guidance: false } }));
   expect(said()).toBeNull();
   read.mockRestore();
 });
@@ -226,4 +227,49 @@ it("has nothing to say once the account has answered", async () => {
   await act(async () => { answer(); await saving; });
   await settle();
   expect(said()).toBeNull();
+});
+
+it("says one thing about a note that failed once and is being sent again, and then deletes it", async () => {
+  let fail!: () => void;
+  const gate = new Promise<void>((resolve) => { fail = resolve; });
+  let tries = 0;
+  global.fetch = (async (_url: string, init?: RequestInit) => {
+    if (init?.method !== "POST") return handle();
+    tries += 1;
+    if (tries > 1) await gate;
+    throw new TypeError("Network request failed");
+  }) as typeof fetch;
+  const saving = careerData.upsertNote("global", undefined, "mine");
+  await settle();
+  expect(tries).toBe(2);
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  expect(said()).toBe(ONE.replace("saved item", "note"));
+  await press("Sign out anyway");
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+  await act(async () => { fail(); await saving; });
+});
+
+it("tells a path that was set aside here from the one that is being sent", () => {
+  const path = { saves: 0, removals: 0, notes: 0, guidance: true };
+  expect(signOutWarning(path, path)).toBe(
+    `${ONE} ${SENDING}`.replace("1 saved item", "your earlier guidance choices").replace("1 saved item", "your latest guidance choices"),
+  );
+});
+
+it("keeps a save that fails while the learner is being signed out", async () => {
+  let fail!: () => void;
+  holdSave(new Promise((_resolve, reject) => { fail = () => reject(new TypeError("Network request failed")); }));
+  const saving = careerData.saveItem("programme", "p-1", "Law");
+  await settle();
+  await show(<CareerProfileScreen />);
+  await press("Sign out");
+  mockSignOut.mockImplementationOnce(async () => {
+    fail();
+    await saving;
+    await setCareerCacheIdentity(null);
+  });
+  await press("Sign out anyway");
+  await setCareerCacheIdentity("u1");
+  expect(await careerCache.unsentWork()).toMatchObject({ saves: 1 });
 });

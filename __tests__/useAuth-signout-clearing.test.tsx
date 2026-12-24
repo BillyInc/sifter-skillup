@@ -10,6 +10,7 @@ import { render, waitFor, act, cleanup } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '../src/hooks/useAuth';
 import { API } from '../src/lib/api';
 import { peekSignInNotice } from '../src/lib/signInNotice';
+import * as careerCache from '../src/lib/careerCache';
 
 const mockCalls: string[] = [];
 const mockAuthLogin = jest.fn();
@@ -114,6 +115,24 @@ describe('sign-in', () => {
 });
 
 describe('device data clearing', () => {
+  it('nothing that is still being sent is kept for a deleted account, only after a sign-out', async () => {
+    const cleared = jest.spyOn(careerCache, 'setCareerCacheIdentity');
+    await signedInUser();
+    await act(async () => { await auth.signOut(); });
+    expect(cleared.mock.calls.at(-1)).toMatchObject([null, { deleted: undefined }]);
+    await act(async () => { await auth.signInEmail('a@b.c', 'pw'); });
+    await act(async () => { await auth.deleteAccount(); });
+    expect(cleared.mock.calls.at(-1)).toMatchObject([null, { deleted: true }]);
+    // The answer to the deletion was lost, and the account is gone.
+    await act(async () => { await auth.signInEmail('a@b.c', 'pw'); });
+    (API.deleteMe as jest.Mock).mockRejectedValueOnce(new Error('timeout'))
+      .mockRejectedValueOnce(Object.assign(new Error('User not found'), { status: 401 }));
+    for (let i = 0; i < 2; i += 1) await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(cleared.mock.calls.at(-1)).toMatchObject([null, { deleted: true }]);
+    expect(peekSignInNotice()).toBe('maybe-deleted');
+    cleared.mockRestore();
+  });
+
   it('signOut clears all device user data', async () => {
     await signedInUser();
     await act(async () => { await auth.signOut(); });

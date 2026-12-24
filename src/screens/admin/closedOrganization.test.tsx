@@ -303,6 +303,18 @@ describe("a status that changed since sign-in", () => {
     await openStudents(profileOf({ verificationStatus: "rejected" }));
     expect(screen.getByText("normal page: add")).toBeTruthy();
   });
+  it("an older answer that arrives last does not open it again", async () => {
+    let late!: () => void;
+    answer("suspended");
+    mocked(adminData.getMyOrganization).mockReturnValueOnce(new Promise((resolve) => {
+      late = () => resolve({ status: "real", data: { id: "org-1", verificationStatus: "verified" } });
+    }));
+    await openStudents(profileOf()); // asks once, without an answer
+    await act(async () => { mockComeBack(); });
+    expect(screen.getByText(/, suspended/)).toBeTruthy();
+    await act(async () => late());
+    expect(screen.getByText(/, suspended/)).toBeTruthy();
+  });
   it("is not taken from another organisation", async () => {
     answer("suspended", "org-2");
     await openStudents(profileOf());

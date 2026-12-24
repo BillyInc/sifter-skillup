@@ -191,6 +191,25 @@ describe("web sign-out and deletion", () => {
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
   });
 
+  it("nothing that is still being sent is kept for a deleted account, only after a sign-out", async () => {
+    const { API } = jest.requireMock("../src/lib/api");
+    const { setCareerCacheIdentity } = jest.requireMock("../src/lib/careerCache");
+    const last = () => setCareerCacheIdentity.mock.calls.at(-1);
+    await signedInWithData();
+    await act(async () => { await auth.signOut(); });
+    expect(last()).toMatchObject([null, { deleted: undefined }]);
+    await act(async () => { await auth.signInEmail("a@b.c", "pw"); });
+    await act(async () => { await auth.deleteAccount(); });
+    expect(last()).toMatchObject([null, { deleted: true }]);
+    // The answer to the deletion was lost, and the account is gone.
+    await act(async () => { await auth.signInEmail("a@b.c", "pw"); });
+    API.deleteMe.mockRejectedValueOnce(new Error("timeout"))
+      .mockRejectedValueOnce(Object.assign(new Error("User not found"), { status: 401 }));
+    for (let i = 0; i < 2; i += 1) await act(async () => { await auth.deleteAccount().catch(() => {}); });
+    expect(last()).toMatchObject([null, { deleted: true }]);
+    expect(auth.user).toBeNull();
+  });
+
   it("deleteAccount that fails keeps the session and local data", async () => {
     const { API } = jest.requireMock("../src/lib/api");
     await signedInWithData();

@@ -40,11 +40,12 @@ jest.mock("expo-crypto", () => {
 jest.mock("@craftzdog/react-native-buffer", () => ({ Buffer: require("buffer").Buffer }));
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { flushQueue, setCareerCacheIdentity, unsentWork, waitingSavedWrites, workOnItsWay } from "./careerCache";
+import { flushQueue, keepOnSignOut, setCareerCacheIdentity, signOutWork, unsentWork, waitingSavedWrites } from "./careerCache";
 import { careerData } from "./careerData";
 import { completeSignIn, completeSignOut, prepareSignIn } from "./sessionLifecycle";
 import { harness, jwt, resetHarness, wrote } from "./testing/staleTabHarness";
 
+const onTheWay = async () => (await signOutWork()).onItsWay;
 const settle = async () => { for (let i = 0; i < 20; i += 1) await new Promise((r) => setTimeout(r, 0)); };
 const signIn = async (id: string, auth_provider = "email") => {
   await prepareSignIn({ id, auth_provider });
@@ -99,11 +100,11 @@ describe.each(WRITES)("%s", (_name, write, method, path, counted) => {
     const release = holdNext();
     const result = write();
     await settle();
-    expect(await workOnItsWay()).toEqual({ ...NONE, ...counted });
+    expect(await onTheWay()).toEqual({ ...NONE, ...counted });
     expect(await unsentWork()).toBeNull();
     release("no answer"); // sent again at once
     await result;
-    expect(await workOnItsWay()).toBeNull();
+    expect(await onTheWay()).toBeNull();
     expect(arrived()).toHaveLength(1);
   });
 
@@ -124,6 +125,22 @@ describe.each(WRITES)("%s", (_name, write, method, path, counted) => {
     expect(arrived().map((r) => r.auth)).toEqual([`Bearer ${jwt("u1")}`]);
     expect(await unsentWork()).toBeNull();
   });
+});
+
+it.each(WRITES)("%s that the account answers after they left is not kept", async (_name, write, method, path) => {
+  const answer = global.fetch;
+  let land!: () => void;
+  const gate = new Promise<void>((resolve) => { land = resolve; });
+  global.fetch = (async (...args: Parameters<typeof fetch>) => { global.fetch = answer; await gate; return answer(...args); }) as typeof fetch;
+  const result = write();
+  await settle();
+  await signOut("u1");
+  land();
+  await result;
+  expect(await queues()).toEqual([]);
+  await signIn("u1");
+  await flushQueue();
+  expect(wrote(path).filter((r) => r.method === method)).toHaveLength(1);
 });
 
 const failsAfter = async (between: () => Promise<void>) => {
@@ -175,7 +192,7 @@ it("counts a second note with the same words", async () => {
   const release = holdNext();
   const again = careerData.upsertNote("global", undefined, "mine");
   await settle();
-  const counted = await workOnItsWay();
+  const counted = await onTheWay();
   release("no answer");
   await again;
   expect(counted).toEqual({ ...NONE, notes: 1 });
@@ -223,10 +240,310 @@ it("counts an item that also waits here only once", async () => {
   const release = holdNext();
   const again = careerData.saveItem("programme", "p-1", "Law");
   await settle();
-  expect(await unsentWork()).toEqual({ ...NONE, saves: 1 });
-  expect(await workOnItsWay()).toBeNull();
+  // As the last press: it is kept when that one fails.
+  expect(await signOutWork()).toMatchObject({ waits: null, onItsWay: { ...NONE, saves: 1 } });
+  await signOut("u1");
   release("no answer");
   await again;
+  await signIn("u1");
+  expect(await unsentWork()).toEqual({ ...NONE, saves: 1 });
+});
+
+/** Requests of these methods get no answer at all until `release`, which lets them fail. */
+function hold(...methods: string[]) {
+  const answer = global.fetch;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  global.fetch = (async (url: string, init: RequestInit = {}) => {
+    if (!methods.includes(init.method ?? "GET")) return answer(url, init);
+    await gate;
+    throw new TypeError("Network request failed");
+  }) as typeof fetch;
+  return () => { global.fetch = answer; release(); };
+}
+const failNext = () => holdNext()("no answer");
+const offline = async (write: () => Promise<unknown>) => {
+  const answer = global.fetch;
+  global.fetch = (async () => { throw new TypeError("Network request failed"); }) as typeof fetch;
+  await write();
+  global.fetch = answer;
+};
+
+const path = (name: string, more: object = {}) => () => careerData.saveGuidancePath({ path: { programme: { id: name, name }, ...more } } as never);
+const paths = () => wrote("/api/student/guidance-path").map((r) => JSON.parse(r.body).path);
+const RESENT: [string, () => Promise<unknown>, object][] = [
+  ...WRITES.map(([name, write, , , counted]) => [name, write, counted] as [string, () => Promise<unknown>, object]),
+  ["a note that belongs to no item", () => careerData.upsertNote("global", undefined, "mine"), { notes: 1 }],
+];
+describe.each(RESENT)("%s that failed once and is being sent again", (_name, write, counted) => {
+  it("waits here, is counted once, and goes with the sign-out as the question says", async () => {
+    const release = hold("GET", "POST", "PUT", "DELETE");
+    failNext();
+    const result = write();
+    await settle();
+    expect(await signOutWork()).toEqual({ waits: { ...NONE, ...counted }, onItsWay: null, kept: [] });
+    await signOut("u1");
+    release();
+    await result;
+    expect(await queues()).toEqual([]);
+    await signIn("u1");
+    expect(await unsentWork()).toBeNull();
+  });
+});
+
+it("a path saved while an older one is being sent is one change with it", async () => {
+  await offline(path("old"));
+  const release = hold("GET", "PUT");
+  void flushQueue();
+  await settle();
+  const newer = path("new")();
+  await settle();
+  expect(await signOutWork()).toEqual({ waits: { ...NONE, guidance: true }, onItsWay: null, kept: [] });
+  await signOut("u1");
+  release();
+  await newer;
+  await signIn("u1");
+  expect(await unsentWork()).toBeNull();
+});
+
+it("a path that is behind another one is one change with it, and the last one wins", async () => {
+  const release = hold("PUT");
+  const older = path("old", { learningPlanSnapshot: { snapshotId: "r-1", stacks: [] } })();
+  await settle();
+  const newer = path("new", { learningPlanSnapshot: { snapshotId: "r-2", stacks: [] } })();
+  await settle();
+  expect(await signOutWork()).toMatchObject({ waits: null, onItsWay: { ...NONE, guidance: true } });
+  await signOut("u1");
+  release();
+  await Promise.all([older, newer]);
+  await signIn("u1");
+  await flushQueue();
+  expect(paths()).toMatchObject([{ programme: { name: "new" }, learningPlanSnapshots: [{ snapshotId: "r-1" }] }]);
+});
+
+it("the same while they stay signed in: the later path takes the route of the one that failed along", async () => {
+  const release = hold("PUT");
+  const older = path("old", { learningPlanSnapshot: { snapshotId: "r-1", stacks: [] } })();
+  await settle();
+  const newer = path("new", { learningPlanSnapshot: { snapshotId: "r-2", stacks: [] } })();
+  await settle();
+  release();
+  await Promise.all([older, newer]);
+  await flushQueue();
+  expect(paths().at(-1)).toMatchObject({ programme: { name: "new" }, learningPlanSnapshots: [{ snapshotId: "r-1" }] });
+});
+
+it("a path that was set aside here is another change than the one on its way", async () => {
+  await offline(path("mine"));
+  const accountHas = harness.responses;
+  harness.responses = [["/api/student/guidance-path", { status: "real", data: { path: { programme: { name: "theirs" } }, updatedAt: "2026-01-01T00:00:00Z" } }], ...accountHas];
+  await flushQueue(); // changed elsewhere, so it is set aside
+  const release = hold("PUT");
+  const newer = path("new")();
+  await settle();
+  expect(await signOutWork()).toMatchObject({ waits: { ...NONE, guidance: true }, onItsWay: { ...NONE, guidance: true } });
+  release();
+  await newer;
+});
+
+it("the last note on an item wins", async () => {
+  const release = hold("POST");
+  const notes = ["one", "two"].map((text) => careerData.upsertNote("programme", "p-1", text));
+  await settle();
+  expect(await onTheWay()).toEqual({ ...NONE, notes: 1 });
+  await signOut("u1");
+  release();
+  await Promise.all(notes);
+  await signIn("u1");
+  await flushQueue();
+  expect(wrote("/api/career/notes").map((r) => JSON.parse(r.body).body)).toEqual(["two"]);
+});
+
+describe("a save, and the removal of the item before the save has an answer", () => {
+  const LAW = { id: "row-1", entityType: "programme", entityId: "p-1", createdAt: "2026-01-01T00:00:00Z" };
+  let onAccount: object[] = [];
+  /** What the list of the account says; writes are answered as usual. */
+  const list = () => {
+    const answer = global.fetch;
+    global.fetch = (async (url: string, init: RequestInit = {}) => {
+      if (init.method === "DELETE") onAccount = [];
+      if ((init.method ?? "GET") !== "GET" || !String(url).endsWith("/api/career/saved")) return answer(url, init);
+      const body = { success: true, data: { status: "real", data: onAccount } };
+      return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(body), json: async () => body } as unknown as Response;
+    }) as typeof fetch;
+  };
+  const both = async () => {
+    const saving = careerData.saveItem("programme", "p-1", "Law");
+    await settle();
+    const removing = careerData.removeSavedItem("local_programme_p-1");
+    await settle();
+    expect(await signOutWork()).toMatchObject({ waits: null, onItsWay: { ...NONE, removals: 1 } });
+    await signOut("u1");
+    return () => Promise.all([saving, removing]);
+  };
+  const sent = () => wrote("/api/career/saved").map((r) => `${r.method} ${r.path}`);
+  beforeEach(() => { onAccount = []; list(); });
+
+  it("the save fails after they left: the item does not come back", async () => {
+    const release = hold("POST");
+    const done = await both();
+    release();
+    await done();
+    await signIn("u1");
+    expect(await unsentWork()).toEqual({ ...NONE, removals: 1 });
+    expect((await careerData.getSavedItems()).data).toEqual([]);
+    expect(sent()).toEqual([]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("the save failed and is being sent again: the same", async () => {
+    const release = hold("POST");
+    failNext();
+    const done = await both();
+    release();
+    await done();
+    await signIn("u1");
+    await flushQueue();
+    expect(sent()).toEqual([]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("the save reaches the account after they left: the item is removed there when they are back", async () => {
+    const answer = global.fetch;
+    let land!: () => void;
+    const gate = new Promise<void>((resolve) => { land = resolve; });
+    global.fetch = (async (...args: Parameters<typeof fetch>) => { global.fetch = answer; await gate; onAccount = [LAW]; return answer(...args); }) as typeof fetch;
+    const done = await both();
+    land();
+    await done();
+    await signIn("u1");
+    expect((await careerData.getSavedItems()).data).toEqual([]);
+    expect(sent()).toEqual(["POST /api/career/saved", "DELETE /api/career/saved/row-1"]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it.each(["no answer", "not now"])("while the account's list cannot be read (%s), the removal waits and the item stays out of the list", async (how) => {
+    const release = hold("POST");
+    const done = await both();
+    release();
+    await done();
+    await signIn("u1");
+    onAccount = [LAW];
+    const answer = global.fetch;
+    let reads = 0;
+    global.fetch = (async (url: string, init: RequestInit = {}) => {
+      if (!init.method || init.method === "GET") reads += 1;
+      if (reads === 2) { // the queue's own look
+        if (how === "no answer") throw new TypeError("Network request failed");
+        return { ok: true, status: 200, json: async () => ({ success: true, data: { status: "coming_soon", data: null } }) } as unknown as Response;
+      }
+      return answer(url, init);
+    }) as typeof fetch;
+    expect((await careerData.getSavedItems()).data).toEqual([]);
+    expect(await unsentWork()).toEqual({ ...NONE, removals: 1 });
+    global.fetch = answer;
+    await flushQueue();
+    expect(sent()).toEqual(["DELETE /api/career/saved/row-1"]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("saved once more when they are back, the item stays", async () => {
+    const release = hold("POST");
+    const done = await both();
+    release();
+    await done();
+    await signIn("u1");
+    expect((await careerData.saveItem("programme", "p-1", "Law")).status).toBe("real");
+    onAccount = [LAW];
+    await flushQueue();
+    expect(sent()).toEqual(["POST /api/career/saved"]);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("saved again before the removal has an answer: it is one saved item, and stays", async () => {
+    onAccount = [LAW];
+    await careerData.getSavedItems();
+    const release = hold("POST", "DELETE");
+    const removing = careerData.removeSavedItem("row-1");
+    await settle();
+    const saving = careerData.saveItem("programme", "p-1", "Law");
+    await settle();
+    expect(await signOutWork()).toMatchObject({ waits: null, onItsWay: { ...NONE, saves: 1 } });
+    await signOut("u1");
+    release();
+    await Promise.all([removing, saving]);
+    await signIn("u1");
+    expect(await unsentWork()).toEqual({ ...NONE, saves: 1 });
+    await flushQueue();
+    expect(sent().at(-1)).toBe("POST /api/career/saved");
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("a save that waited for a removal is not sent for the next account", async () => {
+    onAccount = [LAW];
+    await careerData.getSavedItems();
+    const release = hold("DELETE");
+    const removing = careerData.removeSavedItem("row-1");
+    await settle();
+    const saving = careerData.saveItem("programme", "p-1", "Law");
+    await settle();
+    await signOut("u1");
+    await signIn("u2");
+    release();
+    await Promise.all([removing, saving]);
+    expect(sent()).toEqual([]);
+    expect(await unsentWork()).toBeNull();
+  });
+});
+
+describe("a request that fails during the sign-out itself", () => {
+  /** The learner read the question, pressed, and the request fails before the sign-out is done. */
+  const failsMeanwhile = async (write: () => Promise<unknown>, options: { deleted?: boolean } = {}) => {
+    const release = hold("GET", "POST", "PUT", "DELETE");
+    const release1 = holdNext();
+    const result = write();
+    await settle();
+    keepOnSignOut((await signOutWork()).kept);
+    release1("no answer");
+    await settle(); // it waits in the queue now, and is being sent again
+    expect(await onTheWay()).toBeNull();
+    await signOut("u1", options);
+    release();
+    await result;
+  };
+
+  it.each(WRITES)("%s is kept, as the question said", async (_name, write, method, path, counted) => {
+    await failsMeanwhile(write);
+    await signIn("u1");
+    expect(await unsentWork()).toEqual({ ...NONE, ...counted });
+    await flushQueue();
+    expect(wrote(path).filter((r) => r.method === method)).toHaveLength(1);
+    expect(await unsentWork()).toBeNull();
+  });
+
+  it("what already waited goes, as the question said", async () => {
+    await offline(() => careerData.upsertNote("programme", "p-2", "mine"));
+    await failsMeanwhile(WRITES[0][1]);
+    await signIn("u1");
+    expect(await unsentWork()).toEqual({ ...NONE, saves: 1 });
+  });
+
+  it("nothing is kept of a deleted account", async () => {
+    await failsMeanwhile(WRITES[0][1], { deleted: true });
+    expect(await queues()).toEqual([]);
+  });
+
+  it("nothing is kept once another account signs in, nor at a later sign-out", async () => {
+    await failsMeanwhile(WRITES[0][1]);
+    await signIn("u2");
+    expect(await queues()).toEqual([]);
+    await signOut("u2");
+    await signIn("u1");
+    await failsMeanwhile(WRITES[0][1]);
+    await signIn("u1");
+    await signOut("u1"); // told now that it goes
+    expect(await queues()).toEqual([]);
+  });
 });
 
 const DIRECT: typeof WRITES = [

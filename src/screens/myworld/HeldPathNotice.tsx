@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { invalidateGuidancePathCache } from "@/components/careerIntelligence/GuidanceReportButton";
-import { dropRefusedWrite, heldGuidancePath, lastKnownGuidance, onWaitingChanged, waitingGuidancePath, type HeldGuidancePath } from "@/lib/careerCache";
+import { dropRefusedWrite, heldGuidancePath, lastKnownGuidance, onWaitingChanged, type HeldGuidancePath } from "@/lib/careerCache";
 import { careerData, type GuidanceReportPath } from "@/lib/careerData";
 import { CompassFonts, FontSize, Radius, Spacing, useTheme } from "@/theme";
 
@@ -39,11 +39,10 @@ export function HeldPathNotice({ onChanged }: { onChanged: () => void }) {
     const next = await heldGuidancePath().catch(() => null);
     let account: Awaited<ReturnType<typeof careerData.getGuidancePath | typeof lastKnownGuidance>> = null;
     if (next) {
-      // A newer path that still waits here is not the account's, and the read
-      // answers with that one. Only what the account last said is shown then.
-      const waited = await waitingGuidancePath();
-      account = await careerData.getGuidancePath({ fresh: true });
-      if (waited || (await waitingGuidancePath())) account = await lastKnownGuidance();
+      const answer = await careerData.getGuidancePath({ fresh: true });
+      // Pending: a newer path that still waits here, which is not the account's.
+      // Only what the account last said is shown then.
+      account = answer.meta?.verification === "pending" ? await lastKnownGuidance() : answer;
     }
     // A later look has newer answers.
     if (look !== latestLoad.current) return;
