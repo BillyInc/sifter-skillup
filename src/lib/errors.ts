@@ -17,11 +17,16 @@ export class NetworkError extends Error {
   }
 }
 
-const MARKUP = /<(?:!doctype|!--|\/?[a-z][a-z0-9-]*(?=[\s>/]|$))/i;
+const HAS_TAG = /<(?:!doctype|!--|\/?[a-z][a-z0-9-]*(?=[\s>/]|$))/i;
+/** Starts with a tag, or holds a whole page. */
+const IS_HTML = /^\s*<(?:!doctype|!--|\/?[a-z][a-z0-9-]*(?=[\s>/]|$))|<(?:!doctype|html|head|body)\b/i;
 
-/** `text` unless it holds HTML, which is never shown to a person as a message. */
-export function withoutMarkup(text: string): string {
-  return MARKUP.test(text) ? "" : text;
+/**
+ * The reason a JSON answer gives, or "" when it is a piece of HTML. A stray tag
+ * inside a sentence stays: callers look for the server's words in this text.
+ */
+export function readableReason(reason: string): string {
+  return IS_HTML.test(reason) ? "" : reason;
 }
 
 /**
@@ -29,5 +34,6 @@ export function withoutMarkup(text: string): string {
  * read: a proxy or a stopped server may answer with a whole HTML page.
  */
 export function readableBody(body: string, limit = 240): string {
-  return withoutMarkup(body.trim()).slice(0, limit);
+  const text = body.trim();
+  return HAS_TAG.test(text) ? "" : text.slice(0, limit);
 }

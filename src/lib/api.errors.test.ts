@@ -38,13 +38,13 @@ describe("request() error typing", () => {
     expect(failure.message).toBe("Unauthorized");
   });
 
-  it.each(["<html>bad gateway</html>", "\n<!DOCTYPE html><html><body>502</body></html>", "error: <html><head></head></html>", "error: <h1>bad gateway</h1>", { detail: "<html>Forbidden</html>" }, { detail: { message: "No.<br/>" } }])("never shows an HTML page as the message: %s", async (body) => {
+  it.each(["<html>bad gateway</html>", "\n<!DOCTYPE html><html><body>502</body></html>", "error: <html><head></head></html>", "error: <h1>bad gateway</h1>", { detail: "<html>Forbidden</html>" }, { detail: { message: "<h1>No</h1>" } }, { error: "error: <!DOCTYPE html><html></html>" }])("never shows an HTML page as the message: %s", async (body) => {
     respond(502, body);
     const failure = (await request("/api/x").catch((e: unknown) => e)) as ApiError;
     expect([failure.status, failure.message]).toEqual([502, "Request failed (502)"]);
   });
 
-  it.each(["< 5 attempts remain", { detail: "Use a class < SS3, or write to <help@example.test>." }])("keeps readable text that has a < in it: %j", async (body) => {
+  it.each(["< 5 attempts remain", { detail: "Use a class < SS3, or write to <help@example.test>." }, { detail: "Add a <i>class</i> first." }])("keeps readable text that has a < in it: %j", async (body) => {
     respond(403, body);
     const failure = (await request("/api/x").catch((e: unknown) => e)) as ApiError;
     expect(failure.message).toBe(typeof body === "string" ? body : body.detail);
