@@ -33,13 +33,16 @@ export interface SavedAnswers {
 
 export const SAVED_ANSWERS_TIMEOUT_MS = 8000;
 
+/** No grade store on this server yet: there is nothing saved to miss. */
+export const hasNoGradeStore = (state: { meta?: { notice?: string } | null }): boolean =>
+  /not available yet/i.test(state.meta?.notice ?? "");
+
 async function readGrades(
   headers?: Record<string, string>,
 ): Promise<Pick<Profile, "olevelGrades" | "olevelExamBody"> | null> {
   const state = await careerData.getSubjectGrades(headers);
   if (state.status !== "real") {
-    // No grade store on this server yet: there is nothing saved to miss.
-    return /not available yet/i.test(state.meta?.notice ?? "") ? {} : null;
+    return hasNoGradeStore(state) ? {} : null;
   }
   const current = state.data?.current;
   if (!current) return {};

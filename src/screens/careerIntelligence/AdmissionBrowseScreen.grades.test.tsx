@@ -21,8 +21,9 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 let mockUser = "u1";
+let mockProvider: string | undefined;
 jest.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ user: { id: mockUser }, refreshUser: jest.fn(async () => {}) }),
+  useAuth: () => ({ user: { id: mockUser, auth_provider: mockProvider }, refreshUser: jest.fn(async () => {}) }),
 }));
 jest.mock("@/components/careerIntelligence", () => ({ invalidateGuidancePathCache: jest.fn() }));
 jest.mock("@/components/careerIntelligence/CareerDisclaimer", () => ({ CareerDisclaimer: () => null }));
@@ -148,6 +149,152 @@ it("a grade entered before the saved ones arrive joins them", async () => {
   } finally {
     global.fetch = fetchNow;
   }
+});
+
+describe("saved grades that this page does not have", () => {
+  const NOT_READ = /^We could not read the grades saved in your account/;
+  // The next grade reads fail, or wait for `gate`.
+  let original: typeof fetch;
+  let failing = false;
+  let gate: Promise<void> | null = null;
+  beforeEach(() => {
+    failing = false;
+    gate = null;
+    original = global.fetch;
+    global.fetch = (async (url: any, init: any) => {
+      if (String(url).includes("subject-grades") && (init?.method ?? "GET") === "GET") {
+        if (gate) await gate;
+        if (failing) return { ok: false, status: 503, headers: { get: () => null }, text: async () => "{}" };
+      }
+      return original(url, init);
+    }) as typeof fetch;
+  });
+  afterEach(() => { global.fetch = original; });
+
+  it("after a failed read, says so, uses the entered grades for the check and saves none", async () => {
+    saved({ Biology: "B3", Chemistry: "C4" });
+    failing = true;
+    await open();
+    expect(screen.getByText(NOT_READ)).toBeTruthy();
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+    expect(harness.seen.some((r) => r.path.includes("by-subjects") && `${r.path}${r.body}`.includes("A1"))).toBe(true);
+    expect(shown()).toEqual({ Mathematics: "A1" });
+    // Cleared by hand: still nothing to replace the unknown set with.
+    await edit({});
+    expect(await cont()).toEqual([]);
+  });
+
+  it("an answer that says the read failed counts as a failed read", async () => {
+    harness.responses.push(["/api/student/subject-grades", { status: "coming_soon", data: { current: null }, meta: { notice: "Saved grades are temporarily unavailable." } }]);
+    await open();
+    expect(screen.getByText(NOT_READ)).toBeTruthy();
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+  });
+
+  it("a server without a grade store has nothing to miss", async () => {
+    harness.responses.push(["/api/student/subject-grades", { status: "coming_soon", data: { current: null }, meta: { notice: "Saving grades is not available yet." } }]);
+    await open();
+    expect(screen.queryByText(NOT_READ)).toBeNull();
+  });
+
+  it("Try again brings the saved grades in beside the entered ones, and Continue saves them all", async () => {
+    saved({ Biology: "B3", Chemistry: "C4" });
+    failing = true;
+    await open();
+    await edit({ Mathematics: "A1", Biology: "C6" });
+    await cont();
+    failing = false;
+    harness.seen.length = 0;
+    fireEvent.press(screen.getByRole("button", { name: "Try reading my saved grades again" }));
+    await flush();
+    await flush();
+    expect(screen.queryByText(NOT_READ)).toBeNull();
+    expect(shown()).toEqual({ Mathematics: "A1", Biology: "C6", Chemistry: "C4" });
+    expect(wrote("/api/student/subject-grades")).toEqual([]);
+    expect(await cont()).toEqual([{ Mathematics: "A1", Biology: "C6", Chemistry: "C4" }]);
+  });
+
+  it.each([
+    ["saves them together once they arrive", mockAll, [{ Mathematics: "A1", Biology: "B3" }]],
+    ["names one that would go, and waits for the next Continue", mockOther, []],
+  ])("Continue before the saved grades arrive: %s", async (_name, subjects, sent) => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    saved({ Biology: "B3" });
+    await open();
+    if (subjects === mockOther) await tap("subjects-other");
+    await edit({ Mathematics: "A1" });
+    expect(await cont()).toEqual([]);
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body).grades)).toEqual(sent);
+    expect(Boolean(notice())).toBe(subjects === mockOther);
+  });
+
+  it("Continue before a read that fails saves nothing later either", async () => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    failing = true;
+    await open();
+    await edit({ Mathematics: "A1" });
+    await cont();
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades")).toEqual([]);
+    failing = false;
+    gate = null;
+    fireEvent.press(screen.getByRole("button", { name: "Try reading my saved grades again" }));
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades")).toEqual([]);
+  });
+
+  it("a Continue by one account saves nothing for the next", async () => {
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    const ui = await open();
+    await edit({ Biology: "B3" });
+    await cont();
+    mockUser = "u2";
+    harness.token = jwt("u2");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    await edit({ Biology: "C5" }); // entered, but Continue was not pressed
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades")).toEqual([]);
+    expect(shown()).toEqual({ Biology: "C5" });
+  });
+
+  it("the next account's saved grades are waited for too", async () => {
+    const ui = await open();
+    let answer: () => void = () => undefined;
+    gate = new Promise<void>((r) => { answer = r; });
+    saved({ Chemistry: "C4" });
+    mockUser = "u2";
+    harness.token = jwt("u2");
+    ui.rerender(<AdmissionBrowseScreen />);
+    await flush();
+    await edit({ Biology: "C5" });
+    expect(await cont()).toEqual([]);
+    answer();
+    await flush();
+    await flush();
+    expect(wrote("/api/student/subject-grades").map((r) => JSON.parse(r.body).grades)).toEqual([{ Biology: "C5", Chemistry: "C4" }]);
+  });
+
+  it("does not speak of an account to a guest", async () => {
+    mockProvider = "guest";
+    failing = true;
+    await open();
+    expect(screen.queryByText(NOT_READ)).toBeNull();
+    mockProvider = undefined;
+  });
 });
 
 it("grades entered by one account are not shown to the next", async () => {
