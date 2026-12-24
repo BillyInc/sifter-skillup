@@ -122,6 +122,8 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   const adminAudience = adminType === "university" ? null : adminLearnerAudienceForOrg(adminType);
   const matcherAdminType = adminType === "university" ? undefined : adminType ?? undefined;
   const isAdmin = Boolean(adminAudience);
+  // Only a secondary school may guide several stages at once; the server accepts one from anyone else.
+  const severalStages = adminType === "secondary_school";
   const isGuest = !user || user.auth_provider === "guest";
   const [userType, setUserType] = useState<string | undefined>();
   const [adminLearnerTypes, setAdminLearnerTypes] = useState<string[]>([]);
@@ -243,7 +245,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
               <Text style={[styles.help, { color: colors.textRole.muted }]}>{adminType === "secondary_school" ? "Choose one or more class levels to guide the next-step context." : "The same item can point to different next steps for different learner stages."}</Text>
               <View style={styles.optionRow}>
                 {(adminAudience?.learnerTypes ?? []).map((item) => (
-                  <SpacePressable key={item} onPress={() => setAdminLearnerTypes((current) => current.includes(item) ? (current.length > 1 ? current.filter((value) => value !== item) : current) : [...current, item])} accessibilityRole="checkbox" {...a11yState({ checked: adminLearnerTypes.includes(item) })} style={[styles.option, { borderColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.surface.raised }]}>
+                  <SpacePressable key={item} onPress={() => setAdminLearnerTypes((current) => !severalStages ? [item] : current.includes(item) ? (current.length > 1 ? current.filter((value) => value !== item) : current) : [...current, item])} accessibilityRole={severalStages ? "checkbox" : "radio"} {...a11yState({ checked: adminLearnerTypes.includes(item) })} style={[styles.option, { borderColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.surface.raised }]}>
                     <Text style={{ color: adminLearnerTypes.includes(item) ? colors.textRole.inverse : colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{learnerStageLabel(item, adminType)}</Text>
                   </SpacePressable>
                 ))}

@@ -29,7 +29,7 @@ afterEach(() => m.unmount());
 
 it.each([
   ["a student's one choice", null, "radio", ["false", "true"]],
-  ["a tutorial centre's several stages", "tutorial_centre", "checkbox", ["true", "true"]],
+  ["a tutorial centre's one stage", "tutorial_centre", "radio", ["false", "true"]],
   ["a secondary school's several classes", "secondary_school", "checkbox", ["true", "true"]],
 ])("%s says what is chosen and is made with Space", (_name, adminType, role, after) => {
   m = mount(<SkillDiscoveryPanel adminType={adminType} />);
