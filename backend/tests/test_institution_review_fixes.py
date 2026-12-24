@@ -300,7 +300,7 @@ class TestInviteConsumption:
         _member(svc, "owner")
         self._invite(svc, status="accepted")
         stale = dict(svc.store["institution_member_invites"][0], status="pending")
-        monkeypatch.setattr(ir, "_invite_for_user", lambda user, school_id: stale)
+        monkeypatch.setattr(ir, "_invite_for_user", lambda *_a: stale)
         with pytest.raises(HTTPException) as exc:
             _verify(_claim(role="owner"), _user("guest", "guest@example.com"))
         assert exc.value.status_code == 409
