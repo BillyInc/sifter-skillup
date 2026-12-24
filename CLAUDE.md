@@ -591,20 +591,30 @@ existing view without reordering its columns.
 The committed `seed_career_pilot.sql.gz` contains 244 programme rows (237 CCMAS
 packages plus 7 custom/external rows), 690 institutions, 420 JAMB identities,
 8,116 university offerings, 2,718 requirement-source rows, 3,924 university
-exception rows and 615 structured university option rows. These counts, the
+exception rows and 461 structured university option rows. These counts, the
 row floors in `backend/migrate/manifest.toml` and the links between the files
 are checked by `backend/tests/test_seed_load_integrity.py`; change the seed, the
 floor and this paragraph together. Confirm the totals in Supabase after applying
 the seed; local generation is not deployment proof.
 
-A university note keeps a stored rule only when two separate readings of its own
-text agree. `data/career-mapping/_second_requirement_reader.py` shares no code with
-the parser; `_gen_seed.py` compares both and the backend tests repeat the check on
-the committed file. Of the 3,924 notes, 598 keep a rule, 2,153 are held
-(`needs_review`: no stored rule, the student reads the full note and "not
-confirmed") and 1,173 state no UTME or O-level rule. Never copy a rule from
-another programme into a note, and never loosen the second reader to win back a
-rule: confirm the wording with the source first.
+A university note keeps a stored rule only when two readings of its own text agree.
+`data/career-mapping/_second_requirement_reader.py` shares no code with the parser,
+but both follow the same exam conventions, so agreement is a check and not proof.
+`_gen_seed.py` compares both and the backend tests repeat the check on the committed
+file. Of the 3,924 notes, 447 keep a rule, 2,304 are held (`needs_review`: no stored
+rule, the student reads the full note and is asked to confirm) and 1,173 state no
+UTME or O-level rule. Never copy a rule from another programme into a note, and
+never loosen the second reader to win back a rule: confirm the wording with the
+source first.
+
+The sources do not settle which subjects "Science", "Social Science", "Arts",
+"Commercial" and similar words include. A university rule that uses one is held for
+both exams, and so is an open choice without a number ("any other subjects"). Do not
+add a category list to the second reader. One held UTME or O-level note also stops
+every other stored rule of that offering: the programme search gives no
+university-specific match for it and its row asks to confirm, while the national
+answer stays. The national rules still use their own category lists; whether those
+lists are right is an owner decision, recorded in pull request #479.
 
 Direct Entry remains stored in the generated seed and database for a future
 polytechnic route. The current backend deliberately omits Direct Entry from

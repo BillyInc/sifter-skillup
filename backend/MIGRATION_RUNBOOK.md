@@ -94,20 +94,30 @@ Then apply the data files in exactly this order:
 `seed_career_pilot.sql` is the current generated programme/offering load. The
 committed seed contains 244 programme rows, 690
 institutions, 420 JAMB identities, 8,116 university offerings, 3,924
-university exception rows, 615 structured university option rows, and
-9,916 structured option items. It contains 98 exact Sociology university
+university exception rows, 461 structured university option rows, and
+6,934 structured option items. It contains 98 exact Sociology university
 offerings. These replace older counts in this runbook; the exact live counts
 must still be confirmed after deployment. Local generation is not proof that
 Supabase was seeded.
 
-A university note keeps a stored rule only when two separate readings of its own
-text agree. `data/career-mapping/_second_requirement_reader.py` shares no code with
-the parser; `_gen_seed.py` compares both and the backend tests repeat the check on
-the committed file. Of the 3,924 notes, 598 keep a rule, 2,153 are held
-(`needs_review`: no stored rule, the student reads the full note and "not
-confirmed") and 1,173 state no UTME or O-level rule. Never copy a rule from
-another programme into a note, and never loosen the second reader to win back a
-rule: confirm the wording with the source first.
+A university note keeps a stored rule only when two readings of its own text agree.
+`data/career-mapping/_second_requirement_reader.py` shares no code with the parser,
+but both follow the same exam conventions, so agreement is a check and not proof.
+`_gen_seed.py` compares both and the backend tests repeat the check on the committed
+file. Of the 3,924 notes, 447 keep a rule, 2,304 are held (`needs_review`: no stored
+rule, the student reads the full note and is asked to confirm) and 1,173 state no
+UTME or O-level rule. Never copy a rule from another programme into a note, and
+never loosen the second reader to win back a rule: confirm the wording with the
+source first.
+
+The sources do not settle which subjects "Science", "Social Science", "Arts",
+"Commercial" and similar words include. A university rule that uses one is held for
+both exams, and so is an open choice without a number ("any other subjects"). Do not
+add a category list to the second reader. One held UTME or O-level note also stops
+every other stored rule of that offering: the programme search gives no
+university-specific match for it and its row asks to confirm, while the national
+answer stays. The national rules still use their own category lists; whether those
+lists are right is an owner decision, recorded in pull request #479.
 
 `seed_subject_options.sql` is a replacement transaction for the national
 matcher tables. Back up the affected tables before running it. Do not apply it
@@ -339,8 +349,8 @@ Expected counts:
 | `subject_catalog` | 91 |
 | `jamb_programme_requirement_sources` | 2,718 |
 | `school_programme_requirement_exceptions` | 3,924 |
-| `school_programme_subject_options` | 615 |
-| `school_programme_subject_option_items` | 9,916 |
+| `school_programme_subject_options` | 461 |
+| `school_programme_subject_option_items` | 6,934 |
 | `programme_subject_requirements` | 420 |
 | `programme_subject_rule_records` | 1,260 |
 | `programme_subject_options` | 673 |

@@ -2,10 +2,15 @@
 """A second, independent reading of a university's own subject note.
 
 ``_parse_local_subject_exceptions.py`` builds the rules. This module checks them.
-It shares no code, subject names or subject lists with that parser, so that one
-mistake cannot be made twice. It reads the note's stored text and nothing else,
-and it only accepts a note when every word of it is understood: any other word,
-order or statement makes the note unread, and an unread note is held for review.
+It shares no code, subject names or subject lists with that parser, but both follow
+the same exam conventions, so two agreeing readings can still both be wrong. It
+reads the note's stored text and nothing else, and it only accepts a note when every
+word of it is understood: any other word, order or statement makes the note unread,
+and an unread note is held for review.
+
+"Science", "Social Science", "Arts", "Commercial" and similar words are never read
+as a list of subjects. The sources do not settle what they include (some notes count
+Mathematics as a Science subject, others leave it out), so a rule that needs one is held.
 
 A rule may answer "met" or "not met" only when both readings are the same. Please
 do not teach this reader rare wordings: a held note tells the student to confirm
@@ -47,25 +52,7 @@ _NAMES = {
     "STAT": ("statistics",),
 }
 _CODE_BY_NAME = {name: code for code, names in _NAMES.items() for name in names}
-_CATEGORY_NAMES = {
-    "social sciences": "social", "social science": "social",
-    "sciences": "science", "science": "science",
-    "arts": "arts", "art": "arts",
-    "commercial": "commercial",
-}
-_COMMON_ARTS = {
-    "LIT", "HIS", "GOV", "GEO", "CRS", "IRS", "ARA", "FRE", "HAU", "IGB", "YOR", "ART", "MUS",
-}
-_BUSINESS = {"commercial": {"ECON", "COMM", "ACC"}, "social": {"ECON", "COMM", "GOV", "GEO"}}
-_CATEGORIES = {
-    "utme": {**_BUSINESS, "arts": _COMMON_ARTS, "science": {"PHY", "CHEM", "BIO", "AGRIC", "GEO"}},
-    "olevel": {
-        "social": _BUSINESS["social"],
-        "commercial": _BUSINESS["commercial"] | {"MKT"},
-        "arts": _COMMON_ARTS | {"EFIK"},
-        "science": {"PHY", "CHEM", "BIO", "AGRIC", "GEO", "FMATH", "HSC", "PE", "FSN", "TD"},
-    },
-}
+_CATEGORY_NAMES = ("social sciences", "social science", "sciences", "science", "arts", "art", "commercial")
 # The pool of an open place: any subject of that exam.
 ANY = "ANY"
 
@@ -183,8 +170,8 @@ def _tokens(sentence):
 
 
 class _Reader:
-    def __init__(self, tokens, exam):
-        self.tokens, self.at, self.exam = tokens, 0, exam
+    def __init__(self, tokens):
+        self.tokens, self.at = tokens, 0
 
     def kind(self, ahead=0):
         index = self.at + ahead
@@ -203,49 +190,38 @@ class _Reader:
         return value
 
     def pool(self):
-        """Subjects or categories after "any two of": one unmixed list."""
-        codes, joins, listed_categories, named, bare = set(), [], False, False, False
+        """Named subjects after "any two of": one unmixed list."""
+        codes, joins = set(), []
         while True:
-            if self.kind() == "subject":
-                codes.add(_CODE_BY_NAME[self.take("subject")])
-                named = True
-            elif self.kind() == "category":
-                codes |= _CATEGORIES[self.exam][_CATEGORY_NAMES[self.take("category")]]
-                bare = not self.take("noun")
-                listed_categories = True
-            else:
-                raise Unread("a list without subjects")
-            following = self.kind(1)
-            if self.kind() in ("and", "or", "comma") and following in ("subject", "category"):
+            if self.kind() == "category":
+                raise Unread("a category the sources do not define")
+            codes.add(_CODE_BY_NAME[self.need("subject")])
+            if self.kind() in ("and", "or", "comma") and self.kind(1) in ("subject", "category"):
                 joins.append((self.kind(), self.take("and", "or", "comma")))
                 continue
             break
-        if named and bare:
-            raise Unread("a group that may be the name of one subject")
         words = [kind for kind, text in joins if text != "/"]
-        slashes = len(joins) - len(words)
         if any(kind != "comma" for kind in words[:-1]) or any(text in ("plus", "with", "as well as") for _, text in joins):
             raise Unread("a list that may hold two requirements")
-        if slashes and words and not listed_categories:
+        if words and len(words) < len(joins):
             raise Unread("a list that mixes / and other separators")
         return frozenset(codes)
 
     def counted(self):
-        """"any two other Arts subjects", "one of A, B or C", "any three subjects"."""
+        """"one of A, B or C", "any two other subjects from A, B and C", "any three subjects"."""
         self.take("any")
         self.take("other")
         number = self.take("number")
-        count = _NUMBERS[number] if number else 1
-        other = self.take("other")
+        self.take("other")
         if self.kind() == "category":
-            pool = self.pool()
-            if self.kind() == "of":
-                raise Unread("a category with its own list")
-            return count, pool
+            raise Unread("a category the sources do not define")
         noun = self.take("noun")
+        if noun == "subjects" and not number:
+            raise Unread("subjects without a number")
+        count = _NUMBERS[number] if number else 1
         if self.take("of"):
             return count, self.pool()
-        if not noun or not (number or noun == "subject") or not (number or other or noun == "subject"):
+        if not noun:
             raise Unread("a number without subjects")
         return count, ANY
 
@@ -310,7 +286,7 @@ def _read_statement(route, sentence):
     else:
         raise Unread("the exam is not stated")
     conditional = any(kind == "sittings" for kind, _ in tokens)
-    reader = _Reader([token for token in tokens if token[0] != "sittings"], exam)
+    reader = _Reader([token for token in tokens if token[0] != "sittings"])
     verb = reader.take("verb") or ""
     total = None
     if exam == "olevel":

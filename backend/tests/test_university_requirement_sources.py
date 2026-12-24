@@ -23,8 +23,8 @@ SEED = "seed_career_pilot"
 EXCEPTIONS = "school_programme_requirement_exceptions"
 OPTIONS = "school_programme_subject_options"
 ITEM = re.compile(
-    r"INSERT INTO school_programme_subject_option_items .*?SELECT '[^']+', '([^']+)', sc\.id, '(\w+)', "
-    r"(?:NULL|'([^']*)'), (?:NULL|(\d+)), (?:NULL|'([^']*)') FROM subject_catalog sc WHERE sc\.code = '(\w+)'"
+    r"INSERT INTO (?:school_)?programme_subject_option_items .*?SELECT '[^']+', '([^']+)', sc\.id, '(\w+)'"
+    r"(?:, (?:NULL|'([^']*)'), (?:NULL|(\d+)), (?:NULL|'([^']*)'))? FROM subject_catalog sc WHERE sc\.code = '(\w+)'"
 )
 SUBJECTS = {
     "ENG": r"english(?: language)?",
@@ -122,7 +122,7 @@ def _why_not(note, university):
 
 def test_a_stored_rule_is_the_rule_both_readers_find():
     stored = [(key, note) for key, notes in _notes().items() for note in notes if note["status"] == "parsed"]
-    assert len(stored) > 500
+    assert len(stored) > 400
     assert [(key, note["text"][:120], why) for key, note in stored if (why := _why_not(note, key[1]))] == []
 
 
@@ -161,11 +161,13 @@ READ_AGAIN = [
     ("Fisheries", "OOU", "any other two (2) relevant subjects", "needs_review"),
     ("Yoruba", "OAU", "three (3) subjects from Arts and/or", "needs_review"),
     ("International Studies", "ABU", "preferably French or Arabic", "needs_review"),
-    ("Civil Law", "DELSU", "any other two (2) subjects in Art/Social Science", "parsed"),
+    ("Civil Law", "DELSU", "any other two (2) subjects in Art/Social Science", "needs_review"),
     ("Mathematics", "DELSU", "any two (2) of Physics, Chemistry, Biology and Further", "parsed"),
-    ("Yoruba", "OAU", "and any Arts subject", "parsed"),
-    ("Hausa", "TSUJ", "plus one other Arts subject", "parsed"),
-    ("Hausa", "YSU", "plus one other Arts subject", "parsed"),
+    # A category word without its subjects.
+    ("Yoruba", "OAU", "and any Arts subject", "needs_review"),
+    ("Hausa", "TSUJ", "plus one other Arts subject", "needs_review"),
+    ("Hausa", "YSU", "plus one other Arts subject", "needs_review"),
+    ("International Studies and", "ABU", "plus any other Arts or Social Sciences subjects", "needs_review"),
 ]
 
 
@@ -180,12 +182,7 @@ def test_notes_from_the_last_review(programme, university, words, status):
     # An open place takes a subject the rule lists, but one subject fills one place.
     ("Fisheries", "OOU", "Biology or Agricultural Science", "olevel", "ENG MATH BIO AGRIC ECON", True),
     ("Fisheries", "OOU", "Biology or Agricultural Science", "olevel", "ENG MATH BIO AGRIC", False),
-    ("Yoruba", "OAU", "and any Arts subject", "olevel", "ENG YOR LIT HIS CRS", True),
-    ("Hausa", "TSUJ", "plus one other Arts subject", "olevel", "HAU ENG LIT HIS CRS", True),
-    ("Hausa", "YSU", "plus one other Arts subject", "olevel", "HAU ENG MATH PHY CHEM", False),
     ("Mathematics", "DELSU", "any two (2) of Physics, Chemistry, Biology and Further", "olevel", "ENG MATH PHY CHEM BIO", True),
-    ("Civil Law", "DELSU", "in Art/Social Science", "utme", "ENG LIT GOV ECON", True),
-    ("Civil Law", "DELSU", "in Art/Social Science", "utme", "ENG LIT GOV PHY", False),
 ])
 def test_an_open_place_accepts_a_listed_subject_once(programme, university, words, exam, chosen, enough):
     note = next(
@@ -210,6 +207,17 @@ def test_an_open_place_accepts_a_listed_subject_once(programme, university, word
     ("UTME SUBJECTS: Physics, Mathematics and Chemistry. Same as in Geology.", ""),
     ("UTME SUBJECTS: Physics, Mathematics and Chemistry. Biology is compulsory.", ""),
     ("UTME SUBJECTS: Physics, Mathematics and Chemistry or a relevant subject.", ""),
+    # What a category includes is not settled, so no category is read, in any form.
+    ("UTME SUBJECTS: Physics, Chemistry and any other Science subject.", "a category the sources do not define"),
+    ("UTME SUBJECTS: Physics and any two (2) of Mathematics, Chemistry or Science.", "a category the sources do not define"),
+    ("UTME SUBJECTS: Physics, Mathematics and Commercial.", "a category the sources do not define"),
+    ("Five (5) 'O' Level credit passes to include English Language, Physics plus any other Arts or Social Science subjects.",
+     "a category the sources do not define"),
+    ("UTME SUBJECTS: Physics and any two (2) other Science subjects from Mathematics, Chemistry and Biology.",
+     "a category the sources do not define"),
+    # An open plural needs a number too.
+    ("UTME SUBJECTS: Physics and any subjects from Mathematics, Chemistry and Biology.", "subjects without a number"),
+    ("UTME SUBJECTS: Physics, Mathematics and any other subjects.", "subjects without a number"),
     ("Women only. UTME SUBJECTS: Physics, Mathematics and Chemistry.", "a sentence without subjects"),
 ])
 def test_a_note_agrees_only_when_all_of_it_is_read(text, reason):
@@ -247,13 +255,13 @@ def test_a_rule_that_differs_from_the_note_is_not_confirmed(change):
 
 
 def test_every_option_is_read_from_a_settled_requirement():
-    assert len(_options()) > 550
+    assert len(_options()) > 400
     assert _show(row for row in _options() if row[1]["parse_status"] != "parsed") == []
 
 
 def test_an_olevel_option_comes_from_an_olevel_statement():
     rows = [row for row in _options() if row[2] and row[0]["exam_type"] == "olevel"]
-    assert len(rows) > 300
+    assert len(rows) > 250
     assert _show(
         row for row in rows
         if not OLEVEL_WORD.search(row[0]["source_text"])
@@ -264,7 +272,7 @@ def test_an_olevel_option_comes_from_an_olevel_statement():
 
 def test_a_utme_option_comes_from_a_utme_statement():
     rows = [row for row in _options() if row[2] and row[0]["exam_type"] == "utme"]
-    assert len(rows) > 200
+    assert len(rows) > 150
     assert _show(
         row for row in rows
         if re.search(r"credit|\bo\W{0,2}\s?level|\bssce?\b", row[0]["source_text"], re.I)
@@ -366,14 +374,15 @@ def test_credits_from_one_list_stay_in_that_list():
 
 # (programme, university, exam, status, first words, page of the brochure table)
 PRINTED_FOR_ONE_UNIVERSITY = [
-    ("Hausa", "TSUJ", "olevel", "parsed", "Five (5) SSC credit passes including Hausa", "p57:r5"),
-    ("Hausa", "YSU", "olevel", "parsed", "Five (5) SSC credit passes including Hausa", "p57:r5"),
-    ("Sociology", "EVANGEL", "utme", "parsed", "Government/ History plus two (2)", "p125:r5"),
-    ("Sociology", "PLASU", "utme", "parsed", "Government/ History plus two (2)", "p125:r5"),
-    ("Sociology", "SALEM", "utme", "parsed", "Government/ History plus two (2)", "p125:r5"),
+    ("Hausa", "TSUJ", "olevel", "needs_review", "Five (5) SSC credit passes including Hausa", "p57:r5"),
+    ("Hausa", "YSU", "olevel", "needs_review", "Five (5) SSC credit passes including Hausa", "p57:r5"),
+    ("Sociology", "EVANGEL", "utme", "needs_review", "Government/ History plus two (2)", "p125:r5"),
+    ("Sociology", "PLASU", "utme", "needs_review", "Government/ History plus two (2)", "p125:r5"),
+    ("Sociology", "SALEM", "utme", "needs_review", "Government/ History plus two (2)", "p125:r5"),
     ("Zoology", "AAU", "utme", "parsed", "Biology and any two (2) of Physics", "p118:r5"),
     ("Zoology", "ABUJA", "utme", "parsed", "Biology and any two (2) of Physics", "p118:r5"),
-    # Another stored source for the same university prints a different rule.
+    # Held: a category without its subjects. For COVENANT another stored source
+    # also prints a different rule.
     ("Psychology", "COVENANT", "utme", "needs_review", "Any three (3) subjects from Arts", "p91:r2"),
     ("Sociology", "COVENANT", "utme", "needs_review", "Government/ History plus two (2)", "p125:r5"),
 ]

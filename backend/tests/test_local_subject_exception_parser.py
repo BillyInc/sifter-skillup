@@ -55,6 +55,12 @@ class _Query:
     def limit(self, *args, **kwargs):
         return self
 
+    def order(self, *args, **kwargs):
+        return self
+
+    def range(self, start, end):
+        return _Query(self.data[start:end + 1])
+
     def execute(self):
         return _Result(self.data)
 
