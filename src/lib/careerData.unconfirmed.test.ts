@@ -167,8 +167,8 @@ describe.each(CHANGES)("%s", (_name, write, method, counted) => {
       expect(writes()).toHaveLength(sent);
     });
 
-  it("that fails while the learner is being signed out leaves nothing either", async () => {
-    mockEncryptTicks = 3;
+  it.each([0, 3])("that fails while the learner is being signed out leaves nothing either (encryption takes %i turns)", async (ticks) => {
+    mockEncryptTicks = ticks;
     for (let moment = 0; moment < 12; moment += 1) {
       const release = hold([method]);
       const result = write();
