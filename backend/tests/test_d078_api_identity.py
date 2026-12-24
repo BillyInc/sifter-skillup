@@ -8,7 +8,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from routes import career_routes as cr  # noqa: E402
-from d078_guided_areas import d078_guided_area_data  # noqa: E402
+from d078_guided_areas import d078_guided_area_data, d078_routed_role_keys  # noqa: E402
 from d078_guided_content import (  # noqa: E402
     d078_area_context_items as reviewed_area_context_items,
     d078_domain_context_items as reviewed_domain_context_items,
@@ -472,3 +472,23 @@ def test_role_api_requires_an_explicit_area_for_area_scoped_d078_roles(monkeypat
     )
     assert response.data["status"] == "real"
     assert response.data["data"]["subgroupId"] == connected_area
+
+
+def test_a_reworded_role_name_keeps_its_route():
+    rows = [{"role_key": f"D078|{name}", "role_name": name} for name in d078_guided_area_data()["roleAreas"]]
+    keys = d078_routed_role_keys(rows)
+    renamed = {"D078|media scientist": "Media Researcher", "D078|thanatology researcher": "Death and Dying Researcher"}
+    for row in rows:
+        row["role_name"] = renamed.pop(row["role_key"], row["role_name"])
+    assert not renamed
+    assert d078_routed_role_keys(rows) == keys
+
+
+def test_a_role_page_opens_under_its_reworded_name(monkeypatch):
+    role = next(row for row in _api_roles() if row["role_key"] == "D078|statistician")
+    role["role_name"] = "Social Statistics Specialist"
+    area = d078_guided_area_data()["roleAreasByKey"]["d078|statistician"][0]["areaId"]
+    _patch_domain_dependencies(monkeypatch, [role])
+    response = asyncio.run(cr.get_role("D078|statistician", programme_id=None, area_id=area))
+    assert response.data["status"] == "real"
+    assert response.data["data"]["name"] == "Social Statistics Specialist"

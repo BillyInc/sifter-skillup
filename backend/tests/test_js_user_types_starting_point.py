@@ -215,9 +215,12 @@ def test_report_prints_a_readable_js_student_type(stage):
     assert report_gen._student_type_label(stage.upper()) == stage.upper()
 
 
-@pytest.mark.parametrize("value", ("senior_secondary", "jamb", "graduate", None, ""))
-def test_report_student_type_is_unchanged_for_other_values(value):
-    assert report_gen._student_type_label(value) == value
+@pytest.mark.parametrize("value, printed", (
+    ("senior_secondary", "Senior secondary student"), ("ss3_secondary", "SS3 student"),
+    ("jamb", "JAMB candidate"), ("graduate", "Graduate"), (None, ""), ("", ""),
+))
+def test_report_prints_every_student_type_in_words(value, printed):
+    assert report_gen._student_type_label(value) == printed
 
 
 def test_existing_report_titles_are_unchanged():

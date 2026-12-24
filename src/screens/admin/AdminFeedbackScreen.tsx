@@ -32,6 +32,7 @@ import {
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
 import { ADMIN_NAV_LABELS, adminNav, type Nav } from "@/lib/adminNav";
+import { a11yState } from "@/components/onboarding/a11y";
 import { AdminShell } from "./AdminShell";
 
 /** The eight categories are fixed by the §6A.5 DB CHECK constraint. */
@@ -132,7 +133,7 @@ export function AdminFeedbackScreen() {
                   key={option.key}
                   activeOpacity={0.75}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
+                  {...a11yState({ checked: active })}
                   onPress={() => {
                     setCategory(option.key);
                     setStatus({ kind: "idle" });
@@ -175,6 +176,7 @@ export function AdminFeedbackScreen() {
             Message
           </Text>
           <TextInput
+            accessibilityLabel="Message"
             value={message}
             onChangeText={(t) => {
               setMessage(t);
@@ -221,6 +223,7 @@ export function AdminFeedbackScreen() {
         {/* Result states — both success and failure are visible */}
         {status.kind === "sent" ? (
           <View
+            accessibilityRole="alert"
             style={[
               styles.banner,
               { borderColor: colors.green, backgroundColor: colors.greenSoft },
@@ -233,6 +236,7 @@ export function AdminFeedbackScreen() {
         ) : null}
         {status.kind === "error" ? (
           <View
+            accessibilityRole="alert"
             style={[
               styles.banner,
               { borderColor: colors.red, backgroundColor: colors.redSoft },

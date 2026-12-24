@@ -228,10 +228,30 @@ it("keeps the navigator mounted from the start and through a failure and a retry
   expect(mounted).toHaveBeenCalledTimes(1);
 });
 
-it("lets internal staff without a seat through", async () => {
+it.each(["/analytics", "/market-intelligence", "/workspace-explore/domains", "/feedback"])("opens %s for internal staff without a seat", async (path) => {
+  mockPath = path;
   mockUser = { id: "a1", is_internal_staff: true };
   mockProfile.mockRejectedValue(new Error("403"));
   render(tree());
   await settle();
   expect(screen.getByText("page for nobody")).toBeTruthy();
+});
+
+it.each(["/guidance", "/students", "/session", "/verify", "/workspace-profile"])("sends internal staff without a seat from %s to a page they can use", async (path) => {
+  mockPath = path;
+  mockUser = { id: "a1", is_internal_staff: true };
+  mockProfile.mockRejectedValue(new Error("403"));
+  render(tree());
+  await settle();
+  expect(screen.queryByText(/page for/)).toBeNull();
+  fireEvent.press(screen.getByText("Open Learner interest"));
+  expect(mockPush).toHaveBeenCalledWith("/(admin)/analytics");
+});
+
+it("keeps every page for internal staff who hold a seat", async () => {
+  mockUser = { id: "a1", is_internal_staff: true };
+  mockProfile.mockResolvedValue({ organizationType: "secondary_school", role: "owner" });
+  render(tree());
+  await settle();
+  expect(screen.getByText("page for secondary_school")).toBeTruthy();
 });
