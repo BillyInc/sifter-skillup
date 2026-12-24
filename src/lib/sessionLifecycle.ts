@@ -91,7 +91,7 @@ export async function completeSignOut(options: {
   preserveLocalUserState?: boolean;
   /** The person signing out is a guest: only the guest's own data is removed. */
   guest?: boolean;
-  /** The account was deleted, so nothing may be kept for it. */
+  /** The account was or may have been deleted, so nothing may be kept for it. */
   deleted?: boolean;
   /**
    * Checked before each destructive step; a false answer stops the clean-up.

@@ -349,6 +349,17 @@ describe("when the organisation can no longer add students", () => {
     expect(accounts).toEqual(["Ada Obi"]);
   });
 
+  it("puts away an open question about replacing the rows", async () => {
+    mockTyped = [{ id: "local-draft-1", fullName: "Ada", studentType: "jamb", status: "draft" }];
+    render(form());
+    fireEvent.press(await screen.findByText("Create student account"));
+    expect(screen.getByText("Discard and continue")).toBeTruthy();
+    screen.rerender(form("suspended"));
+    expect(screen.queryByText("Discard and continue")).toBeNull();
+    screen.rerender(form());
+    expect(screen.queryByText("Discard and continue")).toBeNull();
+  });
+
   it("offers no way to start a list", async () => {
     render(form("rejected"));
     expect(await screen.findByText("Your organisation’s verification was not accepted")).toBeTruthy();

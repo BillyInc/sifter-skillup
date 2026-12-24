@@ -130,6 +130,8 @@ describe("cross-tab preserve marker", () => {
     await waitFor(() => expect(OfflineQueue.pendingCount).toBe(0));
     expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
     expect(await AsyncStorage.getItem("sifter_offline_queue")).toBeNull();
+    // The account may have been deleted there: nothing of it is put back here.
+    expect(setCareerCacheIdentity).toHaveBeenLastCalledWith(null, { keepStored: undefined, deleted: true });
   });
 
   it("a token that vanished without a sign-out ends the session but keeps the unsent queue", async () => {

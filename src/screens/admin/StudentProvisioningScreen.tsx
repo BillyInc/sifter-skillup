@@ -1112,6 +1112,8 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
   // A new entry or upload replaces the rows in the grid, so it asks first.
   const [discardThen, setDiscardThen] = useState<{ run: () => void } | null>(null);
   const startedCount = drafts.filter(isStartedDraft).length;
+  // The answer would start a list that cannot be made now.
+  useEffect(() => { if (closed) setDiscardThen(null); }, [closed]);
   const askBeforeDiscarding = (run: () => void) => {
     if (startedCount) setDiscardThen({ run });
     else run();

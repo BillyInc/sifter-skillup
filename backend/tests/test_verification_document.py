@@ -19,7 +19,7 @@ from tests.client_over_http import Server
 ME = {"id": "u1"}
 SENT = "institution_verification_submissions"
 IN_REVIEW = "Proof submitted. Your organisation is now under review."
-KEPT = "Proof stored for the Sifter team. Your organisation's status has not changed."
+KEPT = "Proof stored for the Sifter team."
 
 
 @pytest.fixture

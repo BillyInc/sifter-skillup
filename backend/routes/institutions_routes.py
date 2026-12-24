@@ -2919,7 +2919,7 @@ async def submit_verification_proof(
         message=(
             "Proof submitted. Your organisation is now under review."
             if in_review
-            else "Proof stored for the Sifter team. Your organisation's status has not changed."
+            else "Proof stored for the Sifter team."
         ),
     )
 

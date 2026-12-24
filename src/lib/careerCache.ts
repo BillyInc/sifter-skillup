@@ -189,6 +189,8 @@ export async function setCareerCacheIdentity(
   const nextUserId = userId?.trim() || null;
   // What is still on its way for an account that is not coming back here is not kept.
   if (options.deleted || options.keepOthers) sending.forEach((entry) => { if (entry.account.userId === activeUserId) entry.forget = true; });
+  // This device removes the account's key below, and may put it back for what then fails.
+  else if (!nextUserId && !options.keepStored) sending.forEach((entry) => { if (entry.account.userId === activeUserId) entry.restoreKey = true; });
   // Nor once somebody else has signed in. A guest leaves other people's work alone.
   const others = nextUserId ? sending.filter((entry) => entry.account.userId !== nextUserId) : [];
   if (others.length && (options.dropOthers || !(await guestIsSignedIn()))) others.forEach((entry) => { entry.forget = true; });
@@ -475,12 +477,15 @@ export async function unsentWork(): Promise<UnsentWork | null> {
   return countWork(await ownQueue());
 }
 
+/** A note that belongs to no item is always one more note, even with the same words. */
+const isNewNote = (op: CountedOp) => endpointFamily(op.endpoint) === "/api/career/notes" && op.method === "POST" && !(op.body as { entityId?: string } | undefined)?.entityId;
+
 /** The same for what was sent to the account and has no answer yet, without what also waits here. */
 export async function workOnItsWay(): Promise<UnsentWork | null> {
   const queued = await ownQueue();
   const same = (op: CountedOp) => `${op.method} ${isSavedItemWrite(op) ? savedItemKey(op) : `${op.endpoint} ${comparable(op.body)}`}`;
   const waits = new Set(queued.map(same));
-  return countWork(sending.filter((entry) => isCurrentAccount(entry.account) && !waits.has(same(entry.op))).map((entry) => entry.op));
+  return countWork(sending.filter((entry) => isCurrentAccount(entry.account) && (isNewNote(entry.op) || !waits.has(same(entry.op)))).map((entry) => entry.op));
 }
 
 async function ownQueue(): Promise<WriteOp[]> {
@@ -509,6 +514,8 @@ interface Sending {
   op: QueuableOp;
   /** Its owner is not coming back to this device, or somebody else uses it now. */
   forget?: boolean;
+  /** Its owner signed out here, which removed the key. Removed any other way, it is not put back. */
+  restoreKey?: boolean;
 }
 let sending: Sending[] = [];
 
@@ -549,7 +556,7 @@ async function keepForOwner(entry: Sending): Promise<void> {
     const encoded = stored ?? (await heldKey.encoded("base64"));
     const store: QueueStore = { storageKey: `${QUEUE_PREFIX}${account.namespace}`, key: stored ? await AESEncryptionKey.import(stored, "base64") : heldKey };
     const queue = await loadQueue(store);
-    if (entry.forget) return;
+    if (entry.forget || (!stored && !entry.restoreKey)) return;
     if (!stored) {
       if (IS_WEB) await AsyncStorage.setItem(keyName, encoded);
       else await SecureStore.setItemAsync(keyName, encoded);

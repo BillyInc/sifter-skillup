@@ -161,6 +161,26 @@ it("is not kept for a deleted account", async () => {
   expect(await queues()).toEqual([]);
 });
 
+it("is not kept when the account's key was removed some other way", async () => {
+  await failsAfter(async () => {
+    jest.requireMock("expo-secure-store").keys.clear();
+    await signOut("u1", { preserveLocalUserState: true });
+  });
+  expect(await queues()).toEqual([]);
+});
+
+it("counts a second note with the same words", async () => {
+  global.fetch = (async () => { throw new TypeError("Network request failed"); }) as typeof fetch;
+  await careerData.upsertNote("global", undefined, "mine");
+  const release = holdNext();
+  const again = careerData.upsertNote("global", undefined, "mine");
+  await settle();
+  const counted = await workOnItsWay();
+  release("no answer");
+  await again;
+  expect(counted).toEqual({ ...NONE, notes: 1 });
+});
+
 it("is not kept for a guest whose session is over", async () => {
   await signOut("u1");
   await signIn("g1", "guest");
