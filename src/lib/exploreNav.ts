@@ -90,8 +90,9 @@ export function makeExploreNav(base: string) {
       const query = guidanceContextQuery(context, { includeProgrammeId: true });
       router.push(`${base}/role/${roleId}${query ? `?${query}` : ""}` as never);
     },
-    domains(router: Nav) {
-      router.push(`${base}/domains` as never);
+    /** The field list. `field` is a catalogue cluster name and opens the list on that field. */
+    domains(router: Nav, field?: string) {
+      router.push(`${base}/domains${field ? `?field=${encodeURIComponent(field)}` : ""}` as never);
     },
     domain(
       router: Nav,

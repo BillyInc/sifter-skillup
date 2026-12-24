@@ -12,6 +12,16 @@ type EntryNav = {
   admissionHub: (router: never, mode?: "programme" | "subjects" | "school", adminType?: string | null, options?: Record<string, unknown>) => void;
 };
 
+/** The programme saved in the starting point, if it has an id that can be opened. */
+export function savedProgrammeId(p: StartingPointProfile | null | undefined): string | undefined {
+  return p?.intendedJambProgrammeId?.trim() || p?.intendedProgrammeId?.trim() || undefined;
+}
+
+/** Choose a university and see its programmes, as an undergraduate. */
+export function openUndergraduateProgrammes(router: { push: (href: never) => void }, nav: Pick<EntryNav, "admissionHub">) {
+  nav.admissionHub(router as never, "school", null, { userType: "student", journey: "undergraduate_programmes" });
+}
+
 export function openExploreEntry(
   router: { push: (href: never) => void },
   nav: EntryNav,
@@ -25,7 +35,7 @@ export function openExploreEntry(
     // A completed programme is background, not an admission step: open its
     // page when it is saved, else the programme lookup (graduate wording, no
     // Subjects tab).
-    const programmeId = startingPoint.intendedJambProgrammeId ?? startingPoint.intendedProgrammeId;
+    const programmeId = savedProgrammeId(startingPoint);
     if (programmeId) {
       nav.programme(r, programmeId, {
         userType: "graduate",
@@ -38,8 +48,18 @@ export function openExploreEntry(
   } else if (startingPoint?.userType === "professional" && nav.domains) {
     // A professional starts from current work, not admission: browse fields and roles.
     nav.domains(r);
+  } else if (startingPoint?.userType === "student" && savedProgrammeId(startingPoint)) {
+    // The programme is already known: open it at the student's own university.
+    nav.programme(r, savedProgrammeId(startingPoint) as string, {
+      userType: "student",
+      jambProgrammeId: startingPoint.intendedJambProgrammeId,
+      schoolId: startingPoint.preferredSchoolId,
+      journeyMode: "undergraduate_career",
+      resumeStage: "programme_preview",
+      entryPath: "/(tabs)/explore",
+    });
   } else if (startingPoint?.userType === "student") {
-    nav.admissionHub(r, "school", null, { userType: "student", journey: "undergraduate_programmes" });
+    openUndergraduateProgrammes(router, nav);
   } else {
     nav.admissionHub(r, "programme");
   }

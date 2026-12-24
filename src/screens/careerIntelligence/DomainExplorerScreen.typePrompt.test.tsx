@@ -2,7 +2,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }), useLocalSearchParams: () => ({}) }));
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null }));
 jest.mock("@/hooks/useResponsive", () => ({ useResponsive: () => ({ isMobile: true, isDesktop: false, isTablet: false, isWeb: false }) }));
 jest.mock("@/components/animations", () => ({ StaggerReveal: ({ children }: { children: React.ReactNode }) => children }));
