@@ -20,6 +20,7 @@
 #   GET/POST        /api/career/notes
 #   GET/POST/DELETE /api/career/subscriptions
 # ============================================================
+from functools import lru_cache
 from typing import Any, Optional
 import re
 from datetime import datetime, timezone
@@ -33,11 +34,14 @@ from logger import log
 from models import ResponseModel
 from d078_guided_areas import (
     d078_guided_area_data,
+    d078_guided_area_names,
     d078_role_label_matches,
     d078_role_routes_for_key,
     d078_routed_role_keys,
     is_d078_area_id,
 )
+from routes.admission_routes import UNIVERSITY_DISPLAY_NAMES, _university_display_name
+from routes.student_pipeline_routes import _is_js, _known_jamb_programme_labels, _looks_like_programme_label
 from d078_guided_content import (
     d078_area_context_items,
     d078_area_tool_options,
@@ -53,6 +57,12 @@ _SCHEMA = "skillup_dev"
 _MIN_PUBLIC_QUERY_LEN = 2
 _PUBLIC_SEARCH_LIMIT = 20
 _PROGRAMME_SEARCH_LIMIT = 25
+_SEARCH_GROUP_READ_LIMIT = 200
+_SEARCH_CARD_COLUMNS = (
+    "id, context_level, context_key, domain_key, item_type, name, theme_label, "
+    "priority, expected_output, guidance_owner, data_state, claim_review_state, "
+    "claim_evidence, link_state, link_url, link_source_reference, link_accessed_at, link_evidence"
+)
 _STUDENT_CONTEXT_LEVELS = {"programme", "domain", "subgroup", "role"}
 _STUDENT_HIDDEN_DATA_STATES = {
     "review_only",
@@ -273,9 +283,11 @@ def _clean_public_query(q: Optional[str]) -> str:
     """Normalize public search text and remove wildcard characters.
 
     Public career endpoints are intentionally sliced search endpoints, not bulk
-    export endpoints. Removing `%` and `_` prevents wildcard-only scraping.
+    export endpoints. Removing `%` and `_` prevents wildcard-only scraping; the
+    database API reads `*` as `%`, and a backslash would change the character
+    after it.
     """
-    return (q or "").replace("%", "").replace("_", "").strip()
+    return re.sub(r"[%_*\\]", "", q or "").strip()
 
 
 def _search_terms(term: str) -> tuple[str, str]:
@@ -298,6 +310,66 @@ def _search_terms(term: str) -> tuple[str, str]:
     if not subject:
         subject = institution if len(parts) > 1 else term
     return subject, institution
+
+
+@lru_cache(maxsize=2048)
+def _is_programme_label(name: str, labels: tuple[str, ...]) -> bool:
+    """The check of the programme pages, kept for each name because it is slow."""
+    return _looks_like_programme_label(name, None, list(labels))
+
+
+def _search_universities(svc: Any, term: str, read) -> list[dict]:
+    """Universities whose stored or full name holds the term, with full names.
+
+    Many are stored under a short code, so the full names the admission search
+    shows are matched too. A stored name that is only part of a programme title
+    is left out, as in the university lists of the programme pages.
+    """
+    key = term.lower().replace(" ", "")
+    wanted = _UNIVERSITY_ALIASES.get(key, term.lower())
+    codes = [code.upper() for code, name in UNIVERSITY_DISPLAY_NAMES.items() if wanted in name.lower()]
+
+    def query():
+        return svc.table("schools").select("id, name, institution_type").eq("institution_type", "university")
+
+    rows = read("universities", lambda: query().in_("name", codes).limit(_PUBLIC_SEARCH_LIMIT)) if codes else []
+    rows += read(
+        "universities",
+        lambda: query().ilike("name", f"%{term}%").order("name").limit(_SEARCH_GROUP_READ_LIMIT),
+    )
+    if key in _UNIVERSITY_ALIASES:
+        rows += read(
+            "universities",
+            lambda: query().ilike("name", f"%{wanted}%").order("name").limit(_PUBLIC_SEARCH_LIMIT),
+        )
+    labels = tuple(_known_jamb_programme_labels(svc)) if rows else ()
+    found: dict[str, dict] = {}
+    for row in rows:
+        if len(found) == _PUBLIC_SEARCH_LIMIT:
+            break
+        if row.get("id") and row.get("name") and not _is_programme_label(row["name"], labels):
+            found.setdefault(str(row["id"]), {
+                "id": row["id"],
+                "name": _university_display_name(row["name"]),
+                "institutionType": row.get("institution_type") or "university",
+            })
+    return list(found.values())
+
+
+def _hidden_subgroup_ids(svc: Any, tool_rows: list[dict], read) -> set:
+    """Areas of these tools that the domain page does not show."""
+    ids = {row.get("subgroup_id") for row in tool_rows if row.get("subgroup_id")}
+    if not ids:
+        return set()
+    shown = {
+        row.get("id")
+        for row in read(
+            "tool areas",
+            lambda: svc.table("domain_subgroups").select("id, data_state").in_("id", sorted(ids)),
+        )
+        if str(row.get("data_state") or "").strip().lower() not in {"review_only", "excluded", "audit_only"}
+    }
+    return ids - shown
 
 
 def _student_programme_name(value: Any) -> Optional[str]:
@@ -4830,7 +4902,6 @@ async def search_career(
         svc = _svc()
         subject_term, institution_term = _search_terms(term)
         like = f"%{subject_term}%"
-        institution_like = f"%{institution_term}%"
 
         dres = (
             svc.table("domains")
@@ -5011,82 +5082,74 @@ async def search_career(
             for p in (pres.data or [])
         ]
 
-        def safe_query(label: str, builder):
+        def safe_query(label: str, builder) -> list[dict]:
+            """Run one optional group; its failure leaves only that group empty."""
             try:
-                return builder().data or []
+                return builder().execute().data or []
             except Exception as query_exc:  # noqa: BLE001
-                log.debug("optional career search group unavailable", group=label, error=str(query_exc))
+                # The message of a database error can repeat what was typed.
+                log.warning(
+                    "optional career search group unavailable",
+                    group=label,
+                    error_type=type(query_exc).__name__,
+                    error_code=str(getattr(query_exc, "code", None) or ""),
+                )
                 return []
 
+        # Each group reads a bounded page wider than it returns, because the
+        # rules of its own page are applied to the rows afterwards.
         subgroup_rows = safe_query(
             "subgroups",
             lambda: svc.table("domain_subgroups")
-            .select("id, domain_id, label, description")
+            .select("id, domain_id, label, data_state")
             .ilike("label", like)
             .order("label")
-            .limit(_PUBLIC_SEARCH_LIMIT),
+            .limit(_SEARCH_GROUP_READ_LIMIT),
         )
         tool_rows = safe_query(
             "tools",
             lambda: svc.table("domain_tools")
             .select("id, domain_id, subgroup_id, scope, tool_name, tool_group, element_name, guidance_owner, source_provenance, data_state")
+            .eq("data_state", "source_backed")
+            .in_("guidance_owner", ["domain", "subgroup"])
             .ilike("tool_name", like)
             .order("tool_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
+            .limit(_SEARCH_GROUP_READ_LIMIT),
         )
-        certification_rows = safe_query(
-            "certifications",
-            lambda: svc.table("domain_certifications")
-            .select("id, domain_id, name, level, region, guidance_owner, review_status, retain_in_catalogue, current_recommendation, data_state")
-            .ilike("name", like)
-            .order("name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        bridge_skill_rows = safe_query(
-            "skills",
-            lambda: svc.table("domain_bridge_skills")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        role_bridge_skill_rows = safe_query(
-            "role skills",
-            lambda: svc.table("role_bridge_skills")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        adjacent_skill_rows = safe_query(
-            "adjacent skills",
-            lambda: svc.table("adjacent_prerequisites")
-            .select("id, domain_id, skill_name, category")
-            .ilike("skill_name", like)
-            .order("skill_name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        university_rows = safe_query(
-            "universities",
-            lambda: svc.table("schools")
-            .select("id, name, institution_type")
-            .eq("institution_type", "university")
-            .ilike("name", institution_like)
-            .order("name")
-            .limit(_PUBLIC_SEARCH_LIMIT),
-        )
-        if not university_rows:
-            alias_target = _UNIVERSITY_ALIASES.get(institution_term.lower().replace(" ", ""))
-            if alias_target:
-                university_rows = safe_query(
-                    "university alias",
-                    lambda: svc.table("schools")
-                    .select("id, name, institution_type")
-                    .eq("institution_type", "university")
-                    .ilike("name", f"%{alias_target}%")
-                    .order("name")
-                    .limit(_PUBLIC_SEARCH_LIMIT),
-                )
+        # Every column, because the review columns are not in every database;
+        # a row without them is not shown.
+        certification_rows = [
+            row
+            for row in safe_query(
+                "certifications",
+                lambda: svc.table("domain_certifications")
+                .select("*")
+                .ilike("name", like)
+                .order("name")
+                .limit(_SEARCH_GROUP_READ_LIMIT),
+            )
+            if _student_visible_cert_row(row)
+        ]
+        # The reviewed learning cards that the domain, area and role pages show.
+        # They are the only source of skills: the older bridge-skill tables carry
+        # no review state. Reviewed tools are cards too.
+        card_rows = [
+            row
+            for row in safe_query(
+                "learning cards",
+                lambda: svc.table("career_context_items")
+                .select(_SEARCH_CARD_COLUMNS)
+                .in_("item_type", ["skill", "tool"])
+                .eq("claim_review_state", "approved")
+                .in_("context_level", ["domain", "subgroup", "role"])
+                .ilike("name", like)
+                .order("name")
+                .limit(_SEARCH_GROUP_READ_LIMIT),
+            )
+            if _student_context_item_visible(row, str(row.get("context_level") or ""))
+        ]
+        # Universities are not part of a JS learner's search.
+        universities = [] if _is_js(user_type) else _search_universities(svc, institution_term, safe_query)
         opportunity_rows = safe_query(
             "opportunities",
             lambda: svc.table("opportunities")
@@ -5097,97 +5160,129 @@ async def search_career(
             .limit(_PUBLIC_SEARCH_LIMIT),
         )
 
+        # The seven reviewed D078 areas stand in for that domain's older stored
+        # areas, as they do on its own page.
+        try:
+            guided_areas = [
+                {"id": area_id, "name": name} for area_id, name in d078_guided_area_names()
+                if subject_term.casefold() in name.casefold()
+            ]
+        except Exception as area_exc:  # noqa: BLE001
+            log.warning("optional career search group unavailable", group="guided areas", error_type=type(area_exc).__name__)
+            guided_areas = []
+
         # Resolve the domain context for secondary search groups. The context
         # is what makes a result such as ``risk analysis`` actionable rather
-        # than just another unlabelled keyword hit.
+        # than just another unlabelled keyword hit, and some rules depend on the
+        # domain, so a row whose domain cannot be read is left out.
         context_ids = {
             row.get("domain_id")
-            for row in [*subgroup_rows, *tool_rows, *certification_rows,
-                        *bridge_skill_rows, *role_bridge_skill_rows,
-                        *adjacent_skill_rows]
+            for row in [*subgroup_rows, *tool_rows, *certification_rows]
             if row.get("domain_id")
         }
+        context_keys = {row.get("domain_key") for row in card_rows if row.get("domain_key")}
+        if guided_areas:
+            context_keys.add("D078")
+        context_rows: list[dict] = []
         if context_ids:
-            context_rows = safe_query(
+            context_rows += safe_query(
                 "domain context",
-                lambda: svc.table("domains")
-                .select("id, domain_key, name")
-                .in_("id", list(context_ids)),
+                lambda: svc.table("domains").select("id, domain_key, name, excluded").in_("id", sorted(context_ids)),
             )
-            dmap.update({row.get("id"): row for row in context_rows if row.get("id")})
-
-        tool_rows = [
-            row
-            for row in tool_rows
-            if str(row.get("scope") or "").strip().lower() in {"domain", "subgroup"}
-            and _student_visible_tool_row(
-                row,
-                domain_key=(dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                scope=str(row.get("scope") or "").strip().lower(),
+        if context_keys:
+            context_rows += safe_query(
+                "domain context",
+                lambda: svc.table("domains").select("id, domain_key, name, excluded").in_("domain_key", sorted(context_keys)),
             )
-        ]
-        certification_rows = [row for row in certification_rows if _student_visible_cert_row(row)]
+        context_rows = [row for row in context_rows if row.get("domain_key") and not row.get("excluded")]
+        domain_by_id = {row.get("id"): row for row in context_rows}
+        domain_by_key = {row.get("domain_key"): row for row in context_rows}
 
-        subgroups = [
-            {
-                "id": row.get("id"),
-                "name": row.get("label"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
-            }
-            for row in subgroup_rows
+        visible_subgroup_rows = [
+            row for row in subgroup_rows
             if row.get("id") and row.get("label")
+            and str(row.get("data_state") or "").strip().lower() not in {"review_only", "excluded", "audit_only"}
+            and (domain_by_id.get(row.get("domain_id")) or {}).get("domain_key") not in {None, "D078"}
         ]
+        subgroups = sorted([
+            *(
+                {
+                    "id": row.get("id"),
+                    "name": row.get("label"),
+                    "domainId": domain_by_id[row["domain_id"]].get("domain_key"),
+                    "domainName": domain_by_id[row["domain_id"]].get("name"),
+                }
+                for row in visible_subgroup_rows
+            ),
+            *(
+                {
+                    **area,
+                    "domainId": "D078",
+                    "domainName": domain_by_key["D078"].get("name"),
+                }
+                for area in guided_areas if "D078" in domain_by_key
+            ),
+        ], key=lambda item: str(item["name"]).casefold())[:_PUBLIC_SEARCH_LIMIT]
+
+        def in_domain(rows: list[dict], name_field: str) -> list[tuple[dict, dict]]:
+            """Rows with their domain, one per name and domain, up to the limit."""
+            found: dict[tuple[str, str], tuple[dict, dict]] = {}
+            for row in rows:
+                domain = domain_by_id.get(row.get("domain_id")) or domain_by_key.get(row.get("domain_key"))
+                name = str(row.get(name_field) or "").strip()
+                if domain and name and row.get("id"):
+                    found.setdefault((name.casefold(), domain["domain_key"]), (row, domain))
+            return list(found.values())[:_PUBLIC_SEARCH_LIMIT]
+
+        def tool_scope(row: dict) -> str:
+            return str(row.get("scope") or "").strip().lower()
+
+        hidden_subgroup_ids = _hidden_subgroup_ids(svc, tool_rows, safe_query)
         tools = [
             {
                 "id": row.get("id"),
                 "name": row.get("tool_name"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
                 "group": row.get("tool_group"),
             }
-            for row in tool_rows
-            if row.get("id") and row.get("tool_name")
+            for row, domain in in_domain(sorted([
+                *(
+                    row for row in tool_rows
+                    if tool_scope(row) in {"domain", "subgroup"}
+                    and row.get("subgroup_id") not in hidden_subgroup_ids
+                    and _student_visible_tool_row(
+                        row,
+                        domain_key=(domain_by_id.get(row.get("domain_id")) or {}).get("domain_key"),
+                        scope=tool_scope(row),
+                    )
+                ),
+                *(
+                    {**row, "tool_name": row.get("name"), "tool_group": row.get("theme_label")}
+                    for row in card_rows if row.get("item_type") == "tool"
+                ),
+            ], key=lambda row: str(row.get("tool_name") or "").casefold()), "tool_name")
         ]
         certifications = [
             {
                 "id": row.get("id"),
                 "name": row.get("name"),
-                "domainId": (dmap.get(row.get("domain_id")) or {}).get("domain_key"),
-                "domainName": (dmap.get(row.get("domain_id")) or {}).get("name"),
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
                 "level": row.get("level"),
                 "region": row.get("region"),
             }
-            for row in certification_rows
-            if row.get("id") and row.get("name")
+            for row, domain in in_domain(certification_rows, "name")
         ]
-
-        skill_source_rows = [*bridge_skill_rows, *role_bridge_skill_rows, *adjacent_skill_rows]
-        seen_skills: set[tuple[str, str]] = set()
-        skills = []
-        for row in skill_source_rows:
-            name = row.get("skill_name")
-            domain = dmap.get(row.get("domain_id")) or {}
-            key = (str(name or "").strip().lower(), str(domain.get("domain_key") or ""))
-            if not name or key in seen_skills:
-                continue
-            seen_skills.add(key)
-            skills.append({
-                "id": row.get("id"),
-                "name": name,
-                "domainId": domain.get("domain_key"),
-                "domainName": domain.get("name"),
-                "context": row.get("category"),
-            })
-
-        universities = [
+        skills = [
             {
                 "id": row.get("id"),
                 "name": row.get("name"),
-                "institutionType": row.get("institution_type") or "university",
+                "domainId": domain.get("domain_key"),
+                "domainName": domain.get("name"),
+                "context": row.get("theme_label"),
             }
-            for row in university_rows
-            if row.get("id") and row.get("name")
+            for row, domain in in_domain([row for row in card_rows if row.get("item_type") == "skill"], "name")
         ]
         opportunities = [
             {
