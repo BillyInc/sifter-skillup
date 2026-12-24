@@ -50,3 +50,42 @@ it("creating a workspace or checking an access code offline says the same", asyn
   expect((await adminData.submitVerification({})).meta?.notice).toBe(CANNOT_REACH);
   await expect(adminData.validateAdminAccessCode({ code: "A" } as never)).rejects.toThrow(CANNOT_REACH);
 });
+
+const openForm = async () => {
+  mockRequest.mockResolvedValue({ organization, members: [], invites: [], canInvite: true });
+  render(<ThemeProvider><InstitutionProfileScreen /></ThemeProvider>);
+  await screen.findByRole("header", { name: "Testville" });
+};
+
+it.each(["not-an-email", "bad address", "name@school"])("asks for a full address instead of saving %s", async (typed) => {
+  await openForm();
+  mockRequest.mockClear();
+  fireEvent.changeText(screen.getByLabelText("Email address of the official"), typed);
+  fireEvent.press(screen.getByRole("button", { name: /^Invite as/ }));
+  expect(screen.getByText(/^Enter a full email address/).props.accessibilityRole).toBe("alert");
+  expect(mockRequest).not.toHaveBeenCalled();
+});
+
+it("offers the roles as one choice", async () => {
+  await openForm();
+  const checked = () => screen.getAllByRole("radio").filter((radio) => radio.props.accessibilityState.checked).map((radio) => radio.props.accessibilityLabel.split(".")[0]);
+  expect(checked()).toEqual(["Counsellor"]);
+  fireEvent.press(screen.getByRole("radio", { name: /^Viewer/ }));
+  expect(checked()).toEqual(["Viewer"]);
+  expect(screen.getByRole("button", { name: "Invite as Viewer" })).toBeTruthy();
+});
+
+it("lists as pending only the invitations that wait for an answer", async () => {
+  const row = (status: string) => ({ id: status, invitedEmail: `${status}@school.test`, role: "counsellor", status });
+  mockRequest.mockResolvedValue({ organization, members: [], invites: ["pending", "accepted", "expired"].map(row), canInvite: true });
+  render(<ThemeProvider><InstitutionProfileScreen /></ThemeProvider>);
+  expect(await screen.findByText("pending@school.test")).toBeTruthy();
+  expect(screen.queryByText("accepted@school.test")).toBeNull();
+  const page = JSON.stringify(screen.toJSON());
+  expect(page.indexOf("expired@school.test")).toBeGreaterThan(page.indexOf("Closed invitations"));
+});
+
+it("feedback sent offline says the same", async () => {
+  mockRequest.mockRejectedValue(new TypeError("Failed to fetch"));
+  expect(await adminData.submitFeedback({ category: "bug", message: "x" })).toEqual({ ok: false, message: CANNOT_REACH });
+});

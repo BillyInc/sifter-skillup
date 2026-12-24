@@ -65,10 +65,10 @@ describe("notice wiring", () => {
 });
 
 describe("educator card and profile copy", () => {
-  it("only the secondary-school card mentions JS1 to SS3", () => {
+  it("only the secondary-school card mentions JS1, and only while JS accounts are open", () => {
     const src = read("screens/admin/EducatorOnboarding.tsx");
     const orgs = src.slice(src.indexOf("const ORGS"), src.indexOf("/** Roles offered"));
-    expect(orgs).toContain("Guide JS1 to SS3 students through");
+    expect(orgs).toContain('Guide ${featureFlags.jsUserTypes ? "JS1" : "SS1"} to SS3 students through');
     expect(orgs).not.toContain("SS1 to SS3");
     expect(orgs.match(/JS1/g)).toHaveLength(1);
     expect(orgs.indexOf("JS1")).toBeLessThan(orgs.indexOf('type: "university"'));

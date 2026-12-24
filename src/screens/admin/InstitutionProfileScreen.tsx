@@ -24,6 +24,8 @@ import {
   webContainer,
 } from "@/theme";
 import { adminData } from "@/lib/adminData";
+import { isValidEmail } from "@/lib/authMessages";
+import { SpacePressable, a11yState, radioGroupKeys, webNoTabStop } from "@/components/onboarding/a11y";
 import { getEducatorProfile, needsSecurityCode } from "@/lib/educatorProfile";
 import { OrganizationProblem } from "@/components/admin/AdminOrganizationGate";
 import { useAuth } from "@/hooks/useAuth";
@@ -76,6 +78,7 @@ export function InstitutionProfileScreen() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<OrgRole>("counsellor");
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -107,10 +110,11 @@ export function InstitutionProfileScreen() {
   // No badge without an organisation: "unverified" would describe one that was not read.
   const verification = organization?.verificationStatus || profile?.verificationStatus || null;
   const memberCount = team.status === "real" ? team.data?.members.length ?? 0 : 0;
-  const pendingInviteCount =
-    team.status === "real"
-      ? team.data?.invites.filter((i) => i.status === "pending").length ?? 0
-      : 0;
+  // The server keeps answered invitations too. Someone who joined is a member.
+  const invites = team.status === "real" ? team.data?.invites ?? [] : [];
+  const pendingInvites = invites.filter((i) => i.status === "pending");
+  const closedInvites = invites.filter((i) => i.status !== "pending" && i.status !== "accepted");
+  const pendingInviteCount = pendingInvites.length;
 
   const selectedRole = useMemo(
     () => ROLE_OPTIONS.find((r) => r.value === role) ?? ROLE_OPTIONS[1],
@@ -120,8 +124,13 @@ export function InstitutionProfileScreen() {
   const invite = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || submitting) return;
-    setSubmitting(true);
     setFeedback(null);
+    if (!isValidEmail(cleanEmail)) {
+      setEmailError("Enter a full email address, such as name@school.edu.ng. Nothing was saved.");
+      return;
+    }
+    setEmailError(null);
+    setSubmitting(true);
     const res = await adminData.inviteOrganizationMember({
       invitedEmail: cleanEmail,
       role,
@@ -260,7 +269,9 @@ export function InstitutionProfileScreen() {
 
             <TextInput
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(value) => { setEmail(value); setEmailError(null); }}
+              onSubmitEditing={() => void invite()}
+              accessibilityLabel="Email address of the official"
               editable={canInvite && !submitting}
               keyboardType="email-address"
               autoCapitalize="none"
@@ -276,14 +287,21 @@ export function InstitutionProfileScreen() {
               ]}
             />
 
-            <View style={styles.roleList}>
+            {emailError ? (
+              <Text accessibilityRole="alert" style={[styles.feedback, { color: colors.danger }]}>{emailError}</Text>
+            ) : null}
+
+            <View accessibilityRole="radiogroup" accessibilityLabel="Role for this official" style={styles.roleList} {...radioGroupKeys()}>
               {ROLE_OPTIONS.map((option) => {
                 const active = option.value === role;
                 return (
-                  <TouchableOpacity
+                  <SpacePressable
                     key={option.value}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${option.label}. ${option.body}`}
+                    {...a11yState({ checked: active })}
+                    {...(active ? null : webNoTabStop())}
                     onPress={() => setRole(option.value)}
-                    activeOpacity={0.8}
                     style={[
                       styles.roleOption,
                       {
@@ -298,13 +316,15 @@ export function InstitutionProfileScreen() {
                     <Text style={[styles.roleBody, { color: colors.textRole.secondary }]}>
                       {option.body}
                     </Text>
-                  </TouchableOpacity>
+                  </SpacePressable>
                 );
               })}
             </View>
 
             <TouchableOpacity
-              onPress={invite}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canInvite || !email.trim() || submitting }}
+              onPress={() => void invite()}
               activeOpacity={0.85}
               disabled={!canInvite || !email.trim() || submitting}
               style={[
@@ -327,18 +347,21 @@ export function InstitutionProfileScreen() {
             </TouchableOpacity>
 
             {feedback ? (
-              <Text style={[styles.feedback, { color: colors.textRole.muted }]}>
+              <Text accessibilityRole="alert" style={[styles.feedback, { color: colors.textRole.muted }]}>
                 {feedback}
               </Text>
             ) : null}
           </View>
         </View>
 
-        {team.status === "real" && team.data?.invites.length ? (
-          <View style={styles.section}>
-            <SectionLabel>Pending invitations</SectionLabel>
+        {[
+          { title: "Pending invitations", list: pendingInvites },
+          { title: "Closed invitations", list: closedInvites },
+        ].map(({ title, list }) => list.length ? (
+          <View key={title} style={styles.section}>
+            <SectionLabel>{title}</SectionLabel>
             <View style={styles.rows}>
-              {team.data.invites.map((invite) => (
+              {list.map((invite) => (
                 <TeamRow
                   key={invite.id}
                   primary={invite.invitedEmail}
@@ -347,7 +370,7 @@ export function InstitutionProfileScreen() {
               ))}
             </View>
           </View>
-        ) : null}
+        ) : null)}
 
         </>}
 
@@ -478,7 +501,7 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   identityGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
-  identityField: { minWidth: 220, flexGrow: 1, gap: 3 },
+  identityField: { minWidth: 220, maxWidth: "100%", flexGrow: 1, flexShrink: 1, gap: 3 },
   identityLabel: { fontSize: FontSize.xs, textTransform: "uppercase", letterSpacing: 0.5 },
   identityValue: { fontSize: FontSize.sm, lineHeight: FontSize.sm * 1.4 },
   stat: {

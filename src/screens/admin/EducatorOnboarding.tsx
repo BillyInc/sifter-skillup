@@ -44,6 +44,7 @@ import {
 import { LiveAdmissionSearchField } from "@/components/onboarding/LiveAdmissionSearchField";
 import { OnboardingBackGuard } from "@/components/onboarding/OnboardingBackGuard";
 import { InvitationJoin } from "@/components/onboarding/InvitationJoin";
+import { featureFlags } from "@/lib/featureFlags";
 import LocalLegalNotice from "@/components/LocalLegalNotice";
 
 const ADMIN_ACCESS_REQUEST_EMAIL =
@@ -67,7 +68,7 @@ const ORGS: {
   {
     type: "secondary_school",
     title: "Secondary school",
-    subtitle: "Guide JS1 to SS3 students through subjects and programme choices",
+    subtitle: `Guide ${featureFlags.jsUserTypes ? "JS1" : "SS1"} to SS3 students through subjects and programme choices`,
   },
   {
     type: "university",
@@ -698,11 +699,12 @@ export default function EducatorOnboarding({
             />
             <SummaryRow label="Name" value={orgName.trim() || "—"} />
             <SummaryRow
-              label="Role"
+              label="Role you asked for"
               value={
                 roleOptions.find((r) => r.value === role)?.label ?? "-"
               }
             />
+            <SummaryRow label="Role you will get" value="We confirm it when we check your proof" />
             <SummaryRow
               label="Work email"
               value={workEmail.trim() || "Not provided"}
@@ -719,7 +721,7 @@ export default function EducatorOnboarding({
               value={accessGranted ? "Owner code accepted" : "Code required"}
             />
             {orgType && isProviderSession(orgType) ? (
-              <SummaryRow label="Mode" value="Guidance sessions; no student roster" />
+              <SummaryRow label="Mode" value="Student accounts and guidance sessions" />
             ) : null}
           </View>
 

@@ -377,6 +377,9 @@ export function LiveAdmissionSearchField({
           ? registerError ?? `No results. ${emptyMessage}`
           : "";
   const statusPanelId = `${listId}-status`;
+  const needsAddress = registerAddressRequired && (registerAddress ?? "").trim().length < 8;
+  // Universities come from the record only, so they are never added here.
+  const addNoun = noun === "university" ? "school" : noun;
   const canRegister = kind === "school" && allowRegister && query.trim().length >= MIN_REGISTER_NAME_LENGTH;
 
   // The Try again button disappears when the retry succeeds, which would drop
@@ -566,15 +569,16 @@ export function LiveAdmissionSearchField({
             <TouchableOpacity
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel={registering ? "Adding school" : "Add this school"}
-              {...a11yState({ disabled: registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8), busy: registering })}
-              disabled={registering || (registerAddressRequired && (registerAddress ?? "").trim().length < 8)}
+              accessibilityLabel={registering ? `Adding ${addNoun}` : `Add this ${addNoun}`}
+              {...a11yState({ disabled: registering || needsAddress, busy: registering })}
+              disabled={registering || needsAddress}
               onPress={registerTypedInstitution}
-              style={[styles.registerButton, { backgroundColor: Brand.primary }]}
+              style={[styles.registerButton, { backgroundColor: Brand.primary, opacity: needsAddress ? 0.5 : 1 }]}
             >
-              <Text style={styles.registerButtonText}>{registering ? "Adding..." : "Add this school"}</Text>
+              <Text style={styles.registerButtonText}>{registering ? "Adding..." : `Add this ${addNoun}`}</Text>
             </TouchableOpacity>
           ) : null}
+          {canRegister && needsAddress ? <Text style={[styles.suggestionMeta, { color: colors.text }]}>Enter the full address below before you add it.</Text> : null}
           {registerError ? <Text style={[styles.suggestionMeta, { color: colors.danger }]}>{registerError}</Text> : null}
         </View>
       ) : null}

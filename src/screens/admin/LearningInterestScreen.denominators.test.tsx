@@ -126,3 +126,10 @@ describe("LearningInterestScreen denominators", () => {
     await waitFor(() => expect(screen.getByText(/narrowed to learners affiliated with both/)).toBeTruthy());
   });
 });
+
+it.each([[403, /opens for the owner, administrators, deans, HODs and counsellors/], [500, /Try refreshing the page/]])("explains a %s when the institutions are read", async (status, shown) => {
+  (useAuth as jest.Mock).mockReturnValue({ user: {} });
+  (API.getLearningInterestSchools as jest.Mock).mockRejectedValue(Object.assign(new Error("no"), { status }));
+  render(<ThemeProvider><LearningInterestScreen /></ThemeProvider>);
+  expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+});
