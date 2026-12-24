@@ -4626,8 +4626,11 @@ async def discover_by_skills(
                 group = subgroup_by_id.get(role.get("subgroup_id"))
                 role_name = role.get("role_name")
                 group_name = group.get("label") if group else None
-                if any(strength >= LISTED for strength in role_matches.values()):
+                listed = sum(strength >= LISTED for strength in role_matches.values())
+                if listed and listed == len(role_matches):
                     explanation = "Your selected skills are used in this route; build the listed gaps next."
+                elif listed:
+                    explanation = "This route lists some of your selected skills, and others related to them; build the listed gaps next."
                 elif role_matches:
                     explanation = "This route lists skills related to yours, but not the exact ones; build the listed gaps next."
                 else:

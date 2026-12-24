@@ -201,6 +201,10 @@ def test_every_typed_skill_counts_towards_the_strength():
         ("Two Of Two", 1.0, "Direct match"), ("One Of Two", 0.8, "Strong match"),
     ]
     assert data["roles"][1]["matchExplanation"].startswith("Lists 1 of 2 selected skills")
+    assert [path["explanation"].split(";")[0] for path in data["paths"]] == [
+        "Your selected skills are used in this route",
+        "This route lists some of your selected skills, and others related to them",
+    ]
 
 
 def test_a_word_that_only_starts_the_same_finds_no_field():
