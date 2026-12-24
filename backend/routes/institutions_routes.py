@@ -2160,6 +2160,12 @@ async def get_my_team(current_user: dict = Depends(Auth.require_admin)):
     return ResponseModel(data=team.model_dump(by_alias=True))
 
 
+# One address: something before the @, then a domain with at least one dot.
+_EMAIL_ADDRESS = re.compile(
+    r"[^\s@,;:<>()\"\\]+@(?:(?!-)[^\s@,;:<>()\"\\._]+(?<!-)\.)+(?!-)[^\s@,;:<>()\"\\._]{2,}(?<!-)"
+)
+
+
 @router.post("/me/invites", response_model=ResponseModel)
 async def invite_team_member(
     payload: InviteMemberInput,
@@ -2177,6 +2183,10 @@ async def invite_team_member(
     invited_email = (payload.invited_email or "").strip().lower()
     if not invited_email:
         return ResponseModel(data=None, message="Invitation email is required.")
+    if len(invited_email) > 254 or not _EMAIL_ADDRESS.fullmatch(invited_email):
+        raise HTTPException(
+            status_code=422, detail="Enter one full email address, for example name@school.edu.ng."
+        )
 
     # The role is validated HERE, not only when the invitation is accepted: it must be one
     # the database allows (the same list as the table's CHECK constraint) and may never rank

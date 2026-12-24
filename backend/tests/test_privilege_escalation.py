@@ -40,7 +40,7 @@ def _login_as(mock_db, user_row):
 def _update_chain(mock_db, returned_row):
     """Wire the update chain used by main.update_me and return the
     update mock so its call args can be inspected."""
-    c = mock_db.get_client.return_value
+    c = mock_db.get_service_client.return_value
     update_mock = c.table.return_value.update
     (
         update_mock.return_value.eq.return_value.execute.return_value

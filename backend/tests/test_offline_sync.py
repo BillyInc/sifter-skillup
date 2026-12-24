@@ -538,6 +538,8 @@ class TestCompleteLevelReplay:
         assert observed, "complete-level must call the capped grant RPC"
         for req in observed:
             assert req <= offline_sync.MAX_XP_PER_ITEM
+        # One row per person and level: playing it again replaces the score.
+        assert sc.table.return_value.upsert.call_args.kwargs["on_conflict"] == "user_id,level"
 
 
 class TestStreakCheck:

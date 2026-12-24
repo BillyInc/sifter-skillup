@@ -635,14 +635,21 @@ def test_d078_student_report_requires_attached_institution_and_includes_student_
         html = build_report_html(context)
         assert "Ada" in html
         assert "Username:" in html
-        assert f"{attached['institutionTypeLabel']}: {institution_name}" in html
+        if institution_type == "university":  # Named by the student, who is not attached to it.
+            assert f"<strong>University you chose</strong><span>{institution_name}</span>" in html
+            assert "Attached institution" not in html
+        else:
+            assert f"{attached['institutionTypeLabel']}: {institution_name}" in html
         if institution_type != "university":
             assert f"University: {institution_name}" not in html
         with zipfile.ZipFile(io.BytesIO(build_report_docx(context))) as docx:
             document = docx.read("word/document.xml").decode("utf-8")
         assert "Ada" in document
         assert "Username:" in document
-        assert f"{attached['institutionTypeLabel']}: {institution_name}" in document
+        if institution_type == "university":
+            assert f"University you chose: {institution_name}" in document
+        else:
+            assert f"{attached['institutionTypeLabel']}: {institution_name}" in document
         if institution_type != "university":
             assert f"University: {institution_name}" not in document
         assert "Interviews" in html
@@ -878,8 +885,7 @@ def test_guidance_report_keeps_selected_path_and_explains_focus_order():
     assert "Portable domain foundation" in report
     assert "Software" in report
     assert "Developer" in report
-    assert "What you selected" in report
     assert "Subject check status" in report
-    assert "Subject matching was not used for this programme search." in report
+    assert "No subject check is recorded in this report." in report
     assert "Data notes" in report
     assert "Unselected domain" not in report

@@ -235,3 +235,36 @@ class TestSeatsAreRevokedOnAccountDeletion:
         svc.store["users"] = [{"id": "u1", "email": "u1@example.com"}]
         asyncio.run(main.delete_me(None, {"id": "u1", "email": "u1@example.com"}, "dev-1"))
         assert _members(svc, "u1")[0]["seat_status"] == "revoked"
+
+
+# --- the address of an invitation ------------------------------------------
+
+class TestInvitationAddress:
+    @pytest.mark.parametrize("email", [
+        "not-an-email", "name@", "@school.edu.ng", "name@school", "a b@school.edu.ng", "name@@school.edu.ng",
+        "name@school..ng", "name@.school.ng", "name@-school.ng", "name@school-.ng", "name@sch_ool.ng", "name@school.ng.", "a@x.ng, b@x.ng", "a@x.ng;b@x.ng",
+        "Ada <ada@school.ng>", "ada@school.n", "mailto:ada@school.ng", "x" * 250 + "@x.ng", "ada@school.ng\nb",
+    ])
+    def test_anything_but_one_address_is_refused_before_a_row_is_written(self, svc, email):
+        _school(svc)
+        _member(svc, "owner", verified=True)
+        with pytest.raises(HTTPException) as error:
+            _create_invite(_user("owner"), email=email)
+        assert error.value.status_code == 422
+        assert "email address" in error.value.detail
+        assert not svc.store.get("institution_member_invites")
+
+    @pytest.mark.parametrize("email", [
+        "ada@school.edu.ng", "Ada.Obi+staff@School.NG ", "o'neil@my-school.com", "a_b@x1.xn--p1ai", "user@\u0909\u0926\u093e\u0939\u0930\u0923.\u092d\u093e\u0930\u0924", "\u00e0d\u00e1@\u00ecw\u00e9.ng",
+    ])
+    def test_an_address_is_stored_trimmed_and_in_lower_case(self, svc, email):
+        _school(svc)
+        _member(svc, "owner", verified=True)
+        assert _create_invite(_user("owner"), email=email).data
+        assert svc.store["institution_member_invites"][0]["invited_email"] == email.strip().lower()
+
+    @pytest.mark.parametrize("email", ["", "   "])
+    def test_an_empty_address_is_asked_for(self, svc, email):
+        _school(svc)
+        _member(svc, "owner", verified=True)
+        assert _create_invite(_user("owner"), email=email).message == "Invitation email is required."
