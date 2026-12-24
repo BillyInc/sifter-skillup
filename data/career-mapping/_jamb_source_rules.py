@@ -14,6 +14,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
+from _jamb_canonical_names import canonical_name, load_aliases
+
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_RULES = HERE / "_audit" / "jamb_brochure_source_rules_2026-08-19.json"
@@ -248,9 +250,10 @@ def apply_source_rules_to_programmes(
 
     report = json.loads(path.read_text(encoding="utf-8"))
     snapshot = deepcopy(programmes)
+    aliases = load_aliases()
     for row in report.get("rows") or []:
         stats["rows_seen"] += 1
-        jname = row.get("jamb_name")
+        jname = canonical_name(row.get("jamb_name") or "", programmes, aliases)
         layer = row.get("layer")
         field = FIELD_BY_LAYER.get(str(layer))
         if not field or jname not in programmes:

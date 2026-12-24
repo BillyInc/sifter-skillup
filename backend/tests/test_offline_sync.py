@@ -30,6 +30,12 @@ SAMPLE_USER = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _points_on(monkeypatch):
+    """Points are paused by default; these cover them switched on."""
+    monkeypatch.setattr(offline_sync.settings, "POINTS_ENABLED", True)
+
+
 def _now_iso(offset_seconds: int = 0) -> str:
     return (datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)).isoformat()
 

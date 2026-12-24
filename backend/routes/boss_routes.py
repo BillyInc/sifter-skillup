@@ -30,6 +30,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
+from services.points import payable, points_enabled
 from utils.deterministic_score import score_response, extract_criteria_from_task
 
 router = APIRouter(prefix="/api/boss", tags=["boss"])
@@ -313,6 +314,8 @@ async def get_boss_session(
         tasks_passed = 1 if overall_passed else 0
         total_tasks = 1
         xp_earned = 500 if overall_passed else 0
+    if not points_enabled():
+        xp_earned = session.get('xp_earned') or 0  # What an earlier result recorded is kept.
 
     return ResponseModel(data={
         'session_id': session_id,
@@ -373,6 +376,7 @@ async def complete_boss_session(
         criteria_total = last_answer.get('total', 1)
         overall_passed = (criteria_score / criteria_total) >= pass_threshold if criteria_total > 0 else False
         xp = 500 if overall_passed else 100
+    xp = payable(xp)
 
     # Update session
     db.get_service_client() \
@@ -381,7 +385,7 @@ async def complete_boss_session(
         .update({
             'status': 'completed',
             'overall_passed': overall_passed,
-            'xp_earned': xp,
+            **({'xp_earned': xp} if points_enabled() else {}),
             'completed_at': datetime.utcnow().isoformat(),
         }) \
         .eq('id', session_id) \

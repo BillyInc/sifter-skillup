@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from auth import Auth
+from config import settings
 from main import app
 
 
@@ -42,8 +43,9 @@ class TestXPEvent:
         )
         assert r.status_code in (400, 422)
 
-    def test_xp_event_uses_atomic_rpc(self, auth_client, mock_db):
+    def test_xp_event_uses_atomic_rpc(self, auth_client, mock_db, monkeypatch):
         """xp_amount=100 → increment_user_points RPC called with delta=100."""
+        monkeypatch.setattr(settings, "POINTS_ENABLED", True)
         sc = mock_db.get_service_client.return_value
         sc.rpc.return_value.execute.return_value = MagicMock(data=200)
         sc.table.return_value.insert.return_value.execute.return_value = MagicMock(data=[{"id": "x1"}])

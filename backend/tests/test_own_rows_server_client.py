@@ -96,8 +96,9 @@ def _person(user_id):
 
 @pytest.fixture
 def tables(mock_db, monkeypatch):
-    # The streak write is checked here too, so streaks are switched on (they are paused by default).
+    # The streak write and paid levels are checked here too, so both are switched on (they are paused by default).
     monkeypatch.setattr(settings, "STREAKS_ENABLED", True)
+    monkeypatch.setattr(settings, "POINTS_ENABLED", True)
     data = {
         "users": [_person(ME), _person(OTHER)],
         "game_states": [{"user_id": OTHER, "state": {"board": "theirs"}}],

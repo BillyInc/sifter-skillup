@@ -33,9 +33,12 @@ const errorText = (error: unknown, fallback: string) => {
 export function InvitationJoin({
   user,
   onJoined,
+  reasonBelow,
 }: {
   user: InvitedUser;
   onJoined: (joined: JoinedOrganization) => Promise<void>;
+  /** Why no organisation can be set up now, when that is shown below in place of the form. */
+  reasonBelow?: string;
 }) {
   const { colors } = useTheme();
   const userId = user?.id;
@@ -49,15 +52,23 @@ export function InvitationJoin({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refusal to join that was explained below goes when that reason does.
+  const [refused, setRefused] = useState(false);
+  const [shownBelow, setShownBelow] = useState(reasonBelow);
+  if (shownBelow !== reasonBelow) {
+    setShownBelow(reasonBelow);
+    if (refused && (!reasonBelow || error === shownBelow)) setError(null);
+  }
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
-  const run = async (work: (headers?: Record<string, string>) => Promise<void>, fallback: string) => {
+  const run = async (work: (headers?: Record<string, string>) => Promise<void>, fallback: string, joining = false) => {
     if (busy) return;
     setBusy(true);
+    setRefused(joining);
     setError(null);
     try {
       await work(await checkedWriteHeaders(userId));
@@ -91,7 +102,7 @@ export function InvitationJoin({
     await checkedWriteHeaders(userId);
     await API.saveToken(token);
     await onJoined(joined);
-  }, "Could not accept the invitation. Please try again.");
+  }, "Could not accept the invitation. Please try again.", true);
 
   if (!userId) return null;
 
@@ -178,7 +189,7 @@ export function InvitationJoin({
       <Text style={text}>
         Joining signs this account out on your other devices and removes any other way of signing in to it, such as a linked wallet.
       </Text>
-      <Text style={text}>Not what you want? Set up a different organisation below.</Text>
+      {reasonBelow ? null : <Text style={text}>Not what you want? Set up a different organisation below.</Text>}
     </>;
   }
 
@@ -186,7 +197,9 @@ export function InvitationJoin({
     <View style={[styles.panel, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
       {body}
       {error ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.danger }]}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.danger }]}>
+          {error === reasonBelow ? "This invitation cannot be accepted yet. The reason is below." : error}
+        </Text>
       ) : null}
     </View>
   );

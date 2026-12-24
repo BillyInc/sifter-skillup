@@ -122,7 +122,7 @@ function guidanceExitHref(entry?: string): string | null {
 }
 
 /** Staff without a seat: the pages that need no organisation. */
-const STAFF_ROWS = ["learning-interest", "market-intelligence", "explore", "feedback", "account-settings"];
+const STAFF_ROWS = ["organisation-reviews", "learning-interest", "market-intelligence", "explore", "feedback", "account-settings"];
 
 /**
  * The sidebar is built by getAdminNavGroups() in src/lib/adminNav.ts — the

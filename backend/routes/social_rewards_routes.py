@@ -12,6 +12,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel, SocialShare
+from services.points import add_points, payable
 
 router = APIRouter(prefix="/api/social", tags=["social-rewards"])
 
@@ -54,7 +55,7 @@ async def record_share(
         .execute()
 
     today_xp = sum(s.get("xp_awarded", 0) for s in (today_shares.data or []))
-    xp_rate  = _SHARE_XP.get(body.platform.lower(), _SHARE_XP["default"])
+    xp_rate  = payable(_SHARE_XP.get(body.platform.lower(), _SHARE_XP["default"]))
     xp_to_award = min(xp_rate, max(0, _MAX_SHARE_XP_DAILY - today_xp))
 
     share_id = str(uuid.uuid4())
@@ -80,14 +81,8 @@ async def record_share(
 
 
 async def _apply_share_xp(user_id: str, xp: int, share_id: str):
-    fresh = db.get_service_client().table("users").select("points") \
-        .eq("id", user_id).single().execute().data
-    if not fresh:
+    if not add_points(db.get_service_client(), user_id, xp):
         return
-    new_pts = fresh["points"] + xp
-    db.get_service_client().table("users") \
-        .update({"points": new_pts}).eq("id", user_id).execute()
-
     db.get_service_client().table("xp_events").insert({
         "id":         str(uuid.uuid4()),
         "user_id":    user_id,
@@ -146,7 +141,7 @@ async def record_portfolio_attribution(
         .execute()
     first_push = len(existing.data) == 1  # the one we just inserted
 
-    xp = 200 if first_push else 50
+    xp = payable(200 if first_push else 50)
     background_tasks.add_task(_apply_attribution_xp, user_id, xp, platform)
 
     return ResponseModel(data={
@@ -158,13 +153,8 @@ async def record_portfolio_attribution(
 
 
 async def _apply_attribution_xp(user_id: str, xp: int, platform: str):
-    fresh = db.get_service_client().table("users").select("points") \
-        .eq("id", user_id).single().execute().data
-    if not fresh:
+    if not add_points(db.get_service_client(), user_id, xp):
         return
-    new_pts = fresh["points"] + xp
-    db.get_service_client().table("users") \
-        .update({"points": new_pts}).eq("id", user_id).execute()
     log.info("Portfolio attribution XP applied", user_id=user_id, platform=platform, xp=xp)
 
 
@@ -191,7 +181,7 @@ async def social_blast(
 
     total_xp = 0
     for platform in platforms:
-        xp_per = _SHARE_XP.get(platform.lower(), _SHARE_XP["default"])
+        xp_per = payable(_SHARE_XP.get(platform.lower(), _SHARE_XP["default"]))
         db.get_service_client().table("social_shares").insert({
             "id":           str(uuid.uuid4()),
             "user_id":      current_user["id"],
@@ -255,15 +245,11 @@ async def apply_referral(
     }).execute()
 
     # Award XP to both
-    REFERRER_XP = 500
-    REFEREE_XP  = 250
+    REFERRER_XP = payable(500)
+    REFEREE_XP  = payable(250)
 
     for uid, xp in [(referrer_user["id"], REFERRER_XP), (current_user["id"], REFEREE_XP)]:
-        fresh = db.get_service_client().table("users").select("points") \
-            .eq("id", uid).single().execute().data
-        if fresh:
-            db.get_service_client().table("users") \
-                .update({"points": fresh["points"] + xp}).eq("id", uid).execute()
+        add_points(db.get_service_client(), uid, xp)
 
     return ResponseModel(data={
         "referral_applied": True,
