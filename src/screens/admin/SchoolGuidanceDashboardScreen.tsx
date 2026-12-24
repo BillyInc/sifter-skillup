@@ -58,6 +58,7 @@ import type {
 import { AdminShell } from "./AdminShell";
 import { StatCard } from "./StatCard";
 import { ComingSoonPanel } from "./ComingSoonPanel";
+import { ClosedOrganizationNotice, isClosedOrganization } from "@/components/admin/ClosedOrganizationNotice";
 import { AdminWorkbench } from "@/components/admin/AdminWorkbench";
 import { StudentStageTable } from "@/components/admin/StudentStageTable";
 import { IntelligenceAlerts } from "./IntelligenceAlerts";
@@ -149,6 +150,10 @@ export function SchoolGuidanceDashboardScreen() {
     profile?.organizationName ||
     "Your organisation";
 
+  // The summary was read for this visit; the profile may be from sign-in.
+  const status = (summary.status === "real" ? summary.data?.verificationStatus : null) ?? profile?.verificationStatus;
+  const closedStatus = canManageStudents(profile) && isClosedOrganization(status) ? status : null;
+
   const learnerState: DataState<StudentIntelligenceSummary> = students;
 
   // Stage counts come from the response already loaded above. The confirmed
@@ -211,9 +216,11 @@ export function SchoolGuidanceDashboardScreen() {
           </Text>
         </View>
 
+        {closedStatus ? <ClosedOrganizationNotice status={closedStatus} role={profile?.role} /> : null}
+
         {/* ── Aggregate student stats ── */}
         <View style={styles.guidanceActions}>
-          {canManageStudents(profile) ? <TouchableOpacity
+          {canManageStudents(profile) && !closedStatus ? <TouchableOpacity
             onPress={() =>
               providerOnly
                 ? adminNav.jambAccounts(router as Nav)

@@ -50,6 +50,7 @@ from services.report_gen import (
 from services import guidance_path
 from services.class_stage import JS_LABELS as _JS_LABELS, class_stage_label as _class_stage_label
 from services.guidance_report import resolve_guidance_report_context
+from services.organisation_status import STATUS_NOT_CHECKED, refuse_if_closed
 from services.provisioning_reconcile import (
     MergeInProgress,
     MergeRefused,
@@ -325,6 +326,21 @@ def _require_school_role(current_user: dict, allowed: frozenset) -> str:
     return school_id
 
 
+def _require_open_organisation(school_id: str) -> None:
+    """Refuse to add students or issue claim codes for a closed organisation.
+
+    Called by every route that creates a draft, an account or a claim code, after
+    the seat is checked. A status that cannot be read is refused too.
+    """
+    try:
+        # All columns: naming one that an older database lacks would fail the read.
+        rows = _svc().table("schools").select("*").eq("id", school_id).limit(1).execute().data or []
+    except Exception as exc:  # noqa: BLE001
+        log.error("provisioning: organisation status could not be read", error=type(exc).__name__)
+        raise HTTPException(status_code=503, detail=STATUS_NOT_CHECKED) from None
+    refuse_if_closed(rows[0] if rows else None)
+
+
 def _code_slug(value: Optional[str], fallback: str = "SCHOOL") -> str:
     """Make a readable, bounded prefix for printed school claim codes."""
     cleaned = "".join(ch for ch in (value or "").upper() if ch.isalnum())
@@ -475,7 +491,10 @@ def _provisioning_ctx(
     current_user: dict,
     requested_school_id: Optional[str] = None,
     allowed_roles: Optional[frozenset] = None,
+    adding: bool = False,
 ) -> _ProvisioningCtx:
+    """``adding=True`` for a route that creates drafts or accounts: it also
+    needs an organisation that is not rejected or suspended."""
     school_id = _resolve_school_id(current_user, requested_school_id)
     if not school_id:
         if requested_school_id:
@@ -483,6 +502,8 @@ def _provisioning_ctx(
         raise HTTPException(status_code=409, detail="Your account is not linked to an organisation yet.")
     if allowed_roles is not None:
         _check_role(current_user, school_id, allowed_roles)
+    if adding:
+        _require_open_organisation(school_id)
     row = (_svc().table("schools").select("institution_type").eq("id", school_id).limit(1).execute().data or [None])[0]
     # Non-JS behaviour kept for legacy rows: a NULL/blank institution_type is
     # still treated as a secondary school for SS1-SS3 provisioning. JS1-JS3
@@ -862,7 +883,9 @@ async def create_drafts(
     """Stage draft rows for the review grid. Vision pre-fill from uploaded pages
     (transient — images discarded here) plus any manual rows. Nothing is minted;
     the educator corrects and confirms before /generate."""
-    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(
+        current_user, payload.organization_id, PROVISIONING_WRITE_ROLES, adding=True
+    )
 
     rows: List[dict] = []
     batch_stream = _stream_for_row(payload.stream, org_type, payload.student_type)
@@ -1037,7 +1060,9 @@ async def generate_accounts(
     'provisioned', claim_state 'unclaimed'. Subjects arriving in the payload seed
     the chosen direction inline and are then discarded — never written.
     """
-    school_id, org_type, org_ok = _provisioning_ctx(current_user, payload.organization_id, PROVISIONING_WRITE_ROLES)
+    school_id, org_type, org_ok = _provisioning_ctx(
+        current_user, payload.organization_id, PROVISIONING_WRITE_ROLES, adding=True
+    )
     school_row = (_svc().table("schools").select("name").eq("id", school_id).limit(1).execute().data or [None])[0]
     school_name = (school_row or {}).get("name")
     if not payload.items:
@@ -1410,6 +1435,7 @@ async def regenerate_code(
     """Invalidate the current claim code and issue a new one (lost-card path).
     Allowed only while the account is still unclaimed."""
     school_id = _require_school_role(current_user, PROVISIONING_WRITE_ROLES)
+    _require_open_organisation(school_id)
     try:
         ures = _users().select("id, claim_state, provisioning_school_id, student_class, settings").eq(
             "id", user_id

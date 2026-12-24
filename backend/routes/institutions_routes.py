@@ -59,6 +59,7 @@ from earlier_sign_ins import can_end_sessions, ending_update, forget_devices
 from database import db
 from logger import log
 from models import ResponseModel
+from services.organisation_status import status_is_open
 
 router = APIRouter(prefix="/api/institutions", tags=["institutions"])
 
@@ -606,7 +607,7 @@ JOINING_NOT_READY = (
 
 
 def _organisation_is_open(org: Optional["Organization"]) -> bool:
-    return org is not None and org.verification_status not in {"rejected", "suspended"}
+    return org is not None and status_is_open(org.verification_status)
 
 
 def _require_joining_ready(current_user: dict) -> None:
