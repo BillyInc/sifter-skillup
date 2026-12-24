@@ -193,8 +193,8 @@ describe('nothing shows a streak while paused, and it is back when turned on', (
     const view = render(<ThemeProvider><ToastProvider>{null}</ToastProvider></ThemeProvider>);
     act(() => { Toast.streakMaintained(9); Toast.streakAtRisk(); });
     expect(view.toJSON()).toBeNull();
-    act(() => { Toast.xpGained(10, 'Lesson'); });
-    expect(JSON.stringify(view.toJSON())).toContain('+10 XP');
+    act(() => { Toast.portfolioPushed('GitHub'); });
+    expect(JSON.stringify(view.toJSON())).toContain('Portfolio updated');
     flags.learningGameEnabled = true;
     act(() => { Toast.streakMaintained(9); });
     expect(JSON.stringify(view.toJSON())).toContain('9-day streak');

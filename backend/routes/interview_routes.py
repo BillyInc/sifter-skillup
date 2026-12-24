@@ -25,6 +25,7 @@ from auth import Auth
 from database import db
 from logger import log
 from models import ResponseModel
+from services.points import points_enabled
 
 router = APIRouter(prefix="/api/interview", tags=["interview"])
 
@@ -429,8 +430,11 @@ async def get_result(
     db.get_service_client().table("interview_sessions").update({
         "overall_passed": overall_passed,
         "questions_passed": questions_passed,
-        "xp_earned": xp_earned,
+        **({"xp_earned": xp_earned} if points_enabled() else {}),
     }).eq("id", interview_id).execute()
+
+    if not points_enabled():
+        xp_earned = s.get("xp_earned") or 0  # What an earlier result recorded is kept.
 
     log.info(
         "Interview result computed",

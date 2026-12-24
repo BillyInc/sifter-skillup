@@ -14,6 +14,7 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { NOTIFICATION_CONFIG } from '../theme';
+import { pointsEnabled } from './points';
 import { streaksEnabled } from './streaks';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -97,7 +98,7 @@ const PUSH_COPY: Record<PushTriggerType, (ctx?: any) => { title: string; body: s
     body: streaksEnabled() ? 'A 5-minute lesson today keeps the streak alive.' : 'Pick up where you left off.',
   }),
   lesson_complete: (ctx: { xp: number }) => ({
-    title: `+${ctx.xp} XP earned`,
+    title: pointsEnabled() ? `+${ctx.xp} XP earned` : 'Lesson complete',
     body: streaksEnabled() ? 'Great work. Come back tomorrow to keep the streak.' : 'Great work.',
   }),
   stage_up: (ctx: { stageName: string }) => ({
