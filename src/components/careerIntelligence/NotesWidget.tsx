@@ -97,7 +97,8 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   // If it left the queue unseen (another tab can send it), ask the server.
   const checkQueued = useCallback(
     async (body: string) => {
-      const isCurrent = () => currentKey.current === noteKey;
+      const checked = following.current;
+      const isCurrent = () => currentKey.current === noteKey && following.current === checked;
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!isCurrent()) return;
       if (queued) {
@@ -133,6 +134,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     const sent = save.body;
     const isCurrent = () => currentKey.current === noteKey && following.current === save;
     following.current = save;
+    waiting.current = null;
     setBusy(true);
     let next: NoteStatus = { kind: "failed" };
     try {
@@ -152,7 +154,6 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
     }
     if (next.kind !== "failed") {
       setStoredBody(sent);
-      waiting.current = null;
     }
     setStatus(next);
     if (next.kind === "queued") await checkQueued(sent);
@@ -164,6 +165,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
   untouched.current = !body.trim() || body === storedBody || body === following.current?.body;
   useEffect(() => isGuest ? undefined : onNoteSave(entityType, entityId, (save) => {
     if (following.current === save || !untouched.current) return;
+    edited.current = true; // what is still loading here is older
     setBody(save.body);
     void follow(save);
   }), [entityType, entityId, follow, isGuest]);
@@ -192,6 +194,7 @@ export function NotesWidget({ entityType, entityId, style }: NotesWidgetProps) {
       const queued = await queuedNote(entityType, entityId).catch(() => null);
       if (!active) return;
       if (queued) {
+        if (following.current) return;
         setStoredBody(queued.body);
         if (!edited.current) setBody(queued.body);
         showQueued(queued);

@@ -1,9 +1,10 @@
 /**
  * Saves of one item's note, sent in the order they were pressed. The account
  * shows the last note it received, so an older text that arrives, or is tried
- * again, after a newer one would take its place.
+ * again, after a newer one would take its place. A text that has to wait is kept
+ * on this device meanwhile, so that leaving or signing out does not lose it.
  */
-import { careerAccount, isCurrentAccount } from "./careerCache";
+import { careerAccount, isCurrentAccount, queueNote } from "./careerCache";
 import { careerData } from "./careerData";
 import { comingSoon, type DataState, type Note, type SavedEntityType } from "../types/career";
 
@@ -24,7 +25,9 @@ export function saveNote(entityType: SavedEntityType, entityId: string, body: st
     ? careerData.upsertNote(entityType, entityId, body)
     : comingSoon<Note>("Couldn't save that note right now.");
   const earlier = unanswered.get(key)?.answer;
-  const save: NoteSave = { body, answer: earlier ? earlier.then(send, send) : send() };
+  const kept = earlier && queueNote({ entityType, entityId, body }, account).catch(() => undefined);
+  const next = () => Promise.resolve(kept).then(send);
+  const save: NoteSave = { body, answer: earlier ? earlier.then(next, next) : send() };
   unanswered.set(key, save);
   const done = () => { if (unanswered.get(key) === save) unanswered.delete(key); };
   save.answer.then(done, done);

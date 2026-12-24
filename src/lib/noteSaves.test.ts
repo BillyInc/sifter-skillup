@@ -1,7 +1,9 @@
 const mockUpsert = jest.fn();
 jest.mock("./careerData", () => ({ careerData: { upsertNote: (...a: unknown[]) => mockUpsert(...a) } }));
 let mockAccount: { namespace: string } | null = { namespace: "u1" };
+const mockQueue = jest.fn();
 jest.mock("./careerCache", () => ({
+  queueNote: (...a: unknown[]) => mockQueue(...a),
   careerAccount: () => mockAccount,
   isCurrentAccount: (account: { namespace: string } | null) => account?.namespace === mockAccount?.namespace,
 }));
@@ -16,6 +18,7 @@ let answers: { resolve: (value: unknown) => void; reject: (cause: Error) => void
 beforeEach(() => {
   mockAccount = { namespace: "u1" };
   answers = [];
+  mockQueue.mockReset().mockResolvedValue({ id: "w1" });
   mockUpsert.mockReset().mockImplementation(() => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }));
 });
 const sent = () => mockUpsert.mock.calls.map((call) => call[2]);
@@ -70,4 +73,17 @@ it("tells the open pages of the same note only, until they close", async () => {
   saveNote("role", "r1", "three");
   await turn();
   expect(heard).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a text that has to wait on this device, and sends it even if that fails", async () => {
+  saveNote("role", "r3", "older");
+  expect(mockQueue).not.toHaveBeenCalled();
+  mockQueue.mockRejectedValue(new Error("no space"));
+  const newer = saveNote("role", "r3", "newer");
+  expect(mockQueue.mock.calls).toEqual([[{ entityType: "role", entityId: "r3", body: "newer" }, { namespace: "u1" }]]);
+  answers[0].resolve(real);
+  await turn();
+  answers[1].resolve(real);
+  expect(await newer.answer).toEqual(real);
+  expect(sent()).toEqual(["older", "newer"]);
 });

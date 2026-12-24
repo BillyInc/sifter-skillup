@@ -23,6 +23,7 @@ jest.mock("../../lib/careerCache", () => ({
     mockFlushed = listener;
     return () => { mockFlushed = null; };
   },
+  queueNote: async () => ({ id: "w0" }),
   careerAccount: () => ({ namespace: "u1" }),
   isCurrentAccount: () => true,
 }));
@@ -390,6 +391,34 @@ describe("NotesWidget", () => {
       await act(async () => { fireEvent.press(within(screen.getByTestId("a")).getByRole("button", { name: /Save note/ })); });
       expect(["a", "b", "c"].map((id) => box(id).props.value)).toEqual(["newest", "newest", "still writing"]);
       expect(mockUpsertNote).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not let a note that was still loading replace one saved on another page", async () => {
+      const load = deferred<unknown>();
+      mockGetNotes.mockResolvedValueOnce({ status: "real", data: [] }).mockReturnValueOnce(load.promise);
+      const box = (id: string) => within(screen.getByTestId(id)).getByLabelText("My notes");
+      render(<ThemeProvider>{["a", "b"].map((id) => <View key={id} testID={id}><NotesWidget entityType="opportunity" entityId="o1" /></View>)}</ThemeProvider>);
+      await act(async () => {});
+      mockUpsertNote.mockResolvedValue(real);
+      fireEvent.changeText(box("a"), "newest");
+      await act(async () => { fireEvent.press(within(screen.getByTestId("a")).getByRole("button", { name: /Save note/ })); });
+      await act(async () => load.resolve({ status: "real", data: [{ body: "older" }] }));
+      expect(box("b").props.value).toBe("newest");
+    });
+
+    it("does not let a check on the older note answer for the newer one", async () => {
+      await setup();
+      mockUpsertNote.mockResolvedValueOnce({ status: "pending", data: null });
+      const check = deferred<unknown>();
+      mockGetNotes.mockReturnValueOnce(check.promise); // it left the queue unseen
+      fireEvent.changeText(input(), "older");
+      await save();
+      mockUpsertNote.mockResolvedValueOnce({ status: "error", data: null });
+      fireEvent.changeText(input(), "newest");
+      await save();
+      await act(async () => check.resolve({ status: "real", data: [{ body: "older" }] }));
+      expect(screen.queryByText("Note saved to your account.")).toBeNull();
+      expect(saveButton(/Try again/)).toBeTruthy();
     });
   });
 });

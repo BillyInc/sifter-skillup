@@ -361,6 +361,10 @@ function CollectionDetail({
     const previous = items;
     const next = [...members];
     [next[index], next[target]] = [next[target], next[index]];
+    // A list asked for before this move has the old order.
+    const readAgain = reading.current;
+    reading.current = false;
+    itemsAsked.current += 1;
     setItems({ status: "real", data: next.map((m, i) => ({ ...m, position: i })) });
     setOrdering(true);
     setOrderProblem(null);
@@ -369,8 +373,8 @@ function CollectionDetail({
     if (result.status !== "real") {
       setItems(previous);
       setOrderProblem(result.meta?.notice ?? "Could not save the new order. Try again.");
-      void loadItems();
     }
+    if (readAgain || result.status !== "real") void loadItems();
   };
 
   return (

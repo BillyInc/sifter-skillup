@@ -526,6 +526,8 @@ export function SearchOverlay({
   // Desktop web keeps its dense controls; phones, tablets and native get 44px.
   const target = (dense: number) => controlMinHeight(dense, responsive);
   const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
+  // A keyboard leaves little of a phone browser's page, so there the choices scroll too.
+  const isPhoneWeb = responsive.isWeb && !responsive.isDesktop;
   // "Esc" names a key a phone does not have.
   const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
   const inputRef = useRef<TextInput>(null);
@@ -582,7 +584,7 @@ export function SearchOverlay({
   useEscapeToClose(openOnWeb, handleClose, () => panelRef.current as unknown as HTMLElement | null);
 
   // A phone's keyboard covers the lower part of the page: stay above it.
-  const aboveKeyboard = useVisibleWindow(openOnWeb && !isDesktopWeb);
+  const aboveKeyboard = useVisibleWindow(openOnWeb && isPhoneWeb);
 
   if (!visible) return null;
 
@@ -650,7 +652,7 @@ export function SearchOverlay({
             loading={loading}
             error={error}
             style={styles.overlaySearchBar}
-            inputStyle={isDesktopWeb ? undefined : styles.overlayPhoneField}
+            inputStyle={isPhoneWeb ? styles.overlayPhoneField : undefined}
           />
           <TouchableOpacity
             activeOpacity={0.75}
@@ -664,7 +666,7 @@ export function SearchOverlay({
             </Text>
           </TouchableOpacity>
         </View>
-        {isDesktopWeb ? choices : null}
+        {isPhoneWeb ? null : choices}
       </View>
 
       {/* Results area */}
@@ -673,8 +675,8 @@ export function SearchOverlay({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* On a phone they scroll with the results: above a keyboard there is no room for both. */}
-        {isDesktopWeb ? null : choices}
+        {/* In a phone browser they scroll with the results: above a keyboard there is no room for both. */}
+        {isPhoneWeb ? choices : null}
         <View style={styles.overlayBodyContent}>
         {showIdle && (
           <>

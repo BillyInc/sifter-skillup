@@ -193,8 +193,8 @@ describe("with a phone's keyboard open", () => {
     expect(sheet(c).height).toBe("");
   });
 
-  it("keeps the field and Close above the scrolling part, and the choices in it", () => {
-    const c = open({ value: "stub", results: RESULTS });
+  it("keeps the field and Close above the scrolling part, and the choices in it in a phone browser only", () => {
+    let c = open({ value: "stub", results: RESULTS });
     const scrolls = (el: Element) => {
       for (let at = el.parentElement; at; at = at.parentElement) if (getComputedStyle(at).overflowY === "auto") return true;
       return false;
@@ -203,6 +203,11 @@ describe("with a phone's keyboard open", () => {
     expect(scrolls(q(c, "input")!)).toBe(false);
     expect(scrolls(q(c, '[aria-label="Close, close search"]')!)).toBe(false);
     for (const text of ["See all results", "Find a programme", "Programmes", "Stub 2"]) expect(scrolls(named(text))).toBe(true);
+    for (const layout of [{ isWeb: true, isDesktop: true }, { isWeb: false, isDesktop: false }]) {
+      mockLayout = layout;
+      c = open({ value: "stub", results: RESULTS });
+      for (const text of ["See all results", "Find a programme", "Programmes"]) expect(scrolls(named(text))).toBe(false);
+    }
   });
 
   it("has a field that an iPhone does not zoom in on", () => {

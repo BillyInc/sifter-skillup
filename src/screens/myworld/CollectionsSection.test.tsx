@@ -263,5 +263,27 @@ describe("CollectionsSection", () => {
       await act(async () => lists[1](row("Newest")));
       expect(screen.getByText("Newest")).toBeTruthy();
     });
+
+    it("does not put the old order back from a list that was asked for before the move", async () => {
+      await openDetail();
+      const lists: ((value: unknown) => void)[] = [];
+      const before = await mockData.items.mock.results[0].value;
+      mockData.items.mockImplementation(() => new Promise((resolve) => { lists.push(resolve); }));
+      mockData.removeItem.mockResolvedValue({ status: "real", data: null });
+      fireEvent.press(screen.getByRole("button", { name: "Remove BA History from this collection" }));
+      fireEvent.press(await screen.findByRole("button", { name: "Remove from collection" }));
+      await waitFor(() => expect(lists).toHaveLength(1));
+      let moved: (value: unknown) => void = () => undefined;
+      mockData.reorder.mockImplementation(() => new Promise((resolve) => { moved = resolve; }));
+      await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Move Data Analyst up" })); });
+      await act(async () => lists[0](before));
+      expect(order().slice(0, 2)).toEqual(["Data Analyst", "BSc Sociology"]);
+      await act(async () => moved({ status: "real", data: { count: 3 } }));
+      expect(order().slice(0, 2)).toEqual(["Data Analyst", "BSc Sociology"]);
+      // The change that list was asked for still has to be shown.
+      expect(lists).toHaveLength(2);
+      await act(async () => lists[1]({ ...before, data: [before.data[1], before.data[0]] }));
+      expect(order()).toEqual(["Data Analyst", "BSc Sociology"]);
+    });
   });
 });
