@@ -93,9 +93,9 @@ Then apply the data files in exactly this order:
 
 `seed_career_pilot.sql` is the current generated programme/offering load. The
 committed seed contains 244 programme rows, 690
-institutions, 420 JAMB identities, 8,116 university offerings, 3,915
-university exception rows, 1,819 structured university option rows, and
-18,492 structured option items. It contains 98 exact Sociology university
+institutions, 420 JAMB identities, 8,116 university offerings, 3,924
+university exception rows, 1,648 structured university option rows, and
+16,882 structured option items. It contains 98 exact Sociology university
 offerings. These replace older counts in this runbook; the exact live counts
 must still be confirmed after deployment. Local generation is not proof that
 Supabase was seeded.
@@ -302,8 +302,20 @@ python -m migrate apply --approval-ref REF --approve \
 
 It finishes with exit 0 and every ordered entry recorded.
 
-**6. Check.** Run the post-apply checks below, then
-`_audit_subject_option_seed.py` and `_audit_subject_match_exhaustive.py`.
+**6. Check.** Run the post-apply checks below, then the two matcher audits. The
+audits read the plain `.sql` seeds, which are committed only as `.sql.gz`, so
+unpack them first. They also load the backend settings, which refuse a short or
+repetitive `JWT_SECRET`; any random value will do. From the repository root:
+
+```text
+gunzip -k backend/seed_subject_catalog.sql.gz backend/seed_career_pilot.sql.gz
+gunzip -k backend/seed_subject_rule_records.sql.gz backend/seed_subject_options.sql.gz
+export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+python data/career-mapping/_audit_subject_option_seed.py
+python data/career-mapping/_audit_subject_match_exhaustive.py
+```
+
+Delete the four unpacked `.sql` files afterwards; they are not committed.
 
 Expected counts:
 
@@ -316,9 +328,9 @@ Expected counts:
 | `school_programmes` | 8,116 |
 | `subject_catalog` | 91 |
 | `jamb_programme_requirement_sources` | 2,718 |
-| `school_programme_requirement_exceptions` | 3,915 |
-| `school_programme_subject_options` | 1,819 |
-| `school_programme_subject_option_items` | 18,492 |
+| `school_programme_requirement_exceptions` | 3,924 |
+| `school_programme_subject_options` | 1,648 |
+| `school_programme_subject_option_items` | 16,882 |
 | `programme_subject_requirements` | 420 |
 | `programme_subject_rule_records` | 1,260 |
 | `programme_subject_options` | 673 |
@@ -1415,6 +1427,10 @@ python data/career-mapping/split_large_artifacts.py split-sql `
   C:\tmp\seed_career_canonical_2026-09-12.sql `
   backend/seed_career_v2_2026-09-12_parts_gz --max-bytes 40000000 --gzip
 ```
+
+Write the parts to a new directory first and compare it with the committed one.
+Splitting straight into `backend/seed_career_v2_2026-09-12_parts_gz` replaces the
+reviewed rows that are stored there with whatever the current inputs produce.
 
 The structural pass is required because the role library's existing ISCO
 sub-major ownership must be materialized into `domain_structure.json` before

@@ -275,7 +275,8 @@ def test_criminology_open_olevel_waivers_keep_exact_counts_scope_and_university_
             frozenset(part[2]) for part in parsed["parts"] if part[0] == "one_of"
         } == expected["groups"]
         if institution == "FED-DUTSE":
-            assert parsed["condition_text"] == "at not more than two (2) sittings"
+            assert parsed["condition_text"].endswith("at not more than two (2) sittings.")
+            assert "any one Arts subject" in parsed["condition_text"]
 
         school_id = _seed_uid("school", institution)
         exception_line = next(
@@ -777,7 +778,7 @@ def test_sitting_limit_is_preserved_as_a_condition():
     )
     assert result["status"] == "parsed"
     assert result["rule_scope"] == "partial"
-    assert result["condition_text"] == "at not more than two (2) sittings"
+    assert result["condition_text"].endswith("three (3) other Arts subjects at not more than two (2) sittings.")
 
 
 def test_lasu_peace_studies_institution_subject_rules_are_structured_with_sitting_condition_separate():

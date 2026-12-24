@@ -371,7 +371,7 @@ Keep SQL application manual and verify post-apply counts.
 
 | Output | Current contents |
 |---|---:|
-| `seed_career_pilot.sql` | 244 CCMAS/custom programmes, 690 schools, 420 JAMB programme names, 420 mappings, 8,116 unique university offerings, 420 national requirement rows, 3,915 university exceptions, 1,819 university subject options, 18,492 university option items, 2,718 brochure source variants |
+| `seed_career_pilot.sql` | 244 CCMAS/custom programmes, 690 schools, 420 JAMB programme names, 420 mappings, 8,116 unique university offerings, 420 national requirement rows, 3,924 university exceptions, 1,648 university subject options, 16,882 university option items, 2,718 brochure source variants |
 | `seed_subject_catalog.sql` | 91 canonical subjects |
 | `seed_subject_options.sql` | 673 national subject options and 17,399 national option items; replacement seed for directly matchable subject combinations |
 | `seed_subject_rule_records.sql` | 1,260 typed UTME/O-level/direct-entry rule records: 673 matchable, 152 structured source rules, 2 cross-references, 420 direct-entry records, 13 explicit source-missing records |

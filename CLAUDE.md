@@ -590,8 +590,8 @@ existing view without reordering its columns.
 
 The committed `seed_career_pilot.sql.gz` contains 244 programme rows (237 CCMAS
 packages plus 7 custom/external rows), 690 institutions, 420 JAMB identities,
-8,116 university offerings, 2,718 requirement-source rows, 3,915 university
-exception rows and 1,819 structured university option rows. These counts, the
+8,116 university offerings, 2,718 requirement-source rows, 3,924 university
+exception rows and 1,648 structured university option rows. These counts, the
 row floors in `backend/migrate/manifest.toml` and the links between the files
 are checked by `backend/tests/test_seed_load_integrity.py`; change the seed, the
 floor and this paragraph together. Confirm the totals in Supabase after applying
@@ -1492,8 +1492,9 @@ email or a raw avatar path, and must use `public_avatar_url` for avatars.
 
 ### 5. Career seed: roles that are no longer in the role library
 
-The 2026-09-12 career seed carried tool rows for four roles that a reviewed
-rebuild of `thin_domain_role_overlays.json` removed on 1 September 2026:
+The 2026-09-12 career seed carried tool rows for four roles that
+are no longer in `thin_domain_role_overlays.json` since commit `5fc3bc7`
+(1 September 2026), whose message gives no reason for leaving them out:
 Electro-Mechanical and Mechatronics Technologists and Technicians (D140),
 First-Line Supervisors of Police and Detectives (D151), Forensic Science
 Technicians (D151; the same role is kept under D004) and Library Assistants,

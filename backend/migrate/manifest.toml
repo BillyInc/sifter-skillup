@@ -174,12 +174,14 @@ requires = [
 verify = []
 # Derived from seed_career_pilot.sql VALUES rows with distinct ids (ON CONFLICT (id), no DELETE/UPDATE in the file):
 # programmes 244, schools 690, jamb_programmes 420, programme_mapping 420, programme_subject_requirements 420,
-# jamb_programme_requirement_sources 2718, school_programmes 8116, school_programme_requirement_exceptions 3915,
-# school_programme_subject_options 1819. tests/test_seed_load_integrity.py recounts these from the committed file.
-# The exception and option floors were 4007 and 1911 for the 2026-10-24 seed. The 2026-12-14 seed uses the later
-# jamb_subject_scoped_resolution_2026_10_08.json, in which 112 copies of a printed rule are no longer attached to a
-# university; the printed text itself stays in jamb_programme_requirement_sources. The rest of the difference is new
-# sourced rows, 9 repeated rows joined, and 2 options without a usable minimum held for review.
+# jamb_programme_requirement_sources 2718, school_programmes 8116, school_programme_requirement_exceptions 3924,
+# school_programme_subject_options 1648. tests/test_seed_load_integrity.py recounts these from the committed file.
+# The exception and option floors were 4007 and 1911 for the 2026-10-24 seed, in which commit daea1df6 had restored 112
+# rows from the compressed jamb_subject_scoped_resolution_2026_10_08.json.gz. The plain file of 2026-12-14 replaced it
+# as the generator's input and leaves those rows out: 103 repeat the national rule, 9 were printed for one university.
+# _gen_seed.py takes the 9 from the compressed file again (7 as options, 2 held for review because another stored
+# source for the same university prints a different rule). The option count is lower because an option is now emitted
+# only when it represents the whole statement; the other notes keep their text with parse_status needs_review.
 # school_programme_subject_option_items (conditional INSERT..SELECT statements) is deliberately not checked.
 verify_rows = [
   { table = "programmes", min_rows = 244 },
@@ -189,8 +191,8 @@ verify_rows = [
   { table = "programme_subject_requirements", min_rows = 420 },
   { table = "jamb_programme_requirement_sources", min_rows = 2718 },
   { table = "school_programmes", min_rows = 8116 },
-  { table = "school_programme_requirement_exceptions", min_rows = 3915 },
-  { table = "school_programme_subject_options", min_rows = 1819 },
+  { table = "school_programme_requirement_exceptions", min_rows = 3924 },
+  { table = "school_programme_subject_options", min_rows = 1648 },
 ]
 source = "CLAUDE.md 'Canonical 2026-09-11 order'"
 

@@ -424,8 +424,8 @@ existing view without reordering its columns.
 
 The committed `seed_career_pilot.sql.gz` contains 244 programme rows (237 CCMAS
 packages plus 7 custom/external rows), 690 institutions, 420 JAMB identities,
-8,116 university offerings, 2,718 requirement-source rows, 3,915 university
-exception rows and 1,819 structured university option rows. These counts, the
+8,116 university offerings, 2,718 requirement-source rows, 3,924 university
+exception rows and 1,648 structured university option rows. These counts, the
 row floors in `backend/migrate/manifest.toml` and the links between the files
 are checked by `backend/tests/test_seed_load_integrity.py`; change the seed, the
 floor and this paragraph together. Confirm the totals in Supabase after applying
