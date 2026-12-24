@@ -23,6 +23,7 @@ import {
   getRoleBadge,
 } from "../../theme";
 import type { RoleMatchType } from "../../types/career";
+import { a11yToggle } from "@/components/onboarding/a11y";
 
 export type RoleTypeFilterValue = "all" | RoleMatchType;
 
@@ -69,7 +70,7 @@ export function RoleTypeFilter({
             onPress={() => onChange(opt.value)}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityState={{ selected: active }}
+            {...a11yToggle(active)}
             style={[
               styles.chip,
               {

@@ -70,6 +70,8 @@ import {
   useTheme,
   webContainer,
 } from "@/theme";
+import { a11yState, a11yToggle } from "@/components/onboarding/a11y";
+import { exactMatchFirst } from "@/lib/exactMatchFirst";
 
 /**
  * Three entry points, matching the three real situations:
@@ -154,12 +156,12 @@ function matchSummary(item: SubjectProgrammeMatch): string {
   }
   if (item.matchBasis === "combined") {
     if (item.eligibilityStatus === "eligible") {
-      return "UTME gate matches and O-level requirement is satisfied.";
+      return "Your UTME subjects match and the O-level requirement is satisfied.";
     }
     if (item.eligibilityStatus === "utme_match_olevel_gap") {
-      return "UTME gate matches, but the O-level requirement still has gaps.";
+      return "Your UTME subjects match, but the O-level requirement still has gaps.";
     }
-    return "UTME gate matches, but the O-level details are incomplete, so eligibility cannot be confirmed yet.";
+    return "Your UTME subjects match, but the O-level details are incomplete, so eligibility cannot be confirmed yet.";
   }
   if (item.matchBasis === "olevel") {
     return "O-level requirement matches your selected subjects. Check the UTME subjects before applying.";
@@ -840,7 +842,7 @@ export default function AdmissionBrowseScreen() {
     setSelected(null);
     try {
       const state = await careerData.searchJambProgrammes(q);
-      setCandidates(state.status === "real" && state.data ? state.data : []);
+      setCandidates(state.status === "real" && state.data ? exactMatchFirst(state.data, q, candidateDisplayName) : []);
       setNotice(state.meta?.notice ?? null);
     } finally {
       setLoading(false);
@@ -870,7 +872,7 @@ export default function AdmissionBrowseScreen() {
     }
     if (subjectExamType === "combined" && olevelSubjects.length < 5) {
       setCandidates([]);
-      setNotice("Choose at least five O-level subjects so we can check the programme requirement, not only the UTME gate.");
+      setNotice("Choose at least five O-level subjects so we can check the programme requirement, not only the UTME subjects.");
       return;
     }
     setLoading(true);
@@ -1154,6 +1156,8 @@ export default function AdmissionBrowseScreen() {
         <View style={styles.modeRow}>
           {learnerAudience.learnerTypes.map((value) => (
             <TouchableOpacity
+              accessibilityRole="button"
+              {...a11yToggle(normalizedContextClass === value)}
               key={value}
               onPress={() => setContextClass(value)}
               style={[styles.modeBtn, { backgroundColor: normalizedContextClass === value ? Brand.primary : colors.card, borderColor: colors.border }]}
@@ -1167,6 +1171,8 @@ export default function AdmissionBrowseScreen() {
           <View style={styles.modeRow}>
             {learnerAudience.streams.map((value) => (
               <TouchableOpacity
+                accessibilityRole="button"
+                {...a11yToggle(stream === value)}
                 key={value}
                 onPress={() => setStream(value)}
                 style={[styles.modeBtn, { backgroundColor: stream === value ? Brand.primary : colors.card, borderColor: colors.border }]}
@@ -1196,6 +1202,7 @@ export default function AdmissionBrowseScreen() {
     // Undergraduate students have already selected the university. Open the
     // university-aware programme page directly; the generic admission browser
     // is for choosing a school or comparing offerings, not for this route.
+    // The results stay in the browser history, so Back returns to them.
     if (undergraduateContext && chosenSchool) {
       exploreNav.programme(router, offering.jambProgrammeId, {
         jambProgrammeId: offering.jambProgrammeId,
@@ -1205,7 +1212,7 @@ export default function AdmissionBrowseScreen() {
         guidanceStudentId: guidanceStudentId || undefined,
         guidanceTarget: guidanceTarget || undefined,
         entryPath: guidanceEntry || undefined,
-        replaceHistory: isFocusedGuidance,
+        preserveHistory: isFocusedGuidance,
         journeyMode: graduateContext ? undefined : "undergraduate_career",
         resumeStage: graduateContext ? undefined : "programme_preview",
       });
@@ -1256,7 +1263,7 @@ export default function AdmissionBrowseScreen() {
         guidanceStudentId: guidanceStudentId || undefined,
         guidanceTarget: guidanceTarget || undefined,
         entryPath: guidanceEntry || undefined,
-        replaceHistory: isFocusedGuidance,
+        preserveHistory: isFocusedGuidance,
         focused: isFocusedGuidance,
         journeyMode: journeyMode || "programme_preview",
         resumeStage: "programme_preview",
@@ -1279,7 +1286,7 @@ export default function AdmissionBrowseScreen() {
       guidanceStudentId: guidanceStudentId || undefined,
       guidanceTarget: guidanceTarget || undefined,
       entryPath: guidanceEntry || undefined,
-      replaceHistory: isFocusedGuidance,
+      preserveHistory: isFocusedGuidance,
       focused: isFocusedGuidance,
       journeyMode: journeyMode || (isFocusedGuidance ? "programme_preview" : undefined),
       resumeStage: "programme_preview",
@@ -1463,6 +1470,7 @@ export default function AdmissionBrowseScreen() {
               onSubmitEditing={runSchoolSearch}
             />
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.8}
               onPress={runSchoolSearch}
               style={[styles.actionBtn, { backgroundColor: Brand.primary }]}
@@ -1498,7 +1506,7 @@ export default function AdmissionBrowseScreen() {
                   </View>
                   <TouchableOpacity
                     accessibilityRole="radio"
-                    accessibilityState={{ checked: false }}
+                    {...a11yState({ checked: false })}
                     accessibilityLabel={`Choose ${school.name}`}
                     onPress={() => chooseSchool(school)}
                     style={styles.selectionControl}
@@ -1518,6 +1526,7 @@ export default function AdmissionBrowseScreen() {
                   {chosenSchool.name}
                 </Text>
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => {
                     setChosenSchool(null);
                     setOfferings([]);
@@ -1574,7 +1583,7 @@ export default function AdmissionBrowseScreen() {
                           </View>
                           <TouchableOpacity
                             accessibilityRole="radio"
-                            accessibilityState={{ checked: active }}
+                            {...a11yState({ checked: active })}
                             accessibilityLabel={`${active ? "Selected" : "Select"} ${o.jambName}`}
                             onPress={() => chooseOffering(o)}
                             style={styles.selectionControl}
@@ -1612,6 +1621,7 @@ export default function AdmissionBrowseScreen() {
               onSubmitEditing={() => runProgrammeSearch()}
             />
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.8}
               onPress={() => runProgrammeSearch()}
               style={[styles.actionBtn, { backgroundColor: Brand.primary }]}
@@ -1627,7 +1637,7 @@ export default function AdmissionBrowseScreen() {
           <View style={[styles.variantNotice, { backgroundColor: colors.surface.subtle, borderColor: colors.border }]}>
             <Text style={[styles.variantNoticeTitle, { color: colors.text }]}>Why you may see more than one result</Text>
             <Text style={[styles.noticeText, { color: colors.textSoft }]}>
-              Universities do not always use one identical programme name. A search such as “Business” may return separate recorded JAMB programme identities, combined programmes, or university-specific variants. We keep them separate so each result has the right curriculum and university list. Choose the exact programme identity you mean, then review its universities and requirements.
+              Universities do not always use one identical programme name. A search such as “Business” may return separate recorded JAMB programme names, combined programmes, or university-specific variants. We keep them separate so each result has the right curriculum and university list. Choose the exact programme you mean, then review its universities and requirements.
             </Text>
           </View>
         </View>
@@ -1671,7 +1681,7 @@ export default function AdmissionBrowseScreen() {
               maxSelected={4}
               showSearch={false}
               fixedSubjects={["English Language"]}
-              helperText="Use of English is fixed. Choose 3 other UTME subjects for the JAMB gate."
+              helperText="Use of English is fixed. Choose 3 other UTME subjects for UTME."
             />
           ) : null}
           {subjectExamType !== "utme" ? (
@@ -1858,7 +1868,7 @@ export default function AdmissionBrowseScreen() {
               </View>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityState={{ selected: active }}
+                {...(mode === "subjects" ? null : a11yToggle(active))}
                 accessibilityLabel={`${mode === "subjects" ? "See this programme" : active ? "Selected" : "Select"} ${candidateDisplayName(item)}`}
                 onPress={() => selectCandidate(item)}
                 style={styles.selectionControl}
@@ -1879,12 +1889,13 @@ export default function AdmissionBrowseScreen() {
              {hasSubjectContext ? <Text style={[styles.requirementText, { color: colors.textSoft }]}>{subjectMatchStatus === "loading" ? "Checking your subjects..." : selectedSubjectMatch ? matchSummary(selectedSubjectMatch) : "Subject fit is not confirmed yet."}</Text> : null}
            </View>
            {!dedicatedProgrammeAndUniversity ? <TouchableOpacity
+           accessibilityRole="button"
            onPress={() => exploreNav.programme(router, selected.jambProgrammeId || selected.id, {
                jambProgrammeId: selected.jambProgrammeId || selected.id,
                userType: effectiveUserType || undefined,
                guidanceTarget: guidanceTarget || undefined,
                entryPath: guidanceEntry || undefined,
-               replaceHistory: isFocusedGuidance,
+               preserveHistory: isFocusedGuidance,
                focused: isFocusedGuidance,
                viewOnly: Boolean(hasSubjectContext && (subjectMatchStatus !== "real" || !selectedSubjectMatch || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_gap" || selectedSubjectMatch.eligibilityStatus === "utme_match_olevel_unparsed")),
                journeyMode: journeyMode || (isFocusedGuidance ? "programme_preview" : undefined),
@@ -1913,6 +1924,8 @@ function ModeButton({
   const { colors } = useTheme();
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      {...a11yToggle(active)}
       activeOpacity={0.8}
       onPress={onPress}
       style={[

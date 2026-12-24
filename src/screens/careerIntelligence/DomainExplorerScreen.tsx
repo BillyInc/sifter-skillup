@@ -157,7 +157,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
           <Text style={[styles.eyebrow, { color: colors.accentRole.action }]}>CAREER MAP</Text>
           <Text accessibilityRole="header" style={[styles.guestTitle, { color: colors.textRole.primary }]}>{intent === "build" ? "Things you can build in each domain" : "Explore fields, domains and roles"}</Text>
           <Text style={[styles.guestBody, { color: colors.textRole.secondary }]}>{intent === "build" ? "Create an account to explore project, service and venture ideas connected to each field." : "Create an account to browse the full field map and save the domains, subgroups and roles that interest you."}</Text>
-          <TouchableOpacity onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/(auth)/signup" as never)} style={styles.guestAction}>
             <Text style={[styles.guestActionText, { color: colors.accentRole.action }]}>Create account to start →</Text>
           </TouchableOpacity>
         </View>
@@ -288,6 +288,7 @@ export function DomainExplorerScreen({ intent = "explore" }: { intent?: "explore
                        {g.domains.map((d) => (
                         <View key={d.id} style={[styles.domainItem, { width: resp.isMobile ? "100%" : "48%" }]}>
                           <TouchableOpacity
+                          accessibilityRole="button"
                           activeOpacity={0.85}
                           onPress={() => intent === "build"
                             ? exploreNav.entrepreneurship(router, { domainId: d.id })

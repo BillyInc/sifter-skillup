@@ -41,6 +41,7 @@ import { ReferenceShell } from "./ReferenceShell";
 import { featureFlags } from "@/lib/featureFlags";
 import { CareerDisclaimer } from "../careerIntelligence/CareerDisclaimer";
 import { DOCK_GAP, DockRoomContext, NOTES_FAB_SPACE, NotesFabContext } from "../careerIntelligence/floatingClearance";
+import { useClearSearchField } from "./searchLauncher";
 import { usePersistentLearningPlanDock } from "../careerIntelligence/PersistentLearningPlanDock";
 import { click, mount, q, qa, type, type Mounted } from "../onboarding/domTestHarness";
 
@@ -80,6 +81,23 @@ it("opens the overlay from the desktop field on click, and Escape closes it for 
   expect(document.activeElement).toBe(field);
   click(field); // and it can be opened again without leaving the field first
   expect(dialog()).not.toBeNull();
+});
+
+it("keeps the words in the header field with the results open in Explore, until the page clears them", async () => {
+  globalThis.TextEncoder ??= jest.requireActual("util").TextEncoder; // the address is built with it; jsdom has none
+  function Page() { const clear = useClearSearchField(); return <button id="page-clear" onClick={clear}>Clear</button>; }
+  const c = await show(1280, <Page />);
+  const field = q(c, 'input[placeholder="What do you want to find or do?"]') as HTMLInputElement;
+  click(field);
+  await act(async () => undefined);
+  type(q(dialog()!, "input") as HTMLInputElement, "law");
+  await act(async () => undefined);
+  click(qa(dialog()!, "button").find((el) => /See all results in Explore$/.test(el.textContent!))!);
+  expect(dialog()).toBeNull();
+  expect(field.value).toBe("law");
+  click(q(c, "#page-clear")!);
+  expect(field.value).toBe("");
+  expect(dialog()).toBeNull();
 });
 
 it("closes the phone overlay on Escape and returns to the search button", async () => {

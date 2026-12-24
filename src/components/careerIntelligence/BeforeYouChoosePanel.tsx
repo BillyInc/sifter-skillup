@@ -37,6 +37,7 @@ import {
   type JsStage,
   type ResumeRecord,
 } from "@/lib/beforeYouChoose";
+import { a11yToggle } from "@/components/onboarding/a11y";
 
 export interface BeforeYouChooseActions {
   openRoles: () => void;
@@ -244,7 +245,7 @@ export function BeforeYouChoosePanel({ stage, userId, actions, schoolClasses = f
               <TouchableOpacity
                 key={r.key}
                 accessibilityRole="button"
-                accessibilityState={{ selected }}
+                {...a11yToggle(selected)}
                 accessibilityLabel={`${r.title}. ${r.prompt}`}
                 onPress={() => choose(r.key)}
                 style={[

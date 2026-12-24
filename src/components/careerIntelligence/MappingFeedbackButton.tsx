@@ -22,6 +22,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, Brand, FontWeight } from "../../theme";
+import { a11yToggle } from "../onboarding/a11y";
 import { careerData } from "../../lib/careerData";
 import type { FeedbackType } from "../../types/career";
 
@@ -168,6 +169,8 @@ export function MappingFeedbackButton({
             <View style={styles.options}>
               {options.map((opt) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  {...a11yToggle(selectedType === opt.value)}
                   key={opt.value}
                   onPress={() => setSelectedType(opt.value)}
                   activeOpacity={0.8}
@@ -214,6 +217,7 @@ export function MappingFeedbackButton({
 
             <View style={styles.modalActions}>
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={() => setModalVisible(false)}
                 style={[
                   styles.actionBtn,
@@ -225,6 +229,7 @@ export function MappingFeedbackButton({
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={handleSubmit}
                 disabled={!selectedType || submitting}
                 style={[

@@ -41,6 +41,7 @@ import { isJsUserType } from "@/lib/juniorSecondary";
 import { readStartingPoint } from "@/lib/startingPoint";
 import { useAuth } from "@/hooks/useAuth";
 import type { StudentConsentRequest } from "@/types/institution";
+import { a11yToggle } from "@/components/onboarding/a11y";
 
 // What sharing opens. It is one saved path, so another school's guidance is in it.
 const WHAT_SHARING_SHOWS =
@@ -95,12 +96,14 @@ export default function MySchoolScreen() {
   // Claim
   const linkClaim = normaliseClaimCode(params.claim);
   const [claimCode, setClaimCode] = useState(linkClaim);
+  const [claimMsg, setClaimMsg] = useState<string | null>(null);
   // This screen stays mounted: a second card's link brings its own code.
   useEffect(() => {
-    if (linkClaim) setClaimCode(linkClaim);
+    if (!linkClaim) return;
+    setClaimCode(linkClaim);
+    setClaimMsg(null);
   }, [linkClaim]);
   const [claimBusy, setClaimBusy] = useState(false);
-  const [claimMsg, setClaimMsg] = useState<string | null>(null);
   const [claimErr, setClaimErr] = useState<string | null>(null);
 
   // Affiliate + consent
@@ -171,7 +174,10 @@ export default function MySchoolScreen() {
   }, [userId, isGuest, stillHere]);
 
   // This page stays mounted when someone else signs in: start from nothing.
+  // The code stays: a guest's card is still in the box after they sign up.
   useEffect(() => {
+    setClaimMsg(null);
+    setClaimErr(null);
     setSchools([]);
     setSchoolsErr(false);
     setSharing({});
@@ -210,13 +216,13 @@ export default function MySchoolScreen() {
       await loadConsentRequests();
       await loadSchools();
       await loadReader(); // the card may have changed the recorded class
-      setClaimMsg("Your account is now yours. You're all set.");
+      if (stillHere()) setClaimMsg("Your account is now yours. You're all set.");
     } catch (e) {
-      setClaimErr((e as Error)?.message ?? "Could not claim the account.");
+      if (stillHere()) setClaimErr((e as Error)?.message ?? "Could not claim the account.");
     } finally {
       setClaimBusy(false);
     }
-  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, loadReader, router, guestAuthPath, linkClaim, user?.auth_provider]);
+  }, [claimCode, refreshUser, loadConsentRequests, loadSchools, loadReader, router, guestAuthPath, linkClaim, stillHere, user?.auth_provider]);
 
   const doAffiliate = useCallback(async () => {
     setAffErr(null);
@@ -316,8 +322,8 @@ export default function MySchoolScreen() {
           <View style={[styles.card, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
             <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>You are browsing as a guest. Link a school code now, or create/log in to keep your school connection.</Text>
             <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-              <TouchableOpacity onPress={() => router.replace(guestAuthPath("signup"))} style={[styles.choice, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Create account</Text></TouchableOpacity>
-              <TouchableOpacity onPress={() => router.replace(guestAuthPath("sign-in"))} style={[styles.choice, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Log in</Text></TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(guestAuthPath("signup"))} style={[styles.choice, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Create account</Text></TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" onPress={() => router.replace(guestAuthPath("sign-in"))} style={[styles.choice, { borderColor: colors.borderRole.subtle }]}><Text style={{ color: colors.textRole.primary }}>Log in</Text></TouchableOpacity>
             </View>
           </View>
         ) : null}
@@ -342,10 +348,10 @@ export default function MySchoolScreen() {
                 </Text> : null}
                 {item.message ? <Text style={[styles.cardBody, { color: colors.textRole.primary }, CompassFonts.body]}>{item.message}</Text> : null}
                 <View style={{ flexDirection: "row", gap: Spacing.sm }}>
-                  {!shares ? null : <TouchableOpacity onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
+                  {!shares ? null : <TouchableOpacity accessibilityRole="button" onPress={() => void respondToRequest(item, "grant")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, backgroundColor: colors.textRole.primary, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
                     <Text style={[styles.choiceText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Share</Text>
                   </TouchableOpacity>}
-                  <TouchableOpacity onPress={() => void respondToRequest(item, "decline")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
+                  <TouchableOpacity accessibilityRole="button" onPress={() => void respondToRequest(item, "decline")} disabled={requestBusy === item.id} style={[styles.choice, { borderColor: colors.borderRole.subtle, opacity: requestBusy === item.id ? 0.6 : 1 }]}>
                     <Text style={[styles.choiceText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Keep private</Text>
                   </TouchableOpacity>
                 </View>
@@ -361,11 +367,12 @@ export default function MySchoolScreen() {
           <Text style={[styles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
             Have a claim code?
           </Text>
-          <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
+          {claimMsg ? <Text accessibilityRole="alert" style={[styles.ok, { color: colors.accentRole.success }]}>{claimMsg}</Text> : null}
+          {claimMsg ? <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>Have another card? Enter its code here.</Text> : <Text style={[styles.cardBody, { color: colors.textRole.muted }, CompassFonts.body]}>
             If your school set up an account for you, enter the code from your
             card to make it yours.{" "}
             {isGuest ? "You will create an account first." : "You keep signing in the way you do now."}
-          </Text>
+          </Text>}
           <ClearableInput
             value={claimCode}
             onChangeText={setClaimCode}
@@ -374,8 +381,9 @@ export default function MySchoolScreen() {
             placeholderTextColor={colors.textRole.muted}
           />
           {claimErr && <Text style={[styles.err, { color: colors.accentRole.danger }]}>{claimErr}</Text>}
-          {claimMsg && <Text style={[styles.ok, { color: colors.accentRole.success }]}>{claimMsg}</Text>}
-          <TouchableOpacity
+          {/* After a claim the button waits for the next code. */}
+          {claimMsg && !claimCode.trim() ? null : <TouchableOpacity
+            accessibilityRole="button"
             onPress={doClaim}
             disabled={claimBusy}
             style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: claimBusy ? 0.6 : 1 }]}
@@ -385,7 +393,7 @@ export default function MySchoolScreen() {
             ) : (
               <Text style={[styles.btnPrimaryText, { color: colors.textRole.inverse }, CompassFonts.bodyBold]}>Claim my account</Text>
             )}
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
 
         {/* Affiliate + consent card */}
@@ -408,6 +416,7 @@ export default function MySchoolScreen() {
           />
           {affErr && <Text style={[styles.err, { color: colors.accentRole.danger }]}>{affErr}</Text>}
           <TouchableOpacity
+            accessibilityRole="button"
             onPress={doAffiliate}
             disabled={affBusy}
             style={[styles.btnPrimary, { backgroundColor: colors.textRole.primary, opacity: affBusy ? 0.6 : 1 }]}
@@ -452,7 +461,7 @@ export default function MySchoolScreen() {
                         disabled={consentBusy !== null}
                         accessibilityRole="button"
                         accessibilityLabel={share ? `Share ${isJs ? "" : "my progress "}with ${name}` : `Keep private from ${name}`}
-                        accessibilityState={{ selected: choice === value, disabled: consentBusy !== null }}
+                        {...a11yToggle(choice === value)}
                         style={[
                           styles.choice,
                           {

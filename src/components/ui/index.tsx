@@ -76,6 +76,7 @@ export function SifterCard({
     return (
       <Animated.View style={[cardStyle, style, { transform: [{ scale }] }]}>
         <TouchableOpacity
+          accessibilityRole="button"
           onPress={onPress}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
@@ -101,13 +102,15 @@ export function SifterCard({
 interface PressableCardProps {
   children: ReactNode;
   onPress: () => void;
+  /** A second action (Save) beside the card's button, never inside it. */
+  aside?: ReactNode;
   style?: StyleProp<ViewStyle>;
   glowColor?: string;
   disabled?: boolean;
 }
 
 export function PressableCard({
-  children, onPress, style, glowColor, disabled,
+  children, onPress, aside, style, glowColor, disabled,
 }: PressableCardProps) {
   const { colors } = useTheme();
   const scale   = useRef(new Animated.Value(1)).current;
@@ -140,9 +143,11 @@ export function PressableCard({
         transform: [{ scale }],
         overflow: 'hidden',
       },
+      aside ? { flexDirection: 'row', alignItems: 'center' } : null,
       style,
     ]}>
       <TouchableOpacity
+        accessibilityRole="button"
         onPress={onPress}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -152,6 +157,7 @@ export function PressableCard({
       >
         {children}
       </TouchableOpacity>
+      {aside}
     </Animated.View>
   );
 }
@@ -529,7 +535,7 @@ export function SectionHeader({ title, icon, action, style }: SectionHeaderProps
         </Text>
       </View>
       {action && (
-        <TouchableOpacity onPress={action.onPress} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" onPress={action.onPress} activeOpacity={0.7}>
           <Text style={{
             fontSize: FontSize.sm,
             fontWeight: FontWeight.bold,
@@ -601,7 +607,7 @@ export function Tag({ label, color, onPress, active, style }: TagProps) {
     </View>
   );
 
-  if (onPress) return <TouchableOpacity onPress={onPress} activeOpacity={0.7}>{inner}</TouchableOpacity>;
+  if (onPress) return <TouchableOpacity accessibilityRole="button" onPress={onPress} activeOpacity={0.7}>{inner}</TouchableOpacity>;
   return inner;
 }
 

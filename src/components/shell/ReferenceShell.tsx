@@ -31,6 +31,7 @@ import { WORLD_NAV } from '@/lib/worldNav';
 import { getActiveNavId, type NavId } from '@/lib/shellNav';
 import { featureFlags } from '@/lib/featureFlags';
 import { hidesUniversities, toSearchGroups, resolveSearchHref } from '@/lib/searchResults';
+import { exactResultsFirst } from '@/lib/exactMatchFirst';
 import { jsStageOf } from '@/lib/jsUniversityStep';
 import { exploreQueryHref } from '@/lib/exploreQuery';
 import { getRecentSearches, addRecentSearch } from '@/lib/recentSearches';
@@ -310,7 +311,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
         .searchCareer(term, searchIntent ?? undefined, searchUserType, searchSchoolId)
         .then((res) => {
           if (generation !== searchGeneration.current) return;
-          setSearchPayload(res.status === 'real' ? res.data ?? null : null);
+          setSearchPayload(res.status === 'real' && res.data ? exactResultsFirst(res.data, term) : null);
         })
         .catch(() => {
           if (generation !== searchGeneration.current) return;
@@ -323,6 +324,8 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
     return () => clearTimeout(timer);
   }, [searchIntent, searchQuery, overlayVisible, searchSchoolId, searchUserType]);
+
+  const resetSearch = () => { setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); };
 
   const profileRead = searchReader !== null && searchReader.userId === user?.id;
   const universitiesHidden = hidesUniversities({
@@ -368,7 +371,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }}>
+    <SearchLauncherProvider onOpen={(query, scope) => { if (query !== undefined) setSearchQuery(query); if (scope) setOverlayScope(scope); setOverlayVisible(true); }} onClear={resetSearch}>
     <PersistentLearningPlanDockProvider viewportBottom={dockBottom} openViewportBottom={openTrayBottom} viewportTop={insets.top} hidden={authPageInFront} section={activeId}>
     <View style={[styles.root, { backgroundColor: colors.surface.base }]}>
       {isWide ? <SkipToContent /> : null}
@@ -429,6 +432,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
           <View style={[styles.topbarActions, !isWide && styles.topbarActionsPhone]}>
             {focusedGuidance ? (
               <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.85}
                 onPress={() => {
                   if (guidanceEntry?.startsWith('/')) router.replace(guidanceEntry as any);
@@ -595,7 +599,7 @@ export function ReferenceShell({ children }: { children: React.ReactNode }) {
 
       <SearchOverlay
         visible={overlayVisible}
-        onClose={() => { setOverlayVisible(false); setSearchQuery(""); setSearchIntent(null); setOverlayScope("all"); }}
+        onClose={() => { setOverlayVisible(false); resetSearch(); }}
         value={searchQuery}
         onChangeText={setSearchQuery}
         scope={overlayScope}

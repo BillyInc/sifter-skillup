@@ -349,3 +349,42 @@ describe("a JS student", () => {
     expect(screen.getByText("Sharing is on. Your school can see your progress.")).toBeTruthy();
   });
 });
+
+it("after a claim, shows the success and brings the button back with the next code", async () => {
+  await open();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(screen.getByText("Your account is now yours. You're all set.")).toBeTruthy();
+  expect(screen.queryByText("Claim my account")).toBeNull();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-2");
+  expect(screen.getByText("Claim my account")).toBeTruthy();
+});
+
+it.each([
+  ["after it", false], ["before the answer arrives", true],
+])("a claim's success is not shown to the next person who signs in %s", async (_name, late) => {
+  let answer: () => void = () => undefined;
+  if (late) mockApi.claim.mockImplementationOnce(() => new Promise<void>((r) => { answer = r; }));
+  const view = await open();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  signIn("u2");
+  view.rerender(page());
+  await act(async () => { answer(); });
+  expect(screen.queryByText("Your account is now yours. You're all set.")).toBeNull();
+  expect(screen.getByText(/If your school set up an account for you/)).toBeTruthy();
+  expect(screen.getByText("Claim my account")).toBeTruthy();
+});
+
+it("a claim that failed is not shown to the next person, and a guest's code is still there after they sign up", async () => {
+  mockApi.claim.mockRejectedValueOnce(new Error("That code is not valid."));
+  const view = await open();
+  fireEvent.changeText(screen.getByPlaceholderText("Claim code"), "CARD-1");
+  await act(async () => { fireEvent.press(screen.getByText("Claim my account")); });
+  expect(screen.getByText("That code is not valid.")).toBeTruthy();
+  signIn("u2");
+  view.rerender(page());
+  await act(async () => undefined);
+  expect(screen.queryByText("That code is not valid.")).toBeNull();
+  expect(screen.getByPlaceholderText("Claim code").props.value).toBe("CARD-1");
+});

@@ -153,10 +153,7 @@ export function SearchResultRow({
   const iconName = (result.icon ?? defaultIcon(result.type)) as keyof typeof Feather.glyphMap;
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.75}
-      onPress={() => onPress?.(result)}
-      disabled={disabled}
+    <View
       style={[
         styles.resultRow,
         {
@@ -164,9 +161,18 @@ export function SearchResultRow({
           borderColor: colors.borderRole.subtle,
           opacity: result.locked ? 0.62 : 1,
         },
+        saveType ? styles.resultRowSave : null,
         style,
       ]}
     >
+      {/* Save stands beside the button, never inside it; the arrow is part of the button. */}
+      <TouchableOpacity
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        onPress={() => onPress?.(result)}
+        disabled={disabled}
+        style={[styles.resultPress, saveType ? null : styles.resultPressWide]}
+      >
       <View
         style={[
           styles.resultIcon,
@@ -229,15 +235,16 @@ export function SearchResultRow({
           ) : null}
         </View>
       </View>
-      {saveType ? (
-        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
-      ) : null}
       {result.locked ? (
         <Feather name="lock" size={14} color={colors.state.locked} />
       ) : onPress ? (
         <Feather name="chevron-right" size={16} color={colors.textRole.muted} />
       ) : null}
-    </TouchableOpacity>
+      </TouchableOpacity>
+      {saveType ? (
+        <SaveButton entityType={saveType} entityId={result.id} label={result.title} compact />
+      ) : null}
+    </View>
   );
 }
 
@@ -399,6 +406,7 @@ export function SearchEmptyState({
       {isGuest && onSignIn ? (
         <TouchableOpacity
           activeOpacity={0.78}
+          accessibilityRole="button"
           onPress={onSignIn}
           style={[styles.emptyCta, { minHeight: controlMinHeight(30, responsive), backgroundColor: colors.accentRole.action }]}
         >
@@ -559,14 +567,14 @@ export function SearchOverlay({
 
   // Web: focus moves into the overlay, and back to what opened it when the
   // learner closes it. Opening a result does not send it back: the new page
-  // takes focus then (WebRouteFocus). A phone focuses the panel, not the field,
-  // so that the keyboard does not cover the choices.
+  // takes focus then (WebRouteFocus). The field takes focus at every width, so
+  // the learner can type at once; the choices sit above a phone's keyboard.
   const openOnWeb = visible && Platform.OS === "web";
   useEffect(() => {
     if (!openOnWeb) return undefined;
     const opener = document.activeElement as HTMLElement | null;
     returnFocus.current = false;
-    (isDesktopWeb ? inputRef.current : (panelRef.current as unknown as HTMLElement | null))?.focus();
+    inputRef.current?.focus();
     return () => { if (returnFocus.current) opener?.focus?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, not when the window is resized
   }, [openOnWeb]);
@@ -674,6 +682,8 @@ export function SearchOverlay({
                   <TouchableOpacity
                     key={i}
                     activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search again for ${term}`}
                     onPress={() => onRecentPress?.(term)}
                     style={[styles.idleRow, { minHeight: target(28) }]}
                   >
@@ -694,6 +704,8 @@ export function SearchOverlay({
                   <TouchableOpacity
                     key={i}
                     activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search for ${term}`}
                     onPress={() => onSuggestionPress?.(term)}
                     style={[styles.idleRow, { minHeight: target(28) }]}
                   >
@@ -745,6 +757,7 @@ export function SearchOverlay({
                 {onSignIn ? (
                   <TouchableOpacity
                     activeOpacity={0.78}
+                    accessibilityRole="button"
                     onPress={onSignIn}
                     style={[styles.guestCtaButton, { minHeight: target(26), backgroundColor: colors.accentRole.action }]}
                   >
@@ -810,7 +823,18 @@ const styles = StyleSheet.create({
     minHeight: 56,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
-    paddingHorizontal: Spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  resultRowSave: { paddingRight: Spacing.md },
+  /** Without Save the button reaches the row's edge. */
+  resultPressWide: { paddingRight: Spacing.md },
+  resultPress: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 56,
+    paddingLeft: Spacing.md,
     paddingVertical: Spacing.sm,
     flexDirection: "row",
     alignItems: "center",

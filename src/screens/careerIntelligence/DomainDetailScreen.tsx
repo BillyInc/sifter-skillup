@@ -27,6 +27,7 @@ import { careerData } from "@/lib/careerData";
 import { formatCareerLabel, studentSummary } from "@/lib/careerLabels";
 import { visibleDomainAreas } from "@/lib/d078RoutePresentation";
 import { useExploreNav } from "@/lib/exploreNav";
+import { compareCareerRoles } from "@/lib/careerRoleOrdering";
 import { fieldTarget } from "@/lib/planView";
 import { D078RuntimeBoundary } from "@/components/careerIntelligence/D078RuntimeBoundary";
 import { parseD078RouteStacks, parseD078Selection } from "@/lib/d078RouteStacks";
@@ -207,6 +208,15 @@ function DomainBody({
   // D078's historical subgroups are retired; expose only its current canonical
   // areas of specialization even if an older API payload still contains them.
   const visibleAreas = visibleDomainAreas(domain);
+  // Roles no listed area leads to open from here, so each role has a way in.
+  const areaIds = new Set(visibleAreas.map((area) => area.id));
+  const fieldRoles = (domain.roles ?? [])
+    .filter((role) => role.guidanceAvailable !== false && !(role.subgroupId && areaIds.has(role.subgroupId)))
+    .sort(compareCareerRoles);
+  const hasAreas = visibleAreas.length > 0;
+  const showAreas = hasAreas || !fieldRoles.length;
+  const [allRoles, setAllRoles] = useState(false);
+  const shownRoles = allRoles ? fieldRoles : fieldRoles.slice(0, FIELD_ROLES_FIRST);
   const connection = domain.programmeConnection;
   const studentConnection = connection && !connection.reviewRequired && !connection.sourceReviewRequired
     ? connection
@@ -250,6 +260,11 @@ function DomainBody({
     />}</D078RuntimeBoundary>;
   }
 
+  const hasOverview = Boolean(domain.description) || [
+    orientation?.whatItStudies, orientation?.whatPeopleDo, orientation?.questions, orientation?.outputs, orientation?.howWorkHappens,
+    studentConnection ? undefined : orientation?.whereProgrammeFits, orientation?.globalContext, orientation?.nigerianContext,
+    orientation?.entryExpectations, orientation?.opportunitiesAndConstraints, orientation?.sourceNote,
+  ].some((value) => Boolean(value?.length));
   // These mirror the filters inside each block, so a heading or card is only
   // drawn when the block below it has something to show.
   const itemScopeProps = { items: domainItems, resources: domainResources, contextLevel: "domain" } as const;
@@ -278,11 +293,11 @@ function DomainBody({
         </View>
       </View>
 
-      <View style={[refinedStyles.card, refinedStyles.orientationCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
+      {hasOverview ? <View style={[refinedStyles.card, refinedStyles.orientationCard, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}>
         <View style={refinedStyles.cardHeading}>
           <Feather name="compass" size={17} color={colors.accentRole.action} />
           <View style={refinedStyles.copyBlock}>
-            <Text style={[refinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Understand {domain.name} before choosing an area</Text>
+            <Text style={[refinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Understand {domain.name}{hasAreas ? " before choosing an area" : ""}</Text>
           </View>
         </View>
         {!orientation?.whatItStudies && domain.description ? <View style={refinedStyles.subsection}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>What this field is about</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{domain.description}</Text>{domain.descriptionSources?.map((source) => <ExternalLinkGuard key={`${source.title}:${source.locator}`} url={source.url} label={source.shortLabel || source.title} description={`This source supports the overview of ${domain.name}.`} textStyle={[refinedStyles.meta, { color: colors.accentRole.action }]} />)}</View> : null}
@@ -297,7 +312,7 @@ function DomainBody({
         {orientation?.entryExpectations ? <View style={refinedStyles.subsection}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>Common ways people enter this field</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{orientation.entryExpectations}</Text><OrientationEvidenceLinks orientation={orientation} field="entryExpectations" colors={colors} /></View> : null}
         {orientation?.opportunitiesAndConstraints ? <View style={refinedStyles.subsection}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>Opportunities and constraints</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{orientation.opportunitiesAndConstraints}</Text><OrientationEvidenceLinks orientation={orientation} field="opportunitiesAndConstraints" colors={colors} /></View> : null}
          {orientation?.sourceNote ? <Text style={[refinedStyles.meta, { color: colors.textRole.muted }]}>Reference basis: {orientation.sourceNote}</Text> : null}
-      </View>
+      </View> : null}
 
       {studentConnection ? (
         <View style={refinedStyles.card}>
@@ -325,7 +340,7 @@ function DomainBody({
         </View>
       ) : null}
 
-      {orientationResources.length ? <View style={[refinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>Understand {domain.name}</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>Read an introductory guide to the field before choosing an area.</Text><LearningResourcesBlock resources={orientationResources} presentation="buttons" title="Field guide" buttonLabel={`Understand ${domain.name}`} /></View> : null}
+      {orientationResources.length ? <View style={[refinedStyles.card, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Text style={[refinedStyles.subheading, { color: colors.textRole.primary }]}>Understand {domain.name}</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>Read an introductory guide to the field{hasAreas ? " before choosing an area" : ""}.</Text><LearningResourcesBlock resources={orientationResources} presentation="buttons" title="Field guide" buttonLabel={`Understand ${domain.name}`} /></View> : null}
 
       {hasFoundations ? <>
         <View style={refinedStyles.sectionHeading}>
@@ -355,15 +370,26 @@ function DomainBody({
         <CertPlacementList gateway={domain.gatewayCertifications} roleHint={domain.roleHintCertifications} contextItems={domainItems} resources={domainResources} contextLevel="domain" learningFocus targetStudentId={targetStudentId} />
       </View> : null}
 
-      <View style={refinedStyles.sectionHeading}>
+      {showAreas ? <><View style={refinedStyles.sectionHeading}>
         <View style={refinedStyles.cardHeading}><Feather name="grid" size={17} color={colors.accentRole.action} /><Text style={[refinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>Choose a focused area</Text></View>
-        <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{hasFoundations ? "Each area keeps the field foundation and adds a more specific way to study or work." : "Each area is a more specific way to study or work in this field."} Roles appear inside the area, not on this domain page.</Text>
+        <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{hasFoundations ? "Each area keeps the field foundation and adds a more specific way to study or work." : "Each area is a more specific way to study or work in this field."} {fieldRoles.length ? "Open an area to see its roles." : "Roles appear inside the area, not on this page."}</Text>
       </View>
-      {visibleAreas.length ? <View style={refinedStyles.grid}>{visibleAreas.map((subgroup) => <TouchableOpacity key={subgroup.id} accessibilityRole="button" onPress={() => exploreNav.subgroup(router, domainKey, subgroup.id, guidanceContext)} style={[refinedStyles.tile, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Feather name="grid" size={20} color={colors.accentRole.action} /><Text style={[refinedStyles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{formatCareerLabel(subgroup.name)}</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.whatPeopleDo, whatItStudies: subgroup.studentOrientation?.whatItStudies, description: subgroup.description, fallback: "A plain-language explanation of this focused area is not available yet." })}</Text><Text style={[refinedStyles.meta, { color: colors.textRole.muted }]}>{subgroup.roleCount ?? 0} {(subgroup.roleCount ?? 0) === 1 ? "role" : "roles"} in this area</Text><Text style={[refinedStyles.actionText, { color: colors.accentRole.action }]}>Explore area →</Text></TouchableOpacity>)}</View> : <Text style={[refinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed areas are available yet.</Text>}
+      {visibleAreas.length ? <View style={refinedStyles.grid}>{visibleAreas.map((subgroup) => <TouchableOpacity key={subgroup.id} accessibilityRole="button" onPress={() => exploreNav.subgroup(router, domainKey, subgroup.id, guidanceContext)} style={[refinedStyles.tile, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Feather name="grid" size={20} color={colors.accentRole.action} /><Text style={[refinedStyles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{formatCareerLabel(subgroup.name)}</Text><Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{studentSummary({ shortIntro: subgroup.studentOrientation?.shortIntro, whatPeopleDo: subgroup.studentOrientation?.whatPeopleDo || subgroup.whatPeopleDo, whatItStudies: subgroup.studentOrientation?.whatItStudies, description: subgroup.description, fallback: "A plain-language explanation of this focused area is not available yet." })}</Text><Text style={[refinedStyles.meta, { color: colors.textRole.muted }]}>{subgroup.roleCount ?? 0} {(subgroup.roleCount ?? 0) === 1 ? "role" : "roles"} in this area</Text><Text style={[refinedStyles.actionText, { color: colors.accentRole.action }]}>Explore area →</Text></TouchableOpacity>)}</View> : <Text style={[refinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed areas are available yet.</Text>}</> : null}
+      {shownRoles.length ? <>
+        <View style={refinedStyles.sectionHeading}>
+          <View style={refinedStyles.cardHeading}><Feather name="briefcase" size={17} color={colors.accentRole.action} /><Text accessibilityRole="header" style={[refinedStyles.cardTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{hasAreas ? "Other roles in this field" : "Roles in this field"}</Text></View>
+          <Text style={[refinedStyles.copy, { color: colors.textRole.secondary }]}>{hasAreas ? "These roles belong to the field and are not listed under one of the areas above." : "Open a role to see what the work is."}</Text>
+        </View>
+        <View style={refinedStyles.grid}>{shownRoles.map((role) => <TouchableOpacity key={role.key} accessibilityRole="button" onPress={() => exploreNav.role(router, role.key, guidanceContext)} style={[refinedStyles.tile, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Text style={[refinedStyles.tileTitle, { color: colors.textRole.primary }, CompassFonts.bodySemibold]}>{formatCareerLabel(role.name)}</Text><Text style={[refinedStyles.actionText, { color: colors.accentRole.action }]}>Explore role →</Text></TouchableOpacity>)}</View>
+        {fieldRoles.length > shownRoles.length ? <TouchableOpacity accessibilityRole="button" onPress={() => setAllRoles(true)} style={[refinedStyles.trayAction, { borderColor: colors.borderRole.subtle, backgroundColor: colors.surface.raised }]}><Text style={[refinedStyles.actionText, { color: colors.accentRole.action }]}>Show all {fieldRoles.length} roles</Text></TouchableOpacity> : null}
+      </> : null}
       {!hasLearning ? <Text style={[refinedStyles.copy, { color: colors.textRole.muted }]}>No reviewed skills, tools or credentials are listed for this whole field yet.{visibleAreas.length ? " You can still open an area above." : ""}</Text> : null}
     </View>
   );
 }
+
+/** A field can hold many roles: the page shows the first ones and a button for the rest. */
+const FIELD_ROLES_FIRST = 12;
 
 const refinedStyles = StyleSheet.create({
   page: { gap: Spacing.lg, paddingBottom: Spacing.xxl },

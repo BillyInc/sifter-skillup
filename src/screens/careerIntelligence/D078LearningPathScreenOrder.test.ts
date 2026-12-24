@@ -16,7 +16,7 @@ function assertInOrder(sourceFile: string, markers: string[]) {
 describe("D078 layer presentation order", () => {
   it("shows the domain overview before programme carry-forward and domain learning", () => {
     assertInOrder("DomainDetailScreen.tsx", [
-      "Understand {domain.name} before choosing an area",
+      "Understand {domain.name}{hasAreas ? \" before choosing an area\"",
       "programme connects to this field",
       "Your shared starting point",
       'title="Foundations for this field"',

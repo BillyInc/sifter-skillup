@@ -43,6 +43,8 @@ export function ScreenHeader({
       {onBack ? (
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           onPress={onBack}
           style={[styles.backBtn, { backgroundColor: colors.surface.subtle }]}
         >
@@ -177,12 +179,12 @@ export function Banner({
         {message}
       </Text>
       {action ? (
-        <TouchableOpacity activeOpacity={0.75} onPress={onAction} disabled={!onAction}>
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.75} onPress={onAction} disabled={!onAction}>
           <Text style={[styles.bannerAction, { color: palette.text }]}>{action}</Text>
         </TouchableOpacity>
       ) : null}
       {onDismiss ? (
-        <TouchableOpacity activeOpacity={0.75} onPress={onDismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Dismiss" activeOpacity={0.75} onPress={onDismiss} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Feather name="x" size={14} color={palette.text} />
         </TouchableOpacity>
       ) : null}
@@ -284,6 +286,7 @@ export function LinkButton({
   return (
     <TouchableOpacity
       activeOpacity={0.75}
+      accessibilityRole="button"
       onPress={onPress}
       disabled={!onPress}
       style={[styles.linkButton, style]}
@@ -475,6 +478,7 @@ export function EmptyState({
       {action ? (
         <TouchableOpacity
           activeOpacity={0.78}
+          accessibilityRole="button"
           onPress={onAction}
           disabled={!onAction}
           style={[styles.emptyAction, { backgroundColor: colors.accentRole.action }]}

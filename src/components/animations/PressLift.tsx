@@ -1,5 +1,5 @@
 import React, { useCallback, type ReactNode } from 'react';
-import { Pressable, type ViewStyle, type StyleProp } from 'react-native';
+import { Platform, Pressable, type ViewStyle, type StyleProp } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -38,12 +38,20 @@ export function PressLift({
     }
   }, [reduced]);
 
+  // The web leaves Enter on a link to the browser, which follows an href only.
+  const onEnter = (event: { key?: string; repeat?: boolean; target?: unknown; currentTarget?: unknown }) => {
+    if (event.key === "Enter" && !event.repeat && event.target === event.currentTarget && !disabled) onPress?.();
+  };
+
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   return (
     <Pressable
+      // A link, not a button: these cards open a page and may hold a button of their own.
+      accessibilityRole={onPress ? "link" : undefined}
+      {...(Platform.OS === "web" ? { onKeyDown: onEnter } : null)}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}

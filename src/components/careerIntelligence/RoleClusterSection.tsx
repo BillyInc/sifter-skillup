@@ -20,6 +20,7 @@ import { CertPlacementList } from "./CertPlacementList";
 import { MethodEvidenceBlock } from "./MethodEvidenceBlock";
 import { DomainIcon } from "./DomainIcon";
 import { GuidanceReportButton } from "./GuidanceReportButton";
+import { a11yState } from "../onboarding/a11y";
 
 export interface RoleClusterSectionProps {
   subgroup: SubgroupV2;
@@ -70,6 +71,8 @@ export function RoleClusterSection({
       ]}
     >
       <TouchableOpacity
+        accessibilityRole="button"
+        {...a11yState({ expanded: open })}
         onPress={toggle}
         activeOpacity={0.7}
         style={styles.header}

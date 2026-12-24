@@ -6,10 +6,13 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 const mockPush = jest.fn();
+const mockSetParams = jest.fn();
+const mockClearField = jest.fn();
+let mockPerson = 0;
 let mockParams: Record<string, string> = {};
 let mockFound: unknown = null;
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), setParams: mockSetParams }),
   useLocalSearchParams: () => mockParams,
   usePathname: () => "/explore",
   useSegments: () => [],
@@ -19,7 +22,7 @@ jest.mock("@/components/animations/StaggerReveal", () => {
   const { View } = require("react-native");
   return { StaggerReveal: ({ children }: { children: React.ReactNode }) => <View>{children}</View> };
 });
-jest.mock("@/components/shell/searchLauncher", () => ({ useSearchLauncher: () => jest.fn() }));
+jest.mock("@/components/shell/searchLauncher", () => ({ useSearchLauncher: () => jest.fn(), useClearSearchField: () => mockClearField }));
 // The real barrel loads large data-backed components; Explore needs only these.
 jest.mock("@/components/careerIntelligence", () => {
   const { Text } = require("react-native");
@@ -30,7 +33,7 @@ jest.mock("@/components/careerIntelligence", () => {
     LockedPill: () => null,
     TierBadgeView: () => null,
     ExploreGuide: () => null,
-    FilterChip: ({ label }: { label: string }) => <Text>{label}</Text>,
+    FilterChip: ({ label, active, onPress }: { label: string; active?: boolean; onPress?: () => void }) => <Text onPress={onPress} accessibilityState={{ selected: active }}>{label}</Text>,
     ListRow: ({ title }: { title: string }) => <Text>{title}</Text>,
     SearchResultsGroup: ({ results }: { results: { title: string }[] }) => <Text>{results.map((item) => item.title).join()}</Text>,
     SectionLabel: Label,
@@ -78,7 +81,8 @@ beforeEach(() => {
   mockPush.mockClear();
   mockHold = false;
   mockResolve = null;
-  mockUser = { id: "u1", auth_provider: "email" };
+  // One person per test: a search left open is kept for the same person only.
+  mockUser = { id: `u${++mockPerson}`, auth_provider: "email" };
 });
 
 describe("Explore Before You Choose gate", () => {
@@ -139,9 +143,7 @@ describe("Explore Before You Choose gate", () => {
       expect(screen.getByText(programme)).toBeTruthy();
       expect(screen.getByText(school)).toBeTruthy();
       expect(screen.queryByText("JAMB programmes")).toBeNull();
-      // The plain "Universities" search-scope filter chip is a neutral noun and stays; the
-      // Browse-by-type chip no longer says it.
-      expect(screen.getAllByText("Universities")).toHaveLength(1);
+      expect(screen.queryByText("Universities")).toBeNull();
     });
 
     it.each([
@@ -152,8 +154,7 @@ describe("Explore Before You Choose gate", () => {
       mockStarting = profile;
       await mount();
       expect(screen.getByText("JAMB programmes")).toBeTruthy();
-      // Browse-by-type chip + search-scope filter chip.
-      expect(screen.getAllByText("Universities")).toHaveLength(2);
+      expect(screen.getAllByText("Universities")).toHaveLength(1);
     });
 
     it("graduate keeps its #402 wording", async () => {
@@ -177,7 +178,6 @@ describe("Explore Before You Choose gate", () => {
         // This line is about whose programmes Sifter has; it opens nothing.
         const kept = "University and College of Education programmes come online first.";
         expect(texts(/universit/i).filter((line) => line !== kept)).toEqual([]);
-        expect(screen.getByText("Programmes")).toBeTruthy();
       });
 
     it.each([
@@ -199,6 +199,8 @@ describe("Explore Before You Choose gate", () => {
       await mount();
       await act(async () => { await new Promise((r) => setTimeout(r, 320)); });
       expect(screen.getByText("Test Programme")).toBeTruthy();
+      expect(screen.getAllByText("Programmes")).toHaveLength(2); // the filter and the group
+      expect(screen.queryByText("Universities")).toBeNull();
     });
 
     it("not before it is known who is reading", async () => {
@@ -212,8 +214,59 @@ describe("Explore Before You Choose gate", () => {
       "%j keeps them", async (profile) => {
         mockStarting = profile;
         await mount();
-        expect(screen.getAllByText(/^(Universities|University programmes)$/)).toHaveLength(2);
+        expect(screen.getAllByText(/^(Universities|University programmes)$/)).toHaveLength(1);
+        mockParams = { q: "test" };
+        screen.unmount();
+        await mount();
+        expect(screen.getByText("Universities")).toBeTruthy(); // the filter, with a search open
       });
+  });
+
+  describe("with a search open", () => {
+    const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 320)); });
+    beforeEach(() => {
+      mockSetParams.mockClear();
+      mockClearField.mockClear();
+      mockParams = { q: "computer", scope: "programmes" };
+      mockFound = { domains: [], roles: [], programmes: [{ id: "p2", name: "Computer Engineering" }, { id: "p1", name: "Computer" }] };
+    });
+
+    it.each([[{ userType: "senior_secondary", ssClass: "ss1" }], [{ userType: "js1" }]])("%j: shows the words, a way out and the results, exact name first", async (profile) => {
+      mockStarting = profile;
+      await mount();
+      await wait();
+      expect(screen.getByRole("header", { name: "Results for \u201ccomputer\u201d" })).toBeTruthy();
+      expect(texts(/^Computer/)).toEqual(["Computer", "Computer Engineering"]);
+      for (const landing of [ADMISSION, "Browse by type", "Match my skills to roles"]) expect(screen.queryByText(landing)).toBeNull();
+      expect(screen.queryByTestId("byc-panel")).toBeNull();
+    });
+
+    it("Clear brings the landing back and empties the address", async () => {
+      mockStarting = { userType: "js1" };
+      await mount();
+      await wait();
+      fireEvent.press(screen.getByRole("button", { name: "Clear search results" }));
+      expect(mockClearField).toHaveBeenCalledTimes(1);
+      expect(mockSetParams).toHaveBeenCalledWith({ q: undefined, scope: undefined });
+      expect(screen.queryByText(/Results for/)).toBeNull();
+      expect(screen.getByText("Browse by type")).toBeTruthy();
+      expect(screen.getByTestId("byc-panel")).toBeTruthy();
+    });
+
+    it("Clear also returns to all kinds of result, so the next search is not narrowed", async () => {
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1" };
+      await mount();
+      await wait();
+      const on = (label: string) => screen.getAllByText(label)[0].props.accessibilityState?.selected;
+      expect([on("All"), on("Programmes")]).toEqual([false, true]);
+      fireEvent.press(screen.getByRole("button", { name: "Clear search results" }));
+      const page = window as unknown as { dispatchEvent?: () => boolean };
+      const before = page.dispatchEvent;
+      page.dispatchEvent = () => true; // a browser has it; this renderer does not
+      fireEvent.press(screen.getByText("Nursing")); // a suggested search
+      page.dispatchEvent = before;
+      expect([on("All"), on("Programmes")]).toEqual([true, false]);
+    });
   });
 
   it("guest: no panel", async () => {

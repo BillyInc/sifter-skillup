@@ -23,6 +23,7 @@ import {
 } from "../../theme";
 import { TOUCH_TARGET_MIN, controlMinHeight } from "../../theme/touchTarget";
 import { useResponsive } from "../../hooks/useResponsive";
+import { SpacePressable, a11yState, a11yToggle } from "../onboarding/a11y";
 
 export function SectionLabel({
   children,
@@ -44,6 +45,7 @@ export function SectionLabel({
       {action ? (
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
           onPress={onAction}
           disabled={!onAction}
           style={styles.sectionAction}
@@ -70,7 +72,7 @@ export function TextTabs<T extends string>({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.tabs, { borderBottomColor: colors.borderRole.subtle }, style]}>
+    <View accessibilityRole="tablist" style={[styles.tabs, { borderBottomColor: colors.borderRole.subtle }, style]}>
       {tabs.map((tab) => {
         const active = tab.value === value;
         const disabled = tab.disabled || tab.locked;
@@ -78,6 +80,8 @@ export function TextTabs<T extends string>({
           <TouchableOpacity
             key={tab.value}
             activeOpacity={0.78}
+            accessibilityRole="tab"
+            {...a11yState({ selected: active, disabled })}
             onPress={() => !disabled && onChange(tab.value)}
             disabled={disabled}
             style={[
@@ -124,6 +128,8 @@ export function FilterChip({
   return (
     <TouchableOpacity
       activeOpacity={0.78}
+      accessibilityRole="button"
+      {...(active === undefined ? null : a11yToggle(active))}
       onPress={onPress}
       disabled={!onPress || locked}
       style={[
@@ -251,6 +257,8 @@ export const SearchBar = forwardRef<TextInput, Omit<TextInputProps, "style" | "v
       {showClear ? (
         <TouchableOpacity
           activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
           onPress={onClear ?? (() => onChangeText(""))}
           hitSlop={8}
           style={styles.searchClear}
@@ -289,22 +297,24 @@ export function ListRow({
 }) {
   const { colors } = useTheme();
   const disabled = loading || locked || empty || !onPress;
-  return (
-    <TouchableOpacity
-      activeOpacity={0.78}
+  const frame = [
+    styles.listRow,
+    {
+      backgroundColor: selected ? colors.surface.subtle : colors.surface.raised,
+      borderColor: selected ? colors.borderRole.strong : colors.borderRole.subtle,
+      opacity: locked ? 0.68 : 1,
+    },
+  ];
+  // A row that opens something is a button; one that can be ticked is a
+  // checkbox, which must also answer to Space.
+  const row = (
+    <SpacePressable
+      pressedOpacity={0.78}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole={selected ? "checkbox" : "button"}
-      accessibilityState={selected ? { selected: true, disabled } : { disabled }}
-      style={[
-        styles.listRow,
-        {
-          backgroundColor: selected ? colors.surface.subtle : colors.surface.raised,
-          borderColor: selected ? colors.borderRole.strong : colors.borderRole.subtle,
-          opacity: locked ? 0.68 : 1,
-        },
-        style,
-      ]}
+      accessibilityRole={selected === undefined ? "button" : "checkbox"}
+      {...a11yState({ checked: selected, disabled })}
+      style={right ? [styles.listRow, styles.listRowInner] : [frame, style]}
     >
       {icon ? (
         <View
@@ -349,17 +359,18 @@ export function ListRow({
           </>
         )}
       </View>
-      {right ?? (
-        locked ? (
-          <Feather name="lock" size={15} color={colors.state.locked} />
-        ) : selected ? (
-          <Feather name="check-circle" size={17} color={colors.accentRole.action} />
-        ) : onPress ? (
-          <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
-        ) : null
-      )}
-    </TouchableOpacity>
+      {locked ? (
+        <Feather name="lock" size={15} color={colors.state.locked} />
+      ) : selected ? (
+        <Feather name="check-circle" size={17} color={colors.accentRole.action} />
+      ) : onPress ? (
+        <Feather name="chevron-right" size={17} color={colors.textRole.muted} />
+      ) : null}
+    </SpacePressable>
   );
+  // The row's own action (Save) stands beside the button, never inside it. The
+  // arrow is part of the button: it is what tells the learner the row opens.
+  return right ? <View style={[frame, styles.listRowSplit, style]}>{row}{right}</View> : row;
 }
 
 export function LockedTile({
@@ -415,6 +426,7 @@ export function LockedTile({
         {action ? (
           <TouchableOpacity
             activeOpacity={0.76}
+            accessibilityRole="button"
             onPress={onAction}
             disabled={!onAction}
             style={styles.lockedAction}
@@ -513,6 +525,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  listRowInner: { flex: 1, minWidth: 0, borderWidth: 0 },
+  listRowSplit: { paddingHorizontal: 0, paddingVertical: 0, paddingRight: Spacing.md },
   listIcon: {
     width: 30,
     height: 30,

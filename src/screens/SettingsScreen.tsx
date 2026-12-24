@@ -178,6 +178,7 @@ export default function SettingsScreen() {
               You can change appearance and read our policies here. Create an account to save guidance, notes, and your place.
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.85}
               onPress={() => router.replace('/(auth)/signup' as any)}
               style={[styles.linkBtn, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}
@@ -193,6 +194,7 @@ export default function SettingsScreen() {
             The app uses light mode unless you switch to dark mode.
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.85}
             onPress={toggle}
             style={[styles.toggleBtn, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}
@@ -216,6 +218,7 @@ export default function SettingsScreen() {
             Your individual progress stays private unless you choose to share it.
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.85}
             onPress={() => router.push('/(tabs)/settings/my-school' as any)}
             style={[styles.linkBtn, { borderColor: colors.borderRole.subtle }]}
@@ -237,6 +240,7 @@ export default function SettingsScreen() {
               value={mfaStatus === 'enabled' ? 'Enabled' : mfaStatus === 'pending_setup' ? 'Code requested' : mfaStatus === 'deferred' ? 'Deferred' : 'Recommended'}
             />
             <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.85}
               onPress={() => void startMfa()}
               style={[styles.linkBtn, { borderColor: colors.borderRole.subtle }]}
@@ -258,6 +262,7 @@ export default function SettingsScreen() {
                   style={[styles.mfaInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
                 />
                 <TouchableOpacity
+                  accessibilityRole="button"
                   activeOpacity={0.85}
                   onPress={() => void deferMfa()}
                   disabled={mfaBusy}
@@ -280,6 +285,7 @@ export default function SettingsScreen() {
                   style={[styles.mfaInput, { color: colors.textRole.primary, borderColor: colors.borderRole.subtle }]}
                 />
                 <TouchableOpacity
+                  accessibilityRole="button"
                   activeOpacity={0.85}
                   onPress={() => void verifyMfa()}
                   disabled={mfaBusy || mfaCode.trim().length < 6}
@@ -299,6 +305,7 @@ export default function SettingsScreen() {
             Nigeria-first privacy and consumer safeguards apply. Review the current terms, privacy policy, and your rights before sharing student or school data.
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             activeOpacity={0.85}
             onPress={() => Linking.openURL('mailto:privacy@sifter.app')}
             style={[styles.linkBtn, { borderColor: colors.borderRole.subtle }]}
@@ -306,16 +313,17 @@ export default function SettingsScreen() {
             <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>Email privacy team</Text>
           </TouchableOpacity>
           <View style={styles.legalActions}>
-            <TouchableOpacity onPress={() => setLegalPage('terms')} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setLegalPage('terms')} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
               <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>View terms</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setLegalPage('privacy')} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setLegalPage('privacy')} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
               <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>View privacy</Text>
             </TouchableOpacity>
           </View>
         </SettingsCard>
 
         {!isGuest ? <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.85}
           onPress={() => setAccountAction('sign-out')}
           style={[styles.signOutBtn, { backgroundColor: colors.accentRole.danger }]}
@@ -323,6 +331,7 @@ export default function SettingsScreen() {
           <Text style={[styles.signOutBtnText, CompassFonts.bodyBold]}>Sign Out</Text>
         </TouchableOpacity> : null}
         {!isGuest ? <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.85}
           onPress={() => setAccountAction('delete')}
           style={[styles.deleteAccountBtn, { borderColor: colors.accentRole.danger }]}
@@ -344,10 +353,10 @@ export default function SettingsScreen() {
             {warning ? <AccountActionError message={warning} testID="sign-out-warning" /> : null}
             {actionError ? <AccountActionError message={actionError} /> : null}
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setAccountAction(null)} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.borderRole.subtle, flex: 1 }]}>
                 <Text style={[styles.linkBtnText, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>{warning ? 'Stay signed in' : 'Cancel'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleAccountAction} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.accentRole.danger, backgroundColor: colors.accentRole.danger, flex: 1, opacity: actionBusy ? 0.6 : 1 }]}>
+              <TouchableOpacity accessibilityRole="button" onPress={handleAccountAction} disabled={actionBusy} style={[styles.linkBtn, { borderColor: colors.accentRole.danger, backgroundColor: colors.accentRole.danger, flex: 1, opacity: actionBusy ? 0.6 : 1 }]}>
                 <Text style={[styles.linkBtnText, { color: '#fff' }, CompassFonts.bodyBold]}>{accountAction === 'delete' ? (actionError ? 'Try again' : 'Delete account') : warning ? 'Sign out anyway' : 'Sign out'}</Text>
               </TouchableOpacity>
             </View>
