@@ -279,7 +279,7 @@ describe("saved versions", () => {
 
     it("names the oldest and replaces it only when told to", async () => {
       await open();
-      expect(screen.getByText(new RegExp(`removes the oldest: Sociology, saved ${new Date("2026-11-01T10:00:00Z").toLocaleString().replace(/[/\\()]/g, "\\$&")}`))).toBeTruthy();
+      expect(screen.getByText(new RegExp(`removes the oldest: Sociology, kept since ${new Date("2026-11-01T10:00:00Z").toLocaleString().replace(/[/\\()]/g, "\\$&")}`))).toBeTruthy();
       expect(versions().map((entry) => entry.snapshotId)).toContain("v1");
       await press("Replace it");
       expect(versions()).toHaveLength(20);
@@ -667,7 +667,7 @@ describe("an area opened from My World", () => {
     const before = mockServer.row.stored;
     render(inShell(plain));
     await flush();
-    await press("Open this area in my saved route");
+    await press("Open this area in my route");
     const [path, query] = (mockReplace.mock.calls[0][0] as string).split("?");
     const params = new URLSearchParams(query);
     expect(decodeURIComponent(path)).toMatch(new RegExp(`/domain/D078/subgroup/${area.areaId}$`));

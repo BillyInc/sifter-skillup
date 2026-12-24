@@ -14,6 +14,9 @@ export type AdminOrganizationState =
 /** The profile AdminOrganizationGate confirmed, or null outside it and without a seat. */
 export const AdminOrganizationContext = createContext<EducatorProfile | null>(null);
 
+/** What the gate knows about the organisation, for pages that open without one. Null outside the gate. */
+export const AdminOrganizationStatusContext = createContext<AdminOrganizationState["status"] | null>(null);
+
 const LOADING: AdminOrganizationState = { status: "loading", profile: null };
 
 /**

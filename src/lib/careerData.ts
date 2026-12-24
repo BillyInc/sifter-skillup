@@ -11,6 +11,7 @@
  * `coming_soon`. No mock rows are returned here by design.
  */
 import { startingPointBody } from "./professionalStack";
+import { HELD_ON_DEVICE, REMOVED_ON_DEVICE, SAVED_ON_DEVICE } from "./heldOnDevice";
 import {
   type DataState,
   type Programme,
@@ -80,6 +81,7 @@ import {
   queueNote,
   queueWrite,
   queuedNote,
+  savesChanged,
   dropRefusedWrite,
   sendAs,
   sendInOrder,
@@ -319,7 +321,7 @@ async function waitingPathState(): Promise<DataState<GuidanceReportPath> | null>
     },
     meta: {
       verification: "pending",
-      notice: "Saved on this device; reconnect to confirm it on your account.",
+      notice: SAVED_ON_DEVICE,
     },
   };
 }
@@ -341,40 +343,53 @@ async function changeSavedCopy(account: CareerAccount | null, change: (items: Sa
   if (copy || items.length) await storeSavedItems(account, items);
 }
 
-/** Saves and removals waiting on this device, applied to a list from the account. */
+/** Saves and removals waiting on this device, applied to a list from the account or to this device's copy of it. */
 function withWaitingWrites(items: SavedItem[], waiting: Awaited<ReturnType<typeof waitingSavedWrites>>): SavedItem[] {
+  const waits = (item: SavedItem) => waiting.some((op) => op.method === "POST" && isSameItem(op.body as SavedItem, item));
+  // Saved here and no longer waiting: some tab has sent it.
+  const known = items.map((item) => (isOnlyOnDevice(item) && !waits(item) ? { ...item, sent: true } : item));
   return waiting.reduce((list, op) => {
     if (op.method === "DELETE") return list.filter((item) => op.endpoint !== `${SAVED_ENDPOINT}/${encodeURIComponent(item.id)}`);
     const added = op.body as Pick<SavedItem, "entityType" | "entityId" | "label">;
     if (op.endpoint !== SAVED_ENDPOINT || list.some((item) => isSameItem(item, added))) return list;
     return [...list, { ...added, id: localSavedId(added), createdAt: new Date(op.createdAt).toISOString() }];
-  }, items);
+  }, known);
 }
 
 // A list read while this tab saves or removes something may be the older of the two.
 let savedWrites = 0;
-let savedWriting: Promise<unknown> = Promise.resolve();
 /** Saves and removals that have no answer yet, and what each does to the list. */
-let unanswered: { id: string; account: CareerAccount | null; change: (items: SavedItem[]) => SavedItem[]; done: Promise<unknown> }[] = [];
+interface UnansweredWrite { id: string; removes: boolean; account: CareerAccount | null; change: (items: SavedItem[]) => SavedItem[]; done: Promise<unknown> }
+let unanswered: UnansweredWrite[] = [];
+const unansweredOf = (account: CareerAccount | null) => unanswered.filter((entry) => entry.account?.namespace === account?.namespace);
 
-function savedWrite<T>(id: string, change: (items: SavedItem[]) => SavedItem[], write: () => Promise<T>): Promise<T> {
+function savedWrite<T>(id: string, change: (items: SavedItem[]) => SavedItem[], write: () => Promise<T>, removes = false): Promise<T> {
   savedWrites += 1;
   const result = write();
-  const entry = { id, account: careerAccount(), change, done: Promise.allSettled([result]) };
+  const entry = { id, removes, account: careerAccount(), change, done: Promise.allSettled([result]) };
   unanswered.push(entry);
-  savedWriting = Promise.allSettled([savedWriting, result]);
-  return result.finally(() => { unanswered = unanswered.filter((other) => other !== entry); });
+  savesChanged();
+  return result.finally(() => {
+    unanswered = unanswered.filter((other) => other !== entry);
+    savesChanged();
+  });
+}
+
+/** False once a flush, in this tab or another, has taken a queued save or removal to the account. */
+async function stillWaits(account: CareerAccount | null, id: string): Promise<boolean> {
+  const waiting = await waitingSavedWrites();
+  return !isCurrentAccount(account) || waiting.some((op) => op.id === id);
 }
 
 /** This device's copy with everything done here, answered or not. */
-async function savedCopy(account: CareerAccount | null): Promise<DataState<SavedItem[]> | null> {
+async function savedCopy(account: CareerAccount | null, writes = unansweredOf(account)): Promise<DataState<SavedItem[]> | null> {
   const copy = await getCachedStale<DataState<SavedItem[]>>("saved_items");
   const waiting = await waitingSavedWrites();
   if (!copy && !waiting.length) return null;
   const items = withWaitingWrites(copy ? cleanSavedItems(copy).data ?? [] : [], waiting);
   return {
     status: "real",
-    data: unanswered.filter((entry) => entry.account?.namespace === account?.namespace).reduce((list, entry) => entry.change(list), items),
+    data: writes.reduce((list, entry) => entry.change(list), items),
   };
 }
 
@@ -383,7 +398,8 @@ const MAX_SAVED_READS = 3;
 async function readSavedItems(account: CareerAccount | null): Promise<DataState<SavedItem[]>> {
   let sent = false;
   for (let reads = 1; ; reads += 1) {
-    await savedWriting;
+    // Only this account's: nobody waits for the save of someone who has left.
+    await Promise.all(unansweredOf(account).map((entry) => entry.done));
     const writesBefore = savedWrites;
     const waitingBefore = await waitingSavedWrites();
     const state = await askAccount<SavedItem[]>("saved_items", SAVED_ENDPOINT, account, "Saved items are temporarily unavailable.");
@@ -408,18 +424,20 @@ async function readSavedItems(account: CareerAccount | null): Promise<DataState<
 
 /** Remove an item this device saved offline. Answers with its id on the account, if it has one by now. */
 async function removeLocalSave(account: CareerAccount | null, savedItemId: string): Promise<{ removed: boolean; idOnAccount?: string }> {
+  const forget = () => changeSavedCopy(account, (items) => items.filter((item) => item.id !== savedItemId));
   // After any flush under way, the save either still waits here or was sent.
   const cancelled = await takeTurn(account, async () => {
     const waiting = (await waitingSavedWrites())
       .map((op) => op.body as SavedItem | undefined)
       .find((body) => body?.entityType && localSavedId(body) === savedItemId);
-    if (waiting) await cancelQueuedSave(waiting.entityType, waiting.entityId);
+    if (waiting) await cancelQueuedSave(account, waiting.entityType, waiting.entityId);
+    if (waiting) await forget();
     return Boolean(waiting);
   });
   const onAccount = await askAccount<SavedItem[]>("saved_items", SAVED_ENDPOINT, account, "");
   const match = (onAccount.data ?? []).find((item) => item.id !== savedItemId && localSavedId(item) === savedItemId);
   const removed = cancelled || (onAccount.status === "real" && !onAccount.meta?.fromDevice);
-  if (removed) await changeSavedCopy(account, (items) => items.filter((item) => item.id !== savedItemId));
+  if (removed) await forget();
   return { removed, idOnAccount: match?.id };
 }
 
@@ -1188,9 +1206,9 @@ export const careerData = {
   ): Promise<DataState<GuidanceReportPath | null>> {
     if (options.fresh) return readGuidancePathNow(options.headers);
     // A path waiting on this device is newer than anything the account can answer.
-    const waiting = await waitingPathState();
-    if (waiting) return waiting;
     const account = careerAccount();
+    const waiting = await waitingPathState();
+    if (waiting && isCurrentAccount(account)) return waiting;
     // One may have been queued while the account was being read.
     const waitingNow = async () => (isCurrentAccount(account) ? waitingPathState() : null);
     const reading = shareRead<GuidanceReportPath | null>("guidance_path", account, async () => {
@@ -1225,10 +1243,10 @@ export const careerData = {
           return null;
         }
         try {
-          const result = await request<DataState<GuidanceReportPath>>(
+          const result = await sendAs(account, (own = headers) => request<DataState<GuidanceReportPath>>(
             `/api/student/guidance-path`,
-            { method: "PUT", body: JSON.stringify(input), ...(headers ? { headers } : {}) },
-          );
+            { method: "PUT", body: JSON.stringify(input), ...(own ? { headers: own } : {}) },
+          ));
           if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
           return result;
         } catch (cause) {
@@ -1261,7 +1279,7 @@ export const careerData = {
     }
     return setAside
       ? comingSoon<GuidanceReportPath>(PATH_SET_ASIDE_NOTICE)
-      : pending<GuidanceReportPath>("Saved on this device — it will sync when you reconnect.");
+      : pending<GuidanceReportPath>(SAVED_ON_DEVICE);
   },
 
   /**
@@ -1288,16 +1306,16 @@ export const careerData = {
         if (await waitingGuidancePath()) {
           return comingSoon<GuidanceReportPath>("Your latest path is still waiting to be sent from this device, so this version was not deleted. Try again when you are online.");
         }
-        const result = await sendAs(account, () =>
+        const result = await sendAs(account, (own) =>
           request<DataState<GuidanceReportPath>>(
             `/api/student/guidance-path/snapshots/${encodeURIComponent(snapshotId)}`,
-            { method: "DELETE" },
+            { method: "DELETE", ...(own ? { headers: own } : {}) },
           ));
         if (result.status === "real") await settleGuidancePath(account, result).catch(() => undefined);
         return result;
       });
     } catch {
-      return comingSoon<GuidanceReportPath>("Could not delete this saved version. Check your connection and try again.");
+      return comingSoon<GuidanceReportPath>("Could not delete this version. Check your connection and try again.");
     }
   },
 
@@ -1490,6 +1508,24 @@ export const careerData = {
     return orCopyWhenSlow(shareRead("saved_items", account, () => readSavedItems(account)), account, () => savedCopy(account), onLate);
   },
 
+  /**
+   * The same list as this device knows it now, without asking the account:
+   * `last` gives what is shown by then: the account can answer while this
+   * device is read. Null when this device knows nothing.
+   */
+  async savedItemsHere(last: () => DataState<SavedItem[]> | null): Promise<DataState<SavedItem[]> | null> {
+    const account = careerAccount();
+    // An item being removed is on the account until the account has answered.
+    const here = await savedCopy(account, unansweredOf(account).filter((entry) => !entry.removes));
+    if (!here || !isCurrentAccount(account)) return null;
+    const waits = (await waitingSavedWrites()).length > 0;
+    const before = last();
+    const said = before?.status === "real" ? before.meta : { notice: before ? COPY_NOTICE : SLOW_NOTICE, fromDevice: true };
+    const notice = said?.notice === NOT_SENT_NOTICE ? undefined : said?.notice;
+    const meta = notice ? said : waits ? { notice: NOT_SENT_NOTICE, fromDevice: true } : undefined;
+    return { status: "real", data: here.data, ...(meta ? { meta } : {}) };
+  },
+
   saveItem(entityType: SavedEntityType, entityId: string, label?: string): Promise<DataState<SavedItem>> {
     const local: SavedItem = { id: localSavedId({ entityType, entityId }), entityType, entityId, label, createdAt: new Date().toISOString() };
     const showLocal = (items: SavedItem[]) => (items.some((item) => isSameItem(item, local)) ? items : [...items, { ...local, sending: true }]);
@@ -1498,10 +1534,11 @@ export const careerData = {
       const keepCopy = (saved: SavedItem) =>
         changeSavedCopy(ticket.account, (items) => [...items.filter((item) => !isSameItem(item, local)), saved]);
       try {
-        const result = await sendInOrder(ticket, () =>
+        const result = await sendInOrder(ticket, (own) =>
           request<DataState<SavedItem>>(SAVED_ENDPOINT, {
             method: "POST",
             body: JSON.stringify({ entityType, entityId, label }),
+            ...(own ? { headers: own } : {}),
           }));
         if (result.status === "real" && result.data) {
           await settleSavedItem(ticket, { id: result.data.id, entityType, entityId }).catch(() => undefined);
@@ -1513,10 +1550,12 @@ export const careerData = {
         if (rejected) return rejected;
         if (!isCurrentAccount(ticket.account)) return comingSoon<SavedItem>("Couldn't save that right now.");
         try {
-          await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
+          const { id } = await queueWrite({ endpoint: SAVED_ENDPOINT, method: "POST", body: { entityType, entityId, label } }, ticket.account);
           await keepCopy(local);
           await flushQueue().catch(() => 0);
-          return pending<SavedItem>("Saved on this device — it will sync when you reconnect.");
+          return await stillWaits(ticket.account, id)
+            ? pending<SavedItem>(SAVED_ON_DEVICE)
+            : { status: "real", data: { ...local, sent: true } };
         } catch {
           return comingSoon<SavedItem>("Couldn't save that right now.");
         }
@@ -1543,11 +1582,11 @@ export const careerData = {
       const dropFromCopy = () => changeSavedCopy(account, (items) => items.filter((item) => item.id !== id));
       const endpoint = `${SAVED_ENDPOINT}/${encodeURIComponent(id)}`;
       try {
-        const result = await sendInOrder(ticket, async () => {
+        const result = await sendInOrder(ticket, async (own) => {
           // Another device may have saved an item that also waits here. Sent later, that save would bring it back.
           const same = (await getCachedStale<DataState<SavedItem[]>>("saved_items"))?.data?.find((item) => item.id === id);
-          if (same) await cancelQueuedSave(same.entityType, same.entityId);
-          return request<DataState<null>>(endpoint, { method: "DELETE" });
+          if (same) await cancelQueuedSave(account, same.entityType, same.entityId);
+          return request<DataState<null>>(endpoint, { method: "DELETE", ...(own ? { headers: own } : {}) });
         });
         if (result.status === "real") await dropFromCopy();
         return result;
@@ -1561,15 +1600,15 @@ export const careerData = {
         if (rejected) return rejected;
         if (!isCurrentAccount(account)) return comingSoon<null>();
         try {
-          await queueWrite({ endpoint, method: "DELETE" }, account);
+          const queued = await queueWrite({ endpoint, method: "DELETE" }, account);
           await dropFromCopy();
           await flushQueue().catch(() => 0);
-          return pending<null>("Removed on this device — it will sync when you reconnect.");
+          return await stillWaits(account, queued.id) ? pending<null>(REMOVED_ON_DEVICE) : { status: "real", data: null };
         } catch {
           return comingSoon<null>();
         }
       }
-    });
+    }, true);
   },
 
   async getNotes(
@@ -1781,10 +1820,11 @@ export const careerData = {
       : null;
     if (!waiting) {
       try {
-        return await sendAs(account, () =>
+        return await sendAs(account, (own) =>
           request<DataState<Note>>(`/api/career/notes`, {
             method: "POST",
             body: JSON.stringify(payload),
+            ...(own ? { headers: own } : {}),
           }));
       } catch (cause) {
         const rejected = rejectedWrite<Note>(cause, "Couldn't save that note. Try again.");
@@ -1806,9 +1846,7 @@ export const careerData = {
         if (!entityId) await dropRefusedWrite(id);
         return error<Note>("Your note wasn't accepted, so it isn't saved to your account.");
       }
-      return pending<Note>(
-        "Kept on this device — it'll sync when you're back online.",
-      );
+      return pending<Note>(HELD_ON_DEVICE);
     } catch {
       return comingSoon<Note>("Couldn't save that note right now.");
     } finally {

@@ -29,7 +29,7 @@ async function show(flags: Partial<Record<"savedPlans" | "myWorldLive", boolean>
 
 it.each([false, true])("flag off: no section and no plan request (live layout: %p)", async (myWorldLive) => {
   await show({ myWorldLive });
-  expect(screen.getByText("Saved domains & roles")).toBeTruthy();
+  expect(screen.getByText("Domains & roles")).toBeTruthy();
   expect(screen.queryByText("plans section")).toBeNull();
   expect(mockRequest.mock.calls.filter(([path]) => String(path).includes("/career/plans"))).toEqual([]);
 });

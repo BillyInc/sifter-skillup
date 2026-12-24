@@ -51,6 +51,27 @@ function withQueueMutationLock<T>(operation: () => Promise<T>): Promise<T> {
   return result;
 }
 
+const SAVED_CACHE_KEY = "saved_items";
+const savesListeners = new Set<() => void>();
+export const savesChanged = (): void => { [...savesListeners].forEach((listener) => listener()); };
+/** Another tab wrote or removed something in the storage both share. */
+const onStorage = ({ key }: StorageEvent) => {
+  if (key === null || key.startsWith(QUEUE_PREFIX) || (key.startsWith(CACHE_PREFIX) && key.endsWith(`_${SAVED_CACHE_KEY}`))) savesChanged();
+};
+
+/**
+ * Hear when what waits on this device, this device's copy of the saved items or
+ * the account in use may have changed, whichever tab changed it. Look again then.
+ */
+export function onSavesChanged(listener: () => void): () => void {
+  if (IS_WEB && !savesListeners.size) window.addEventListener("storage", onStorage);
+  savesListeners.add(listener);
+  return () => {
+    savesListeners.delete(listener);
+    if (IS_WEB && !savesListeners.size) window.removeEventListener("storage", onStorage);
+  };
+}
+
 interface CacheEntry<T> {
   value: T;
   ts: number;
@@ -171,6 +192,7 @@ export async function setCareerCacheIdentity(
     activeUserId = nextUserId;
     activeDeviceId = nextUserId ? await getOrCreateDeviceId().catch(() => null) : null;
     encryptionKeyPromise = null;
+    savesChanged();
   }
   if (options.dropOthers || (!nextUserId && !options.keepStored && !options.keepOthers)) await dropOtherAccounts();
 }
@@ -207,6 +229,7 @@ export async function clearCareerCacheUserState(options: { keepUnsent?: boolean 
   activeUserId = null;
   activeDeviceId = null;
   encryptionKeyPromise = null;
+  savesChanged();
 }
 
 /** Read a fresh encrypted cached value; returns null if missing or expired. */
@@ -243,7 +266,9 @@ export async function setCached<T>(key: string, value: T, ttlMs: number): Promis
   if (!storageKey) return;
   try {
     const encrypted = await encryptJson({ value, ts: Date.now(), ttl: ttlMs }, storageKey);
-    if (encrypted) await AsyncStorage.setItem(storageKey, encrypted);
+    if (!encrypted) return;
+    await AsyncStorage.setItem(storageKey, encrypted);
+    if (key === SAVED_CACHE_KEY) savesChanged();
   } catch {}
 }
 
@@ -297,9 +322,12 @@ export function isCurrentAccount(account: CareerAccount | null): boolean {
   return (account?.namespace ?? null) === activeNamespace();
 }
 
-function requireIdentity(account?: CareerAccount | null): void {
-  if (!activeNamespace() || !activeUserId) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
+/** The account that is writing: `account`, or the one selected now. */
+function requireIdentity(account?: CareerAccount | null): CareerAccount {
+  const current = careerAccount();
+  if (!current) throw new Error("CAREER_CACHE_IDENTITY_REQUIRED");
   if (account && !isCurrentAccount(account)) throw new Error("CAREER_ACCOUNT_CHANGED");
+  return account ?? current;
 }
 
 /**
@@ -354,6 +382,7 @@ async function saveQueue(queue: WriteOp[], store?: QueueStore): Promise<boolean>
     const encrypted = await encryptJson(queue, storageKey, store?.key);
     if (!encrypted) return false;
     await AsyncStorage.setItem(storageKey, encrypted);
+    savesChanged();
     return true;
   } catch {
     return false;
@@ -372,16 +401,17 @@ export async function queueWrite(
   account?: CareerAccount | null,
 ): Promise<WriteOp & { queued: boolean }> {
   return withQueueMutationLock(async () => {
-    requireIdentity(account);
-    return appendToQueue(await loadQueue(), op);
+    const owner = requireIdentity(account);
+    return appendToQueue(await loadQueue(), op, owner);
   });
 }
 
-/** Call inside the mutation lock, with an identity selected. */
-async function appendToQueue(existing: WriteOp[], op: QueuableOp): Promise<WriteOp & { queued: boolean }> {
+/** Call inside the mutation lock, with the account whose queue `existing` is. */
+async function appendToQueue(existing: WriteOp[], op: QueuableOp, account: CareerAccount): Promise<WriteOp & { queued: boolean }> {
+  requireIdentity(account); // it may have changed while the queue was read
   const entry: WriteOp = {
     ...op,
-    ownerUserId: op.ownerUserId || activeUserId || undefined,
+    ownerUserId: op.ownerUserId || account.userId,
     id: `w_${Date.now()}_${Math.random().toString(36).slice(2)}`,
     createdAt: op.createdAt ?? Date.now(),
   };
@@ -446,15 +476,11 @@ export async function unsentWork(): Promise<UnsentWork | null> {
 }
 
 /** Cancel an optimistic save before it has reached the server. */
-export async function cancelQueuedSave(entityType: string, entityId: string): Promise<void> {
-  await withQueueMutationLock(async () => {
-    const queue = await loadQueue();
-    const remaining = queue.filter((op) => {
-      if (op.endpoint !== "/api/career/saved" || op.method !== "POST") return true;
-      const body = op.body as { entityType?: string; entityId?: string } | undefined;
-      return body?.entityType !== entityType || body?.entityId !== entityId;
-    });
-    if (remaining.length !== queue.length) await saveQueue(remaining);
+export async function cancelQueuedSave(account: CareerAccount | null, entityType: string, entityId: string): Promise<void> {
+  await dropQueued(account, (op) => {
+    if (op.endpoint !== "/api/career/saved" || op.method !== "POST") return false;
+    const body = op.body as { entityType?: string; entityId?: string } | undefined;
+    return body?.entityType === entityType && body?.entityId === entityId;
   });
 }
 
@@ -492,10 +518,13 @@ export async function beginWrite(endpoint: string): Promise<WriteTicket> {
   };
 }
 
-/** Send now, unless another account was selected since the write began. */
-export async function sendAs<T>(account: CareerAccount | null, send: () => Promise<T>): Promise<T> {
+/**
+ * Send now, unless another account was selected since the write began, here or
+ * in another tab. `headers` has the sign-in that was checked to be theirs.
+ */
+export async function sendAs<T>(account: CareerAccount | null, send: (headers?: Record<string, string>) => Promise<T>): Promise<T> {
   if (account && !isCurrentAccount(account)) throw new Error("CAREER_ACCOUNT_CHANGED");
-  return send();
+  return send(await checkedWriteHeaders(account?.userId));
 }
 
 /**
@@ -503,7 +532,10 @@ export async function sendAs<T>(account: CareerAccount | null, send: () => Promi
  * every tab. Do not call flushQueue inside: it waits for its own turn.
  */
 export function takeTurn<T>(account: CareerAccount | null, operation: () => Promise<T>): Promise<T> {
-  const turn = () => withBrowserLock(FLUSH_LOCK, () => sendAs(account, operation));
+  const turn = () => withBrowserLock(FLUSH_LOCK, () => {
+    if (account && !isCurrentAccount(account)) throw new Error("CAREER_ACCOUNT_CHANGED");
+    return operation();
+  });
   const result = flushTail.then(turn, turn);
   flushTail = result.catch(() => undefined);
   return result;
@@ -513,8 +545,9 @@ export function takeTurn<T>(account: CareerAccount | null, operation: () => Prom
  * Send a direct save. If older writes for the same data are queued, one may be
  * on its way right now and could land after this one, so take turns with the flush.
  */
-export function sendInOrder<T>(ticket: WriteTicket, send: () => Promise<T>): Promise<T> {
-  return ticket.queuedIds.size ? takeTurn(ticket.account, send) : sendAs(ticket.account, send);
+export function sendInOrder<T>(ticket: WriteTicket, send: (headers?: Record<string, string>) => Promise<T>): Promise<T> {
+  const now = () => sendAs(ticket.account, send);
+  return ticket.queuedIds.size ? takeTurn(ticket.account, now) : now();
 }
 
 /**
@@ -627,7 +660,7 @@ export async function queueGuidancePath(
   body: GuidancePayload,
 ): Promise<{ id: string }> {
   return withQueueMutationLock(async () => {
-    requireIdentity(account);
+    const owner = requireIdentity(account);
     const queue = await loadQueue();
     const waiting = queue.filter(isOwnWaitingPath);
     const previous = waiting[waiting.length - 1];
@@ -646,6 +679,7 @@ export async function queueGuidancePath(
         baseUpdatedAt,
         ...(replaced.length ? { replaced } : {}),
       },
+      owner,
     );
   });
 }
@@ -743,6 +777,27 @@ export async function heldGuidancePath(): Promise<HeldGuidancePath | null> {
   return op ? { id: op.id, savedAt: op.createdAt, input: op.body as GuidancePayload } : null;
 }
 
+/**
+ * Hear when writes of one kind began to wait here, or no longer do: sent,
+ * refused or replaced, in this tab or in another. `left` is false when one was only added.
+ */
+export function onWaitingChanged(endpoint: typeof GUIDANCE_ENDPOINT | typeof NOTES_ENDPOINT | typeof SAVED_ENDPOINT, listener: (left: boolean) => void): () => void {
+  const look = async () => (await withQueueMutationLock(() => loadQueue()))
+    .filter((op) => endpointFamily(op.endpoint) === endpoint && (op.ownerUserId ?? activeUserId) === activeUserId)
+    .map((op) => `${op.id}${op.refused ? " refused" : ""}`);
+  let active = true;
+  let known = look();
+  const stop = onSavesChanged(() => {
+    const before = known;
+    known = look();
+    void Promise.all([before, known]).then(([was, is]) => {
+      const left = was.some((id) => !is.includes(id));
+      if (active && (left || is.some((id) => !was.includes(id)))) listener(left);
+    });
+  });
+  return () => { active = false; stop(); };
+}
+
 let lastQueued: { heldBefore?: string } | undefined;
 
 /**
@@ -803,13 +858,14 @@ export async function dropRefusedWrite(id: string): Promise<void> {
 export async function queueNote(payload: NotePayload, account?: CareerAccount | null): Promise<{ id: string }> {
   const { entityType, entityId, body } = payload;
   return withQueueMutationLock(async () => {
-    requireIdentity(account);
+    const owner = requireIdentity(account);
     const queue = await loadQueue();
     const waiting = entityId ? queue.filter((op) => isNoteFor(op, entityType, entityId)) : [];
     if (waiting.length === 1 && !waiting[0].refused && (waiting[0].body as NotePayload).body === body) return waiting[0];
     return appendToQueue(
       queue.filter((op) => !waiting.includes(op)),
       { endpoint: NOTES_ENDPOINT, method: "POST", body: payload },
+      owner,
     );
   });
 }
@@ -974,7 +1030,7 @@ async function runFlush(sentIds: Set<string>, refusedIds: Set<string>, paths: Ma
       // A kept item holds back later items of the same owner and endpoint
       // family (see `held`); other owners and families still go. No case aborts
       // the whole pass, and consumed ids never reorder the rest.
-      const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? activeUserId : null);
+      const owner = op.ownerUserId || (isLegacyKeepEndpoint(op.endpoint) ? account.userId : null);
       if (!owner) {
         consumedIds.add(op.id);
         continue;

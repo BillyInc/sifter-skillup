@@ -127,7 +127,7 @@ it("opens the form, and the draft, filled with the saved answers for the chosen 
   await flush();
   pick(m.container, "SS2 Student");
   expect(chooserNote(m.container)).toContain(
-    "Your UTME subjects stay in your account",
+    "Your UTME subjects are kept",
   );
   press(m.container, "Continue");
   const expected = {

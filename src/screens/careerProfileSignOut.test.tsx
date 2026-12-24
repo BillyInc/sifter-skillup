@@ -29,8 +29,14 @@ jest.mock("@/lib/educatorProfile", () => ({ getEducatorProfile: jest.fn().mockRe
 jest.mock("@/lib/careerData", () => ({
   careerData: {
     getSavedItems: jest.fn().mockResolvedValue({ status: "ready", data: [] }),
+    savedItemsHere: jest.fn(),
     getAllNotes: jest.fn().mockResolvedValue({ status: "ready", data: [] }),
   },
+}));
+let mockChanged: () => void = () => undefined;
+jest.mock("@/lib/careerCache", () => ({
+  ...jest.requireActual("@/lib/careerCache"),
+  onSavesChanged: (listener: typeof mockChanged) => { mockChanged = listener; return () => undefined; },
 }));
 jest.mock("@/components/account/AvatarPicker", () => () => null);
 jest.mock("@/components/account/NameToShowField", () => () => null);
@@ -40,6 +46,7 @@ jest.mock("@/screens/PrivacyScreen", () => () => null);
 import CareerProfileScreen, { STARTING_POINT_SLOW_MS } from "./CareerProfileScreen";
 import { getStartingPoint } from "@/lib/startingPoint";
 import { getEducatorProfile } from "@/lib/educatorProfile";
+import { careerData } from "@/lib/careerData";
 
 beforeEach(() => { mockUser = account; mockReplace.mockClear(); mockSignOut.mockReset().mockResolvedValue(undefined); });
 
@@ -194,4 +201,16 @@ describe("an administrator's profile", () => {
     await flush();
     expect(screen.getByText("Start onboarding")).toBeTruthy();
   });
+});
+
+it("marks a saved item that is only on this device until it was sent, with the page open", async () => {
+  const row = { entityType: "role", entityId: "D001|dev", label: "Developer", createdAt: "2026-12-01T00:00:00Z" };
+  const read = careerData.getSavedItems as jest.Mock;
+  read.mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "local_role_D001|dev" }] });
+  show();
+  expect(await screen.findByText("Role \u00b7 Only on this device")).toBeTruthy();
+  (careerData.savedItemsHere as jest.Mock).mockResolvedValueOnce({ status: "real", data: [{ ...row, id: "row-1" }] });
+  await act(async () => { mockChanged(); });
+  expect(await screen.findByText("Role")).toBeTruthy();
+  expect(screen.queryByText(/Only on this device/)).toBeNull();
 });

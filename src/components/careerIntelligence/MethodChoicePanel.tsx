@@ -148,7 +148,7 @@ function CombinationDetails({ combo }: { combo: CombinationCard }) {
   const sections = [
     ["Why these belong together", combo.whyCombine],
     ["How the work proceeds", combo.howUsed],
-    ["Use it when", combo.condition],
+    ["When to use it", combo.condition],
     ["Keep in mind", combo.limits],
   ].filter(([, text]) => Boolean(text));
   return (

@@ -8,7 +8,7 @@
  *
  * Semantic tokens + CompassFonts (BRIEF chrome).
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -36,6 +36,10 @@ import { careerData } from "../lib/careerData";
 import { isAdminAccount } from "../lib/accountType";
 import { WorkspaceReturnCard } from "../components/home/WorkspaceReturnCard";
 import { useSavedItemNames } from "@/lib/savedItemNames";
+import { CHOICES_ON_DEVICE } from "@/lib/heldOnDevice";
+import { notSavedYet } from "@/lib/personalRows";
+import { useGuidanceChanged } from "@/hooks/useWaitingChanged";
+import { askSavedItems, useSavedItems } from "@/lib/savedItems";
 import { getStartingPoint } from "../lib/startingPoint";
 import { getOnboardingDraft } from "../lib/onboardingDraft";
 import { guidanceContextQuery } from "../lib/guidanceRouteContext";
@@ -179,12 +183,13 @@ function summariseStartingPoint(p: StartingPointProfile): string {
       break;
     }
   }
-  return bits.length ? bits.join(" / ") : "Profile saved";
+  return bits.length ? bits.join(" / ") : "Starting point chosen";
 }
 
 function nextStartingPointAction(
   p: StartingPointProfile,
   guidance: GuidanceReportPath | null,
+  openGuidance: string,
 ): {
   label: string;
   href: string;
@@ -296,11 +301,11 @@ function nextStartingPointAction(
   const domainId = recordText(savedDomain, "id", "domainId", "domainKey");
   if (roleId) {
     const query = guidanceContextQuery({ entryPath: homeEntryPath, focused: true });
-    return { label: "Open saved guidance", href: `/(tabs)/explore/role/${encodeURIComponent(roleId)}?${query}` };
+    return { label: openGuidance, href: `/(tabs)/explore/role/${encodeURIComponent(roleId)}?${query}` };
   }
   if (domainId) {
     const query = guidanceContextQuery({ entryPath: homeEntryPath, focused: true });
-    return { label: "Open saved guidance", href: `/(tabs)/explore/domain/${encodeURIComponent(domainId)}?${query}` };
+    return { label: openGuidance, href: `/(tabs)/explore/domain/${encodeURIComponent(domainId)}?${query}` };
   }
 
   return {
@@ -342,17 +347,34 @@ export default function CareerHomeScreen() {
   const [guidance, setGuidance] = useState<DataState<GuidanceReportPath | null>>(() =>
     pending<GuidanceReportPath | null>("Loading your saved guidance…"),
   );
-  const [saved, setSaved] = useState<DataState<SavedItem[]>>(() =>
-    pending<SavedItem[]>("Loading your saved paths…"),
-  );
+  const savedList = useSavedItems(!isGuest);
+  const saved = isGuest
+    ? locked<SavedItem[]>("Create an account to save programmes, domains and roles.")
+    : savedList ?? pending<SavedItem[]>("Loading your saved paths…");
   const realGuidance = guidance.status === "real" ? guidance.data : null;
+  // Until the account has these choices, nothing here calls them saved.
+  const guidanceWaits = guidance.meta?.verification === "pending";
+  const openGuidance = guidanceWaits ? "Open your guidance" : "Open saved guidance";
   const guidanceUserType = recordText(realGuidance?.path.academicContext, "userType") as UserType | "";
   const resumeProfile = starting ?? (realGuidance ? {
     userType: guidanceUserType || "student",
     ssClass: recordText(realGuidance.path.academicContext, "class") as StartingPointProfile["ssClass"],
     stream: recordText(realGuidance.path.academicContext, "stream") as StartingPointProfile["stream"],
   } : null);
-  const nextAction = resumeProfile ? nextStartingPointAction(resumeProfile, realGuidance) : null;
+  const nextAction = resumeProfile ? nextStartingPointAction(resumeProfile, realGuidance, openGuidance) : null;
+
+  const newest = useRef(0);
+  const readGuidance = useCallback(() => {
+    const mine = ++newest.current;
+    const show = (state: DataState<GuidanceReportPath | null>) => { if (mine === newest.current) setGuidance(state); };
+    void careerData.getGuidancePath({ onLate: show }).then(show)
+      .catch(() => show(error("Saved guidance could not be loaded. Try again.")));
+  }, []);
+  useGuidanceChanged(useCallback(() => {
+    if (isGuest) return;
+    void askSavedItems();
+    readGuidance();
+  }, [isGuest, readGuidance]));
 
   const loadCareerHome = useCallback(() => {
     setStartingLoaded(false);
@@ -367,7 +389,7 @@ export default function CareerHomeScreen() {
       setStarting(null);
       setSavedStarting(null);
       setStartingLoaded(true);
-      setSaved(locked<SavedItem[]>("Create an account to save programmes, domains and roles."));
+      newest.current += 1;
       setGuidance(locked<GuidanceReportPath | null>("Create an account to save and resume guidance."));
       return () => {
         active = false;
@@ -402,16 +424,12 @@ export default function CareerHomeScreen() {
         : null;
       if (draftProfile) setStarting(draftProfile);
     }).catch(() => undefined);
-    const showSaved = (state: DataState<SavedItem[]>) => { if (active) setSaved(state); };
-    const showGuidance = (state: DataState<GuidanceReportPath | null>) => { if (active) setGuidance(state); };
-    void careerData.getSavedItems({ onLate: showSaved }).then(showSaved)
-      .catch(() => showSaved(error("Saved paths could not be loaded. Try again.")));
-    void careerData.getGuidancePath({ onLate: showGuidance }).then(showGuidance)
-      .catch(() => showGuidance(error("Saved guidance could not be loaded. Try again.")));
+    void askSavedItems();
+    readGuidance();
     return () => {
       active = false;
     };
-  }, [isAdmin, isGuest, user?.id]);
+  }, [isAdmin, isGuest, readGuidance, user?.id]);
 
   useEffect(() => loadCareerHome(), [loadCareerHome]);
 
@@ -554,7 +572,7 @@ export default function CareerHomeScreen() {
           <Text style={[styles.contextTitle, { color: colors.textRole.primary }, CompassFonts.bodyBold]}>
             {stage
               ? "Continue where you left off"
-              : realGuidance.path.resume?.status === "in_progress" ? "Guidance in progress" : "Your saved guidance"}
+              : realGuidance.path.resume?.status === "in_progress" ? "Guidance in progress" : guidanceWaits ? "Your guidance" : "Your saved guidance"}
           </Text>
           {activeProgrammeNames.length ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.secondary }, CompassFonts.body]}>
@@ -586,14 +604,14 @@ export default function CareerHomeScreen() {
               Roles: {activeRoleNames.join(", ")}
             </Text>
           ) : null}
-          {realGuidance.path.resume?.status === "in_progress" ? (
+          {guidanceWaits || realGuidance.path.resume?.status === "in_progress" ? (
             <Text style={[styles.contextMeta, { color: colors.textRole.muted }, CompassFonts.body]}>
-              Your unfinished choices are saved. Continue from the last completed step.
+              {guidanceWaits ? CHOICES_ON_DEVICE : "Your unfinished choices are saved. Continue from the last completed step."}
             </Text>
           ) : null}
           <TouchableOpacity activeOpacity={0.7} onPress={() => nextAction && router.push(nextAction.href as any)}>
             <Text style={[styles.cardLinkText, { color: colors.accentRole.action }, CompassFonts.bodyBold]}>
-              {earlySecondary ? "Continue" : "Open saved guidance"}
+              {earlySecondary ? "Continue" : openGuidance}
             </Text>
           </TouchableOpacity>
         </View>
@@ -872,7 +890,7 @@ export default function CareerHomeScreen() {
 
       {/* Your saved paths */}
       <Text style={[styles.section, { color: colors.textRole.muted }, CompassFonts.bodyBold]}>
-        Saved in My World
+        In My World
       </Text>
       <DataStateView
         state={saved}
@@ -905,7 +923,7 @@ export default function CareerHomeScreen() {
                       style={[styles.rowMeta, { color: colors.textRole.muted }, CompassFonts.body]}
                       numberOfLines={1}
                     >
-                      {savedItemMeta(it.entityType).label}
+                      {[savedItemMeta(it.entityType).label, notSavedYet(it)].filter(Boolean).join(" · ")}
                     </Text>
                   </View>
                 </TouchableOpacity>

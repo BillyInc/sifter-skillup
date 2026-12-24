@@ -114,7 +114,7 @@ it("discloses that searching sends the title, only next to the search button, an
   expect(text(tid(m.container, "professional-search-disclosure")!)).toBe("Searching sends this title to our search service.");
   expect(text(tid(m.container, "professional-device-note")!)).toMatch(/Searching sends only the title you search for/);
   expect(text(tid(m.container, "professional-edit")!)).toBe("Update my stack");
-  expect(text(tid(m.container, "professional-update-hint")!)).toBe("You'll choose Professional again; your saved stack will be filled in.");
+  expect(text(tid(m.container, "professional-update-hint")!)).toBe("You'll choose Professional again; your stack will be filled in.");
   expect(text(m.container)).not.toMatch(/Edit my stack/);
   m.unmount();
   // Transition and no-role searches send no title, so no disclosure is shown.

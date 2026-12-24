@@ -234,7 +234,7 @@ describe("changeNotes", () => {
 
   it("names what stays in the account and what is not carried over", () => {
     expect(to(SS3, "senior_secondary")).toBe(
-      "Your UTME subjects and O-level grades stay in your account, but this starting point does not use them. Not carried over: the university you were considering (Testville University).",
+      "Your UTME subjects and O-level grades are kept, but this starting point does not use them. Not carried over: the university you were considering (Testville University).",
     );
     expect(to(SS3, "jamb")).toBe(
       "Not carried over: your school (Testville Secondary School).",
@@ -243,7 +243,7 @@ describe("changeNotes", () => {
       "Not carried over: your tutorial centre (Testville Tutors).",
     );
     expect(to(SS1, "js1")).toBe(
-      "Your O-level subjects stay in your account, but this starting point does not use them. Not carried over: your stream.",
+      "Your O-level subjects are kept, but this starting point does not use them. Not carried over: your stream.",
     );
     expect(to(JS2, "senior_secondary")).toBe(
       "Your interests stay on this device, but this starting point does not use them.",

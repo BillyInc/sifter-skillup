@@ -1,13 +1,13 @@
 /**
  * SaveButton — a bookmark toggle for any career-intelligence entity.
  *
- * Calls careerData.saveItem / removeSavedItem. Because those methods currently
- * return a `coming_soon` envelope, the toggle DEGRADES GRACEFULLY: it only
- * reflects a real saved state when `result.status === 'real'`. Otherwise it
- * surfaces a brief transient "Saving comes online soon" hint and does NOT claim
- * the item was saved.
+ * What it says about the item comes from lib/savedItems, like every other place
+ * that shows a save. Only the press itself, until it is answered, is its own.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { careerAccount, isCurrentAccount } from "@/lib/careerCache";
+import { SAVED_ON_DEVICE } from "@/lib/heldOnDevice";
+import { askSavedItems, findSaved, removeSavedItem, saveItem, saveWord, useSavedItems } from "@/lib/savedItems";
 import {
   View,
   Text,
@@ -20,8 +20,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } 
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize } from "../../theme";
 import { Spring, useReducedMotion } from "../../theme/motion";
-import { careerData } from "../../lib/careerData";
-import type { DataState, SavedEntityType, SavedItem } from "../../types/career";
+import type { SavedEntityType } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
 import { clearToast, showToast } from "./Toast";
 
@@ -50,26 +49,21 @@ export function SaveButton({
   const { user } = useAuth();
   const isGuest = !user || user.auth_provider === "guest";
   const reduced = useReducedMotion();
-  const [saved, setSaved] = useState(initialSaved);
-  const [savedItemId, setSavedItemId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const list = useSavedItems(!isGuest);
+  const item = findSaved(list, { entityType, entityId });
+  /** What the last press asked for, until it is answered. */
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const busy = asked !== null;
+  const saved = asked ?? (list?.status === "real" ? Boolean(item) : initialSaved);
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scale = useSharedValue(1);
+  // A ref, not state: two quick presses can arrive before a re-render, and the
+  // second must not start a second request.
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    if (isGuest) return;
-    let active = true;
-    const show = (result: DataState<SavedItem[]>) => {
-      if (!active || result.status !== "real" || !result.data) return;
-      const match = result.data.find((item) => item.entityType === entityType && item.entityId === entityId);
-      setSaved(Boolean(match));
-      setSavedItemId(match?.id ?? null);
-    };
-    void careerData.getSavedItems({ onLate: show }).then(show);
-    return () => {
-      active = false;
-    };
+    if (!isGuest) void askSavedItems();
   }, [entityId, entityType, isGuest]);
 
   const pop = useCallback(() => {
@@ -99,63 +93,57 @@ export function SaveButton({
     hintTimer.current = setTimeout(() => setHint(null), 2600);
   };
 
-  // A ref, not state: two quick presses can arrive before a re-render, and the
-  // second must not start a second request.
-  const inFlight = useRef(false);
-
   const onPress = async () => {
     if (inFlight.current) return;
     if (isGuest) {
       showHint("Create an account to save this item.");
       return;
     }
-    if (saved && !savedItemId) {
+    if (saved && !item) {
       showHint("Could not identify this saved item yet. Try again.");
       return;
     }
     inFlight.current = true;
+    const account = careerAccount();
     pop();
     setHint(null);
     clearToast(toastSource);
-    // Optimistic: show the new state at once, restore it if the request fails.
-    const wasSaved = saved;
-    const wasItemId = savedItemId;
-    const next = !wasSaved;
-    setSaved(next);
-    setBusy(true);
-    const rollback = (message: string, variant: "warning" | "error") => {
-      setSaved(wasSaved);
-      setSavedItemId(wasItemId);
+    // Optimistic: show the new state at once. After the answer the list says what is true.
+    const next = !item;
+    setAsked(next);
+    const sayFailed = (message: string, variant: "warning" | "error") => {
       if (!compact) showHint(message);
       showToast(message, variant, undefined, toastSource);
     };
     try {
-      const result = wasSaved
-        ? await careerData.removeSavedItem(wasItemId as string)
-        : await careerData.saveItem(entityType, entityId, label);
+      const result = item ? await removeSavedItem(item) : await saveItem(entityType, entityId, label);
+      // The toast outlives this page: an answer for someone who has left is not said to the next.
+      if (!isCurrentAccount(account)) return;
 
       if (result.status === "real" || result.status === "pending") {
-        setSavedItemId(next && result.data && "id" in result.data ? result.data.id : next ? `local_${entityType}_${entityId}` : null);
         onChange?.(next);
         if (result.status === "pending") {
-          showHint(result.meta?.notice ?? "Saved on this device; it will sync when you reconnect.");
+          showHint(result.meta?.notice ?? SAVED_ON_DEVICE);
         } else showHint(next ? "Saved to My World." : "Removed from My World.");
       } else if (result.status === "error") {
-        // The server rejected the write (not offline): roll back, say so, and
-        // leave the button usable as the retry.
-        rollback(result.meta?.notice ?? "Couldn't save just now. Try again.", "error");
+        // The server rejected the write (not offline): say so, and leave the
+        // button usable as the retry.
+        sayFailed(result.meta?.notice ?? "Couldn't save just now. Try again.", "error");
       } else {
-        rollback(result.meta?.notice ?? "Saving comes online soon", "warning");
+        sayFailed(result.meta?.notice ?? "Saving comes online soon", "warning");
       }
     } catch {
-      rollback("Couldn't save just now. Try again.", "error");
+      if (isCurrentAccount(account)) sayFailed("Couldn't save just now. Try again.", "error");
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      setAsked(null);
     }
   };
 
-  const text = saved ? "Saved" : "Save";
+  const text = !saved ? "Save" : busy || item ? saveWord(item, busy) : "Saved";
+
+  // Sent since that was said.
+  const message = hint === SAVED_ON_DEVICE && text === "Saved" ? null : hint;
 
   return (
     <View style={[styles.wrap, style]}>
@@ -166,7 +154,7 @@ export function SaveButton({
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel={
-            label ? `${label}, ${saved ? "saved" : "save"}` : saved ? "Remove from My World" : "Save item"
+            label ? `${label}, ${text.toLowerCase()}` : saved ? "Remove from My World" : "Save item"
           }
           accessibilityHint={saved ? "Removes it from My World" : "Saves it to My World"}
           accessibilityState={{ busy, selected: saved }}
@@ -201,7 +189,7 @@ export function SaveButton({
         </TouchableOpacity>
       </Animated.View>
 
-      {hint ? (
+      {message ? (
         <Text
           accessibilityLiveRegion="polite"
           style={[
@@ -209,7 +197,7 @@ export function SaveButton({
             { color: colors.textRole.muted },
           ]}
         >
-          {hint}
+          {message}
         </Text>
       ) : null}
     </View>

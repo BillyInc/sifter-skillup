@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { useTheme, Brand, CompassFonts, FontSize, Radius, Spacing } from "../theme";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignOutWarning } from "@/hooks/useSignOutWarning";
@@ -121,20 +122,20 @@ export default function LegalAcceptanceGate() {
                   ? "Both documents read. Tap the agreement line to accept."
                   : "Tap the agreement line to read the Terms and Privacy Policy."}
             </Text>
-            <Pressable onPress={openOrAcceptAgreement} style={[styles.checkRow, { opacity: documentsRead ? 1 : 0.75 }]} accessibilityRole="checkbox" accessibilityState={{ checked }}>
+            <SpacePressable onPress={openOrAcceptAgreement} style={[styles.checkRow, { opacity: documentsRead ? 1 : 0.75 }]} accessibilityRole="checkbox" {...a11yState({ checked })}>
               <View style={[styles.checkbox, { borderColor: checked ? Brand.primary : colors.borderRole.subtle, backgroundColor: checked ? Brand.primary : "transparent" }]}>
                 {checked ? <Text style={styles.tick}>✓</Text> : null}
               </View>
               <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>I have read and agree to the current Terms and Privacy Policy.</Text>
-            </Pressable>
+            </SpacePressable>
             {checked ? (
               <View style={{ gap: Spacing.xs }}>
-              <Pressable onPress={() => setAnalytics((value) => !value)} style={styles.checkRow} accessibilityRole="checkbox" accessibilityState={{ checked: analytics }}>
+              <SpacePressable onPress={() => setAnalytics((value) => !value)} style={styles.checkRow} accessibilityRole="checkbox" {...a11yState({ checked: analytics })}>
               <View style={[styles.checkbox, { borderColor: analytics ? Brand.primary : colors.borderRole.subtle, backgroundColor: analytics ? Brand.primary : "transparent" }]}>
                 {analytics ? <Text style={styles.tick}>✓</Text> : null}
                 </View>
                 <Text style={[styles.copy, { color: colors.textRole.secondary }, CompassFonts.body]}>Allow optional aggregate learning-interest analytics.</Text>
-              </Pressable>
+              </SpacePressable>
               <Text style={[styles.analyticsHint, { color: colors.textRole.muted }, CompassFonts.body]}>We count the programmes, domains, areas, roles, methods, tools and other choices you explicitly add or remove, and keep a private current-choice snapshot while your consent is valid. An account link helps count unique learners and honour withdrawal or deletion; authorised dashboards show aggregate counts, not names or individual histories. Small-group counts may still make a choice inferable. Your saved plan works even if you decline.</Text>
               </View>
             ) : null}

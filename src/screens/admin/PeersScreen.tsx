@@ -3,7 +3,8 @@
  * adminData.getPeerComparison and renders PeerComparisonChart.
  */
 import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TextInput } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import {
   useTheme,
   Spacing,
@@ -106,10 +107,10 @@ function UniversityPicker({ label, value, peers, onSelect }: { label: string; va
   return <View style={styles.picker}>
     <Text style={[styles.label, CompassFonts.bodyBold, { color: colors.text }]}>{label}</Text>
     <TextInput accessibilityLabel={label} value={query} onChangeText={setQuery} placeholder="Search all universities" placeholderTextColor={colors.textMuted} style={[styles.search, { borderColor: colors.border, color: colors.text }]} />
-    {options.map((peer) => <TouchableOpacity key={peer.institutionId} accessibilityRole="radio" accessibilityState={{ selected: value === peer.institutionId }} onPress={() => onSelect(peer.institutionId)} style={[styles.option, { borderColor: value === peer.institutionId ? colors.accent : colors.border }]}>
+    {options.map((peer) => <SpacePressable key={peer.institutionId} accessibilityRole="radio" {...a11yState({ checked: value === peer.institutionId })} onPress={() => onSelect(peer.institutionId)} style={[styles.option, { borderColor: value === peer.institutionId ? colors.accent : colors.border }]}>
       <Text style={[styles.optionText, { color: colors.text }]}>{value === peer.institutionId ? "✓  " : "○  "}{peer.institutionName}</Text>
       <Text style={[styles.meta, { color: colors.textMuted }]}>{peer.programmesAccessible} programmes · {peer.domainsAccessible} domains · {peer.specializationsAccessible} specializations · {peer.rolesAccessible} roles</Text>
-    </TouchableOpacity>)}
+    </SpacePressable>)}
     {peers.length > 8 ? <Text style={[styles.meta, { color: colors.textMuted }]}>Enter more of the name to narrow the results.</Text> : null}
   </View>;
 }

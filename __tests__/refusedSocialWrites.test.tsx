@@ -297,6 +297,26 @@ describe("account switch and sign-out", () => {
     expect(hook.result.current.failedMessages).toHaveLength(0);
   });
 
+  it("does not publish a refusal that lands once someone else is signed in", async () => {
+    const { getSavedSessionProfile } = require("../src/lib/sessionProfile");
+    render(<RefusalToasts />);
+    const { result } = renderHook(() => useDMs("me"));
+    (require("@react-native-community/netinfo").default.fetch as jest.Mock).mockResolvedValueOnce({ isConnected: false });
+    await act(async () => { await result.current.sendMessage("them", "hello"); });
+    fetchMock.mockImplementation(async () => {
+      getSavedSessionProfile.mockResolvedValue({ id: "other-user" });
+      return { ok: false, status: 403, headers: { get: () => null } };
+    });
+    try {
+      await act(async () => { await OfflineQueue.sync(); });
+    } finally {
+      getSavedSessionProfile.mockResolvedValue({ id: "me" });
+    }
+    expect(OfflineQueue.pendingCount).toBe(0);
+    expect(showToastMock).not.toHaveBeenCalled();
+    expect(writeWatcherCount()).toBe(0);
+  });
+
   it("does not publish a refusal that lands after sign-out", async () => {
     const seen = jest.fn();
     render(<RefusalToasts />);

@@ -17,6 +17,7 @@ import { hasExplicitLogout } from "../src/lib/logoutState";
 
 let mockTokenValue: string | null = null;
 let mockGetMe: jest.Mock;
+const mockUpdateMe = jest.fn();
 
 jest.mock("@react-native-community/netinfo", () => ({
   __esModule: true,
@@ -32,7 +33,9 @@ jest.mock("../src/lib/api", () => ({
     clearToken: jest.fn(async () => { mockTokenValue = null; }),
     getToken: jest.fn(async () => mockTokenValue),
     hasStoredToken: jest.fn(() => mockTokenValue !== null),
+    authLogin: jest.fn(async () => ({ token: "tok-ann", user: { id: "ann", active_field_id: "quant" } })),
     getMe: (...a: unknown[]) => mockGetMe(...a),
+    updateMe: (...a: unknown[]) => mockUpdateMe(...a),
   },
 }));
 jest.mock("../src/lib/offlineStorage", () => ({ switchLocalUser: jest.fn().mockResolvedValue(undefined) }));
@@ -104,4 +107,19 @@ it("refreshUser: a sign-out in another tab during getMe() writes nothing", async
   expect(await getSavedSessionProfile()).toBeNull();
   expect(await AsyncStorage.getItem(DEVICE_OWNER_KEY)).toBeNull();
   expect(auth.user?.display_name).toBeUndefined();
+});
+
+it("a chosen field that is answered after someone else has signed in is not given to them", async () => {
+  mockTokenValue = "tok-bob";
+  mockGetMe.mockResolvedValue({ id: "bob" });
+  render(<WebAuthProvider><Probe /></WebAuthProvider>);
+  await waitFor(() => expect(auth.user?.id).toBe("bob"));
+  let answer!: () => void;
+  mockUpdateMe.mockReturnValue(new Promise<void>((resolve) => { answer = resolve; }));
+  const updating = auth.updateActiveField("defi", "#00ff00");
+  await act(async () => { await auth.signOut(); });
+  await act(async () => { await auth.signInEmail("ann@example.test", "Password123!"); });
+  expect(auth.user.id).toBe("ann");
+  await act(async () => { answer(); await updating; });
+  expect(auth.user.active_field_id).toBe("quant");
 });

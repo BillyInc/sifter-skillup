@@ -54,7 +54,7 @@ export function ProfessionalHome(props: ProfessionalHomeProps) {
         </View>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Update my stack and goal. You will choose Professional again; your saved stack will be filled in."
+          accessibilityLabel="Update my stack and goal. You will choose Professional again; your stack will be filled in."
           activeOpacity={0.7}
           onPress={props.onEditStack}
           style={styles.edit}

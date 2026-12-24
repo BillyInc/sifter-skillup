@@ -387,6 +387,9 @@ const ACCOUNT_SETTINGS_ITEM: AdminNavItem = {
   go: (n) => adminNav.accountSettings(n),
 };
 
+/** The seats that open Learner interest, as on the server. */
+export const LEARNER_INTEREST_ROLES: readonly string[] = ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"];
+
 /**
  * The admin navigation for an audience, grouped Home / Manage / Intelligence /
  * Explore / Settings.
@@ -447,7 +450,7 @@ export function getAdminNavGroups(
   }
 
   items.push(
-    ...(ctx?.isInternalStaff || (ctx?.role && ["owner", "admin", "institution_admin", "dean", "hod", "counsellor"].includes(ctx.role))
+    ...(ctx?.isInternalStaff || (ctx?.role && LEARNER_INTEREST_ROLES.includes(ctx.role))
       ? [{
           key: "learning-interest",
           label: ADMIN_NAV_LABELS.learnerInterest,

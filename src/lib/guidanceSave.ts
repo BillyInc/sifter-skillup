@@ -3,10 +3,10 @@
  * and send it back only onto the version that was read. The server's side is in
  * docs/GUIDANCE_PATH_SAVING.md.
  */
-import { comparablePath, continuesList } from "./careerCache";
+import { careerAccount, comparablePath, continuesList } from "./careerCache";
 import { careerData, type GuidanceReportPath } from "./careerData";
 import { ApiError } from "./errors";
-import { checkedWriteHeaders } from "./onboardingDraft";
+import { SessionChangedError, checkedWriteHeaders } from "./onboardingDraft";
 import { provisioningData } from "./provisioningData";
 
 export type GuidancePath = GuidanceReportPath["path"];
@@ -199,11 +199,11 @@ export function savedRoute(path: GuidancePath, snapshotId?: string | null): Snap
     .find((entry): entry is Snapshot => entry?.snapshotId === snapshotId);
 }
 
-/** How a version is named to the learner: its programme and when it was saved. */
+/** How a version is named to the learner: its programme and since when it is kept (on this device or in the account). */
 export function versionLabel(version: Snapshot): string {
   const programme = (version.reportPathContext as Snapshot | undefined)?.programme as Snapshot | undefined;
   const saved = typeof version.createdAt === "string" ? new Date(version.createdAt) : null;
-  const date = saved && !Number.isNaN(saved.getTime()) ? `saved ${saved.toLocaleString()}` : "with no saved date";
+  const date = saved && !Number.isNaN(saved.getTime()) ? `kept since ${saved.toLocaleString()}` : "with no date";
   return [typeof programme?.name === "string" ? programme.name : "", date].filter(Boolean).join(", ");
 }
 
@@ -287,9 +287,17 @@ function withOwnRoute(stored: GuidancePath, next: GuidanceEdit): GuidanceEdit {
 
 type Stored = { path: GuidancePath; updatedAt?: string | null; onDevice?: boolean };
 
+/** Also when nobody's sign-in is stored: a guest without a connection may be here by now. */
+async function headersOf(userId: string | null | undefined): Promise<Record<string, string> | undefined> {
+  const headers = await checkedWriteHeaders(userId);
+  const here = careerAccount()?.userId;
+  if (userId && here && here !== userId) throw new SessionChangedError();
+  return headers;
+}
+
 async function readStored(studentId: string | undefined, userId: string | null | undefined): Promise<Stored | { notice: string; error?: unknown }> {
   // Before the read too: a stale tab must not show or store another account's path.
-  const headers = await checkedWriteHeaders(userId);
+  const headers = await headersOf(userId);
   if (studentId) {
     try {
       const answer = await (headers ? provisioningData.getGuidancePath(studentId, headers) : provisioningData.getGuidancePath(studentId));
@@ -350,7 +358,7 @@ export async function changeGuidancePath(options: {
       continuesSnapshotIds: switched ? [] : continuesList(next.continues ?? []),
       expectedUpdatedAt: stored.updatedAt ?? null,
     };
-    const headers = await checkedWriteHeaders(userId);
+    const headers = await headersOf(userId);
     if (studentId) {
       try {
         const saved = await provisioningData.saveGuidancePath(studentId, path as Record<string, unknown>, headers, onto);

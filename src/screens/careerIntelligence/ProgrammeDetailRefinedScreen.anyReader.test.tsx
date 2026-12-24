@@ -527,7 +527,7 @@ describe("the optional university step for JS students", () => {
       mockSaveAnswer = () => ({ status: "pending", data: null, meta: { notice: "Saved on this device." } });
       await press(considering());
       expect(isChecked()).toBe(true);
-      expect(screen.getByText("Saved on this device.")).toBeTruthy();
+      expect(screen.getByText(/^Saved on this device only\./)).toBeTruthy();
       await press(considering());
       expect(isChecked()).toBe(false);
     });

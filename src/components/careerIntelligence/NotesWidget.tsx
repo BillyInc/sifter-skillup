@@ -54,7 +54,7 @@ function hintFor(
   if (unsaved) return "Not saved yet. Press Save note to keep it.";
   if (status.kind === "saved") return "Note saved to your account.";
   if (status.kind === "queued") {
-    return "Not sent yet. We'll send your note when you're back online. Stay signed in until then, or it could be lost.";
+    return "Not sent yet. We'll keep trying to send your note. Stay signed in until then, or it could be lost.";
   }
   if (status.kind === "refused") {
     return "Your note wasn't accepted, so it isn't saved to your account. Your text is still in the box. Change it or try again.";

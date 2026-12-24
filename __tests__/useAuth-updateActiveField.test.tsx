@@ -26,11 +26,13 @@ import { render, waitFor, act } from '@testing-library/react-native';
 const mockGetMe = jest.fn();
 const mockUpdateMe = jest.fn();
 const mockPost = jest.fn();
+const mockAuthGuest = jest.fn();
 
 jest.mock('../src/lib/api', () => ({
   API_BASE: 'http://test',
   API: {
-    authGuest: jest.fn(),
+    authGuest: (...a: unknown[]) => mockAuthGuest(...a),
+    clearToken: jest.fn().mockResolvedValue(undefined),
     saveToken: jest.fn(),
     getMe: (...a: unknown[]) => mockGetMe(...a),
     getToken: jest.fn().mockResolvedValue('tok'),
@@ -65,6 +67,7 @@ jest.mock('../src/lib/logoutState', () => ({
 jest.mock('../src/lib/localUserState', () => ({
   clearLocalUserState: jest.fn().mockResolvedValue(undefined),
   clearAllDeviceUserData: jest.fn().mockResolvedValue(undefined),
+  clearGuestUserData: jest.fn().mockResolvedValue(undefined),
   reconcileDeviceOwner: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -101,11 +104,14 @@ let updateActiveField: (
   trackName?: string,
 ) => Promise<void>;
 let currentUser: any;
+let signOut: () => Promise<void>;
+let authGuest: () => Promise<void>;
 
 function Probe() {
   const auth = useAuth();
   updateActiveField = auth.updateActiveField;
   currentUser = auth.user;
+  ({ signOut, authGuest } = auth);
   return <Text>{auth.user ? auth.user.id : 'anon'}</Text>;
 }
 
@@ -153,6 +159,20 @@ describe('updateActiveField', () => {
     // And the snake_case keys the API contract uses are still written.
     expect(currentUser.current_track_id).toBe('starknet-defi-navigator');
     expect(currentUser.active_field_id).toBe('starknet');
+  });
+
+  it('gives the next person nothing when the answer comes after a sign-out', async () => {
+    renderAuth();
+    await waitFor(() => expect(currentUser?.id).toBe('user-1'));
+    let answer!: () => void;
+    mockUpdateMe.mockReturnValueOnce(new Promise<void>((resolve) => { answer = resolve; }));
+    const updating = updateActiveField('starknet', '#ff8a00');
+    mockAuthGuest.mockResolvedValue({ token: 'tok-2', user: { id: 'user-2', active_field_id: 'defi' } });
+    await act(async () => { await signOut(); await authGuest(); });
+    expect(currentUser.id).toBe('user-2');
+    await act(async () => { answer(); await updating; });
+    expect(currentUser.activeFieldId).toBe('defi');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 
   it('sends exactly one pair of requests per call', async () => {

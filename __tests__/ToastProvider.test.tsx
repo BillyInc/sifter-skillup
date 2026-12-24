@@ -61,6 +61,21 @@ describe("ToastProvider", () => {
     expect(screen.queryByText("second")).toBeNull();
   });
 
+  it("a waiting confirmation gives way to a newer one while a failure is being read", async () => {
+    mount();
+    act(() => {
+      showToast("Bola was not saved", "error", 1000, "bola");
+      showToast("Ada saved", "info", 1000, "ada");
+      showToast("Chidi saved", "info", 1000, "chidi");
+    });
+    expect(screen.getByText("Bola was not saved")).toBeTruthy();
+    await flush(1000 + 300);
+    expect(screen.queryByText("Ada saved")).toBeNull();
+    expect(screen.getByText("Chidi saved")).toBeTruthy();
+    await flush(1000 + 300);
+    expect(screen.queryByText("Chidi saved")).toBeNull();
+  });
+
   it("the same toast shown twice stays as one", async () => {
     mount();
     act(() => { showToast("same", "info", 1000); });

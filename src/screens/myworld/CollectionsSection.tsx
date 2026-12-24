@@ -27,6 +27,7 @@ import {
   Share,
   useWindowDimensions,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { Feather } from "@expo/vector-icons";
 import { useTheme, Spacing, Radius, FontSize, CompassFonts } from "@/theme";
 import { collectionsData } from "@/lib/collectionsData";
@@ -39,6 +40,7 @@ import {
   type SavedItem,
 } from "@/types/career";
 import { savedItemMeta } from "./entityMeta";
+import { isOnlyOnDevice } from "@/lib/personalRows";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { GlyphIcon } from "../../components/icons/GlyphIcon";
 
@@ -226,7 +228,7 @@ function CollectionList({
         <Panel
           icon="folder"
           title="No collections yet"
-          body="Group the programmes, roles and other items you have saved. An item can be in more than one collection."
+          body="Group the programmes, roles and other items you have bookmarked. An item can be in more than one collection."
           actionLabel="Create your first collection"
           onAction={onStart}
         />
@@ -381,7 +383,7 @@ function CollectionDetail({
         </Text>
       </View>
       <View style={styles.actionRow}>
-        <OutlineBtn label="Add saved items" icon="plus" onPress={onAdd} colors={colors} />
+        <OutlineBtn label="Add bookmarks" icon="plus" onPress={onAdd} colors={colors} />
         <OutlineBtn label="Rename" icon="edit" onPress={onRename} colors={colors} />
         {members.length > 0 ? (
           <OutlineBtn
@@ -410,8 +412,8 @@ function CollectionDetail({
         <Panel
           icon="inbox"
           title="Nothing in this collection yet"
-          body="Add items you have already saved. They stay in My World either way."
-          actionLabel="Add saved items"
+          body="Add items you have already bookmarked. They stay in My World either way."
+          actionLabel="Add bookmarks"
           onAction={onAdd}
         />
       ) : (
@@ -854,21 +856,23 @@ function AddItemsSheet({
     <SheetShell visible={visible} title={`Add to “${collection.name}”`} onClose={onClose}>
       {addable.length === 0 ? (
         <Text style={[styles.muted, CompassFonts.body, { color: colors.textRole.secondary }]}>
-          Everything you have saved is already here, or you have not saved anything yet. Save programmes, roles and more from Explore, then add them here.
+          Every bookmark is already here, or you have none yet. Save programmes, roles and more from Explore, then add them here.
         </Text>
       ) : (
         <ScrollView style={styles.pickScroll} contentContainerStyle={styles.pickList}>
           {addable.map((s) => {
             const meta = savedItemMeta(s.entityType);
+            // Without an id on the account it cannot be added yet.
             const pending = s.id.startsWith("local_");
+            const why = isOnlyOnDevice(s) ? "waiting to sync" : pending ? "not ready to add yet" : "";
             const checked = picked.includes(s.id);
             return (
-              <TouchableOpacity
+              <SpacePressable
                 key={s.id}
                 disabled={pending}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked, disabled: pending }}
-                accessibilityLabel={`${nameOf(s)}, ${meta.label}${pending ? ", waiting to sync" : ""}`}
+                {...a11yState({ checked, disabled: pending })}
+                accessibilityLabel={`${nameOf(s)}, ${meta.label}${why ? `, ${why}` : ""}`}
                 onPress={() => toggle(s.id)}
                 style={[
                   styles.pickRow,
@@ -879,10 +883,10 @@ function AddItemsSheet({
                 <View style={styles.cardText}>
                   <Text numberOfLines={2} style={[styles.cardTitle, CompassFonts.bodySemibold, { color: colors.textRole.primary }]}>{nameOf(s)}</Text>
                   <Text style={[styles.muted, { color: colors.textRole.muted }]}>
-                    {meta.label}{pending ? " · waiting to sync" : ""}
+                    {meta.label}{why ? ` · ${why}` : ""}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </SpacePressable>
             );
           })}
         </ScrollView>

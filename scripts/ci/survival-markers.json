@@ -365,7 +365,7 @@
   },
   {
     "file": "src/screens/MyWorldScreen.tsx",
-    "contains": "Only on this device",
+    "contains": "notSavedYet(item) ??",
     "why": "#457: My World marks items that the account does not have yet"
   },
   {
@@ -542,5 +542,51 @@
     "file": "backend/services/report_gen.py",
     "contains": "def _context_rows(",
     "why": "the printed report uses words and only rows with a value"
+  },
+  {
+    "file": "src/lib/sentDrafts.ts",
+    "contains": "export function inTurnWithOtherTabs",
+    "why": "two tabs with the same typed students create each one once"
+  },
+  {
+    "file": "src/components/LegalAcceptanceGate.tsx",
+    "contains": "SpacePressable",
+    "why": "the acceptance checkboxes answer Space"
+  },
+  {
+    "file": "src/screens/careerIntelligence/D078MethodAwareJourney.tsx",
+    "contains": "d078CatalogueRole(",
+    "why": "a Social Sciences role is matched by its key"
+  },
+  {
+    "file": "src/lib/errors.ts",
+    "contains": "export function readableBody(",
+    "why": "an HTML error page is never shown as text"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "guidanceReportCopy({",
+    "why": "My World never calls a plan saved while it is only on the device"
+  },
+  {
+    "file": "src/screens/CareerHomeScreen.tsx",
+    "contains": "guidanceWaits ? CHOICES_ON_DEVICE",
+    "why": "Home never calls choices saved while they are only on the device"
+  },
+  {
+    "file": "src/lib/savedItems.ts",
+    "contains": "notSavedYet(item) ? \"Only on this device\"",
+    "why": "a save button says Saved only once the account has the item"
+  },
+  {
+    "file": "src/screens/saveStates.dom.test.tsx",
+    "contains": "every view says the same true thing at every step",
+    "why": "every place that shows a save is checked through one sequence"
+  },
+  {
+    "file": "src/lib/savedItems.ts",
+    "contains": "isCurrentAccount(account)",
+    "minCount": 4,
+    "why": "the list of saved items follows the account that pressed"
   }
 ]

@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API, API_BASE } from '../lib/api';
+import { readableBody } from '../lib/errors';
 import { getOrCreateDeviceId, onLoginSync } from '../lib/offlineStorage';
 import { setCareerCacheIdentity } from '../lib/careerCache';
 import { logger } from '../lib/logger';
@@ -473,7 +474,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!res.ok) {
         const text = await res.text().catch(() => '');
-        throw new Error(`Starknet auth failed (${res.status}): ${text.slice(0, 200)}`);
+        throw new Error([`Starknet auth failed (${res.status})`, readableBody(text, 200)].filter(Boolean).join(': '));
       }
 
       const data = await res.json();
@@ -579,7 +580,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updates.current_track_name = trackName;
     }
 
+    const epoch = sessionEpoch.current;
     await API.updateMe(updates);
+    if (epoch !== sessionEpoch.current) return; // someone else may be here by now
 
     // _normalise emits BOTH key shapes for these fields — active_field_id and
     // activeFieldId, current_track_id and currentTrackId — and consumers read

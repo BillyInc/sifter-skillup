@@ -67,3 +67,11 @@ it("does not offer to print a path that is only on this device", async () => {
   expect(mockGetStatus).not.toHaveBeenCalled();
   expect(screen.getByText(/only on this device/)).toBeTruthy();
 });
+
+it.each([true, false])("says the choices are only on this device, and claims no save, for a learner with a programme (in progress: %s)", async (inProgress) => {
+  mockPath = real({ path: { programme, university, ...(inProgress ? { resume: { status: "in_progress" } } : {}) } }, { verification: "pending" });
+  await show();
+  expect(screen.getByText("Your choices are kept here so you can read or change them.")).toBeTruthy();
+  expect(screen.getByText(/This path is only on this device/)).toBeTruthy();
+  expect(screen.queryByText(/choices are saved|saved guidance|saved route|reconnect/i)).toBeNull();
+});

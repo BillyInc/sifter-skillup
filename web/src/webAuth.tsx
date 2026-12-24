@@ -236,7 +236,7 @@ export function WebAuthProvider({ children }: { children: ReactNode }) {
         setUser(profile);
       } catch {}
     },
-    updateActiveField: async (fieldId, color) => { await API.updateMe({ active_field_id: fieldId, active_field_color: color }); setUser((current) => current ? { ...current, active_field_id: fieldId, active_field_color: color } : current); },
+    updateActiveField: async (fieldId, color) => { const epoch = sessionEpoch.current; await API.updateMe({ active_field_id: fieldId, active_field_color: color }); if (epoch === sessionEpoch.current) setUser((current) => current ? { ...current, active_field_id: fieldId, active_field_color: color } : current); },
     starknetLoading: false,
     starknetWallet: null,
     starknetReady: false,

@@ -38,6 +38,8 @@ import {
   d078PickerSelection,
   d078RoleStillVisible,
   resolveD078RoleRouteId,
+  d078CatalogueRole,
+  laneLabel,
   guidancePathPayload,
   savedD078Selection,
   buildD078SnapshotForSave,
@@ -1021,7 +1023,7 @@ describe("D078 method-aware journey UI acceptance", () => {
     fireEvent.press(screen.getByRole("button", { name: "Select Explore first, measure next" }));
 
     expect(screen.getByTestId("d078-selected-combined-design")).toBeTruthy();
-    for (const heading of ["Why these methods fit together", "How the work proceeds", "What each method contributes", "Use this design when", "Keep in mind"]) {
+    for (const heading of ["Why these methods fit together", "How the work proceeds", "What each method contributes", "When to use this design", "Keep in mind"]) {
       expect(screen.getByText(heading)).toBeTruthy();
     }
     expect(screen.getByText("Areas for what you selected")).toBeTruthy();
@@ -1486,6 +1488,40 @@ describe("D078 method-aware journey UI acceptance", () => {
     expect(resolveD078RoleRouteId(selection, "D078:unselected-area", role!.roleId, role!.label)).toBeUndefined();
   });
 
+  it("finds a role in the catalogue by its key, and by its name only when it has none", () => {
+    const reworded = { key: "D078|media scientist", name: "Media Researcher" };
+    expect(d078CatalogueRole([{ key: "D078|economist", name: "media scientist" }, reworded], "media scientist")).toBe(reworded);
+    expect(d078CatalogueRole([reworded], "media researcher")).toBeUndefined();
+    const unkeyed = { key: "", name: "Media Scientist" };
+    expect(d078CatalogueRole([unkeyed], "media scientist")).toBe(unkeyed);
+  });
+
+  it("opens a role from its area page when the catalogue words its name differently", () => {
+    const { selection, role } = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
+    render(<ThemeProvider><D078AreaRoute
+      domainKey="D078"
+      areaId={role!.areaId}
+      initialSelection={selection}
+      roles={[{ key: `D078|${role!.label}`, name: "A reworded role name", areaIds: [role!.areaId] }]}
+      guidanceContext={{ domainId: "D078", areaId: role!.areaId }}
+    /></ThemeProvider>);
+    expect(screen.getByRole("button", { name: new RegExp(`^Select role ${role!.label}$`, "i") })).toBeTruthy();
+  });
+
+  it("says when to use an item once, whatever the recorded condition starts with", () => {
+    const conditions = Object.values(d078GraphDataForTests().nodes_by_id)
+      .map((node) => (node.requirement_scope as { condition?: unknown } | undefined)?.condition)
+      .filter((value): value is string => typeof value === "string" && Boolean(value));
+    expect(conditions.length).toBeGreaterThan(100);
+    for (const condition of conditions) {
+      for (const label of [laneLabel("conditional", condition), laneLabel("needed", condition, false)]) {
+        expect(label).not.toMatch(/when: (?:use|choose|optional|useful|required|when|only)\b/i);
+      }
+    }
+    expect(laneLabel("conditional", "Show only when the task needs a map.")).toBe("Use this only when the task needs a map.");
+    expect(laneLabel("conditional", "The task needs a map.")).toBe("Use when: The task needs a map.");
+  });
+
   it("renders the safe fallback instead of a role page when a role URL has no selected area", () => {
     const route = focusFirstRole(toggleD078Method(INITIAL_D078_SELECTION, INTERVIEWS), "D078:sociology-social-anthropology");
     const role = route.role;
@@ -1805,7 +1841,7 @@ describe("D078 method-aware journey UI acceptance", () => {
       domainKey="D078"
       initialSelection={d078PickerSelection(priorRoleSelection)}
       initialUndoSelection={priorRoleSelection}
-      domainRoles={[{ name: role!.label, key: `D078|${role!.label}` } as never]}
+      domainRoles={[{ name: "A reworded role name", key: `D078|${role!.label}` } as never]}
       guidanceContext={{ domainId: "D078" }}
     /></ThemeProvider>);
     fireEvent.press(screen.getByRole("button", { name: "Undo route change" }));

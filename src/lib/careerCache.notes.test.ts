@@ -40,8 +40,9 @@ jest.mock("./api", () => ({
 }));
 jest.mock("./deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-  dropRefusedWrite, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueNote, queueWrite, queuedNote, refusedNote,
+  dropRefusedWrite, flushQueue, getCachedStale, onQueueFlushed, pendingWrites, queueGuidancePath, queueNote, queueWrite, queuedNote, refusedNote,
   setCached, setCareerCacheIdentity,
 } from "./careerCache";
 import { API } from "./api";
@@ -295,4 +296,53 @@ describe("changing account", () => {
     await flushQueue();
     expect(fetchMock()).toHaveBeenCalledTimes(1);
   });
+});
+
+it("a write is never put in, or taken out of, the queue of whoever signs in while it is being queued", async () => {
+  await queueNote(note("mine"));
+  await setCareerCacheIdentity(null, { keepStored: true });
+  await setCareerCacheIdentity("u2");
+  await queueNote(note("theirs"));
+  await setCareerCacheIdentity(null, { keepStored: true });
+  for (const write of [
+    () => queueNote(note("late")),
+    () => queueWrite({ endpoint: "/api/career/saved", method: "POST", body: { entityType: "role", entityId: "r" } }),
+    () => queueGuidancePath(null, { path: {} }),
+  ]) {
+    await setCareerCacheIdentity("u1");
+    // The queue has been asked for, and is not read yet.
+    const gate = deferred<void>();
+    const asked = deferred<void>();
+    (AsyncStorage.getItem as jest.Mock).mockImplementationOnce(async (key: string) => { asked.resolve(); await gate.promise; return mockStorage.get(key) ?? null; });
+    const writing = write();
+    await asked.promise;
+    await setCareerCacheIdentity(null, { keepStored: true });
+    await setCareerCacheIdentity("u2");
+    gate.resolve();
+    await expect(writing).rejects.toThrow("CAREER_ACCOUNT_CHANGED");
+    expect(await pendingWrites()).toBe(1);
+    expect((await queuedNote("opportunity", "o1"))?.body).toBe("theirs");
+    await setCareerCacheIdentity(null, { keepStored: true });
+  }
+  await setCareerCacheIdentity("u1");
+  expect((await queuedNote("opportunity", "o1"))?.body).toBe("mine");
+});
+
+it("a write from before writes had an owner is not sent for whoever signs in meanwhile", async () => {
+  await queueNote(note("first"));
+  await queueNote(note("second", "o2"));
+  const [key] = [...mockStorage.keys()].filter((name) => name.includes("write_queue"));
+  const envelope = JSON.parse(mockStorage.get(key)!);
+  const ops = JSON.parse(Buffer.from(envelope.combined, "base64").toString()).map(({ ownerUserId: _owner, ...op }: { ownerUserId: string }) => op);
+  mockStorage.set(key, JSON.stringify({ ...envelope, combined: Buffer.from(JSON.stringify(ops)).toString("base64") }));
+  const gate = deferred<Response>();
+  fetchMock().mockReturnValueOnce(gate.promise);
+  const flushing = flushQueue();
+  while (!fetchMock().mock.calls.length) await settle();
+  await setCareerCacheIdentity(null, { keepStored: true });
+  getToken.mockResolvedValue(jwt("u2"));
+  await setCareerCacheIdentity("u2");
+  gate.resolve(reply(200));
+  await flushing;
+  expect(sentBodies()).toEqual(["first"]);
 });

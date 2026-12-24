@@ -114,7 +114,7 @@ export function matchSentDrafts(drafts: ProvisionDraft[], onServer: ProvisionDra
 }
 
 /** Puts the server's ids on paired rows. What was typed since stays. */
-export function adoptSentDrafts(drafts: ProvisionDraft[], pairs: ReadonlyMap<string, ProvisionDraft>): ProvisionDraft[] {
+export function adoptSentDrafts(drafts: ProvisionDraft[], pairs: ReadonlyMap<string, Pick<ProvisionDraft, "id">>): ProvisionDraft[] {
   return drafts.map((draft) => {
     const pair = pairs.get(draft.id);
     if (!pair) return draft;

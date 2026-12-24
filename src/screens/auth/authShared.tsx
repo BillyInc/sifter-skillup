@@ -23,6 +23,7 @@ import {
   type KeyboardTypeOptions,
   type TextInputProps,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import { LinearGradient } from "expo-linear-gradient";
 import {
   useTheme,
@@ -277,21 +278,19 @@ export function AuthField({
           </TouchableOpacity>
         ) : null}
         {secure ? (
-          <TouchableOpacity
+          <SpacePressable
             // A switch whose name does not flip: the state ("on"/"off") says
             // whether the value is shown. The name carries the field label so
             // Password and Confirm password are told apart.
             accessibilityRole="switch"
             accessibilityLabel={`Show ${label.toLowerCase()}`}
-            accessibilityState={{ checked: !hidden }}
-            // react-native-web does not map accessibilityState.checked.
-            aria-checked={!hidden}
+            {...a11yState({ checked: !hidden })}
             onPress={() => setHidden((h) => !h)}
             hitSlop={10}
             style={styles.eyeBtn}
           >
             <Text style={styles.eye} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>{hidden ? "👁️" : "🙈"}</Text>
-          </TouchableOpacity>
+          </SpacePressable>
         ) : null}
       </View>
       {hint ? (

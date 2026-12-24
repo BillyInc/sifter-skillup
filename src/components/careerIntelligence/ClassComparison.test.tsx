@@ -300,7 +300,7 @@ describe("comparing (JS3)", () => {
     (careerData.getJambProgramme as jest.Mock).mockRejectedValue(new Error("offline"));
     saves.mockResolvedValue({ status: "real", data: [savedProgramme("a", ""), savedProgramme("b", "")] });
     await show("js3");
-    expect(screen.getAllByRole("checkbox", { name: "Saved programme" })).toHaveLength(2);
+    expect(screen.getAllByRole("checkbox", { name: "Bookmarked programme" })).toHaveLength(2);
   });
   it("at most five at a time, and a long list is opened on request", async () => {
     saves.mockResolvedValue({ status: "real", data: Array.from({ length: 10 }, (_, i) => savedProgramme(`p${i}`, `Programme ${i}`)) });

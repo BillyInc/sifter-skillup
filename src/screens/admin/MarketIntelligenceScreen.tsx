@@ -31,6 +31,7 @@ import {
   TouchableOpacity,
   TextInput,
 } from "react-native";
+import { a11yState, SpacePressable } from "@/components/onboarding/a11y";
 import {
   useTheme,
   Spacing,
@@ -205,12 +206,11 @@ function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <TouchableOpacity
+          <SpacePressable
             key={o.value}
             onPress={() => onChange(o.value)}
-            activeOpacity={0.8}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            {...a11yState({ checked: active })}
             style={[styles.segment, active && { backgroundColor: colors.card }]}
           >
             <Text
@@ -223,7 +223,7 @@ function Segmented<T extends string>({
             >
               {o.label}
             </Text>
-          </TouchableOpacity>
+          </SpacePressable>
         );
       })}
     </View>

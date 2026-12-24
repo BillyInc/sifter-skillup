@@ -86,7 +86,7 @@ it("keeps the page when rows are incomplete", async () => {
   await show();
   expect(screen.getByText("body n2")).toBeTruthy();
   expect(screen.getByText("Law")).toBeTruthy();
-  expect(screen.getByText("Other saved items · 2")).toBeTruthy();
+  expect(screen.getByText("Other items · 2")).toBeTruthy();
   // Nothing to open, but still the learner's to remove.
   expect(screen.queryByRole("button", { name: "Open From a newer app" })).toBeNull();
   expect(screen.getByRole("button", { name: "Remove From a newer app" })).toBeTruthy();

@@ -8,6 +8,7 @@ const mockFlushQueue = jest.fn();
 const mockQueueNote = jest.fn();
 const mockQueuedNote = jest.fn();
 const mockQueueGuidancePath = jest.fn();
+let mockWaiting: { id: string; body: unknown }[] = [];
 let mockSentIds: string[] = [];
 let mockRefusedIds: string[] = [];
 
@@ -29,6 +30,8 @@ jest.mock("./careerCache", () => ({
   waitingGuidancePath: async () => null,
   settleGuidancePath: async () => undefined,
   queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),
+  savesChanged: () => undefined,
+  waitingSavedWrites: async () => mockWaiting,
   onQueueFlushed: (listener: (ids: Set<string>, refused: Set<string>) => void) => {
     mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds), new Set(mockRefusedIds)); return 0; });
     return () => undefined;
@@ -42,7 +45,8 @@ import { ApiError } from "./errors";
 
 beforeEach(() => {
   mockRequest.mockReset();
-  mockQueueWrite.mockReset();
+  mockQueueWrite.mockReset().mockResolvedValue({ id: "w1" });
+  mockWaiting = [{ id: "w1", body: {} }];
   mockFlushQueue.mockReset().mockResolvedValue(0);
   mockQueueNote.mockReset().mockResolvedValue({ id: "w1" });
   mockQueuedNote.mockReset().mockResolvedValue(null);
@@ -80,6 +84,15 @@ describe("careerData.saveItem failure handling", () => {
     expect(result.status).toBe("pending");
     expect(result.meta?.notice).toMatch(/on this device/i);
     expect(mockQueueWrite).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["save", () => careerData.saveItem("programme", "p-1", "Sociology")],
+    ["removal", () => careerData.removeSavedItem("s1")],
+  ])("a dropped %s that its own retry sent is real, not waiting", async (_name, write) => {
+    mockRequest.mockRejectedValue(new TypeError("Network request failed"));
+    mockFlushQueue.mockImplementation(async () => { mockWaiting = []; return 1; });
+    expect((await write()).status).toBe("real");
   });
 
   it("a success is real", async () => {

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { CompassFonts, FontSize, FontWeight, Radius, Spacing, useTheme } from "../../theme";
-import type { CareerLearningResource, DataState, SavedItem } from "../../types/career";
-import { careerData } from "../../lib/careerData";
+import type { CareerLearningResource } from "../../types/career";
+import { SAVED_ON_DEVICE } from "../../lib/heldOnDevice";
+import { askSavedItems, findSaved, saveItem, saveWord, useSavedItems } from "../../lib/savedItems";
 import { SectionLabel } from "./RedesignPrimitives";
 import { ExternalLinkGuard } from "./ExternalLinkGuard";
 import { isStudentResource } from "./resourceLinks";
@@ -120,9 +121,10 @@ export function LearningResourcesBlock({
   contextLevel,
 }: LearningResourcesBlockProps) {
   const { colors } = useTheme();
-  const [saved, setSaved] = React.useState<Record<string, boolean>>({});
+  const list = useSavedItems();
   const [saving, setSaving] = React.useState<Record<string, boolean>>({});
-  const [saveNotice, setSaveNotice] = React.useState<string | null>(null);
+  /** The last resource saved here, or why it was not. */
+  const [lastSave, setLastSave] = React.useState<{ url: string; problem?: string } | null>(null);
   const [expandedStages, setExpandedStages] = React.useState<Record<string, boolean>>({});
   const grouped = useMemo(() => {
     const unique = new Map<string, CareerLearningResource>();
@@ -139,26 +141,13 @@ export function LearningResourcesBlock({
     })).filter((group) => group.resources.length > 0);
   }, [contextLevel, resources]);
 
-  // Hydrate from the account-owned saved-items collection so the bookmark
-  // state survives navigation, refreshes, and the mobile/web handoff. Guests
-  // receive a locked envelope and simply retain the honest save prompt.
-  useEffect(() => {
-    let active = true;
-    const show = (result: DataState<SavedItem[]>) => {
-      if (!active || result.status !== "real" || !result.data) return;
-      const resourceKeys = result.data
-        .filter((item) => item.entityType === "resource")
-        .reduce<Record<string, boolean>>((acc, item) => {
-          acc[item.entityId] = true;
-          return acc;
-        }, {});
-      setSaved(resourceKeys);
-    };
-    void careerData.getSavedItems({ onLate: show }).then(show);
-    return () => {
-      active = false;
-    };
-  }, []);
+  useEffect(() => { void askSavedItems(); }, []);
+
+  const savedAs = (url: string) => findSaved(list, { entityType: "resource", entityId: url.trim() });
+  const wordFor = (url: string) => saveWord(savedAs(url), saving[url.trim()]);
+  const lastWord = lastSave && !lastSave.problem ? wordFor(lastSave.url) : null;
+  const saveNotice = lastSave?.problem
+    ?? (lastWord === "Saved" ? "Saved to My World" : lastWord === "Only on this device" ? SAVED_ON_DEVICE : null);
 
   if (!grouped.length) return null;
 
@@ -187,18 +176,15 @@ export function LearningResourcesBlock({
 
   const saveResource = async (resource: CareerLearningResource) => {
     const key = resource.url?.trim();
-    if (!key || saved[key] || saving[key]) return;
+    if (!key || savedAs(key) || saving[key]) return;
     setSaving((current) => ({ ...current, [key]: true }));
     try {
-      const result = await careerData.saveItem("resource", key, resourceTitle(resource));
-      if (result.status === "real") {
-        setSaved((current) => ({ ...current, [key]: true }));
-        setSaveNotice("Saved to My World");
-      } else {
-        setSaveNotice(result.meta?.notice ?? "Sign in to save resources to My World.");
-      }
+      const result = await saveItem("resource", key, resourceTitle(resource));
+      setLastSave(result.status === "real" || result.status === "pending"
+        ? { url: key }
+        : { url: key, problem: result.meta?.notice ?? "Sign in to save resources to My World." });
     } catch {
-      setSaveNotice("Could not save this resource yet. Try again.");
+      setLastSave({ url: key, problem: "Could not save this resource yet. Try again." });
     } finally {
       setSaving((current) => ({ ...current, [key]: false }));
     }
@@ -218,7 +204,7 @@ export function LearningResourcesBlock({
               <CompactResourceRow
                 resource={resource}
                 contextLevel={resourceOwnerContext(resource)}
-                saved={Boolean(saved[resource.url])}
+                saveText={wordFor(resource.url)}
                 onSave={() => { void saveResource(resource); }}
               />
               <View style={styles.compactMeta}>
@@ -293,11 +279,11 @@ export function LearningResourcesBlock({
                     event.stopPropagation();
                     void saveResource(resource);
                   }}
-                  accessibilityLabel={saved[resource.url] ? "Resource saved" : "Save resource"}
-                  accessibilityState={{ disabled: Boolean(saved[resource.url] || saving[resource.url]) }}
+                  accessibilityLabel={wordFor(resource.url) === "Save" ? "Save resource" : `Resource ${wordFor(resource.url).toLowerCase()}`}
+                  accessibilityState={{ disabled: wordFor(resource.url) !== "Save" }}
                   style={styles.saveButton}
                 >
-                  <Text style={[styles.saveText, { color: colors.accentRole.action }]}>{saving[resource.url] ? "Saving…" : saved[resource.url] ? "Saved" : "Save"}</Text>
+                  <Text style={[styles.saveText, { color: colors.accentRole.action }]}>{wordFor(resource.url)}</Text>
                 </Pressable>
               </View>
             </Pressable>

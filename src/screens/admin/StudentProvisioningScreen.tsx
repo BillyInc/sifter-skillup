@@ -51,6 +51,7 @@ import {
   saveAdminProvisioningDrafts,
   saveAdminTask,
 } from "@/lib/adminResume";
+import { forgetSentDrafts, inTurnWithOtherTabs, noteSentDrafts, readSentDrafts } from "@/lib/sentDrafts";
 import { useAuth } from "@/hooks/useAuth";
 import { learnerStageLabel } from "@/lib/adminLearnerAudience";
 import {
@@ -956,6 +957,13 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       .catch(() => {});
   }, [cleanDraft, organizationContextReady, organizationId, stageFallback]);
 
+  const clearOnServer = useCallback(async (ids: string[]) => {
+    await provisioningData.clearDrafts(ids, organizationId);
+    // In turn with a tab that is sending rows, or its ids could be lost. Nobody
+    // waits for it: the rows are gone from the server already.
+    void inTurnWithOtherTabs(user?.id, () => forgetSentDrafts(user?.id, new Set(ids))).catch(() => undefined);
+  }, [organizationId, user?.id]);
+
   const pickAndExtract = useCallback(async () => {
     setError(null);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -994,7 +1002,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         studentType: draft.studentType ?? stageFallback,
       }));
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
-      if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
+      if (previousServerIds.length) await clearOnServer(previousServerIds);
       setDrafts(normalized);
       setSelected({});
       setStage("review");
@@ -1003,7 +1011,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, drafts, organizationId, setError, stageFallback]);
+  }, [cleanDraft, clearOnServer, drafts, organizationId, setError, stageFallback]);
 
   const pickDocumentAndExtract = useCallback(async () => {
     if (Platform.OS !== "web" || typeof document === "undefined") {
@@ -1044,7 +1052,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
         return;
       }
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
-      if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
+      if (previousServerIds.length) await clearOnServer(previousServerIds);
       setDrafts(staged.map((draft) => cleanDraft({
         ...draft,
         studentType: draft.studentType ?? stageFallback,
@@ -1056,14 +1064,14 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [cleanDraft, drafts, organizationId, setError, stageFallback]);
+  }, [cleanDraft, clearOnServer, drafts, organizationId, setError, stageFallback]);
 
   const addManualRow = useCallback(async () => {
     setError(null);
     if (stage === "import" && drafts.length) {
       const previousServerIds = drafts.filter((draft) => !isLocalDraftId(draft.id)).map((draft) => draft.id);
       try {
-        if (previousServerIds.length) await provisioningData.clearDrafts(previousServerIds, organizationId);
+        if (previousServerIds.length) await clearOnServer(previousServerIds);
       } catch (e) {
         setError(failureText(e, "Could not reset the previous account list."));
         return;
@@ -1079,7 +1087,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     // Adding a row keeps the ticks of the others; a new list starts without any.
     if (stage === "import") setSelected({});
     setStage("review");
-  }, [drafts, organizationId, setError, stage, stageFallback]);
+  }, [clearOnServer, drafts, organizationId, setError, stage, stageFallback]);
 
   // A new entry or upload replaces the rows in the grid, so it asks first.
   const [discardThen, setDiscardThen] = useState<{ run: () => void } | null>(null);
@@ -1142,13 +1150,21 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     setBusy(true);
     setError(null);
     let working = drafts;
+    let writeHeaders: Awaited<ReturnType<typeof checkedWriteHeaders>>;
+    /** Sign-out clears the list of sent rows: an answer that comes later does not write it again. */
+    const noteSent = async (sent: ReadonlyMap<string, string>) => {
+      const now = await checkedWriteHeaders(user?.id).catch(() => null);
+      if (now === null || (writeHeaders && !now)) return;
+      await noteSentDrafts(user?.id, sent);
+    };
     /** Rows typed here become the server's drafts; their ticks go with them. */
-    const takeServerIds = (pairs: Map<string, ProvisionDraft>) => {
+    const takeServerIds = async (pairs: Map<string, Pick<ProvisionDraft, "id">>) => {
       const ids = [...pairs].map(([local, draft]) => [local, draft.id] as [string, string]);
       working = adoptSentDrafts(working, pairs);
       for (const [local, id] of ids) if (chosenIds.delete(local)) chosenIds.add(id);
       setDrafts((current) => adoptSentDrafts(current, pairs));
       setSelected((current) => moveTicks(current, ids));
+      await noteSent(new Map(ids));
     };
     const chosen = () => working.filter((d) => chosenIds.has(d.id));
     try {
@@ -1168,41 +1184,54 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
       }
       // Evaluated here, before any request: when the stored session now belongs
       // to someone else this throws SessionChangedError and nothing is sent.
-      const writeHeaders = await checkedWriteHeaders(user?.id);
-      // An earlier try had no answer: the server may hold these rows already.
-      if (chosen().some((d) => isLocalDraftId(d.id) && d.sentAs)) {
-        const pairs = matchSentDrafts(chosen(), (await provisioningData.listDrafts(organizationId)).filter((d) => !working.some((row) => row.id === d.id)));
-        if (pairs.size) takeServerIds(pairs);
-      }
-      const typed = chosen().filter((d) => isLocalDraftId(d.id));
-      if (typed.length) {
-        const typedIds = new Set(typed.map((d) => d.id));
-        setDrafts((current) => markSent(current, typedIds));
-        let staged: ProvisionDraft[];
-        try {
-          staged = await provisioningData.createDrafts({
-            organizationId,
-            headers: writeHeaders,
-            manualRows: typed.map((d) => ({
-              fullName: d.fullName ?? "",
-              studentClass: d.studentClass ?? undefined,
-              stream: showStream ? d.stream ?? undefined : undefined,
-              studentType: d.studentType ?? stageFallback ?? undefined,
-              guardianConsent: d.guardianConsent,
-              guardianName: d.guardianName ?? undefined,
-            })),
-          });
-        } catch (e) {
-          // A refusal is an answer: nothing was stored.
-          const status = errorStatus(e);
-          if (e instanceof SessionChangedError || (status >= 400 && status < 500)) setDrafts((current) => clearSent(current, typedIds));
-          throw e;
+      writeHeaders = await checkedWriteHeaders(user?.id);
+      await inTurnWithOtherTabs(user?.id, async () => {
+        // Another tab showing the same typed rows may have sent them. A row it has
+        // the server's id for is that draft; one it only sent is looked for below.
+        const sentBefore = await readSentDrafts(user?.id);
+        const typedHere = chosen().filter((d) => isLocalDraftId(d.id) && d.id in sentBefore);
+        const known = typedHere.filter((d) => sentBefore[d.id]);
+        if (known.length) await takeServerIds(new Map(known.map((d) => [d.id, { id: sentBefore[d.id] }])));
+        working = markSent(working, new Set(typedHere.filter((d) => !sentBefore[d.id] && !d.sentAs).map((d) => d.id)));
+        // An earlier try had no answer: the server may hold these rows already.
+        if (chosen().some((d) => isLocalDraftId(d.id) && d.sentAs)) {
+          const pairs = matchSentDrafts(chosen(), (await provisioningData.listDrafts(organizationId)).filter((d) => !working.some((row) => row.id === d.id)));
+          if (pairs.size) await takeServerIds(pairs);
         }
-        if (staged.length !== typed.length) {
-          throw new Error("Could not stage the manually entered students. Please try again.");
+        const typed = chosen().filter((d) => isLocalDraftId(d.id));
+        if (typed.length) {
+          const typedIds = new Set(typed.map((d) => d.id));
+          setDrafts((current) => markSent(current, typedIds));
+          await noteSent(new Map(typed.map((d) => [d.id, ""])));
+          let staged: ProvisionDraft[];
+          try {
+            staged = await provisioningData.createDrafts({
+              organizationId,
+              headers: writeHeaders,
+              manualRows: typed.map((d) => ({
+                fullName: d.fullName ?? "",
+                studentClass: d.studentClass ?? undefined,
+                stream: showStream ? d.stream ?? undefined : undefined,
+                studentType: d.studentType ?? stageFallback ?? undefined,
+                guardianConsent: d.guardianConsent,
+                guardianName: d.guardianName ?? undefined,
+              })),
+            });
+          } catch (e) {
+            // A refusal is an answer: nothing was stored.
+            const status = errorStatus(e);
+            if (e instanceof SessionChangedError || (status >= 400 && status < 500)) {
+              setDrafts((current) => clearSent(current, typedIds));
+              await forgetSentDrafts(user?.id, typedIds);
+            }
+            throw e;
+          }
+          if (staged.length !== typed.length) {
+            throw new Error("Could not stage the manually entered students. Please try again.");
+          }
+          await takeServerIds(new Map(typed.map((d, index) => [d.id, staged[index]])));
         }
-        takeServerIds(new Map(typed.map((d, index) => [d.id, staged[index]])));
-      }
+      });
       // Send the corrections made here first. A row the server no longer has as
       // a draft is left to the next step, which reports it.
       await Promise.all(chosen().map((d) => saveDraft(d).catch((e) => {
@@ -1258,7 +1287,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     setManualEntryOnly(false);
     setError(null);
     try {
-      if (onServer.length) await provisioningData.clearDrafts(onServer, organizationId);
+      if (onServer.length) await clearOnServer(onServer);
       setDrafts((current) => current.filter((d) => !cleared.has(d.id)));
       setSelected((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !cleared.has(id))));
       if (drafts.every((d) => cleared.has(d.id))) setStage("import");
@@ -1267,13 +1296,13 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } finally {
       setBusy(false);
     }
-  }, [drafts, organizationId, selected, setError]);
+  }, [clearOnServer, drafts, selected, setError]);
 
   const removeDraft = useCallback(async (draftId: string) => {
     const target = drafts.find((draft) => draft.id === draftId);
     if (!target) return;
     try {
-      if (!isLocalDraftId(target.id)) await provisioningData.clearDrafts([target.id], organizationId);
+      if (!isLocalDraftId(target.id)) await clearOnServer([target.id]);
       setDrafts((current) => current.filter((draft) => draft.id !== draftId));
       setSelected((current) => {
         const next = { ...current };
@@ -1285,7 +1314,7 @@ function AddStudentsTab({ initialMode = "school", organizationType, canUseJs, or
     } catch (e) {
       setError(failureText(e, "Could not remove this account row."), draftId);
     }
-  }, [drafts, organizationId, setError]);
+  }, [clearOnServer, drafts, setError]);
 
   const showTicks = provisioningDraftsNeedTicks(drafts);
   const tickedCount = showTicks ? drafts.filter((d) => isDraftTicked(d, selected)).length : 0;

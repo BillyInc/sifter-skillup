@@ -105,7 +105,7 @@ const show = async (node: React.ReactElement) => {
 };
 const online = async () => { down = false; await act(async () => { await flushQueue(); }); await settle(); };
 const elsewhere = () => { row.save({ ...row.read().path, notes: ["from a school admin"] }, {}); row.updatedAt = "2026-12-02T10:00:00+00:00"; };
-const waits = () => screen.queryAllByText(/will save when|will sync|sync when/).length;
+const waits = () => screen.queryAllByText(/keep trying/).length;
 
 const realFetch = global.fetch;
 beforeAll(() => { global.fetch = handle as typeof fetch; });

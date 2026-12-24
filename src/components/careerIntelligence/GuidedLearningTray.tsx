@@ -743,12 +743,12 @@ export function GuidedLearningTray({
       <TrayBody scroll={short}>
       {stackSet.warnings.length || d078RouteList.length > 1 ? <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.accentRole.warning }]}>
         <Feather name="info" size={16} color={colors.accentRole.warning} />
-        <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>You are adding multiple routes. They will stay separate in your saved report; items are not treated as one combined qualification path.</Text>
+        <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>You are adding multiple routes. They will stay separate in your report; items are not treated as one combined qualification path.</Text>
       </View> : null}
       {stackSet.stacks.some((stack) => stack.guardIssues.length) ? <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.accentRole.warning }]}>
         <Feather name="alert-circle" size={16} color={colors.accentRole.warning} />
         <View style={styles.warningCopy}>
-          <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>Some saved choices need attention before they can remain in this route.</Text>
+          <Text style={[styles.warningText, { color: colors.textRole.secondary }]}>Some of your choices need attention before they can remain in this route.</Text>
           {stackSet.stacks.flatMap((stack) => stack.guardIssues).slice(0, 3).map((issue) => (
             <Text key={`${issue.candidateId}:${issue.code}`} style={[styles.warningText, { color: colors.textRole.muted }]}>{issue.message}</Text>
           ))}

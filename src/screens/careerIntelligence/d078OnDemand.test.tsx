@@ -110,7 +110,7 @@ describe("View domain on the guided field screen", () => {
   it("waits for the data, then opens the saved route with its choices", async () => {
     await open();
     expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getAllByText("Opening your saved Social Sciences route…").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Opening your Social Sciences route…").length).toBeGreaterThan(0);
     await settle(() => mockSettle.resolve(runtime));
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush.mock.calls[0][0]).toContain(`d078_selection=${encodeURIComponent(JSON.stringify(selection))}`);
@@ -121,7 +121,7 @@ describe("View domain on the guided field screen", () => {
     await open();
     await settle(() => mockSettle.reject(new Error("offline")));
     expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/couldn’t load your saved Social Sciences route/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/couldn’t load your Social Sciences route/).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByText("View domain"));
     await settle(() => mockSettle.resolve(runtime));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -131,7 +131,7 @@ describe("View domain on the guided field screen", () => {
     const view = await open();
     mockPathname = "/home";
     view.rerender(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>);
-    expect(screen.queryByText("Opening your saved Social Sciences route…")).toBeNull();
+    expect(screen.queryByText("Opening your Social Sciences route…")).toBeNull();
     await settle(() => mockSettle.resolve(runtime));
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -142,7 +142,7 @@ describe("View domain on the guided field screen", () => {
     mockPathname = "/home";
     view.rerender(<ThemeProvider><GuidedFieldSelectionScreen /></ThemeProvider>);
     await flush();
-    expect(screen.getAllByText(/couldn’t load your saved Social Sciences route/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/couldn’t load your Social Sciences route/).length).toBeGreaterThan(0);
   });
 
   it("opens at once when there is no saved D078 route", async () => {

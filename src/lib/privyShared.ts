@@ -48,8 +48,11 @@ export function getPrivyEmail(user: any, fallback = ''): string {
   return typeof linkedEmail === 'string' && linkedEmail.length > 0 ? linkedEmail : fallback;
 }
 
+/** The phone app has a window without session storage. */
+const hasSessionStorage = () => typeof window !== 'undefined' && Boolean(window.sessionStorage);
+
 export function readPendingPrivyWebLogin(): { emailFallback: string } | null {
-  if (typeof window === 'undefined') {
+  if (!hasSessionStorage()) {
     return null;
   }
 
@@ -69,7 +72,7 @@ export function readPendingPrivyWebLogin(): { emailFallback: string } | null {
 }
 
 export function writePendingPrivyWebLogin(emailFallback: string) {
-  if (typeof window === 'undefined') {
+  if (!hasSessionStorage()) {
     return;
   }
 
@@ -80,7 +83,7 @@ export function writePendingPrivyWebLogin(emailFallback: string) {
 }
 
 export function clearPendingPrivyWebLogin() {
-  if (typeof window === 'undefined') {
+  if (!hasSessionStorage()) {
     return;
   }
 

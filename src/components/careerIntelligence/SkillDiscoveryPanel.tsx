@@ -108,6 +108,11 @@ function ItemTypeBadge({ type, colors }: { type: MatcherItemType; colors: ThemeC
   );
 }
 
+/** The matcher answers for UTME students only in a tutorial centre or JAMB cafe, whatever else they may guide. */
+function matcherStages(adminType: string | null | undefined, stages: string[]): string[] {
+  return adminType === "tutorial_centre" || adminType === "jamb_cafe" ? stages.filter((stage) => stage === "jamb") : stages;
+}
+
 export interface SkillDiscoveryPanelProps {
   /** Organisation type drives the lens for admin users. */
   adminType?: string | null;
@@ -120,6 +125,7 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   const router = useRouter();
   const exploreNav = useExploreNav();
   const adminAudience = adminType === "university" ? null : adminLearnerAudienceForOrg(adminType);
+  const stages = useMemo<string[]>(() => matcherStages(adminType, adminAudience?.learnerTypes ?? []), [adminAudience, adminType]);
   const matcherAdminType = adminType === "university" ? undefined : adminType ?? undefined;
   const isAdmin = Boolean(adminAudience);
   // Only a secondary school may guide several stages at once; the server accepts one from anyone else.
@@ -144,11 +150,10 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
   useEffect(() => {
     if (!adminAudience) return;
     setAdminLearnerTypes((current) => {
-      const allowed = adminAudience.learnerTypes as string[];
-      const retained = current.filter((item) => allowed.includes(item));
-      return retained.length ? retained : allowed.slice(0, 1);
+      const retained = current.filter((item) => stages.includes(item));
+      return retained.length ? retained : stages.slice(0, 1);
     });
-  }, [adminAudience]);
+  }, [adminAudience, stages]);
 
   useEffect(() => {
     if (adminType || !user?.id || isGuest) return;
@@ -242,9 +247,9 @@ export function SkillDiscoveryPanel({ adminType }: SkillDiscoveryPanelProps) {
           {isAdmin ? (
             <View style={styles.field}>
               <SectionLabel>WHO ARE YOU GUIDING?</SectionLabel>
-              <Text style={[styles.help, { color: colors.textRole.muted }]}>{adminType === "secondary_school" ? "Choose one or more class levels to guide the next-step context." : "The same item can point to different next steps for different learner stages."}</Text>
+              {stages.length < 2 ? null : <Text style={[styles.help, { color: colors.textRole.muted }]}>{adminType === "secondary_school" ? "Choose one or more class levels to guide the next-step context." : "The same item can point to different next steps for different learner stages."}</Text>}
               <View style={styles.optionRow}>
-                {(adminAudience?.learnerTypes ?? []).map((item) => (
+                {stages.map((item) => (
                   <SpacePressable key={item} onPress={() => setAdminLearnerTypes((current) => !severalStages ? [item] : current.includes(item) ? (current.length > 1 ? current.filter((value) => value !== item) : current) : [...current, item])} accessibilityRole={severalStages ? "checkbox" : "radio"} {...a11yState({ checked: adminLearnerTypes.includes(item) })} style={[styles.option, { borderColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.borderRole.subtle, backgroundColor: adminLearnerTypes.includes(item) ? colors.accentRole.action : colors.surface.raised }]}>
                     <Text style={{ color: adminLearnerTypes.includes(item) ? colors.textRole.inverse : colors.textRole.primary, fontSize: FontSize.sm, fontWeight: "700" }}>{learnerStageLabel(item, adminType)}</Text>
                   </SpacePressable>

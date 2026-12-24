@@ -51,7 +51,8 @@ const ADMIN_ACCESS_REQUEST_EMAIL =
   process.env.EXPO_PUBLIC_ADMIN_ACCESS_EMAIL?.trim() || "learn@sifter.app";
 const DEV_ADMIN_ACCESS_CODE = "LEVELUP-EDU-DEV";
 const isStagingOrLocalHost = () => {
-  if (typeof window === "undefined") return false;
+  // The phone app has a window without a location.
+  if (typeof window === "undefined" || !window.location?.hostname) return false;
   const host = window.location.hostname.toLowerCase();
   return host === "localhost" || host === "127.0.0.1" || host.startsWith("dev.");
 };

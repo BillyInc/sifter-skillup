@@ -242,7 +242,7 @@ export function subjectNotice(readiness: SubjectReadiness): SubjectNotice | null
     ];
     return {
       title: "Not enough subjects to match yet",
-      body: `Saved so far: ${parts.join(" and ")}. Programme and university requirements are still available. Add your subjects to see possible matches.`,
+      body: `So far: ${parts.join(" and ")}. Programme and university requirements are still available. Add your subjects to see possible matches.`,
       action: "Add or edit subjects",
     };
   }

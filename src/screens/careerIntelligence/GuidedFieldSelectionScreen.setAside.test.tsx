@@ -106,7 +106,7 @@ const setAsideWhileOpen = async (accountField?: string) => {
   server.down = true;
   choose();
   await settle();
-  expect(screen.getAllByText("Held on this device. It will save when you are online.").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Held on this device. We'll keep trying to save it to your account.").length).toBeGreaterThan(0);
   server.down = false;
   elsewhere(accountField);
   await act(async () => { await flushQueue(); });
@@ -130,7 +130,7 @@ describe("field selection, when the waiting path is set aside", () => {
     await setAsideWhileOpen();
     expect(ids((await heldGuidancePath())!.input.path as Path)).toBe("D001,D002");
     expect(asked()).toBe(true);
-    expect(screen.queryByText(/will save when/)).toBeNull();
+    expect(screen.queryByText(/keep trying/)).toBeNull();
     expect(server.puts).toEqual([]);
 
     choose();

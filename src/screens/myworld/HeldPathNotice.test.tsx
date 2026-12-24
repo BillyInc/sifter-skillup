@@ -10,11 +10,15 @@ jest.mock("@/lib/careerData", () => ({ careerData: {
 } }));
 const mockHeld = jest.fn();
 const mockDrop = jest.fn();
-let mockFlushed: ((sent: Set<string>, refused: Set<string>) => void) | undefined;
+/** A newer path that waits here, and what the account last said. */
+let mockNewer: { waiting: unknown; known: unknown } = { waiting: null, known: null };
+let mockChanged: (() => void) | undefined;
 jest.mock("@/lib/careerCache", () => ({
   heldGuidancePath: () => mockHeld(),
+  waitingGuidancePath: async () => mockNewer.waiting,
+  lastKnownGuidance: async () => mockNewer.known,
   dropRefusedWrite: (id: string) => mockDrop(id),
-  onQueueFlushed: (listener: typeof mockFlushed) => { mockFlushed = listener; return () => undefined; },
+  onWaitingChanged: (_endpoint: string, listener: () => void) => { mockChanged = listener; return () => undefined; },
 }));
 const mockInvalidate = jest.fn();
 jest.mock("@/components/careerIntelligence/GuidanceReportButton", () => ({ invalidateGuidancePathCache: () => mockInvalidate() }));
@@ -44,7 +48,7 @@ describe("HeldPathNotice", () => {
     await show();
     expect(screen.toJSON()).toBeNull();
     mockHeld.mockResolvedValue(HELD);
-    await act(async () => { mockFlushed?.(new Set(), new Set(["w1"])); });
+    await act(async () => { mockChanged?.(); });
     expect(screen.getByText("Choose which path to keep")).toBeTruthy();
     expect(onChanged).toHaveBeenCalled();
   });
@@ -85,6 +89,14 @@ describe("HeldPathNotice", () => {
     await press("Keep the one on my account");
     expect(mockSave).not.toHaveBeenCalled();
     expect(mockDrop).toHaveBeenCalledWith("w1");
+  });
+
+  it("does not call a newer path that still waits here the account's", async () => {
+    mockNewer = { waiting: { input: {} }, known: { data: { path: named("Known") } } };
+    await show(named("Waiting"));
+    mockNewer = { waiting: null, known: null };
+    expect(screen.getByText(/Known · Known role/)).toBeTruthy();
+    expect(screen.queryByText(/Waiting/)).toBeNull();
   });
 
   it("does not claim a second path when the account has none", async () => {

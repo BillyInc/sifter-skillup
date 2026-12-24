@@ -16,7 +16,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "rea
 import { usePathname, useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useSignOutWarning } from "@/hooks/useSignOutWarning";
-import { AdminOrganizationContext, useAdminOrganization } from "@/hooks/useAdminOrganization";
+import { AdminOrganizationContext, AdminOrganizationStatusContext, useAdminOrganization } from "@/hooks/useAdminOrganization";
 import { adminData } from "@/lib/adminData";
 import { typedOrganizationName } from "@/lib/educatorProfile";
 import { adminAudienceForProfile, adminHomeForProfile, isAdminHomePath } from "@/lib/adminAudience";
@@ -47,7 +47,9 @@ export function AdminOrganizationProvider({ children }: { children: ReactNode })
   const staffWithoutSeat = user?.is_internal_staff === true && (status === "error" || status === "none");
   return (
     <GateContext.Provider value={{ ...organization, staffWithoutSeat }}>
-      <AdminOrganizationContext.Provider value={profile}>{children}</AdminOrganizationContext.Provider>
+      <AdminOrganizationStatusContext.Provider value={status}>
+        <AdminOrganizationContext.Provider value={profile}>{children}</AdminOrganizationContext.Provider>
+      </AdminOrganizationStatusContext.Provider>
     </GateContext.Provider>
   );
 }
@@ -75,8 +77,8 @@ export function AdminOrganizationPage({ children }: { children: ReactNode }) {
     return (
       <AdminShell title="Staff account" eyebrow="LevelUp">
         <Notice
-          title="This page belongs to an organisation"
-          body="We found no organisation for this staff account. Learner interest, Market intelligence, the Knowledge library and Feedback open without one."
+          title={status === "error" ? "We could not load your organisation" : "This page belongs to an organisation"}
+          body={`${status === "error" ? "This page needs one. Check your connection and try again." : "We found no organisation for this staff account."} Learner interest, Market intelligence, the Knowledge library and Feedback open without one.`}
           primary={{ label: "Open Learner interest", onPress: () => router.push("/(admin)/analytics" as never) }}
           onRetry={retry}
         />

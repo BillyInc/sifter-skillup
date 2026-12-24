@@ -510,6 +510,8 @@ export interface SavedItem {
   createdAt: string;
   /** On its way to the account: not stored there or on this device yet. */
   sending?: boolean;
+  /** Sent from this device, so the account has it. Its id there is not known yet. */
+  sent?: boolean;
 }
 
 /** A named collection of the student's saved items (My World). Items are
