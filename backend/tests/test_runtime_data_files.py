@@ -1,7 +1,10 @@
 """The data files the API reads while it runs, in either form and either place."""
 import gzip
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,3 +82,8 @@ def test_run_time_files_are_opened_through_the_shared_reader():
         for line in path.read_text(encoding="utf-8").splitlines():
             if any(name in line for name in names) and re.search(r"Path\(__file__\)|\bROOT\b|open\(", line):
                 raise AssertionError(f"{path.name}: {line.strip()}")
+
+
+def test_the_social_sciences_modules_also_load_from_the_repository_root():
+    code = "import backend.d078_guided_content, backend.d078_guided_areas"
+    subprocess.run([sys.executable, "-c", code], cwd=REPO, check=True, env={**os.environ, "PYTHONPATH": ""})

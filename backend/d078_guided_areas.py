@@ -11,7 +11,10 @@ import re
 from functools import lru_cache
 from typing import Any
 
-from data_files import data_file, read_json
+try:
+    from data_files import data_file, read_json
+except ModuleNotFoundError:  # The audit scripts load this file as part of the ``backend`` package.
+    from .data_files import data_file, read_json
 
 
 CATALOG_FILE = "data/career-mapping/domain_specialization_catalog.json"

@@ -7,7 +7,7 @@ import bcrypt
 import secrets
 import re
 from contextlib import asynccontextmanager
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, Body, Request, Header, UploadFile, File
@@ -1331,7 +1331,12 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
     completed = current_user.get("completed_levels", [])
     perfect = current_user.get("perfect_levels", [])
     is_new = str(level_id) not in completed
-    xp = settings.LEVEL_COMPLETE_XP if is_new else 50
+    award = f"{'Completed' if is_new else 'Replayed'} level {level_id}"
+    xp = settings.LEVEL_COMPLETE_XP if is_new else settings.LEVEL_REPLAY_XP
+    if not is_new and db.get_service_client().table("transactions").select("id").eq("user_id", user_id).eq(
+        "description", award
+    ).gte("created_at", datetime.now(timezone.utc).date().isoformat()).limit(1).execute().data:
+        xp = 0  # A replay is paid once per level per day, as in the offline queue.
     if level_data.is_perfect and str(level_id) not in perfect:
         xp += settings.PERFECT_LEVEL_BONUS
     if is_new:
@@ -1346,20 +1351,21 @@ async def complete_level(level_data: LevelComplete, background_tasks: Background
                 python_chapters.append(str(chapter))
     new_points = current_user["points"] + xp
     next_level = max(current_user["current_level"], level_id + 1)
+    # One row per person and level, so playing a level again replaces its score.
+    # It is saved before the points: a retry after a failure then pays the level in full, once.
+    require_saved(db.get_service_client().table("level_scores").upsert({
+        "user_id": user_id, "level": level_id, "score": level_data.score,
+        "stars": 3 if level_data.is_perfect else (2 if level_data.score > 150 else 1),
+    }, on_conflict="user_id,level").execute())
     require_saved(db.get_service_client().table("users").update({
         "points": new_points, "completed_levels": completed, "perfect_levels": perfect,
         "current_level": next_level, "python_chapters_completed": python_chapters,
         "active_track": level_data.track,
     }).eq("id", user_id).execute())
-    # One row per person and level, so playing a level again replaces its score.
-    require_saved(db.get_service_client().table("level_scores").upsert({
-        "user_id": user_id, "level": level_id, "score": level_data.score,
-        "stars": 3 if level_data.is_perfect else (2 if level_data.score > 150 else 1),
-    }, on_conflict="user_id,level").execute())
-    db.get_service_client().table("transactions").insert({
-        "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points,
-        "description": f"Completed level {level_id} ({level_data.track})",
-    }).execute()
+    if xp:
+        db.get_service_client().table("transactions").insert({
+            "user_id": user_id, "type": "earn", "amount": xp, "balance_after": new_points, "description": award,
+        }).execute()
     background_tasks.add_task(_check_achievements, user_id, completed, current_user.get("streak", 1))
     return ResponseModel(data={"xp_earned": xp, "new_points": new_points, "next_level": next_level, "python_chapters_completed": python_chapters, "quant_unlocked": len(python_chapters) >= settings.QUANT_DEV_PYTHON_GATE_CHAPTERS})
 

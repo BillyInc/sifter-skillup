@@ -145,5 +145,7 @@ def test_a_missing_choice_is_not_printed_as_a_blank_line():
 
 
 def test_the_short_plan_uses_the_same_words():
+    for text in _texts(student_class="jamb"):
+        assert "Career pathway plan / JAMB candidate" in text
     for text in _texts(student_class="ss3", stream="science"):
         assert "Career pathway plan / SS3 / Science" in text

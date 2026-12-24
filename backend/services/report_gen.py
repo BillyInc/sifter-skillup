@@ -230,7 +230,8 @@ def _class_label(academic: dict) -> str:
 
 
 def _compact_context(ctx: ReportContext) -> str:
-    return " / ".join(filter(None, [_class_label({"class": ctx.student_class}), _label(ctx.stream, {})]))
+    recorded = {"class": ctx.student_class}
+    return " / ".join(filter(None, [_class_label(recorded) or _learner_type(recorded), _label(ctx.stream, {})]))
 
 
 def _context_rows(path: dict) -> list[tuple[str, str]]:

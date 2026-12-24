@@ -14,7 +14,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from data_files import data_file, data_file_exists, read_json
+try:
+    from data_files import data_file, data_file_exists, read_json
+except ModuleNotFoundError:  # The audit scripts load this file as part of the ``backend`` package.
+    from .data_files import data_file, data_file_exists, read_json
 
 
 MASTER_PATH = data_file("data/career-mapping/_audit/D078_MASTER_GUIDED_EXPERIENCE_RECONCILIATION_2026_10_12.json")

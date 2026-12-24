@@ -4,7 +4,7 @@ The public client here follows the database rules: LevelUp's sign-in is its own,
 the database the caller is nobody and every "own rows" rule leaves nothing to read or change.
 """
 import copy
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -19,9 +19,14 @@ ME, OTHER = "test-user-123", "someone-else"
 class _Query:
     def __init__(self, tables, name, blocked):
         self.rows, self.name, self.blocked = tables.setdefault(name, []), name, blocked
+        self.since = None
         self.filters, self.action, self.payload, self.key, self.one = [], "select", None, None, False
 
     def select(self, *_a, **_k):
+        return self
+
+    def gte(self, column, value):
+        self.since = (column, value)
         return self
 
     def limit(self, *_a):
@@ -55,12 +60,13 @@ class _Query:
         if self.action == "upsert":
             columns = self.key.split(",")
             self.filters = [(column, self.payload[column]) for column in columns]
-        found = [row for row in self.rows if all(row.get(c) == v for c, v in self.filters)]
+        found = [row for row in self.rows if all(row.get(c) == v for c, v in self.filters)
+                 and (self.since is None or row[self.since[0]] >= self.since[1])]
         if self.action in {"update", "upsert"}:
             for row in found:
                 row.update(self.payload)
         if self.action == "insert" or (self.action == "upsert" and not found):
-            self.rows.append(dict(self.payload))
+            self.rows.append({"created_at": datetime.now(timezone.utc).isoformat(), **self.payload})
             found = [self.payload]
         found = copy.deepcopy(found)
         return SimpleNamespace(data=(found or [None])[0] if self.one else found)
@@ -162,6 +168,37 @@ def test_playing_a_level_again_replaces_its_score(client, auth_header, tables):
     assert (mine["score"], mine["stars"]) == (180, 2)
     assert tables["level_scores"][0]["score"] == 5
     assert "first_level" in _mine(tables)[0]["achievements"]
+
+
+def test_a_replay_is_paid_once_a_day(client, auth_header, tables):
+    body = {"level_id": 1, "score": 90, "track": "crypto"}
+
+    def play():
+        return client.post("/api/game/complete-level", headers=auth_header, json=body).json()["data"]["xp_earned"]
+
+    assert [play() for _ in range(3)] == [100, 50, 0]
+    assert _mine(tables)[0]["points"] == 250
+    assert [row["amount"] for row in tables["transactions"]] == [100, 50]
+    for row in tables["transactions"]:
+        row["created_at"] = "2026-01-01T00:00:00+00:00"
+    assert play() == 50
+
+
+def test_a_level_is_paid_in_full_when_saving_its_score_is_tried_again(client, auth_header, tables, mock_db):
+    body = {"level_id": 1, "score": 90, "track": "crypto"}
+    real = mock_db.get_service_client.return_value
+
+    class NoScores(_Client):
+        def table(self, name):
+            return _Query(self.tables, name, blocked=name == "level_scores")
+
+    mock_db.get_service_client.return_value = NoScores(tables, False)
+    with pytest.raises(RuntimeError):
+        client.post("/api/game/complete-level", headers=auth_header, json=body)
+    assert (_mine(tables)[0]["points"], _mine(tables)[0]["completed_levels"]) == (100, [])
+    mock_db.get_service_client.return_value = real
+    assert client.post("/api/game/complete-level", headers=auth_header, json=body).json()["data"]["xp_earned"] == 100
+    assert _mine(tables)[0]["points"] == 200
 
 
 def test_a_day_is_counted_once_however_often_the_app_opens(client, auth_header, tables):

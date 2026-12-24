@@ -2161,7 +2161,9 @@ async def get_my_team(current_user: dict = Depends(Auth.require_admin)):
 
 
 # One address: something before the @, then a domain with at least one dot.
-_EMAIL_ADDRESS = re.compile(r"[^\s@,;:<>()\"\\]+@(?:[^\W_](?:[\w-]*[^\W_])?\.)+[^\W_][\w-]*[^\W_]")
+_EMAIL_ADDRESS = re.compile(
+    r"[^\s@,;:<>()\"\\]+@(?:(?!-)[^\s@,;:<>()\"\\._]+(?<!-)\.)+(?!-)[^\s@,;:<>()\"\\._]{2,}(?<!-)"
+)
 
 
 @router.post("/me/invites", response_model=ResponseModel)
