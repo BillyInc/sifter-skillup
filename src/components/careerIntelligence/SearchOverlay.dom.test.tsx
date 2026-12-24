@@ -193,7 +193,7 @@ describe("with a phone's keyboard open", () => {
     expect(sheet(c).height).toBe("");
   });
 
-  it("keeps the field and Close above the scrolling part, and the choices in it in a phone browser only", () => {
+  it("keeps the field and Close above the scrolling part, and the choices in it only in a browser below the desktop width", () => {
     let c = open({ value: "stub", results: RESULTS });
     const scrolls = (el: Element) => {
       for (let at = el.parentElement; at; at = at.parentElement) if (getComputedStyle(at).overflowY === "auto") return true;

@@ -526,8 +526,9 @@ export function SearchOverlay({
   // Desktop web keeps its dense controls; phones, tablets and native get 44px.
   const target = (dense: number) => controlMinHeight(dense, responsive);
   const isDesktopWeb = responsive.isWeb && responsive.isDesktop;
-  // A keyboard leaves little of a phone browser's page, so there the choices scroll too.
-  const isPhoneWeb = responsive.isWeb && !responsive.isDesktop;
+  // Any browser below the desktop width, tablets too. A keyboard leaves little
+  // of the page there, so the choices scroll with the results.
+  const isSmallWeb = responsive.isWeb && !responsive.isDesktop;
   // "Esc" names a key a phone does not have.
   const closeLabel = isDesktopWeb ? "Esc" : responsive.isWeb ? "Close" : "Cancel";
   const inputRef = useRef<TextInput>(null);
@@ -583,8 +584,8 @@ export function SearchOverlay({
   }, [openOnWeb]);
   useEscapeToClose(openOnWeb, handleClose, () => panelRef.current as unknown as HTMLElement | null);
 
-  // A phone's keyboard covers the lower part of the page: stay above it.
-  const aboveKeyboard = useVisibleWindow(openOnWeb && isPhoneWeb);
+  // An on-screen keyboard covers the lower part of the page: stay above it.
+  const aboveKeyboard = useVisibleWindow(openOnWeb && isSmallWeb);
 
   if (!visible) return null;
 
@@ -652,7 +653,7 @@ export function SearchOverlay({
             loading={loading}
             error={error}
             style={styles.overlaySearchBar}
-            inputStyle={isPhoneWeb ? styles.overlayPhoneField : undefined}
+            inputStyle={isSmallWeb ? styles.overlayPhoneField : undefined}
           />
           <TouchableOpacity
             activeOpacity={0.75}
@@ -666,7 +667,7 @@ export function SearchOverlay({
             </Text>
           </TouchableOpacity>
         </View>
-        {isPhoneWeb ? null : choices}
+        {isSmallWeb ? null : choices}
       </View>
 
       {/* Results area */}
@@ -675,8 +676,8 @@ export function SearchOverlay({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {/* In a phone browser they scroll with the results: above a keyboard there is no room for both. */}
-        {isPhoneWeb ? choices : null}
+        {/* Above an on-screen keyboard there is no room for both. */}
+        {isSmallWeb ? choices : null}
         <View style={styles.overlayBodyContent}>
         {showIdle && (
           <>

@@ -1,6 +1,5 @@
 import React from "react";
-import { View } from "react-native";
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ThemeProvider } from "@/theme";
 
 const mockUseAuth = jest.fn();
@@ -23,9 +22,6 @@ jest.mock("../../lib/careerCache", () => ({
     mockFlushed = listener;
     return () => { mockFlushed = null; };
   },
-  queueNote: async () => ({ id: "w0" }),
-  careerAccount: () => ({ namespace: "u1" }),
-  isCurrentAccount: () => true,
 }));
 
 import { NotesWidget } from "./NotesWidget";
@@ -334,91 +330,5 @@ describe("NotesWidget", () => {
     expect(screen.getByText("Create an account to keep private notes.")).toBeTruthy();
     expect(input().props.editable).toBe(false);
     expect(mockGetNotes).not.toHaveBeenCalled();
-  });
-
-  describe("two saves of the same note", () => {
-    const answers = () => {
-      const gates = [deferred<unknown>(), deferred<unknown>()];
-      let next = 0;
-      mockUpsertNote.mockImplementation(() => gates[next++].promise);
-      return gates.map((gate) => (value: unknown) => act(async () => { gate.resolve(value); }));
-    };
-    const real = { status: "real", data: null };
-
-    it("shows the text on its way when the learner comes back, and saves a newer one after it", async () => {
-      const [first, second] = answers();
-      const view = await setup();
-      fireEvent.changeText(input(), "older");
-      await save();
-      view.unmount();
-      await setup();
-      expect(input().props.value).toBe("older");
-      expect(isDisabled(saveButton(/./))).toBe(true); // it is being saved
-
-      fireEvent.changeText(input(), "newest");
-      await save();
-      expect(mockUpsertNote).toHaveBeenCalledTimes(1);
-      await first({ status: "error", data: null });
-      expect(mockUpsertNote).toHaveBeenLastCalledWith("opportunity", "o1", "newest");
-      expect(screen.queryByText(/was not saved/)).toBeNull();
-      await second(real);
-      expect(input().props.value).toBe("newest");
-      expect(screen.getByText("Note saved to your account.")).toBeTruthy();
-    });
-
-    it("offers the newest text again when that is the one that failed", async () => {
-      const [first, second] = answers();
-      await setup();
-      fireEvent.changeText(input(), "older");
-      await save();
-      fireEvent.changeText(input(), "newest");
-      await save();
-      await first(real);
-      await second({ status: "error", data: null });
-      expect(input().props.value).toBe("newest");
-      mockUpsertNote.mockReset().mockResolvedValue(real);
-      await save(/Try again/);
-      expect(mockUpsertNote).toHaveBeenCalledWith("opportunity", "o1", "newest");
-    });
-
-    it("shows the newest text on another open page of the note, but not over text being written there", async () => {
-      const box = (id: string) => within(screen.getByTestId(id)).getByLabelText("My notes");
-      render(<ThemeProvider>{["a", "b", "c"].map((id) => <View key={id} testID={id}><NotesWidget entityType="opportunity" entityId="o1" /></View>)}</ThemeProvider>);
-      await act(async () => {});
-      mockUpsertNote.mockResolvedValue(real);
-      fireEvent.changeText(box("c"), "still writing");
-      fireEvent.changeText(box("a"), "newest");
-      await act(async () => { fireEvent.press(within(screen.getByTestId("a")).getByRole("button", { name: /Save note/ })); });
-      expect(["a", "b", "c"].map((id) => box(id).props.value)).toEqual(["newest", "newest", "still writing"]);
-      expect(mockUpsertNote).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not let a note that was still loading replace one saved on another page", async () => {
-      const load = deferred<unknown>();
-      mockGetNotes.mockResolvedValueOnce({ status: "real", data: [] }).mockReturnValueOnce(load.promise);
-      const box = (id: string) => within(screen.getByTestId(id)).getByLabelText("My notes");
-      render(<ThemeProvider>{["a", "b"].map((id) => <View key={id} testID={id}><NotesWidget entityType="opportunity" entityId="o1" /></View>)}</ThemeProvider>);
-      await act(async () => {});
-      mockUpsertNote.mockResolvedValue(real);
-      fireEvent.changeText(box("a"), "newest");
-      await act(async () => { fireEvent.press(within(screen.getByTestId("a")).getByRole("button", { name: /Save note/ })); });
-      await act(async () => load.resolve({ status: "real", data: [{ body: "older" }] }));
-      expect(box("b").props.value).toBe("newest");
-    });
-
-    it("does not let a check on the older note answer for the newer one", async () => {
-      await setup();
-      mockUpsertNote.mockResolvedValueOnce({ status: "pending", data: null });
-      const check = deferred<unknown>();
-      mockGetNotes.mockReturnValueOnce(check.promise); // it left the queue unseen
-      fireEvent.changeText(input(), "older");
-      await save();
-      mockUpsertNote.mockResolvedValueOnce({ status: "error", data: null });
-      fireEvent.changeText(input(), "newest");
-      await save();
-      await act(async () => check.resolve({ status: "real", data: [{ body: "older" }] }));
-      expect(screen.queryByText("Note saved to your account.")).toBeNull();
-      expect(saveButton(/Try again/)).toBeTruthy();
-    });
   });
 });

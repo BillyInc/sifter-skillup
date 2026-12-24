@@ -1,6 +1,6 @@
 /**
  * The part of the window that an on-screen keyboard leaves visible, on web.
- * Phone browsers lay the keyboard over the page: `100%` still reaches behind it.
+ * Phone and tablet browsers can lay the keyboard over the page: `100%` still reaches behind it.
  */
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
