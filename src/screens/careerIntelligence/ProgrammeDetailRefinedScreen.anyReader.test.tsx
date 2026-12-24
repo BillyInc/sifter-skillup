@@ -67,7 +67,7 @@ jest.mock("@/lib/careerData", () => {
       },
       removeSavedItem: async (id: string) => { mockSavedItems = mockSavedItems.filter((item) => item.id !== id); return real(null); },
       getProgrammeForStudent: async (id: string) => real({ id, name: mockName, domains: [] }),
-      searchJambProgrammes: async () => real([
+      searchJambProgrammes: async (name: string) => real(name === "Law" ? [{ jambProgrammeId: "jamb-law", jambName: "Law", programmeId: "prog-1" }] : [
         { jambProgrammeId: "jamb-other", jambName: "Sociology and Anthropology", programmeId: "prog-1" },
         { jambProgrammeId: "jamb-1", jambName: "Sociology", programmeId: "prog-1" },
       ]),

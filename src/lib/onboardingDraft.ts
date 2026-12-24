@@ -184,6 +184,8 @@ let wipeEpoch = 0;
 /** Drop the pending server write for one user, or for everyone when omitted. */
 export function cancelPendingOnboardingDraft(userId?: string | null): void {
   wipeEpoch += 1;
+  if (userId) latestDrafts.delete(userId);
+  else latestDrafts.clear();
   // A full wipe (sign-in, sign-out) ends every binding. A wipe of one user's
   // draft (clear) keeps it: its DELETE must still be checked against the
   // session that user's form was opened under.
@@ -347,6 +349,23 @@ export async function getOnboardingDraft(
   return local;
 }
 
+/**
+ * The last draft written on this page, per user. A form tells nobody else what
+ * it holds, but it writes every change here, so this is how the page's way out
+ * (OnboardingBackGuard) knows whether anything was changed.
+ */
+const latestDrafts = new Map<string, OnboardingDraft>();
+const draftListeners = new Set<(userId: string, draft: OnboardingDraft) => void>();
+
+/** Calls `listener` with the draft this user has now, if any, and with every later one. */
+export function watchOnboardingDraft(userId: string, listener: (draft: OnboardingDraft) => void): () => void {
+  const own = (id: string, draft: OnboardingDraft) => { if (id === userId) listener(draft); };
+  draftListeners.add(own);
+  const now = latestDrafts.get(userId);
+  if (now) listener(now);
+  return () => { draftListeners.delete(own); };
+}
+
 export async function saveOnboardingDraft(
   draft: Omit<OnboardingDraft, "updatedAt"> & { updatedAt?: string },
   options: { debounceServer?: boolean; pinned?: PinnedToken } = {},
@@ -357,6 +376,11 @@ export async function saveOnboardingDraft(
     ...draft,
     updatedAt: draft.updatedAt ?? new Date().toISOString(),
   };
+  if (full.userId) {
+    const { userId } = full;
+    latestDrafts.set(userId, full);
+    draftListeners.forEach((tell) => tell(userId, full));
+  }
   try {
     await AsyncStorage.setItem(keyFor(full.userId), JSON.stringify(full));
   } catch {

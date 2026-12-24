@@ -13,6 +13,7 @@ import { Brand, FontSize, Radius, Spacing, useTheme } from "@/theme";
 import { TOUCH_TARGET_MIN } from "@/theme/touchTarget";
 import { FINISH_ERROR_SESSION_CHANGED, SessionChangedError, checkedWriteHeaders, flushOnboardingDraft } from "@/lib/onboardingDraft";
 import { listboxRole, LiveStatus, SpacePressable, a11yState, webNoTabStop } from "./a11y";
+import { JambProgrammeChoiceIntro, JambProgrammeChoiceRow } from "./JambProgrammeChoice";
 import { SearchField } from "./primitives";
 
 export type AdmissionSuggestion = {
@@ -483,34 +484,22 @@ export function LiveAdmissionSearchField({
           ]}
         >
           {kind === "programme" && results.length > 1 ? (
-            <View style={styles.variationIntro}>
-              <Text style={[styles.variationTitle, { color: colors.text }]}>
-                JAMB lists more than one programme under “{programmeSearchTerm(query)}”. Choose the one you mean. Each one has its own subjects and its own universities.
-              </Text>
-            </View>
+            <JambProgrammeChoiceIntro name={programmeSearchTerm(query)} />
           ) : null}
           {results.map((r, index) => kind === "programme" ? (
-            <View key={r.id} style={styles.suggestion}>
-              <Text style={[styles.suggestionText, { color: colors.text }]}>{r.name}</Text>
-              <Text numberOfLines={2} style={[styles.suggestionMeta, { color: colors.textMuted }]}>
-                {r.distinction?.trim() || "This is a separate JAMB programme. Its O-level subjects, UTME subjects, and universities are its own."}
-              </Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Choose this programme: ${r.name}`}
-                onPress={() => {
-                  focusChangeRequest.current = Date.now();
-                  programmeQueryBeforeSelection.current = query.trim();
-                  setQuery(r.name);
-                  onSelect(r);
-                  setOpen(false);
-                  setResults([]);
-                }}
-                style={styles.chooseButton}
-              >
-                <Text style={[styles.chooseText, { color: colors.accentRole.action }]}>Choose this programme</Text>
-              </TouchableOpacity>
-            </View>
+            <JambProgrammeChoiceRow
+              key={r.id}
+              name={r.name}
+              distinction={r.distinction}
+              onChoose={() => {
+                focusChangeRequest.current = Date.now();
+                programmeQueryBeforeSelection.current = query.trim();
+                setQuery(r.name);
+                onSelect(r);
+                setOpen(false);
+                setResults([]);
+              }}
+            />
           ) : (
             <SchoolOptionRow
               key={r.id}
@@ -598,9 +587,6 @@ const styles = StyleSheet.create({
   },
   activeCue: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4, borderLeftWidth: 4, pointerEvents: "none" },
   suggestionText: { fontSize: 16, fontWeight: "700" },
-  variationIntro: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "#CBD5E1" },
-  variationTitle: { fontSize: FontSize.md, lineHeight: FontSize.md * 1.45, fontWeight: "700" },
-  chooseButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10, marginTop: Spacing.xs },
   retryButton: { minHeight: TOUCH_TARGET_MIN, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: 10 },
   searching: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   searchingText: { marginTop: 0 },
