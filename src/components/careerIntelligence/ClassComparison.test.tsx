@@ -10,6 +10,8 @@ import type { ComparedProgramme, MyClass } from "@/lib/schoolClasses";
 
 let mockRefocus: () => void = () => undefined;
 jest.mock("expo-router", () => ({
+  useRouter: () => ({ setParams: jest.fn() }),
+  useLocalSearchParams: () => ({}),
   useFocusEffect: (effect: () => void | (() => void)) => {
     mockRefocus = effect;
     jest.requireActual("react").useEffect(effect, [effect]);
