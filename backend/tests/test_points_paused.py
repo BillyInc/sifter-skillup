@@ -361,6 +361,17 @@ def _is_points(target) -> bool:
     return isinstance(target, ast.Attribute) and target.attr == "points"
 
 
+def _assigned(target, value) -> list:
+    """(target, value) for each name an assignment sets; a tuple is split where both sides match."""
+    if not isinstance(target, (ast.Tuple, ast.List)):
+        return [(target, value)]
+    values = value.elts if isinstance(value, (ast.Tuple, ast.List)) else []
+    starred = any(isinstance(part, ast.Starred) for part in [*target.elts, *values])
+    if starred or len(values) != len(target.elts):
+        values = [value] * len(target.elts)
+    return [pair for t, v in zip(target.elts, values) for pair in _assigned(t, v)]
+
+
 def _pays_itself(source: str) -> list[int]:
     """Lines that write a points balance, call a function that does, or read the welcome bonus."""
     found = []
@@ -378,8 +389,8 @@ def _pays_itself(source: str) -> list[int]:
                 keys.append((given[0].value, given[1]))
         elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            each = [t for target in targets for t in (target.elts if isinstance(target, ast.Tuple) else [target])]
-            keys = [("points", node.value) for t in each if _is_points(t)]
+            each = [pair for target in targets for pair in _assigned(target, node.value)]
+            keys = [("points", value) for target, value in each if _is_points(target)]
         elif isinstance(node, ast.AugAssign) and _is_points(node.target):
             found.append(node.lineno)
         starts_at_0 = lambda v: isinstance(v, ast.Constant) and v.value == 0  # noqa: E731
@@ -405,7 +416,9 @@ def test_only_the_points_module_pays_points():
     'service.table("users").update({"points": balance + 5})', 'change["points"] = 5', "service.update(points=5)",
     'service.rpc("increment_user_points", {})', 'service.rpc("try_award_social_xp", {})', 'x = settings.WELCOME_BONUS',
     'user["points"] += 50', "user.points += 50", 'user["points"] -= -50', "user.points = 5",
-    'user["points"]: int = 5', 'user["points"], x = 5, 1',
+    'user["points"]: int = 5', 'user["points"], x = 5, 1', 'x, user["points"] = 0, 5', 'x, (y, user.points) = 0, (0, 5)',
+    '[user["points"], x] = [5, 0]', 'user["points"], x = values()', 'user["points"], *x = 5, 0, 0',
+    'user["points"], x = *values, 0', 'x, user["points"], *y = *values, 0, 5',
     'user.setdefault("points", 1000)', 'setattr(user, "points", 5)', 'user.__setitem__("points", 5)',
     'object.__setattr__(user, "points", 5)',
 ])
@@ -416,7 +429,8 @@ def test_a_new_place_that_pays_points_is_noticed(line):
 @pytest.mark.parametrize("line", [
     'user["points"] = 0', 'user.setdefault("points", 0)', 'user.setdefault("points", starting_points())',
     'user["score"] += 50', "points += 50", 'setattr(user, "score", 5)', 'shown = user["points"]',
-    'user["points"]: int', 'user.setdefault("points")',
+    'user["points"]: int', 'user.setdefault("points")', 'user["points"], x = 0, 1', 'x, user["points"] = 5, 0',
+    'user["points"], x = starting_points(), 1', 'x, (y, user.points) = 1, (2, 0)', '[user["points"], x] = [0, 5]',
 ])
 def test_other_lines_are_left_alone(line):
     assert _pays_itself(line) == []
