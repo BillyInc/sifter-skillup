@@ -1,4 +1,4 @@
-import { currentRouteOpener, currentRouteRows } from "./currentRoute";
+import { currentRouteItems, currentRouteOpener, currentRouteRows } from "./currentRoute";
 import { exploreNav } from "./exploreNav";
 
 const programme = { id: "p-cs", name: "Computer Science", jambProgrammeId: "j-cs" };
@@ -21,6 +21,14 @@ it("lists only the stored choices, in the order they are made", () => {
   ]);
   expect(currentRouteRows({ domains: [...domains, { id: "D002", name: "Data" }] } as never)).toEqual([{ label: "Fields", value: "Software, Data" }]);
   expect(currentRouteRows({} as never)).toEqual([]);
+});
+
+it("never lists the word for a kind as a name, and shows the name once it is found", () => {
+  const path = { programme, domains: [{ id: "D001", name: "Domain" }], subgroups: [{ id: "a-1", name: "Area" }], roles: [{ id: "D001|dev", name: "Role" }, roles[0]] } as never;
+  expect(currentRouteRows(path)).toEqual([{ label: "Programme", value: "Computer Science" }, { label: "Role", value: "Developer" }]);
+  expect(currentRouteRows(path, (item) => (item.entityId === "D001" ? "Software" : `Saved ${item.entityType}`))).toContainEqual({ label: "Field", value: "Software" });
+  expect(currentRouteRows(path, () => "Saved domain")).not.toContainEqual(expect.objectContaining({ label: "Field" }));
+  expect(currentRouteItems(path)).toHaveLength(4);
 });
 
 it("opens the last step with its programme and university", () => {

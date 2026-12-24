@@ -47,12 +47,13 @@ import { DataStateView, LockedPill } from "@/components/careerIntelligence";
 import { careerData, type GuidanceReportPath, type ReportStatus } from "@/lib/careerData";
 import { readConsideringId } from "@/lib/jsUniversityStep";
 import { isOnlyOnDevice } from "@/lib/personalRows";
+import { onQueueFlushed } from "@/lib/careerCache";
 import { useSavedItemNames } from "@/lib/savedItemNames";
 import { openStudentDocument, shareTextSummary } from "@/lib/provisioningData";
 import { LearningPlanShareSheet } from "@/components/careerIntelligence/LearningPlanShareSheet";
 import { buildLearningPlanShareInputFromStacks, type LearningPlanShareCopy, type LearningPlanShareInput } from "@/lib/learningPlanShare";
 import { exploreNav } from "@/lib/exploreNav";
-import { currentRouteOpener, currentRouteRows } from "@/lib/currentRoute";
+import { currentRouteItems, currentRouteOpener, currentRouteRows } from "@/lib/currentRoute";
 import { getStartingPoint } from "@/lib/startingPoint";
 import {
   type DataState,
@@ -98,6 +99,9 @@ const SAVED_GROUP_ORDER: { type: SavedEntityType; title: string }[] = [
 /** One row that cannot be drawn; the rest of the page still shows. */
 const ROW_UNAVAILABLE = "This one can't be shown right now.";
 const SECTION_UNAVAILABLE = "This part of the page can't be shown right now.";
+
+/** For a route that needs no programme, so nothing is said about printing. */
+const ONLY_ON_DEVICE = "These choices are only on this device. They will be sent to your account when you reconnect.";
 
 const UNCATEGORISED = "Uncategorised";
 
@@ -151,6 +155,11 @@ function usePersonalData(enabled = true): PersonalData {
   const refresh = useCallback(() => {
     if (enabled) void load(() => true);
   }, [enabled, load]);
+
+  // What waited on this device has reached the account: show the account's rows.
+  useEffect(() => onQueueFlushed((sentIds, refusedIds) => {
+    if (sentIds.size || refusedIds.size) refresh();
+  }), [refresh]);
 
   return { saved, notes, refresh };
 }
@@ -667,10 +676,11 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       .then((profile) => { if (active) setReader({ userId, type: profile?.userType ?? null }); });
     return () => { active = false; };
   }, [noProgrammeChosen, userId]);
+  const nameOf = useSavedItemNames(path ? currentRouteItems(path) : []);
   if (!path) return null;
 
   const readerType = reader && reader.userId === userId ? reader.type : undefined;
-  const routeRows = currentRouteRows(path);
+  const routeRows = currentRouteRows(path, nameOf);
   const routeOpener = currentRouteOpener(path, exploreNav);
   const programme = record?.programme;
   const university = record?.university;
@@ -914,8 +924,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
   };
 
   const currentSelected = !selectedVersion && !selectedSnapshotUnavailable;
-  const currentChoices = [path.programme, ...(path.domains ?? []), ...(path.subgroups ?? []), ...(path.roles ?? [])]
-    .map((entry) => entry?.name).filter((name): name is string => typeof name === "string" && Boolean(name));
+  const currentChoices = [path.programme?.name, ...currentRouteItems(path).map(nameOf)]
+    .filter((name): name is string => typeof name === "string" && Boolean(name));
   /** Current choices that have no learning plan yet. */
   const currentWithoutPlan = !currentRoute && currentChoices.length > 0;
   const currentWithoutPlanShown = currentWithoutPlan && currentSelected;
@@ -950,7 +960,8 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
       <Text style={[styles.reportTitle, CompassFonts.displaySemi, { color: colors.textRole.primary }]}>Keep your guidance together</Text>
       {d078Missing ? <D078RuntimeStatus failed={d078.failed} onRetry={d078.retry} /> : <Text style={[styles.reportBody, CompassFonts.body, { color: colors.textRole.secondary }]}>
         {roleOnly
-          ? routeOpener ? "Your choices are saved. Open them to keep reading or to change them." : "Choose a field or a role in Explore and it is kept here."
+          ? !routeOpener ? "Choose a field or a role in Explore and it is kept here."
+            : onDeviceOnly ? "Open your choices to keep reading or to change them." : "Your choices are saved. Open them to keep reading or to change them."
           : checkingReport
           ? `Your saved route for ${programmeName}. Checking whether it can be printed.`
           : hasD078Snapshot
@@ -965,7 +976,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
             ? "Your choices are saved, but they cannot be printed yet."
             : "Your saved guidance is not complete enough to create a report yet."}
       </Text>}
-      {!hasSavedPlan && routeRows.length ? <View accessibilityLabel="Current route" style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
+      {!hasSavedPlan && (routeRows.length || (routeOpener && !roleOnly)) ? <View accessibilityLabel="Current route" style={[styles.reportPlanSummary, { backgroundColor: colors.surface.subtle, borderColor: colors.borderRole.subtle }]}>
         <Text style={[styles.reportPlanTitle, CompassFonts.bodyBold, { color: colors.textRole.primary }]}>Your current route</Text>
         {routeRows.map((row) => <Text key={row.label} style={[styles.reportPlanBody, CompassFonts.body, { color: colors.textRole.secondary }]}>{row.label}: {row.value}</Text>)}
         {routeOpener && !roleOnly ? <TouchableOpacity onPress={() => routeOpener.open(router)} style={[styles.reportPlanEdit, { borderColor: colors.borderRole.subtle }]} accessibilityRole="button">
@@ -1043,6 +1054,7 @@ function GuidanceReportCard({ pathVersion }: { pathVersion: number }) {
         </TouchableOpacity>
       )}
       {!ready && !checkingReport && !selectedSnapshotUnavailable && !roleOnly && !readerUnknown ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{notReadyReason}</Text> : null}
+      {onDeviceOnly && (roleOnly || readerUnknown) ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{ONLY_ON_DEVICE}</Text> : null}
       {selectedSnapshotUnavailable ? <Text accessibilityRole="alert" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>That saved version is no longer available. Select another saved version to continue.</Text> : null}
       {downloadNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{downloadNotice}</Text> : null}
       {shareNotice ? <Text accessibilityLiveRegion="polite" style={[styles.reportNotice, CompassFonts.body, { color: colors.textRole.muted }]}>{shareNotice}</Text> : null}
@@ -1204,6 +1216,8 @@ function SavedItemRow({
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   /** Removed here, and still to be removed from the account. */
   const [leaving, setLeaving] = useState(false);
+  // Listed again after a new read: the account still has it.
+  useEffect(() => { setLeaving(false); setRemoveNotice(null); }, [item]);
   const meta = savedItemMeta(item.entityType);
   const onlyHere = isOnlyOnDevice(item);
   const canOpen = isSavedEntityType(item.entityType);

@@ -23,7 +23,7 @@ import { Spring, useReducedMotion } from "../../theme/motion";
 import { careerData } from "../../lib/careerData";
 import type { DataState, SavedEntityType, SavedItem } from "../../types/career";
 import { useAuth } from "@/hooks/useAuth";
-import { showToast } from "./Toast";
+import { clearToast, showToast } from "./Toast";
 
 export interface SaveButtonProps {
   entityType: SavedEntityType;
@@ -85,10 +85,13 @@ export function SaveButton({
     transform: [{ scale: scale.value }],
   }));
 
+  // The toast says what the last press did, never an earlier one.
+  const toastSource = `save:${entityType}:${entityId}`;
+
   // A dense row has no room for a message: the app-wide toast, always on top, says it.
   const showHint = (msg: string) => {
     if (compact) {
-      showToast(msg, "info");
+      showToast(msg, "info", undefined, toastSource);
       return;
     }
     setHint(msg);
@@ -113,6 +116,7 @@ export function SaveButton({
     inFlight.current = true;
     pop();
     setHint(null);
+    clearToast(toastSource);
     // Optimistic: show the new state at once, restore it if the request fails.
     const wasSaved = saved;
     const wasItemId = savedItemId;
@@ -123,7 +127,7 @@ export function SaveButton({
       setSaved(wasSaved);
       setSavedItemId(wasItemId);
       if (!compact) showHint(message);
-      showToast(message, variant);
+      showToast(message, variant, undefined, toastSource);
     };
     try {
       const result = wasSaved

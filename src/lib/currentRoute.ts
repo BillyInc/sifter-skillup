@@ -2,6 +2,7 @@
 import type { GuidancePath } from "./guidanceSave";
 import type { ExploreNav } from "./exploreNav";
 import type { GuidanceRouteContext } from "./guidanceRouteContext";
+import { neutralSavedName, storedSavedName, type NameableSavedItem } from "./savedItemNames";
 
 type Entry = Record<string, unknown>;
 type Nav = Parameters<ExploreNav["role"]>[0];
@@ -15,17 +16,25 @@ const latest = (value: unknown) => entries(value).filter((entry) => text(entry.i
 
 export interface RouteRow { label: string; value: string }
 
-/** Only the choices that are really stored, in the order they are made. */
-export function currentRouteRows(path: GuidancePath): RouteRow[] {
-  const names = (value: unknown) => entries(value).map((entry) => text(entry.name)).filter(Boolean);
+const items = (value: unknown, entityType: NameableSavedItem["entityType"]): NameableSavedItem[] =>
+  entries(value).map((entry) => ({ entityType, entityId: text(entry.id), label: text(entry.name) }));
+
+/** The stored fields, areas and roles, for looking up a name that was not stored. */
+export const currentRouteItems = (path: GuidancePath): NameableSavedItem[] =>
+  [...items(path.domains, "domain"), ...items(path.subgroups, "subgroup"), ...items(path.roles, "role")].filter((item) => item.entityId);
+
+/** Only the choices that are really stored, in the order they are made. One whose name is not known is left out. */
+export function currentRouteRows(path: GuidancePath, nameOf: (item: NameableSavedItem) => string = (item) => storedSavedName(item) ?? ""): RouteRow[] {
+  const names = (value: unknown, type: NameableSavedItem["entityType"]) => items(value, type)
+    .map((item) => ({ item, name: nameOf(item) })).filter(({ item, name }) => name && name !== neutralSavedName(item)).map(({ name }) => name);
   const row = (one: string, many: string, values: string[]): RouteRow[] =>
     (values.length ? [{ label: values.length > 1 ? many : one, value: values.join(", ") }] : []);
   return [
     ...row("Programme", "Programmes", [text(path.programme?.name)].filter(Boolean)),
     ...row("University", "Universities", [text(path.university?.name)].filter(Boolean)),
-    ...row("Field", "Fields", names(path.domains)),
-    ...row("Area", "Areas", names(path.subgroups)),
-    ...row("Role", "Roles", names(path.roles)),
+    ...row("Field", "Fields", names(path.domains, "domain")),
+    ...row("Area", "Areas", names(path.subgroups, "subgroup")),
+    ...row("Role", "Roles", names(path.roles, "role")),
   ];
 }
 

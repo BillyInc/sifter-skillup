@@ -539,7 +539,21 @@ const REVIEWER_NOTE = new RegExp([
   "\\bbroad role item\\b", "\\boptional (?:[\\w-]+ )?label\\b", "\\bessential (?:label|priority)\\b", "\\blabel alone\\b",
   "\\bessential universal skill\\b", "\\bKeep the underlying analysis\\b", "\\bCurrent area route is recorded\\b", "\\bCurrent role\\/task provenance\\b", "\\bplacement (?:follows|is inferred)\\b", "\\bNo D0\\d\\d\\b", "\\bD0\\d\\d (?:area boundary|student route|placement|genealogist)\\b",
   "\\bplausible but unverified\\b", "\\bif (?:evidenced )?later\\b", "\\blater (?:supported|established)\\b", "\\bnot the meaning of this card\\b", "\\bDo not show it\\b",
+  // About how the record may be shown or filed, not about the work itself.
+  "\\btoo broad to (?:present|show)\\b", "\\bnot established here\\b", "\\bsingle learnable unit\\b",
+  "\\bdo not present this as a general prerequisite\\b", "\\bKeep separate from\\b",
 ].join("|"), "i");
+
+/** Instructions for whoever shows the record, said to the learner instead. The condition itself stays. */
+const addressLearner = (text: string) => text
+  .replace(/(^|[.!?]\s+)Show only (when|if|as)\b/g, "$1Use this only $2")
+  .replace(/(^|[.!?]\s+)(?:Show|Offer) (this (?:[\w-]+ ){1,4}|[A-Z][\w-]+ )only (when|if|after|inside)\b/g, "$1Use $2only $3")
+  .replace(/(^|[.!?]\s+)Introduce only for\b/g, "$1Use it only for")
+  .replace(/\b(?:a|the) learner (choose|select)s\b/g, "you $1")
+  .replace(/\bThe learner may\b/g, "You may")
+  .replace(/\bD078-appropriate example\b/g, "Example")
+  // A field code means nothing to a learner. "D078|..." is a key, not a sentence.
+  .replace(/\bD078\b(?!\|)/g, "Social Sciences");
 
 /** Keep what a learner can use from a reviewed record and leave out the notes
  * reviewers wrote to each other. The record itself is not changed. */
@@ -548,6 +562,10 @@ export function withoutReviewerNotes(value?: string | null): string {
     .replace(/\bESCO skill URI \S+;\s*saved definition:\s*(\p{L})/giu, (_, first: string) => first.toLocaleUpperCase())
     // "In the current ... task family, use this when" keeps its condition only.
     .replace(/(^|[.:]\s+)(?:For|In) the [^.;,:]*\btask family,\s+(\p{L})/gu, (_, lead: string, first: string) => lead + first.toLocaleUpperCase());
+  return addressLearner(sentencesForLearners(text));
+}
+
+function sentencesForLearners(text: string): string {
   if (!REVIEWER_NOTE.test(text)) return text.trim();
   let leftOut = false;
   return text.split(/(?<=[.!?])\s+(?=\p{Lu})/u).flatMap((sentence) => {

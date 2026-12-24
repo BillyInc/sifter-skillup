@@ -4,7 +4,7 @@
  * careerCache and request() run against a small fake server.
  */
 jest.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", auth_provider: "email" } }) }));
-jest.mock("./Toast", () => ({ showToast: jest.fn() }));
+jest.mock("./Toast", () => ({ showToast: jest.fn(), clearToast: jest.fn() }));
 jest.mock("expo-secure-store", () => require("@/lib/testing/staleTabHarness").secureStoreMock);
 jest.mock("@/lib/deviceId", () => ({ getOrCreateDeviceId: jest.fn().mockResolvedValue("device-1") }));
 jest.mock("@/lib/config", () => ({ API_BASE: "https://example.invalid" }));

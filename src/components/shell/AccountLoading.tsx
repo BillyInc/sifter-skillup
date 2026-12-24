@@ -1,14 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { CompassFonts, FontSize, Spacing, useTheme } from "@/theme";
+import { SifterButton } from "../ui";
 import { WebMainRegion } from "./WebPageRegions";
 
 /** How long an account read may take before the page says so. */
 export const SLOW_ACCOUNT_MS = 12_000;
 
+const addressNow = (): string => (Platform.OS === "web" ? window.location.pathname + window.location.search : "");
+
+/** Loads `address` from the start. With the site's own origin, so it can never lead to another site. */
+function openAgain(address: string) {
+  if (address === addressNow()) window.location.reload();
+  else window.location.replace(window.location.origin + address);
+}
+
 /** Shown while the session is being checked, before any page can be drawn. */
 export function AccountLoading() {
   const { colors } = useTheme();
+  // Read on the first render: the router then changes the address, because the
+  // page it names is not drawn yet. A claim code in it is kept here only.
+  const [asked] = useState(addressNow);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_ACCOUNT_MS);
@@ -22,9 +34,10 @@ export function AccountLoading() {
         <Text role="status" accessibilityLiveRegion="polite" style={[styles.text, CompassFonts.body, { color: colors.textRole.secondary }]}>
           {!slow ? "Loading your account…"
             : Platform.OS === "web"
-              ? "This is taking longer than usual. Check your connection, then reload the page."
+              ? "This is taking longer than usual. Check your connection, then try again."
               : "This is taking longer than usual. Check your connection, then close the app and open it again."}
         </Text>
+        {slow && Platform.OS === "web" ? <SifterButton label="Try again" onPress={() => openAgain(asked)} fullWidth={false} /> : null}
       </View>
     </WebMainRegion>
   );

@@ -16,10 +16,16 @@ const DOMAIN_CODE = /^D\d{3}$/i;
 
 const keyOf = (item: NameableSavedItem) => `${item.entityType}\n${item.entityId}`;
 
-/** The stored name, unless it is missing or is only an internal code. */
+/** "Domain" is the title of a field page that is still loading, not a field's name. */
+const KIND_WORDS: Partial<Record<SavedEntityType, RegExp>> = {
+  programme: /^programme$/i, domain: /^(?:domain|field)$/i, subgroup: /^(?:area|subgroup)$/i, role: /^role$/i,
+};
+export const isKindWord = (entityType: SavedEntityType, label: string): boolean => KIND_WORDS[entityType]?.test(label.trim()) ?? false;
+
+/** The stored name, unless it is missing, or is only an internal code or the word for its kind. */
 export function storedSavedName(item: NameableSavedItem): string | null {
   const label = typeof item.label === "string" ? item.label.trim() : "";
-  if (!label || label === item.entityId || UUID.test(label) || DOMAIN_CODE.test(label)) return null;
+  if (!label || isKindWord(item.entityType, label) || label === item.entityId || UUID.test(label) || DOMAIN_CODE.test(label)) return null;
   return label;
 }
 

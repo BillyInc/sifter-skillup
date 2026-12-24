@@ -27,11 +27,22 @@ export type ToastVariant = "celebration" | "info" | "error" | "warning";
 
 // ── Toast state (singleton) ────────────────────────────────────
 
-let _showToast: ((msg: string, variant: ToastVariant, duration?: number) => void) | null = null;
+let _showToast: ((msg: string, variant: ToastVariant, duration?: number, source?: string) => void) | null = null;
+let _clearToast: ((source: string) => void) | null = null;
 
-/** Programmatic toast — call from anywhere with a reference to the provider. */
-export function showToast(msg: string, variant: ToastVariant = "info", duration = 3000) {
-  _showToast?.(msg, variant, duration);
+/**
+ * Programmatic toast — call from anywhere with a reference to the provider.
+ *
+ * `source` names the control a message reports on. Its next message takes the
+ * place of the one before, so the toast always matches the last action.
+ */
+export function showToast(msg: string, variant: ToastVariant = "info", duration = 3000, source?: string) {
+  _showToast?.(msg, variant, duration, source);
+}
+
+/** The control is used again: what the toast said about it no longer holds. */
+export function clearToast(source: string) {
+  _clearToast?.(source);
 }
 
 // ── Helpers ────────────────────────────────────────────────────
@@ -54,7 +65,14 @@ function toastPalette(
 
 // ── Toast Provider (wrap root) ─────────────────────────────────
 
-type ToastItem = { msg: string; variant: ToastVariant; duration: number };
+type ToastItem = { msg: string; variant: ToastVariant; duration: number; source?: string };
+
+/**
+ * A control's message ends its own earlier one, and any earlier confirmation.
+ * Another control's failure stays: it still has to be read.
+ */
+const isOutdatedBy = (earlier: ToastItem, next: ToastItem) =>
+  Boolean(earlier.source && next.source) && (earlier.source === next.source || earlier.variant === "info");
 
 const FADE_MS = 200;
 const MAX_QUEUED = 3;
@@ -150,10 +168,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   hideRef.current = hide;
 
   const show = useCallback(
-    (msg: string, v: ToastVariant = "info", duration = 3000) => {
-      const item: ToastItem = { msg, variant: v, duration };
+    (msg: string, v: ToastVariant = "info", duration = 3000, source?: string) => {
+      const item: ToastItem = { msg, variant: v, duration, ...(source ? { source } : {}) };
       const cur = currentRef.current;
-      if (!cur) { display(item); return; }
+      queueRef.current = queueRef.current.filter((waiting) => !isOutdatedBy(waiting, item));
+      if (!cur || isOutdatedBy(cur, item)) { display(item); return; }
       if (cur.msg === msg && cur.variant === v && !hidingRef.current) {
         // Same toast again: keep it up and restart its timer.
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -171,16 +190,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [display],
   );
 
+  const clear = useCallback((source: string) => {
+    queueRef.current = queueRef.current.filter((waiting) => waiting.source !== source);
+    if (currentRef.current?.source === source) hideRef.current();
+  }, []);
+
   useEffect(() => {
     mountedRef.current = true;
     _showToast = show;
+    _clearToast = clear;
     return () => {
       mountedRef.current = false;
       // A newer provider may already have registered itself: only clear our own.
       if (_showToast === show) _showToast = null;
+      if (_clearToast === clear) _clearToast = null;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [show]);
+  }, [clear, show]);
 
   const p = toastPalette(variant, colors);
   const top = (insets?.top ?? 0) + (Platform.OS === "web" ? 20 : 8) + (offline ? OFFLINE_BANNER_OFFSET : 0);

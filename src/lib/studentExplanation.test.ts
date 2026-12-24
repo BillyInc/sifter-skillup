@@ -156,6 +156,33 @@ describe("Social Sciences copy is written for learners", () => {
     expect(withoutReviewerNotes(ordinary)).toBe(ordinary);
   });
 
+  it("speaks to the learner in every condition", () => {
+    for (const condition of conditions) {
+      expect(studentFacingCopy(condition)).not.toMatch(/\bD078\b|\bthe learner (?:chooses|selects|may)\b|(?:^|\. )(?:Show|Offer|Introduce) |\btoo broad to present\b|\bnot established here\b|\blearnable unit\b/);
+    }
+  });
+
+  it.each([
+    ["Show only when the task needs a new measure. It is skippable.", "Use this only when the task needs a new measure. It is skippable."],
+    ["Show this optional preparation only after a learner chooses Network Analysis.", "Use this optional preparation only after you choose Network Analysis."],
+    ["Offer Casevo only after the learner selects a simulation route. The learner may use Mesa.", "Use Casevo only after you select a simulation route. You may use Mesa."],
+    ["An optional method. Introduce only for a relevant economic question.", "An optional method. Use it only for a relevant economic question."],
+    ["For a D078 geographer, connect physical evidence to people.", "For a Social Sciences geographer, connect physical evidence to people."],
+    ["Security studies is relevant only if the task examines conflict; that connection is not established here.", "Security studies is relevant only if the task examines conflict."],
+    ["Risk assessment is plausible in development coordination but too broad to present without a project framework.", ""],
+  ])("keeps the condition and says it to the learner: %s", (record, shown) => {
+    expect(withoutReviewerNotes(record)).toBe(shown);
+  });
+
+  it("leaves advice, ordinary uses of the same words and record keys alone", () => {
+    for (const text of [
+      "Do not imply that every evidence synthesis evaluates a programme.",
+      "Show only the figures that support your conclusion.",
+      "Offer a summary to the people who took part.",
+      "D078|media scientist",
+    ]) expect(withoutReviewerNotes(text)).toBe(text);
+  });
+
   it("never places a definition inside a web address", () => {
     const address = "https://data.example.org/data/survey";
     expect(studentFacingCopy(`Open ${address} and read the data.`)).toContain(`Open ${address} and read the data (`);
