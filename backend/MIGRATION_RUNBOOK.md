@@ -282,8 +282,9 @@ rules, and stops, by design, at
 `part-022.sql.gz` in numeric order, then
 `backend/seed_certification_lifecycle.sql`. Do this before step 5, which deletes
 reviewed weak links that the career parts insert. Record
-`seed_career_v2_2026-09-12_parts_gz` and `seed_certification_lifecycle.sql` with
-`baseline` as in step 2.
+`seed_certification_lifecycle.sql` with `baseline` as in step 2. A directory of
+parts cannot be recorded that way, so note the database, date and transport name
+yourself.
 
 **5. Second runner pass.** Dry run and apply again, approving the entries that
 replace or delete rows:
