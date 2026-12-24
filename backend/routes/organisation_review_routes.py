@@ -386,7 +386,7 @@ async def _decision(request: Request, _: dict = Depends(review_staff)) -> Decisi
 
 
 @router.post("/{organisation_id}/decision", response_model=ResponseModel)
-def decide(
+def decide_on_organisation(
     organisation_id: str, current_user: dict = Depends(review_staff), decision: Decision = Depends(_decision)
 ):
     reason = decision.reason.strip()
