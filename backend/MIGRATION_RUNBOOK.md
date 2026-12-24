@@ -145,10 +145,12 @@ institutions. The generated offering seed contains exactly those 98 Sociology
 offerings. Its national O-level rule is five SSC credits in Government or
 History, English Language and three other subjects, plus a separate pass in
 Mathematics. Its national UTME rule is three subjects from the 15 JAMB-listed
-Arts/Social Science choices. Five university-specific UTME rules (Covenant,
-Evangel, Federal Kashere, PLASU and Salem) are stored, but each of these
-universities also has a held note, so every university with its own Sociology
-requirement answers "not confirmed" for now. The matcher checks
+Arts/Social Science choices. One university-specific UTME rule (Covenant) is
+stored, and Covenant also has held notes. The Evangel, Federal Kashere, PLASU
+and Salem UTME notes name a subject category without listing its subjects, so
+they are held and have no stored rule. Every university with its own Sociology
+O-level or UTME requirement therefore answers "not confirmed" for now. The
+matcher checks
 selected subjects, not grades. `IGBINEDION` is not in the exact Sociology
 awarder roster; its “as in” note is not treated as an offering. The local
 programme-domain evidence links Sociology directly to Social Sciences (D078)
