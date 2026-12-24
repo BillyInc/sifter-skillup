@@ -109,6 +109,9 @@ afterAll(() => { jest.restoreAllMocks(); global.fetch = realFetch; });
 
 /** Draw the page again, after `mockParams` or `mockPathname` changed. */
 let reload = async () => undefined as void;
+/** Leave the page and open it again. */
+let visits = 0;
+const comeBack = async () => { visits += 1; await reload(); };
 async function open(start: Path, student = false, extra: React.ReactNode = null) {
   cleanup();
   server = "up";
@@ -124,7 +127,7 @@ async function open(start: Path, student = false, extra: React.ReactNode = null)
   await setCareerCacheIdentity(null);
   await AsyncStorage.clear();
   await setCareerCacheIdentity("u1");
-  const tree = () => <ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen />{extra}</PersistentLearningPlanDockProvider></ThemeProvider>;
+  const tree = () => <ThemeProvider><PersistentLearningPlanDockProvider><GuidedFieldSelectionScreen key={visits} />{extra}</PersistentLearningPlanDockProvider></ThemeProvider>;
   const view = render(tree());
   await settle();
   reload = async () => { view.rerender(tree()); await settle(); };
@@ -401,4 +404,139 @@ it("a save that fails late does not take the dock from the page in front, and th
   await reload();
   expect(screen.queryByText(OTHER_PLAN)).toBeNull();
   expect(plan()).toMatch(/^Not saved yet\./);
+});
+
+it("a plan the page put in the dock is back there after another page's, without any change here", async () => {
+  await open(LISTED, false, <Dock />);
+  mockPathname = "/explore/domain/D078";
+  await reload();
+  await dockOther();
+  expect(screen.getByText(OTHER_PLAN)).toBeTruthy();
+  mockPathname = "/explore/domain-guidance";
+  await reload();
+  expect(screen.queryByText(OTHER_PLAN)).toBeNull();
+  expect(plan()).toMatch(/with 1 selected/);
+});
+
+it("a choice that waits on this device is still said to wait on the next visit, until it has arrived", async () => {
+  await open(LISTED);
+  server = "offline";
+  await press(fieldButton("D002"));
+  expect(saysUnsaved()).not.toEqual([]);
+  await comeBack();
+  expect(screen.getAllByText("Remove")).toHaveLength(2);
+  expect(saysUnsaved()).not.toEqual([]);
+  await step("Domains");
+  expect(saysUnsaved()).not.toEqual([]);
+  for (const how of ["read fails", "write fails"] as const) {
+    server = how;
+    await step("Domains");
+    expect(saysUnsaved()).not.toEqual([]);
+  }
+  server = "up";
+  await act(async () => { await flushQueue(); });
+  await settle();
+  expect(has(row.stored, "D002")).toBe(true);
+  expect(saysUnsaved()).toEqual([]);
+  server = "offline";
+  await step("Domains");
+  expect(saysUnsaved()).toEqual([]);
+  await comeBack();
+  await step("Domains");
+  expect(saysUnsaved()).toEqual([]); // only a step waits
+});
+
+it("on the next visit the message goes once the waiting choice arrives, or a new choice is saved", async () => {
+  const visit = async () => {
+    await open(LISTED);
+    server = "offline";
+    await press(fieldButton("D002"));
+    await comeBack();
+    expect(saysUnsaved()).not.toEqual([]);
+    server = "up";
+  };
+  await visit();
+  await act(async () => { await flushQueue(); });
+  await settle();
+  expect(has(row.stored, "D002")).toBe(true);
+  expect(saysUnsaved()).toEqual([]);
+  await visit();
+  await press(fieldButton("D001"));
+  expect(has(row.stored, "D001")).toBe(false);
+  expect(saysUnsaved()).toEqual([]);
+  server = "offline";
+  await step("Domains");
+  expect(saysUnsaved()).toEqual([]);
+});
+
+it("after the waiting choice was set aside, a step on the account's own path says nothing is unsaved", async () => {
+  await open(LISTED);
+  server = "offline";
+  await press(fieldButton("D002"));
+  await comeBack();
+  // Changed on another device since, so the learner has to choose.
+  row.save({ ...LISTED, notes: ["another device"] });
+  row.updatedAt = "2026-12-01T11:00:00+00:00";
+  server = "up";
+  await act(async () => { await flushQueue(); });
+  await settle();
+  expect(setAside()).toBe(true);
+  await step("Domains");
+  expect(screen.getAllByText("Remove")).toHaveLength(1);
+  server = "offline";
+  await step("Domains");
+  expect(saysUnsaved()).toEqual([]);
+});
+
+it("a school's page for a student says nothing about choices of its own account that wait on this device", async () => {
+  await open(LISTED);
+  server = "offline";
+  await press(fieldButton("D002"));
+  await comeBack();
+  expect(saysUnsaved()).not.toEqual([]);
+  server = "up";
+  mockParams = { guidance_student_id: "stu-1" };
+  await reload();
+  expect(screen.getAllByText("Remove")).toHaveLength(1);
+  expect(saysUnsaved()).toEqual([]);
+});
+
+it("taking Social Sciences away leaves none of its route behind, beside a field the page does not list", async () => {
+  const context = { domains: [hidden, { id: "D078", name: "Social Sciences" }] };
+  const d078 = { d078SelectionsByRoute: { "p::D078": { methodIds: ["m"] } }, d078RouteStackIds: ["d078-route-1"], d078ActiveStackId: "d078-route-1", d078RouteKey: "p::D078" };
+  const route = { snapshotId: "one", dataVersion: "guided-experience-d078-v1", stacks: [], ...d078, reportPathContext: context };
+  await open({ ...context, learningPlanSnapshot: route });
+  listed = ["D001", "D078"];
+  await AsyncStorage.clear();
+  mockParams = { snapshot_id: "none" };
+  await reload();
+  // Another choice keeps it.
+  await press(screen.getAllByText("Add secondary")[0]);
+  expect(row.stored.learningPlanSnapshot).toMatchObject(d078);
+  await press(screen.getAllByText("Remove")[0]);
+  expect(row.stored.learningPlanSnapshot).toMatchObject(d078);
+  await press(screen.getByText("Remove"));
+  expect(row.stored.domains).toEqual([expect.objectContaining({ id: "D050" })]);
+  expect(Object.keys(row.stored.learningPlanSnapshot ?? {}).filter((key) => key.startsWith("d078"))).toEqual([]);
+});
+
+it("a save that was still reading when another route was opened leaves no unsaved choice there", async () => {
+  await open(LISTED, true);
+  let read = () => undefined as void;
+  const answer = global.fetch;
+  global.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes("guidance-path") && init?.method !== "PUT" && !read.length) await new Promise<void>((done) => { read = () => done(); });
+    return answer(url, init);
+  }) as typeof fetch;
+  await press(fieldButton("D002"));
+  const release = read;
+  global.fetch = answer;
+  mockParams = { ...mockParams, snapshot_id: "other" };
+  await reload();
+  server = "write fails";
+  await act(async () => release());
+  await settle();
+  server = "read fails";
+  await step("Domains");
+  expect(saysUnsaved()).toEqual([]);
 });
