@@ -287,5 +287,180 @@
     "file": "src/components/admin/AdminOrganizationGate.tsx",
     "contains": "Start anonymous guidance",
     "why": "fix/admin-organisation-type: an owner whose claim is waiting can still run anonymous guidance"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "function mergePlan(",
+    "why": "#449: a saved plan is merged choice by choice with what the account holds"
+  },
+  {
+    "file": "src/screens/careerIntelligence/d078RouteChanges.ts",
+    "contains": "export function useSavedAddress(",
+    "why": "#449: the address follows the route once the account has it"
+  },
+  {
+    "file": "backend/routes/provisioning_routes.py",
+    "contains": "not js_allowed and _js_student_ids(",
+    "why": "#450: guidance of JS1-JS3 students opens for confirmed secondary schools only"
+  },
+  {
+    "file": "backend/services/provisioning_reconcile.py",
+    "contains": "def _with_recorded_stage(",
+    "why": "#450: a claimed card keeps the stage the school recorded, and the stage the student gave comes first"
+  },
+  {
+    "file": "public/index.html",
+    "contains": "first-load-wait",
+    "why": "#451: the first page load shows a message while the app arrives"
+  },
+  {
+    "file": "src/screens/auth/authShared.tsx",
+    "contains": "export function submitOnEnter(",
+    "why": "#451: Enter submits the sign-in and sign-up forms"
+  },
+  {
+    "file": "src/screens/admin/StudentProvisioningScreen.tsx",
+    "contains": "async function documentFailure(",
+    "why": "#452: a claim card or report that does not open says why"
+  },
+  {
+    "file": "src/lib/savedAnswers.ts",
+    "contains": "export async function loadSavedAnswers(",
+    "why": "#453: updating a starting point opens with the saved answers"
+  },
+  {
+    "file": "src/components/onboarding/SavedAnswersNotice.tsx",
+    "contains": "export function SavedAnswersNotice(",
+    "why": "#453: the setup forms name the answers that the next form does not use"
+  },
+  {
+    "file": "src/components/home/WorkspaceReturnCard.tsx",
+    "contains": "export function WorkspaceReturnCard(",
+    "why": "#454: organisation accounts have a way back to their workspace from Home"
+  },
+  {
+    "file": "src/lib/sharedLink.ts",
+    "contains": "export const useSharedLink",
+    "why": "#454: a shared link opens after sign-in"
+  },
+  {
+    "file": "src/lib/d078SnapshotShape.ts",
+    "contains": "export function isSplitD078Snapshot(",
+    "why": "#455: My World shows a Social Sciences route once, under its programme"
+  },
+  {
+    "file": "src/lib/guidanceRouteContext.ts",
+    "contains": "export function isFocusedGuidanceHref(",
+    "why": "#456: administrators can leave focused guidance"
+  },
+  {
+    "file": "src/hooks/useVisibleStudentName.ts",
+    "contains": "(row) => row.visible && row.userId === studentId",
+    "why": "#456: guidance names a student only when the roster shows that student"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "function savedItemSettled(",
+    "why": "#457: the saved list shows what the account holds now"
+  },
+  {
+    "file": "src/screens/MyWorldScreen.tsx",
+    "contains": "Only on this device",
+    "why": "#457: My World marks items that the account does not have yet"
+  },
+  {
+    "file": "src/lib/subjectEdit.ts",
+    "contains": "export async function saveSubjects(",
+    "why": "#458: subjects chosen on the admission page are kept in the account"
+  },
+  {
+    "file": "src/screens/careerIntelligence/GuidedFieldSelectionScreen.tsx",
+    "contains": "Your review is not saved yet.",
+    "why": "#459: the guidance page says when a review is not saved yet"
+  },
+  {
+    "file": "src/lib/guidanceSave.ts",
+    "contains": "focusKey",
+    "why": "#459: a guidance save keeps the choice that was in focus"
+  },
+  {
+    "file": "backend/services/guidance_report.py",
+    "contains": "\"recordedStage\"",
+    "why": "#460: the report names the stage the school recorded"
+  },
+  {
+    "file": "src/lib/kpiDenominators.ts",
+    "contains": "A field mix is never shown for fewer than",
+    "why": "#460: the dashboard states when it shows a field mix"
+  },
+  {
+    "file": "backend/routes/class_subjects_routes.py",
+    "contains": "if not prov._sees_js_students(current_user, school_id):",
+    "why": "#461: class subjects belong to secondary school seats that manage students"
+  },
+  {
+    "file": "backend/main.py",
+    "contains": "app.include_router(class_subjects_router)",
+    "why": "#461: the class subjects endpoints are served"
+  },
+  {
+    "file": "backend/routes/institutions_routes.py",
+    "contains": "def _require_joining_ready(",
+    "why": "#462: invited staff join with their email invitation"
+  },
+  {
+    "file": "src/components/onboarding/InvitationJoin.tsx",
+    "contains": "API.saveToken",
+    "why": "#462: a person who joined by invitation continues into the workspace"
+  },
+  {
+    "file": "backend/services/class_comparison.py",
+    "contains": "if not list_complete:",
+    "why": "#463: a class comparison says when the school list is not complete"
+  },
+  {
+    "file": "app/(tabs)/explore/programme/[id].tsx",
+    "contains": "useRecordOpenedProgramme(",
+    "why": "#463: opened programmes are offered for the class comparison"
+  },
+  {
+    "file": "src/lib/olevelGrades.ts",
+    "contains": "export function removedGradesNotice(",
+    "why": "#464: grades that saving would remove are named first"
+  },
+  {
+    "file": "src/screens/onboarding/AccountTypeGate.tsx",
+    "contains": "ADMIN_NO_STARTING_POINT",
+    "why": "#464: the setup page tells organisation accounts that starting points are for students"
+  },
+  {
+    "file": "src/lib/jsUniversityStep.ts",
+    "contains": "canCompareUniversities",
+    "why": "#465: the university step for JS students compares only what the record supports"
+  },
+  {
+    "file": "src/lib/searchResults.ts",
+    "contains": "export function hidesUniversities(",
+    "why": "#465: JS students meet universities from an opened programme"
+  },
+  {
+    "file": "backend/services/privy_starknet.py",
+    "contains": "_is_confirmed(account)",
+    "why": "#466: a sign-in account is matched by the address the provider confirms"
+  },
+  {
+    "file": "backend/auth.py",
+    "contains": "_TELEGRAM_BOT_TOKEN.fullmatch",
+    "why": "#466: Telegram sign-in needs a configured bot"
+  },
+  {
+    "file": "src/lib/careerCache.ts",
+    "contains": "export async function unsentWork(",
+    "why": "#467: sign-out names the changes that the account has not confirmed"
+  },
+  {
+    "file": "src/screens/CareerProfileScreen.tsx",
+    "contains": "useSignOutWarning(",
+    "why": "#467: the profile page asks before signing out with unsent changes"
   }
 ]

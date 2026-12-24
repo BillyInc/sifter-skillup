@@ -15,6 +15,7 @@ import React, { createContext, useContext, useEffect, useState, type ReactNode }
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { usePathname, useRouter } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
+import { useSignOutWarning } from "@/hooks/useSignOutWarning";
 import { AdminOrganizationContext, useAdminOrganization } from "@/hooks/useAdminOrganization";
 import { adminData } from "@/lib/adminData";
 import { typedOrganizationName } from "@/lib/educatorProfile";
@@ -168,10 +169,14 @@ function Notice({ title, body, onRetry, primary, extra, signOut = false }: {
   const router = useRouter();
   const { signOut: endSession } = useAuth();
   const [leaving, setLeaving] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const { warning, mayLeave } = useSignOutWarning(asked);
   const leave = async () => {
     if (leaving) return;
     setLeaving(true);
+    setAsked(true);
     try {
+      if (!(await mayLeave())) return;
       await endSession();
       router.replace("/(auth)/sign-in" as never);
     } finally {
@@ -179,7 +184,7 @@ function Notice({ title, body, onRetry, primary, extra, signOut = false }: {
     }
   };
   const again: Action = { label: "Try again", onPress: onRetry };
-  const [main, ...others] = [primary, extra, again, signOut ? { label: "Sign out", onPress: () => void leave() } : undefined]
+  const [main, ...others] = [primary, extra, again, signOut ? { label: warning ? "Sign out anyway" : "Sign out", onPress: () => void leave() } : undefined]
     .filter((item): item is Action => Boolean(item));
   return (
     <View style={[styles.center, { backgroundColor: colors.bg }]}>
@@ -187,6 +192,7 @@ function Notice({ title, body, onRetry, primary, extra, signOut = false }: {
         <Text accessibilityRole="header" style={[styles.title, CompassFonts.displayBold, { color: colors.text }]}>{title}</Text>
         <Text style={[styles.body, { color: colors.textMuted }]}>{body}</Text>
       </View>
+      {warning ? <Text testID="sign-out-warning" accessibilityRole="alert" style={[styles.body, styles.copy, { color: colors.accentRole.danger }]}>{warning}</Text> : null}
       <View style={styles.actions}>
         <TouchableOpacity accessibilityRole="button" onPress={main.onPress} style={[styles.button, { backgroundColor: colors.accentRole.action, borderColor: colors.accentRole.action }]}>
           <Text style={[styles.buttonText, CompassFonts.bodyBold, { color: colors.textRole.inverse }]}>{main.label}</Text>

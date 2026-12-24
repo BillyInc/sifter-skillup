@@ -15,6 +15,7 @@ jest.mock("@/lib/careerData", () => ({ careerData: { getProgrammesBySubjects: je
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
+  readStartingPoint: async (...args: unknown[]) => ({ profile: (await mockGetStartingPoint(...args)) ?? null, answered: true }),
   saveStartingPoint: jest.fn(),
 }));
 jest.mock("@/lib/onboardingDraft", () => ({

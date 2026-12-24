@@ -71,7 +71,7 @@ import { harness, jwt, resetHarness } from "@/lib/testing/staleTabHarness";
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const settle = async () => { await flush(); await flush(); await flush(); };
 const real = (data: unknown) => ({ status: "real", data });
-const empty = { status: "empty", data: null };
+const empty = real(null);
 const FIVE = "English Language,Mathematics,Biology,Chemistry,Physics";
 
 const ui = () => (

@@ -4,8 +4,9 @@ import { ThemeProvider } from "@/theme";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 let mockParams: Record<string, string> = {};
-let mockUser: { id: string } | null = { id: "u1" };
+let mockUser: { id: string; auth_provider?: string } | null = { id: "u1" };
 let mockStarting: unknown = null;
+let mockAnswer: Record<string, unknown> = { answered: true };
 const mockGetStartingPoint = jest.fn((..._args: unknown[]) => Promise.resolve(mockStarting));
 const mockCheckedWriteHeaders = jest.fn(async (_id?: string | null): Promise<Record<string, string> | undefined> => ({ Authorization: "Bearer checked" }));
 class MockSessionChangedError extends Error {}
@@ -17,6 +18,7 @@ jest.mock("@/lib/featureFlags", () => ({ featureFlags: { get jsUserTypes() { ret
 jest.mock("@/lib/api", () => ({ API: {} }));
 jest.mock("@/lib/startingPoint", () => ({
   getStartingPoint: (...args: unknown[]) => mockGetStartingPoint(...args),
+  readStartingPoint: async (...args: unknown[]) => ({ profile: (await mockGetStartingPoint(...args)) ?? null, ...mockAnswer }),
   saveStartingPoint: jest.fn(),
 }));
 jest.mock("@/lib/onboardingDraft", () => ({
@@ -231,5 +233,110 @@ describe("search by university", () => {
     const ui = renderMatcher();
     await new Promise((r) => setTimeout(r, 20));
     await settled(ui, true);
+  });
+
+  describe("while it is not known yet who reads the page", () => {
+    const HELD = ["My university", "Your university"];
+    // The page brings back what an account last had open, so each test has its own account.
+    let accounts = 0;
+    beforeEach(() => { accounts += 1; mockAnswer = { answered: true }; mockUser = { id: `reader-${accounts}` }; });
+    const seen = (ui: ReturnType<typeof renderMatcher>) => HELD.flatMap((text) => ui.queryAllByText(text)).length;
+    const hold = () => {
+      let answer: (saved: unknown) => void = () => undefined;
+      mockGetStartingPoint.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+      return (saved: unknown) => { mockStarting = saved; answer(saved); };
+    };
+
+    it.each([
+      ["a school student", { mode: "school" }, { userType: "jamb" }, "Your university"],
+      ["a JS student", { mode: "school" }, { userType: "js2" }, "Programme name"],
+      ["an undergraduate", { mode: "school", user_type: "student" }, { userType: "student" }, "Your university"],
+      ["a JS student on an undergraduate link", { mode: "school", user_type: "student" }, { userType: "js2" }, "Programme name"],
+    ])("waits, then shows %s the right search", async (_who, params, saved, label) => {
+      mockJsOn = true;
+      mockParams = params as Record<string, string>;
+      const answer = hold();
+      const ui = renderMatcher();
+      await waitFor(() => expect(mockGetStartingPoint).toHaveBeenCalled());
+      expect(seen(ui)).toBe(0);
+      expect(ui.getByText("Loading your profile…")).toBeTruthy();
+      answer(saved);
+      expect(await ui.findByText(label)).toBeTruthy();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(ui.queryByText("Loading your profile…")).toBeNull();
+      expect(seen(ui) > 0).toBe(label === "Your university");
+      // The page's own name follows the account, not the link.
+      expect(Boolean(ui.queryByText("MY UNIVERSITY"))).toBe(saved.userType === "student");
+    });
+
+    it("an undergraduate link shows no note about school subjects", async () => {
+      mockJsOn = true;
+      mockParams = { mode: "school", user_type: "student" };
+      mockStarting = { userType: "senior_secondary", ssClass: "ss1", stream: "art", olevelSubjects: [] };
+      const ui = renderMatcher();
+      await ui.findByText("Your university");
+      expect(ui.queryByTestId("matcher-subject-notice")).toBeNull();
+    });
+
+    it("starts again for the next account", async () => {
+      mockJsOn = true;
+      mockStarting = { userType: "jamb" };
+      const ui = renderMatcher();
+      await ui.findByText("Your university");
+      hold();
+      mockUser = { id: "next" };
+      ui.rerender(<ThemeProvider><AdmissionBrowseScreen /></ThemeProvider>);
+      expect(seen(ui)).toBe(0);
+    });
+
+    it.each([
+      ["nothing on this device", null, false],
+      ["a copy on this device", { userType: "jamb" }, true],
+      ["a JS copy on this device", { userType: "js1" }, false],
+    ])("the account does not answer, with %s", async (_what, copy, offered) => {
+      mockJsOn = true;
+      mockAnswer = { answered: false };
+      mockStarting = copy;
+      const ui = renderMatcher();
+      await waitFor(() => expect(ui.queryAllByText("Loading your profile…").length).toBe(0));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(seen(ui) > 0).toBe(offered);
+      expect(Boolean(ui.queryByText(/^We could not load your profile/))).toBe(copy === null);
+    });
+
+    it.each([["js2", false], ["ss2", true]])("a claimed account without setup is read by the stage %s its school recorded", async (stage, offered) => {
+      mockJsOn = true;
+      mockStarting = null;
+      mockAnswer = { answered: true, schoolRecord: { schoolId: "s1", stage } };
+      const ui = renderMatcher();
+      await ui.findByText(offered ? "Your university" : "Programme name");
+      await new Promise((r) => setTimeout(r, 20));
+      expect(seen(ui) > 0).toBe(offered);
+    });
+
+    it("says so when the profile cannot be read, and keeps the other searches", async () => {
+      mockJsOn = true;
+      mockCheckedWriteHeaders.mockRejectedValue(new MockSessionChangedError());
+      const ui = renderMatcher();
+      expect(await ui.findByText("We could not load your profile. Reload this page to try again.")).toBeTruthy();
+      expect(seen(ui)).toBe(0);
+      expect(ui.getByText("Programme")).toBeTruthy();
+    });
+
+    it.each([
+      ["a guest", { id: "g1", auth_provider: "guest" }, {}, true],
+      ["somebody who is not signed in", null, {}, true],
+      ["an administrator", { id: "a1" }, { admin: "1", admin_type: "university" }, true],
+      ["everybody while JS types are off", { id: "off" }, {}, false],
+    ])("does not keep %s waiting", async (_who, user, params, on) => {
+      mockJsOn = on;
+      mockUser = user;
+      mockParams = { mode: "school", ...params } as Record<string, string>;
+      hold();
+      const ui = renderMatcher();
+      expect(ui.queryByText("Loading your profile…")).toBeNull();
+      mockGetStartingPoint.mockReset();
+      mockGetStartingPoint.mockImplementation(() => Promise.resolve(mockStarting));
+    });
   });
 });

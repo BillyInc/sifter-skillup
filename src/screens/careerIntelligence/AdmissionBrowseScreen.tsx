@@ -25,10 +25,12 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { careerData } from "@/lib/careerData";
-import { getStartingPoint } from "@/lib/startingPoint";
+import { getStartingPoint, readStartingPoint } from "@/lib/startingPoint";
 import { resolveJsStage } from "@/lib/beforeYouChoose";
+import { isJsUserType } from "@/lib/juniorSecondary";
 import { featureFlags } from "@/lib/featureFlags";
 import { jsStageOf } from "@/lib/jsUniversityStep";
+import { hidesUniversities } from "@/lib/searchResults";
 import {
   FINISH_ERROR_SESSION_CHANGED,
   SessionChangedError,
@@ -39,6 +41,7 @@ import { LiveSubjectMultiSelect, MAX_OLEVEL_SUBJECTS } from "@/components/onboar
 import { OlevelGradePicker } from "@/components/onboarding/OlevelGradePicker";
 import { GradeCheckNote } from "@/components/careerIntelligence/GradeCheckNote";
 import { UTME_SCORE_COPY, gradesToSave, mergeGrades, pruneGrades, removedGradesNotice, sameGrades, type OlevelExamBody } from "@/lib/olevelGrades";
+import { hasNoGradeStore } from "@/lib/savedAnswers";
 import { useExploreNav } from "@/lib/exploreNav";
 import { isGuidanceContextCompatible } from "@/lib/guidanceRouteContext";
 import { UNCONFIRMED_AUDIENCE, adminLearnerAudienceForOrg, learnerStageLabel, type AdminLearnerAudience } from "@/lib/adminLearnerAudience";
@@ -138,6 +141,9 @@ function readParam(value: string | string[] | undefined): string {
 function normalizeGuidanceStage(stage: GuidanceResumeSnapshot["stage"]): GuidanceResumeSnapshot["stage"] {
   return stage === "fields" ? "domains" : stage;
 }
+
+const GRADES_NOT_READ =
+  "We could not read the grades saved in your account, so they are not shown. Grades you enter here are used for this check only, and the saved ones stay as they are.";
 
 function matchSummary(item: SubjectProgrammeMatch): string {
   if (item.eligibilityStatus === "olevel_grade_not_met") {
@@ -265,7 +271,12 @@ export default function AdmissionBrowseScreen() {
   );
   const journeyMode = readParam(params.journey_mode) || readParam(params.journey);
   const isFocusedGuidance = readParam(params.focus) === "guidance" || journeyMode === "guided_subject_discovery";
-  const undergraduateContext = effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext;
+  // Whose profile has been read, and whether it says JS1 to JS3. A link can name
+  // another stage; what the account says decides. `js: null`: it could not be read.
+  const [reader, setReader] = useState<{ userId: string; js: boolean | null } | null>(null);
+  const readerJs = user?.id && reader?.userId === user.id ? reader.js : undefined;
+  const readerIsJs = featureFlags.jsUserTypes && !isAdminExplore && readerJs === true;
+  const undergraduateContext = !readerIsJs && (effectiveUserType === "student" || journeyMode === "undergraduate_programmes" || graduateContext);
   // An organisation that is not confirmed yet sends no type: only anonymous
   // guidance continues, for the stage the adviser named.
   const learnerAudience: AdminLearnerAudience | null = adminLearnerAudienceForOrg(adminType)
@@ -305,6 +316,9 @@ export default function AdmissionBrowseScreen() {
   const [olevelGrades, setOlevelGrades] = useState<Record<string, string>>({});
   const [olevelExamBody, setOlevelExamBody] = useState<OlevelExamBody>("waec");
   const savedGradesRef = useRef<{ grades: Record<string, string>; body: OlevelExamBody }>({ grades: {}, body: "waec" });
+  // A save replaces the account's current set, so nothing is saved until that set is known.
+  const [gradesRead, setGradesRead] = useState<"reading" | "read" | "failed">("reading");
+  const [gradesAttempt, setGradesAttempt] = useState(0);
   const [programmeDetail, setProgrammeDetail] = useState<JambProgrammeDetail | null>(null);
   const selectedSubjectDetails: SubjectProgrammeMatch | null = selected && "matchedSubjectCount" in selected ? selected : null;
 
@@ -450,20 +464,25 @@ export default function AdmissionBrowseScreen() {
       if (seededSubjectsRef.current.utme) setSubjectText("");
       seededSubjectsRef.current = { olevel: false, utme: false };
     }
-    if (!userId || isAdminExplore || undergraduateContext) return;
+    if (!userId || isAdminExplore || (undergraduateContext && !featureFlags.jsUserTypes)) return;
     let alive = true;
     (async () => {
       try {
         // A read under the stored token would return another account's saved
         // subjects in a stale tab: send the checked token, or nothing.
         const headers = await checkedWriteHeaders(userId);
-        const saved = (await getStartingPoint(userId, headers)) ?? null;
+        const { profile: saved, answered, schoolRecord } = await readStartingPoint(userId, headers);
         if (!alive) return;
-        setSavedStartingPoint(saved);
+        // Without an answer and without a copy on this device, it is not known.
+        const known = answered || Boolean(saved);
+        setReader({ userId, js: known ? Boolean(resolveJsStage(saved)) || (!saved && isJsUserType(schoolRecord?.stage)) : null });
+        if (!undergraduateContext) setSavedStartingPoint(saved);
       } catch (error) {
         // SessionChangedError (stale tab) or any failure: show nothing.
         void error;
-        if (alive) setSavedStartingPoint(null);
+        if (!alive) return;
+        setReader({ userId, js: null });
+        setSavedStartingPoint(null);
       }
     })();
     return () => { alive = false; };
@@ -471,8 +490,13 @@ export default function AdmissionBrowseScreen() {
 
   // A JS student meets universities only on a programme's own page, so the
   // search by university is not offered, whichever link opened this screen.
+  const signedInStudent = Boolean(userId) && user?.auth_provider !== "guest" && !isAdminExplore && !guidanceStudentId;
   const jsReader = featureFlags.jsUserTypes && !isAdminExplore && !guidanceStudentId
-    && Boolean(jsStageOf(effectiveUserType, contextClass) ?? resolveJsStage(savedStartingPoint));
+    && (readerIsJs || Boolean(jsStageOf(effectiveUserType, contextClass)));
+  // Also while it is not known yet who reads this page.
+  const universitiesHidden = jsReader || hidesUniversities({
+    jsUserTypes: featureFlags.jsUserTypes, signedIn: signedInStudent, profileRead: typeof readerJs === "boolean", jsStage: null,
+  });
   useEffect(() => {
     if (jsReader && mode === "school") setMode("programme");
   }, [jsReader, mode]);
@@ -554,11 +578,15 @@ export default function AdmissionBrowseScreen() {
     setGuidanceComplete(false);
   };
 
+  const gradesWaitRef = useRef(false);
+  // The exam the student chose here stays when the saved grades arrive.
+  const examBodyChosenRef = useRef(false);
   const updateSubjectSelection = (next: string[], kind: "utme" | "olevel") => {
     if (guidanceStudentId) {
       guidanceCompleteRef.current = false;
       setGuidanceComplete(false);
     }
+    gradesWaitRef.current = false; // an earlier Continue was for the earlier choices
     if (kind === "utme") setSubjectText(next.join(", "));
     // Grades stay on the form, so choosing a subject again brings its grade
     // back. The ones Continue would remove are named beside it.
@@ -573,6 +601,8 @@ export default function AdmissionBrowseScreen() {
   };
 
   const updateGrades = (next: { grades: Record<string, string>; examBody: OlevelExamBody }) => {
+    gradesWaitRef.current = false; // an earlier Continue was for the earlier grades
+    if (next.examBody !== olevelExamBody) examBodyChosenRef.current = true;
     setOlevelGrades((prev) => mergeGrades(prev, next.grades, olevelSubjects));
     setOlevelExamBody(next.examBody);
     // Earlier results were computed from the previous grades; never show them
@@ -582,6 +612,34 @@ export default function AdmissionBrowseScreen() {
     setSubjectMatchAttempted(false);
     setNotice(null);
   };
+
+  // Changed grades become a NEW saved version (older versions are kept), sent
+  // under the token that was checked against THIS screen's user.
+  const storeGrades = (grades: Record<string, string>, headers?: Record<string, string>) => {
+    savedGradesRef.current = { grades, body: olevelExamBody };
+    setOlevelGrades(grades);
+    (headers
+      ? careerData.saveSubjectGrades(olevelExamBody, grades, headers)
+      : careerData.saveSubjectGrades(olevelExamBody, grades)
+    ).catch(() => {});
+  };
+  const changedGrades = () => {
+    if (earlySecondary || subjectExamType === "utme") return null;
+    const next = gradesToSave(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0);
+    return next && (!sameGrades(next, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body) ? next : null;
+  };
+  // Continue was pressed while the saved grades were still being read. They have
+  // joined the form now: save, unless that would remove one the student has not
+  // been told about. Then the note beside Continue names it first.
+  useEffect(() => {
+    if (gradesRead === "reading" || !gradesWaitRef.current) return;
+    gradesWaitRef.current = false;
+    const next = gradesRead === "read" && !gradesNotice ? changedGrades() : null;
+    if (!next) return;
+    checkedWriteHeaders(userId).then((headers) => storeGrades(next, headers), () => undefined);
+    // Runs once, when the read ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gradesRead]);
 
   // Load the student's current saved grades (grades are optional; skip silently
   // when the store is unavailable or empty). Falls back to the on-device copy.
@@ -599,7 +657,9 @@ export default function AdmissionBrowseScreen() {
       setOlevelGrades({});
       setOlevelExamBody("waec");
     }
+    if (previousUser !== userId) examBodyChosenRef.current = false;
     if (earlySecondary) return;
+    setGradesRead("reading");
     let alive = true;
     (async () => {
       // Both reads go out under the checked token, or not at all: in a stale
@@ -608,13 +668,16 @@ export default function AdmissionBrowseScreen() {
       try {
         headers = await checkedWriteHeaders(userId);
       } catch {
+        if (alive) setGradesRead("failed");
         return; // SessionChangedError: no request, no prefill.
       }
       if (!alive) return;
       let grades: Record<string, string> = {};
       let body: OlevelExamBody = "waec";
+      let known = false;
       try {
         const state = await careerData.getSubjectGrades(headers);
+        known = state.status === "real" || hasNoGradeStore(state);
         const current = state.status === "real" ? state.data?.current : null;
         if (current) {
           const names = state.data?.subjectNames ?? {};
@@ -623,8 +686,12 @@ export default function AdmissionBrowseScreen() {
           );
           body = current.examBody;
         }
-      } catch { /* optional */ }
+      } catch { /* not known */ }
       if (!alive) return;
+      if (!known) {
+        setGradesRead("failed");
+        return;
+      }
       if (!Object.keys(grades).length) {
         try {
           const local = await getStartingPoint(userId, headers);
@@ -634,15 +701,17 @@ export default function AdmissionBrowseScreen() {
           }
         } catch { /* optional */ }
       }
-      if (!alive || !Object.keys(grades).length) return;
+      if (!alive) return;
+      setGradesRead("read");
+      if (!Object.keys(grades).length) return;
       gradesSeededRef.current = true;
       savedGradesRef.current = { grades, body };
       // What was typed before this answer wins; the other saved grades join it.
       setOlevelGrades((prev) => ({ ...grades, ...prev }));
-      setOlevelExamBody(body);
+      if (!examBodyChosenRef.current) setOlevelExamBody(body);
     })();
     return () => { alive = false; };
-  }, [earlySecondary, userId]);
+  }, [earlySecondary, gradesAttempt, userId]);
 
   useEffect(() => {
     if (!subjectLimitExceeded) return;
@@ -801,17 +870,13 @@ export default function AdmissionBrowseScreen() {
     setSelected(null);
     const asksGrades = !earlySecondary && subjectExamType !== "utme";
     const gradesForMatch = asksGrades ? pruneGrades(olevelGrades, olevelSubjects) : {};
-    const changedGrades = asksGrades
-      ? gradesToSave(olevelGrades, olevelSubjects, Object.keys(savedGradesRef.current.grades).length > 0)
-      : null;
-    if (
-      changedGrades &&
-      (!sameGrades(changedGrades, savedGradesRef.current.grades) || olevelExamBody !== savedGradesRef.current.body)
-    ) {
-      // Changed grades become a NEW saved version (older versions are kept).
+    const newGrades = changedGrades();
+    if (newGrades) {
       // Checked against THIS screen's user; the exact checked token is sent.
       // A stale tab whose stored token is another account's sends nothing, and
       // does not go on to look up programmes with these subjects.
+      // Noted before the check below: the saved grades may arrive during it.
+      gradesWaitRef.current = gradesRead === "reading";
       let gradeHeaders: Record<string, string> | undefined;
       try {
         gradeHeaders = await checkedWriteHeaders(user?.id);
@@ -821,12 +886,7 @@ export default function AdmissionBrowseScreen() {
         setLoading(false);
         return;
       }
-      savedGradesRef.current = { grades: changedGrades, body: olevelExamBody };
-      setOlevelGrades(changedGrades);
-      (gradeHeaders
-        ? careerData.saveSubjectGrades(olevelExamBody, changedGrades, gradeHeaders)
-        : careerData.saveSubjectGrades(olevelExamBody, changedGrades)
-      ).catch(() => {});
+      if (gradesRead === "read") storeGrades(newGrades, gradeHeaders);
     }
     try {
       const state = await careerData.getProgrammesBySubjects(
@@ -1320,7 +1380,7 @@ export default function AdmissionBrowseScreen() {
                 ? "Find your programme"
                 : dedicatedSubjectMatch
                   ? "Find programme options from your subjects"
-                  : "Find a programme, university or subject plan"}
+                  : universitiesHidden ? "Find a programme or subject plan" : "Find a programme, university or subject plan"}
       </Text>
 
       {guidedSubjectDiscovery ? (
@@ -1360,13 +1420,17 @@ export default function AdmissionBrowseScreen() {
       ) : null}
 
        {showAdmissionEditor && showModeSwitcher ? <View style={styles.modeRow}>
-         {showSchoolMode && !jsReader ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
+         {showSchoolMode && !universitiesHidden ? <ModeButton label={undergraduateContext ? "My university programmes" : "My university"} active={mode === "school"} onPress={() => { markAdminGuidanceInProgress(); setMode("school"); }} /> : null}
         <ModeButton label={undergraduateContext ? "Find a programme" : "Programme"} active={mode === "programme"} onPress={() => { markAdminGuidanceInProgress(); setMode("programme"); }} />
         {!undergraduateContext ? <ModeButton label="Subjects" active={mode === "subjects"} onPress={() => { markAdminGuidanceInProgress(); setMode("subjects"); }} /> : null}
       </View> : null}
 
       {showAdmissionEditor ? (
-        mode === "school" ? (
+        mode === "school" && universitiesHidden ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.textMuted }]}>
+          {readerJs === null ? "We could not load your profile. Reload this page to try again." : "Loading your profile…"}
+        </Text>
+      ) : mode === "school" ? (
         <View style={styles.panel}>
           <Text style={[styles.label, { color: colors.textSoft }]}>
             Your university
@@ -1627,6 +1691,12 @@ export default function AdmissionBrowseScreen() {
               examBody={olevelExamBody}
               onChange={updateGrades}
             />
+          ) : null}
+          {gradesRead === "failed" && signedInStudent && subjectExamType !== "utme" && !earlySecondary && olevelSubjects.length ? (
+            <View style={{ gap: Spacing.sm, alignItems: "flex-start" }}>
+              <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.text }]}>{GRADES_NOT_READ}</Text>
+              <RouteButton label="Try again" accessibilityLabel="Try reading my saved grades again" variant="secondary" onPress={() => setGradesAttempt((attempt) => attempt + 1)} />
+            </View>
           ) : null}
           <View role="status" accessibilityLiveRegion="polite" testID="removed-grades-notice">
             {gradesNotice ? <Text style={[styles.hint, { color: colors.text }]}>{gradesNotice}</Text> : null}
