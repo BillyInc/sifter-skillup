@@ -1,4 +1,5 @@
 import { collectionsData } from "./collectionsData";
+import * as careerCache from "./careerCache";
 
 const mockRequest = jest.fn();
 jest.mock("./api", () => ({ request: (...args: unknown[]) => mockRequest(...args) }));
@@ -25,6 +26,20 @@ describe("collectionsData", () => {
     expect(JSON.parse(mockRequest.mock.calls[0][1].body)).toEqual({ name: "Custom" });
     await collectionsData.create("Career ideas", "career_ideas");
     expect(JSON.parse(mockRequest.mock.calls[1][1].body)).toEqual({ name: "Career ideas", starterKey: "career_ideas" });
+  });
+
+  it("names every change, and no reading, before a sign-out", async () => {
+    mockRequest.mockResolvedValue({ status: "real", data: null });
+    const named = jest.spyOn(careerCache, "whileChanging");
+    const reads = ["list", "starters", "items"];
+    for (const [name, call] of Object.entries(collectionsData) as [string, (...args: unknown[]) => Promise<unknown>][]) {
+      named.mockClear();
+      mockRequest.mockClear();
+      await call("c-1", "i-1", "x");
+      expect(mockRequest).toHaveBeenCalledTimes(1);
+      expect([name, named.mock.calls.map(([kind]) => kind)]).toEqual([name, reads.includes(name) ? [] : ["collection"]]);
+    }
+    named.mockRestore();
   });
 
   it("removing an item targets only the collection membership route", async () => {

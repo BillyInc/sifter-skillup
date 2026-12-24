@@ -186,6 +186,16 @@ it("names everything that waits", async () => {
     "Not confirmed on your account yet: 2 saved items, 1 removed item, 1 note and your latest guidance choices. If you sign out now, they may be lost.",
   );
   expect(signOutWarning({ saves: 0, removals: 0, notes: 0, guidance: false })).toBeNull();
+  const nothing = { saves: 0, removals: 0, notes: 0, guidance: false };
+  expect([
+    signOutWarning({ ...nothing, noteEdits: 1 }), signOutWarning({ ...nothing, noteDeletions: 2 }),
+    signOutWarning({ ...nothing, versionDeletions: 1 }), signOutWarning({ ...nothing, others: ["collection", "plan"] }),
+  ]).toEqual([
+    "Not confirmed on your account yet: 1 note edit. If you sign out now, it may be lost.",
+    "Not confirmed on your account yet: 2 note deletions. If you sign out now, they may be lost.",
+    "Not confirmed on your account yet: 1 guidance version deletion. If you sign out now, it may be lost.",
+    "Not confirmed on your account yet: your latest collection changes and your latest plan changes. If you sign out now, they may be lost.",
+  ]);
   await show(<CareerProfileScreen />);
   await press("Sign out");
   expect(said()).toMatch(/yet: 1 note\. If/);

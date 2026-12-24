@@ -34,9 +34,10 @@ jest.mock("./careerCache", () => ({
   queueGuidancePath: (...a: unknown[]) => mockQueueGuidancePath(...a),
   savesChanged: () => undefined,
   waitingSavedWrites: async () => mockWaiting,
-  onQueueFlushed: (listener: (ids: Set<string>, refused: Set<string>) => void) => {
-    mockFlushQueue.mockImplementation(async () => { listener(new Set(mockSentIds), new Set(mockRefusedIds)); return 0; });
-    return () => undefined;
+  whileChanging: (_other: string, write: () => unknown) => write(),
+  flushUntilSettled: async (id: string) => {
+    await mockFlushQueue();
+    return { sent: mockSentIds.includes(id), refused: mockRefusedIds.includes(id) };
   },
   cancelQueuedSave: jest.fn(),
   flushQueue: (...a: unknown[]) => mockFlushQueue(...a),

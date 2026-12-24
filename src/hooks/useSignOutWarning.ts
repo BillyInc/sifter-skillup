@@ -5,18 +5,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushQueue, onQueueFlushed, onSavesChanged, unsentWork, type UnsentWork } from "@/lib/careerCache";
 
-const count = (number: number, word: string) => (number ? [`${number} ${word}${number === 1 ? "" : "s"}`] : []);
+const count = (number: number | undefined, word: string) => (number ? [`${number} ${word}${number === 1 ? "" : "s"}`] : []);
 
 export function signOutWarning(work: UnsentWork | null): string | null {
   const parts = work ? [
     ...count(work.saves, "saved item"),
     ...count(work.removals, "removed item"),
     ...count(work.notes, "note"),
+    ...count(work.noteEdits, "note edit"),
+    ...count(work.noteDeletions, "note deletion"),
+    ...count(work.versionDeletions, "guidance version deletion"),
     ...(work.guidance ? ["your latest guidance choices"] : []),
+    ...(work.others ?? []).map((other) => `your latest ${other} changes`),
   ] : [];
   if (!parts.length) return null;
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  const one = parts.length === 1 && !work?.guidance && parts[0].startsWith("1 ");
+  const one = parts.length === 1 && parts[0].startsWith("1 ");
   // "May": a request that was sent already can still arrive.
   return `Not confirmed on your account yet: ${list}. If you sign out now, ${one ? "it" : "they"} may be lost.`;
 }

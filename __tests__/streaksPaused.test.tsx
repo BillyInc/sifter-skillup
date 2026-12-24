@@ -140,7 +140,6 @@ describe('nothing shows a streak while paused, and it is back when turned on', (
     ['portfolio hub', <PortfolioHubScreen key="5" />],
     ['wide portfolio hub', <PortfolioHubScreen key="5w" />, undefined, true],
     ['notification settings', <NotificationSettingsScreen key="6" />],
-    ['the /streaks page before it redirects', <StreaksRoute key="7" />],
   ])('%s keeps the rest', async (...[, ui, tab, wide = false]) => {
     mockWide = wide;
     const paused = await show(ui, tab);
@@ -151,6 +150,16 @@ describe('nothing shows a streak while paused, and it is back when turned on', (
     const on = await show(ui, tab);
     expect(on).toMatch(/streak/i);
     if (on.includes('Bee')) expect(paused).toContain('Bee');
+  });
+
+  it('the /streaks address opens the page only when streaks are on', async () => {
+    const paused = await show(<StreaksRoute key="7" />);
+    expect(paused).toContain('Learning experiences are paused');
+    expect(paused).not.toMatch(/streak/i);
+    flags.learningGameEnabled = true;
+    const on = await show(<StreaksRoute key="8" />);
+    expect(on).not.toContain('Learning experiences are paused');
+    expect(on).toContain('Available freezes');
   });
 
   it('celebrates a lesson without a streak, and no milestone', async () => {
