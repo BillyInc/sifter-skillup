@@ -11,6 +11,7 @@ Approved is verified, rejected is rejected. A document that waits changes
 nothing. What is offered, what the page says a decision does, what is written
 and what lifting a suspension gives all come from this rule, so a decision of
 which only the mark was saved shows as one the status does not follow.
+``services/organisation_status.py`` reads the last decision here too.
 """
 
 import hashlib
@@ -37,9 +38,31 @@ def last_decided(documents: list) -> Optional[dict]:
     """The document decided on last; of several marked together, the one sent last."""
     return max(
         (d for d in documents if d["status"] in STATUS_AFTER),
-        key=lambda d: (decided_at(d), str(d["submitted_at"]), str(d["id"])),
+        key=lambda d: (decided_at(d), str(d["submitted_at"]), str(d.get("id"))),
         default=None,
     )
+
+
+def speaks_for(seats: list, sender: str) -> bool:
+    """Whether a decision on this person's documents is one on the organisation.
+
+    Not for a claim, waiting or ended, while the organisation has its own
+    owner or administrator. A colleague who left or has another role now
+    spoke for it when they sent the document.
+    """
+    if not any(_active(s) and s.get("role") in OWNER_LEVEL for s in seats):
+        return True
+    seat = next((s for s in seats if s.get("user_id") == sender), None)
+    if not seat:
+        return True
+    if seat.get("seat_status") == "invited":
+        return False
+    return _active(seat) or seat.get("role") in OWNER_LEVEL
+
+
+def last_decision(documents: list, seats: list) -> Optional[dict]:
+    """The document with the last decision that counts for the organisation."""
+    return last_decided([d for d in documents if speaks_for(seats, d["submitted_by"])])
 
 
 @dataclass(frozen=True)
@@ -95,23 +118,11 @@ class Review:
         return next((s for s in self.seats if s.get("user_id") == user_id), {})
 
     def speaks(self, sender: str) -> bool:
-        """Whether a decision on this person's documents is one on the organisation.
-
-        Not for a claim, waiting or ended, while the organisation has its own
-        owner or administrator. A colleague who left or has another role now
-        spoke for it when they sent the document.
-        """
-        if not any(_active(s) and s.get("role") in OWNER_LEVEL for s in self.seats):
-            return True
-        seat = self.seat_of(sender)
-        if seat.get("seat_status") == "invited":
-            return False
-        return not seat or _active(seat) or seat.get("role") in OWNER_LEVEL
+        return speaks_for(self.seats, sender)
 
     @property
     def last(self) -> Optional[dict]:
-        """The document with the last decision that counts for the organisation."""
-        return last_decided([d for d in self.documents if self.speaks(d["submitted_by"])])
+        return last_decision(self.documents, self.seats)
 
     @property
     def record(self) -> Optional[dict]:

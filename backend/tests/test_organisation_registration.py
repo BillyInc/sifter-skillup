@@ -242,7 +242,8 @@ def _sent(world, *rows):
         ([("u1", "rejected"), ("u1", "approved"), ("u1", "pending")], True),
         ([("u1", "approved"), ("u1", "rejected"), ("u1", "pending")], False),
         ([("partner", "rejected"), ("u1", "pending")], False),
-        ([("teacher", "rejected"), ("claimant", "rejected"), ("u1", "pending")], True),
+        ([("claimant", "rejected"), ("u1", "pending")], True),
+        ([("teacher", "rejected"), ("u1", "pending")], False),  # an administrator when it was sent
     ],
 )
 def test_a_new_document_does_not_clear_a_rejection(world, rows, allowed):
@@ -281,6 +282,9 @@ def test_an_approved_document_counts_whoever_sent_it(world, seat, mine):
     if seat:
         world.tables[SEATS].append(_seat("colleague", "s1", *seat))
     _sent(world, ("u1", "rejected"), ("colleague", "approved"), ("u1", "pending"))
+    if seat == COLLEAGUES["a waiting claim"] and mine[0] == "owner":  # does not speak for the organisation
+        assert _registration(world)["allowed"] is False
+        return
     assert _registration(world) == {"allowed": True, "reason": None, "canSendDocument": False}
     assert _verify(world).json()["success"] is True
 

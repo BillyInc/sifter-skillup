@@ -13,7 +13,7 @@ import routes.institutions_routes as ir
 import routes.organisation_review_routes as reviews
 from auth import Auth
 from main import app
-from services.organisation_status import refuse_if_closed, status_is_open
+from services.organisation_status import refuse_if_closed, registration_hold, status_is_open
 from tests.review_database import ReviewDatabase
 
 ACME, OTHER = "00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"
@@ -575,7 +575,9 @@ def test_who_speaks_for_an_organisation_with_an_owner(base, role, seat_status, s
     _put(base, "suspended", _document("d1", status=before, reviewed_at=T[3]), _document("d2", "admin", 2, status=last, reviewed_at=T[4]),
          seats=[_seat("owner"), *([_seat("admin", role, seat_status)] if role else [])])
     assert _open()["afterLift"] == SAYS[last if speaks else before]
+    # The owner may set up another organisation by the same last decision.
     _school(base)["verification_status"] = "pending"
+    assert (registration_hold(base.client, "owner") is None) == ((last if speaks else before) == "approved")
     _doc(base, "d2")["status"] = "pending"
     ((_, _, after),) = [o for o in _on_offer(_open()) if o[:2] == ("reject", "d2")]
     assert after == ("rejected" if speaks else "pending")

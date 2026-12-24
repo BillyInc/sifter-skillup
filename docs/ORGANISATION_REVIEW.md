@@ -59,6 +59,8 @@ someone decides on it.
 - An approval can be made again on a document that was already decided on,
   unless the organisation is verified by the last decision. To close a verified
   organisation without a new document, suspend it.
+- Whether an owner of an organisation under review may set up another one is
+  read from the same last decision.
 - Approving a document does not open a seat. That is a separate step.
 - Who, when and why are stored on the document (`reviewed_by`, `reviewed_at`,
   `review_note`), and the latest decision replaces the one before it. A

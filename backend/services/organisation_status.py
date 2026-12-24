@@ -12,6 +12,8 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from services.organisation_review import last_decided, last_decision
+
 NOT_ADDED = "no students can be added and no new claim codes can be made"
 CLOSED_REASONS = {
     "rejected": (
@@ -92,15 +94,11 @@ def _owner_level(seat: dict) -> bool:
 def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
     """Whether the last document the Sifter team decided on for this organisation was rejected.
 
-    Read for an organisation under review. An approval is the organisation's
-    own, whoever sent the document and whatever their seat is now. A rejection
-    counts when it was sent by someone who speaks for the organisation now, or
-    for a waiting claim, by that person. The last one is the one decided last.
+    Read for an organisation under review, with the rule its status follows
+    (services/organisation_review.py). A waiting claim answers for its own
+    documents instead: a rejection counts when that person sent the document,
+    and an approval whoever did.
     """
-    senders = {user_id}
-    if not claimant:
-        members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
-        senders |= {m["user_id"] for m in members if _owner_level(m) and m.get("seat_status") != "invited"}
     sent = (
         svc.table("institution_verification_submissions")
         .select("submitted_by, status, submitted_at, reviewed_at")
@@ -110,8 +108,11 @@ def _rejected_before(svc, school_id: str, user_id: str, claimant: bool) -> bool:
         .data
         or []
     )
-    counted = [s for s in sent if s["status"] == "approved" or s.get("submitted_by") in senders]
-    last = max(counted, key=lambda s: str(s.get("reviewed_at") or s.get("submitted_at") or ""), default=None)
+    if claimant:
+        last = last_decided([s for s in sent if s["status"] == "approved" or s.get("submitted_by") == user_id])
+    else:
+        members = svc.table("institution_members").select("*").eq("school_id", school_id).execute().data or []
+        last = last_decision(sent, members)
     return last is not None and last["status"] == "rejected"
 
 
